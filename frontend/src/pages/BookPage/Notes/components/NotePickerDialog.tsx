@@ -1,6 +1,5 @@
 import type { NoteWithLinks } from '@/api/generated/model';
-import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
-import { Spinner } from '@/components/animations/Spinner.tsx';
+import { useGetNotesForBookSuspense } from '@/api/generated/notes/notes.ts';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { NoteKindChip } from '@/pages/BookPage/Notes/NoteKindChip.tsx';
@@ -18,6 +17,31 @@ interface NotePickerDialogProps {
   onSelect: (note: NoteWithLinks) => void;
 }
 
+interface NoteChoicesProps {
+  bookId: number;
+  onSelect: (note: NoteWithLinks) => void;
+}
+
+const NoteChoices = ({ bookId, onSelect }: NoteChoicesProps) => {
+  const { t } = useTranslation();
+  const { data } = useGetNotesForBookSuspense(bookId);
+
+  if (data.items.length === 0) {
+    return <EmptyStateText>{t('notes.notePickerDialog.empty')}</EmptyStateText>;
+  }
+
+  return (
+    <List>
+      {data.items.map((note) => (
+        <ListItemButton key={note.id} onClick={() => onSelect(note)} sx={{ px: 0 }}>
+          <ListItemText primary={note.title} />
+          <NoteKindChip kind={note.kind} />
+        </ListItemButton>
+      ))}
+    </List>
+  );
+};
+
 export const NotePickerDialog = ({
   open,
   onClose,
@@ -26,13 +50,6 @@ export const NotePickerDialog = ({
   onSelect,
 }: NotePickerDialogProps) => {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetNotesForBook(bookId, undefined, {
-    query: { enabled: open },
-  });
-
-  // NOTE: the orval axios mutator unwraps the response (`.then(({ data }) => data)`),
-  // so the generated GET hook's `data` is the payload itself, not an AxiosResponse.
-  const notes = data?.items ?? [];
 
   return (
     <CommonDialog
@@ -48,18 +65,7 @@ export const NotePickerDialog = ({
       }
       maxWidth="sm"
     >
-      {isLoading && <Spinner />}
-      {!isLoading && notes.length === 0 && (
-        <EmptyStateText>{t('notes.notePickerDialog.empty')}</EmptyStateText>
-      )}
-      <List>
-        {notes.map((note) => (
-          <ListItemButton key={note.id} onClick={() => onSelect(note)} sx={{ px: 0 }}>
-            <ListItemText primary={note.title} />
-            <NoteKindChip kind={note.kind} />
-          </ListItemButton>
-        ))}
-      </List>
+      <NoteChoices bookId={bookId} onSelect={onSelect} />
     </CommonDialog>
   );
 };
