@@ -1,3 +1,4 @@
+import { AnimatedHeight } from '@/components/animations/AnimatedHeight.tsx';
 import { useDialogStackEntry } from '@/components/dialogs/dialogStack.ts';
 import type { DialogNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.ts';
@@ -205,35 +206,37 @@ export const CommonDialog = ({
       </DialogTitle>
 
       <DialogContent dividers sx={{ pt: 0, px: 0 }}>
-        {headerElement && (
-          <Box
-            sx={{
-              width: '100%',
-              px: 0,
-              pt: 0,
-              pb: 0,
-              mb: 3,
-            }}
-          >
-            {headerElement}
-          </Box>
-        )}
-        <Box sx={{ px: GUTTER }}>
-          {navigation ? (
+        <AnimatedHeight>
+          {headerElement && (
             <Box
               sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 3,
-                minWidth: 0,
+                width: '100%',
+                px: 0,
+                pt: 0,
+                pb: 0,
+                mb: 3,
               }}
             >
-              {children}
+              {headerElement}
             </Box>
-          ) : (
-            children
           )}
-        </Box>
+          <Box sx={{ px: GUTTER }}>
+            {navigation ? (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 3,
+                  minWidth: 0,
+                }}
+              >
+                {children}
+              </Box>
+            ) : (
+              children
+            )}
+          </Box>
+        </AnimatedHeight>
       </DialogContent>
 
       {(footerActions || footerNavigation) && (

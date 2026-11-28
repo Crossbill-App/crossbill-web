@@ -1,10 +1,10 @@
 import type { FlashcardReviewRequestRating } from '@/api/generated/model';
-import { Collapsable } from '@/components/animations/Collapsable.tsx';
 import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { HighlightQuote } from '@/pages/BookPage/common/HighlightContent.tsx';
 import { EditIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { Box, Button, Divider, Typography } from '@mui/material';
+import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { reviewInterval } from './reviewInterval.ts';
 import { GRADES } from './useReviewKeys.ts';
@@ -86,22 +86,27 @@ export const ReviewCard = ({
         </Typography>
       </Box>
 
-      <Collapsable isExpanded={revealed}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <Divider />
-          <Box>
-            <Eyebrow sx={{ mb: 0.5 }}>{t('flashcards.fields.answer')}</Eyebrow>
-            <Typography variant="body1">{card.answer}</Typography>
+      {revealed ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2, ease: 'easeInOut' }}
+        >
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Divider />
+            <Box>
+              <Eyebrow sx={{ mb: 0.5 }}>{t('flashcards.fields.answer')}</Eyebrow>
+              <Typography variant="body1">{card.answer}</Typography>
+            </Box>
+            <CardSource card={card} />
+            <GradeButtons card={card} onGrade={onGrade} />
           </Box>
-          <CardSource card={card} />
-          <GradeButtons card={card} onGrade={onGrade} />
-        </Box>
-      </Collapsable>
-      <Collapsable isExpanded={!revealed}>
+        </motion.div>
+      ) : (
         <Button variant="contained" size="large" onClick={onReveal}>
           {t('review.card.showAnswer')}
         </Button>
-      </Collapsable>
+      )}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
         <Button startIcon={<EditIcon />} onClick={onEdit}>
