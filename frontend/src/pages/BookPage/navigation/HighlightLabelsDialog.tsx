@@ -1,4 +1,4 @@
-import { useGetBookHighlightLabels } from '@/api/generated/highlight-labels/highlight-labels.ts';
+import { useGetBookHighlightLabelsSuspense } from '@/api/generated/highlight-labels/highlight-labels.ts';
 import type { HighlightLabelInBook } from '@/api/generated/model';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { ColorDot } from '@/components/highlights/ColorDot.tsx';
@@ -77,6 +77,18 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
   );
 };
 
+const LabelRows = ({ bookId }: { bookId: number }) => {
+  const { data } = useGetBookHighlightLabelsSuspense(bookId);
+
+  return (
+    <Stack divider={<Divider />} spacing={3} sx={{ mt: 3 }}>
+      {data.items.map((label) => (
+        <LabelRow key={label.id} bookId={bookId} label={label} />
+      ))}
+    </Stack>
+  );
+};
+
 interface HighlightLabelsDialogProps {
   bookId: number;
   open: boolean;
@@ -89,8 +101,6 @@ interface HighlightLabelsDialogProps {
  */
 export const HighlightLabelsDialog = ({ bookId, open, onClose }: HighlightLabelsDialogProps) => {
   const { t } = useTranslation();
-  const { data } = useGetBookHighlightLabels(bookId, { query: { enabled: open } });
-  const labels = data?.items ?? [];
 
   return (
     <CommonDialog
@@ -104,11 +114,7 @@ export const HighlightLabelsDialog = ({ bookId, open, onClose }: HighlightLabels
         </Box>
       }
     >
-      <Stack divider={<Divider />} spacing={3} sx={{ mt: 3 }}>
-        {labels.map((label) => (
-          <LabelRow key={label.id} bookId={bookId} label={label} />
-        ))}
-      </Stack>
+      <LabelRows bookId={bookId} />
     </CommonDialog>
   );
 };

@@ -1,7 +1,8 @@
 import { useUpdateFlashcard } from '@/api/generated/flashcards/flashcards.ts';
 import type { Flashcard, Highlight } from '@/api/generated/model';
-import { useGetNote } from '@/api/generated/notes/notes.ts';
+import { useGetNoteSuspense } from '@/api/generated/notes/notes.ts';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
+import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
 import { RHFTextField } from '@/components/inputs/RHFTextField.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
@@ -47,6 +48,11 @@ const required = (message: string) => (value: string) => value.trim().length > 0
 const linkedNoteId = (target: FlashcardDialogTarget) =>
   target.mode === 'edit' ? (target.flashcard.note_id ?? undefined) : sourceNoteId(target.source);
 
+const LinkedNote = ({ noteId }: { noteId: number }) => {
+  const { data: note } = useGetNoteSuspense(noteId);
+  return <NoteContent note={note} />;
+};
+
 export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: FlashcardDialogProps) => {
   const { t } = useTranslation();
   const mutationErrorHandler = useMutationErrorHandler();
@@ -85,8 +91,6 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
       onClose();
     },
   });
-
-  const { data: note } = useGetNote(noteId ?? 0, { query: { enabled: noteId !== undefined } });
 
   const isSaving = isCreating || updateMutation.isPending || isDeleting;
 
@@ -135,7 +139,11 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
       <Box sx={{ pt: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
         {highlight && <HighlightContent highlight={highlight} />}
         {!highlight && highlightText && <HighlightQuote text={highlightText} />}
-        {note && <NoteContent note={note} />}
+        {noteId !== undefined && (
+          <OptionalContent>
+            <LinkedNote noteId={noteId} />
+          </OptionalContent>
+        )}
 
         <RHFTextField
           name="question"

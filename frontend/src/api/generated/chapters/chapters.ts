@@ -14,8 +14,14 @@ import type {
   UndefinedInitialDataOptions,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type { ChapterContentResponse, HTTPValidationError } from '../model';
 
@@ -148,6 +154,102 @@ export function useGetChapterContent<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetChapterContentSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetChapterContentQueryKey(chapterId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getChapterContent>>> = ({ signal }) =>
+    getChapterContent(chapterId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetChapterContentSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getChapterContent>>
+>;
+export type GetChapterContentSuspenseQueryError = HTTPValidationError;
+
+export function useGetChapterContentSuspense<
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetChapterContentSuspense<
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetChapterContentSuspense<
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Chapter Content
+ */
+
+export function useGetChapterContentSuspense<
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetChapterContentSuspenseQueryOptions(chapterId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

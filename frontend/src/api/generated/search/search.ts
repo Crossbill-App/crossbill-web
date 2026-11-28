@@ -14,8 +14,14 @@ import type {
   UndefinedInitialDataOptions,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type { GlobalSearchParams, GlobalSearchResults, HTTPValidationError } from '../model';
 
@@ -164,6 +170,100 @@ export function useGlobalSearch<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGlobalSearchSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGlobalSearchQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof globalSearch>>> = ({ signal }) =>
+    globalSearch(params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GlobalSearchSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof globalSearch>>>;
+export type GlobalSearchSuspenseQueryError = HTTPValidationError;
+
+export function useGlobalSearchSuspense<
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGlobalSearchSuspense<
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGlobalSearchSuspense<
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Global Search
+ */
+
+export function useGlobalSearchSuspense<
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGlobalSearchSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

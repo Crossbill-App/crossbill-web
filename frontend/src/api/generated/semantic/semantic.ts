@@ -17,8 +17,15 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   BackfillEmbeddingsParams,
@@ -238,6 +245,95 @@ export function useGetActiveBackfill<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetActiveBackfillSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetActiveBackfillQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getActiveBackfill>>> = ({ signal }) =>
+    getActiveBackfill(signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetActiveBackfillSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getActiveBackfill>>
+>;
+export type GetActiveBackfillSuspenseQueryError = unknown;
+
+export function useGetActiveBackfillSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetActiveBackfillSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetActiveBackfillSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Active Backfill
+ */
+
+export function useGetActiveBackfillSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetActiveBackfillSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * Rank the user's embedded content by similarity to one already-indexed unit.
  *
@@ -358,6 +454,102 @@ export function useRelatedContent<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getRelatedContentSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRelatedContentQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof relatedContent>>> = ({ signal }) =>
+    relatedContent(params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type RelatedContentSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof relatedContent>>
+>;
+export type RelatedContentSuspenseQueryError = HTTPValidationError;
+
+export function useRelatedContentSuspense<
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useRelatedContentSuspense<
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useRelatedContentSuspense<
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Related Content
+ */
+
+export function useRelatedContentSuspense<
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getRelatedContentSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

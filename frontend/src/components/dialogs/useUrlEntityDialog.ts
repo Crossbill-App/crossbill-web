@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 
 export interface UseUrlEntityDialogOptions<T extends { id: number }> {
   /** Search-param key holding the open entity's id, e.g. `highlightId`. */
@@ -14,6 +14,8 @@ export interface UrlEntityDialogController<T extends { id: number }> {
   /** Index of the active entity in `items`; -1 when it is not in the list. */
   activeIndex: number;
   activeItem: T | null;
+  /** Paged to another entity whose content is still loading; the previous one stays shown. */
+  isPending: boolean;
   totalCount: number;
   open: (id: number) => void;
   close: () => void;
@@ -42,7 +44,7 @@ export const useUrlEntityDialog = <T extends { id: number }>({
   const [localId, setLocalId] = useState<number | null>(null);
 
   // URL is the source of truth when syncToUrl is true, otherwise local state
-  const activeId = syncToUrl ? (search[param] ?? null) : localId;
+  const requestedId = syncToUrl ? (search[param] ?? null) : localId;
 
   const setActiveId = useCallback(
     (newId: number | undefined, replace: boolean) => {
@@ -88,6 +90,11 @@ export const useUrlEntityDialog = <T extends { id: number }>({
     [items, setActiveId]
   );
 
+  // Paging keeps the shown entity until the next one's content stops suspending;
+  // opening and closing take effect at once.
+  const deferredId = useDeferredValue(requestedId);
+  const activeId = requestedId === null || deferredId === null ? requestedId : deferredId;
+
   const activeIndex = useMemo(
     () => (activeId === null ? -1 : items.findIndex((item) => item.id === activeId)),
     [items, activeId]
@@ -99,6 +106,7 @@ export const useUrlEntityDialog = <T extends { id: number }>({
     activeId,
     activeIndex,
     activeItem,
+    isPending: activeId !== requestedId,
     totalCount: items.length,
     open,
     close,

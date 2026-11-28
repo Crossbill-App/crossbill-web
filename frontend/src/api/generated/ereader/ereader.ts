@@ -17,8 +17,15 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   BodyUploadBook,
@@ -259,6 +266,102 @@ export function useGetBookMetadata<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetBookMetadataSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBookMetadataQueryKey(clientBookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookMetadata>>> = ({ signal }) =>
+    getBookMetadata(clientBookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetBookMetadataSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBookMetadata>>
+>;
+export type GetBookMetadataSuspenseQueryError = HTTPValidationError;
+
+export function useGetBookMetadataSuspense<
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookMetadataSuspense<
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookMetadataSuspense<
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Book Metadata
+ */
+
+export function useGetBookMetadataSuspense<
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetBookMetadataSuspenseQueryOptions(clientBookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * Get every chapter digest for a book by client_book_id.
  *
@@ -395,6 +498,102 @@ export function useGetEreaderBookDigest<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEreaderBookDigestSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEreaderBookDigest>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookDigestQueryKey(clientBookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookDigest>>> = ({ signal }) =>
+    getEreaderBookDigest(clientBookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetEreaderBookDigestSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEreaderBookDigest>>
+>;
+export type GetEreaderBookDigestSuspenseQueryError = HTTPValidationError;
+
+export function useGetEreaderBookDigestSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookDigest>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookDigestSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookDigest>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookDigestSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookDigest>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Ereader Book Digest
+ */
+
+export function useGetEreaderBookDigestSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookDigest>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEreaderBookDigestSuspenseQueryOptions(clientBookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -538,6 +737,105 @@ export function useGetEreaderBookHighlights<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEreaderBookHighlightsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookHighlightsQueryKey(clientBookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookHighlights>>> = ({
+    signal,
+  }) => getEreaderBookHighlights(clientBookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetEreaderBookHighlightsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEreaderBookHighlights>>
+>;
+export type GetEreaderBookHighlightsSuspenseQueryError = HTTPValidationError;
+
+export function useGetEreaderBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Ereader Book Highlights
+ */
+
+export function useGetEreaderBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEreaderBookHighlightsSuspenseQueryOptions(clientBookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

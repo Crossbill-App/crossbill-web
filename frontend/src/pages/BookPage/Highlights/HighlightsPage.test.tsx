@@ -8,6 +8,7 @@ import {
 import { renderApp } from '@tests/harness/renderApp';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
+import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
@@ -425,17 +426,88 @@ test('the header count follows the filter while the stats strip keeps the total'
   await expect.element(screen.getByText('3 highlights', { exact: true })).toBeVisible();
 });
 
+const SECOND_HIGHLIGHT = 'Attention is the rarest form of generosity.';
+
 const aBookWithTwoHighlights = () =>
   aBookDetails({
     chapters: [
       aChapter({
         highlights: [
           aHighlight({ id: 301, text: A_HIGHLIGHT }),
-          aHighlight({ id: 302, text: 'Attention is the rarest form of generosity.' }),
+          aHighlight({ id: 302, text: SECOND_HIGHLIGHT }),
         ],
       }),
     ],
   });
+
+test('paging the highlight dialog keeps the shown highlight until the next one has loaded', async () => {
+  const hold = aHold();
+  let nextRequested = false;
+  worker.use(
+    http.get('/api/v1/books/:bookId/notes', async ({ request }) => {
+      if (new URL(request.url).searchParams.get('highlight_id') === '302') {
+        nextRequested = true;
+        await hold.released;
+      }
+      return HttpResponse.json({ items: [] });
+    }),
+    ...bookApi({ book: aBookWithTwoHighlights() }).handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog.getByText(A_HIGHLIGHT)).toBeVisible();
+
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.poll(() => nextRequested).toBe(true);
+  await expect.element(dialog.getByText(A_HIGHLIGHT)).toBeVisible();
+  await expect.element(dialog.getByText(SECOND_HIGHLIGHT)).not.toBeInTheDocument();
+
+  hold.release();
+  await expect.element(dialog.getByText(SECOND_HIGHLIGHT)).toBeVisible();
+  await expect.element(dialog.getByText(A_HIGHLIGHT)).not.toBeInTheDocument();
+});
+
+/** Opens the first highlight's dialog while its notes fail, until `recover`. */
+const openWithFailingNotes = async () => {
+  let failing = true;
+  worker.use(
+    http.get('/api/v1/books/:bookId/notes', () =>
+      failing ? new HttpResponse(null, { status: 500 }) : HttpResponse.json({ items: [] })
+    ),
+    ...bookApi({ book: aBookWithTwoHighlights() }).handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog.getByRole('alert')).toBeVisible();
+
+  return { screen, dialog, recover: () => (failing = false) };
+};
+
+test('a highlight dialog whose content fails to load says so and loads it on retry', async () => {
+  const { dialog, recover } = await openWithFailingNotes();
+  const failure = dialog.getByRole('alert');
+
+  recover();
+  await userEvent.click(failure.getByRole('button', { name: 'Try again' }));
+
+  await expect.element(dialog.getByText(A_HIGHLIGHT)).toBeVisible();
+  await expect.element(failure).not.toBeInTheDocument();
+});
+
+test('reopening a highlight dialog after a failed load fetches it again', async () => {
+  const { screen, recover } = await openWithFailingNotes();
+  await userEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  recover();
+  await screen.getByText(A_HIGHLIGHT).click();
+
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog.getByRole('tab', { name: 'Notes' })).toBeVisible();
+  await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
+});
 
 test("a highlight's dialog offers to open it in the reader", async () => {
   worker.use(...bookApi({ book: aBookWithTwoHighlights() }).handlers);

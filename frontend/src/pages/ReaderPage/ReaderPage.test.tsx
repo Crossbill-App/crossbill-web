@@ -30,11 +30,11 @@ import {
   visibleFrame,
 } from '@tests/harness/textSelection';
 import { bookApi } from '@tests/msw/bookApi';
+import { aHold } from '@tests/msw/hold';
 import type { HighlightCreationAnswer } from '@tests/msw/readiumApi';
 import {
   aHeldFirstChapter,
   aHeldSession,
-  aHold,
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,

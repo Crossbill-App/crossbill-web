@@ -14,8 +14,14 @@ import type {
   UndefinedInitialDataOptions,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   CollectionResponseRecentCapture,
@@ -161,6 +167,102 @@ export function useGetRecentCaptures<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetRecentCapturesSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCapturesParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRecentCapturesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecentCaptures>>> = ({ signal }) =>
+    getRecentCaptures(params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetRecentCapturesSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecentCaptures>>
+>;
+export type GetRecentCapturesSuspenseQueryError = HTTPValidationError;
+
+export function useGetRecentCapturesSuspense<
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params: undefined | GetRecentCapturesParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetRecentCapturesSuspense<
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCapturesParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetRecentCapturesSuspense<
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCapturesParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Recent Captures
+ */
+
+export function useGetRecentCapturesSuspense<
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCapturesParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetRecentCapturesSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

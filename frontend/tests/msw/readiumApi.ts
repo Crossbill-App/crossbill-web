@@ -10,6 +10,7 @@ import type {
 } from '@/api/generated/model';
 import { delay, http, HttpResponse } from 'msw';
 import { aManifest, aPositionList, nowhereToResume } from '../fixtures/publication';
+import { aHold } from './hold';
 
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
 const POSITIONS_PATH = '/api/v1/readium/books/:bookId/positions.json';
@@ -296,15 +297,6 @@ export const readiumApi = ({
     });
   }),
 ];
-
-/** A promise the test settles with `release`, for a handler to hold its answer on. */
-export const aHold = () => {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { released, release };
-};
 
 /** A session endpoint that answers only once the test releases it. */
 export const aHeldSession = () => {
