@@ -15,5 +15,5 @@ export const useReadingActivity = () => useGetLibraryReadingActivity({ tz: brows
 export const useRecentCaptures = () =>
   useGetRecentCaptures({ limit: CAPTURES_LIMIT, tz: browserTimeZone() });
 
-/** The count and the first card are all the dashboard shows of the due list. */
+/** The count and the first flashcard are all the dashboard shows of the due list. */
 export const useDueFlashcards = () => useGetDueFlashcards({ limit: 1 });

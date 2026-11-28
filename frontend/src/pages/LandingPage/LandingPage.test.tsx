@@ -1,4 +1,4 @@
-import type { DueFlashcard, RecentCapture } from '@/api/generated/model';
+import type { DueFlashcard, LibraryStats, RecentCapture } from '@/api/generated/model';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
 import { aBookCard } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
@@ -34,14 +34,19 @@ const aFeedOf = (captures: RecentCapture[]) =>
   libraryApi([], [aBookCard({ title: 'Emma' })], null, null, captures);
 
 /** A dashboard whose activity grid has one day on it, made of `book_ids`. */
-const aDayOfReading = (book_ids: number[], books: { id: number; title: string }[]) =>
+const aDayOfReading = (
+  book_ids: number[],
+  books: { id: number; title: string }[],
+  stats: LibraryStats | null = null
+) =>
   libraryApi(
     [],
     [aBookCard({ title: 'Emma' })],
     aReadingActivity({
       days: [{ date: '2026-03-01', value: 40, level: 3, book_ids }],
       books,
-    })
+    }),
+    stats
   );
 
 test('a day says how much was read and which books it was spent on', async () => {
@@ -213,14 +218,14 @@ test('a first-time reader gets every section, each saying what will fill it', as
   }
 });
 
-const EMMA_CARD = aDueFlashcard({
+const EMMA_FLASHCARD = aDueFlashcard({
   id: 901,
   book_id: EMMA.id,
   book_title: 'Emma',
   chapter_name: 'Volume I',
   question: 'Who does Emma try to match with Mr Elton',
 });
-const DUNE_CARD = aDueFlashcard({
+const DUNE_FLASHCARD = aDueFlashcard({
   id: 902,
   book_id: DUNE.id,
   book_title: 'Dune',
@@ -228,10 +233,10 @@ const DUNE_CARD = aDueFlashcard({
   question: 'What is the spice called',
 });
 
-/** A dashboard with a day on the grid and `cards` due for review. */
-const aDashboardDue = async (cards: DueFlashcard[]) => {
-  const review = reviewApi({ cards });
-  worker.use(...aDayOfReading([EMMA.id], [EMMA]));
+/** A dashboard with a day on the grid, its numbers, and `flashcards` due for review. */
+const aDashboardDue = async (flashcards: DueFlashcard[]) => {
+  const review = reviewApi({ cards: flashcards });
+  worker.use(...aDayOfReading([EMMA.id], [EMMA], aReadingSummary()));
   worker.use(...review.handlers);
   const screen = await renderApp({ path: '/' });
   await expect.element(screen.getByRole('heading', { name: 'Reading activity' })).toBeVisible();
@@ -247,19 +252,21 @@ const gradeGood = async (screen: Screen) => {
   await userEvent.click(screen.getByRole('button', { name: /^Good/ }));
 };
 
-const squareSize = (screen: Screen) =>
-  Number(
-    screen
-      .getByRole('img', { name: /^40 pages on / })
-      .element()
-      .getAttribute('width')
-  );
+const aDaySquare = (screen: Screen) => screen.getByRole('img', { name: /^40 pages on / }).element();
+
+const squareSize = (screen: Screen) => Number(aDaySquare(screen).getAttribute('width'));
+
+const gridBox = (screen: Screen) =>
+  aDaySquare(screen).closest('svg')?.getBoundingClientRect() ?? new DOMRect();
+
+const statBox = (screen: Screen) => screen.getByText('Days read').element().getBoundingClientRect();
 
 test('the due section counts the due flashcards and shows the next one', async () => {
-  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
 
   await expect.element(dueSection(screen).getByText('2', { exact: true })).toBeVisible();
-  await expect.element(dueSection(screen).getByText(EMMA_CARD.question)).toBeVisible();
+  await expect.element(dueSection(screen).getByText(EMMA_FLASHCARD.question)).toBeVisible();
+  await expect.element(dueSection(screen).getByText('Emma', { exact: true })).toBeVisible();
   await expect.element(dueSection(screen).getByText('Volume I')).toBeVisible();
 });
 
@@ -271,18 +278,18 @@ test('the due section is left out when nothing is due', async () => {
 });
 
 test('Start review reviews the due flashcards of every book', async () => {
-  const { screen, state } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+  const { screen, state } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
 
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
 
-  await expect.element(reviewDialog(screen).getByText(EMMA_CARD.question)).toBeVisible();
+  await expect.element(reviewDialog(screen).getByText(EMMA_FLASHCARD.question)).toBeVisible();
   await gradeGood(screen);
-  await expect.element(reviewDialog(screen).getByText(DUNE_CARD.question)).toBeVisible();
+  await expect.element(reviewDialog(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
   expect(state.dueListRequests.every((request) => request.bookId === null)).toBe(true);
 });
 
 test('the next flashcard starts the review too', async () => {
-  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
 
   await userEvent.click(dueSection(screen).getByRole('button', { name: /Who does Emma try/ }));
 
@@ -290,19 +297,19 @@ test('the next flashcard starts the review too', async () => {
 });
 
 test('closing the review updates the due count', async () => {
-  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
   await gradeGood(screen);
-  await expect.element(reviewDialog(screen).getByText(DUNE_CARD.question)).toBeVisible();
+  await expect.element(reviewDialog(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
 
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
   await expect.element(dueSection(screen).getByText('1', { exact: true })).toBeVisible();
-  await expect.element(dueSection(screen).getByText(DUNE_CARD.question)).toBeVisible();
+  await expect.element(dueSection(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
 });
 
 test('reviewing every due flashcard takes the section away', async () => {
-  const { screen } = await aDashboardDue([EMMA_CARD]);
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
   await gradeGood(screen);
 
@@ -313,24 +320,26 @@ test('reviewing every due flashcard takes the section away', async () => {
     .not.toBeInTheDocument();
 });
 
-test('the grid draws smaller squares to make room for the due section', async () => {
-  const { screen } = await aDashboardDue([EMMA_CARD]);
+test('the grid draws smaller squares, with its numbers under it, to make room for the due section', async () => {
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
   await expect.element(dueSection(screen)).toBeVisible();
 
   expect(squareSize(screen)).toBe(12);
+  expect(statBox(screen).top).toBeGreaterThan(gridBox(screen).bottom);
 });
 
-test('with nothing due the grid keeps its larger squares', async () => {
+test('with nothing due the grid keeps its larger squares and its numbers beside it', async () => {
   const { screen } = await aDashboardDue([]);
   await afterTheAnswersRender(screen.queryClient);
 
   expect(squareSize(screen)).toBe(15);
+  expect(statBox(screen).right).toBeLessThan(gridBox(screen).left);
 });
 
 test('on a phone the due section fits the page', async () => {
   await atCompactViewport(async () => {
     const { screen } = await aDashboardDue([
-      aDueFlashcard({ ...EMMA_CARD, question: 'A question long enough to wrap '.repeat(4) }),
+      aDueFlashcard({ ...EMMA_FLASHCARD, question: 'A question long enough to wrap '.repeat(4) }),
     ]);
     await expect.element(dueSection(screen)).toBeVisible();
 

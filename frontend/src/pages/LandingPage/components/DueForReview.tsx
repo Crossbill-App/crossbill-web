@@ -13,7 +13,6 @@ interface DueForReviewProps {
   onStart: () => void;
 }
 
-/** How many flashcards are due, and the first of them, each a way into the review. */
 export const DueForReview = ({ total, next, onStart }: DueForReviewProps) => {
   const { t } = useTranslation();
 

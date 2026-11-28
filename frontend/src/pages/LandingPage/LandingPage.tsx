@@ -35,7 +35,8 @@ export const LandingPage = () => {
     (query) => query.isLoading
   );
   const [reviewing, setReviewing] = useState(false);
-  const next = due.data?.items[0];
+  const dueList = due.data;
+  const next = dueList?.items[0];
 
   return (
     <PageContainer maxWidth="xl">
@@ -66,9 +67,10 @@ export const LandingPage = () => {
 
           <ReadingActivity
             beside={
+              dueList &&
               next && (
                 <DueForReview
-                  total={due.data?.total ?? 0}
+                  total={dueList.total}
                   next={next}
                   onStart={() => setReviewing(true)}
                 />

@@ -36,6 +36,20 @@ const ROOMY_VIEWPORT = 53 * (ROOMY_BLOCK_SIZE + 5) + STATS_COLUMN + STATS_GAP + 
 
 const BESIDE_MIN_WIDTH = 320;
 
+/** From `lg` up: the numbers beside the grid, or in one row under it to leave room for a section. */
+const WIDE_LAYOUT = {
+  alone: {
+    areas: '"stats grid"',
+    columns: `minmax(${STATS_COLUMN}px, 1fr) auto`,
+    statsColumns: 'repeat(2, 1fr)',
+  },
+  shared: {
+    areas: '"grid" "stats"',
+    columns: 'minmax(0, 1fr)',
+    statsColumns: 'repeat(6, auto)',
+  },
+};
+
 /** The books of one day, as the reader would say them. */
 const booksLabel = (t: TFunction, titles: string[]) => {
   if (titles.length <= NAMED_PER_DAY) {
@@ -89,7 +103,6 @@ const summary = (t: TFunction, stats: LibraryStats): StatProps[] => [
 ];
 
 interface ReadingActivityProps {
-  /** A section to share the row with: the grid narrows and its numbers go under it. */
   beside?: ReactNode;
 }
 
@@ -107,6 +120,7 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
   const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !beside;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
+  const wide = beside ? WIDE_LAYOUT.shared : WIDE_LAYOUT.alone;
 
   const empty = !isError && !activity;
 
@@ -134,16 +148,10 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
             display: 'grid',
             // The numbers read first on a phone, where the grid has to be
             // scrolled to be read at all.
-            gridTemplateAreas: {
-              xs: '"stats" "grid"',
-              lg: beside ? '"grid" "stats"' : '"stats grid"',
-            },
+            gridTemplateAreas: { xs: '"stats" "grid"', lg: wide.areas },
             // The grid takes the width a year needs and the numbers take what
             // is left: it is the grid's right edge that has to meet the covers.
-            gridTemplateColumns: {
-              xs: 'minmax(0, 1fr)',
-              lg: beside ? 'minmax(0, 1fr)' : `minmax(${STATS_COLUMN}px, 1fr) auto`,
-            },
+            gridTemplateColumns: { xs: '1fr', lg: wide.columns },
             maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
             columnGap: `${STATS_GAP}px`,
             rowGap: 3,
@@ -165,7 +173,7 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
                 gridTemplateColumns: {
                   xs: 'repeat(2, 1fr)',
                   sm: 'repeat(3, 1fr)',
-                  lg: beside ? 'repeat(6, auto)' : 'repeat(2, 1fr)',
+                  lg: wide.statsColumns,
                 },
                 justifyContent: 'space-between',
                 gap: 2,
