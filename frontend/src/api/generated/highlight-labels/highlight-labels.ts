@@ -17,8 +17,15 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   CollectionResponseHighlightLabelInBook,
@@ -167,6 +174,104 @@ export function useGetBookHighlightLabels<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetBookHighlightLabelsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBookHighlightLabelsQueryKey(bookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookHighlightLabels>>> = ({ signal }) =>
+    getBookHighlightLabels(bookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getBookHighlightLabels>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetBookHighlightLabelsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBookHighlightLabels>>
+>;
+export type GetBookHighlightLabelsSuspenseQueryError = HTTPValidationError;
+
+export function useGetBookHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Book Highlight Labels
+ */
+
+export function useGetBookHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetBookHighlightLabelsSuspenseQueryOptions(bookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -367,6 +472,98 @@ export function useGetGlobalHighlightLabels<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetGlobalHighlightLabelsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGlobalHighlightLabelsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGlobalHighlightLabels>>> = ({
+    signal,
+  }) => getGlobalHighlightLabels(signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetGlobalHighlightLabelsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGlobalHighlightLabels>>
+>;
+export type GetGlobalHighlightLabelsSuspenseQueryError = unknown;
+
+export function useGetGlobalHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetGlobalHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetGlobalHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Global Highlight Labels
+ */
+
+export function useGetGlobalHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetGlobalHighlightLabelsSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -14,8 +14,14 @@ import type {
   UndefinedInitialDataOptions,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type { HTTPValidationError } from '../model';
 
@@ -145,6 +151,90 @@ export function useGetCover<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetCoverSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCoverQueryKey(filename);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCover>>> = ({ signal }) =>
+    getCover(filename, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetCoverSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getCover>>>;
+export type GetCoverSuspenseQueryError = HTTPValidationError;
+
+export function useGetCoverSuspense<
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCoverSuspense<
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCoverSuspense<
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Cover
+ */
+
+export function useGetCoverSuspense<
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCoverSuspenseQueryOptions(filename, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

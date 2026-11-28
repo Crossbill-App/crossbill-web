@@ -17,8 +17,15 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   CollectionResponseFlashcardSuggestionItem,
@@ -292,6 +299,102 @@ export function useGetFlashcardsForBook<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetFlashcardsForBookSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFlashcardsForBookQueryKey(bookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFlashcardsForBook>>> = ({ signal }) =>
+    getFlashcardsForBook(bookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetFlashcardsForBookSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFlashcardsForBook>>
+>;
+export type GetFlashcardsForBookSuspenseQueryError = HTTPValidationError;
+
+export function useGetFlashcardsForBookSuspense<
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFlashcardsForBookSuspense<
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFlashcardsForBookSuspense<
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Flashcards For Book
+ */
+
+export function useGetFlashcardsForBookSuspense<
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetFlashcardsForBookSuspenseQueryOptions(bookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * List the active flashcards to review now: due cards, then cards never reviewed.
  *
@@ -404,6 +507,102 @@ export function useGetDueFlashcards<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetDueFlashcardsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetDueFlashcardsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDueFlashcardsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDueFlashcards>>> = ({ signal }) =>
+    getDueFlashcards(params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetDueFlashcardsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDueFlashcards>>
+>;
+export type GetDueFlashcardsSuspenseQueryError = HTTPValidationError;
+
+export function useGetDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params: undefined | GetDueFlashcardsParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetDueFlashcardsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetDueFlashcardsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Due Flashcards
+ */
+
+export function useGetDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetDueFlashcardsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDueFlashcardsSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -908,6 +1107,129 @@ export function useGetHighlightFlashcardSuggestions<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetHighlightFlashcardSuggestionsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetHighlightFlashcardSuggestionsQueryKey(highlightId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>> = ({
+    signal,
+  }) => getHighlightFlashcardSuggestions(highlightId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetHighlightFlashcardSuggestionsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>
+>;
+export type GetHighlightFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
+
+export function useGetHighlightFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHighlightFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHighlightFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Highlight Flashcard Suggestions
+ */
+
+export function useGetHighlightFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetHighlightFlashcardSuggestionsSuspenseQueryOptions(
+    highlightId,
+    options
+  );
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * Get AI-generated flashcard suggestions from a chapter digest.
  *
@@ -1035,6 +1357,125 @@ export function useGetChapterFlashcardSuggestions<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetChapterFlashcardSuggestionsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetChapterFlashcardSuggestionsQueryKey(chapterId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>> = ({
+    signal,
+  }) => getChapterFlashcardSuggestions(chapterId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetChapterFlashcardSuggestionsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>
+>;
+export type GetChapterFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
+
+export function useGetChapterFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetChapterFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetChapterFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Chapter Flashcard Suggestions
+ */
+
+export function useGetChapterFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetChapterFlashcardSuggestionsSuspenseQueryOptions(chapterId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1377,6 +1818,125 @@ export function useGetNoteFlashcardSuggestions<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetNoteFlashcardSuggestionsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetNoteFlashcardSuggestionsQueryKey(noteId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>> = ({
+    signal,
+  }) => getNoteFlashcardSuggestions(noteId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetNoteFlashcardSuggestionsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>
+>;
+export type GetNoteFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
+
+export function useGetNoteFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetNoteFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetNoteFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Note Flashcard Suggestions
+ */
+
+export function useGetNoteFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetNoteFlashcardSuggestionsSuspenseQueryOptions(noteId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

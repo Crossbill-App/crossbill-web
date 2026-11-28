@@ -17,8 +17,15 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import type {
   BookHighlightSearchResponse,
@@ -397,6 +404,107 @@ export function useSearchBookHighlights<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSearchBookHighlightsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSearchBookHighlightsQueryKey(bookId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchBookHighlights>>> = ({ signal }) =>
+    searchBookHighlights(bookId, params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type SearchBookHighlightsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchBookHighlights>>
+>;
+export type SearchBookHighlightsSuspenseQueryError = HTTPValidationError;
+
+export function useSearchBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useSearchBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useSearchBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Book Highlights
+ */
+
+export function useSearchBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getSearchBookHighlightsSuspenseQueryOptions(bookId, params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -829,6 +937,105 @@ export function useGetBookHighlightLocators<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetBookHighlightLocatorsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBookHighlightLocatorsQueryKey(bookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookHighlightLocators>>> = ({
+    signal,
+  }) => getBookHighlightLocators(bookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getBookHighlightLocators>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetBookHighlightLocatorsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBookHighlightLocators>>
+>;
+export type GetBookHighlightLocatorsSuspenseQueryError = HTTPValidationError;
+
+export function useGetBookHighlightLocatorsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookHighlightLocatorsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetBookHighlightLocatorsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Book Highlight Locators
+ */
+
+export function useGetBookHighlightLocatorsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetBookHighlightLocatorsSuspenseQueryOptions(bookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -959,6 +1166,102 @@ export function useGetHighlightLocator<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetHighlightLocatorSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHighlightLocatorQueryKey(highlightId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHighlightLocator>>> = ({ signal }) =>
+    getHighlightLocator(highlightId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetHighlightLocatorSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHighlightLocator>>
+>;
+export type GetHighlightLocatorSuspenseQueryError = HTTPValidationError;
+
+export function useGetHighlightLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHighlightLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHighlightLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Highlight Locator
+ */
+
+export function useGetHighlightLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetHighlightLocatorSuspenseQueryOptions(highlightId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

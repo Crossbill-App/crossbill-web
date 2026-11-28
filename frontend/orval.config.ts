@@ -22,6 +22,7 @@ export default defineConfig({
         },
         query: {
           signal: true,
+          useSuspenseQuery: true,
         },
       },
     },
