@@ -14,7 +14,7 @@ import { settingsWithAi, settingsWithEmbeddings } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
 import { globalSearchApi, relatedContentApi } from '@tests/msw/searchApi';
 import { worker } from '@tests/msw/worker';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type RequestHandler } from 'msw';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -587,8 +587,8 @@ test('regenerating one chapter warns before replacing its questions and answers'
  * itself at once, so the shell's own contracts are asserted through it rather
  * than through a stub dialog with `vi.fn()` arrows.
  */
-const openFirstChapterDialog = async () => {
-  worker.use(settingsWithAi(true), ...bookApi({ book: aStructuredBook() }).handlers);
+const openChapterDialog = async (handlers: RequestHandler[]) => {
+  worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   const dialog = screen.getByRole('dialog');
@@ -596,6 +596,20 @@ const openFirstChapterDialog = async () => {
 
   return { screen, dialog };
 };
+
+const openFirstChapterDialog = () =>
+  openChapterDialog([settingsWithAi(true), ...bookApi({ book: aStructuredBook() }).handlers]);
+
+test('a chapter dialog still opens when its related content fails to load', async () => {
+  const { dialog } = await openChapterDialog([
+    settingsWithEmbeddings(true),
+    http.get('/api/v1/semantic/related', () => new HttpResponse(null, { status: 500 })),
+    ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers,
+  ]);
+
+  await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(dialog.getByRole('group', { name: 'Related' })).not.toBeInTheDocument();
+});
 
 /**
  * One pair of arrows, in the footer, at every width. There was briefly a

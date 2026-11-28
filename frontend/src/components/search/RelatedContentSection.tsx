@@ -1,27 +1,32 @@
 import type { ContentType } from '@/api/generated/model';
 import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
-import type { GlobalSearchRow } from '@/components/search/globalSearchRows.ts';
+import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
 import { RelatedContentCard } from '@/components/search/RelatedContentCard.tsx';
 import { useRelatedItems } from '@/components/search/useRelatedItems.ts';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
 import { useSettings } from '@/context/SettingsContext.tsx';
 import { Box } from '@mui/material';
 
-interface RelatedContentSectionProps {
+interface RelatedContentStripProps {
   title: string;
-  rows: GlobalSearchRow[];
+  contentType: ContentType;
+  contentId: number | undefined;
 }
 
 /**
  * Trailing strip of semantically related content: one ranking, every type.
  *
- * Renders nothing when there is nothing to relate — the feature being off, the
- * anchor not being embedded yet and every match scoring below the endpoint's
- * floor all arrive here as an empty list, and none of them is worth a heading
- * over an empty row.
+ * Renders nothing when there is nothing to relate — every match scoring below
+ * the endpoint's floor or the anchor not being embedded yet arrive here as an
+ * empty list, and none of them is worth a heading over an empty row.
  */
-const RelatedContentSection = ({ title, rows }: RelatedContentSectionProps) => {
+const RelatedContent = ({
+  title,
+  contentType,
+  contentId,
+}: RelatedContentStripProps & { contentId: number }) => {
+  const rows = useRelatedItems({ contentType, contentId });
   if (rows.length === 0) return null;
 
   return (
@@ -38,20 +43,6 @@ const RelatedContentSection = ({ title, rows }: RelatedContentSectionProps) => {
   );
 };
 
-interface RelatedContentStripProps {
-  title: string;
-  contentType: ContentType;
-  contentId: number | undefined;
-}
-
-const LoadedRelatedContent = ({
-  title,
-  contentType,
-  contentId,
-}: RelatedContentStripProps & { contentId: number }) => (
-  <RelatedContentSection title={title} rows={useRelatedItems({ contentType, contentId })} />
-);
-
 /**
  * The strip for one anchor, fetched only when embeddings are on and the anchor
  * exists: `content_id` is required, so without one the request cannot be honest.
@@ -64,5 +55,9 @@ export const RelatedContentStrip = ({
   const { featureFlags } = useSettings();
   if (featureFlags?.embeddings !== true || contentId === undefined) return null;
 
-  return <LoadedRelatedContent title={title} contentType={contentType} contentId={contentId} />;
+  return (
+    <OptionalContent>
+      <RelatedContent title={title} contentType={contentType} contentId={contentId} />
+    </OptionalContent>
+  );
 };

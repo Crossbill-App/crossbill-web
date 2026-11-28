@@ -2,6 +2,7 @@ import { useUpdateFlashcard } from '@/api/generated/flashcards/flashcards.ts';
 import type { Flashcard, Highlight } from '@/api/generated/model';
 import { useGetNoteSuspense } from '@/api/generated/notes/notes.ts';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
+import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
 import { RHFTextField } from '@/components/inputs/RHFTextField.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
@@ -138,7 +139,11 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
       <Box sx={{ pt: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
         {highlight && <HighlightContent highlight={highlight} />}
         {!highlight && highlightText && <HighlightQuote text={highlightText} />}
-        {noteId !== undefined && <LinkedNote noteId={noteId} />}
+        {noteId !== undefined && (
+          <OptionalContent>
+            <LinkedNote noteId={noteId} />
+          </OptionalContent>
+        )}
 
         <RHFTextField
           name="question"

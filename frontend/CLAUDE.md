@@ -65,7 +65,8 @@ the previous entity stays on screen, dimmed, while the next one loads.
 - Title, header and footer sit outside the boundary: read the same query there
   with the plain hook, which shares the cache without suspending.
 - Render optional data's component conditionally; a suspense query has no
-  `enabled`.
+  `enabled`. Wrap content the rest does not depend on in `OptionalContent`, so
+  a failed load leaves it out instead of replacing the dialog with an error.
 - A paging dialog passes `isPending` and `contentKey` to `CommonDialog`.
 
 ## UI copy (i18n)
