@@ -1,4 +1,4 @@
-import type { BookDetails, Highlight } from '@/api/generated/model';
+import type { Highlight } from '@/api/generated/model';
 import { useDeleteNote, useGetNote, useGetNoteSuspense } from '@/api/generated/notes/notes.ts';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
@@ -66,25 +66,6 @@ export const NoteViewDialog = ({
   const { book } = useBookPage();
   const mutationErrorHandler = useMutationErrorHandler();
   const cache = useCacheEvents();
-  const navigate = useNavigate();
-
-  // Navigating to another route drops the `noteId` param, so the note dialog
-  // closes naturally as the target entity's deep link opens its dialog there.
-  const handleOpenHighlight = (highlightId: number) => {
-    void navigate({
-      to: '/book/$bookId/highlights',
-      params: { bookId: String(book.id) },
-      search: { highlightId },
-    });
-  };
-
-  const handleOpenChapter = (chapterId: number) => {
-    void navigate({
-      to: '/book/$bookId/structure',
-      params: { bookId: String(book.id) },
-      search: { chapterId },
-    });
-  };
 
   const [isEditing, setIsEditing] = useState(initiallyEditing);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -120,16 +101,6 @@ export const NoteViewDialog = ({
       onError: mutationErrorHandler(t('notes.errors.deleteNote')),
     },
   });
-
-  // Copy a link that works from any context: `noteId` is only a validated
-  // search param on the notes route, so build the URL on that route.
-  const handleCopyLink = async () => {
-    await copyUrlWithSearchParam(
-      'noteId',
-      noteId,
-      `${window.location.origin}/book/${book.id}/notes`
-    );
-  };
 
   const handleConfirmDelete = () => {
     void deleteMutation.mutateAsync({ noteId });
@@ -185,18 +156,13 @@ export const NoteViewDialog = ({
       >
         <NoteViewContent
           noteId={noteId}
-          book={book}
           isEditing={isEditing}
+          onEditingChange={setIsEditing}
           formRef={formRef}
           guidance={guidance}
-          onSaved={() => setIsEditing(false)}
           onFormStatusChange={setFormStatus}
-          onEdit={() => setIsEditing(true)}
-          onCopyLink={() => void handleCopyLink()}
           onDelete={() => setDeleteConfirmOpen(true)}
           isDeleting={isDeleting}
-          onOpenHighlight={handleOpenHighlight}
-          onOpenChapter={handleOpenChapter}
         />
       </Box>
 
@@ -215,39 +181,59 @@ export const NoteViewDialog = ({
 
 interface NoteViewContentProps {
   noteId: number;
-  book: BookDetails;
   isEditing: boolean;
+  onEditingChange: (isEditing: boolean) => void;
   formRef: RefObject<NoteEditorFormHandle | null>;
   guidance?: NoteGuidance;
-  onSaved: () => void;
   onFormStatusChange: (status: { isSaving: boolean; canSave: boolean }) => void;
-  onEdit: () => void;
-  onCopyLink: () => void;
   onDelete: () => void;
   isDeleting: boolean;
-  onOpenHighlight: (highlightId: number) => void;
-  onOpenChapter: (chapterId: number) => void;
 }
 
 /** The note's detail, read inside the dialog's boundary so loading it suspends there. */
 const NoteViewContent = ({
   noteId,
-  book,
   isEditing,
+  onEditingChange,
   formRef,
   guidance,
-  onSaved,
   onFormStatusChange,
-  onEdit,
-  onCopyLink,
   onDelete,
   isDeleting,
-  onOpenHighlight,
-  onOpenChapter,
 }: NoteViewContentProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { book } = useBookPage();
+  const navigate = useNavigate();
   const { showSnackbar } = useSnackbar();
+  // Navigating to another route drops the `noteId` param, so the note dialog
+  // closes naturally as the target entity's deep link opens its dialog there.
+  const handleOpenHighlight = (highlightId: number) => {
+    void navigate({
+      to: '/book/$bookId/highlights',
+      params: { bookId: String(book.id) },
+      search: { highlightId },
+    });
+  };
+
+  const handleOpenChapter = (chapterId: number) => {
+    void navigate({
+      to: '/book/$bookId/structure',
+      params: { bookId: String(book.id) },
+      search: { chapterId },
+    });
+  };
+
+  // Copy a link that works from any context: `noteId` is only a validated
+  // search param on the notes route, so build the URL on that route.
+  const handleCopyLink = async () => {
+    await copyUrlWithSearchParam(
+      'noteId',
+      noteId,
+      `${window.location.origin}/book/${book.id}/notes`
+    );
+  };
+
   const noteLinks = useNoteLinks({ bookId: book.id });
   const { data: note } = useGetNoteSuspense(noteId);
 
@@ -273,68 +259,64 @@ const NoteViewContent = ({
       .filter((highlight): highlight is Highlight => highlight !== undefined);
   }, [book.chapters, note]);
 
-  return (
-    <>
-      {isEditing ? (
-        <NoteEditorForm
-          ref={formRef}
-          open={isEditing}
-          note={note}
-          guidance={guidance}
-          onSaved={onSaved}
-          onStatusChange={onFormStatusChange}
-        />
-      ) : (
-        <FadeInOut ekey={noteId}>
-          <Stack
+  return isEditing ? (
+    <NoteEditorForm
+      ref={formRef}
+      open={isEditing}
+      note={note}
+      guidance={guidance}
+      onSaved={() => onEditingChange(false)}
+      onStatusChange={onFormStatusChange}
+    />
+  ) : (
+    <FadeInOut ekey={noteId}>
+      <Stack
+        sx={{
+          gap: 2,
+        }}
+      >
+        <Box>
+          {note.body && (
+            <Box sx={markdownStyles(theme)}>
+              <ReactMarkdown>{note.body}</ReactMarkdown>
+            </Box>
+          )}
+          <Box
             sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
               gap: 2,
+              mt: 2,
+              mb: 2,
             }}
           >
-            <Box>
-              {note.body && (
-                <Box sx={markdownStyles(theme)}>
-                  <ReactMarkdown>{note.body}</ReactMarkdown>
-                </Box>
-              )}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 2,
-                  mt: 2,
-                  mb: 2,
-                }}
-              >
-                <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-                  {tags.map((tag) => (
-                    <Chip key={`tag-${tag.id}`} variant="outlined" label={`#${tag.name}`} />
-                  ))}
-                </Stack>
-                <NoteToolbar
-                  onCopyLink={onCopyLink}
-                  onEdit={onEdit}
-                  onCopy={() => void handleCopy()}
-                  onDelete={onDelete}
-                  disabled={isDeleting}
-                />
-              </Box>
-            </Box>
-            <NoteTabs
-              note={note}
-              bookId={book.id}
-              highlights={highlights}
-              chapters={chapters}
-              onOpenHighlight={onOpenHighlight}
-              onOpenChapter={onOpenChapter}
-              onUnlinkHighlight={(highlightId) => noteLinks.unlinkHighlight(note, highlightId)}
-              onUnlinkChapter={(chapterId) => noteLinks.unlinkChapter(note, chapterId)}
-              disabled={isDeleting || noteLinks.isPending}
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+              {tags.map((tag) => (
+                <Chip key={`tag-${tag.id}`} variant="outlined" label={`#${tag.name}`} />
+              ))}
+            </Stack>
+            <NoteToolbar
+              onCopyLink={() => void handleCopyLink()}
+              onEdit={() => onEditingChange(true)}
+              onCopy={() => void handleCopy()}
+              onDelete={onDelete}
+              disabled={isDeleting}
             />
-          </Stack>
-        </FadeInOut>
-      )}
-    </>
+          </Box>
+        </Box>
+        <NoteTabs
+          note={note}
+          bookId={book.id}
+          highlights={highlights}
+          chapters={chapters}
+          onOpenHighlight={handleOpenHighlight}
+          onOpenChapter={handleOpenChapter}
+          onUnlinkHighlight={(highlightId) => noteLinks.unlinkHighlight(note, highlightId)}
+          onUnlinkChapter={(chapterId) => noteLinks.unlinkChapter(note, chapterId)}
+          disabled={isDeleting || noteLinks.isPending}
+        />
+      </Stack>
+    </FadeInOut>
   );
 };
