@@ -1,7 +1,7 @@
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { Alert, Button } from '@mui/material';
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { Suspense, type Key, type ReactNode } from 'react';
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
+import { Suspense, useState, type Key, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 
@@ -22,30 +22,29 @@ export const DialogContentBoundary = ({
   errorMessage,
 }: DialogContentBoundaryProps) => {
   const { t } = useTranslation();
+  const { reset } = useQueryErrorResetBoundary();
+  // A fresh opening retries a query that failed when the dialog was last open.
+  useState(reset);
 
   return (
-    <QueryErrorResetBoundary>
-      {({ reset }) => (
-        <ErrorBoundary
-          onReset={reset}
-          resetKeys={[contentKey]}
-          fallbackRender={({ resetErrorBoundary }) => (
-            <Alert
-              severity="error"
-              sx={{ my: 2 }}
-              action={
-                <Button color="inherit" size="small" onClick={resetErrorBoundary}>
-                  {t('common.actions.tryAgain')}
-                </Button>
-              }
-            >
-              {errorMessage ?? t('components.commonDialog.loadError')}
-            </Alert>
-          )}
+    <ErrorBoundary
+      onReset={reset}
+      resetKeys={[contentKey]}
+      fallbackRender={({ resetErrorBoundary }) => (
+        <Alert
+          severity="error"
+          sx={{ my: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={resetErrorBoundary}>
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
         >
-          <Suspense fallback={<Spinner />}>{children}</Suspense>
-        </ErrorBoundary>
+          {errorMessage ?? t('components.commonDialog.loadError')}
+        </Alert>
       )}
-    </QueryErrorResetBoundary>
+    >
+      <Suspense fallback={<Spinner />}>{children}</Suspense>
+    </ErrorBoundary>
   );
 };
