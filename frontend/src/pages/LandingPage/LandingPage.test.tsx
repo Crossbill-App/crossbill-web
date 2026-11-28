@@ -1,12 +1,17 @@
-import type { RecentCapture } from '@/api/generated/model';
+import type { DueFlashcard, RecentCapture } from '@/api/generated/model';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
 import { aBookCard } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
+import { aDueFlashcard } from '@tests/fixtures/review';
 import { renderApp } from '@tests/harness/renderApp';
+import { afterTheAnswersRender } from '@tests/harness/settle';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { libraryApi } from '@tests/msw/libraryApi';
+import { reviewApi } from '@tests/msw/reviewApi';
 import { worker } from '@tests/msw/worker';
 import { DateTime } from 'luxon';
 import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 /** Days named against the browser's clock, because the feed's day marks are. */
 const today = DateTime.now().toFormat('yyyy-MM-dd');
@@ -206,4 +211,130 @@ test('a first-time reader gets every section, each saying what will fill it', as
     await expect.element(screen.getByRole('heading', { name: section })).toBeVisible();
     await expect.element(emptyBandOf(screen, section)).toBeVisible();
   }
+});
+
+const EMMA_CARD = aDueFlashcard({
+  id: 901,
+  book_id: EMMA.id,
+  book_title: 'Emma',
+  chapter_name: 'Volume I',
+  question: 'Who does Emma try to match with Mr Elton',
+});
+const DUNE_CARD = aDueFlashcard({
+  id: 902,
+  book_id: DUNE.id,
+  book_title: 'Dune',
+  chapter_name: null,
+  question: 'What is the spice called',
+});
+
+/** A dashboard with a day on the grid and `cards` due for review. */
+const aDashboardDue = async (cards: DueFlashcard[]) => {
+  const review = reviewApi({ cards });
+  worker.use(...aDayOfReading([EMMA.id], [EMMA]));
+  worker.use(...review.handlers);
+  const screen = await renderApp({ path: '/' });
+  await expect.element(screen.getByRole('heading', { name: 'Reading activity' })).toBeVisible();
+  return { screen, state: review.state };
+};
+
+const dueSection = (screen: Screen) => screen.getByRole('region', { name: 'Due for review' });
+
+const reviewDialog = (screen: Screen) => screen.getByRole('dialog', { name: /^Review/ });
+
+const gradeGood = async (screen: Screen) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+  await userEvent.click(screen.getByRole('button', { name: /^Good/ }));
+};
+
+const squareSize = (screen: Screen) =>
+  Number(
+    screen
+      .getByRole('img', { name: /^40 pages on / })
+      .element()
+      .getAttribute('width')
+  );
+
+test('the due section counts the due flashcards and shows the next one', async () => {
+  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+
+  await expect.element(dueSection(screen).getByText('2', { exact: true })).toBeVisible();
+  await expect.element(dueSection(screen).getByText(EMMA_CARD.question)).toBeVisible();
+  await expect.element(dueSection(screen).getByText('Volume I')).toBeVisible();
+});
+
+test('the due section is left out when nothing is due', async () => {
+  const { screen } = await aDashboardDue([]);
+  await afterTheAnswersRender(screen.queryClient);
+
+  expect(screen.getByRole('heading', { name: 'Due for review' }).elements()).toHaveLength(0);
+});
+
+test('Start review reviews the due flashcards of every book', async () => {
+  const { screen, state } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+
+  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+
+  await expect.element(reviewDialog(screen).getByText(EMMA_CARD.question)).toBeVisible();
+  await gradeGood(screen);
+  await expect.element(reviewDialog(screen).getByText(DUNE_CARD.question)).toBeVisible();
+  expect(state.dueListRequests.every((request) => request.bookId === null)).toBe(true);
+});
+
+test('the next flashcard starts the review too', async () => {
+  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+
+  await userEvent.click(dueSection(screen).getByRole('button', { name: /Who does Emma try/ }));
+
+  await expect.element(reviewDialog(screen).getByText('1 of 2')).toBeVisible();
+});
+
+test('closing the review updates the due count', async () => {
+  const { screen } = await aDashboardDue([EMMA_CARD, DUNE_CARD]);
+  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await gradeGood(screen);
+  await expect.element(reviewDialog(screen).getByText(DUNE_CARD.question)).toBeVisible();
+
+  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
+
+  await expect.element(dueSection(screen).getByText('1', { exact: true })).toBeVisible();
+  await expect.element(dueSection(screen).getByText(DUNE_CARD.question)).toBeVisible();
+});
+
+test('reviewing every due flashcard takes the section away', async () => {
+  const { screen } = await aDashboardDue([EMMA_CARD]);
+  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await gradeGood(screen);
+
+  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Due for review' }))
+    .not.toBeInTheDocument();
+});
+
+test('the grid draws smaller squares to make room for the due section', async () => {
+  const { screen } = await aDashboardDue([EMMA_CARD]);
+  await expect.element(dueSection(screen)).toBeVisible();
+
+  expect(squareSize(screen)).toBe(12);
+});
+
+test('with nothing due the grid keeps its larger squares', async () => {
+  const { screen } = await aDashboardDue([]);
+  await afterTheAnswersRender(screen.queryClient);
+
+  expect(squareSize(screen)).toBe(15);
+});
+
+test('on a phone the due section fits the page', async () => {
+  await atCompactViewport(async () => {
+    const { screen } = await aDashboardDue([
+      aDueFlashcard({ ...EMMA_CARD, question: 'A question long enough to wrap '.repeat(4) }),
+    ]);
+    await expect.element(dueSection(screen)).toBeVisible();
+
+    const { scrollWidth, clientWidth } = document.documentElement;
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
 });

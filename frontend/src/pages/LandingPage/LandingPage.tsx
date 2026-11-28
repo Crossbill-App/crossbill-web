@@ -1,11 +1,15 @@
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
+import { ReviewDialog } from '@/components/features/flashcards/review/ReviewDialog.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
 import { PageTitle } from '@/components/typography/PageTitle.tsx';
 import { Box, Typography } from '@mui/material';
 import { motion } from 'motion/react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DueForReview } from './components/DueForReview.tsx';
 import {
+  useDueFlashcards,
   useReadingActivity,
   useRecentBooks,
   useRecentCaptures,
@@ -16,8 +20,9 @@ import { RecentCaptures } from './components/RecentCaptures';
 
 /**
  * The reader's dashboard: what they were last reading, how the year has gone,
- * and what they last marked in a book. Browsing every book lives on the
- * library page, which the app bar reaches from here as from anywhere.
+ * which flashcards are due, and what they last marked in a book. Browsing
+ * every book lives on the library page, which the app bar reaches from here as
+ * from anywhere.
  *
  * Nothing renders until every section has its data, so the page fades in
  * once, whole, instead of each section popping in after its own request.
@@ -25,9 +30,12 @@ import { RecentCaptures } from './components/RecentCaptures';
  */
 export const LandingPage = () => {
   const { t } = useTranslation();
-  const loading = [useRecentBooks(), useReadingActivity(), useRecentCaptures()].some(
+  const due = useDueFlashcards();
+  const loading = [useRecentBooks(), useReadingActivity(), useRecentCaptures(), due].some(
     (query) => query.isLoading
   );
+  const [reviewing, setReviewing] = useState(false);
+  const next = due.data?.items[0];
 
   return (
     <PageContainer maxWidth="xl">
@@ -56,11 +64,23 @@ export const LandingPage = () => {
 
           <RecentBooks />
 
-          <ReadingActivity />
+          <ReadingActivity
+            beside={
+              next && (
+                <DueForReview
+                  total={due.data?.total ?? 0}
+                  next={next}
+                  onStart={() => setReviewing(true)}
+                />
+              )
+            }
+          />
 
           <RecentCaptures />
         </FadeInOut>
       )}
+      {/* Outside the section, which goes when a suspend in the review empties the due list. */}
+      {reviewing && <ReviewDialog onClose={() => setReviewing(false)} />}
     </PageContainer>
   );
 };
