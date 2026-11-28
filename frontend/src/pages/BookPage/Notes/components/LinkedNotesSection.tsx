@@ -1,6 +1,5 @@
 import type { NoteWithLinks } from '@/api/generated/model';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
-import { Spinner } from '@/components/animations/Spinner.tsx';
 import { DialogToolbar } from '@/components/dialogs/DialogToolbar.tsx';
 import { NoteDialogs } from '@/pages/BookPage/Notes/NoteDialogs';
 import { LinkedNoteList } from '@/pages/BookPage/Notes/components/LinkedNoteList.tsx';
@@ -21,7 +20,6 @@ interface LinkedNotesSectionProps {
   target: NoteLinkTarget;
   /** Notes linked to the target; the query lives in the caller for the tab count. */
   notes: NoteWithLinks[];
-  isLoading: boolean;
   disabled?: boolean;
 }
 
@@ -35,7 +33,6 @@ export const LinkedNotesSection = ({
   bookId,
   target,
   notes,
-  isLoading,
   disabled = false,
 }: LinkedNotesSectionProps) => {
   const { t } = useTranslation();
@@ -66,8 +63,7 @@ export const LinkedNotesSection = ({
 
   return (
     <Box>
-      {isLoading && <Spinner />}
-      {!isLoading && notes.length === 0 && (
+      {notes.length === 0 && (
         <EmptyStateText>{t(`notes.linkedNotesSection.empty.${target.kind}`)}</EmptyStateText>
       )}
       <LinkedNoteList

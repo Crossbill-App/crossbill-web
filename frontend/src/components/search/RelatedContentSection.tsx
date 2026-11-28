@@ -1,8 +1,11 @@
+import type { ContentType } from '@/api/generated/model';
 import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
-import { RelatedContentCard } from '@/components/search/RelatedContentCard.tsx';
 import type { GlobalSearchRow } from '@/components/search/globalSearchRows.ts';
+import { RelatedContentCard } from '@/components/search/RelatedContentCard.tsx';
+import { useRelatedItems } from '@/components/search/useRelatedItems.ts';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
+import { useSettings } from '@/context/SettingsContext.tsx';
 import { Box } from '@mui/material';
 
 interface RelatedContentSectionProps {
@@ -18,7 +21,7 @@ interface RelatedContentSectionProps {
  * floor all arrive here as an empty list, and none of them is worth a heading
  * over an empty row.
  */
-export const RelatedContentSection = ({ title, rows }: RelatedContentSectionProps) => {
+const RelatedContentSection = ({ title, rows }: RelatedContentSectionProps) => {
   if (rows.length === 0) return null;
 
   return (
@@ -33,4 +36,33 @@ export const RelatedContentSection = ({ title, rows }: RelatedContentSectionProp
       </Carousel>
     </Box>
   );
+};
+
+interface RelatedContentStripProps {
+  title: string;
+  contentType: ContentType;
+  contentId: number | undefined;
+}
+
+const LoadedRelatedContent = ({
+  title,
+  contentType,
+  contentId,
+}: RelatedContentStripProps & { contentId: number }) => (
+  <RelatedContentSection title={title} rows={useRelatedItems({ contentType, contentId })} />
+);
+
+/**
+ * The strip for one anchor, fetched only when embeddings are on and the anchor
+ * exists: `content_id` is required, so without one the request cannot be honest.
+ */
+export const RelatedContentStrip = ({
+  title,
+  contentType,
+  contentId,
+}: RelatedContentStripProps) => {
+  const { featureFlags } = useSettings();
+  if (featureFlags?.embeddings !== true || contentId === undefined) return null;
+
+  return <LoadedRelatedContent title={title} contentType={contentType} contentId={contentId} />;
 };

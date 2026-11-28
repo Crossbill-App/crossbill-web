@@ -125,6 +125,8 @@ export const HighlightViewDialog = ({
       onClose={handleClose}
       maxWidth="md"
       isLoading={isLoading}
+      isPending={controller.isPending}
+      contentKey={highlight.id}
       title={title}
       headerElement={
         hasNavigation ? (

@@ -5,7 +5,7 @@ import type {
   Flashcard,
   TagInBook,
 } from '@/api/generated/model';
-import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
+import { useGetNotesForBookSuspense } from '@/api/generated/notes/notes.ts';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
@@ -13,8 +13,7 @@ import { DialogTabs, type DialogTabItem } from '@/components/dialogs/DialogTabs.
 import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { useDialogHorizontalNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import type { UrlEntityDialogController } from '@/components/dialogs/useUrlEntityDialog.ts';
-import { RelatedContentSection } from '@/components/search/RelatedContentSection.tsx';
-import { useRelatedItems } from '@/components/search/useRelatedItems.ts';
+import { RelatedContentStrip } from '@/components/search/RelatedContentSection.tsx';
 import { LinkedNotesSection } from '@/pages/BookPage/Notes/components/LinkedNotesSection.tsx';
 import { NoteEditorDialog } from '@/pages/BookPage/Notes/NoteEditorDialog';
 import { Box } from '@mui/material';
@@ -39,49 +38,37 @@ interface ChapterDetailDialogProps {
   bookFlashcards?: Flashcard[];
 }
 
-export const ChapterDetailDialog = ({
-  controller,
+interface ChapterDetailContentProps extends Omit<
+  ChapterDetailDialogProps,
+  'controller' | 'digestByChapterId'
+> {
+  chapter: ChapterWithHighlights;
+  digestSummary: ChapterDigestResponse | undefined;
+  activeTab: number;
+  onTabChange: (index: number) => void;
+  onStartQuiz: () => void;
+  onStartChat: () => void;
+}
+
+/** Everything that reads chapter data, so its loading suspends inside the dialog. */
+const ChapterDetailContent = ({
+  chapter,
   bookId,
-  digestByChapterId,
+  digestSummary,
   bookmarksByHighlightId,
   availableTags,
   bookFlashcards,
-}: ChapterDetailDialogProps) => {
+  activeTab,
+  onTabChange,
+  onStartQuiz,
+  onStartChat,
+}: ChapterDetailContentProps) => {
   const { t } = useTranslation();
-  const [quizOpen, setQuizOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  // Lifted out of DialogTabs so the active tab survives chapter navigation
-  // (the tab content remounts inside the chapter-keyed FadeInOut).
-  const [activeTab, setActiveTab] = useState(0);
-  const [chatNoteBody, setChatNoteBody] = useState<string | null>(null);
 
-  // Callers render this dialog only while a chapter is active
-  const chapter = controller.activeItem!;
-  const { activeIndex, totalCount, navigateToIndex } = controller;
-
-  const { hasNavigation, navigation } = useDialogHorizontalNavigation({
-    currentIndex: activeIndex,
-    totalCount,
-    onNavigate: navigateToIndex,
-  });
-
-  const digestSummary = digestByChapterId[chapter.id];
-
-  const { data: notesData, isLoading: notesLoading } = useGetNotesForBook(bookId, {
+  const { data: notesData } = useGetNotesForBookSuspense(bookId, {
     chapter_id: chapter.id,
   });
-
-  // Anchored on the chapter's digest, which is what the whole chapter was
-  // embedded as; the strip below sits outside the tabs because one merged
-  // ranking belongs to the chapter, not to any one of its tabs.
-  const related = useRelatedItems({
-    contentId: digestSummary?.id,
-    contentType: 'digest',
-  });
-
-  // NOTE: the orval axios mutator unwraps the response (`.then(({ data }) => data)`),
-  // so the generated GET hook's `data` is the payload itself, not an AxiosResponse.
-  const notes = notesData?.items ?? [];
+  const notes = notesData.items;
 
   const highlightCount = chapter.highlights.length;
   const flashcardCount = useMemo(() => {
@@ -89,8 +76,6 @@ export const ChapterDetailDialog = ({
     const fromChapter = (bookFlashcards ?? []).filter((fc) => fc.chapter_id === chapter.id).length;
     return fromHighlights + fromChapter;
   }, [chapter, bookFlashcards]);
-
-  const title = <CommonDialogTitle>{chapter.name}</CommonDialogTitle>;
 
   const tabs: DialogTabItem[] = [
     {
@@ -113,7 +98,6 @@ export const ChapterDetailDialog = ({
           bookId={bookId}
           target={{ kind: 'chapter', id: chapter.id }}
           notes={notes}
-          isLoading={notesLoading}
         />
       ),
     },
@@ -145,7 +129,7 @@ export const ChapterDetailDialog = ({
     },
   ];
 
-  const renderContent = () => (
+  return (
     <Box>
       <ChapterGistSection chapterId={chapter.id} chapterName={chapter.name} notes={notes} />
 
@@ -156,17 +140,52 @@ export const ChapterDetailDialog = ({
             chapterId={chapter.id}
             bookId={bookId}
             hasSummary={!!digestSummary}
-            onStartQuiz={() => setQuizOpen(true)}
-            onStartChat={() => setChatOpen(true)}
+            onStartQuiz={onStartQuiz}
+            onStartChat={onStartChat}
           />
         }
       />
 
-      <DialogTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+      <DialogTabs tabs={tabs} activeTab={activeTab} onTabChange={onTabChange} />
 
-      <RelatedContentSection title={t('structure.chapterDetail.related')} rows={related.rows} />
+      {/* Anchored on the chapter's digest, which is what the whole chapter was
+          embedded as; one merged ranking belongs to the chapter, not to a tab. */}
+      <RelatedContentStrip
+        title={t('structure.chapterDetail.related')}
+        contentType="digest"
+        contentId={digestSummary?.id}
+      />
     </Box>
   );
+};
+
+export const ChapterDetailDialog = ({
+  controller,
+  bookId,
+  digestByChapterId,
+  bookmarksByHighlightId,
+  availableTags,
+  bookFlashcards,
+}: ChapterDetailDialogProps) => {
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  // Lifted out of DialogTabs so the active tab survives chapter navigation
+  // (the tab content remounts inside the chapter-keyed FadeInOut).
+  const [activeTab, setActiveTab] = useState(0);
+  const [chatNoteBody, setChatNoteBody] = useState<string | null>(null);
+
+  // Callers render this dialog only while a chapter is active
+  const chapter = controller.activeItem!;
+  const { activeIndex, totalCount, navigateToIndex } = controller;
+
+  const { hasNavigation, navigation } = useDialogHorizontalNavigation({
+    currentIndex: activeIndex,
+    totalCount,
+    onNavigate: navigateToIndex,
+  });
+
+  const digestSummary = digestByChapterId[chapter.id];
+  const title = <CommonDialogTitle>{chapter.name}</CommonDialogTitle>;
 
   return (
     <>
@@ -181,8 +200,23 @@ export const ChapterDetailDialog = ({
           ) : undefined
         }
         navigation={navigation}
+        isPending={controller.isPending}
+        contentKey={chapter.id}
       >
-        <FadeInOut ekey={chapter.id}>{renderContent()}</FadeInOut>
+        <FadeInOut ekey={chapter.id}>
+          <ChapterDetailContent
+            chapter={chapter}
+            bookId={bookId}
+            digestSummary={digestSummary}
+            bookmarksByHighlightId={bookmarksByHighlightId}
+            availableTags={availableTags}
+            bookFlashcards={bookFlashcards}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onStartQuiz={() => setQuizOpen(true)}
+            onStartChat={() => setChatOpen(true)}
+          />
+        </FadeInOut>
       </CommonDialog>
       <ChatDialog
         open={quizOpen}
