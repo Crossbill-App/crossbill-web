@@ -5,7 +5,7 @@ import { Stat, type StatProps } from '@/components/reading/Stat.tsx';
 import { formatDay, formatSeconds } from '@/utils/date.ts';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import type { TFunction } from 'i18next';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useReadingActivity } from './landingQueries.ts';
@@ -34,19 +34,21 @@ const ROOMY_SLACK = 40;
  */
 const ROOMY_VIEWPORT = 53 * (ROOMY_BLOCK_SIZE + 5) + STATS_COLUMN + STATS_GAP + 48 + ROOMY_SLACK;
 
-const BESIDE_MIN_WIDTH = 320;
-
-/** From `lg` up: the numbers beside the grid, or in one row under it to leave room for a section. */
+/** From `lg` up: the numbers beside the grid, or in one row under it to leave room beside. */
 const WIDE_LAYOUT = {
-  alone: {
+  full: {
     areas: '"stats grid"',
+    // The grid takes the width a year needs and the numbers take what is left:
+    // it is the grid's right edge that has to meet the covers.
     columns: `minmax(${STATS_COLUMN}px, 1fr) auto`,
     statsColumns: 'repeat(2, 1fr)',
+    statsJustify: 'normal',
   },
-  shared: {
+  compact: {
     areas: '"grid" "stats"',
     columns: 'minmax(0, 1fr)',
     statsColumns: 'repeat(6, auto)',
+    statsJustify: 'space-between',
   },
 };
 
@@ -103,7 +105,7 @@ const summary = (t: TFunction, stats: LibraryStats): StatProps[] => [
 ];
 
 interface ReadingActivityProps {
-  beside?: ReactNode;
+  compact?: boolean;
 }
 
 /**
@@ -112,19 +114,19 @@ interface ReadingActivityProps {
  * as a year yet to be filled, where a missing section reads as a missing page.
  * The numbers wait until there is something to count.
  */
-export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
+export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const { t } = useTranslation();
   const { data, isError } = useReadingActivity();
   const activity = data?.activity;
   const stats = data?.stats;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
-  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !beside;
+  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
-  const wide = beside ? WIDE_LAYOUT.shared : WIDE_LAYOUT.alone;
+  const wide = compact ? WIDE_LAYOUT.compact : WIDE_LAYOUT.full;
 
   const empty = !isError && !activity;
 
-  const section = (
+  return (
     <DashboardSection title={t('landing.readingActivity.title')}>
       {isError && (
         <Box sx={{ py: 3 }}>
@@ -149,8 +151,6 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
             // The numbers read first on a phone, where the grid has to be
             // scrolled to be read at all.
             gridTemplateAreas: { xs: '"stats" "grid"', lg: wide.areas },
-            // The grid takes the width a year needs and the numbers take what
-            // is left: it is the grid's right edge that has to meet the covers.
             gridTemplateColumns: { xs: '1fr', lg: wide.columns },
             maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
             columnGap: `${STATS_GAP}px`,
@@ -175,7 +175,7 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
                   sm: 'repeat(3, 1fr)',
                   lg: wide.statsColumns,
                 },
-                justifyContent: 'space-between',
+                justifyContent: wide.statsJustify,
                 gap: 2,
                 // So the two columns read as one band.
                 alignContent: 'center',
@@ -189,28 +189,5 @@ export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
         </Box>
       )}
     </DashboardSection>
-  );
-
-  if (!beside) {
-    return section;
-  }
-
-  return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateAreas: { xs: '"beside" "activity"', lg: '"activity beside"' },
-        gridTemplateColumns: {
-          xs: 'minmax(0, 1fr)',
-          lg: `minmax(0, auto) minmax(${BESIDE_MIN_WIDTH}px, 1fr)`,
-        },
-        columnGap: 6,
-        maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
-        alignItems: 'start',
-      }}
-    >
-      <Box sx={{ gridArea: 'activity', minWidth: 0 }}>{section}</Box>
-      <Box sx={{ gridArea: 'beside', minWidth: 0 }}>{beside}</Box>
-    </Box>
   );
 };

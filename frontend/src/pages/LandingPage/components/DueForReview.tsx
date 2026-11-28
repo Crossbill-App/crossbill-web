@@ -1,4 +1,4 @@
-import type { DueFlashcard } from '@/api/generated/model';
+import type { PaginatedResponseDueFlashcard } from '@/api/generated/model';
 import { HoverableCardActionArea } from '@/components/cards/HoverableCardActionArea.tsx';
 import { MetadataRow } from '@/components/cards/MetadataRow.tsx';
 import { ReviewIcon } from '@/theme/Icons.tsx';
@@ -8,13 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 
 interface DueForReviewProps {
-  total: number;
-  next: DueFlashcard;
+  due: PaginatedResponseDueFlashcard;
   onStart: () => void;
 }
 
-export const DueForReview = ({ total, next, onStart }: DueForReviewProps) => {
+export const DueForReview = ({ due, onStart }: DueForReviewProps) => {
   const { t } = useTranslation();
+  const [next] = due.items;
 
   return (
     <DashboardSection title={t('landing.dueForReview.title')}>
@@ -24,10 +24,10 @@ export const DueForReview = ({ total, next, onStart }: DueForReviewProps) => {
             component="p"
             sx={{ fontSize: '3.5rem', lineHeight: 1, fontWeight: 600, ...tabularNums }}
           >
-            {total}
+            {due.total}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            {t('landing.dueForReview.count', { count: total })}
+            {t('landing.dueForReview.count', { count: due.total })}
           </Typography>
         </Box>
 

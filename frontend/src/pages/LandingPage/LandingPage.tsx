@@ -7,6 +7,7 @@ import { Box, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DashboardRow } from './components/DashboardRow.tsx';
 import { DueForReview } from './components/DueForReview.tsx';
 import {
   useDueFlashcards,
@@ -35,8 +36,6 @@ export const LandingPage = () => {
     (query) => query.isLoading
   );
   const [reviewing, setReviewing] = useState(false);
-  const dueList = due.data;
-  const next = dueList?.items[0];
 
   return (
     <PageContainer maxWidth="xl">
@@ -65,18 +64,14 @@ export const LandingPage = () => {
 
           <RecentBooks />
 
-          <ReadingActivity
-            beside={
-              dueList &&
-              next && (
-                <DueForReview
-                  total={dueList.total}
-                  next={next}
-                  onStart={() => setReviewing(true)}
-                />
-              )
-            }
-          />
+          {due.data?.items.length ? (
+            <DashboardRow
+              main={<ReadingActivity compact />}
+              aside={<DueForReview due={due.data} onStart={() => setReviewing(true)} />}
+            />
+          ) : (
+            <ReadingActivity />
+          )}
 
           <RecentCaptures />
         </FadeInOut>
