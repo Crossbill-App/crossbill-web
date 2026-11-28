@@ -52,6 +52,22 @@ refactor.
   form is one of several controls on screen. Pending states are the verb in
   sentence case plus an ellipsis — `Saving...`, never `Updating...`.
 
+## Dialog data (Suspense)
+
+`CommonDialog` wraps its content in a Suspense and error boundary, and
+`useUrlEntityDialog` defers paging: a dialog renders complete in one step, and
+the previous entity stays on screen, dimmed, while the next one loads.
+
+- Read dialog data with the generated `…Suspense` hooks, in a component
+  rendered inside `CommonDialog`'s children. A hook that suspends in the dialog
+  component's own body suspends the whole route: the page blanks and loses its
+  scroll.
+- Title, header and footer sit outside the boundary: read the same query there
+  with the plain hook, which shares the cache without suspending.
+- Render optional data's component conditionally; a suspense query has no
+  `enabled`.
+- A paging dialog passes `isPending` and `contentKey` to `CommonDialog`.
+
 ## UI copy (i18n)
 
 Every user-facing string lives in `src/i18n/locales/en/`, read through
