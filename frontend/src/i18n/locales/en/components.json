@@ -87,5 +87,8 @@
       "hoursMinutes": "{{hours}}h {{minutes}}m",
       "minutes": "{{minutes}}m"
     }
+  },
+  "commonDialog": {
+    "loadError": "This couldn't be loaded."
   }
 }

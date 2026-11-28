@@ -1,4 +1,5 @@
 import { AnimatedHeight } from '@/components/animations/AnimatedHeight.tsx';
+import { DialogContentBoundary } from '@/components/dialogs/DialogContentBoundary.tsx';
 import { useDialogStackEntry } from '@/components/dialogs/dialogStack.ts';
 import type { DialogNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.ts';
@@ -14,7 +15,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type Key, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CommonDialogProps {
@@ -30,6 +31,12 @@ interface CommonDialogProps {
   navigation?: DialogNavigation;
   maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   isLoading?: boolean;
+  /** The next entity's content is loading behind the one still shown. */
+  isPending?: boolean;
+  /** The shown entity's identity; changing it clears a load error. */
+  contentKey?: Key;
+  /** Replaces the generic text shown when the content fails to load. */
+  loadErrorMessage?: string;
   headerElement?: ReactNode;
 }
 
@@ -74,6 +81,9 @@ export const CommonDialog = ({
   navigation,
   maxWidth = 'sm',
   isLoading = false,
+  isPending = false,
+  contentKey,
+  loadErrorMessage,
   headerElement,
 }: CommonDialogProps) => {
   const { t } = useTranslation();
@@ -220,21 +230,29 @@ export const CommonDialog = ({
               {headerElement}
             </Box>
           )}
-          <Box sx={{ px: GUTTER }}>
-            {navigation ? (
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
-                  minWidth: 0,
-                }}
-              >
-                {children}
-              </Box>
-            ) : (
-              children
-            )}
+          <Box
+            sx={{
+              px: GUTTER,
+              opacity: isPending ? 0.5 : 1,
+              transition: 'opacity 0.2s ease-in-out',
+            }}
+          >
+            <DialogContentBoundary contentKey={contentKey} errorMessage={loadErrorMessage}>
+              {navigation ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                    minWidth: 0,
+                  }}
+                >
+                  {children}
+                </Box>
+              ) : (
+                children
+              )}
+            </DialogContentBoundary>
           </Box>
         </AnimatedHeight>
       </DialogContent>
