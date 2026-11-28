@@ -21,6 +21,15 @@ interface DueListRequest {
   limit: number;
 }
 
+export const nothingDue = http.get('/api/v1/flashcards/due', () =>
+  HttpResponse.json({
+    items: [],
+    total: 0,
+    offset: 0,
+    limit: 50,
+  } satisfies PaginatedResponseDueFlashcard)
+);
+
 const asFlashcard = (card: DueFlashcard): Flashcard =>
   omit(card, ['book_title', 'chapter_name', 'highlight_text', 'note_title', 'previews']);
 

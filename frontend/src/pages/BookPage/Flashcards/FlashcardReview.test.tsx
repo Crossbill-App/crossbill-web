@@ -3,6 +3,7 @@ import { aBookDetails } from '@tests/fixtures/book';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
+import { gradeButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
 import { bookApi } from '@tests/msw/bookApi';
 import { reviewApi } from '@tests/msw/reviewApi';
@@ -42,18 +43,9 @@ const startReview = async (cards: DueFlashcard[]) => {
   return review;
 };
 
-const reviewDialog = (screen: Screen) => screen.getByRole('dialog', { name: /^Review/ });
-
 const expectCardShown = async (screen: Screen, card: DueFlashcard) => {
   await expect.element(screen.getByText(card.question)).toBeVisible();
 };
-
-const showAnswer = async (screen: Screen) => {
-  await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
-};
-
-const gradeButton = (screen: Screen, label: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${label}`) });
 
 const expectAllCaughtUp = async (screen: Screen) => {
   await expect.element(reviewDialog(screen).getByRole('status')).toBeVisible();

@@ -34,6 +34,24 @@ const ROOMY_SLACK = 40;
  */
 const ROOMY_VIEWPORT = 53 * (ROOMY_BLOCK_SIZE + 5) + STATS_COLUMN + STATS_GAP + 48 + ROOMY_SLACK;
 
+/** From `lg` up: the numbers beside the grid, or in one row under it to leave room beside. */
+const WIDE_LAYOUT = {
+  full: {
+    areas: '"stats grid"',
+    // The grid takes the width a year needs and the numbers take what is left:
+    // it is the grid's right edge that has to meet the covers.
+    columns: `minmax(${STATS_COLUMN}px, 1fr) auto`,
+    statsColumns: 'repeat(2, 1fr)',
+    statsJustify: 'normal',
+  },
+  compact: {
+    areas: '"grid" "stats"',
+    columns: 'minmax(0, 1fr)',
+    statsColumns: 'repeat(6, auto)',
+    statsJustify: 'space-between',
+  },
+};
+
 /** The books of one day, as the reader would say them. */
 const booksLabel = (t: TFunction, titles: string[]) => {
   if (titles.length <= NAMED_PER_DAY) {
@@ -86,19 +104,25 @@ const summary = (t: TFunction, stats: LibraryStats): StatProps[] => [
   },
 ];
 
+interface ReadingActivityProps {
+  compact?: boolean;
+}
+
 /**
  * The dashboard's year of reading. A reader with nothing on the grid still gets
  * the grid, empty, with a line saying what will colour it: a blank year reads
  * as a year yet to be filled, where a missing section reads as a missing page.
  * The numbers wait until there is something to count.
  */
-export const ReadingActivity = () => {
+export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const { t } = useTranslation();
   const { data, isError } = useReadingActivity();
   const activity = data?.activity;
   const stats = data?.stats;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
-  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`);
+  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
+  const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
+  const wide = compact ? WIDE_LAYOUT.compact : WIDE_LAYOUT.full;
 
   const empty = !isError && !activity;
 
@@ -115,7 +139,7 @@ export const ReadingActivity = () => {
           <EmptyStateText>{t('landing.readingActivity.empty')}</EmptyStateText>
 
           <Box sx={{ mt: 3, maxWidth: { lg: `${RECENT_ROW_WIDTH}px` } }}>
-            <ReadingActivityGrid activity={null} blockSize={roomy ? ROOMY_BLOCK_SIZE : undefined} />
+            <ReadingActivityGrid activity={null} blockSize={blockSize} />
           </Box>
         </>
       )}
@@ -126,10 +150,8 @@ export const ReadingActivity = () => {
             display: 'grid',
             // The numbers read first on a phone, where the grid has to be
             // scrolled to be read at all.
-            gridTemplateAreas: { xs: '"stats" "grid"', lg: '"stats grid"' },
-            // The grid takes the width a year needs and the numbers take what
-            // is left: it is the grid's right edge that has to meet the covers.
-            gridTemplateColumns: { xs: '1fr', lg: `minmax(${STATS_COLUMN}px, 1fr) auto` },
+            gridTemplateAreas: { xs: '"stats" "grid"', lg: wide.areas },
+            gridTemplateColumns: { xs: '1fr', lg: wide.columns },
             maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
             columnGap: `${STATS_GAP}px`,
             rowGap: 3,
@@ -139,7 +161,7 @@ export const ReadingActivity = () => {
             <ReadingActivityGrid
               activity={activity}
               dayNote={(date) => read.get(date)}
-              blockSize={roomy ? ROOMY_BLOCK_SIZE : undefined}
+              blockSize={blockSize}
             />
           </Box>
 
@@ -151,8 +173,9 @@ export const ReadingActivity = () => {
                 gridTemplateColumns: {
                   xs: 'repeat(2, 1fr)',
                   sm: 'repeat(3, 1fr)',
-                  lg: 'repeat(2, 1fr)',
+                  lg: wide.statsColumns,
                 },
+                justifyContent: wide.statsJustify,
                 gap: 2,
                 // So the two columns read as one band.
                 alignContent: 'center',
