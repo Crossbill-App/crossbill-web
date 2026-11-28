@@ -48,6 +48,7 @@ export const NoteDialogs = ({
           currentIndex={hasNavigation ? controller.activeIndex : undefined}
           totalCount={hasNavigation ? controller.totalCount : undefined}
           onNavigate={hasNavigation ? controller.navigateToIndex : undefined}
+          isPending={controller.isPending}
         />
       )}
     </>

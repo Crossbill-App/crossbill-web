@@ -1,7 +1,6 @@
-import type { Highlight } from '@/api/generated/model';
-import { useDeleteNote, useGetNote } from '@/api/generated/notes/notes.ts';
+import type { BookDetails, Highlight } from '@/api/generated/model';
+import { useDeleteNote, useGetNote, useGetNoteSuspense } from '@/api/generated/notes/notes.ts';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
-import { Spinner } from '@/components/animations/Spinner.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 import { ConfirmationDialog } from '@/components/dialogs/ConfirmationDialog.tsx';
@@ -13,9 +12,9 @@ import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { markdownStyles } from '@/theme/theme';
 import { copyUrlWithSearchParam } from '@/utils/clipboard.ts';
-import { Box, Button, Chip, Stack, Typography, useTheme } from '@mui/material';
+import { Box, Button, Chip, Stack, useTheme } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
@@ -37,6 +36,8 @@ interface NoteViewDialogProps {
   initiallyEditing?: boolean;
   /** Always-visible prompt shown above the editor (e.g. a reflection question). */
   guidance?: NoteGuidance;
+  /** Paged to a note whose detail is still loading; the previous one stays shown. */
+  isPending?: boolean;
 }
 
 /**
@@ -59,11 +60,10 @@ export const NoteViewDialog = ({
   onNavigate,
   initiallyEditing = false,
   guidance,
+  isPending = false,
 }: NoteViewDialogProps) => {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { book } = useBookPage();
-  const { showSnackbar } = useSnackbar();
   const mutationErrorHandler = useMutationErrorHandler();
   const cache = useCacheEvents();
   const navigate = useNavigate();
@@ -107,7 +107,8 @@ export const NoteViewDialog = ({
     onNavigate: isEditing ? undefined : onNavigate,
   });
 
-  const { data: activeNote, isLoading, isError } = useGetNote(noteId);
+  // Outside the content boundary, so read without suspending; the content shares the query.
+  const { data: titleNote } = useGetNote(noteId);
 
   const deleteMutation = useDeleteNote({
     mutation: {
@@ -119,12 +120,6 @@ export const NoteViewDialog = ({
       onError: mutationErrorHandler(t('notes.errors.deleteNote')),
     },
   });
-
-  const handleCopy = async () => {
-    if (!activeNote) return;
-    await navigator.clipboard.writeText(activeNote.body);
-    showSnackbar(t('notes.noteViewDialog.copied'), 'success');
-  };
 
   // Copy a link that works from any context: `noteId` is only a validated
   // search param on the notes route, so build the URL on that route.
@@ -140,26 +135,7 @@ export const NoteViewDialog = ({
     void deleteMutation.mutateAsync({ noteId });
   };
 
-  const noteLinks = useNoteLinks({ bookId: book.id });
-
   const isDeleting = deleteMutation.isPending;
-
-  const chapters = activeNote?.chapters ?? [];
-  const tags = activeNote?.tags ?? [];
-  // The note detail returns lightweight highlight summaries; resolve them to the
-  // full Highlight objects already loaded on the book so we can render HighlightCard.
-  const highlights = useMemo<Highlight[]>(() => {
-    if (!activeNote?.highlights?.length) return [];
-    const byId = new Map<number, Highlight>();
-    for (const chapter of book.chapters) {
-      for (const highlight of chapter.highlights) {
-        byId.set(highlight.id, highlight);
-      }
-    }
-    return activeNote.highlights
-      .map((summary) => byId.get(summary.id))
-      .filter((highlight): highlight is Highlight => highlight !== undefined);
-  }, [book.chapters, activeNote]);
 
   // Only while editing: viewing has nothing to confirm, and the header's close
   // button is the way out.
@@ -191,14 +167,15 @@ export const NoteViewDialog = ({
       }
       title={
         <CommonDialogTitle>
-          {isEditing
-            ? t('notes.shared.editNote')
-            : (activeNote?.title ?? t('common.entities.note'))}
-          <NoteKindChip kind={activeNote?.kind} sx={{ mb: 0.5, ml: 1 }} />
+          {isEditing ? t('notes.shared.editNote') : (titleNote?.title ?? t('common.entities.note'))}
+          <NoteKindChip kind={titleNote?.kind} sx={{ mb: 0.5, ml: 1 }} />
         </CommonDialogTitle>
       }
       footerActions={footerActions}
       navigation={navigation}
+      isPending={isPending}
+      contentKey={noteId}
+      loadErrorMessage={t('notes.noteViewDialog.notFound')}
     >
       <Box
         sx={{
@@ -206,83 +183,26 @@ export const NoteViewDialog = ({
           mb: 2,
         }}
       >
-        {isEditing && activeNote ? (
-          <NoteEditorForm
-            ref={formRef}
-            open={isEditing}
-            note={activeNote}
-            guidance={guidance}
-            onSaved={() => setIsEditing(false)}
-            onStatusChange={setFormStatus}
-          />
-        ) : activeNote ? (
-          <FadeInOut ekey={noteId}>
-            <Stack
-              sx={{
-                gap: 2,
-              }}
-            >
-              <Box>
-                {activeNote.body && (
-                  <Box sx={markdownStyles(theme)}>
-                    <ReactMarkdown>{activeNote.body}</ReactMarkdown>
-                  </Box>
-                )}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 2,
-                    mt: 2,
-                    mb: 2,
-                  }}
-                >
-                  <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-                    {tags.map((tag) => (
-                      <Chip key={`tag-${tag.id}`} variant="outlined" label={`#${tag.name}`} />
-                    ))}
-                  </Stack>
-                  <NoteToolbar
-                    onCopyLink={() => void handleCopyLink()}
-                    onEdit={() => setIsEditing(true)}
-                    onCopy={() => void handleCopy()}
-                    onDelete={() => setDeleteConfirmOpen(true)}
-                    disabled={isDeleting}
-                  />
-                </Box>
-              </Box>
-              <NoteTabs
-                note={activeNote}
-                bookId={book.id}
-                highlights={highlights}
-                chapters={chapters}
-                onOpenHighlight={handleOpenHighlight}
-                onOpenChapter={handleOpenChapter}
-                onUnlinkHighlight={(highlightId) =>
-                  noteLinks.unlinkHighlight(activeNote, highlightId)
-                }
-                onUnlinkChapter={(chapterId) => noteLinks.unlinkChapter(activeNote, chapterId)}
-                disabled={isDeleting || noteLinks.isPending}
-              />
-            </Stack>
-          </FadeInOut>
-        ) : isError ? (
-          <Typography
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            {t('notes.noteViewDialog.notFound')}
-          </Typography>
-        ) : (
-          isLoading && <Spinner />
-        )}
+        <NoteViewContent
+          noteId={noteId}
+          book={book}
+          isEditing={isEditing}
+          formRef={formRef}
+          guidance={guidance}
+          onSaved={() => setIsEditing(false)}
+          onFormStatusChange={setFormStatus}
+          onEdit={() => setIsEditing(true)}
+          onCopyLink={() => void handleCopyLink()}
+          onDelete={() => setDeleteConfirmOpen(true)}
+          isDeleting={isDeleting}
+          onOpenHighlight={handleOpenHighlight}
+          onOpenChapter={handleOpenChapter}
+        />
       </Box>
 
       <ConfirmationDialog
         open={deleteConfirmOpen}
-        message={t('notes.noteViewDialog.deleteConfirm', { title: activeNote?.title ?? '' })}
+        message={t('notes.noteViewDialog.deleteConfirm', { title: titleNote?.title ?? '' })}
         confirmText={t('common.actions.delete')}
         confirmColor="error"
         onConfirm={handleConfirmDelete}
@@ -290,5 +210,131 @@ export const NoteViewDialog = ({
         isLoading={isDeleting}
       />
     </CommonDialog>
+  );
+};
+
+interface NoteViewContentProps {
+  noteId: number;
+  book: BookDetails;
+  isEditing: boolean;
+  formRef: RefObject<NoteEditorFormHandle | null>;
+  guidance?: NoteGuidance;
+  onSaved: () => void;
+  onFormStatusChange: (status: { isSaving: boolean; canSave: boolean }) => void;
+  onEdit: () => void;
+  onCopyLink: () => void;
+  onDelete: () => void;
+  isDeleting: boolean;
+  onOpenHighlight: (highlightId: number) => void;
+  onOpenChapter: (chapterId: number) => void;
+}
+
+/** The note's detail, read inside the dialog's boundary so loading it suspends there. */
+const NoteViewContent = ({
+  noteId,
+  book,
+  isEditing,
+  formRef,
+  guidance,
+  onSaved,
+  onFormStatusChange,
+  onEdit,
+  onCopyLink,
+  onDelete,
+  isDeleting,
+  onOpenHighlight,
+  onOpenChapter,
+}: NoteViewContentProps) => {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { showSnackbar } = useSnackbar();
+  const noteLinks = useNoteLinks({ bookId: book.id });
+  const { data: note } = useGetNoteSuspense(noteId);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(note.body);
+    showSnackbar(t('notes.noteViewDialog.copied'), 'success');
+  };
+
+  const chapters = note.chapters ?? [];
+  const tags = note.tags ?? [];
+  // The note detail returns lightweight highlight summaries; resolve them to the
+  // full Highlight objects already loaded on the book so we can render HighlightCard.
+  const highlights = useMemo<Highlight[]>(() => {
+    if (!note.highlights?.length) return [];
+    const byId = new Map<number, Highlight>();
+    for (const chapter of book.chapters) {
+      for (const highlight of chapter.highlights) {
+        byId.set(highlight.id, highlight);
+      }
+    }
+    return note.highlights
+      .map((summary) => byId.get(summary.id))
+      .filter((highlight): highlight is Highlight => highlight !== undefined);
+  }, [book.chapters, note]);
+
+  return (
+    <>
+      {isEditing ? (
+        <NoteEditorForm
+          ref={formRef}
+          open={isEditing}
+          note={note}
+          guidance={guidance}
+          onSaved={onSaved}
+          onStatusChange={onFormStatusChange}
+        />
+      ) : (
+        <FadeInOut ekey={noteId}>
+          <Stack
+            sx={{
+              gap: 2,
+            }}
+          >
+            <Box>
+              {note.body && (
+                <Box sx={markdownStyles(theme)}>
+                  <ReactMarkdown>{note.body}</ReactMarkdown>
+                </Box>
+              )}
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  mt: 2,
+                  mb: 2,
+                }}
+              >
+                <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                  {tags.map((tag) => (
+                    <Chip key={`tag-${tag.id}`} variant="outlined" label={`#${tag.name}`} />
+                  ))}
+                </Stack>
+                <NoteToolbar
+                  onCopyLink={onCopyLink}
+                  onEdit={onEdit}
+                  onCopy={() => void handleCopy()}
+                  onDelete={onDelete}
+                  disabled={isDeleting}
+                />
+              </Box>
+            </Box>
+            <NoteTabs
+              note={note}
+              bookId={book.id}
+              highlights={highlights}
+              chapters={chapters}
+              onOpenHighlight={onOpenHighlight}
+              onOpenChapter={onOpenChapter}
+              onUnlinkHighlight={(highlightId) => noteLinks.unlinkHighlight(note, highlightId)}
+              onUnlinkChapter={(chapterId) => noteLinks.unlinkChapter(note, chapterId)}
+              disabled={isDeleting || noteLinks.isPending}
+            />
+          </Stack>
+        </FadeInOut>
+      )}
+    </>
   );
 };
