@@ -24,6 +24,7 @@ import { http, HttpResponse } from 'msw';
 import { aBookDetails, aFlashcard } from '../fixtures/book';
 import { aNote } from '../fixtures/notes';
 import { aBookActivity, aBookStatistics, noBookStatistics } from '../fixtures/sessions';
+import { nothingDue } from './reviewApi';
 
 interface BookApiState {
   book: BookDetails;
@@ -116,9 +117,7 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
 
   const handlers = [
     http.get('/api/v1/books/:bookId', () => HttpResponse.json(state.book)),
-    http.get('/api/v1/flashcards/due', () =>
-      HttpResponse.json({ items: [], total: 0, offset: 0, limit: 1 })
-    ),
+    nothingDue,
     http.get('/api/v1/books/:bookId/notes', () => HttpResponse.json({ items: state.notes })),
     http.get('/api/v1/books/:bookId/digest', () => HttpResponse.json({ items: state.digests })),
 
