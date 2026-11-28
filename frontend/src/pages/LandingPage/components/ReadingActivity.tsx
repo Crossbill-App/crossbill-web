@@ -5,7 +5,7 @@ import { Stat, type StatProps } from '@/components/reading/Stat.tsx';
 import { formatDay, formatSeconds } from '@/utils/date.ts';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import type { TFunction } from 'i18next';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useReadingActivity } from './landingQueries.ts';
@@ -33,6 +33,8 @@ const ROOMY_SLACK = 40;
  * stats column, the gap and the page's own 48px of gutter.
  */
 const ROOMY_VIEWPORT = 53 * (ROOMY_BLOCK_SIZE + 5) + STATS_COLUMN + STATS_GAP + 48 + ROOMY_SLACK;
+
+const BESIDE_MIN_WIDTH = 320;
 
 /** The books of one day, as the reader would say them. */
 const booksLabel = (t: TFunction, titles: string[]) => {
@@ -86,23 +88,29 @@ const summary = (t: TFunction, stats: LibraryStats): StatProps[] => [
   },
 ];
 
+interface ReadingActivityProps {
+  /** A section to share the row with: the grid narrows and its numbers go under it. */
+  beside?: ReactNode;
+}
+
 /**
  * The dashboard's year of reading. A reader with nothing on the grid still gets
  * the grid, empty, with a line saying what will colour it: a blank year reads
  * as a year yet to be filled, where a missing section reads as a missing page.
  * The numbers wait until there is something to count.
  */
-export const ReadingActivity = () => {
+export const ReadingActivity = ({ beside }: ReadingActivityProps) => {
   const { t } = useTranslation();
   const { data, isError } = useReadingActivity();
   const activity = data?.activity;
   const stats = data?.stats;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
-  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`);
+  const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !beside;
+  const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
 
   const empty = !isError && !activity;
 
-  return (
+  const section = (
     <DashboardSection title={t('landing.readingActivity.title')}>
       {isError && (
         <Box sx={{ py: 3 }}>
@@ -115,7 +123,7 @@ export const ReadingActivity = () => {
           <EmptyStateText>{t('landing.readingActivity.empty')}</EmptyStateText>
 
           <Box sx={{ mt: 3, maxWidth: { lg: `${RECENT_ROW_WIDTH}px` } }}>
-            <ReadingActivityGrid activity={null} blockSize={roomy ? ROOMY_BLOCK_SIZE : undefined} />
+            <ReadingActivityGrid activity={null} blockSize={blockSize} />
           </Box>
         </>
       )}
@@ -126,10 +134,16 @@ export const ReadingActivity = () => {
             display: 'grid',
             // The numbers read first on a phone, where the grid has to be
             // scrolled to be read at all.
-            gridTemplateAreas: { xs: '"stats" "grid"', lg: '"stats grid"' },
+            gridTemplateAreas: {
+              xs: '"stats" "grid"',
+              lg: beside ? '"grid" "stats"' : '"stats grid"',
+            },
             // The grid takes the width a year needs and the numbers take what
             // is left: it is the grid's right edge that has to meet the covers.
-            gridTemplateColumns: { xs: '1fr', lg: `minmax(${STATS_COLUMN}px, 1fr) auto` },
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              lg: beside ? 'minmax(0, 1fr)' : `minmax(${STATS_COLUMN}px, 1fr) auto`,
+            },
             maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
             columnGap: `${STATS_GAP}px`,
             rowGap: 3,
@@ -139,7 +153,7 @@ export const ReadingActivity = () => {
             <ReadingActivityGrid
               activity={activity}
               dayNote={(date) => read.get(date)}
-              blockSize={roomy ? ROOMY_BLOCK_SIZE : undefined}
+              blockSize={blockSize}
             />
           </Box>
 
@@ -151,8 +165,9 @@ export const ReadingActivity = () => {
                 gridTemplateColumns: {
                   xs: 'repeat(2, 1fr)',
                   sm: 'repeat(3, 1fr)',
-                  lg: 'repeat(2, 1fr)',
+                  lg: beside ? 'repeat(6, auto)' : 'repeat(2, 1fr)',
                 },
+                justifyContent: 'space-between',
                 gap: 2,
                 // So the two columns read as one band.
                 alignContent: 'center',
@@ -166,5 +181,28 @@ export const ReadingActivity = () => {
         </Box>
       )}
     </DashboardSection>
+  );
+
+  if (!beside) {
+    return section;
+  }
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateAreas: { xs: '"beside" "activity"', lg: '"activity beside"' },
+        gridTemplateColumns: {
+          xs: 'minmax(0, 1fr)',
+          lg: `minmax(0, auto) minmax(${BESIDE_MIN_WIDTH}px, 1fr)`,
+        },
+        columnGap: 6,
+        maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
+        alignItems: 'start',
+      }}
+    >
+      <Box sx={{ gridArea: 'activity', minWidth: 0 }}>{section}</Box>
+      <Box sx={{ gridArea: 'beside', minWidth: 0 }}>{beside}</Box>
+    </Box>
   );
 };
