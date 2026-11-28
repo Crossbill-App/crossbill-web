@@ -44,9 +44,9 @@ import {
 } from '@tests/harness/settle';
 import { visibleFrame } from '@tests/harness/textSelection';
 import { bookApi } from '@tests/msw/bookApi';
+import { aHold } from '@tests/msw/hold';
 import {
   aHeldSession,
-  aHold,
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,

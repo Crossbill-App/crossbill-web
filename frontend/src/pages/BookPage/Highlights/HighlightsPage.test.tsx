@@ -8,7 +8,7 @@ import {
 import { renderApp } from '@tests/harness/renderApp';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
-import { aHold } from '@tests/msw/readiumApi';
+import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
