@@ -34,8 +34,8 @@ class CreateFlashcardForBookUseCase:
         user_id: int,
         question: str,
         answer: str,
+        origin: FlashcardOrigin,
         chapter_id: int | None = None,
-        origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
     ) -> Flashcard:
         """
         Create a new standalone flashcard for a book (without a highlight).

@@ -31,8 +31,8 @@ class CreateFlashcardForNoteUseCase:
         user_id: int,
         question: str,
         answer: str,
+        origin: FlashcardOrigin,
         book_id: int | None = None,
-        origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
     ) -> Flashcard:
         """
         Create a new flashcard linked to a note.

@@ -30,7 +30,7 @@ class CreateFlashcardForHighlightUseCase:
         user_id: int,
         question: str,
         answer: str,
-        origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
+        origin: FlashcardOrigin,
     ) -> Flashcard:
         """
         Create a new flashcard for a highlight.
