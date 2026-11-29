@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { FilterFab } from '../common/FilterFab.tsx';
 import { FilterDrawer, type FilterTab } from '../navigation/FilterDrawer.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
+import { FlashcardAutomationSwitches } from './FlashcardAutomationSwitches.tsx';
 import { FlashcardDialog, type FlashcardDialogTarget } from './FlashcardDialog.tsx';
 import { ReviewButton } from './ReviewButton.tsx';
 
@@ -225,6 +226,8 @@ export const FlashcardsPage = () => {
           </Box>
         }
       />
+
+      <FlashcardAutomationSwitches book={book} />
 
       {/* Content */}
       <FlashcardChapterList
