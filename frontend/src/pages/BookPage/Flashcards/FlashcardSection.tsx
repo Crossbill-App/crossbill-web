@@ -44,7 +44,8 @@ export const FlashcardSection = ({
     useAIFlashcardSuggestions(refetchSuggestions);
 
   const handleAcceptSuggestion = async (suggestion: FlashcardSuggestionItem, index: number) => {
-    if (await createFlashcard(source, suggestion)) removeSuggestion(index);
+    if (await createFlashcard(source, { ...suggestion, origin: 'generated' }))
+      removeSuggestion(index);
   };
 
   return (

@@ -85,6 +85,7 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
       book_id: state.book.id,
       question: body.question,
       answer: body.answer,
+      origin: body.origin ?? 'manual',
       ...overrides,
     });
 

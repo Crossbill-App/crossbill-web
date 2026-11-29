@@ -4,6 +4,7 @@ import { aNote } from '@tests/fixtures/notes';
 import { aDigestHit, aHighlightHit, aNoteHit } from '@tests/fixtures/search';
 import {
   expectQuestionEditedInTab,
+  expectSuggestionAccepted,
   openFlashcardsTab,
   saveFlashcardDialog,
 } from '@tests/harness/flashcardDialog';
@@ -707,10 +708,10 @@ test('arrow keys inside the tab strip move between tabs rather than paging the c
 });
 
 test("a flashcard made from a chapter's dialog lists under that chapter", async () => {
-  worker.use(
-    ...bookApi({ book: aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] }) })
-      .handlers
-  );
+  const api = bookApi({
+    book: aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] }),
+  });
+  worker.use(...api.handlers);
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   const flashcards = await openFlashcardsTab(screen);
@@ -723,6 +724,24 @@ test("a flashcard made from a chapter's dialog lists under that chapter", async 
   await expect
     .element(screen.getByRole('tabpanel').getByRole('button', { name: 'What is attention?' }))
     .toBeVisible();
+  expect(api.state.book.book_flashcards?.map((card) => card.origin)).toEqual(['manual']);
+});
+
+test('a chapter with no summary suggests flashcards, and an accepted one is saved as generated', async () => {
+  const api = bookApi({
+    book: aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] }),
+  });
+  worker.use(
+    settingsWithAi(true),
+    http.get('/api/v1/chapters/:chapterId/flashcard_suggestions', () =>
+      HttpResponse.json({ items: [{ question: 'What does attention filter?', answer: 'Input.' }] })
+    ),
+    ...api.handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
+  await expectSuggestionAccepted(screen, 'What does attention filter?');
+  expect(api.state.book.book_flashcards?.map((card) => card.origin)).toEqual(['generated']);
 });
 
 test("editing a flashcard from a chapter's dialog updates it there", async () => {

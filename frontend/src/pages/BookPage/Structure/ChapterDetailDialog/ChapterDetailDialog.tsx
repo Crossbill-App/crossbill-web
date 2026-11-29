@@ -119,12 +119,7 @@ const ChapterDetailContent = ({
       label: t('common.entities.flashcards'),
       count: flashcardCount,
       content: (
-        <FlashcardsSection
-          chapter={chapter}
-          bookId={bookId}
-          digestSummary={digestSummary}
-          bookFlashcards={bookFlashcards}
-        />
+        <FlashcardsSection chapter={chapter} bookId={bookId} bookFlashcards={bookFlashcards} />
       ),
     },
   ];
