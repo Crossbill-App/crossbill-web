@@ -8,6 +8,7 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
+from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.reading.exceptions import ChapterNotFoundError
 
 logger = structlog.get_logger(__name__)
@@ -34,6 +35,7 @@ class CreateFlashcardForBookUseCase:
         question: str,
         answer: str,
         chapter_id: int | None = None,
+        origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
     ) -> Flashcard:
         """
         Create a new standalone flashcard for a book (without a highlight).
@@ -77,6 +79,7 @@ class CreateFlashcardForBookUseCase:
             answer=answer,
             highlight_id=None,
             chapter_id=chapter_id_vo,
+            origin=origin,
         )
 
         # Persist (commit handled by DI infrastructure)

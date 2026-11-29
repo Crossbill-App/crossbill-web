@@ -138,6 +138,7 @@ class Flashcard(Entity[FlashcardId]):
         highlight_id: HighlightId | None = None,
         chapter_id: ChapterId | None = None,
         note_id: NoteId | None = None,
+        origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
     ) -> "Flashcard":
         """Create a new flashcard (ID will be 0 until persisted)."""
         return cls(
@@ -149,6 +150,7 @@ class Flashcard(Entity[FlashcardId]):
             highlight_id=highlight_id,
             chapter_id=chapter_id,
             note_id=note_id,
+            origin=origin,
         )
 
     @classmethod

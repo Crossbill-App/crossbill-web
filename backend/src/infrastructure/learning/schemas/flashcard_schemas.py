@@ -61,6 +61,9 @@ class FlashcardCreateRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Question text for the flashcard")
     answer: str = Field(..., min_length=1, description="Answer text for the flashcard")
     chapter_id: int | None = Field(None, description="Optional chapter ID to associate with")
+    origin: FlashcardOriginLiteral = Field(
+        "manual", description="generated for a suggestion saved unchanged; fixed at creation"
+    )
 
 
 class NoteFlashcardCreateRequest(BaseModel):
@@ -74,6 +77,9 @@ class NoteFlashcardCreateRequest(BaseModel):
             "Book (must be linked to the note) to file the flashcard under; "
             "defaults to the note's first book"
         ),
+    )
+    origin: FlashcardOriginLiteral = Field(
+        "manual", description="generated for a suggestion saved unchanged; fixed at creation"
     )
 
 
