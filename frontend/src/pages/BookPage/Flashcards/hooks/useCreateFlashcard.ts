@@ -17,7 +17,6 @@ export type FlashcardSource =
 export interface FlashcardContent {
   question: string;
   answer: string;
-  origin?: FlashcardCreateRequestOrigin;
 }
 
 export const sourceNoteId = (source: FlashcardSource) =>
@@ -32,7 +31,10 @@ export const useCreateFlashcard = (bookId: number) => {
   const forNote = useCreateFlashcardForNote(options);
   const forBook = useCreateFlashcardForBook(options);
 
-  const send = (source: FlashcardSource, data: FlashcardContent) => {
+  const send = (
+    source: FlashcardSource,
+    data: FlashcardContent & { origin?: FlashcardCreateRequestOrigin }
+  ) => {
     switch (source.kind) {
       case 'highlight':
         return forHighlight.mutateAsync({ highlightId: source.highlight.id, data });
@@ -48,10 +50,11 @@ export const useCreateFlashcard = (bookId: number) => {
 
   const createFlashcard = async (
     source: FlashcardSource,
-    content: FlashcardContent
+    content: FlashcardContent,
+    origin?: FlashcardCreateRequestOrigin
   ): Promise<boolean> => {
     try {
-      await send(source, content);
+      await send(source, { ...content, origin });
     } catch {
       return false;
     }

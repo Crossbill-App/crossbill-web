@@ -27,7 +27,7 @@ interface FlashcardSectionProps {
   bookId: number;
   source: FlashcardSource;
   disabled?: boolean;
-  refetchSuggestions?: () => Promise<SuggestionsResult>;
+  refetchSuggestions: () => Promise<SuggestionsResult>;
 }
 
 export const FlashcardSection = ({
@@ -40,12 +40,11 @@ export const FlashcardSection = ({
   const { t } = useTranslation();
   const [dialogTarget, setDialogTarget] = useState<FlashcardDialogTarget | null>(null);
   const { createFlashcard } = useCreateFlashcard(bookId);
-  const { canSuggest, isLoading, suggestions, fetchSuggestions, removeSuggestion } =
+  const { isLoading, suggestions, fetchSuggestions, removeSuggestion } =
     useAIFlashcardSuggestions(refetchSuggestions);
 
   const handleAcceptSuggestion = async (suggestion: FlashcardSuggestionItem, index: number) => {
-    if (await createFlashcard(source, { ...suggestion, origin: 'generated' }))
-      removeSuggestion(index);
+    if (await createFlashcard(source, suggestion, 'generated')) removeSuggestion(index);
   };
 
   return (
@@ -69,7 +68,7 @@ export const FlashcardSection = ({
       )}
 
       <DialogToolbar sx={{ mt: 2 }}>
-        {canSuggest && suggestions.length === 0 && (
+        {suggestions.length === 0 && (
           <AIFeature>
             <AIActionButton
               text={t('flashcards.aiSuggestions.suggest')}
@@ -90,18 +89,14 @@ export const FlashcardSection = ({
         </Button>
       </DialogToolbar>
 
-      {canSuggest && (
-        <AIFeature>
-          <FlashcardSuggestions
-            suggestions={suggestions}
-            isLoading={isLoading}
-            onAcceptSuggestion={(suggestion, index) =>
-              void handleAcceptSuggestion(suggestion, index)
-            }
-            onRejectSuggestion={removeSuggestion}
-          />
-        </AIFeature>
-      )}
+      <AIFeature>
+        <FlashcardSuggestions
+          suggestions={suggestions}
+          isLoading={isLoading}
+          onAcceptSuggestion={(suggestion, index) => void handleAcceptSuggestion(suggestion, index)}
+          onRejectSuggestion={removeSuggestion}
+        />
+      </AIFeature>
 
       {dialogTarget && (
         <FlashcardDialog
