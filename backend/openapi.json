@@ -3066,7 +3066,7 @@
           "flashcards"
         ],
         "summary": "Get Chapter Flashcard Suggestions",
-        "description": "Get AI-generated flashcard suggestions from a chapter digest.\n\nRequires the chapter to have a generated digest.",
+        "description": "Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards.",
         "operationId": "get_chapter_flashcard_suggestions",
         "security": [
           {

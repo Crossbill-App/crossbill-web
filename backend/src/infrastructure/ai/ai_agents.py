@@ -145,6 +145,34 @@ Now generate about five flashcards from this text:
 """
 
 
+CHAPTER_FLASHCARD_INSTRUCTIONS = """
+Write exactly three spaced-repetition flashcards about one book chapter the
+reader has just read.
+
+The message contains the chapter text. It may also contain the passages the
+reader highlighted, their own gist of the chapter, their answers to
+comprehension questions, and the questions of flashcards they already have.
+
+EACH CARD:
+* Is atomic: it tests one idea, with one clear answer.
+* Stands alone: the reader will not have the book when reviewing it. Never refer
+  to "the chapter", "the text" or "the author" without naming what is meant.
+* Asks for recall of something worth knowing: a claim, a mechanism, a
+  distinction, a cause and its effect. Not a trivial detail, not a yes/no
+  question.
+* Has a short question and a precise answer of at most two sentences.
+
+ACROSS THE THREE CARDS:
+* Spread them across the whole chapter: beginning, middle and end, not only
+  its opening.
+* Prefer what the reader highlighted, wrote in their gist or answered: it shows
+  what they found important. Do not test the reader's own wording.
+* Never repeat or rephrase an existing flashcard question.
+
+Write the cards in the language the chapter is written in.
+"""
+
+
 QUIZ_INSTRUCTIONS = """
 You are a reading comprehension tutor. Your goal is to help the reader recall and
 solidify their understanding of a book chapter they have previously read.
@@ -201,6 +229,10 @@ def get_digest_agent() -> Agent[None, GeneratedDigest]:
 
 def get_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
     return _build_agent(list[QuestionAnswer], FLASHCARD_INSTRUCTIONS)
+
+
+def get_chapter_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
+    return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 
 def get_quiz_agent() -> Agent[None, str]:

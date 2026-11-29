@@ -25,6 +25,9 @@ from src.infrastructure.identity.services.password_service_adapter import Passwo
 from src.infrastructure.identity.services.token_service_adapter import TokenServiceAdapter
 from src.infrastructure.jobs.queries.job_batch_query import JobBatchQuery
 from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRepository
+from src.infrastructure.learning.generation.sql_chapter_generation_context import (
+    SqlChapterGenerationContext,
+)
 from src.infrastructure.learning.queries.book_flashcard_query import BookFlashcardQuery
 from src.infrastructure.learning.queries.due_flashcard_query import DueFlashcardQuery
 from src.infrastructure.learning.repositories.ai_chat_session_repository import (
@@ -189,6 +192,7 @@ class SharedContainer(containers.DeclarativeContainer):
         label_resolution_service=label_resolution_service,
     )
     due_flashcard_query = providers.Factory(DueFlashcardQuery, db=db)
+    chapter_generation_context = providers.Factory(SqlChapterGenerationContext, db=db)
     book_statistics_query = providers.Factory(
         BookStatisticsQuery,
         db=db,

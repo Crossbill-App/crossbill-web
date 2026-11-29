@@ -670,3 +670,10 @@ def flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 def install_agent(monkeypatch: pytest.MonkeyPatch, factory: str, agent: FakeAgent) -> FakeAgent:
     monkeypatch.setattr(f"src.infrastructure.ai.ai_service.{factory}", lambda: agent)
     return agent
+
+
+@pytest.fixture
+def chapter_flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``generate_chapter_flashcards`` runs."""
+    agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2"), ("Q3", "A3")]))
+    return install_agent(monkeypatch, "get_chapter_flashcard_agent", agent)

@@ -129,7 +129,6 @@ class RootContainer(containers.DeclarativeContainer):
         highlight_repository=shared.highlight_repository,
         book_repository=shared.book_repository,
         chapter_repository=shared.chapter_repository,
-        chapter_digest_repository=shared.chapter_digest_repository,
         file_repository=shared.file_repository,
         ebook_text_extraction_service=shared.ebook_text_extraction_service,
         ai_service=shared.ai_service,
@@ -137,6 +136,7 @@ class RootContainer(containers.DeclarativeContainer):
         note_repository=shared.note_repository,
         book_flashcard_query=shared.book_flashcard_query,
         due_flashcard_query=shared.due_flashcard_query,
+        chapter_generation_context=shared.chapter_generation_context,
         review_scheduler=shared.review_scheduler,
     )
 

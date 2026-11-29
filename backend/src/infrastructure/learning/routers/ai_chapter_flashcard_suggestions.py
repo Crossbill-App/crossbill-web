@@ -36,11 +36,7 @@ async def get_chapter_flashcard_suggestions(
         inject_use_case(container.learning.get_chapter_flashcard_suggestions_use_case)
     ),
 ) -> CollectionResponse[FlashcardSuggestionItem]:
-    """
-    Get AI-generated flashcard suggestions from a chapter digest.
-
-    Requires the chapter to have a generated digest.
-    """
+    """Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards."""
     suggestions_data = await use_case.get_suggestions(chapter_id, current_user.id.value)
 
     suggestions = [

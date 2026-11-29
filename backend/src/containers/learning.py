@@ -48,6 +48,10 @@ from src.application.learning.queries.get_flashcards_by_book_use_case import (
 from src.application.learning.queries.get_note_flashcard_suggestions_use_case import (
     GetNoteFlashcardSuggestionsUseCase,
 )
+from src.application.learning.services.chapter_generation_input import (
+    ChapterGenerationInputBuilder,
+)
+from src.application.reading.services.chapter_text_reader import ChapterTextReader
 
 
 class LearningContainer(containers.DeclarativeContainer):
@@ -58,7 +62,6 @@ class LearningContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Dependency()
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
-    chapter_digest_repository = providers.Dependency()
     file_repository = providers.Dependency()
     ebook_text_extraction_service = providers.Dependency()
     ai_service = providers.Dependency()
@@ -70,6 +73,7 @@ class LearningContainer(containers.DeclarativeContainer):
     # cases that routers call, mirroring how commands are exposed.
     book_flashcard_query = providers.Dependency()
     due_flashcard_query = providers.Dependency()
+    chapter_generation_context = providers.Dependency()
 
     # Flashcards
     create_flashcard_for_highlight_use_case = providers.Factory(
@@ -123,9 +127,21 @@ class LearningContainer(containers.DeclarativeContainer):
         highlight_repository=highlight_repository,
         ai_flashcard_service=ai_service,
     )
+    chapter_text_reader = providers.Factory(
+        ChapterTextReader,
+        book_repo=book_repository,
+        file_repo=file_repository,
+        text_extraction_service=ebook_text_extraction_service,
+    )
+    chapter_generation_input_builder = providers.Factory(
+        ChapterGenerationInputBuilder,
+        chapter_repo=chapter_repository,
+        chapter_text_reader=chapter_text_reader,
+        generation_context=chapter_generation_context,
+    )
     get_chapter_flashcard_suggestions_use_case = providers.Factory(
         GetChapterFlashcardSuggestionsUseCase,
-        chapter_digest_repository=chapter_digest_repository,
+        generation_input_builder=chapter_generation_input_builder,
         ai_flashcard_service=ai_service,
     )
     get_note_flashcard_suggestions_use_case = providers.Factory(
