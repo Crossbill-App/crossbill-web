@@ -11,7 +11,6 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, Row, Select, and_, case, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import QueryableAttribute
 
 from src.application.learning.queries.due_flashcards import (
     FlashcardInContextPageView,
@@ -29,7 +28,6 @@ from src.infrastructure.notes.orm.note_model import Note as NoteORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
 _UNIX_EPOCH_JULIAN_DAY = 2440587.5
-_OrderTerm = ColumnElement[Any] | QueryableAttribute[Any]
 _SECONDS_PER_DAY = 86400.0
 
 
@@ -46,13 +44,7 @@ class DueFlashcardQuery:
         filters = [FlashcardORM.user_id == user_id.value, *_is_due(now)]
         if book_id is not None:
             filters.append(FlashcardORM.book_id == book_id.value)
-        order = (
-            case((FlashcardORM.due.is_(None), 1), else_=0),
-            self._retrievability_key(now).desc(),
-            FlashcardORM.book_id,
-            *_book_order(),
-        )
-        page = self._cards_in_context(filters, order).offset(offset).limit(limit)
+        page = self._in_queue_order(_cards_in_context(filters), now).offset(offset).limit(limit)
         rows = (await self.db.execute(page)).all()
         total = await self.db.scalar(select(func.count(FlashcardORM.id)).where(*filters))
         return FlashcardInContextPageView(
@@ -62,42 +54,27 @@ class DueFlashcardQuery:
     async def list_active_in_book(
         self, user_id: UserId, book_id: BookId, now: datetime
     ) -> tuple[FlashcardInContextView, ...]:
-        """Return every active card of the book in the order a device reviews them."""
+        """Return every active card of the book in queue order, cards not yet due included."""
         filters = [
             FlashcardORM.user_id == user_id.value,
             FlashcardORM.book_id == book_id.value,
             FlashcardORM.status == FlashcardStatus.ACTIVE.value,
         ]
+        query = self._in_queue_order(_cards_in_context(filters), now)
+        rows = (await self.db.execute(query)).all()
+        return tuple(_flashcard_in_context_view(row) for row in rows)
+
+    def _in_queue_order(self, query: Select[Any], now: datetime) -> Select[Any]:
         due_by_now = FlashcardORM.due <= now
-        order = (
+        return query.order_by(
             case((FlashcardORM.due.is_(None), 2), (due_by_now, 0), else_=1),
             case((due_by_now, self._retrievability_key(now))).desc(),
             FlashcardORM.due,
-            *_book_order(),
-        )
-        rows = (await self.db.execute(self._cards_in_context(filters, order))).all()
-        return tuple(_flashcard_in_context_view(row) for row in rows)
-
-    def _cards_in_context(
-        self, filters: list[ColumnElement[bool]], order: tuple[_OrderTerm, ...]
-    ) -> Select[Any]:
-        return (
-            select(FlashcardORM, BookORM.title, ChapterORM.name, HighlightORM.text, NoteORM.title)
-            .join(BookORM, BookORM.id == FlashcardORM.book_id)
-            .outerjoin(
-                HighlightORM,
-                and_(
-                    HighlightORM.id == FlashcardORM.highlight_id,
-                    HighlightORM.deleted_at.is_(None),
-                ),
-            )
-            .outerjoin(
-                ChapterORM,
-                ChapterORM.id == func.coalesce(FlashcardORM.chapter_id, HighlightORM.chapter_id),
-            )
-            .outerjoin(NoteORM, NoteORM.id == FlashcardORM.note_id)
-            .where(*filters)
-            .order_by(*order)
+            FlashcardORM.book_id,
+            case((ChapterORM.chapter_number.is_(None), 1), else_=0),
+            ChapterORM.chapter_number,
+            FlashcardORM.created_at,
+            FlashcardORM.id,
         )
 
     def _retrievability_key(self, now: datetime) -> ColumnElement[Any]:
@@ -112,12 +89,23 @@ class DueFlashcardQuery:
         ) * _SECONDS_PER_DAY
 
 
-def _book_order() -> tuple[_OrderTerm, ...]:
+def _cards_in_context(filters: list[ColumnElement[bool]]) -> Select[Any]:
     return (
-        case((ChapterORM.chapter_number.is_(None), 1), else_=0),
-        ChapterORM.chapter_number,
-        FlashcardORM.created_at,
-        FlashcardORM.id,
+        select(FlashcardORM, BookORM.title, ChapterORM.name, HighlightORM.text, NoteORM.title)
+        .join(BookORM, BookORM.id == FlashcardORM.book_id)
+        .outerjoin(
+            HighlightORM,
+            and_(
+                HighlightORM.id == FlashcardORM.highlight_id,
+                HighlightORM.deleted_at.is_(None),
+            ),
+        )
+        .outerjoin(
+            ChapterORM,
+            ChapterORM.id == func.coalesce(FlashcardORM.chapter_id, HighlightORM.chapter_id),
+        )
+        .outerjoin(NoteORM, NoteORM.id == FlashcardORM.note_id)
+        .where(*filters)
     )
 
 
