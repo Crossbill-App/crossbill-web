@@ -707,6 +707,167 @@
         }
       }
     },
+    "/api/v1/ereader/books/{client_book_id}/flashcards": {
+      "get": {
+        "tags": [
+          "ereader"
+        ],
+        "summary": "Get Ereader Book Flashcards",
+        "description": "Every active flashcard of a book, for the device to review at session start.\n\nThe device shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
+        "operationId": "get_ereader_book_flashcards",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Book Id"
+            }
+          },
+          {
+            "name": "X-Crossbill-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Crossbill-Client"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EreaderFlashcards"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The caller is an outdated Crossbill client, or sent no X-Crossbill-Client header at all. The body names the minimum supported version and where to get it.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "code": "client_upgrade_required",
+                    "client": "koreader-plugin",
+                    "min_supported_version": "0.16.0",
+                    "received_version": "0.15.0",
+                    "update_url": "https://github.com/Crossbill-App/koreader-plugin"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ereader/flashcard_reviews": {
+      "post": {
+        "tags": [
+          "ereader"
+        ],
+        "summary": "Record Ereader Flashcard Reviews",
+        "description": "Record the ratings and suspends the device queued; a re-sent entry changes nothing.",
+        "operationId": "record_ereader_flashcard_reviews",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Crossbill-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Crossbill-Client"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EreaderFlashcardReviewsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EreaderFlashcardReviewsResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The caller is an outdated Crossbill client, or sent no X-Crossbill-Client header at all. The body names the minimum supported version and where to get it.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "code": "client_upgrade_required",
+                    "client": "koreader-plugin",
+                    "min_supported_version": "0.16.0",
+                    "received_version": "0.15.0",
+                    "update_url": "https://github.com/Crossbill-App/koreader-plugin"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/covers/{filename}": {
       "get": {
         "tags": [
@@ -7466,6 +7627,191 @@
         ],
         "title": "EreaderChapterDigestItem",
         "description": "Ereader-friendly digest for a single chapter.\n\nQuestions are exposed as plain strings only (no AI or user answers) to keep\nthe device payload small and preserve active-recall value."
+      },
+      "EreaderFlashcard": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "chapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Name",
+            "description": "The flashcard's chapter, else its highlight's"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due",
+            "description": "When the card is next due; null for a new card"
+          },
+          "previews": {
+            "$ref": "#/components/schemas/RatingPreviews",
+            "description": "Due dates for a rating given at fetched_at"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "answer",
+          "chapter_name",
+          "due",
+          "previews"
+        ],
+        "title": "EreaderFlashcard",
+        "description": "An active flashcard as the device caches it."
+      },
+      "EreaderFlashcardRating": {
+        "properties": {
+          "flashcard_id": {
+            "type": "integer",
+            "title": "Flashcard Id"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ],
+            "title": "Rating"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flashcard_id",
+          "rating",
+          "reviewed_at"
+        ],
+        "title": "EreaderFlashcardRating"
+      },
+      "EreaderFlashcardReviewsRequest": {
+        "properties": {
+          "reviews": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EreaderFlashcardRating"
+                },
+                {
+                  "$ref": "#/components/schemas/EreaderFlashcardSuspend"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviews"
+        ],
+        "title": "EreaderFlashcardReviewsRequest",
+        "description": "Ratings and suspends made on the device, oldest first."
+      },
+      "EreaderFlashcardReviewsResponse": {
+        "properties": {
+          "applied": {
+            "type": "integer",
+            "title": "Applied",
+            "description": "Entries recorded, re-sent duplicates included"
+          },
+          "ignored": {
+            "type": "integer",
+            "title": "Ignored",
+            "description": "Entries for a card that is gone or suspended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "ignored"
+        ],
+        "title": "EreaderFlashcardReviewsResponse"
+      },
+      "EreaderFlashcardSuspend": {
+        "properties": {
+          "flashcard_id": {
+            "type": "integer",
+            "title": "Flashcard Id"
+          },
+          "action": {
+            "type": "string",
+            "const": "suspend",
+            "title": "Action"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flashcard_id",
+          "action",
+          "reviewed_at"
+        ],
+        "title": "EreaderFlashcardSuspend"
+      },
+      "EreaderFlashcards": {
+        "properties": {
+          "review_at_session_start": {
+            "type": "boolean",
+            "title": "Review At Session Start",
+            "description": "Whether the book's sessions start with a review"
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fetched At"
+          },
+          "flashcards": {
+            "items": {
+              "$ref": "#/components/schemas/EreaderFlashcard"
+            },
+            "type": "array",
+            "title": "Flashcards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_at_session_start",
+          "fetched_at",
+          "flashcards"
+        ],
+        "title": "EreaderFlashcards",
+        "description": "A book's active flashcards: due by fetched_at, then not yet due, then new."
       },
       "EreaderHighlightItem": {
         "properties": {

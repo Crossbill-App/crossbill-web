@@ -18,6 +18,9 @@ from src.application.learning.commands.flashcards.create_flashcard_for_note_use_
 from src.application.learning.commands.flashcards.delete_flashcard_use_case import (
     DeleteFlashcardUseCase,
 )
+from src.application.learning.commands.flashcards.record_device_flashcard_reviews_use_case import (
+    RecordDeviceFlashcardReviewsUseCase,
+)
 from src.application.learning.commands.flashcards.record_flashcard_review_use_case import (
     RecordFlashcardReviewUseCase,
 )
@@ -38,6 +41,9 @@ from src.application.learning.queries.get_chapter_flashcard_suggestions_use_case
 )
 from src.application.learning.queries.get_due_flashcards_use_case import (
     GetDueFlashcardsUseCase,
+)
+from src.application.learning.queries.get_ereader_book_flashcards_use_case import (
+    GetEreaderBookFlashcardsUseCase,
 )
 from src.application.learning.queries.get_flashcard_suggestions_use_case import (
     GetFlashcardSuggestionsUseCase,
@@ -114,9 +120,20 @@ class LearningContainer(containers.DeclarativeContainer):
         flashcard_repository=flashcard_repository,
         review_scheduler=review_scheduler,
     )
+    get_ereader_book_flashcards_use_case = providers.Factory(
+        GetEreaderBookFlashcardsUseCase,
+        due_flashcard_query=due_flashcard_query,
+        book_repository=book_repository,
+        review_scheduler=review_scheduler,
+    )
     set_flashcard_status_use_case = providers.Factory(
         SetFlashcardStatusUseCase,
         flashcard_repository=flashcard_repository,
+    )
+    record_device_flashcard_reviews_use_case = providers.Factory(
+        RecordDeviceFlashcardReviewsUseCase,
+        record_review_use_case=record_flashcard_review_use_case,
+        set_status_use_case=set_flashcard_status_use_case,
     )
 
     # Flashcard suggestions

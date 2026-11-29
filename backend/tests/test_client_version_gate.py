@@ -40,6 +40,8 @@ GATED_ROUTES: list[tuple[str, str]] = [
     ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}"),
     ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/digest"),
     ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/highlights"),
+    ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/flashcards"),
+    ("POST", "/api/v1/ereader/flashcard_reviews"),
     ("POST", "/api/v1/highlights/sync"),
     ("POST", "/api/v1/reading_sessions/sync"),
     # The deprecated aliases of the two above, gated just as they are.
