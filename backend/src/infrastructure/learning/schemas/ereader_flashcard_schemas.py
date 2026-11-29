@@ -1,10 +1,9 @@
 """Pydantic schemas for the KOReader plugin's flashcard review."""
 
-from collections.abc import Callable
 from datetime import datetime as dt
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Discriminator, Field, Tag
 
 from src.infrastructure.learning.schemas.flashcard_schemas import (
     FlashcardRatingLiteral,
@@ -37,37 +36,37 @@ class EreaderFlashcards(BaseModel):
     flashcards: list[EreaderFlashcard]
 
 
-def _without(key: str) -> Callable[[Any], Any]:
-    def check(data: Any) -> Any:  # noqa: ANN401
-        if isinstance(data, dict) and key in data:
-            raise ValueError(f"an entry has either a rating or an action, not both ({key!r})")
-        return data
-
-    return check
-
-
 class EreaderFlashcardRating(BaseModel):
     flashcard_id: int
     rating: FlashcardRatingLiteral
     reviewed_at: AwareDatetime
 
-    _no_action = model_validator(mode="before")(_without("action"))
-
 
 class EreaderFlashcardSuspend(BaseModel):
     flashcard_id: int
     action: Literal["suspend"]
-    reviewed_at: AwareDatetime
 
-    _no_rating = model_validator(mode="before")(_without("rating"))
+
+def _entry_kind(entry: Any) -> str | None:  # noqa: ANN401
+    keys = entry.keys() if isinstance(entry, dict) else vars(entry).keys()
+    if "rating" in keys and "action" not in keys:
+        return "rating"
+    if "action" in keys and "rating" not in keys:
+        return "suspend"
+    return None
+
+
+EreaderFlashcardEntry = Annotated[
+    Annotated[EreaderFlashcardRating, Tag("rating")]
+    | Annotated[EreaderFlashcardSuspend, Tag("suspend")],
+    Discriminator(_entry_kind),
+]
 
 
 class EreaderFlashcardReviewsRequest(BaseModel):
     """Ratings and suspends made on the device, oldest first."""
 
-    reviews: list[EreaderFlashcardRating | EreaderFlashcardSuspend] = Field(
-        ..., max_length=MAX_DEVICE_REVIEWS
-    )
+    reviews: list[EreaderFlashcardEntry] = Field(..., max_length=MAX_DEVICE_REVIEWS)
 
 
 class EreaderFlashcardReviewsResponse(BaseModel):

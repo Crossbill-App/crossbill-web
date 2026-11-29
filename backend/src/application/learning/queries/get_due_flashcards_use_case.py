@@ -7,7 +7,7 @@ from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
     DueFlashcardPageView,
     DueFlashcardQueryProtocol,
-    DueFlashcardView,
+    with_previews,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.domain.common.value_objects.ids import UserId
@@ -38,11 +38,6 @@ class GetDueFlashcardsUseCase:
         book_id_vo = await require_book_if_given(self.book_repository, book_id, user_id_vo)
         page = await self.due_flashcard_query.list_due(user_id_vo, now, book_id_vo, limit, offset)
         return DueFlashcardPageView(
-            flashcards=tuple(
-                DueFlashcardView(
-                    flashcard=card, previews=self.review_scheduler.preview(card.review_state, now)
-                )
-                for card in page.flashcards
-            ),
+            flashcards=with_previews(page.flashcards, self.review_scheduler, now),
             total=page.total,
         )

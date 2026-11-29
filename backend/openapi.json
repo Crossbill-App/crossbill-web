@@ -7718,7 +7718,7 @@
         "properties": {
           "reviews": {
             "items": {
-              "anyOf": [
+              "oneOf": [
                 {
                   "$ref": "#/components/schemas/EreaderFlashcardRating"
                 },
@@ -7769,18 +7769,12 @@
             "type": "string",
             "const": "suspend",
             "title": "Action"
-          },
-          "reviewed_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Reviewed At"
           }
         },
         "type": "object",
         "required": [
           "flashcard_id",
-          "action",
-          "reviewed_at"
+          "action"
         ],
         "title": "EreaderFlashcardSuspend"
       },

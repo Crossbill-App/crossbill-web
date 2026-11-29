@@ -4,12 +4,13 @@ These are view DTOs, not domain entities: they exist to be rendered and must
 never be fed back into a command. See ``docs/adr/0001-read-models-and-query-services.md``.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
 from src.application.common.queries.refs import FlashcardRef
+from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating
 from src.domain.learning.value_objects.review_state import ReviewState
@@ -43,6 +44,16 @@ class DueFlashcardView:
 
     flashcard: FlashcardInContextView
     previews: Mapping[FlashcardRating, datetime]
+
+
+def with_previews(
+    cards: Iterable[FlashcardInContextView], scheduler: ReviewScheduler, now: datetime
+) -> tuple[DueFlashcardView, ...]:
+    """Pair each card with the due date each rating given at ``now`` would set."""
+    return tuple(
+        DueFlashcardView(flashcard=card, previews=scheduler.preview(card.review_state, now))
+        for card in cards
+    )
 
 
 @dataclass(frozen=True)

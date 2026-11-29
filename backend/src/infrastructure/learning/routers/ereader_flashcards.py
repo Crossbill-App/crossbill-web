@@ -1,6 +1,5 @@
 """KOReader plugin routes for reviewing a book's flashcards on the device."""
 
-from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated
 
@@ -31,6 +30,7 @@ from src.infrastructure.learning.schemas.ereader_flashcard_schemas import (
     EreaderFlashcards,
     EreaderFlashcardSuspend,
 )
+from src.infrastructure.learning.schemas.flashcard_builders import build_queued_flashcard_schema
 from src.infrastructure.reading.routers.reader_clock import reader_now
 
 router = APIRouter(
@@ -62,10 +62,9 @@ async def get_ereader_book_flashcards(
     view = await use_case.get_flashcards(client_book_id, current_user.id, now)
     return EreaderFlashcards(
         review_at_session_start=view.review_at_session_start,
-        fetched_at=view.fetched_at,
+        fetched_at=now,
         flashcards=[
-            EreaderFlashcard.model_validate({**asdict(card.flashcard), "previews": card.previews})
-            for card in view.flashcards
+            build_queued_flashcard_schema(card, EreaderFlashcard) for card in view.flashcards
         ],
     )
 
@@ -83,10 +82,10 @@ async def record_ereader_flashcard_reviews(
     ),
 ) -> EreaderFlashcardReviewsResponse:
     """Record the ratings and suspends the device queued; a re-sent entry changes nothing."""
-    outcome = await use_case.record(
+    applied = await use_case.record(
         current_user.id.value, [_device_entry(entry) for entry in request.reviews]
     )
-    return EreaderFlashcardReviewsResponse(applied=outcome.applied, ignored=outcome.ignored)
+    return EreaderFlashcardReviewsResponse(applied=applied, ignored=len(request.reviews) - applied)
 
 
 def _device_entry(

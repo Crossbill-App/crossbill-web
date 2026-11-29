@@ -8,6 +8,7 @@ from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
     DueFlashcardQueryProtocol,
     DueFlashcardView,
+    with_previews,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.domain.common.value_objects.ids import UserId
@@ -18,7 +19,6 @@ class EreaderFlashcardsView:
     """A book's active flashcards with previews, and whether its session start reviews them."""
 
     review_at_session_start: bool
-    fetched_at: datetime
     flashcards: tuple[DueFlashcardView, ...]
 
 
@@ -45,11 +45,5 @@ class GetEreaderBookFlashcardsUseCase:
         cards = await self.due_flashcard_query.list_active_in_book(user_id, book.id, now)
         return EreaderFlashcardsView(
             review_at_session_start=book.review_at_session_start,
-            fetched_at=now,
-            flashcards=tuple(
-                DueFlashcardView(
-                    flashcard=card, previews=self.review_scheduler.preview(card.review_state, now)
-                )
-                for card in cards
-            ),
+            flashcards=with_previews(cards, self.review_scheduler, now),
         )

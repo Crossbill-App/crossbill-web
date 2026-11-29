@@ -8,5 +8,4 @@
 export interface EreaderFlashcardSuspend {
   flashcard_id: number;
   action: 'suspend';
-  reviewed_at: string;
 }
