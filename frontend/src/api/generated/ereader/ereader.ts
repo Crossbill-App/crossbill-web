@@ -32,6 +32,9 @@ import type {
   CollectionResponseEreaderChapterDigestItem,
   CollectionResponseEreaderHighlightItem,
   EreaderBookMetadata,
+  EreaderFlashcardReviewsRequest,
+  EreaderFlashcardReviewsResponse,
+  EreaderFlashcards,
   HTTPValidationError,
 } from '../model';
 
@@ -839,3 +842,318 @@ export function useGetEreaderBookHighlightsSuspense<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * Every active flashcard of a book, for the device to review at session start.
+ *
+ * The device shows a new card, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book matches client_book_id.
+ * @summary Get Ereader Book Flashcards
+ */
+export const getEreaderBookFlashcards = (clientBookId: string, signal?: AbortSignal) => {
+  return axiosInstance<EreaderFlashcards>({
+    url: `/api/v1/ereader/books/${clientBookId}/flashcards`,
+    method: 'GET',
+    signal,
+  });
+};
+
+export const getGetEreaderBookFlashcardsQueryKey = (clientBookId: string) => {
+  return [`/api/v1/ereader/books/${clientBookId}/flashcards`] as const;
+};
+
+export const getGetEreaderBookFlashcardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(clientBookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookFlashcards>>> = ({
+    signal,
+  }) => getEreaderBookFlashcards(clientBookId, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientBookId !== null && clientBookId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEreaderBookFlashcardsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEreaderBookFlashcards>>
+>;
+export type GetEreaderBookFlashcardsQueryError = HTTPValidationError;
+
+export function useGetEreaderBookFlashcards<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+          TError,
+          Awaited<ReturnType<typeof getEreaderBookFlashcards>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookFlashcards<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+          TError,
+          Awaited<ReturnType<typeof getEreaderBookFlashcards>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookFlashcards<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Ereader Book Flashcards
+ */
+
+export function useGetEreaderBookFlashcards<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEreaderBookFlashcardsQueryOptions(clientBookId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEreaderBookFlashcardsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(clientBookId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookFlashcards>>> = ({
+    signal,
+  }) => getEreaderBookFlashcards(clientBookId, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetEreaderBookFlashcardsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEreaderBookFlashcards>>
+>;
+export type GetEreaderBookFlashcardsSuspenseQueryError = HTTPValidationError;
+
+export function useGetEreaderBookFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEreaderBookFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get Ereader Book Flashcards
+ */
+
+export function useGetEreaderBookFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  clientBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEreaderBookFlashcardsSuspenseQueryOptions(clientBookId, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Record the ratings and suspends the device queued; a re-sent entry changes nothing.
+ * @summary Record Ereader Flashcard Reviews
+ */
+export const recordEreaderFlashcardReviews = (
+  ereaderFlashcardReviewsRequest: EreaderFlashcardReviewsRequest,
+  signal?: AbortSignal
+) => {
+  return axiosInstance<EreaderFlashcardReviewsResponse>({
+    url: `/api/v1/ereader/flashcard_reviews`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: ereaderFlashcardReviewsRequest,
+    signal,
+  });
+};
+
+export const getRecordEreaderFlashcardReviewsMutationKey = () =>
+  ['recordEreaderFlashcardReviews'] as const;
+
+export const getRecordEreaderFlashcardReviewsMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>,
+    TError,
+    RecordEreaderFlashcardReviewsMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>,
+  TError,
+  RecordEreaderFlashcardReviewsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordEreaderFlashcardReviewsMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>,
+    RecordEreaderFlashcardReviewsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recordEreaderFlashcardReviews(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordEreaderFlashcardReviewsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>
+>;
+export type RecordEreaderFlashcardReviewsMutationBody = EreaderFlashcardReviewsRequest;
+export type RecordEreaderFlashcardReviewsMutationError = HTTPValidationError;
+export type RecordEreaderFlashcardReviewsMutationVariables = {
+  data: EreaderFlashcardReviewsRequest;
+};
+
+/**
+ * @summary Record Ereader Flashcard Reviews
+ */
+export const useRecordEreaderFlashcardReviews = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>,
+      TError,
+      RecordEreaderFlashcardReviewsMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordEreaderFlashcardReviews>>,
+  TError,
+  RecordEreaderFlashcardReviewsMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordEreaderFlashcardReviewsMutationOptions(options), queryClient);
+};

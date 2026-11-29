@@ -1,6 +1,5 @@
 """API routes for flashcard management."""
 
-from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated
 
@@ -18,7 +17,6 @@ from src.application.learning.commands.flashcards.set_flashcard_status_use_case 
 from src.application.learning.commands.flashcards.update_flashcard_use_case import (
     UpdateFlashcardUseCase,
 )
-from src.application.learning.queries.due_flashcards import DueFlashcardView
 from src.application.learning.queries.get_due_flashcards_use_case import (
     GetDueFlashcardsUseCase,
 )
@@ -39,6 +37,7 @@ from src.infrastructure.learning.schemas import (
 )
 from src.infrastructure.learning.schemas.flashcard_builders import (
     build_flashcard_schema,
+    build_queued_flashcard_schema,
 )
 from src.infrastructure.reading.routers.reader_clock import reader_now
 
@@ -70,15 +69,11 @@ async def get_due_flashcards(
         user_id=current_user.id.value, now=now, book_id=book_id, limit=limit, offset=offset
     )
     return PaginatedResponse[DueFlashcard](
-        items=[_due_flashcard(card) for card in page.flashcards],
+        items=[build_queued_flashcard_schema(card, DueFlashcard) for card in page.flashcards],
         total=page.total,
         offset=offset,
         limit=limit,
     )
-
-
-def _due_flashcard(view: DueFlashcardView) -> DueFlashcard:
-    return DueFlashcard.model_validate({**asdict(view.flashcard), "previews": view.previews})
 
 
 @router.put(

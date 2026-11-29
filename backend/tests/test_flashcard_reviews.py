@@ -1,6 +1,5 @@
 """Tests for Flashcard Reviews, suspending cards, and the queue of Due Flashcards."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,56 +12,28 @@ from src.domain.common.value_objects.ids import FlashcardId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.learning.services.due_flashcards import is_due
 from src.infrastructure.learning.repositories.flashcard_repository import FlashcardRepository
-from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from tests.conftest import (
+    at,
     create_test_book,
     create_test_chapter,
     create_test_flashcard,
     create_test_highlight,
     plant_note,
+    post_review,
     readers_now,
+    record_review,
 )
 
 T = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 
 
-@pytest.fixture(autouse=True)
-def unfuzzed_scheduler() -> Iterator[None]:
-    """Schedule without fuzz, so a due date is the one FSRS computes."""
-    from src.core import container  # noqa: PLC0415
-
-    container.shared.review_scheduler.override(FsrsReviewScheduler(enable_fuzzing=False))
-    yield
-    container.shared.review_scheduler.reset_override()
+pytestmark = pytest.mark.usefixtures("unfuzzed_scheduler")
 
 
 @pytest.fixture
 async def other_users_card(db_session: AsyncSession, other_user: models.User) -> models.Flashcard:
     their_book = await create_test_book(db_session, other_user.id, "Their Book")
     return await create_test_flashcard(db_session, their_book)
-
-
-async def post_review(
-    client: AsyncClient, flashcard_id: int, rating: str, reviewed_at: datetime
-) -> Response:
-    return await client.post(
-        f"/api/v1/flashcards/{flashcard_id}/reviews",
-        json={"rating": rating, "reviewed_at": reviewed_at.isoformat()},
-    )
-
-
-async def record_review(
-    client: AsyncClient, flashcard_id: int, rating: str, reviewed_at: datetime
-) -> dict[str, object]:
-    response = await post_review(client, flashcard_id, rating, reviewed_at)
-    assert response.status_code == status.HTTP_200_OK, response.text
-    return response.json()
-
-
-def at(value: object) -> datetime:
-    """Read a timestamp from a response."""
-    assert isinstance(value, str)
-    return datetime.fromisoformat(value)
 
 
 class TestRecordReview:

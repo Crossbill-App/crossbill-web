@@ -4,12 +4,13 @@ These are view DTOs, not domain entities: they exist to be rendered and must
 never be fed back into a command. See ``docs/adr/0001-read-models-and-query-services.md``.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
 from src.application.common.queries.refs import FlashcardRef
+from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating
 from src.domain.learning.value_objects.review_state import ReviewState
@@ -45,6 +46,16 @@ class DueFlashcardView:
     previews: Mapping[FlashcardRating, datetime]
 
 
+def with_previews(
+    cards: Iterable[FlashcardInContextView], scheduler: ReviewScheduler, now: datetime
+) -> tuple[DueFlashcardView, ...]:
+    """Pair each card with the due date each rating given at ``now`` would set."""
+    return tuple(
+        DueFlashcardView(flashcard=card, previews=scheduler.preview(card.review_state, now))
+        for card in cards
+    )
+
+
 @dataclass(frozen=True)
 class DueFlashcardPageView:
     """One page of the queue, plus the length of the whole queue."""
@@ -63,5 +74,15 @@ class DueFlashcardQueryProtocol(Protocol):
 
         Due reviews come first, lowest retrievability first; then new cards one
         book at a time, in book order with chapterless ones last.
+        """
+        ...
+
+    async def list_active_in_book(
+        self, user_id: UserId, book_id: BookId, now: datetime
+    ) -> tuple[FlashcardInContextView, ...]:
+        """Return every active card of the book as a device caches it for later review.
+
+        Cards due by ``now`` come first, lowest retrievability first; then cards
+        not yet due, soonest first; then new cards in book order.
         """
         ...
