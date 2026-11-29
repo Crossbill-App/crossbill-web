@@ -20,8 +20,8 @@
     "notInAChapterListLabel": "Flashcards not in a chapter",
     "filteredEmpty": "No flashcards match the current filters."
   },
-  "automation": {
-    "title": "Automation",
+  "settings": {
+    "title": "Settings",
     "autoGenerate": "Generate flashcards when I finish a chapter",
     "reviewAtSessionStart": "Review due flashcards when I start reading"
   },

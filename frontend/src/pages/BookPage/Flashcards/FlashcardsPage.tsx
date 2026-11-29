@@ -242,10 +242,7 @@ export const FlashcardsPage = () => {
           createPortal(
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <Box>
-                <SidebarSectionHeader
-                  icon={SettingsIcon}
-                  title={t('flashcards.automation.title')}
-                />
+                <SidebarSectionHeader icon={SettingsIcon} title={t('flashcards.settings.title')} />
                 <FlashcardAutomationSwitches book={book} />
               </Box>
               <ChapterNav chapters={navData.chapters} onChapterClick={handleChapterClick} />
@@ -368,7 +365,7 @@ const useFlashcardsSidebarTabs = ({
         ),
       },
       {
-        label: t('flashcards.automation.title'),
+        label: t('flashcards.settings.title'),
         content: <FlashcardAutomationSwitches book={book} />,
       },
     ],

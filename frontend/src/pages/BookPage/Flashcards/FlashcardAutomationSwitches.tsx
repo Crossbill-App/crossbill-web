@@ -15,16 +15,16 @@ interface FlashcardAutomationSwitchesProps {
 export const FlashcardAutomationSwitches = ({ book }: FlashcardAutomationSwitchesProps) => {
   const { t } = useTranslation();
   return (
-    <FormGroup role="group" aria-label={t('flashcards.automation.title')} sx={{ gap: 1 }}>
+    <FormGroup role="group" aria-label={t('flashcards.settings.title')} sx={{ gap: 1 }}>
       <AutomationSwitch
         book={book}
         field="auto_generate_flashcards"
-        label={t('flashcards.automation.autoGenerate')}
+        label={t('flashcards.settings.autoGenerate')}
       />
       <AutomationSwitch
         book={book}
         field="review_at_session_start"
-        label={t('flashcards.automation.reviewAtSessionStart')}
+        label={t('flashcards.settings.reviewAtSessionStart')}
       />
     </FormGroup>
   );
