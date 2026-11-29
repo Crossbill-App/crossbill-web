@@ -46,15 +46,23 @@ async def highlight_at(
     return highlight
 
 
-async def add_gist(db: AsyncSession, book: Book, chapter: Chapter, body: str) -> None:
+async def add_note(
+    db: AsyncSession,
+    book: Book,
+    chapter: Chapter,
+    body: str,
+    kind: str = "gist",
+    updated_at: datetime | None = None,
+) -> None:
     db.add(
         Note(
             user_id=book.user_id,
             title="Gist",
             body=body,
-            kind="gist",
+            kind=kind,
             books=[book],
             chapters=[chapter],
+            updated_at=updated_at or datetime.now(UTC),
         )
     )
     await db.commit()
@@ -99,6 +107,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     client: AsyncClient,
     db_session: AsyncSession,
     test_book: Book,
+    test_chapter: Chapter,
     epub_chapter: Chapter,
     chapter_text: FakeTextExtraction,
     ai_enabled: None,
@@ -111,7 +120,21 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     await highlight_at(db_session, test_book, epub_chapter, "A deleted one.", 1, deleted=True)
     await highlight_at(db_session, test_book, epub_chapter, "No position.", None)
     await highlight_at(db_session, test_book, other_chapter, "Elsewhere.", 0)
-    await add_gist(db_session, test_book, epub_chapter, "Good stock is slow.")
+    await add_note(
+        db_session,
+        test_book,
+        epub_chapter,
+        "An older gist.",
+        updated_at=datetime(2024, 1, 1, tzinfo=UTC),
+    )
+    await add_note(db_session, test_book, epub_chapter, "Good stock is slow.")
+    await add_note(db_session, test_book, epub_chapter, "A concept note.", kind="concept")
+    await add_note(db_session, test_book, other_chapter, "Another chapter's gist.")
+    await add_digest(
+        db_session,
+        test_chapter,
+        [{"question": "Elsewhere?", "answer": "No.", "user_answer": "Not this chapter."}],
+    )
     await add_digest(
         db_session,
         epub_chapter,
