@@ -2,15 +2,10 @@
 
 import structlog
 
-from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
-from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.reading.protocols.ebook_text_extraction_service import (
-    EbookTextExtractionServiceProtocol,
-)
-from src.domain.common.exceptions import DomainError, ValidationError
+from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.domain.common.value_objects.ids import ChapterId, UserId
-from src.domain.reading.exceptions import BookNotFoundError, ChapterNotFoundError
+from src.domain.reading.exceptions import ChapterNotFoundError
 
 logger = structlog.get_logger(__name__)
 
@@ -21,14 +16,10 @@ class ChapterContentUseCase:
     def __init__(
         self,
         chapter_repo: ChapterRepositoryProtocol,
-        book_repo: BookRepositoryProtocol,
-        file_repo: FileRepositoryProtocol,
-        text_extraction_service: EbookTextExtractionServiceProtocol,
+        chapter_text_reader: ChapterTextReader,
     ) -> None:
         self.chapter_repo = chapter_repo
-        self.book_repo = book_repo
-        self.file_repo = file_repo
-        self.text_extraction = text_extraction_service
+        self.chapter_text_reader = chapter_text_reader
 
     async def get_chapter_content(self, chapter_id: int, user_id: int) -> tuple[str, str, int]:
         """Extract text content for a chapter.
@@ -52,31 +43,7 @@ class ChapterContentUseCase:
         if not chapter:
             raise ChapterNotFoundError(chapter_id)
 
-        # 2. Check chapter has XPoint data
-        if not chapter.start_xpoint:
-            raise ValidationError(
-                "Chapter does not have position data. EPUB must be uploaded with chapter positions."
-            )
-
-        # 3. Resolve epub path
-        book = await self.book_repo.find_by_id(chapter.book_id, user_id_vo)
-        if not book or not book.ebook_file or book.file_type != "epub":
-            raise BookNotFoundError(chapter.book_id.value)
-
-        epub_content = await self.file_repo.get_epub(book.ebook_file)
-        if not epub_content:
-            raise BookNotFoundError(chapter.book_id.value)
-
-        # 4. Extract chapter text
-        try:
-            content = self.text_extraction.extract_chapter_text(
-                epub_content=epub_content,
-                start_xpoint=chapter.start_xpoint,
-                end_xpoint=chapter.end_xpoint,
-            )
-        except Exception as e:
-            logger.error("failed_to_extract_chapter_content", error=str(e))
-            raise DomainError(f"Failed to extract chapter content: {e}") from e
+        content = await self.chapter_text_reader.read(chapter, user_id_vo)
 
         logger.info(
             "chapter_content_extracted",

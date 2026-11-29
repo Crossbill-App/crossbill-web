@@ -1,6 +1,7 @@
 from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
@@ -193,6 +194,12 @@ class SharedContainer(containers.DeclarativeContainer):
     )
     due_flashcard_query = providers.Factory(DueFlashcardQuery, db=db)
     chapter_generation_context = providers.Factory(SqlChapterGenerationContext, db=db)
+    chapter_text_reader = providers.Factory(
+        ChapterTextReader,
+        book_repo=book_repository,
+        file_repo=file_repository,
+        text_extraction_service=ebook_text_extraction_service,
+    )
     book_statistics_query = providers.Factory(
         BookStatisticsQuery,
         db=db,
