@@ -1,6 +1,6 @@
 """Builds what the model gets to generate a chapter's flashcards from."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from src.application.learning.protocols.chapter_generation_context import (
     ChapterGenerationContext,
@@ -16,7 +16,6 @@ MAX_GENERATION_HIGHLIGHTS = 30
 
 @dataclass(frozen=True)
 class ChapterGenerationInput:
-    chapter_id: ChapterId
     text: str
     context: ChapterGenerationContext
 
@@ -40,12 +39,6 @@ class ChapterGenerationInputBuilder:
         text = await self.chapter_text_reader.read(chapter, user_id)
         context = await self.generation_context.find(chapter_id, user_id)
         return ChapterGenerationInput(
-            chapter_id=chapter_id,
             text=text,
-            context=ChapterGenerationContext(
-                highlights=context.highlights[:MAX_GENERATION_HIGHLIGHTS],
-                gist=context.gist,
-                digest_answers=context.digest_answers,
-                card_questions=context.card_questions,
-            ),
+            context=replace(context, highlights=context.highlights[:MAX_GENERATION_HIGHLIGHTS]),
         )

@@ -8,13 +8,13 @@ from src.application.learning.protocols.chapter_generation_context import (
     DigestAnswer,
 )
 from src.domain.common.value_objects.ids import ChapterId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.notes.entities.note import NoteKind
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_chapters
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
+from src.infrastructure.reading.highlight_order import document_order
 from src.infrastructure.reading.orm.chapter_digest_model import ChapterDigest as ChapterDigestORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
@@ -43,7 +43,7 @@ class SqlChapterGenerationContext:
                 .order_by(HighlightORM.id)
             )
         ).all()
-        return tuple(text for text, _ in sorted(rows, key=lambda row: _document_order(row[1])))
+        return tuple(text for text, _ in sorted(rows, key=lambda row: document_order(row[1])))
 
     async def _gist(self, chapter_id: int, user_id: int) -> str | None:
         body = await self.db.scalar(
@@ -86,9 +86,3 @@ class SqlChapterGenerationContext:
             .order_by(FlashcardORM.id)
         )
         return tuple(questions)
-
-
-def _document_order(position: list[int] | None) -> tuple[bool, Position]:
-    if position is None:
-        return (True, Position(index=0))
-    return (False, Position.from_json(position))

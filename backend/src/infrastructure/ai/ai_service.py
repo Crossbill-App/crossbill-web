@@ -56,12 +56,10 @@ def truncate_chapter_content(
     return content[:limit]
 
 
-def chapter_flashcard_prompt(generation_input: ChapterGenerationInput) -> str:
+def chapter_flashcard_prompt(generation_input: ChapterGenerationInput, *, chapter_id: int) -> str:
     context = generation_input.context
     text = truncate_chapter_content(
-        generation_input.text,
-        chapter_id=generation_input.chapter_id.value,
-        limit=MAX_CHAPTER_GENERATION_CHARS,
+        generation_input.text, chapter_id=chapter_id, limit=MAX_CHAPTER_GENERATION_CHARS
     )
     sections = [f"--- CHAPTER TEXT ---\n{text}"]
     if context.highlights:
@@ -141,7 +139,7 @@ class AIService:
     async def generate_chapter_flashcards(
         self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]:
-        prompt = chapter_flashcard_prompt(generation_input)
+        prompt = chapter_flashcard_prompt(generation_input, chapter_id=chapter_id_of(usage_context))
         return await self._flashcards(get_chapter_flashcard_agent(), prompt, usage_context)
 
     async def _flashcards(
