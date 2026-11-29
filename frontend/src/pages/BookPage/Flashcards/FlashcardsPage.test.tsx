@@ -237,7 +237,7 @@ test('on a phone the automation switches sit in the drawer', async () => {
     worker.use(...api.handlers);
 
     const screen = await renderApp({ path: '/book/1/flashcards' });
-    await userEvent.click(screen.getByRole('button', { name: 'Open filters' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open sidebar' }));
     await userEvent.click(screen.getByRole('tab', { name: 'Automation' }));
     await userEvent.click(automationSwitch(screen, /generate flashcards/i));
 

@@ -32,9 +32,9 @@
       "noChapters": "No chapters found.",
       "searching": "Searching..."
     },
-    "filterFab": {
-      "openFilters": "Open filters",
-      "openFiltersActive": "Open filters ({{activeCount}} active)"
+    "sidebarFab": {
+      "openSidebar": "Open sidebar",
+      "openSidebarActive": "Open sidebar ({{activeCount}} filters active)"
     },
     "filteredEmptyState": {
       "clearFilters": "Clear filters"

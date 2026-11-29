@@ -4,19 +4,19 @@ import { Box, Drawer, IconButton, Tab, Tabs } from '@mui/material';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export interface FilterTab {
+export interface SidebarTab {
   label: string;
   content: ReactNode;
 }
 
-interface FilterDrawerProps {
+interface SidebarDrawerProps {
   open: boolean;
   onClose: () => void;
-  tabs: FilterTab[];
+  tabs: SidebarTab[];
   header?: ReactNode;
 }
 
-export const FilterDrawer = ({ open, onClose, tabs, header }: FilterDrawerProps) => {
+export const SidebarDrawer = ({ open, onClose, tabs, header }: SidebarDrawerProps) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(0);
 
