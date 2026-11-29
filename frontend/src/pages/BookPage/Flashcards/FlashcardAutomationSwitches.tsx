@@ -15,11 +15,7 @@ interface FlashcardAutomationSwitchesProps {
 export const FlashcardAutomationSwitches = ({ book }: FlashcardAutomationSwitchesProps) => {
   const { t } = useTranslation();
   return (
-    <FormGroup
-      role="group"
-      aria-label={t('flashcards.automation.groupLabel')}
-      sx={{ flexDirection: { xs: 'column', sm: 'row' }, columnGap: 3, mb: 3 }}
-    >
+    <FormGroup role="group" aria-label={t('flashcards.automation.title')} sx={{ gap: 1 }}>
       <AutomationSwitch
         book={book}
         field="auto_generate_flashcards"
@@ -73,6 +69,7 @@ const AutomationSwitch = ({ book, field, label }: AutomationSwitchProps) => {
         />
       }
       slotProps={{ typography: { variant: 'body2', color: 'text.secondary' } }}
+      sx={{ ml: 0 }}
     />
   );
 };

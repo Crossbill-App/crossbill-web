@@ -21,7 +21,7 @@
     "filteredEmpty": "No flashcards match the current filters."
   },
   "automation": {
-    "groupLabel": "Flashcard automation",
+    "title": "Automation",
     "autoGenerate": "Generate flashcards when I finish a chapter",
     "reviewAtSessionStart": "Review due flashcards when I start reading"
   },

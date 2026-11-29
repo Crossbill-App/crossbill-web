@@ -1,4 +1,5 @@
 import type {
+  BookDetails,
   ChapterWithHighlights,
   Flashcard,
   Highlight,
@@ -19,7 +20,7 @@ import { SortToggle } from '@/pages/BookPage/common/SortToggle.tsx';
 import { useBookTabFilters } from '@/pages/BookPage/common/useBookTabFilters.ts';
 import { BOOK_PAGE_LABELS } from '@/pages/BookPage/navigation/bookPageRoutes.ts';
 import { ChapterNav, type ChapterNavigationData } from '@/pages/BookPage/navigation/ChapterNav.tsx';
-import { AddIcon } from '@/theme/Icons.tsx';
+import { AddIcon, SettingsIcon } from '@/theme/Icons.tsx';
 import { Box, Divider, IconButton } from '@mui/material';
 import { flatMap } from 'lodash';
 import { useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { FilterFab } from '../common/FilterFab.tsx';
 import { FilterDrawer, type FilterTab } from '../navigation/FilterDrawer.tsx';
+import { SidebarSectionHeader } from '../navigation/SidebarSectionHeader.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
 import { FlashcardAutomationSwitches } from './FlashcardAutomationSwitches.tsx';
 import { FlashcardDialog, type FlashcardDialogTarget } from './FlashcardDialog.tsx';
@@ -179,7 +181,7 @@ export const FlashcardsPage = () => {
     navChapters: navData.chapters,
     tags: navData.tags,
     tagGroups: book.tag_groups,
-    bookId: book.id,
+    book,
     selectedTagId,
     handleChapterClick,
     handleTagClick,
@@ -227,8 +229,6 @@ export const FlashcardsPage = () => {
         }
       />
 
-      <FlashcardAutomationSwitches book={book} />
-
       {/* Content */}
       <FlashcardChapterList
         chapters={flashcardChapters}
@@ -240,7 +240,16 @@ export const FlashcardsPage = () => {
       {isDesktop
         ? rightSidebarEl &&
           createPortal(
-            <ChapterNav chapters={navData.chapters} onChapterClick={handleChapterClick} />,
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <Box>
+                <SidebarSectionHeader
+                  icon={SettingsIcon}
+                  title={t('flashcards.automation.title')}
+                />
+                <FlashcardAutomationSwitches book={book} />
+              </Box>
+              <ChapterNav chapters={navData.chapters} onChapterClick={handleChapterClick} />
+            </Box>,
             rightSidebarEl
           )
         : null}
@@ -308,7 +317,7 @@ interface UseFlashcardsFilterTabsParams {
   navChapters: ChapterNavigationData[];
   tags: TagInBook[];
   tagGroups: TagGroupInBook[];
-  bookId: number;
+  book: BookDetails;
   selectedTagId: number | undefined;
   handleChapterClick: (chapterId: number) => void;
   handleTagClick: (tagId: number | null) => void;
@@ -319,7 +328,7 @@ const useFlashcardsFilterTabs = ({
   navChapters,
   tags,
   tagGroups,
-  bookId,
+  book,
   selectedTagId,
   handleChapterClick,
   handleTagClick,
@@ -347,7 +356,7 @@ const useFlashcardsFilterTabs = ({
           <TagsList
             tags={tags}
             tagGroups={tagGroups}
-            bookId={bookId}
+            bookId={book.id}
             selectedTag={selectedTagId}
             onTagClick={(id) => {
               handleTagClick(id);
@@ -358,13 +367,17 @@ const useFlashcardsFilterTabs = ({
           />
         ),
       },
+      {
+        label: t('flashcards.automation.title'),
+        content: <FlashcardAutomationSwitches book={book} />,
+      },
     ],
     [
       navChapters,
       tags,
       handleChapterClick,
       tagGroups,
-      bookId,
+      book,
       selectedTagId,
       handleTagClick,
       setFilterDrawerOpen,

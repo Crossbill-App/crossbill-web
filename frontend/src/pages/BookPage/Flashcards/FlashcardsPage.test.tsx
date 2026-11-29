@@ -1,6 +1,7 @@
 import { aBookDetails, aChapter, aFlashcard } from '@tests/fixtures/book';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -190,7 +191,7 @@ test('editing a suspended flashcard leaves it suspended', async () => {
 });
 
 const automationSwitch = (screen: Screen, name: RegExp) =>
-  screen.getByRole('group', { name: 'Flashcard automation' }).getByRole('switch', { name });
+  screen.getByRole('group', { name: 'Automation' }).getByRole('switch', { name });
 
 test('the automation switches show what the book has switched on', async () => {
   worker.use(...bookApi({ book: aBookDetails({ review_at_session_start: true }) }).handlers);
@@ -228,4 +229,20 @@ test('a failed switch save reports the error and leaves the switch off', async (
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
   await expect.element(automationSwitch(screen, /review due flashcards/i)).not.toBeChecked();
+});
+
+test('on a phone the automation switches sit in the drawer', async () => {
+  await atCompactViewport(async () => {
+    const api = bookApi();
+    worker.use(...api.handlers);
+
+    const screen = await renderApp({ path: '/book/1/flashcards' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open filters' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Automation' }));
+    await userEvent.click(automationSwitch(screen, /generate flashcards/i));
+
+    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeEnabled();
+    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeChecked();
+    expect(api.state.book.auto_generate_flashcards).toBe(true);
+  });
 });
