@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from src.application.common.ownership import require_book_by_client_id
 from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
     DueFlashcardQueryProtocol,
@@ -10,7 +11,6 @@ from src.application.learning.queries.due_flashcards import (
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.domain.common.value_objects.ids import UserId
-from src.domain.reading.exceptions import BookNotFoundError
 
 
 @dataclass(frozen=True)
@@ -41,9 +41,7 @@ class GetEreaderBookFlashcardsUseCase:
         Raises:
             BookNotFoundError: If no book matches client_book_id for the user.
         """
-        book = await self.book_repository.find_by_client_book_id(client_book_id, user_id)
-        if not book:
-            raise BookNotFoundError(client_book_id)
+        book = await require_book_by_client_id(self.book_repository, client_book_id, user_id)
         cards = await self.due_flashcard_query.list_active_in_book(user_id, book.id, now)
         return EreaderFlashcardsView(
             review_at_session_start=book.review_at_session_start,

@@ -47,7 +47,7 @@ class DueFlashcardQuery:
         if book_id is not None:
             filters.append(FlashcardORM.book_id == book_id.value)
         order = (
-            _new_last(),
+            case((FlashcardORM.due.is_(None), 1), else_=0),
             self._retrievability_key(now).desc(),
             FlashcardORM.book_id,
             *_book_order(),
@@ -71,10 +71,8 @@ class DueFlashcardQuery:
         due_by_now = FlashcardORM.due <= now
         order = (
             case((FlashcardORM.due.is_(None), 2), (due_by_now, 0), else_=1),
-            case(
-                (due_by_now, -self._retrievability_key(now)),
-                else_=self._epoch_seconds(FlashcardORM.due),
-            ),
+            case((due_by_now, self._retrievability_key(now))).desc(),
+            FlashcardORM.due,
             *_book_order(),
         )
         rows = (await self.db.execute(self._cards_in_context(filters, order))).all()
@@ -103,17 +101,15 @@ class DueFlashcardQuery:
         )
 
     def _retrievability_key(self, now: datetime) -> ColumnElement[Any]:
-        elapsed = literal(now.timestamp()) - self._epoch_seconds(FlashcardORM.last_review)
+        elapsed = literal(now.timestamp()) - self._last_review_epoch_seconds()
         return elapsed / FlashcardORM.stability
 
-    def _epoch_seconds(self, column: QueryableAttribute[Any]) -> ColumnElement[Any]:
+    def _last_review_epoch_seconds(self) -> ColumnElement[Any]:
         if is_postgres(self.db):
-            return func.extract("epoch", column)
-        return (func.julianday(column) - _UNIX_EPOCH_JULIAN_DAY) * _SECONDS_PER_DAY
-
-
-def _new_last() -> ColumnElement[Any]:
-    return case((FlashcardORM.due.is_(None), 1), else_=0)
+            return func.extract("epoch", FlashcardORM.last_review)
+        return (
+            func.julianday(FlashcardORM.last_review) - _UNIX_EPOCH_JULIAN_DAY
+        ) * _SECONDS_PER_DAY
 
 
 def _book_order() -> tuple[_OrderTerm, ...]:

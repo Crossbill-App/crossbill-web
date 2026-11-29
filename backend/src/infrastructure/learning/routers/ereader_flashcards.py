@@ -15,7 +15,6 @@ from src.application.learning.queries.get_ereader_book_flashcards_use_case impor
     GetEreaderBookFlashcardsUseCase,
 )
 from src.core import container
-from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
 from src.infrastructure.common.client_version import (
@@ -60,7 +59,7 @@ async def get_ereader_book_flashcards(
     The device shows a new card, or one whose `due` has passed by its own clock.
     Raises 404 if no book matches client_book_id.
     """
-    view = await use_case.get_flashcards(client_book_id, UserId(current_user.id.value), now)
+    view = await use_case.get_flashcards(client_book_id, current_user.id, now)
     return EreaderFlashcards(
         review_at_session_start=view.review_at_session_start,
         fetched_at=view.fetched_at,

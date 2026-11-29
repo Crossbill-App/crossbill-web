@@ -1,9 +1,10 @@
 """Pydantic schemas for the KOReader plugin's flashcard review."""
 
+from collections.abc import Callable
 from datetime import datetime as dt
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from src.infrastructure.learning.schemas.flashcard_schemas import (
     FlashcardRatingLiteral,
@@ -36,16 +37,29 @@ class EreaderFlashcards(BaseModel):
     flashcards: list[EreaderFlashcard]
 
 
+def _without(key: str) -> Callable[[Any], Any]:
+    def check(data: Any) -> Any:  # noqa: ANN401
+        if isinstance(data, dict) and key in data:
+            raise ValueError(f"an entry has either a rating or an action, not both ({key!r})")
+        return data
+
+    return check
+
+
 class EreaderFlashcardRating(BaseModel):
     flashcard_id: int
     rating: FlashcardRatingLiteral
     reviewed_at: AwareDatetime
+
+    _no_action = model_validator(mode="before")(_without("action"))
 
 
 class EreaderFlashcardSuspend(BaseModel):
     flashcard_id: int
     action: Literal["suspend"]
     reviewed_at: AwareDatetime
+
+    _no_rating = model_validator(mode="before")(_without("rating"))
 
 
 class EreaderFlashcardReviewsRequest(BaseModel):

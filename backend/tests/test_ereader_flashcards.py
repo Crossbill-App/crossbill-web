@@ -123,6 +123,11 @@ class TestFetchFlashcards:
             chapterless.id,
         ]
         assert suspended.id not in ids
+        overdue = body["flashcards"][1]  # type: ignore[index]
+        stored_due = as_utc((await stored(db_session, long_overdue)).due)
+        assert datetime.fromisoformat(overdue["due"]) == stored_due
+        assert datetime.fromisoformat(overdue["previews"]["again"]) == NOW + timedelta(hours=8)
+        assert datetime.fromisoformat(overdue["previews"]["good"]) > NOW + timedelta(days=2)
 
     @pytest.mark.parametrize("switch", [True, False])
     async def test_a_new_card_comes_with_the_books_switch_and_its_previews(
@@ -190,8 +195,9 @@ class TestUploadReviews:
         await upload(plugin_client, rating(card, "good", T))
         first_due = as_utc((await stored(db_session, card)).due)
 
-        await upload(plugin_client, rating(card, "good", T))
+        resent = await upload(plugin_client, rating(card, "good", T))
 
+        assert resent == {"applied": 1, "ignored": 0}
         assert as_utc((await stored(db_session, card)).due) == first_due
         assert await review_count(db_session, card) == 1
 
@@ -255,3 +261,29 @@ class TestUploadReviews:
         assert (their_row.status, their_row.due) == ("active", None)
         assert await review_count(db_session, suspended) == 0
         assert await review_count(db_session, mine) == 1
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"rating": "good", "action": "suspend"},
+            {"rating": "good", "action": "unsuspend"},
+            {},
+        ],
+    )
+    async def test_an_entry_with_both_or_neither_of_rating_and_action_is_refused(
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        device_book: models.Book,
+        fields: dict[str, str],
+    ) -> None:
+        card = await create_test_flashcard(db_session, device_book)
+
+        response = await plugin_client.post(
+            "/api/v1/ereader/flashcard_reviews",
+            json={"reviews": [{"flashcard_id": card.id, "reviewed_at": T.isoformat(), **fields}]},
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        row = await stored(db_session, card)
+        assert (row.status, row.due) == ("active", None)
