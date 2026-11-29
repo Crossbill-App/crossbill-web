@@ -48,6 +48,7 @@ from src.infrastructure.identity.dependencies import (
     get_current_user,
 )
 from src.infrastructure.identity.services.token_service import ACCESS_TOKEN_EXPIRE_MINUTES
+from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.repositories import file_repository
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
 from src.infrastructure.reading.schemas.ereader_highlight_schemas import (
@@ -700,3 +701,13 @@ def chapter_flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
     """The agent ``generate_chapter_flashcards`` runs."""
     agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2"), ("Q3", "A3")]))
     return install_agent(monkeypatch, "get_chapter_flashcard_agent", agent)
+
+
+@pytest.fixture
+def unfuzzed_scheduler() -> Iterator[None]:
+    """Schedule without fuzz, so a due date is the one FSRS computes."""
+    from src.core import container  # noqa: PLC0415
+
+    container.shared.review_scheduler.override(FsrsReviewScheduler(enable_fuzzing=False))
+    yield
+    container.shared.review_scheduler.reset_override()

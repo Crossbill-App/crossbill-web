@@ -1,6 +1,5 @@
 """Tests for Flashcard Reviews, suspending cards, and the queue of Due Flashcards."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,7 +12,6 @@ from src.domain.common.value_objects.ids import FlashcardId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.learning.services.due_flashcards import is_due
 from src.infrastructure.learning.repositories.flashcard_repository import FlashcardRepository
-from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from tests.conftest import (
     create_test_book,
     create_test_chapter,
@@ -26,14 +24,7 @@ from tests.conftest import (
 T = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 
 
-@pytest.fixture(autouse=True)
-def unfuzzed_scheduler() -> Iterator[None]:
-    """Schedule without fuzz, so a due date is the one FSRS computes."""
-    from src.core import container  # noqa: PLC0415
-
-    container.shared.review_scheduler.override(FsrsReviewScheduler(enable_fuzzing=False))
-    yield
-    container.shared.review_scheduler.reset_override()
+pytestmark = pytest.mark.usefixtures("unfuzzed_scheduler")
 
 
 @pytest.fixture
