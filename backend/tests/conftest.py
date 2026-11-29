@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 from ebooklib import epub
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.pool import StaticPool
+from starlette.status import HTTP_200_OK
 
 from src.database import Base, get_db
 from src.domain.common.value_objects import ContentHash
@@ -711,3 +712,29 @@ def unfuzzed_scheduler() -> Iterator[None]:
     container.shared.review_scheduler.override(FsrsReviewScheduler(enable_fuzzing=False))
     yield
     container.shared.review_scheduler.reset_override()
+
+
+# --- Flashcard reviews ---------------------------------------------------------
+
+
+async def post_review(
+    client: AsyncClient, flashcard_id: int, rating: str, reviewed_at: dt
+) -> Response:
+    return await client.post(
+        f"/api/v1/flashcards/{flashcard_id}/reviews",
+        json={"rating": rating, "reviewed_at": reviewed_at.isoformat()},
+    )
+
+
+async def record_review(
+    client: AsyncClient, flashcard_id: int, rating: str, reviewed_at: dt
+) -> dict[str, object]:
+    response = await post_review(client, flashcard_id, rating, reviewed_at)
+    assert response.status_code == HTTP_200_OK, response.text
+    return response.json()
+
+
+def at(value: object) -> dt:
+    """Read a timestamp from a response."""
+    assert isinstance(value, str)
+    return dt.fromisoformat(value)

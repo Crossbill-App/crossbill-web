@@ -1,6 +1,7 @@
 """Tests for the KOReader plugin's flashcard review endpoints."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -9,11 +10,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from src.domain.common.time import as_aware
 from tests.conftest import (
+    at,
     create_test_book,
     create_test_chapter,
     create_test_flashcard,
     readers_now,
+    record_review,
 )
 
 pytestmark = pytest.mark.usefixtures("unfuzzed_scheduler")
@@ -30,22 +34,12 @@ async def device_book(db_session: AsyncSession, test_user: models.User) -> model
     )
 
 
-async def web_review(
-    client: AsyncClient, card: models.Flashcard, rating: str, at: datetime
-) -> None:
-    response = await client.post(
-        f"/api/v1/flashcards/{card.id}/reviews",
-        json={"rating": rating, "reviewed_at": at.isoformat()},
-    )
-    assert response.status_code == status.HTTP_200_OK, response.text
-
-
 async def fetch(plugin_client: AsyncClient, client_book_id: str = CLIENT_BOOK_ID) -> Response:
     with readers_now(NOW):
         return await plugin_client.get(f"/api/v1/ereader/books/{client_book_id}/flashcards")
 
 
-async def fetched(plugin_client: AsyncClient) -> dict[str, object]:
+async def fetched(plugin_client: AsyncClient) -> dict[str, Any]:
     response = await fetch(plugin_client)
     assert response.status_code == status.HTTP_200_OK, response.text
     return response.json()
@@ -63,8 +57,8 @@ def rating(card: models.Flashcard, value: str, at: datetime) -> dict[str, object
     return {"flashcard_id": card.id, "rating": value, "reviewed_at": at.isoformat()}
 
 
-def suspend(card: models.Flashcard, at: datetime = T) -> dict[str, object]:
-    return {"flashcard_id": card.id, "action": "suspend", "reviewed_at": at.isoformat()}
+def suspend(card: models.Flashcard) -> dict[str, object]:
+    return {"flashcard_id": card.id, "action": "suspend"}
 
 
 async def stored(db_session: AsyncSession, card: models.Flashcard) -> models.Flashcard:
@@ -82,8 +76,10 @@ async def review_count(db_session: AsyncSession, card: models.Flashcard) -> int:
     return count or 0
 
 
-def as_utc(value: datetime | None) -> datetime | None:
-    return value.replace(tzinfo=UTC) if value and value.tzinfo is None else value
+async def due_of(db_session: AsyncSession, card: models.Flashcard) -> datetime:
+    due = (await stored(db_session, card)).due
+    assert due is not None
+    return as_aware(due)
 
 
 class TestFetchFlashcards:
@@ -102,10 +98,10 @@ class TestFetchFlashcards:
         due_in_hours = await create_test_flashcard(db_session, device_book)
         suspended = await create_test_flashcard(db_session, device_book, status="suspended")
         await create_test_flashcard(db_session, test_book, question="Another book's card")
-        await web_review(client, long_overdue, "good", T)
-        await web_review(client, just_forgotten, "again", NOW - timedelta(days=1))
-        await web_review(client, due_in_a_day, "good", NOW - timedelta(days=1))
-        await web_review(client, due_in_hours, "again", NOW - timedelta(hours=1))
+        await record_review(client, long_overdue.id, "good", T)
+        await record_review(client, just_forgotten.id, "again", NOW - timedelta(days=1))
+        await record_review(client, due_in_a_day.id, "good", NOW - timedelta(days=1))
+        await record_review(client, due_in_hours.id, "again", NOW - timedelta(hours=1))
         chapterless = await create_test_flashcard(db_session, device_book)
         in_chapter_one = await create_test_flashcard(
             db_session, device_book, chapter_id=chapter_one.id
@@ -113,7 +109,7 @@ class TestFetchFlashcards:
 
         body = await fetched(plugin_client)
 
-        ids = [card["id"] for card in body["flashcards"]]  # type: ignore[index]
+        ids = [card["id"] for card in body["flashcards"]]
         assert ids == [
             just_forgotten.id,
             long_overdue.id,
@@ -123,11 +119,10 @@ class TestFetchFlashcards:
             chapterless.id,
         ]
         assert suspended.id not in ids
-        overdue = body["flashcards"][1]  # type: ignore[index]
-        stored_due = as_utc((await stored(db_session, long_overdue)).due)
-        assert datetime.fromisoformat(overdue["due"]) == stored_due
-        assert datetime.fromisoformat(overdue["previews"]["again"]) == NOW + timedelta(hours=8)
-        assert datetime.fromisoformat(overdue["previews"]["good"]) > NOW + timedelta(days=2)
+        overdue = body["flashcards"][1]
+        assert at(overdue["due"]) == await due_of(db_session, long_overdue)
+        assert at(overdue["previews"]["again"]) == NOW + timedelta(hours=8)
+        assert at(overdue["previews"]["good"]) > NOW + timedelta(days=2)
 
     @pytest.mark.parametrize("switch", [True, False])
     async def test_a_new_card_comes_with_the_books_switch_and_its_previews(
@@ -146,15 +141,15 @@ class TestFetchFlashcards:
         body = await fetched(plugin_client)
 
         assert body["review_at_session_start"] is switch
-        assert datetime.fromisoformat(body["fetched_at"]) == NOW  # type: ignore[arg-type]
-        (flashcard,) = body["flashcards"]  # type: ignore[misc]
+        assert at(body["fetched_at"]) == NOW
+        (flashcard,) = body["flashcards"]
         assert flashcard["id"] == card.id
         assert flashcard["question"] == "What is attention?"
         assert flashcard["answer"] == "A filter."
         assert flashcard["chapter_name"] == "On Attention"
         assert flashcard["due"] is None
-        assert datetime.fromisoformat(flashcard["previews"]["good"]) == NOW + timedelta(days=2)
-        assert datetime.fromisoformat(flashcard["previews"]["again"]) == NOW + timedelta(hours=8)
+        assert at(flashcard["previews"]["good"]) == NOW + timedelta(days=2)
+        assert at(flashcard["previews"]["again"]) == NOW + timedelta(hours=8)
 
     async def test_an_unknown_book_is_not_found(self, plugin_client: AsyncClient) -> None:
         response = await fetch(plugin_client, "no-such-book")
@@ -184,21 +179,21 @@ class TestUploadReviews:
 
         assert outcome == {"applied": 1, "ignored": 0}
         row = await stored(db_session, card)
-        assert as_utc(row.last_review) == T
-        assert as_utc(row.due) is not None
-        assert as_utc(row.due) > T + timedelta(days=2)  # type: ignore[operator]
+        assert row.last_review is not None
+        assert as_aware(row.last_review) == T
+        assert await due_of(db_session, card) > T + timedelta(days=2)
 
     async def test_a_re_sent_upload_changes_nothing(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
         card = await create_test_flashcard(db_session, device_book)
         await upload(plugin_client, rating(card, "good", T))
-        first_due = as_utc((await stored(db_session, card)).due)
+        first_due = await due_of(db_session, card)
 
         resent = await upload(plugin_client, rating(card, "good", T))
 
         assert resent == {"applied": 1, "ignored": 0}
-        assert as_utc((await stored(db_session, card)).due) == first_due
+        assert await due_of(db_session, card) == first_due
         assert await review_count(db_session, card) == 1
 
     async def test_a_late_device_review_is_replayed_in_order(
@@ -210,15 +205,13 @@ class TestUploadReviews:
     ) -> None:
         late = await create_test_flashcard(db_session, device_book)
         in_order = await create_test_flashcard(db_session, device_book)
-        await web_review(client, late, "good", T + timedelta(days=5))
-        await web_review(client, in_order, "again", T)
-        await web_review(client, in_order, "good", T + timedelta(days=5))
+        await record_review(client, late.id, "good", T + timedelta(days=5))
+        await record_review(client, in_order.id, "again", T)
+        await record_review(client, in_order.id, "good", T + timedelta(days=5))
 
         await upload(plugin_client, rating(late, "again", T))
 
-        assert as_utc((await stored(db_session, late)).due) == as_utc(
-            (await stored(db_session, in_order)).due
-        )
+        assert await due_of(db_session, late) == await due_of(db_session, in_order)
         assert await review_count(db_session, late) == 2
 
     async def test_a_device_suspend_takes_the_card_out_of_the_fetch(
