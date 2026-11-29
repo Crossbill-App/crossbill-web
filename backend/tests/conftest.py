@@ -240,7 +240,12 @@ async def create_test_flashcard(
 
 
 async def plant_highlight(
-    db_session: AsyncSession, book: Book, text: str, *, deleted: bool = False
+    db_session: AsyncSession,
+    book: Book,
+    text: str,
+    *,
+    deleted: bool = False,
+    chapter_id: int | None = None,
 ) -> Highlight:
     """A highlight owned by the book's owner, soft-deleted if asked."""
     return await create_test_highlight(
@@ -249,13 +254,31 @@ async def plant_highlight(
         book.user_id,
         text=text,
         datetime_str="2024-01-15 14:30:22",
+        chapter_id=chapter_id,
         deleted_at=dt.now(UTC) if deleted else None,
     )
 
 
-async def plant_note(db_session: AsyncSession, book: Book, title: str, body: str = "") -> Note:
+async def plant_note(
+    db_session: AsyncSession,
+    book: Book,
+    title: str,
+    body: str = "",
+    *,
+    kind: str | None = None,
+    chapters: list[Chapter] | None = None,
+    updated_at: dt | None = None,
+) -> Note:
     """A note owned by the book's owner and linked to it."""
-    note = Note(user_id=book.user_id, title=title, body=body, books=[book])
+    note = Note(
+        user_id=book.user_id,
+        title=title,
+        body=body,
+        kind=kind,
+        books=[book],
+        chapters=chapters or [],
+        updated_at=updated_at or dt.now(UTC),
+    )
     db_session.add(note)
     await db_session.commit()
     await db_session.refresh(note)

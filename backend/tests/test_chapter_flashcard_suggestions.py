@@ -6,13 +6,14 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from src.models import Book, Chapter, ChapterDigest, Highlight, Note, User
+from src.models import Book, Chapter, ChapterDigest, Highlight, User
 from tests.ai_helpers import FakeAgent
 from tests.conftest import (
     create_test_book,
     create_test_chapter,
     create_test_flashcard,
-    create_test_highlight,
+    plant_highlight,
+    plant_note,
 )
 from tests.fakes import FakeTextExtraction
 
@@ -32,40 +33,22 @@ async def highlight_at(
     *,
     deleted: bool = False,
 ) -> Highlight:
-    highlight = await create_test_highlight(
-        db,
-        book,
-        book.user_id,
-        text=text,
-        datetime_str="2024-01-15 14:30:22",
-        chapter_id=chapter.id,
-        deleted_at=datetime.now(UTC) if deleted else None,
-    )
+    highlight = await plant_highlight(db, book, text, deleted=deleted, chapter_id=chapter.id)
     highlight.position = None if position is None else [position, 0]
     await db.commit()
     return highlight
 
 
-async def add_note(
+async def add_gist(
     db: AsyncSession,
     book: Book,
     chapter: Chapter,
     body: str,
+    *,
     kind: str = "gist",
     updated_at: datetime | None = None,
 ) -> None:
-    db.add(
-        Note(
-            user_id=book.user_id,
-            title="Gist",
-            body=body,
-            kind=kind,
-            books=[book],
-            chapters=[chapter],
-            updated_at=updated_at or datetime.now(UTC),
-        )
-    )
-    await db.commit()
+    await plant_note(db, book, "Gist", body, kind=kind, chapters=[chapter], updated_at=updated_at)
 
 
 async def add_digest(db: AsyncSession, chapter: Chapter, questions: list[dict[str, str]]) -> None:
@@ -120,16 +103,16 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     await highlight_at(db_session, test_book, epub_chapter, "A deleted one.", 1, deleted=True)
     await highlight_at(db_session, test_book, epub_chapter, "No position.", None)
     await highlight_at(db_session, test_book, other_chapter, "Elsewhere.", 0)
-    await add_note(
+    await add_gist(
         db_session,
         test_book,
         epub_chapter,
         "An older gist.",
         updated_at=datetime(2024, 1, 1, tzinfo=UTC),
     )
-    await add_note(db_session, test_book, epub_chapter, "Good stock is slow.")
-    await add_note(db_session, test_book, epub_chapter, "A concept note.", kind="concept")
-    await add_note(db_session, test_book, other_chapter, "Another chapter's gist.")
+    await add_gist(db_session, test_book, epub_chapter, "Good stock is slow.")
+    await add_gist(db_session, test_book, epub_chapter, "A concept note.", kind="concept")
+    await add_gist(db_session, test_book, other_chapter, "Another chapter's gist.")
     await add_digest(
         db_session,
         test_chapter,

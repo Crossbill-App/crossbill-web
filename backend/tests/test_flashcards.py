@@ -473,27 +473,23 @@ class TestFlashcardOrigin:
             f"/api/v1/notes/{note.id}/flashcards",
         ]
 
-    async def test_every_create_endpoint_stores_the_origin_it_was_sent(
-        self, client: AsyncClient, db_session: AsyncSession, create_urls: list[str]
+    @pytest.mark.parametrize(
+        ("sent", "stored_origin"), [({"origin": "generated"}, "generated"), ({}, "manual")]
+    )
+    async def test_every_create_endpoint_stores_the_origin(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        create_urls: list[str],
+        sent: dict[str, str],
+        stored_origin: str,
     ) -> None:
         for url in create_urls:
-            response = await client.post(
-                url, json={"question": "Q", "answer": "A", "origin": "generated"}
-            )
+            response = await client.post(url, json={"question": "Q", "answer": "A", **sent})
             assert response.status_code == status.HTTP_201_CREATED, response.text
             stored = await db_session.get(models.Flashcard, response.json()["flashcard"]["id"])
             assert stored is not None
-            assert stored.origin == "generated", url
-
-    async def test_a_create_without_origin_is_manual(
-        self, client: AsyncClient, db_session: AsyncSession, create_urls: list[str]
-    ) -> None:
-        for url in create_urls:
-            response = await client.post(url, json={"question": "Q", "answer": "A"})
-            assert response.status_code == status.HTTP_201_CREATED, response.text
-            stored = await db_session.get(models.Flashcard, response.json()["flashcard"]["id"])
-            assert stored is not None
-            assert stored.origin == "manual", url
+            assert stored.origin == stored_origin, url
 
     async def test_editing_a_generated_card_keeps_it_generated(
         self, client: AsyncClient, test_book: models.Book
