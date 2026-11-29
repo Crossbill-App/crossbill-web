@@ -83,13 +83,18 @@ def _build_digest_handler(db: AsyncSession) -> DigestTaskHandler:
     from src.application.reading.commands.chapter_digest.generate_chapter_digest_use_case import (  # noqa: PLC0415
         GenerateChapterDigestUseCase,
     )
+    from src.application.reading.services.chapter_text_reader import (  # noqa: PLC0415
+        ChapterTextReader,
+    )
 
     use_case = GenerateChapterDigestUseCase(
         digest_repo=ChapterDigestRepository(db=db),
-        chapter_repo=ChapterRepository(db=db),
-        text_extraction_service=EpubTextExtractionService(),
-        book_repo=BookRepository(db=db),
-        file_repo=build_file_repository(_get_app_settings()),
+        chapter_text_reader=ChapterTextReader(
+            chapter_repo=ChapterRepository(db=db),
+            book_repo=BookRepository(db=db),
+            file_repo=build_file_repository(_get_app_settings()),
+            text_extraction_service=EpubTextExtractionService(),
+        ),
         ai_digest_service=AIService(usage_repository=AIUsageRepository(db=db)),
         embedding_enqueuer=_build_embedding_enqueuer(db),
     )

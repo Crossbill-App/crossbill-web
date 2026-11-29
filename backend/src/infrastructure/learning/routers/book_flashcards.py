@@ -15,6 +15,7 @@ from src.application.learning.queries.get_flashcards_by_book_use_case import (
 )
 from src.core import container
 from src.domain.identity import User
+from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse
 from src.infrastructure.identity import get_current_user
@@ -71,6 +72,7 @@ async def create_flashcard_for_book(
         question=request.question,
         answer=request.answer,
         chapter_id=request.chapter_id,
+        origin=FlashcardOrigin(request.origin),
     )
     flashcard = build_flashcard_schema(flashcard_entity)
     return FlashcardCreateResponse(

@@ -1,9 +1,5 @@
 import { useGetChapterFlashcardSuggestions } from '@/api/generated/flashcards/flashcards.ts';
-import type {
-  ChapterDigestResponse,
-  ChapterWithHighlights,
-  Flashcard,
-} from '@/api/generated/model';
+import type { ChapterWithHighlights, Flashcard } from '@/api/generated/model';
 import type { FlashcardWithContext } from '@/components/features/flashcards/FlashcardChapterList.tsx';
 import { FlashcardSection } from '@/pages/BookPage/Flashcards/FlashcardSection.tsx';
 import { flatMap } from 'lodash';
@@ -12,16 +8,10 @@ import { useMemo } from 'react';
 interface FlashcardsSectionProps {
   chapter: ChapterWithHighlights;
   bookId: number;
-  digestSummary?: ChapterDigestResponse;
   bookFlashcards?: Flashcard[];
 }
 
-export const FlashcardsSection = ({
-  chapter,
-  bookId,
-  digestSummary,
-  bookFlashcards,
-}: FlashcardsSectionProps) => {
+export const FlashcardsSection = ({ chapter, bookId, bookFlashcards }: FlashcardsSectionProps) => {
   const { refetch } = useGetChapterFlashcardSuggestions(chapter.id, {
     query: { enabled: false },
   });
@@ -55,7 +45,7 @@ export const FlashcardsSection = ({
       flashcards={flashcardsWithContext}
       bookId={bookId}
       source={{ kind: 'chapter', chapterId: chapter.id }}
-      refetchSuggestions={digestSummary ? refetch : undefined}
+      refetchSuggestions={refetch}
     />
   );
 };

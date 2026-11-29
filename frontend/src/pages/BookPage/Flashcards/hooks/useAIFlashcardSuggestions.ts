@@ -11,14 +11,13 @@ export interface SuggestionsResult {
   error: unknown;
 }
 
-export const useAIFlashcardSuggestions = (refetch?: () => Promise<SuggestionsResult>) => {
+export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResult>) => {
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<FlashcardSuggestionItem[]>([]);
 
   const fetchSuggestions = async () => {
-    if (!refetch) return;
     setIsLoading(true);
     try {
       const { data, error } = await refetch();
@@ -38,5 +37,5 @@ export const useAIFlashcardSuggestions = (refetch?: () => Promise<SuggestionsRes
     setSuggestions((prev) => prev.filter((_, i) => i !== index));
   };
 
-  return { canSuggest: !!refetch, isLoading, suggestions, fetchSuggestions, removeSuggestion };
+  return { isLoading, suggestions, fetchSuggestions, removeSuggestion };
 };

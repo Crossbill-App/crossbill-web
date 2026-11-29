@@ -7,6 +7,7 @@ from src.application.notes.protocols.note_repository import NoteRepositoryProtoc
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import BookId, NoteId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
+from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.notes.exceptions import NoteNotFoundError
 
 logger = structlog.get_logger(__name__)
@@ -30,6 +31,7 @@ class CreateFlashcardForNoteUseCase:
         user_id: int,
         question: str,
         answer: str,
+        origin: FlashcardOrigin,
         book_id: int | None = None,
     ) -> Flashcard:
         """
@@ -67,6 +69,7 @@ class CreateFlashcardForNoteUseCase:
             question=question,
             answer=answer,
             note_id=note_id_vo,
+            origin=origin,
         )
         flashcard = await self.flashcard_repository.save(flashcard)
 

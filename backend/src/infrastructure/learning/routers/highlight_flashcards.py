@@ -10,6 +10,7 @@ from src.application.learning.commands.flashcards.create_flashcard_for_highlight
 )
 from src.core import container
 from src.domain.identity import User
+from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.identity import get_current_user
 from src.infrastructure.learning.schemas import (
@@ -56,6 +57,7 @@ async def create_flashcard_for_highlight(
         user_id=current_user.id.value,
         question=request.question,
         answer=request.answer,
+        origin=FlashcardOrigin(request.origin),
     )
     flashcard = build_flashcard_schema(flashcard_entity)
     return FlashcardCreateResponse(

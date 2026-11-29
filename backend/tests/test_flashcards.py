@@ -1,11 +1,13 @@
 """Tests for flashcards API endpoints."""
 
+import pytest
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from tests.conftest import plant_note
 
 
 class TestCreateFlashcardForHighlight:
@@ -452,3 +454,57 @@ class TestFlashcardCascadeDelete:
         result = await db_session.execute(select(models.Flashcard).filter_by(id=flashcard_id))
         deleted = result.scalar_one_or_none()
         assert deleted is None
+
+
+class TestFlashcardOrigin:
+    """The origin a create sends is kept; a create that sends none is manual."""
+
+    @pytest.fixture
+    async def create_urls(
+        self,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_highlight: models.Highlight,
+    ) -> list[str]:
+        note = await plant_note(db_session, test_book, "A note")
+        return [
+            f"/api/v1/highlights/{test_highlight.id}/flashcards",
+            f"/api/v1/books/{test_book.id}/flashcards",
+            f"/api/v1/notes/{note.id}/flashcards",
+        ]
+
+    @pytest.mark.parametrize(
+        ("sent", "stored_origin"), [({"origin": "generated"}, "generated"), ({}, "manual")]
+    )
+    async def test_every_create_endpoint_stores_the_origin(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        create_urls: list[str],
+        sent: dict[str, str],
+        stored_origin: str,
+    ) -> None:
+        for url in create_urls:
+            response = await client.post(url, json={"question": "Q", "answer": "A", **sent})
+            assert response.status_code == status.HTTP_201_CREATED, response.text
+            stored = await db_session.get(models.Flashcard, response.json()["flashcard"]["id"])
+            assert stored is not None
+            assert stored.origin == stored_origin, url
+
+    async def test_editing_a_generated_card_keeps_it_generated(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        created = await client.post(
+            f"/api/v1/books/{test_book.id}/flashcards",
+            json={"question": "Q", "answer": "A", "origin": "generated"},
+        )
+        flashcard_id = created.json()["flashcard"]["id"]
+
+        response = await client.put(
+            f"/api/v1/flashcards/{flashcard_id}",
+            json={"question": "A fixed question", "answer": "A fixed answer"},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["flashcard"]["question"] == "A fixed question"
+        assert response.json()["flashcard"]["origin"] == "generated"

@@ -240,7 +240,12 @@ async def create_test_flashcard(
 
 
 async def plant_highlight(
-    db_session: AsyncSession, book: Book, text: str, *, deleted: bool = False
+    db_session: AsyncSession,
+    book: Book,
+    text: str,
+    *,
+    deleted: bool = False,
+    chapter_id: int | None = None,
 ) -> Highlight:
     """A highlight owned by the book's owner, soft-deleted if asked."""
     return await create_test_highlight(
@@ -249,13 +254,31 @@ async def plant_highlight(
         book.user_id,
         text=text,
         datetime_str="2024-01-15 14:30:22",
+        chapter_id=chapter_id,
         deleted_at=dt.now(UTC) if deleted else None,
     )
 
 
-async def plant_note(db_session: AsyncSession, book: Book, title: str, body: str = "") -> Note:
+async def plant_note(
+    db_session: AsyncSession,
+    book: Book,
+    title: str,
+    body: str = "",
+    *,
+    kind: str | None = None,
+    chapters: list[Chapter] | None = None,
+    updated_at: dt | None = None,
+) -> Note:
     """A note owned by the book's owner and linked to it."""
-    note = Note(user_id=book.user_id, title=title, body=body, books=[book])
+    note = Note(
+        user_id=book.user_id,
+        title=title,
+        body=body,
+        kind=kind,
+        books=[book],
+        chapters=chapters or [],
+        updated_at=updated_at or dt.now(UTC),
+    )
     db_session.add(note)
     await db_session.commit()
     await db_session.refresh(note)
@@ -670,3 +693,10 @@ def flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 def install_agent(monkeypatch: pytest.MonkeyPatch, factory: str, agent: FakeAgent) -> FakeAgent:
     monkeypatch.setattr(f"src.infrastructure.ai.ai_service.{factory}", lambda: agent)
     return agent
+
+
+@pytest.fixture
+def chapter_flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``generate_chapter_flashcards`` runs."""
+    agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2"), ("Q3", "A3")]))
+    return install_agent(monkeypatch, "get_chapter_flashcard_agent", agent)

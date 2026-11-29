@@ -4,6 +4,7 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { NoteFlashcardCreateRequestOrigin } from './noteFlashcardCreateRequestOrigin.ts';
 
 /**
  * Schema for creating a new flashcard linked to a note.
@@ -21,4 +22,6 @@ export interface NoteFlashcardCreateRequest {
   answer: string;
   /** Book (must be linked to the note) to file the flashcard under; defaults to the note's first book */
   book_id?: number | null;
+  /** generated for a suggestion saved unchanged; fixed at creation */
+  origin?: NoteFlashcardCreateRequestOrigin;
 }

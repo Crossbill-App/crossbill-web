@@ -89,8 +89,7 @@ something is called.
 """
 
 
-FLASHCARD_INSTRUCTIONS = """
-Generate Anki flashcards from the provided text using these evidence-based principles:
+FLASHCARD_PRINCIPLES = """
 CORE PROPERTIES (All cards must have these):
 1. Focused: Each card tests ONE detail only. Break complex information into atomic components
 2. Precise: Questions must be unambiguous with clear, specific answers
@@ -125,11 +124,10 @@ For Behavioral Change:
 * Frame around situations where knowledge applies
 * Example: "Q: What to do with roast chicken carcass? A: Freeze for stock"
 WRITING GUIDELINES:
-* Default to MORE cards rather than fewer (cards are cheap, ~10-30 seconds/year)
 * Keep questions SHORT (avoid wordy prompts that dull concentration)
 * Avoid binary yes/no questions (rephrase as open-ended)
 * Include enough context to exclude wrong answers, but not so much you enable pattern-matching
-* When uncertain about importance, include it anyway
+* Write every card in the language of the source text, even when it differs from these instructions
 AVOID:
 * Referring to the text passage. User does not have the original text when reviewing the card. Question should work as a standalone!
 * Questions with multiple correct answers (unless that's the point)
@@ -140,8 +138,38 @@ AVOID:
 Format output into list of question and answer fields where:
 question: [Standalone question with minimal wording not referring to the text directly!]
 answer: [Precise answer, optionally with (mnemonic/explanation)]
+"""
+
+
+FLASHCARD_INSTRUCTIONS = f"""
+Generate Anki flashcards from the provided text using these evidence-based principles:
+{FLASHCARD_PRINCIPLES}
+HOW MANY:
+* Default to MORE cards rather than fewer (cards are cheap, ~10-30 seconds/year)
+* When uncertain about importance, include it anyway
 
 Now generate about five flashcards from this text:
+"""
+
+
+CHAPTER_FLASHCARD_INSTRUCTIONS = f"""
+Generate exactly three Anki flashcards about one book chapter the reader has
+just read, using these evidence-based principles:
+{FLASHCARD_PRINCIPLES}
+THE MESSAGE:
+It contains the chapter text. It may also contain the passages the reader
+highlighted, their own gist of the chapter, their answers to comprehension
+questions, and the questions of flashcards they already have.
+
+ACROSS THE THREE CARDS:
+* Spread them across the whole chapter: beginning, middle and end, not only
+  its opening.
+* Pick what is most worth remembering: a central claim, a mechanism, a
+  distinction, a cause and its effect.
+* Prefer what the reader highlighted, wrote in their gist or answered: it shows
+  what they found important. Do not test the reader's own wording.
+* Never repeat or rephrase an existing flashcard question.
+* Keep each answer to at most two sentences.
 """
 
 
@@ -201,6 +229,10 @@ def get_digest_agent() -> Agent[None, GeneratedDigest]:
 
 def get_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
     return _build_agent(list[QuestionAnswer], FLASHCARD_INSTRUCTIONS)
+
+
+def get_chapter_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
+    return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 
 def get_quiz_agent() -> Agent[None, str]:

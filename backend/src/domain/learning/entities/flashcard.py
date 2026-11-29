@@ -135,6 +135,7 @@ class Flashcard(Entity[FlashcardId]):
         book_id: BookId,
         question: str,
         answer: str,
+        origin: FlashcardOrigin,
         highlight_id: HighlightId | None = None,
         chapter_id: ChapterId | None = None,
         note_id: NoteId | None = None,
@@ -149,6 +150,7 @@ class Flashcard(Entity[FlashcardId]):
             highlight_id=highlight_id,
             chapter_id=chapter_id,
             note_id=note_id,
+            origin=origin,
         )
 
     @classmethod

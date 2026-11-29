@@ -2,6 +2,7 @@ import { aBookDetails, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/
 import { aNote } from '@tests/fixtures/notes';
 import {
   expectQuestionEditedInTab,
+  expectSuggestionAccepted,
   openFlashcardsTab,
   saveFlashcardDialog,
 } from '@tests/harness/flashcardDialog';
@@ -573,15 +574,6 @@ test('accepting a suggested flashcard adds it without opening the dialog', async
   );
 
   const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
-  const flashcards = await openFlashcardsTab(screen);
-  await userEvent.click(flashcards.getByRole('button', { name: 'Suggest flashcards' }));
-  await userEvent.click(flashcards.getByRole('button', { name: 'Accept suggestion' }));
-
-  await expect
-    .element(flashcards.getByRole('button', { name: 'Accept suggestion' }))
-    .not.toBeInTheDocument();
-  await expect
-    .element(flashcards.getByRole('button', { name: 'What is a map not?' }))
-    .toBeVisible();
+  await expectSuggestionAccepted(screen, 'What is a map not?');
   expect(screen.getByRole('dialog', { name: 'New flashcard' }).elements()).toHaveLength(0);
 });

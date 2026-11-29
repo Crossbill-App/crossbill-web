@@ -6,6 +6,7 @@ from src.application.learning.protocols.flashcard_repository import FlashcardRep
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.domain.common.value_objects.ids import HighlightId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
+from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.reading.exceptions import HighlightNotFoundError
 
 logger = structlog.get_logger(__name__)
@@ -24,7 +25,12 @@ class CreateFlashcardForHighlightUseCase:
         self.highlight_repository = highlight_repository
 
     async def create_flashcard(
-        self, highlight_id: int, user_id: int, question: str, answer: str
+        self,
+        highlight_id: int,
+        user_id: int,
+        question: str,
+        answer: str,
+        origin: FlashcardOrigin,
     ) -> Flashcard:
         """
         Create a new flashcard for a highlight.
@@ -54,6 +60,7 @@ class CreateFlashcardForHighlightUseCase:
             question=question,
             answer=answer,
             highlight_id=highlight_id_vo,
+            origin=origin,
         )
         flashcard = await self.flashcard_repository.save(flashcard)
 

@@ -85,12 +85,12 @@ def register_flashcard_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     async def suggest_flashcards_for_chapter(chapter_id: int) -> str:
-        """Suggest flashcards drawn from a chapter's digest.
+        """Suggest flashcards about a chapter.
 
         Returns AI-generated question/answer pairs only - nothing is saved.
-        Pass the ones worth keeping to create_flashcard. Requires the chapter
-        to already have a digest, so run generate_chapter_digest first if it
-        has none.
+        Pass the ones worth keeping to create_flashcard. Drawn from the
+        chapter's text, its highlights, gist and digest answers, and steered
+        away from the chapter's existing flashcards. No digest is needed.
 
         Args:
             chapter_id: The ID of the chapter

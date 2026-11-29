@@ -1,13 +1,17 @@
 """Pydantic schemas for Flashcard API request/response validation."""
 
 from datetime import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
 FlashcardStatusLiteral = Literal["active", "suspended"]
 FlashcardOriginLiteral = Literal["manual", "generated"]
 FlashcardRatingLiteral = Literal["again", "hard", "good", "easy"]
+CreatedFlashcardOrigin = Annotated[
+    FlashcardOriginLiteral,
+    Field(description="generated for a suggestion saved unchanged; fixed at creation"),
+]
 
 
 class Flashcard(BaseModel):
@@ -61,6 +65,7 @@ class FlashcardCreateRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Question text for the flashcard")
     answer: str = Field(..., min_length=1, description="Answer text for the flashcard")
     chapter_id: int | None = Field(None, description="Optional chapter ID to associate with")
+    origin: CreatedFlashcardOrigin = "manual"
 
 
 class NoteFlashcardCreateRequest(BaseModel):
@@ -75,6 +80,7 @@ class NoteFlashcardCreateRequest(BaseModel):
             "defaults to the note's first book"
         ),
     )
+    origin: CreatedFlashcardOrigin = "manual"
 
 
 class FlashcardCreateResponse(BaseModel):

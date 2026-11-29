@@ -95,7 +95,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     label_resolution_service = providers.Dependency()
     epub_position_index_service = providers.Dependency()
     position_anchor_service = providers.Dependency()
-    ebook_text_extraction_service = providers.Dependency()
+    chapter_text_reader = providers.Dependency()
     ai_service = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
     embedding_repository = providers.Dependency()
@@ -247,10 +247,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     generate_chapter_digest_use_case = providers.Factory(
         GenerateChapterDigestUseCase,
         digest_repo=chapter_digest_repository,
-        chapter_repo=chapter_repository,
-        text_extraction_service=ebook_text_extraction_service,
-        book_repo=book_repository,
-        file_repo=file_repository,
+        chapter_text_reader=chapter_text_reader,
         ai_digest_service=ai_service,
         embedding_enqueuer=embedding_enqueuer,
     )
@@ -263,8 +260,5 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Chapter content
     chapter_content_use_case = providers.Factory(
         ChapterContentUseCase,
-        chapter_repo=chapter_repository,
-        book_repo=book_repository,
-        file_repo=file_repository,
-        text_extraction_service=ebook_text_extraction_service,
+        chapter_text_reader=chapter_text_reader,
     )

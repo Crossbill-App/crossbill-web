@@ -1231,9 +1231,7 @@ export function useGetHighlightFlashcardSuggestionsSuspense<
 }
 
 /**
- * Get AI-generated flashcard suggestions from a chapter digest.
- *
- * Requires the chapter to have a generated digest.
+ * Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards.
  * @summary Get Chapter Flashcard Suggestions
  */
 export const getChapterFlashcardSuggestions = (chapterId: number, signal?: AbortSignal) => {

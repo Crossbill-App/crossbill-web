@@ -4,6 +4,7 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { FlashcardCreateRequestOrigin } from './flashcardCreateRequestOrigin.ts';
 
 /**
  * Schema for creating a new flashcard.
@@ -21,4 +22,6 @@ export interface FlashcardCreateRequest {
   answer: string;
   /** Optional chapter ID to associate with */
   chapter_id?: number | null;
+  /** generated for a suggestion saved unchanged; fixed at creation */
+  origin?: FlashcardCreateRequestOrigin;
 }

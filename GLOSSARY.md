@@ -132,9 +132,10 @@ _Avoid_: reflection (bare — that names the whole)
 **Flashcard**:
 A question-and-answer study card made from a highlight, a chapter, or a note,
 for review by spaced repetition. Its _origin_ says whether the user wrote it
-(_manual_) or Crossbill generated it (_generated_). In a book with automatic
-generation switched on, Crossbill generates flashcards for each chapter once it
-becomes a Read Chapter.
+(_manual_) or Crossbill generated it and the user saved it without changes
+(_generated_). The origin is fixed when the card is created. In a book with
+automatic generation switched on, Crossbill generates flashcards for each
+chapter once it becomes a Read Chapter.
 _Avoid_: card, quiz item, cloze
 
 **Flashcard Review**:

@@ -9,6 +9,7 @@ from pydantic_core import to_jsonable_python
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
+from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
     DigestResult,
@@ -16,6 +17,8 @@ from src.application.reading.protocols.ai_digest_service import (
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.infrastructure.ai.ai_agents import (
+    QuestionAnswer,
+    get_chapter_flashcard_agent,
     get_chat_agent,
     get_digest_agent,
     get_flashcard_agent,
@@ -25,6 +28,7 @@ from src.infrastructure.ai.ai_agents import (
 logger = structlog.get_logger(__name__)
 
 MAX_CHAPTER_CONTEXT_CHARS = 10000
+MAX_CHAPTER_GENERATION_CHARS = 120000
 
 #: The one ``AIUsageContext.entity_type`` whose ``entity_id`` names a chapter.
 CHAPTER_ENTITY_TYPE = "chapter"
@@ -39,16 +43,44 @@ def chapter_id_of(usage_context: AIUsageContext) -> int:
     return usage_context.entity_id
 
 
-def truncate_chapter_content(content: str, *, chapter_id: int) -> str:
-    if len(content) <= MAX_CHAPTER_CONTEXT_CHARS:
+def truncate_chapter_content(
+    content: str, *, chapter_id: int, limit: int = MAX_CHAPTER_CONTEXT_CHARS
+) -> str:
+    if len(content) <= limit:
         return content
-    dropped_chars = len(content) - MAX_CHAPTER_CONTEXT_CHARS
     logger.info(
         "chapter_content_truncated",
         chapter_id=chapter_id,
-        dropped_chars=dropped_chars,
+        dropped_chars=len(content) - limit,
     )
-    return content[:MAX_CHAPTER_CONTEXT_CHARS]
+    return content[:limit]
+
+
+def chapter_flashcard_prompt(generation_input: ChapterGenerationInput, *, chapter_id: int) -> str:
+    context = generation_input.context
+    text = truncate_chapter_content(
+        generation_input.text, chapter_id=chapter_id, limit=MAX_CHAPTER_GENERATION_CHARS
+    )
+    sections = [f"--- CHAPTER TEXT ---\n{text}"]
+    if context.highlights:
+        sections.append(_bulleted("PASSAGES THE READER HIGHLIGHTED", context.highlights))
+    if context.gist:
+        sections.append(f"--- THE READER'S GIST OF THE CHAPTER ---\n{context.gist}")
+    if context.digest_answers:
+        answers = "\n\n".join(f"Q: {a.question}\nA: {a.answer}" for a in context.digest_answers)
+        sections.append(f"--- THE READER'S ANSWERS TO COMPREHENSION QUESTIONS ---\n{answers}")
+    if context.card_questions:
+        sections.append(
+            _bulleted(
+                "EXISTING FLASHCARD QUESTIONS: DO NOT REPEAT OR REPHRASE", context.card_questions
+            )
+        )
+    return "\n\n".join(sections)
+
+
+def _bulleted(heading: str, items: Sequence[str]) -> str:
+    lines = "\n".join(f"- {item}" for item in items)
+    return f"--- {heading} ---\n{lines}"
 
 
 class AIService:
@@ -102,8 +134,21 @@ class AIService:
     async def generate_flashcard_suggestions(
         self, content: str, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]:
-        agent = get_flashcard_agent()
-        result = await agent.run(content)
+        return await self._flashcards(get_flashcard_agent(), content, usage_context)
+
+    async def generate_chapter_flashcards(
+        self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
+    ) -> list[AIFlashcardSuggestion]:
+        prompt = chapter_flashcard_prompt(generation_input, chapter_id=chapter_id_of(usage_context))
+        return await self._flashcards(get_chapter_flashcard_agent(), prompt, usage_context)
+
+    async def _flashcards(
+        self,
+        agent: Agent[None, list[QuestionAnswer]],
+        prompt: str,
+        usage_context: AIUsageContext,
+    ) -> list[AIFlashcardSuggestion]:
+        result = await agent.run(prompt)
         usage = result.usage()
         await self._save_usage(
             usage_context, result.response.model_name, usage.input_tokens, usage.output_tokens

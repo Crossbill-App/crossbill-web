@@ -3,7 +3,7 @@ import {
   useCreateFlashcardForHighlight,
   useCreateFlashcardForNote,
 } from '@/api/generated/flashcards/flashcards.ts';
-import type { Highlight } from '@/api/generated/model';
+import type { FlashcardCreateRequestOrigin, Highlight } from '@/api/generated/model';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +31,10 @@ export const useCreateFlashcard = (bookId: number) => {
   const forNote = useCreateFlashcardForNote(options);
   const forBook = useCreateFlashcardForBook(options);
 
-  const send = (source: FlashcardSource, data: FlashcardContent) => {
+  const send = (
+    source: FlashcardSource,
+    data: FlashcardContent & { origin?: FlashcardCreateRequestOrigin }
+  ) => {
     switch (source.kind) {
       case 'highlight':
         return forHighlight.mutateAsync({ highlightId: source.highlight.id, data });
@@ -47,10 +50,11 @@ export const useCreateFlashcard = (bookId: number) => {
 
   const createFlashcard = async (
     source: FlashcardSource,
-    content: FlashcardContent
+    content: FlashcardContent,
+    origin?: FlashcardCreateRequestOrigin
   ): Promise<boolean> => {
     try {
-      await send(source, content);
+      await send(source, { ...content, origin });
     } catch {
       return false;
     }

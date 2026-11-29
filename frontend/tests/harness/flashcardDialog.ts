@@ -48,3 +48,13 @@ export const expectQuestionEditedInTab = async (screen: Screen, from: string, to
   await expect.element(panel.getByRole('button', { name: to })).toBeVisible();
   expect(panel.getByRole('button', { name: from }).elements()).toHaveLength(0);
 };
+
+export const expectSuggestionAccepted = async (screen: Screen, question: string) => {
+  const panel = await openFlashcardsTab(screen);
+  await userEvent.click(panel.getByRole('button', { name: 'Suggest flashcards' }));
+  await userEvent.click(panel.getByRole('button', { name: 'Accept suggestion' }));
+  await expect
+    .element(panel.getByRole('button', { name: 'Accept suggestion' }))
+    .not.toBeInTheDocument();
+  await expect.element(panel.getByRole('button', { name: question })).toBeVisible();
+};
