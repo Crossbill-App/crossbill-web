@@ -2,7 +2,8 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from src.domain.library.entities.book import (
     MAX_AUTHOR_LENGTH,
@@ -24,8 +25,7 @@ class BookReadingStageUpdateRequest(BaseModel):
 class BookUpdateRequest(BaseModel):
     """Partial update of a book's own fields.
 
-    A field the client omits is left untouched; a field sent as null is
-    cleared. The router relies on `model_fields_set` to tell the two apart,
+    An omitted field is left untouched: the router reads `model_fields_set`,
     so never give a field a non-None default.
     """
 
@@ -42,6 +42,19 @@ class BookUpdateRequest(BaseModel):
         max_length=MAX_DESCRIPTION_LENGTH,
         description="Book blurb in Markdown, or null to clear it",
     )
+    auto_generate_flashcards: bool | SkipJsonSchema[None] = Field(
+        None, description="Generate flashcards when a chapter becomes a Read Chapter"
+    )
+    review_at_session_start: bool | SkipJsonSchema[None] = Field(
+        None, description="Review due flashcards when a reading session starts"
+    )
+
+    @field_validator("auto_generate_flashcards", "review_at_session_start")
+    @classmethod
+    def _reject_null_switch(cls, value: bool | None) -> bool:
+        if value is None:
+            raise ValueError("must be true or false")
+        return value
 
 
 class BookBase(BaseModel):

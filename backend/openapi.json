@@ -5607,6 +5607,16 @@
             "title": "Reading Stage",
             "description": "Manual reading stage set by the user"
           },
+          "auto_generate_flashcards": {
+            "type": "boolean",
+            "title": "Auto Generate Flashcards",
+            "description": "Whether flashcards are generated when a chapter becomes a Read Chapter"
+          },
+          "review_at_session_start": {
+            "type": "boolean",
+            "title": "Review At Session Start",
+            "description": "Whether due flashcards are reviewed when a reading session starts"
+          },
           "tags": {
             "items": {
               "$ref": "#/components/schemas/TagInBook"
@@ -5705,6 +5715,8 @@
           "title",
           "author",
           "isbn",
+          "auto_generate_flashcards",
+          "review_at_session_start",
           "tags",
           "tag_groups",
           "bookmarks",
@@ -6058,12 +6070,22 @@
             ],
             "title": "Description",
             "description": "Book blurb in Markdown, or null to clear it"
+          },
+          "auto_generate_flashcards": {
+            "type": "boolean",
+            "title": "Auto Generate Flashcards",
+            "description": "Generate flashcards when a chapter becomes a Read Chapter"
+          },
+          "review_at_session_start": {
+            "type": "boolean",
+            "title": "Review At Session Start",
+            "description": "Review due flashcards when a reading session starts"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "BookUpdateRequest",
-        "description": "Partial update of a book's own fields.\n\nA field the client omits is left untouched; a field sent as null is\ncleared. The router relies on `model_fields_set` to tell the two apart,\nso never give a field a non-None default."
+        "description": "Partial update of a book's own fields.\n\nAn omitted field is left untouched: the router reads `model_fields_set`,\nso never give a field a non-None default."
       },
       "BookWithHighlightCount": {
         "properties": {

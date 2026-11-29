@@ -64,6 +64,8 @@ class Book(Entity[BookId]):
     end_position: Position | None = None
     total_characters: int | None = None
     reading_stage: ReadingStage | None = None
+    auto_generate_flashcards: bool = False
+    review_at_session_start: bool = False
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -151,6 +153,14 @@ class Book(Entity[BookId]):
             raise DomainError(f"Book blurb cannot exceed {MAX_DESCRIPTION_LENGTH} characters")
         self.description = stripped or None
 
+    def set_auto_generate_flashcards(self, enabled: bool) -> None:
+        """Switch automatic flashcard generation for each Read Chapter on or off."""
+        self.auto_generate_flashcards = enabled
+
+    def set_review_at_session_start(self, enabled: bool) -> None:
+        """Switch the review of due flashcards when a reading session starts on or off."""
+        self.review_at_session_start = enabled
+
     # Factory methods
     @classmethod
     def create(
@@ -217,6 +227,8 @@ class Book(Entity[BookId]):
         end_position: Position | None = None,
         total_characters: int | None = None,
         reading_stage: ReadingStage | None = None,
+        auto_generate_flashcards: bool = False,
+        review_at_session_start: bool = False,
     ) -> "Book":
         """Factory for reconstituting book from persistence."""
         return cls(
@@ -240,4 +252,6 @@ class Book(Entity[BookId]):
             end_position=end_position,
             total_characters=total_characters,
             reading_stage=reading_stage,
+            auto_generate_flashcards=auto_generate_flashcards,
+            review_at_session_start=review_at_session_start,
         )
