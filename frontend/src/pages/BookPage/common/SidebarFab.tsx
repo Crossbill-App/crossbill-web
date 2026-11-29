@@ -1,15 +1,15 @@
-import { FilterListIcon } from '@/theme/Icons';
+import { SidebarIcon } from '@/theme/Icons';
 import { Badge, Zoom } from '@mui/material';
 import Fab from '@mui/material/Fab';
 import { useTranslation } from 'react-i18next';
 
-interface FilterFabProps {
+interface SidebarFabProps {
   /** How many filters are on; the badge says it outright, the colour echoes it. */
   activeFilterCount: number;
   onClick: () => void;
 }
 
-export const FilterFab = ({ activeFilterCount, onClick }: FilterFabProps) => {
+export const SidebarFab = ({ activeFilterCount, onClick }: SidebarFabProps) => {
   const { t } = useTranslation();
   const isFiltered = activeFilterCount > 0;
 
@@ -26,12 +26,12 @@ export const FilterFab = ({ activeFilterCount, onClick }: FilterFabProps) => {
           color={isFiltered ? 'primary' : 'default'}
           aria-label={
             isFiltered
-              ? t('book.common.filterFab.openFiltersActive', { activeCount: activeFilterCount })
-              : t('book.common.filterFab.openFilters')
+              ? t('book.common.sidebarFab.openSidebarActive', { activeCount: activeFilterCount })
+              : t('book.common.sidebarFab.openSidebar')
           }
           onClick={() => onClick()}
         >
-          <FilterListIcon />
+          <SidebarIcon />
         </Fab>
       </Badge>
     </Zoom>

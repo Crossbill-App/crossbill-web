@@ -126,6 +126,8 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
         language=view.language,
         page_count=view.page_count,
         reading_stage=view.reading_stage.value if view.reading_stage else None,
+        auto_generate_flashcards=view.auto_generate_flashcards,
+        review_at_session_start=view.review_at_session_start,
         tags=[
             TagInBook(
                 id=tag.id,
@@ -336,6 +338,18 @@ async def update_book(
             book_id=book_id,
             user_id=current_user.id.value,
             description=request.description,
+        )
+    if "auto_generate_flashcards" in request.model_fields_set:
+        await use_case.set_auto_generate_flashcards(
+            book_id=book_id,
+            user_id=current_user.id.value,
+            enabled=bool(request.auto_generate_flashcards),
+        )
+    if "review_at_session_start" in request.model_fields_set:
+        await use_case.set_review_at_session_start(
+            book_id=book_id,
+            user_id=current_user.id.value,
+            enabled=bool(request.review_at_session_start),
         )
 
 

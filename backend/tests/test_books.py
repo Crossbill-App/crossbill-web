@@ -1,6 +1,7 @@
 """Tests for books API endpoints."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import NamedTuple
 
 import pytest
@@ -13,6 +14,7 @@ from src import models
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from tests.conftest import CreateBookFunc, create_test_book, create_test_highlight
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
+from tests.test_book_import import upload
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -1006,6 +1008,73 @@ class TestUpdateBook:
         assert response.status_code == status.HTTP_404_NOT_FOUND
         await db_session.refresh(theirs)
         assert theirs.description == "Their blurb"
+
+
+SWITCHES = ("auto_generate_flashcards", "review_at_session_start")
+
+
+class TestFlashcardAutomationSwitches:
+    """Test suite for the per-book flashcard automation switches."""
+
+    async def test_switches_default_to_off_for_an_uploaded_book(
+        self, client: AsyncClient, epub_bytes: bytes, storage_dir: Path
+    ) -> None:
+        uploaded = await upload(client, epub_bytes)
+        assert uploaded.status_code == status.HTTP_201_CREATED, uploaded.text
+
+        details = (await client.get(f"/api/v1/books/{uploaded.json()['id']}")).json()
+        assert {switch: details[switch] for switch in SWITCHES} == dict.fromkeys(SWITCHES, False)
+
+    @pytest.mark.parametrize(("switch", "other"), [SWITCHES, SWITCHES[::-1]])
+    async def test_each_switch_turns_on_and_off_alone(
+        self, client: AsyncClient, test_book: models.Book, switch: str, other: str
+    ) -> None:
+        response = await client.patch(f"/api/v1/books/{test_book.id}", json={switch: True})
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        details = (await client.get(f"/api/v1/books/{test_book.id}")).json()
+        assert (details[switch], details[other]) == (True, False)
+
+        await client.patch(f"/api/v1/books/{test_book.id}", json={other: True})
+        await client.patch(f"/api/v1/books/{test_book.id}", json={switch: False})
+
+        details = (await client.get(f"/api/v1/books/{test_book.id}")).json()
+        assert (details[switch], details[other]) == (False, True)
+
+    @pytest.mark.parametrize("switch", SWITCHES)
+    async def test_null_switch_rejected(
+        self, client: AsyncClient, test_book: models.Book, switch: str
+    ) -> None:
+        await client.patch(f"/api/v1/books/{test_book.id}", json={switch: True})
+
+        response = await client.patch(f"/api/v1/books/{test_book.id}", json={switch: None})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        details = (await client.get(f"/api/v1/books/{test_book.id}")).json()
+        assert details[switch] is True
+
+    @pytest.mark.parametrize("switch", SWITCHES)
+    async def test_cannot_switch_another_users_book(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        other_user: models.User,
+        switch: str,
+    ) -> None:
+        theirs = await create_test_book(db_session, user_id=other_user.id, title="Theirs")
+
+        response = await client.patch(f"/api/v1/books/{theirs.id}", json={switch: True})
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(theirs)
+        assert getattr(theirs, switch) is False
+
+    async def test_cards_of_a_book_with_both_switches_off_stay_due(
+        self, client: AsyncClient, test_book: models.Book, test_flashcard: models.Flashcard
+    ) -> None:
+        for params in ({}, {"book_id": test_book.id}):
+            response = await client.get("/api/v1/flashcards/due", params=params)
+            assert response.status_code == status.HTTP_200_OK
+            assert [item["id"] for item in response.json()["items"]] == [test_flashcard.id]
 
 
 def parse_stamp(value: object) -> datetime:

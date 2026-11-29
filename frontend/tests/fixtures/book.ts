@@ -90,6 +90,8 @@ export const aBookDetails = (overrides: Partial<BookDetails> = {}): BookDetails 
     description: null,
     language: 'en',
     page_count: 320,
+    auto_generate_flashcards: false,
+    review_at_session_start: false,
     tags: [],
     tag_groups: [],
     bookmarks: [],

@@ -20,6 +20,11 @@
     "notInAChapterListLabel": "Flashcards not in a chapter",
     "filteredEmpty": "No flashcards match the current filters."
   },
+  "settings": {
+    "title": "Settings",
+    "autoGenerate": "Generate flashcards when I finish a chapter",
+    "reviewAtSessionStart": "Review due flashcards when I start reading"
+  },
   "chapterList": {
     "listLabel": "Flashcards in {{chapter}}",
     "emptyState": "No flashcards found."
@@ -45,6 +50,7 @@
   "errors": {
     "create": "Failed to create flashcard. Please try again.",
     "delete": "Failed to delete flashcard. Please try again.",
+    "saveAutomation": "Failed to save the setting. Please try again.",
     "unsuspend": "Failed to unsuspend flashcard. Please try again.",
     "update": "Failed to update flashcard. Please try again."
   }

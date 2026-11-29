@@ -8,11 +8,14 @@
 /**
  * Partial update of a book's own fields.
  *
- * A field the client omits is left untouched; a field sent as null is
- * cleared. The router relies on `model_fields_set` to tell the two apart,
+ * An omitted field is left untouched: the router reads `model_fields_set`,
  * so never give a field a non-None default.
  */
 export interface BookUpdateRequest {
   /** Book blurb in Markdown, or null to clear it */
   description?: string | null;
+  /** Generate flashcards when a chapter becomes a Read Chapter */
+  auto_generate_flashcards?: boolean;
+  /** Review due flashcards when a reading session starts */
+  review_at_session_start?: boolean;
 }

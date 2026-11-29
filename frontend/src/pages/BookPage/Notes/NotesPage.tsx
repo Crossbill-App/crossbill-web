@@ -18,8 +18,8 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { BOOK_PAGE_LABELS } from '@/pages/BookPage/navigation/bookPageRoutes.ts';
-import { FilterFab } from '../common/FilterFab.tsx';
-import { FilterDrawer, type FilterTab } from '../navigation/FilterDrawer.tsx';
+import { SidebarFab } from '../common/SidebarFab.tsx';
+import { SidebarDrawer, type SidebarTab } from '../navigation/SidebarDrawer.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
 import { NoteCard } from './NoteCard';
 import { NoteDialogs } from './NoteDialogs';
@@ -40,7 +40,7 @@ export const NotesPage = () => {
 
   const { searchText, handleSearch, selectedTagId, handleTagClick, clearFilters } =
     useBookTabFilters('/book/$bookId/notes');
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
 
   const selectedKinds = kinds ?? DEFAULT_NOTE_KINDS;
   const kindFilterActive = kinds !== undefined;
@@ -81,7 +81,7 @@ export const NotesPage = () => {
     });
   };
 
-  const filterTabs: FilterTab[] = [
+  const sidebarTabs: SidebarTab[] = [
     {
       label: t('notes.shared.types'),
       content: <NoteKindFilter selected={selectedKinds} onChange={handleKindsChange} hideTitle />,
@@ -96,7 +96,7 @@ export const NotesPage = () => {
           selectedTag={selectedTagId}
           onTagClick={(id) => {
             handleTagClick(id);
-            setFilterDrawerOpen(false);
+            setSidebarDrawerOpen(false);
           }}
           hideTitle
           hideEmptyGroups
@@ -180,17 +180,17 @@ export const NotesPage = () => {
       {!isDesktop &&
         fabContainerEl &&
         createPortal(
-          <FilterFab
+          <SidebarFab
             activeFilterCount={[!!selectedTagId, kindFilterActive].filter(Boolean).length}
-            onClick={() => setFilterDrawerOpen(true)}
+            onClick={() => setSidebarDrawerOpen(true)}
           />,
           fabContainerEl
         )}
       {!isDesktop && (
-        <FilterDrawer
-          open={filterDrawerOpen}
-          onClose={() => setFilterDrawerOpen(false)}
-          tabs={filterTabs}
+        <SidebarDrawer
+          open={sidebarDrawerOpen}
+          onClose={() => setSidebarDrawerOpen(false)}
+          tabs={sidebarTabs}
         />
       )}
 

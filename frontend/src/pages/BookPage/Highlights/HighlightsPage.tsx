@@ -30,11 +30,11 @@ import { keyBy, sumBy } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { FilterFab } from '../common/FilterFab.tsx';
+import { SidebarFab } from '../common/SidebarFab.tsx';
 import { BookmarkList } from '../navigation/BookmarkList.tsx';
 import { ChapterNav, type ChapterNavigationData } from '../navigation/ChapterNav.tsx';
-import { FilterDrawer, type FilterTab } from '../navigation/FilterDrawer.tsx';
 import { HighlightLabelsList } from '../navigation/HighlightLabelsList.tsx';
+import { SidebarDrawer, type SidebarTab } from '../navigation/SidebarDrawer.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
 import { HighlightDateFilter } from './HighlightDateFilter.tsx';
 import { HighlightsList, type ChapterData } from './HighlightsList.tsx';
@@ -63,7 +63,7 @@ export const HighlightsPage = () => {
   } = useBookTabFilters('/book/$bookId/highlights');
   const [selectedLabelId, setSelectedLabelId] = useState<number | undefined>(urlLabelId);
   const [isReversed, setIsReversed] = useState(false);
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
 
   const hasDateValues = !!dateFrom || !!dateTo;
   // A date range counts once, however many bounds it has.
@@ -194,7 +194,7 @@ export const HighlightsPage = () => {
     <EmptyStateText>{t('highlights.page.noChapters')}</EmptyStateText>
   );
 
-  const filterTabs = useHighlightsFilterTabs({
+  const sidebarTabs = useHighlightsSidebarTabs({
     navChapters: navData.chapters,
     tags,
     tagGroups: book.tag_groups,
@@ -208,7 +208,7 @@ export const HighlightsPage = () => {
     handleTagClick,
     handleLabelClick,
     handleBookmarkClick,
-    setFilterDrawerOpen,
+    setSidebarDrawerOpen,
   });
 
   return (
@@ -276,17 +276,17 @@ export const HighlightsPage = () => {
         <>
           {fabContainerEl &&
             createPortal(
-              <FilterFab
+              <SidebarFab
                 activeFilterCount={activeFilterCount}
-                onClick={() => setFilterDrawerOpen(true)}
+                onClick={() => setSidebarDrawerOpen(true)}
               />,
               fabContainerEl
             )}
 
-          <FilterDrawer
-            open={filterDrawerOpen}
-            onClose={() => setFilterDrawerOpen(false)}
-            tabs={filterTabs}
+          <SidebarDrawer
+            open={sidebarDrawerOpen}
+            onClose={() => setSidebarDrawerOpen(false)}
+            tabs={sidebarTabs}
             header={
               <HighlightDateFilter from={dateFrom} to={dateTo} onChange={handleDateRangeChange} />
             }
@@ -356,7 +356,7 @@ const HighlightsSidebar = ({
   </>
 );
 
-interface UseHighlightsFilterTabsParams {
+interface UseHighlightsSidebarTabsParams {
   navChapters: ChapterNavigationData[];
   tags: TagInBook[];
   tagGroups: TagGroupInBook[];
@@ -370,10 +370,10 @@ interface UseHighlightsFilterTabsParams {
   handleTagClick: (tagId: number | null) => void;
   handleLabelClick: (labelId: number | null) => void;
   handleBookmarkClick: (highlightId: number) => void;
-  setFilterDrawerOpen: (open: boolean) => void;
+  setSidebarDrawerOpen: (open: boolean) => void;
 }
 
-const useHighlightsFilterTabs = ({
+const useHighlightsSidebarTabs = ({
   navChapters,
   tags,
   tagGroups,
@@ -387,8 +387,8 @@ const useHighlightsFilterTabs = ({
   handleTagClick,
   handleLabelClick,
   handleBookmarkClick,
-  setFilterDrawerOpen,
-}: UseHighlightsFilterTabsParams): FilterTab[] => {
+  setSidebarDrawerOpen,
+}: UseHighlightsSidebarTabsParams): SidebarTab[] => {
   const { t } = useTranslation();
   return useMemo(
     () => [
@@ -399,7 +399,7 @@ const useHighlightsFilterTabs = ({
             chapters={navChapters}
             onChapterClick={(id) => {
               handleChapterClick(id);
-              setFilterDrawerOpen(false);
+              setSidebarDrawerOpen(false);
             }}
             hideTitle
           />
@@ -416,7 +416,7 @@ const useHighlightsFilterTabs = ({
               selectedTag={selectedTagId}
               onTagClick={(id) => {
                 handleTagClick(id);
-                setFilterDrawerOpen(false);
+                setSidebarDrawerOpen(false);
               }}
               hideTitle
             />
@@ -426,7 +426,7 @@ const useHighlightsFilterTabs = ({
                 selectedLabelId={selectedLabelId}
                 onLabelClick={(id) => {
                   handleLabelClick(id);
-                  setFilterDrawerOpen(false);
+                  setSidebarDrawerOpen(false);
                 }}
               />
             </Box>
@@ -442,7 +442,7 @@ const useHighlightsFilterTabs = ({
             filterActive={filterActive}
             onBookmarkClick={(id) => {
               handleBookmarkClick(id);
-              setFilterDrawerOpen(false);
+              setSidebarDrawerOpen(false);
             }}
             hideTitle
           />
@@ -463,7 +463,7 @@ const useHighlightsFilterTabs = ({
       handleLabelClick,
       allHighlights,
       handleBookmarkClick,
-      setFilterDrawerOpen,
+      setSidebarDrawerOpen,
       t,
     ]
   );

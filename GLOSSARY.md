@@ -132,7 +132,9 @@ _Avoid_: reflection (bare — that names the whole)
 **Flashcard**:
 A question-and-answer study card made from a highlight, a chapter, or a note,
 for review by spaced repetition. Its _origin_ says whether the user wrote it
-(_manual_) or Crossbill generated it (_generated_).
+(_manual_) or Crossbill generated it (_generated_). In a book with automatic
+generation switched on, Crossbill generates flashcards for each chapter once it
+becomes a Read Chapter.
 _Avoid_: card, quiz item, cloze
 
 **Flashcard Review**:
@@ -153,6 +155,11 @@ to fix or delete it later. A suspended flashcard is never a Due Flashcard. Same
 meaning as Anki's _suspend_; Anki's _bury_ (hide until tomorrow) has no
 counterpart here.
 _Avoid_: buried, archived, disabled
+
+**Session-Start Review**:
+The review of a book's Due Flashcards that opens a Reading Session, in any
+reader. Switched on per book.
+_Avoid_: warm-up, recap
 
 **AI Chat Session**:
 A conversation between the user and the AI about a chapter — a quiz, or an open

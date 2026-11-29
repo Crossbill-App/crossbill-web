@@ -22,6 +22,7 @@ export {
   ChevronLeft as PreviousPageIcon,
   KeyboardArrowUp as ScrollToTopIcon,
   Search as SearchIcon,
+  Tune as SidebarIcon,
 } from '@mui/icons-material';
 
 // Content icons

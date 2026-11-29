@@ -3,7 +3,7 @@
 from datetime import datetime as dt
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, false, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -71,6 +71,8 @@ class Book(Base):
     end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     total_characters: Mapped[int | None] = mapped_column(nullable=True)
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    auto_generate_flashcards: Mapped[bool] = mapped_column(server_default=false())
+    review_at_session_start: Mapped[bool] = mapped_column(server_default=false())
 
     # Relationships
     user: Mapped["User"] = relationship(back_populates="books")

@@ -38,12 +38,12 @@ const onMobile = async (body: () => Promise<void>) => {
   }
 };
 
-const openFilterDrawer = async (): Promise<Screen> => {
+const openSidebarDrawer = async (): Promise<Screen> => {
   worker.use(...bookApi({ book: aTaggedBook() }).handlers);
   const screen = await renderApp({ path: '/book/1/highlights' });
 
   await expect.element(screen.getByText('Tagged one')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Open filters' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Open sidebar' }));
   await expect.element(screen.getByRole('tab', { name: 'Chapters' })).toBeVisible();
 
   return screen;
@@ -60,7 +60,7 @@ const drawerGone = async (screen: Screen) => {
 };
 
 /**
- * Regression for the filter drawer leaving the page unscrollable.
+ * Regression for the sidebar drawer leaving the page unscrollable.
  *
  * MUI's Modal runs a body scroll lock of its own, and it records the styles to
  * restore when its portal mounts — a render *after* `useBodyScrollLock` has
@@ -70,7 +70,7 @@ const drawerGone = async (screen: Screen) => {
  */
 test('picking a filter closes the drawer and leaves the page scrollable', async () => {
   await onMobile(async () => {
-    const screen = await openFilterDrawer();
+    const screen = await openSidebarDrawer();
     await userEvent.click(screen.getByRole('tab', { name: 'Tags' }));
 
     // While it is open the drawer owns the body: pinned, and parked at the
@@ -94,7 +94,7 @@ test('picking a filter closes the drawer and leaves the page scrollable', async 
 
 test('closing the drawer by hand leaves the page scrollable', async () => {
   await onMobile(async () => {
-    const screen = await openFilterDrawer();
+    const screen = await openSidebarDrawer();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await drawerGone(screen);

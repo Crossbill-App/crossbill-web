@@ -54,6 +54,8 @@ class BookDetailsView:
     language: str | None
     page_count: int | None
     reading_stage: ReadingStage | None
+    auto_generate_flashcards: bool
+    review_at_session_start: bool
     tags: tuple[TagRef, ...]
     tag_groups: tuple[TagGroupRef, ...]
     bookmarks: tuple[BookmarkView, ...]

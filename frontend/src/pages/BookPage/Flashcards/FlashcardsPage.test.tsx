@@ -1,6 +1,7 @@
 import { aBookDetails, aChapter, aFlashcard } from '@tests/fixtures/book';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -187,4 +188,61 @@ test('editing a suspended flashcard leaves it suspended', async () => {
     .toBeVisible();
   await expectSuspended(screen, 'What does memory keep?');
   expect(api.state.book.book_flashcards?.[1].status).toBe('suspended');
+});
+
+const automationSwitch = (screen: Screen, name: RegExp) =>
+  screen.getByRole('group', { name: 'Settings' }).getByRole('switch', { name });
+
+test('the automation switches show what the book has switched on', async () => {
+  worker.use(...bookApi({ book: aBookDetails({ review_at_session_start: true }) }).handlers);
+
+  const screen = await renderApp({ path: '/book/1/flashcards' });
+
+  await expect.element(automationSwitch(screen, /generate flashcards/i)).not.toBeChecked();
+  await expect.element(automationSwitch(screen, /review due flashcards/i)).toBeChecked();
+});
+
+test('turning on a switch saves it and leaves the other switch as it was', async () => {
+  const api = bookApi({ book: aBookDetails({ review_at_session_start: true }) });
+  worker.use(...api.handlers);
+
+  const screen = await renderApp({ path: '/book/1/flashcards' });
+  await userEvent.click(automationSwitch(screen, /generate flashcards/i));
+
+  await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeEnabled();
+  await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeChecked();
+  await expect.element(automationSwitch(screen, /review due flashcards/i)).toBeChecked();
+  expect(api.state.book).toMatchObject({
+    auto_generate_flashcards: true,
+    review_at_session_start: true,
+  });
+});
+
+test('a failed switch save reports the error and leaves the switch off', async () => {
+  worker.use(
+    http.patch('/api/v1/books/:bookId', () => new HttpResponse(null, { status: 500 })),
+    ...bookApi().handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/flashcards' });
+  await userEvent.click(automationSwitch(screen, /review due flashcards/i));
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect.element(automationSwitch(screen, /review due flashcards/i)).not.toBeChecked();
+});
+
+test('on a phone the automation switches sit in the drawer settings tab', async () => {
+  await atCompactViewport(async () => {
+    const api = bookApi();
+    worker.use(...api.handlers);
+
+    const screen = await renderApp({ path: '/book/1/flashcards' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open sidebar' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    await userEvent.click(automationSwitch(screen, /generate flashcards/i));
+
+    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeEnabled();
+    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeChecked();
+    expect(api.state.book.auto_generate_flashcards).toBe(true);
+  });
 });
