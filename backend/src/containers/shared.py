@@ -196,6 +196,7 @@ class SharedContainer(containers.DeclarativeContainer):
     chapter_generation_context = providers.Factory(SqlChapterGenerationContext, db=db)
     chapter_text_reader = providers.Factory(
         ChapterTextReader,
+        chapter_repo=chapter_repository,
         book_repo=book_repository,
         file_repo=file_repository,
         text_extraction_service=ebook_text_extraction_service,

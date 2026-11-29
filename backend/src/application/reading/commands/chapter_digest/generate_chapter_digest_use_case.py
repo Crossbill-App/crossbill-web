@@ -5,9 +5,6 @@ from datetime import UTC, datetime
 import structlog
 
 from src.application.ai.ai_usage_context import AIUsageContext
-from src.application.library.protocols.chapter_repository import (
-    ChapterRepositoryProtocol,
-)
 from src.application.reading.protocols.ai_digest_service import (
     AIDigestServiceProtocol,
 )
@@ -22,7 +19,6 @@ from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
 )
-from src.domain.reading.exceptions import ChapterNotFoundError
 
 logger = structlog.get_logger(__name__)
 
@@ -33,26 +29,19 @@ class GenerateChapterDigestUseCase:
     def __init__(
         self,
         digest_repo: ChapterDigestRepositoryProtocol,
-        chapter_repo: ChapterRepositoryProtocol,
         chapter_text_reader: ChapterTextReader,
         ai_digest_service: AIDigestServiceProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.digest_repo = digest_repo
-        self.chapter_repo = chapter_repo
         self.chapter_text_reader = chapter_text_reader
         self.ai_digest_service = ai_digest_service
         self._embedding_enqueuer = embedding_enqueuer
 
     async def generate_digest(self, chapter_id: ChapterId, user_id: UserId) -> ChapterDigest:
         """Generate a new digest for a chapter."""
-        # 1. Verify chapter exists and user owns it
-        chapter = await self.chapter_repo.find_by_id(chapter_id, user_id)
-        if not chapter:
-            raise ChapterNotFoundError(chapter_id.value)
-
-        # 2. Extract chapter text
-        chapter_text = await self.chapter_text_reader.read(chapter, user_id)
+        # 1. Extract chapter text
+        chapter_text = (await self.chapter_text_reader.read(chapter_id, user_id)).text
 
         min_chapter_length = 50
         if not chapter_text or len(chapter_text.strip()) < min_chapter_length:

@@ -24,5 +24,11 @@ class ChapterGenerationContext:
     card_questions: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class ChapterGenerationInput:
+    text: str
+    context: ChapterGenerationContext
+
+
 class ChapterGenerationContextProtocol(Protocol):
     async def find(self, chapter_id: ChapterId, user_id: UserId) -> ChapterGenerationContext: ...

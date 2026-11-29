@@ -247,7 +247,6 @@ class ReadingContainer(containers.DeclarativeContainer):
     generate_chapter_digest_use_case = providers.Factory(
         GenerateChapterDigestUseCase,
         digest_repo=chapter_digest_repository,
-        chapter_repo=chapter_repository,
         chapter_text_reader=chapter_text_reader,
         ai_digest_service=ai_service,
         embedding_enqueuer=embedding_enqueuer,
@@ -261,6 +260,5 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Chapter content
     chapter_content_use_case = providers.Factory(
         ChapterContentUseCase,
-        chapter_repo=chapter_repository,
         chapter_text_reader=chapter_text_reader,
     )

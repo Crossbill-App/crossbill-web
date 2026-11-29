@@ -127,7 +127,6 @@ class LearningContainer(containers.DeclarativeContainer):
     )
     chapter_generation_input_builder = providers.Factory(
         ChapterGenerationInputBuilder,
-        chapter_repo=chapter_repository,
         chapter_text_reader=chapter_text_reader,
         generation_context=chapter_generation_context,
     )
@@ -147,7 +146,6 @@ class LearningContainer(containers.DeclarativeContainer):
     start_quiz_session_use_case = providers.Factory(
         StartQuizSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        chapter_repo=chapter_repository,
         chapter_text_reader=chapter_text_reader,
         ai_quiz_service=ai_service,
     )
@@ -161,7 +159,6 @@ class LearningContainer(containers.DeclarativeContainer):
     start_chat_session_use_case = providers.Factory(
         StartChatSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        chapter_repo=chapter_repository,
         chapter_text_reader=chapter_text_reader,
         ai_chat_service=ai_service,
     )

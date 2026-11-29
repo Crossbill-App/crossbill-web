@@ -89,8 +89,8 @@ def _build_digest_handler(db: AsyncSession) -> DigestTaskHandler:
 
     use_case = GenerateChapterDigestUseCase(
         digest_repo=ChapterDigestRepository(db=db),
-        chapter_repo=ChapterRepository(db=db),
         chapter_text_reader=ChapterTextReader(
+            chapter_repo=ChapterRepository(db=db),
             book_repo=BookRepository(db=db),
             file_repo=build_file_repository(_get_app_settings()),
             text_extraction_service=EpubTextExtractionService(),

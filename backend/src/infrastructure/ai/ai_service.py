@@ -9,7 +9,7 @@ from pydantic_core import to_jsonable_python
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
-from src.application.learning.services.chapter_generation_input import ChapterGenerationInput
+from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
     DigestResult,
