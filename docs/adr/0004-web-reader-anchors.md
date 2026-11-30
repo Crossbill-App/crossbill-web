@@ -1235,8 +1235,8 @@ this amendment replaces them.
   An idle gap is unchanged: the old session is not extended, and Page Views that
   fit neither session are dropped.
 
-  > **Amended by *Amendment 11*.** After an idle gap the write's Page Views go
-  > to the new session, or are dropped when the write begins none.
+  > **Amended by *Amendment 11*.** After an idle gap the old session takes the
+  > write's Page Views, still unextended, and the new session starts with none.
 
 "Neither clock measures reading" still holds. A session's start and end stay on
 the server's clock, and each Page View's time is sent as an offset from the
@@ -1256,19 +1256,21 @@ end, with 2 s of tolerance. That rule guards nothing in either reader:
   absorbed the latency between two requests.
 
 So a Page View goes to the session its write belongs to, wherever its time
-falls:
+falls. In the Web Reader, a write that ends a sitting gives that sitting its
+batch, and the next sitting starts with none:
 
 - **KOReader:** the session it is synced inside.
 - **Web Reader, ordinary write:** the session the write extends or begins.
-- **Web Reader, after an idle gap:** the new session. The old one is left as it
-  was. A write that begins no session drops its Page Views.
+- **Web Reader, after an idle gap:** the session that went idle, without
+  extending it. A tab left in the background and closed later still has its
+  last screen in the batch, and that screen belongs to the old sitting.
 - **Web Reader, backward jump:** the old session, extended to the jump, as
   *Amendment 10* has it.
 - **Web Reader, overtaken write:** the session the stored position points at,
   without rewriting that session's row.
 
-What still drops a Page View: ends that do not resolve in the book, an end
-before its start, or a time a client cannot mean. A Page View lasts between
+What still drops a Page View: no session to take it, ends that do not resolve
+in the book, an end before its start, or a time a client cannot mean. A Page View lasts between
 zero and one day, and a Web Reader screen was shown at most one day before its
 write. A dropped Page View is logged and never fails the request.
 

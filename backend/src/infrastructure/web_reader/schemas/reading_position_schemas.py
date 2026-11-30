@@ -122,8 +122,8 @@ class ReadingPositionUpdate(BaseModel):
         ...,
         description=(
             "The screens seen since the last accepted write, possibly none. They go to "
-            "the reading session this write continues or begins; one that cannot be "
-            "placed is dropped."
+            "the reading session this write continues or ends, or else to the one it "
+            "begins; one that cannot be placed is dropped."
         ),
     )
     recorded_at: dt = Field(

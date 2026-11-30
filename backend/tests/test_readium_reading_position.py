@@ -761,7 +761,7 @@ async def test_a_jump_back_gives_the_batch_to_the_sitting_it_ends(
     assert new.id != old.id
 
 
-async def test_after_an_idle_gap_the_page_views_go_to_the_new_sitting(
+async def test_after_an_idle_gap_the_page_views_go_to_the_sitting_that_went_idle(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await send(client, a_minute_in, clock, [])
@@ -779,12 +779,34 @@ async def test_after_an_idle_gap_the_page_views_go_to_the_new_sitting(
         ],
     )
 
-    old, new = await stored_sessions(db_session, a_minute_in)
+    old, _new = await stored_sessions(db_session, a_minute_in)
     assert as_aware(old.end_time) == START + timedelta(seconds=60)
     assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
-        (new.id, 20_000),
-        (new.id, 60_000),
-        (new.id, 500),
+        (old.id, 20_000),
+        (old.id, 60_000),
+        (old.id, 500),
+    ]
+
+
+async def test_a_closing_write_that_moves_nothing_after_an_idle_gap_keeps_its_page_views(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    await send(client, a_minute_in, clock, [])
+    clock.advance(IDLE_SECONDS + 1)
+
+    await accepted(
+        client,
+        a_minute_in,
+        locator(CH2_HREF, quote=CH2_QUOTE),
+        recorded_at=START,
+        closing=True,
+        page_views=[page_view(IDLE_SECONDS * 1000, 20_000)],
+    )
+
+    [session] = await stored_sessions(db_session, a_minute_in)
+    assert as_aware(session.end_time) == START + timedelta(seconds=60)
+    assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
+        (session.id, 20_000)
     ]
 
 
