@@ -670,7 +670,7 @@ wheels = [
 
 [[package]]
 name = "crossbill-backend"
-version = "0.33.3"
+version = "0.34.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
