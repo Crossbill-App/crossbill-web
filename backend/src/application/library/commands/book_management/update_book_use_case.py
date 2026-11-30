@@ -28,13 +28,6 @@ class UpdateBookUseCase:
         logger.info("updated_book_description", book_id=book_id, cleared=book.description is None)
         return book
 
-    async def set_auto_generate_flashcards(self, book_id: int, user_id: int, enabled: bool) -> Book:
-        book = await require_book(self.book_repository, BookId(book_id), UserId(user_id))
-        book.set_auto_generate_flashcards(enabled)
-        book = await self.book_repository.save(book)
-        logger.info("set_auto_generate_flashcards", book_id=book_id, enabled=enabled)
-        return book
-
     async def set_review_at_session_start(self, book_id: int, user_id: int, enabled: bool) -> Book:
         book = await require_book(self.book_repository, BookId(book_id), UserId(user_id))
         book.set_review_at_session_start(enabled)

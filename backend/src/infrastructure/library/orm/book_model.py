@@ -71,7 +71,6 @@ class Book(Base):
     end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     total_characters: Mapped[int | None] = mapped_column(nullable=True)
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    auto_generate_flashcards: Mapped[bool] = mapped_column(server_default=false())
     review_at_session_start: Mapped[bool] = mapped_column(server_default=false())
 
     # Relationships

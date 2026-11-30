@@ -190,32 +190,34 @@ test('editing a suspended flashcard leaves it suspended', async () => {
   expect(api.state.book.book_flashcards?.[1].status).toBe('suspended');
 });
 
-const automationSwitch = (screen: Screen, name: RegExp) =>
-  screen.getByRole('group', { name: 'Settings' }).getByRole('switch', { name });
+const reviewSwitch = (screen: Screen) =>
+  screen
+    .getByRole('group', { name: 'Settings' })
+    .getByRole('switch', { name: /review due flashcards/i });
 
-test('the automation switches show what the book has switched on', async () => {
+const expectSwitchingOnSaves = async (screen: Screen, api: ReturnType<typeof bookApi>) => {
+  await userEvent.click(reviewSwitch(screen));
+
+  await expect.element(reviewSwitch(screen)).toBeEnabled();
+  await expect.element(reviewSwitch(screen)).toBeChecked();
+  expect(api.state.book.review_at_session_start).toBe(true);
+};
+
+test('the automation switch shows what the book has switched on', async () => {
   worker.use(...bookApi({ book: aBookDetails({ review_at_session_start: true }) }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
 
-  await expect.element(automationSwitch(screen, /generate flashcards/i)).not.toBeChecked();
-  await expect.element(automationSwitch(screen, /review due flashcards/i)).toBeChecked();
+  await expect.element(reviewSwitch(screen)).toBeChecked();
 });
 
-test('turning on a switch saves it and leaves the other switch as it was', async () => {
-  const api = bookApi({ book: aBookDetails({ review_at_session_start: true }) });
+test('turning on the automation switch saves it', async () => {
+  const api = bookApi();
   worker.use(...api.handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
-  await userEvent.click(automationSwitch(screen, /generate flashcards/i));
 
-  await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeEnabled();
-  await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeChecked();
-  await expect.element(automationSwitch(screen, /review due flashcards/i)).toBeChecked();
-  expect(api.state.book).toMatchObject({
-    auto_generate_flashcards: true,
-    review_at_session_start: true,
-  });
+  await expectSwitchingOnSaves(screen, api);
 });
 
 test('a failed switch save reports the error and leaves the switch off', async () => {
@@ -225,13 +227,13 @@ test('a failed switch save reports the error and leaves the switch off', async (
   );
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
-  await userEvent.click(automationSwitch(screen, /review due flashcards/i));
+  await userEvent.click(reviewSwitch(screen));
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  await expect.element(automationSwitch(screen, /review due flashcards/i)).not.toBeChecked();
+  await expect.element(reviewSwitch(screen)).not.toBeChecked();
 });
 
-test('on a phone the automation switches sit in the drawer settings tab', async () => {
+test('on a phone the automation switch sits in the drawer settings tab', async () => {
   await atCompactViewport(async () => {
     const api = bookApi();
     worker.use(...api.handlers);
@@ -239,10 +241,7 @@ test('on a phone the automation switches sit in the drawer settings tab', async 
     const screen = await renderApp({ path: '/book/1/flashcards' });
     await userEvent.click(screen.getByRole('button', { name: 'Open sidebar' }));
     await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
-    await userEvent.click(automationSwitch(screen, /generate flashcards/i));
 
-    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeEnabled();
-    await expect.element(automationSwitch(screen, /generate flashcards/i)).toBeChecked();
-    expect(api.state.book.auto_generate_flashcards).toBe(true);
+    await expectSwitchingOnSaves(screen, api);
   });
 });
