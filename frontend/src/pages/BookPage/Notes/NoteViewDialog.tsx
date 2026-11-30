@@ -4,6 +4,7 @@ import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 import { ConfirmationDialog } from '@/components/dialogs/ConfirmationDialog.tsx';
+import { DialogMetadataRow } from '@/components/dialogs/DialogMetadataRow.tsx';
 import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { useDialogHorizontalNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
@@ -281,29 +282,24 @@ const NoteViewContent = ({
               <ReactMarkdown>{note.body}</ReactMarkdown>
             </Box>
           )}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              mt: 2,
-              mb: 2,
-            }}
+          <DialogMetadataRow
+            sx={{ my: 2 }}
+            actions={
+              <NoteToolbar
+                onCopyLink={() => void handleCopyLink()}
+                onEdit={() => onEditingChange(true)}
+                onCopy={() => void handleCopy()}
+                onDelete={onDelete}
+                disabled={isDeleting}
+              />
+            }
           >
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
               {tags.map((tag) => (
                 <Chip key={`tag-${tag.id}`} variant="outlined" label={`#${tag.name}`} />
               ))}
             </Stack>
-            <NoteToolbar
-              onCopyLink={() => void handleCopyLink()}
-              onEdit={() => onEditingChange(true)}
-              onCopy={() => void handleCopy()}
-              onDelete={onDelete}
-              disabled={isDeleting}
-            />
-          </Box>
+          </DialogMetadataRow>
         </Box>
         <NoteTabs
           note={note}
