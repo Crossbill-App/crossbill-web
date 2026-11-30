@@ -1,6 +1,6 @@
 """Placing a Page View in a book, shared by every reader that reports them."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import XPoint
@@ -13,7 +13,7 @@ def place_page_view(
     start_xpoint: str,
     end_xpoint: str,
     shown_at: datetime,
-    duration: timedelta,
+    duration_ms: int,
 ) -> PageView | None:
     """Place a Page View by its xpoints, or ``None`` if they do not resolve or it is malformed."""
     start_offset = position_index.character_offset(start_xpoint)
@@ -27,7 +27,7 @@ def place_page_view(
             start_offset=start_offset,
             end_offset=end_offset,
             shown_at=shown_at,
-            duration=duration,
+            duration_ms=duration_ms,
         )
     except DomainError:
         return None

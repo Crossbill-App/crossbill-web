@@ -1,6 +1,5 @@
 """Mapper for ReadingSession ORM ↔ Domain conversion."""
 
-from datetime import timedelta
 from typing import Any
 
 from src.domain.common.value_objects import (
@@ -100,5 +99,5 @@ class ReadingSessionMapper:
             "start_offset": page_view.start_offset,
             "end_offset": page_view.end_offset,
             "shown_at": page_view.shown_at,
-            "duration_ms": page_view.duration // timedelta(milliseconds=1),
+            "duration_ms": page_view.duration_ms,
         }

@@ -29,6 +29,10 @@ MINIMUM_PAGE_VIEW_CONFIDENCE = {
     AnchorSource.ELEMENT: AnchorConfidence.HIGHLIGHT_ONLY,
 }
 
+# A failed batch is resent with the next write, so a screen can wait to be sent
+# while the reader is away, but not for days.
+MAX_SHOWN_MS_BEFORE_SEND = 24 * 60 * 60 * 1000
+
 
 @dataclass(frozen=True)
 class PageViewReport:
@@ -95,19 +99,14 @@ def _page_view(
 ) -> PageView:
     first_words = _firmly_anchored(start).xpoints.start
     last_words = _firmly_anchored(end).xpoints.end
-    if report.shown_ms_before_send < 0:
-        raise _UnplaceableError("shown_after_send")
-    try:
-        shown_at = now - timedelta(milliseconds=report.shown_ms_before_send)
-        duration = timedelta(milliseconds=report.duration_ms)
-    except OverflowError as exc:
-        raise _UnplaceableError("time_out_of_range") from exc
+    if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
+        raise _UnplaceableError("shown_time_out_of_range")
     page_view = place_page_view(
         position_index,
         first_words.to_string(),
         last_words.to_string(),
-        shown_at=shown_at,
-        duration=duration,
+        shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
+        duration_ms=report.duration_ms,
     )
     if page_view is None:
         raise _UnplaceableError("unplaceable")

@@ -1,7 +1,7 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import structlog
 
@@ -322,7 +322,7 @@ class ReadingSessionUploadUseCase:
             logger.warning(
                 "dropping_page_view_outside_session",
                 shown_at=page_view.shown_at,
-                duration_seconds=page_view.duration.total_seconds(),
+                duration_ms=page_view.duration_ms,
                 session_start=session.start_time,
                 session_end=session.end_time,
             )
@@ -330,16 +330,12 @@ class ReadingSessionUploadUseCase:
     def _place_page_view(
         self, item: PageViewUploadData, position_index: PositionIndex
     ) -> PageView | None:
-        try:
-            duration = timedelta(seconds=item.duration_seconds)
-        except OverflowError:
-            return None
         return place_page_view(
             position_index,
             item.start_xpoint,
             item.end_xpoint,
             shown_at=item.shown_at,
-            duration=duration,
+            duration_ms=item.duration_seconds * 1000,
         )
 
     async def _store_locators(

@@ -203,8 +203,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         outside: list[PageView] = []
         for page_view in page_views:
             shown_at = as_aware(page_view.shown_at)
-            # Compared as a duration, so a client's absurd one cannot overflow a datetime.
-            if earliest <= shown_at and page_view.duration <= latest - shown_at:
+            duration = timedelta(milliseconds=page_view.duration_ms)
+            if earliest <= shown_at and duration <= latest - shown_at:
                 self._new_page_views.append(page_view)
             else:
                 outside.append(page_view)
