@@ -114,7 +114,7 @@ class ReadingSessionUploadUseCase:
         1. Looks up the book by client_book_id
         2. Filters sessions (same start/end points, minimum duration)
         3. Computes NEW hash: hash(book_id + user_id + start_time + device_id)
-        4. Creates ReadingSession entities, recording the Page Views that resolve and fit
+        4. Creates ReadingSession entities, recording the Page Views that resolve
         5. Bulk creates the new sessions and their Page Views in one transaction
         6. Links highlights to created sessions
         7. Derives and stores a Readium Locator for both endpoints of each session
@@ -301,7 +301,7 @@ class ReadingSessionUploadUseCase:
         uploaded: list[PageViewUploadData],
         position_index: PositionIndex,
     ) -> None:
-        """Record the uploaded Page Views on their session, dropping the ones that will not fit.
+        """Record the uploaded Page Views on their session, dropping the ones that cannot be placed.
 
         Contained like the locators: a Page View is never worth failing a sync over.
         """
@@ -317,15 +317,7 @@ class ReadingSessionUploadUseCase:
                 )
             else:
                 page_views.append(page_view)
-
-        for page_view in session.record_page_views(page_views):
-            logger.warning(
-                "dropping_page_view_outside_session",
-                shown_at=page_view.shown_at,
-                duration_ms=page_view.duration_ms,
-                session_start=session.start_time,
-                session_end=session.end_time,
-            )
+        session.record_page_views(page_views)
 
     def _place_page_view(
         self, item: PageViewUploadData, position_index: PositionIndex

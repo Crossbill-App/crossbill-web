@@ -761,7 +761,7 @@ async def test_a_jump_back_gives_the_batch_to_the_sitting_it_ends(
     assert new.id != old.id
 
 
-async def test_after_an_idle_gap_each_page_view_goes_to_the_sitting_it_fits(
+async def test_after_an_idle_gap_the_page_views_go_to_the_new_sitting(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await send(client, a_minute_in, clock, [])
@@ -782,7 +782,8 @@ async def test_after_an_idle_gap_each_page_view_goes_to_the_sitting_it_fits(
     old, new = await stored_sessions(db_session, a_minute_in)
     assert as_aware(old.end_time) == START + timedelta(seconds=60)
     assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
-        (old.id, 20_000),
+        (new.id, 20_000),
+        (new.id, 60_000),
         (new.id, 500),
     ]
 
@@ -841,21 +842,24 @@ async def test_a_closing_write_keeps_its_page_views_only_if_it_keeps_the_session
     assert len(await stored_page_views(db_session)) == kept
 
 
-async def test_page_views_with_impossible_times_are_dropped(
+async def test_page_views_shown_or_lasting_outside_a_day_are_dropped(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
+    day_ms = 24 * 60 * 60 * 1000
     await send(
         client,
         a_minute_in,
         clock,
         [
             page_view(-1_000, 500),
-            page_view(30_000, -500),
-            page_view(10**14, 500),
+            page_view(day_ms + 1, 500),
             page_view(10**18, 500),
+            page_view(30_000, -500),
+            page_view(30_000, day_ms + 1),
             page_view(30_000, 10**18),
-            page_view(30_000, 20_000),
+            page_view(day_ms, 1_000),
+            page_view(30_000, day_ms),
         ],
     )
 
-    assert [p.duration_ms for p in await stored_page_views(db_session)] == [20_000]
+    assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000, day_ms]

@@ -121,8 +121,9 @@ class ReadingPositionUpdate(BaseModel):
     page_views: list[PageViewUpdate] = Field(
         ...,
         description=(
-            "The screens seen since the last accepted write, possibly none. One that "
-            "cannot be placed or does not fit the reading session is dropped."
+            "The screens seen since the last accepted write, possibly none. They go to "
+            "the reading session this write continues or begins; one that cannot be "
+            "placed is dropped."
         ),
     )
     recorded_at: dt = Field(

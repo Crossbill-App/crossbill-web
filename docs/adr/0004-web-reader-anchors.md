@@ -5,7 +5,8 @@
 - **Amended:** 2026-09-13 — *Amendment 6* reverses §4; 2026-09-15 — *Amendment 7*
   settles what that amendment left open; 2026-09-15 — *Amendment 8* narrows *Amendment 2*;
   2026-11-27 — *Amendment 9* measures Page Views in the frame; 2026-11-27 — *Amendment 10*
-  revises three session rules of *Amendment 3*
+  revises three session rules of *Amendment 3*; 2026-11-30 — *Amendment 11* drops the
+  requirement that a Page View fit its session
 - **Applies to:** `backend/`, `frontend/`, and the `xpoint-cfi` library
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
 - **Ground truth verified:** 2026-09-06
@@ -1213,6 +1214,9 @@ Page Views ride on the reading-position `PUT` and must fit inside their
 session's start and end. Three rules of *Amendment 3* made that impossible, and
 this amendment replaces them.
 
+> **Amended by *Amendment 11*.** A Page View no longer has to fit inside its
+> session. The three session rules below still hold.
+
 - **A session starts when the book opens.** The frontend sends an
   `opening: true` write with the position the book opened at, and that write
   starts a session even though the position did not move. Under the old rule
@@ -1231,6 +1235,40 @@ this amendment replaces them.
   An idle gap is unchanged: the old session is not extended, and Page Views that
   fit neither session are dropped.
 
+  > **Amended by *Amendment 11*.** After an idle gap the write's Page Views go
+  > to the new session, or are dropped when the write begins none.
+
 "Neither clock measures reading" still holds. A session's start and end stay on
 the server's clock, and each Page View's time is sent as an offset from the
 send (`shown_ms_before_send`), which the server turns into `now − offset`.
+
+## Amendment 11: a Page View need not fit its session
+
+**Date:** 2026-11-30.
+
+*Amendment 10* required every Page View to fall inside its session's start and
+end, with 2 s of tolerance. That rule guards nothing in either reader:
+
+- **KOReader** builds a session and its Page Views from one clock in one
+  module, so they fit by construction. The only way to break the rule is a
+  device clock step, and then the rule throws away real reading.
+- **The Web Reader** places both on the server's clock. The tolerance only
+  absorbed the latency between two requests.
+
+So a Page View goes to the session its write belongs to, wherever its time
+falls:
+
+- **KOReader:** the session it is synced inside.
+- **Web Reader, ordinary write:** the session the write extends or begins.
+- **Web Reader, after an idle gap:** the new session. The old one is left as it
+  was. A write that begins no session drops its Page Views.
+- **Web Reader, backward jump:** the old session, extended to the jump, as
+  *Amendment 10* has it.
+- **Web Reader, overtaken write:** the session the stored position points at,
+  without rewriting that session's row.
+
+What still drops a Page View: ends that do not resolve in the book, an end
+before its start, or a time a client cannot mean. A Page View lasts between
+zero and one day, and a Web Reader screen was shown at most one day before its
+write. A dropped Page View is logged and never fails the request.
+

@@ -1,7 +1,7 @@
 """Page Views synced from KOReader inside each session of ``/reading_sessions/sync``.
 
 The fixture book is ``minimal.epub``. ``reading_session`` spans 10:00 to 11:00
-on 2024-01-15, and every Page View below is placed against that span.
+on 2024-01-15.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -26,6 +26,7 @@ CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P3_END = "/body/DocFragment[1]/body/div/p[3]/text().32"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().10"
 CH2_P1 = "/body/DocFragment[2]/body/div/p[1]/text().5"
+DAY_SECONDS = 24 * 60 * 60
 
 
 def page_view(
@@ -95,7 +96,7 @@ async def test_a_sync_without_page_views_stores_the_session_alone(
     assert await stored_page_views(db_session) == []
 
 
-async def test_page_views_outside_the_span_or_the_book_are_dropped_and_the_sync_succeeds(
+async def test_page_views_reaching_past_the_sessions_ends_are_kept(
     plugin_client: AsyncClient, db_session: AsyncSession, book_id: int
 ) -> None:
     response = await sync_sessions(
@@ -103,16 +104,33 @@ async def test_page_views_outside_the_span_or_the_book_are_dropped_and_the_sync_
         [
             session_with(
                 "kobo-1",
-                page_view(CH1_P1, CH1_P3_END, "09:59:57", 30),
-                page_view(CH1_P1, CH1_P3_END, "09:59:58", 30),
-                page_view(CH1_P3_END, CH1_P4, "10:20:00", 30),
+                page_view(CH1_P1, CH1_P3_END, "09:59:00", 30),
+                page_view(CH1_P4, CH2_P1, "10:59:30", 60),
+            )
+        ],
+    )
+
+    assert response.status_code == 200, response.text
+    assert [
+        (p.shown_at.replace(tzinfo=UTC).strftime("%H:%M:%S"), p.duration_ms)
+        for p in await stored_page_views(db_session)
+    ] == [("09:59:00", 30_000), ("10:59:30", 60_000)]
+
+
+async def test_page_views_off_the_book_or_lasting_over_a_day_are_dropped_and_the_sync_succeeds(
+    plugin_client: AsyncClient, db_session: AsyncSession, book_id: int
+) -> None:
+    response = await sync_sessions(
+        plugin_client,
+        [
+            session_with(
+                "kobo-1",
                 page_view(UNPLACEABLE_START, CH1_P4, "10:30:00", 30),
-                page_view(CH1_P4, CH2_P1, "10:59:30", 32),
-                page_view(CH1_P4, CH2_P1, "10:59:30", 33),
                 page_view(CH1_P4, CH1_P1, "10:40:00", 30),
                 page_view(CH1_P1, CH1_P3_END, "10:41:00", -5),
-                page_view(CH1_P1, CH1_P3_END, "10:42:00", 10**12),
-                page_view(CH1_P1, CH1_P3_END, "10:43:00", 10**15),
+                page_view(CH1_P1, CH1_P3_END, "10:42:00", DAY_SECONDS),
+                page_view(CH1_P1, CH1_P3_END, "10:43:00", DAY_SECONDS + 1),
+                page_view(CH1_P1, CH1_P3_END, "10:44:00", 10**15),
             )
         ],
     )
@@ -122,7 +140,7 @@ async def test_page_views_outside_the_span_or_the_book_are_dropped_and_the_sync_
     assert [
         (p.shown_at.replace(tzinfo=UTC).strftime("%H:%M:%S"), p.duration_ms)
         for p in await stored_page_views(db_session)
-    ] == [("09:59:58", 30_000), ("10:20:00", 30_000), ("10:59:30", 32_000)]
+    ] == [("10:42:00", DAY_SECONDS * 1000)]
 
 
 async def test_a_session_sent_twice_in_one_sync_keeps_the_first_ones_page_views(

@@ -24,6 +24,6 @@ export interface ReadingSessionSyncItem {
   end_page?: number | null;
   /** Device identifier */
   device_id?: string | null;
-  /** Pages on screen during the session. One that does not fit inside the session's span or does not resolve in the book is dropped. */
+  /** Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is dropped. */
   page_views?: PageViewSyncItem[];
 }
