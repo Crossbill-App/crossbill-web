@@ -1,4 +1,5 @@
 import type { ChapterDigestResponse } from '@/api/generated/model';
+import { DialogMetadataRow } from '@/components/dialogs/DialogMetadataRow.tsx';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
 import { DigestContent } from '@/pages/BookPage/Structure/DigestContent.tsx';
 import { Box, Typography } from '@mui/material';
@@ -18,16 +19,7 @@ export const DigestSummarySection = ({ digestSummary, toolbar }: DigestSummarySe
     <Box sx={{ py: 1.5 }}>
       <SectionTitle component="h3">{t('structure.chapterDetail.summary.title')}</SectionTitle>
       {digestSummary && <DigestContent content={digestSummary} />}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          mt: digestSummary ? 2 : 0,
-          mb: 3,
-        }}
-      >
+      <DialogMetadataRow actions={toolbar} sx={{ mt: digestSummary ? 2 : 0, mb: 3 }}>
         {digestSummary ? (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {t('structure.digestContent.generatedOn', {
@@ -39,8 +31,7 @@ export const DigestSummarySection = ({ digestSummary, toolbar }: DigestSummarySe
             {t('structure.chapterDetail.summary.empty')}
           </Typography>
         )}
-        {toolbar}
-      </Box>
+      </DialogMetadataRow>
     </Box>
   );
 };

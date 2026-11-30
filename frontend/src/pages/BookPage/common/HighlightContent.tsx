@@ -1,4 +1,5 @@
 import type { Highlight } from '@/api/generated/model';
+import { DialogMetadataRow } from '@/components/dialogs/DialogMetadataRow.tsx';
 import { LabelIndicator } from '@/pages/BookPage/common/LabelIndicator.tsx';
 import { NotOnDeviceChip } from '@/pages/BookPage/common/NotOnDeviceChip.tsx';
 import { DateIcon, HighlightsIcon } from '@/theme/Icons.tsx';
@@ -76,7 +77,7 @@ export const HighlightContent = ({
     >
       <HighlightQuote text={highlight.text} />
 
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+      <DialogMetadataRow actions={actions}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', opacity: 0.8 }}>
           <DateIcon
             sx={{
@@ -98,8 +99,7 @@ export const HighlightContent = ({
           </Box>
           <NotOnDeviceChip removed={highlight.removed_from_devices} size="medium" />
         </Box>
-        {actions}
-      </Box>
+      </DialogMetadataRow>
     </Box>
   );
 };
