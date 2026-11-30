@@ -85,17 +85,14 @@ class _Reached:
     page: int | None
 
 
-def _drop(book_id: BookId, page_views: list[PageView], reason: str) -> None:
+def _drop(book_id: BookId, page_views: list[PageView]) -> None:
     for page_view in page_views:
         logger.warning(
-            "dropping_page_view", book_id=book_id.value, reason=reason, shown_at=page_view.shown_at
+            "dropping_page_view",
+            book_id=book_id.value,
+            reason="no_session",
+            shown_at=page_view.shown_at,
         )
-
-
-def _record_page_views(
-    book_id: BookId, session: ReadingSession, page_views: list[PageView]
-) -> None:
-    _drop(book_id, session.record_page_views(page_views), "outside_session")
 
 
 def _has_restarted(session: ReadingSession, book: Book, position: Position | None) -> bool:
@@ -205,8 +202,10 @@ class SaveReadingPositionUseCase:
             now: The server's clock, read once at the edge. Decides which of two
                 writes is later, and is the only clock a reading session is measured
                 on, so no client can be credited with time it did not spend.
-            page_views: The screens shown since the last accepted write. Each goes to
-                the session it fits, and one that cannot be placed is dropped.
+            page_views: The screens shown since the last accepted write. They go to
+                the sitting this write continues or ends, or else to the one it
+                begins; one that cannot be placed, or that finds no sitting, is
+                dropped.
             page: The synthetic page the reader is shown, if their navigator counts
                 one; what the sitting's page range is labelled with.
             opening: Whether the book has just been opened at this position. Starts a
@@ -239,7 +238,6 @@ class SaveReadingPositionUseCase:
             book.id,
             epub_content,
             position_index,
-            source_hash,
             now,
             page_views,
         )
@@ -349,16 +347,17 @@ class SaveReadingPositionUseCase:
     ) -> ReadingSession | None:
         """The sitting this position belongs to, extended to it or begun at it.
 
-        A jump back saves the sitting it leaves, extended to the jump and holding the
-        write's Page Views, before beginning the next. After an idle gap the old sitting
-        keeps the Page Views that fit it, unextended. ``None`` when there is nothing to
-        record: a write that moved no position and found no sitting open is a tab
-        closing on a page another tab has long since left, and a sitting of its own
-        would be a fiction.
+        A write that ends a sitting gives that sitting its Page Views, and the next
+        begins with none: a jump back saves the sitting it leaves extended to the jump,
+        and after an idle gap the old sitting takes them unextended. ``None`` when there
+        is nothing to record: a write that moved no position and found no sitting open
+        is a tab closing on a page another tab has long since left, and a sitting of
+        its own would be a fiction.
         """
         last = await self._last_session(was_open, user_id)
         if last is not None and self._has_gone_idle(last, now):
-            page_views = await self._add_to_stored(last, page_views)
+            await self._add_to_stored(last, page_views)
+            page_views = []
         elif last is not None:
             position = reached.position if reached else None
             if not _has_restarted(last, book, position):
@@ -368,19 +367,19 @@ class SaveReadingPositionUseCase:
                     position=position,
                     page=reached.page if reached else None,
                 )
-                _record_page_views(book.id, last, page_views)
+                last.record_page_views(page_views)
                 return last
             # The old sitting ran until the jump, but did not reach where it landed.
             last.extend_to(now)
-            _record_page_views(book.id, last, page_views)
+            last.record_page_views(page_views)
             await self._save_if_still_there(last)
             page_views = []
 
         if reached is None:
-            _drop(book.id, page_views, "outside_session")
+            _drop(book.id, page_views)
             return None
         session = _begun_at(book.id, user_id, now, reached)
-        _record_page_views(book.id, session, page_views)
+        session.record_page_views(page_views)
         return session
 
     async def _give_to_stored_session(
@@ -394,17 +393,15 @@ class SaveReadingPositionUseCase:
             return
         session = await self._last_session(session_id, user_id)
         if session is None:
-            _drop(book_id, page_views, "no_session")
+            _drop(book_id, page_views)
         else:
-            _drop(book_id, await self._add_to_stored(session, page_views), "outside_session")
+            # The write that overtook this one may be updating the session row.
+            await self._add_to_stored(session, page_views)
 
-    async def _add_to_stored(
-        self, session: ReadingSession, page_views: list[PageView]
-    ) -> list[PageView]:
-        """Store the Page Views that fit a session without rewriting it, returning the rest."""
-        outside = session.record_page_views(page_views)
+    async def _add_to_stored(self, session: ReadingSession, page_views: list[PageView]) -> None:
+        """Store Page Views on a stored session without rewriting its row."""
+        session.record_page_views(page_views)
         await self.session_repository.add_page_views(session)
-        return outside
 
     async def _store_session(
         self,

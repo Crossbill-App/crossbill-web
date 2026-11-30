@@ -29,6 +29,10 @@ MINIMUM_PAGE_VIEW_CONFIDENCE = {
     AnchorSource.ELEMENT: AnchorConfidence.HIGHLIGHT_ONLY,
 }
 
+# A failed batch is resent with the next write, so a screen can wait to be sent
+# while the reader is away, but not for days.
+MAX_SHOWN_MS_BEFORE_SEND = 24 * 60 * 60 * 1000
+
 
 @dataclass(frozen=True)
 class PageViewReport:
@@ -49,7 +53,6 @@ async def placed_page_views(
     book_id: BookId,
     epub_content: bytes,
     position_index: PositionIndex,
-    source_hash: str,
     now: datetime,
     reports: list[PageViewReport],
 ) -> list[PageView]:
@@ -70,7 +73,7 @@ async def placed_page_views(
     for n, report in enumerate(reports):
         try:
             start, end = matches[2 * n], matches[2 * n + 1]
-            placed.append(_page_view(report, start, end, position_index, source_hash, now))
+            placed.append(_page_view(report, start, end, position_index, now))
         except _UnplaceableError as exc:
             logger.warning("dropping_page_view", book_id=book_id.value, reason=str(exc))
     return placed
@@ -92,25 +95,18 @@ def _page_view(
     start: AnchorMatch | None,
     end: AnchorMatch | None,
     position_index: PositionIndex,
-    source_hash: str,
     now: datetime,
 ) -> PageView:
     first_words = _firmly_anchored(start).xpoints.start
     last_words = _firmly_anchored(end).xpoints.end
-    if report.shown_ms_before_send < 0:
-        raise _UnplaceableError("shown_after_send")
-    try:
-        shown_at = now - timedelta(milliseconds=report.shown_ms_before_send)
-        duration = timedelta(milliseconds=report.duration_ms)
-    except OverflowError as exc:
-        raise _UnplaceableError("time_out_of_range") from exc
+    if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
+        raise _UnplaceableError("shown_time_out_of_range")
     page_view = place_page_view(
         position_index,
         first_words.to_string(),
         last_words.to_string(),
-        source_hash,
-        shown_at=shown_at,
-        duration=duration,
+        shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
+        duration_ms=report.duration_ms,
     )
     if page_view is None:
         raise _UnplaceableError("unplaceable")
