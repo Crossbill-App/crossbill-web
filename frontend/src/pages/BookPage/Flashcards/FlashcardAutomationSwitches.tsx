@@ -6,37 +6,11 @@ import { FormControlLabel, FormGroup, Switch } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-type AutomationField = 'auto_generate_flashcards' | 'review_at_session_start';
-
 interface FlashcardAutomationSwitchesProps {
   book: BookDetails;
 }
 
 export const FlashcardAutomationSwitches = ({ book }: FlashcardAutomationSwitchesProps) => {
-  const { t } = useTranslation();
-  return (
-    <FormGroup role="group" aria-label={t('flashcards.settings.title')} sx={{ gap: 1 }}>
-      <AutomationSwitch
-        book={book}
-        field="auto_generate_flashcards"
-        label={t('flashcards.settings.autoGenerate')}
-      />
-      <AutomationSwitch
-        book={book}
-        field="review_at_session_start"
-        label={t('flashcards.settings.reviewAtSessionStart')}
-      />
-    </FormGroup>
-  );
-};
-
-interface AutomationSwitchProps {
-  book: BookDetails;
-  field: AutomationField;
-  label: string;
-}
-
-const AutomationSwitch = ({ book, field, label }: AutomationSwitchProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const cache = useCacheEvents();
@@ -47,7 +21,11 @@ const AutomationSwitch = ({ book, field, label }: AutomationSwitchProps) => {
       onSuccess: (_, { data }) => {
         queryClient.setQueryData<BookDetails>(
           getGetBookDetailsQueryKey(book.id),
-          (current) => current && { ...current, [field]: data[field] }
+          (current) =>
+            current && {
+              ...current,
+              review_at_session_start: Boolean(data.review_at_session_start),
+            }
         );
         cache.bookChanged(book.id);
       },
@@ -55,21 +33,27 @@ const AutomationSwitch = ({ book, field, label }: AutomationSwitchProps) => {
     },
   });
 
-  const checked = isPending ? Boolean(variables.data[field]) : book[field];
+  const checked = isPending
+    ? Boolean(variables.data.review_at_session_start)
+    : book.review_at_session_start;
 
   return (
-    <FormControlLabel
-      label={label}
-      disabled={isPending}
-      control={
-        <Switch
-          size="small"
-          checked={checked}
-          onChange={(_, enabled) => mutate({ bookId: book.id, data: { [field]: enabled } })}
-        />
-      }
-      slotProps={{ typography: { variant: 'body2', color: 'text.secondary' } }}
-      sx={{ ml: 0 }}
-    />
+    <FormGroup role="group" aria-label={t('flashcards.settings.title')} sx={{ gap: 1 }}>
+      <FormControlLabel
+        label={t('flashcards.settings.reviewAtSessionStart')}
+        disabled={isPending}
+        control={
+          <Switch
+            size="small"
+            checked={checked}
+            onChange={(_, enabled) =>
+              mutate({ bookId: book.id, data: { review_at_session_start: enabled } })
+            }
+          />
+        }
+        slotProps={{ typography: { variant: 'body2', color: 'text.secondary' } }}
+        sx={{ ml: 0 }}
+      />
+    </FormGroup>
   );
 };
