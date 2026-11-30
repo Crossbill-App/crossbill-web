@@ -49,7 +49,6 @@ async def placed_page_views(
     book_id: BookId,
     epub_content: bytes,
     position_index: PositionIndex,
-    source_hash: str,
     now: datetime,
     reports: list[PageViewReport],
 ) -> list[PageView]:
@@ -70,7 +69,7 @@ async def placed_page_views(
     for n, report in enumerate(reports):
         try:
             start, end = matches[2 * n], matches[2 * n + 1]
-            placed.append(_page_view(report, start, end, position_index, source_hash, now))
+            placed.append(_page_view(report, start, end, position_index, now))
         except _UnplaceableError as exc:
             logger.warning("dropping_page_view", book_id=book_id.value, reason=str(exc))
     return placed
@@ -92,7 +91,6 @@ def _page_view(
     start: AnchorMatch | None,
     end: AnchorMatch | None,
     position_index: PositionIndex,
-    source_hash: str,
     now: datetime,
 ) -> PageView:
     first_words = _firmly_anchored(start).xpoints.start
@@ -108,7 +106,6 @@ def _page_view(
         position_index,
         first_words.to_string(),
         last_words.to_string(),
-        source_hash,
         shown_at=shown_at,
         duration=duration,
     )

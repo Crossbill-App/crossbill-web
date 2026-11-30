@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from src.config import get_settings
 from tests.test_locator_ingest import (
-    MINIMAL_EPUB_DIGEST,
     UNPLACEABLE_START,
     reading_session,
     sync_sessions,
@@ -61,7 +60,7 @@ async def session_id_of(db_session: AsyncSession, device_id: str) -> int:
     ) or pytest.fail(f"no session from {device_id}")
 
 
-async def test_a_synced_page_view_is_stored_with_its_positions_and_offsets(
+async def test_a_synced_page_view_is_stored_with_its_character_offsets(
     plugin_client: AsyncClient, db_session: AsyncSession, book_id: int
 ) -> None:
     response = await sync_sessions(
@@ -74,9 +73,7 @@ async def test_a_synced_page_view_is_stored_with_its_positions_and_offsets(
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == await session_id_of(db_session, "kobo-1")
     assert (stored.start_xpoint, stored.end_xpoint) == (CH1_P1, CH1_P3_END)
-    assert (stored.start_position, stored.end_position) == ([6, 0], [9, 32])
     assert (stored.start_offset, stored.end_offset) == (11, 135)
-    assert stored.position_source_hash == MINIMAL_EPUB_DIGEST
     assert stored.shown_at.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
     assert stored.duration_ms == 42_000
 

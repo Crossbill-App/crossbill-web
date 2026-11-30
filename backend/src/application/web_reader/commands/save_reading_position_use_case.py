@@ -239,7 +239,6 @@ class SaveReadingPositionUseCase:
             book.id,
             epub_content,
             position_index,
-            source_hash,
             now,
             page_views,
         )

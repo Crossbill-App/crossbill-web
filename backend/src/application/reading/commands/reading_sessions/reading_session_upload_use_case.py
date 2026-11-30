@@ -147,12 +147,10 @@ class ReadingSessionUploadUseCase:
         # The bytes outlive the index: the locators below are derived from them too
         epub_content = None
         position_index = None
-        source_hash = None
         if book.file_type == "epub" and book.ebook_file:
             epub_content = await self.file_repository.get_epub(book.ebook_file)
             if epub_content:
                 position_index = self.position_index_service.build_position_index(epub_content)
-                source_hash = epub_content_hash(epub_content)
 
         if position_index is not None:
             await backfill_book_length(
@@ -203,16 +201,14 @@ class ReadingSessionUploadUseCase:
                 )
                 continue
             if session.page_views:
-                if position_index is None or source_hash is None:
+                if position_index is None:
                     logger.warning(
                         "dropping_page_views_without_epub",
                         count=len(session.page_views),
                         session_start=session.start_time,
                     )
                 else:
-                    self._record_page_views(
-                        domain_session, session.page_views, position_index, source_hash
-                    )
+                    self._record_page_views(domain_session, session.page_views, position_index)
             domain_sessions.append(domain_session)
 
         logger.debug(
@@ -304,7 +300,6 @@ class ReadingSessionUploadUseCase:
         session: ReadingSession,
         uploaded: list[PageViewUploadData],
         position_index: PositionIndex,
-        source_hash: str,
     ) -> None:
         """Record the uploaded Page Views on their session, dropping the ones that will not fit.
 
@@ -312,7 +307,7 @@ class ReadingSessionUploadUseCase:
         """
         page_views: list[PageView] = []
         for item in uploaded:
-            page_view = self._place_page_view(item, position_index, source_hash)
+            page_view = self._place_page_view(item, position_index)
             if page_view is None:
                 logger.warning(
                     "dropping_invalid_page_view",
@@ -333,7 +328,7 @@ class ReadingSessionUploadUseCase:
             )
 
     def _place_page_view(
-        self, item: PageViewUploadData, position_index: PositionIndex, source_hash: str
+        self, item: PageViewUploadData, position_index: PositionIndex
     ) -> PageView | None:
         try:
             duration = timedelta(seconds=item.duration_seconds)
@@ -343,7 +338,6 @@ class ReadingSessionUploadUseCase:
             position_index,
             item.start_xpoint,
             item.end_xpoint,
-            source_hash,
             shown_at=item.shown_at,
             duration=duration,
         )

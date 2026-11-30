@@ -31,7 +31,6 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 from src.main import app
 from tests.conftest import create_test_book
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_locator_ingest import MINIMAL_EPUB_DIGEST
 from tests.test_readium_manifest import store_epub
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -703,11 +702,9 @@ async def test_a_batch_is_stored_on_the_session_the_write_extends(
         "/body/DocFragment[1]/body/div[1]/p[2]/text().0",
         "/body/DocFragment[1]/body/div[1]/p[4]/text().46",
     )
-    assert (stored.start_position, stored.end_position) == ([7, 0], [10, 46])
     assert (stored.start_offset, stored.end_offset) == (44, 182)
     assert shown_at(stored) == START + timedelta(seconds=10)
     assert stored.duration_ms == 40_000
-    assert stored.position_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session(
@@ -809,7 +806,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
     assert body["position"]["index"] == 16
     [stored] = await stored_page_views(db_session)
     assert stored.duration_ms == 5_000
-    assert stored.start_position == [10, 0]
+    assert stored.start_offset == 136
 
 
 async def test_a_write_without_page_views_is_refused(

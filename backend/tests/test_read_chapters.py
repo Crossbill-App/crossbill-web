@@ -49,11 +49,8 @@ async def view(
             reading_session_id=session.id,
             start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
             end_xpoint="/body/DocFragment[1]/body/p[2]/text().0",
-            start_position=[1, 0],
-            end_position=[2, 0],
             start_offset=start,
             end_offset=end,
-            position_source_hash="0" * 64,
             shown_at=session.start_time,
             duration_ms=round(seconds * 1000),
         )
