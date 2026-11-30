@@ -5768,11 +5768,6 @@
             "title": "Reading Stage",
             "description": "Manual reading stage set by the user"
           },
-          "auto_generate_flashcards": {
-            "type": "boolean",
-            "title": "Auto Generate Flashcards",
-            "description": "Whether flashcards are generated when a chapter becomes a Read Chapter"
-          },
           "review_at_session_start": {
             "type": "boolean",
             "title": "Review At Session Start",
@@ -5876,7 +5871,6 @@
           "title",
           "author",
           "isbn",
-          "auto_generate_flashcards",
           "review_at_session_start",
           "tags",
           "tag_groups",
@@ -6231,11 +6225,6 @@
             ],
             "title": "Description",
             "description": "Book blurb in Markdown, or null to clear it"
-          },
-          "auto_generate_flashcards": {
-            "type": "boolean",
-            "title": "Auto Generate Flashcards",
-            "description": "Generate flashcards when a chapter becomes a Read Chapter"
           },
           "review_at_session_start": {
             "type": "boolean",

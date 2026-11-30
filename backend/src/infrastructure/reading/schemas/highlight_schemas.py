@@ -259,9 +259,6 @@ class BookDetails(BaseModel):
     reading_stage: ReadingStageLiteral | None = Field(
         None, description="Manual reading stage set by the user"
     )
-    auto_generate_flashcards: bool = Field(
-        ..., description="Whether flashcards are generated when a chapter becomes a Read Chapter"
-    )
     review_at_session_start: bool = Field(
         ..., description="Whether due flashcards are reviewed when a reading session starts"
     )

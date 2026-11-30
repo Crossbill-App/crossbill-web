@@ -35,7 +35,6 @@ class BookMapper:
             reading_stage=ReadingStage(orm_model.reading_stage)
             if orm_model.reading_stage
             else None,
-            auto_generate_flashcards=orm_model.auto_generate_flashcards,
             review_at_session_start=orm_model.review_at_session_start,
         )
 
@@ -67,6 +66,5 @@ class BookMapper:
         orm_model.reading_stage = (
             domain_entity.reading_stage.value if domain_entity.reading_stage else None
         )
-        orm_model.auto_generate_flashcards = domain_entity.auto_generate_flashcards
         orm_model.review_at_session_start = domain_entity.review_at_session_start
         return orm_model

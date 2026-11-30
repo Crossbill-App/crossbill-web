@@ -30,8 +30,6 @@ export interface BookDetails {
   page_count?: number | null;
   /** Manual reading stage set by the user */
   reading_stage?: BookDetailsReadingStage;
-  /** Whether flashcards are generated when a chapter becomes a Read Chapter */
-  auto_generate_flashcards: boolean;
   /** Whether due flashcards are reviewed when a reading session starts */
   review_at_session_start: boolean;
   /** List of tags for this book */

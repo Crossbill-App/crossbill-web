@@ -14,8 +14,6 @@
 export interface BookUpdateRequest {
   /** Book blurb in Markdown, or null to clear it */
   description?: string | null;
-  /** Generate flashcards when a chapter becomes a Read Chapter */
-  auto_generate_flashcards?: boolean;
   /** Review due flashcards when a reading session starts */
   review_at_session_start?: boolean;
 }
