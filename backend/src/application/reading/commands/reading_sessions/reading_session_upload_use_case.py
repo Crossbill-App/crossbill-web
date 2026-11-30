@@ -1,7 +1,7 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import structlog
 
@@ -64,9 +64,6 @@ class ReadingSessionUploadData:
     page_views: list[PageViewUploadData] = field(default_factory=list)
 
 
-type _SessionWithPositions = tuple[ReadingSessionUploadData, Position | None, Position | None]
-
-
 @dataclass
 class ReadingSessionUploadResult:
     """Result of upload operation."""
@@ -99,7 +96,7 @@ class ReadingSessionUploadUseCase:
         self.file_repository = file_repository
 
         settings = get_settings()
-        self.min_duration = settings.MINIMUM_READING_SESSION_DURATION
+        self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
 
     async def upload_reading_sessions(
         self,
@@ -112,12 +109,12 @@ class ReadingSessionUploadUseCase:
 
         This method:
         1. Looks up the book by client_book_id
-        2. Filters sessions (same start/end points, minimum duration)
-        3. Computes NEW hash: hash(book_id + user_id + start_time + device_id)
-        4. Creates ReadingSession entities, recording the Page Views that resolve
-        5. Bulk creates the new sessions and their Page Views in one transaction
-        6. Links highlights to created sessions
-        7. Derives and stores a Readium Locator for both endpoints of each session
+        2. Creates ReadingSession entities, hashed by book_id + user_id + start_time + device_id
+        3. Keeps those worth keeping (minimum duration, moved somewhere), recording
+           the Page Views that resolve
+        4. Bulk creates the new sessions and their Page Views in one transaction
+        5. Links highlights to created sessions
+        6. Derives and stores a Readium Locator for both endpoints of each session
 
         Args:
             client_book_id: Client-provided book identifier
@@ -157,48 +154,12 @@ class ReadingSessionUploadUseCase:
                 book, position_index, self.book_repository, self.chapter_repository
             )
 
-        # Resolve positions for all sessions upfront
-        sessions_with_positions = self._worth_storing(
-            [(s, *self._resolve_positions(s, position_index)) for s in sessions]
-        )
-
-        # Create domain entities
         domain_sessions: list[ReadingSession] = []
-        for session, start_position, end_position in sessions_with_positions:
-            # Parse XPointRange if both xpoints exist
-            xpoint_range = None
-            if session.start_xpoint and session.end_xpoint:
-                try:
-                    xpoint_range = XPointRange.parse(session.start_xpoint, session.end_xpoint)
-                except ValueError:
-                    logger.warning(
-                        "skipping_invalid_xpoint_range",
-                        start_xpoint=session.start_xpoint,
-                        end_xpoint=session.end_xpoint,
-                    )
-
-            try:
-                domain_session = ReadingSession(
-                    id=ReadingSessionId.generate(),
-                    user_id=user_id_vo,
-                    book_id=book.id,
-                    start_time=session.start_time,
-                    end_time=session.end_time,
-                    start_xpoint=xpoint_range,
-                    start_page=session.start_page,
-                    end_page=session.end_page,
-                    start_position=start_position,
-                    end_position=end_position,
-                    device_id=session.device_id,
-                )
-            except DomainError:
-                logger.warning(
-                    "skipping_invalid_session",
-                    start_time=session.start_time,
-                    end_time=session.end_time,
-                    start_page=session.start_page,
-                    end_page=session.end_page,
-                )
+        for session in sessions:
+            domain_session = self._session_worth_keeping(
+                session, user_id_vo, book.id, position_index
+            )
+            if domain_session is None:
                 continue
             if session.page_views:
                 if position_index is None:
@@ -238,7 +199,7 @@ class ReadingSessionUploadUseCase:
                 session_count=len(result.created_sessions),
             )
 
-        # Step 8: one parse for the whole sync, covering both endpoints of every session
+        # One parse for the whole sync, covering both endpoints of every session
         await self._store_locators(epub_content, result.created_sessions, book.id)
 
         # Last, so the stamp says the push landed rather than that it was attempted
@@ -259,28 +220,53 @@ class ReadingSessionUploadUseCase:
             linked_highlights_count=linked_count,
         )
 
-    def _worth_storing(self, sessions: list[_SessionWithPositions]) -> list[_SessionWithPositions]:
-        moved = [
-            (s, sp, ep)
-            for s, sp, ep in sessions
-            if sp != ep  # Use positions when resolved
-            or (  # Fall back to raw comparison when positions not resolved
-                sp is None
-                and ep is None
-                and (s.start_xpoint != s.end_xpoint or s.start_page != s.end_page)
-            )
-        ]
-        if filtered_same_points := len(sessions) - len(moved):
-            logger.debug(
-                "filtered_sessions_with_same_start_end",
-                filtered_count=filtered_same_points,
-            )
+    def _session_worth_keeping(
+        self,
+        session: ReadingSessionUploadData,
+        user_id: UserId,
+        book_id: BookId,
+        position_index: PositionIndex | None,
+    ) -> ReadingSession | None:
+        """The uploaded session as an entity, or ``None`` if it is invalid or not worth keeping."""
+        start_position, end_position = self._resolve_positions(session, position_index)
+        xpoint_range = None
+        if session.start_xpoint and session.end_xpoint:
+            try:
+                xpoint_range = XPointRange.parse(session.start_xpoint, session.end_xpoint)
+            except ValueError:
+                logger.warning(
+                    "skipping_invalid_xpoint_range",
+                    start_xpoint=session.start_xpoint,
+                    end_xpoint=session.end_xpoint,
+                )
 
-        return [
-            (s, sp, ep)
-            for s, sp, ep in moved
-            if (s.end_time - s.start_time).total_seconds() >= self.min_duration
-        ]
+        try:
+            domain_session = ReadingSession(
+                id=ReadingSessionId.generate(),
+                user_id=user_id,
+                book_id=book_id,
+                start_time=session.start_time,
+                end_time=session.end_time,
+                start_xpoint=xpoint_range,
+                start_page=session.start_page,
+                end_page=session.end_page,
+                start_position=start_position,
+                end_position=end_position,
+                device_id=session.device_id,
+            )
+        except DomainError:
+            logger.warning(
+                "skipping_invalid_session",
+                start_time=session.start_time,
+                end_time=session.end_time,
+                start_page=session.start_page,
+                end_page=session.end_page,
+            )
+            return None
+        if not domain_session.is_worth_keeping(self.minimum_duration):
+            logger.debug("skipping_session_not_worth_keeping", start_time=session.start_time)
+            return None
+        return domain_session
 
     def _resolve_positions(
         self,
