@@ -19,10 +19,12 @@ leave the two rules mixed with no way to tell them apart. A book whose EPUB is
 missing or unreadable is such a failure: its owner deletes the book and deploys
 again.
 
-The run happens inside ``autocommit_block`` because it opens a connection of its
-own, which cannot see the DDL of the revisions before this one until Alembic's
-transaction commits. The block commits it first, by documented design. Offline
-mode only writes SQL, which cannot express the recomputation, so it skips it.
+The run opens a connection of its own to the database Alembic is connected to,
+whatever the app's settings name; the book files still come from the settings. It
+happens inside ``autocommit_block`` because that connection cannot see the DDL of
+the revisions before this one until Alembic's transaction commits. The block
+commits it first, by documented design. Offline mode only writes SQL, which cannot
+express the recomputation, so it skips it.
 
 Revision ID: 087
 Revises: 086
@@ -48,18 +50,21 @@ def upgrade() -> None:
     """Recompute the Character Offsets of every book's rows from its EPUB."""
     if context.is_offline_mode():
         return
+    url = op.get_bind().engine.url
+    # The bare backend name, so the app swaps in its own async driver.
+    database_url = url.set(drivername=url.get_backend_name()).render_as_string(hide_password=False)
     with op.get_context().autocommit_block():
-        _run()
+        _run(database_url)
 
 
 def downgrade() -> None:
     """No-op: offsets are derived data, and the previous rule's numbers cannot be restored."""
 
 
-def _run() -> None:
+def _run(database_url: str) -> None:
     from src.infrastructure.library.migrations.stored_offsets_migration import (  # noqa: PLC0415
         run_stored_offsets_migration,
     )
 
-    report = asyncio.run(run_stored_offsets_migration())
+    report = asyncio.run(run_stored_offsets_migration(database_url))
     logger.info("Stored Character Offsets recomputed: %s", report)

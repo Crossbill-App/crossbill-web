@@ -12,9 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import EREADER_CLIENT_BOOK_ID, create_test_highlight
 from tests.test_locator_ingest import (
+    CH1_P1,
+    CH1_P4,
     PAGELESS_TEXT,
     PLACEABLE_END,
     PLACEABLE_START,
@@ -24,26 +25,15 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
+    at,
     highlight,
+    offsets,
     reading_session,
     stored,
     stored_session,
     sync,
     sync_sessions,
 )
-
-CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
-CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
-
-
-def offsets(
-    row: models.Highlight | models.ReadingSession,
-) -> tuple[CharacterOffset | None, CharacterOffset | None]:
-    return row.start_offset, row.end_offset
-
-
-def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
-    return CharacterOffset(start), CharacterOffset(end)
 
 
 async def test_a_synced_highlight_stores_the_characters_it_spans(

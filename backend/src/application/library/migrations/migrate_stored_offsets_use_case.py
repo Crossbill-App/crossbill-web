@@ -1,7 +1,7 @@
 """Recompute every stored Character Offset of every user's books."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 from typing import Self
 
 import structlog
@@ -25,7 +25,21 @@ logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
-class RowCount:
+class _Tally:
+    """Counts that add up field by field."""
+
+    def __add__(self, other: Self) -> Self:
+        return replace(
+            self,
+            **{
+                count.name: getattr(self, count.name) + getattr(other, count.name)
+                for count in fields(self)
+            },
+        )
+
+
+@dataclass(frozen=True)
+class RowCount(_Tally):
     placed: int = 0
     left_null: int = 0
 
@@ -35,12 +49,11 @@ class RowCount:
         placed = sum(value is not None for value in values)
         return cls(placed=placed, left_null=len(values) - placed)
 
-    def __add__(self, other: Self) -> Self:
-        return type(self)(self.placed + other.placed, self.left_null + other.left_null)
-
 
 @dataclass(frozen=True)
-class StoredOffsetsReport:
+class StoredOffsetsReport(_Tally):
+    """Each ``RowCount`` counts the ``BookOffsetsUpdate`` field of the same name."""
+
     books: int = 0
     chapters: RowCount = RowCount()
     highlights: RowCount = RowCount()
@@ -51,25 +64,16 @@ class StoredOffsetsReport:
 
     @classmethod
     def of_book(cls, update: BookOffsetsUpdate, deleted: list[PageViewId]) -> Self:
-        return cls(
-            books=1,
-            chapters=RowCount.of(update.chapters.values()),
-            highlights=RowCount.of(update.highlights.values()),
-            sessions=RowCount.of(update.sessions.values()),
-            positions=RowCount.of(update.positions.values()),
-            page_views_placed=len(update.page_views),
-            page_views_deleted=len(deleted),
+        book = cls(
+            books=1, page_views_placed=len(update.page_views), page_views_deleted=len(deleted)
         )
-
-    def __add__(self, other: Self) -> Self:
-        return type(self)(
-            books=self.books + other.books,
-            chapters=self.chapters + other.chapters,
-            highlights=self.highlights + other.highlights,
-            sessions=self.sessions + other.sessions,
-            positions=self.positions + other.positions,
-            page_views_placed=self.page_views_placed + other.page_views_placed,
-            page_views_deleted=self.page_views_deleted + other.page_views_deleted,
+        return replace(
+            book,
+            **{
+                row_kind.name: RowCount.of(getattr(update, row_kind.name).values())
+                for row_kind in fields(cls)
+                if isinstance(row_kind.default, RowCount)
+            },
         )
 
 
@@ -111,14 +115,15 @@ def _recomputed(
 class MigrateStoredOffsetsUseCase:
     """Rewrite every stored Character Offset of every user's books from their EPUBs.
 
-    This exists for data migrations only: the one that introduced offsets counted by
-    crossbill-location, and one for every later major version of that library, since
-    a major version can move offsets. It overwrites every offset whatever it held, and
-    deletes the Page Views their book can no longer place. It must not be wired into
-    the DI container or reached from any router or worker task.
+    This exists for data migrations only: one for every major version of
+    crossbill-location, since a major version can move offsets. It overwrites every
+    offset whatever it held, and deletes the Page Views their book can no longer place.
+    It must not be wired into the DI container or reached from any router or worker task.
 
-    A book without a readable EPUB raises, so no offset is ever left from a rule other
-    than the current one. Nothing is committed here: the caller owns the transaction.
+    All or nothing: the offsets of two rules share the same columns and nothing records
+    which rule wrote a row, so a book without a readable EPUB raises rather than leave
+    its rows to the old rule. Nothing is committed here: the caller owns the transaction,
+    and commits only once every book succeeded.
     """
 
     def __init__(

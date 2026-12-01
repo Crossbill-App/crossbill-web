@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.application.web_reader.anchors import AnchorResolutionError, Locator
+from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
     XPointCfiPositionAnchorService,
@@ -61,6 +62,21 @@ SESSION_START = "/body/DocFragment[1]/body/div/p[1]/text().0"
 SESSION_START_SELECTOR = "#intro > p:nth-child(2)"
 SESSION_END = "/body/DocFragment[2]/body/div/p[1]/text().0"
 SESSION_END_SELECTOR = "#second > p:nth-child(2)"
+
+# The starts of chapter one's first and fourth paragraphs, at offsets 11 and 136.
+CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
+CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
+
+
+def offsets(
+    row: models.Highlight | models.ReadingSession | models.PageView,
+) -> tuple[CharacterOffset | None, CharacterOffset | None]:
+    return row.start_offset, row.end_offset
+
+
+def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
+    return CharacterOffset(start), CharacterOffset(end)
+
 
 # Three sessions that no two of share an endpoint, so a write that crossed one
 # session's key with another's would land a selector these assertions reject.

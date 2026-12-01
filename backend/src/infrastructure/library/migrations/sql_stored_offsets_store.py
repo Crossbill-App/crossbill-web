@@ -106,7 +106,7 @@ def _pair_values(key: EntityId, pair: OffsetPair | None) -> dict[str, Any]:
 
 
 class SqlStoredOffsetsStore:
-    """Never commits or rolls back: the migration's whole run is one transaction."""
+    """Never commits or rolls back: the caller owns the transaction."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -139,16 +139,8 @@ class SqlStoredOffsetsStore:
             .where(_books.c.id == book_id.value)
             .values(total_characters=offsets.length)
         )
-        await self._write(
-            _chapters,
-            [{"row_id": key.value, "new": offset} for key, offset in offsets.chapters.items()],
-            start_offset=_new_offset("new"),
-        )
-        await self._write(
-            _positions,
-            [{"row_id": key.value, "new": offset} for key, offset in offsets.positions.items()],
-            offset=_new_offset("new"),
-        )
+        await self._write_single(_chapters, "start_offset", offsets.chapters)
+        await self._write_single(_positions, "offset", offsets.positions)
         await self._write_pairs(_highlights, offsets.highlights)
         await self._write_pairs(_sessions, offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
@@ -170,6 +162,18 @@ class SqlStoredOffsetsStore:
     ) -> dict[K, V]:
         rows = await self.db.execute(select(*rows_of.c).where(rows_of.c.book_id == book_id.value))
         return {key(row.id): value(row) for row in rows}
+
+    async def _write_single[K: EntityId](
+        self,
+        rows_of: TableClause,
+        offset_column: str,
+        offsets: Mapping[K, CharacterOffset | None],
+    ) -> None:
+        await self._write(
+            rows_of,
+            [{"row_id": key.value, "new": offset} for key, offset in offsets.items()],
+            **{offset_column: _new_offset("new")},
+        )
 
     async def _write_pairs[K: EntityId](
         self, rows_of: TableClause, offsets: Mapping[K, OffsetPair | None]
