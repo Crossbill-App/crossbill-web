@@ -14,7 +14,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload
 
-from src.application.common.queries.highlight_row import HighlightLabelView
 from src.application.learning.queries.book_flashcards import (
     FlashcardHighlightView,
     FlashcardWithHighlightView,
@@ -22,7 +21,7 @@ from src.application.learning.queries.book_flashcards import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
-from src.infrastructure.common.queries.row_mappers import flashcard_ref, tag_ref
+from src.infrastructure.common.queries.row_mappers import flashcard_ref, label_view, tag_ref
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
@@ -97,8 +96,6 @@ class BookFlashcardQuery:
 
 def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> FlashcardHighlightView:
     """Map a highlight row and its eagerly loaded relations to the view DTO."""
-    style_id = row.highlight_style_id
-    resolved = labels.get(style_id) if style_id is not None else None
     return FlashcardHighlightView(
         id=row.id,
         book_id=row.book_id,
@@ -108,13 +105,7 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Flas
         text=row.text,
         page=row.page,
         datetime=row.datetime,
-        label=HighlightLabelView(
-            highlight_style_id=style_id,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if style_id is not None
-        else None,
+        label=label_view(row.highlight_style_id, labels),
         tags=tuple(tag_ref(tag) for tag in row.tags),
         created_at=row.created_at,
         updated_at=row.updated_at,
