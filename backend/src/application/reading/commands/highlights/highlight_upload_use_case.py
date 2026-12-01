@@ -14,6 +14,7 @@ from src.application.library.protocols.book_offsets_service import BookOffsetsSe
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import (
     DeviceEdit,
@@ -22,7 +23,6 @@ from src.application.reading.protocols.highlight_repository import (
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
 )
-from src.application.reading.stored_epub import read_stored_epub
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.protocols.position_anchor_service import (
@@ -171,9 +171,8 @@ class HighlightUploadUseCase:
             raise BookNotFoundError(client_book_id)
 
         book_id = book.id
-        epub = await read_stored_epub(
-            book, self.file_repository, self.position_index_service, self.book_offsets_service
-        )
+        epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
+        position_index = self.position_index_service.build_position_index(epub.content)
 
         # Step 2: Withhold what the reader deleted on a device, before dedup sees it
         removed_count = await self._remove_deleted_from_devices(
@@ -217,7 +216,7 @@ class HighlightUploadUseCase:
 
             xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
 
-            position = epub.position_index.resolve(data.start_xpoint)
+            position = position_index.resolve(data.start_xpoint)
 
             highlight_style = await self.highlight_style_repository.find_or_create(
                 user_id=user_id_vo,

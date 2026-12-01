@@ -173,6 +173,37 @@ async def attach_minimal_epub(db_session: AsyncSession, book: Book, storage_dir:
     return book
 
 
+EREADER_CLIENT_BOOK_ID = "locator-client-book"
+
+
+async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
+    """Upload an EPUB as the e-reader does, returning the id of the book it is stored on."""
+    response = await plugin_client.post(
+        "/api/v1/ereader/books",
+        files={"epub": ("book.epub", content, "application/epub+zip")},
+        data={"client_book_id": EREADER_CLIENT_BOOK_ID},
+    )
+    assert response.status_code == HTTP_200_OK, response.text
+    return response.json()["book_id"]
+
+
+@pytest.fixture
+async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
+    """A book the e-reader knows, whose EPUB has not been uploaded."""
+    return await create_test_book(
+        db_session=db_session,
+        user_id=test_user.id,
+        title="Placeable Book",
+        client_book_id=EREADER_CLIENT_BOOK_ID,
+    )
+
+
+@pytest.fixture
+async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int:
+    """A book the e-reader created by uploading ``minimal.epub``."""
+    return await upload_epub(plugin_client)
+
+
 async def create_test_chapter(
     db_session: AsyncSession,
     book: Book,
@@ -320,6 +351,9 @@ async def create_test_reading_session(
     end_position: list[int] | None = None,
     start_page: int | None = None,
     end_page: int | None = None,
+    start_xpoint: str | None = None,
+    end_xpoint: str | None = None,
+    device_id: str | None = None,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
@@ -332,10 +366,13 @@ async def create_test_reading_session(
         book_id=book.id,
         start_time=start_time,
         end_time=start_time + timedelta(minutes=minutes),
+        start_xpoint=start_xpoint,
+        end_xpoint=end_xpoint,
         end_position=end_position,
         start_page=start_page,
         end_page=end_page,
-        content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}",
+        device_id=device_id,
+        content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
     )
     db_session.add(session)
     await db_session.commit()
