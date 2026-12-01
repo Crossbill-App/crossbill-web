@@ -42,6 +42,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     file_repository = providers.Dependency()
     epub_parser_service = providers.Dependency()
     epub_position_index_service = providers.Dependency()
+    book_offsets_service = providers.Dependency()
     cover_image_service = providers.Dependency()
     publication_repository = providers.Dependency()
     backfill_book_locators_use_case = providers.Dependency()

@@ -50,6 +50,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     position_anchor_service = providers.Dependency()
     web_reading_position_repository = providers.Dependency()
     position_index_service = providers.Dependency()
+    book_offsets_service = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_style_repository = providers.Dependency()
     chapter_position_resolver = providers.Dependency()

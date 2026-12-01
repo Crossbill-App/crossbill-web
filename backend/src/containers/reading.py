@@ -94,6 +94,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     highlight_deduplication_service = providers.Dependency()
     label_resolution_service = providers.Dependency()
     epub_position_index_service = providers.Dependency()
+    book_offsets_service = providers.Dependency()
     position_anchor_service = providers.Dependency()
     chapter_text_reader = providers.Dependency()
     ai_service = providers.Dependency()
