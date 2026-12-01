@@ -27,6 +27,7 @@ from tests.conftest import (
     create_test_highlight,
     create_test_reading_session,
 )
+from tests.fakes import EpubsByName
 from tests.test_locator_ingest import (
     FOUR_PLACEABLE,
     PLACEABLE_END,
@@ -51,29 +52,16 @@ OTHER_TEXT, OTHER_START, OTHER_END = FOUR_PLACEABLE[2]
 OTHER_SELECTOR = SESSION_END_SELECTOR
 
 
-class FakeFileStore:
-    """A file store that is a dict: only ``get_epub`` is ever reached."""
-
-    def __init__(self, files: dict[str, bytes]) -> None:
-        self._files = files
-
-    async def get_epub(self, filename: str | None) -> bytes | None:
-        return self._files.get(filename) if filename else None
-
-
 async def run_backfill(db_session: AsyncSession, files: dict[str, bytes]) -> ReadiumBackfillReport:
-    store = FakeFileStore(files)
-    return await build_readium_backfill(db_session, store).backfill_all()  # pyright: ignore[reportArgumentType]
+    return await build_readium_backfill(db_session, EpubsByName(files)).backfill_all()
 
 
 async def book_with_epub(
     db_session: AsyncSession, user_id: int, title: str, ebook_file: str | None = EPUB_FILE
 ) -> models.Book:
-    book = await create_test_book(db_session=db_session, user_id=user_id, title=title)
-    book.ebook_file = ebook_file
-    await db_session.commit()
-    await db_session.refresh(book)
-    return book
+    return await create_test_book(
+        db_session=db_session, user_id=user_id, title=title, ebook_file=ebook_file
+    )
 
 
 async def xpointed_highlight(

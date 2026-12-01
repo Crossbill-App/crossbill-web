@@ -131,6 +131,7 @@ async def create_test_book(
     language: str | None = None,
     page_count: int | None = None,
     client_book_id: str | None = None,
+    ebook_file: str | None = None,
 ) -> Book:
     """Create a test book with properly computed content_hash.
 
@@ -145,6 +146,7 @@ async def create_test_book(
         language=language,
         page_count=page_count,
         client_book_id=client_book_id,
+        ebook_file=ebook_file,
     )
     db_session.add(book)
     await db_session.commit()

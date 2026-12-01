@@ -1,0 +1,194 @@
+"""The stored-offsets migration's rows, read and written by SQL that names only their columns.
+
+The tables are declared here rather than taken from the ORM models: a migration runs
+against the schema of its own revision, and a column a later revision adds or drops
+must not reach these statements.
+"""
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from sqlalchemy import (
+    BindParameter,
+    ColumnClause,
+    Row,
+    TableClause,
+    bindparam,
+    column,
+    delete,
+    select,
+    table,
+    update,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.application.library.migrations.stored_offsets_store import (
+    BookFile,
+    BookOffsetsUpdate,
+    BookXPoints,
+    PageViewId,
+)
+from src.domain.common.entity import EntityId
+from src.domain.common.exceptions import XPointParseError
+from src.domain.common.value_objects import (
+    BookId,
+    ChapterId,
+    CharacterOffset,
+    HighlightId,
+    ReadingSessionId,
+    WebReadingPositionId,
+    XPoint,
+    XPointRange,
+)
+from src.infrastructure.common.character_offset_type import (
+    CharacterOffsetType,
+    OffsetPair,
+    offset_columns,
+)
+
+
+def _offset(name: str) -> ColumnClause[CharacterOffset]:
+    return column(name, CharacterOffsetType)
+
+
+def _new_offset(name: str) -> BindParameter[CharacterOffset]:
+    return bindparam(name, type_=CharacterOffsetType)
+
+
+_books = table("books", column("id"), column("ebook_file"), _offset("total_characters"))
+_chapters = table(
+    "chapters", column("id"), column("book_id"), column("start_xpoint"), _offset("start_offset")
+)
+_positions = table(
+    "web_reading_positions", column("id"), column("book_id"), column("xpoint"), _offset("offset")
+)
+
+
+def _spanning(name: str, owner: str) -> TableClause:
+    return table(
+        name,
+        column("id"),
+        column(owner),
+        column("start_xpoint"),
+        column("end_xpoint"),
+        _offset("start_offset"),
+        _offset("end_offset"),
+    )
+
+
+_highlights = _spanning("highlights", "book_id")
+_sessions = _spanning("reading_sessions", "book_id")
+_page_views = _spanning("page_views", "reading_session_id")
+
+
+def _xpoint(stored: str | None) -> XPoint | None:
+    if stored is None:
+        return None
+    try:
+        return XPoint.parse(stored)
+    except XPointParseError:
+        return None
+
+
+def _xpoints(row: Row[Any]) -> XPointRange | None:
+    start, end = _xpoint(row.start_xpoint), _xpoint(row.end_xpoint)
+    if start is None or end is None:
+        return None
+    try:
+        return XPointRange(start=start, end=end)
+    except ValueError:
+        return None
+
+
+def _pair_values(key: EntityId, pair: OffsetPair | None) -> dict[str, Any]:
+    start, end = offset_columns(pair)
+    return {"row_id": key.value, "new_start": start, "new_end": end}
+
+
+class SqlStoredOffsetsStore:
+    """Never commits or rolls back: the migration's whole run is one transaction."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def list_books(self) -> list[BookFile]:
+        rows = await self.db.execute(select(_books.c.id, _books.c.ebook_file).order_by(_books.c.id))
+        return [BookFile(BookId(row.id), row.ebook_file) for row in rows]
+
+    async def xpoints_of(self, book_id: BookId) -> BookXPoints:
+        page_views = await self.db.execute(
+            select(_page_views.c.id, _page_views.c.start_xpoint, _page_views.c.end_xpoint)
+            .join(_sessions, _sessions.c.id == _page_views.c.reading_session_id)
+            .where(_sessions.c.book_id == book_id.value)
+        )
+        return BookXPoints(
+            chapters=await self._of_book(
+                _chapters, book_id, ChapterId, lambda row: _xpoint(row.start_xpoint)
+            ),
+            highlights=await self._of_book(_highlights, book_id, HighlightId, _xpoints),
+            sessions=await self._of_book(_sessions, book_id, ReadingSessionId, _xpoints),
+            positions=await self._of_book(
+                _positions, book_id, WebReadingPositionId, lambda row: _xpoint(row.xpoint)
+            ),
+            page_views={PageViewId(row.id): _xpoints(row) for row in page_views},
+        )
+
+    async def write_offsets(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
+        await self.db.execute(
+            update(_books)
+            .where(_books.c.id == book_id.value)
+            .values(total_characters=offsets.length)
+        )
+        await self._write(
+            _chapters,
+            [{"row_id": key.value, "new": offset} for key, offset in offsets.chapters.items()],
+            start_offset=_new_offset("new"),
+        )
+        await self._write(
+            _positions,
+            [{"row_id": key.value, "new": offset} for key, offset in offsets.positions.items()],
+            offset=_new_offset("new"),
+        )
+        await self._write_pairs(_highlights, offsets.highlights)
+        await self._write_pairs(_sessions, offsets.sessions)
+        await self._write_pairs(_page_views, offsets.page_views)
+
+    async def delete_page_views(self, page_view_ids: list[PageViewId]) -> None:
+        if page_view_ids:
+            await self.db.execute(
+                delete(_page_views).where(
+                    _page_views.c.id.in_([page_view.value for page_view in page_view_ids])
+                )
+            )
+
+    async def _of_book[K: EntityId, V](
+        self,
+        rows_of: TableClause,
+        book_id: BookId,
+        key: Callable[[int], K],
+        value: Callable[[Row[Any]], V],
+    ) -> dict[K, V]:
+        rows = await self.db.execute(select(*rows_of.c).where(rows_of.c.book_id == book_id.value))
+        return {key(row.id): value(row) for row in rows}
+
+    async def _write_pairs[K: EntityId](
+        self, rows_of: TableClause, offsets: Mapping[K, OffsetPair | None]
+    ) -> None:
+        await self._write(
+            rows_of,
+            [_pair_values(key, pair) for key, pair in offsets.items()],
+            start_offset=_new_offset("new_start"),
+            end_offset=_new_offset("new_end"),
+        )
+
+    async def _write(
+        self,
+        rows_of: TableClause,
+        values: list[dict[str, Any]],
+        **offsets: BindParameter[CharacterOffset],
+    ) -> None:
+        if values:
+            await self.db.execute(
+                update(rows_of).where(rows_of.c.id == bindparam("row_id")).values(**offsets),
+                values,
+            )

@@ -1,10 +1,9 @@
 import logging
 from collections.abc import Sequence
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
 from src.infrastructure.common.sql import commit_or_rollback
@@ -140,14 +139,6 @@ class ChapterRepository:
                 result_dict[orm_model.chapter_number] = self.mapper.to_domain(orm_model)
 
         return result_dict
-
-    async def set_start_offsets(self, offsets: dict[ChapterId, CharacterOffset]) -> None:
-        """Stage each chapter's start offset; the next commit stores them."""
-        if offsets:
-            await self.db.execute(
-                update(ChapterORM),
-                [{"id": key.value, "start_offset": offset} for key, offset in offsets.items()],
-            )
 
     @staticmethod
     def _apply_field_updates(orm: ChapterORM, toc: TocChapter, parent_id: int | None) -> bool:

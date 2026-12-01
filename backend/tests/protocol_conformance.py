@@ -26,6 +26,7 @@ from src.application.learning.protocols.ai_flashcard_service import AIFlashcardS
 from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProtocol
 from src.application.learning.protocols.flashcard_repository import FlashcardRepositoryProtocol
 from src.application.learning.queries.book_flashcards import BookFlashcardQueryProtocol
+from src.application.library.migrations.stored_offsets_store import StoredOffsetsStoreProtocol
 from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import (
     BookRepositoryProtocol as LibraryBookRepositoryProtocol,
@@ -100,6 +101,7 @@ from src.infrastructure.learning.repositories.ai_chat_session_repository import 
     AIChatSessionRepository,
 )
 from src.infrastructure.learning.repositories.flashcard_repository import FlashcardRepository
+from src.infrastructure.library.migrations.sql_stored_offsets_store import SqlStoredOffsetsStore
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.infrastructure.library.repositories import BookRepository
@@ -158,6 +160,7 @@ def repositories_satisfy_their_protocols(
     _book_library: LibraryBookRepositoryProtocol = BookRepository(db)
     _book_reading: ReadingBookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
+    _stored_offsets: StoredOffsetsStoreProtocol = SqlStoredOffsetsStore(db)
     _bookmark: BookmarkRepositoryProtocol = BookmarkRepository(db)
     _highlight: HighlightRepositoryProtocol = HighlightRepository(db)
     _highlight_style: HighlightStyleRepositoryProtocol = HighlightStyleRepository(db)

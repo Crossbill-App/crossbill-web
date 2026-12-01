@@ -113,3 +113,13 @@ class StubFileRepository:
 
     async def get_cover(self, filename: str | None) -> bytes | None:
         return None
+
+
+class EpubsByName(StubFileRepository):
+    """Serves the EPUBs it holds by file name, and nothing for any other name."""
+
+    def __init__(self, epubs: dict[str, bytes]) -> None:
+        self._epubs = epubs
+
+    async def get_epub(self, filename: str | None) -> bytes | None:
+        return self._epubs.get(filename) if filename else None
