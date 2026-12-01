@@ -5,7 +5,7 @@ need the same broken and hostile publications from either side.
 """
 
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from io import BytesIO
 
 DEFAULT_IDENTIFIERS = '<dc:identifier id="bookid">urn:uuid:hand-built</dc:identifier>'
@@ -83,4 +83,14 @@ def build_epub(
             archive.writestr(name, DOCUMENT)
         for name, content in (documents or {}).items():
             archive.writestr(name, content)
+    return out.getvalue()
+
+
+def with_member(epub: bytes, name: str, rewrite: Callable[[bytes], bytes]) -> bytes:
+    """The same EPUB with one archive member rewritten, every other member kept as it is."""
+    out = BytesIO()
+    with zipfile.ZipFile(BytesIO(epub)) as source, zipfile.ZipFile(out, "w") as archive:
+        for info in source.infolist():
+            content = source.read(info)
+            archive.writestr(info, rewrite(content) if info.filename == name else content)
     return out.getvalue()

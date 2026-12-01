@@ -25,6 +25,7 @@ from tests.conftest import (
     create_test_highlight,
 )
 from tests.epub_builders import build_epub, container_xml
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
 UPLOADED_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
@@ -405,6 +406,16 @@ class TestRejectedUploads:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.json()["error"] == "bad_request"
+        assert await library_total(client) == 0
+        assert stored_files(storage_dir) == []
+
+    async def test_an_epub_with_a_document_that_is_not_well_formed_is_rejected(
+        self, client: AsyncClient, storage_dir: Path
+    ) -> None:
+        response = await upload(client, NOT_WELL_FORMED_EPUB)
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()["message"].startswith("Invalid EPUB: OEBPS/chapter2.xhtml")
         assert await library_total(client) == 0
         assert stored_files(storage_dir) == []
 

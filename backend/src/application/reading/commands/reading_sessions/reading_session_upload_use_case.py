@@ -1,13 +1,19 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.library.commands.book_files.backfill_book_length import backfill_book_length
+from src.application.library.commands.book_files.backfill_end_position import (
+    backfill_end_position,
+)
+from src.application.library.protocols.book_offsets_service import (
+    BookOffsets,
+    BookOffsetsServiceProtocol,
+)
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
 from src.application.reading.page_view_placement import place_page_view
@@ -23,11 +29,12 @@ from src.application.web_reader.protocols.position_anchor_service import (
 from src.application.web_reader.publications import epub_content_hash
 from src.application.web_reader.session_endpoints import endpoint_xpoints, paired_by_session
 from src.config import get_settings
-from src.domain.common.exceptions import DomainError
+from src.domain.common.exceptions import DomainError, XPointParseError
 from src.domain.common.value_objects import (
     BookId,
     ReadingSessionId,
     UserId,
+    XPoint,
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
@@ -81,17 +88,17 @@ class ReadingSessionUploadUseCase:
         self,
         session_repository: ReadingSessionRepositoryProtocol,
         book_repository: BookRepositoryProtocol,
-        chapter_repository: ChapterRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
     ) -> None:
         self.session_repository = session_repository
         self.book_repository = book_repository
-        self.chapter_repository = chapter_repository
         self.highlight_repository = highlight_repository
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         self._position_anchor_service = position_anchor_service
         self.file_repository = file_repository
 
@@ -144,15 +151,15 @@ class ReadingSessionUploadUseCase:
         # The bytes outlive the index: the locators below are derived from them too
         epub_content = None
         position_index = None
+        book_offsets = None
         if book.file_type == "epub" and book.ebook_file:
             epub_content = await self.file_repository.get_epub(book.ebook_file)
             if epub_content:
                 position_index = self.position_index_service.build_position_index(epub_content)
+                book_offsets = await asyncio.to_thread(self.book_offsets_service.open, epub_content)
 
         if position_index is not None:
-            await backfill_book_length(
-                book, position_index, self.book_repository, self.chapter_repository
-            )
+            await backfill_end_position(book, position_index, self.book_repository)
 
         domain_sessions: list[ReadingSession] = []
         for session in sessions:
@@ -162,14 +169,14 @@ class ReadingSessionUploadUseCase:
             if domain_session is None:
                 continue
             if session.page_views:
-                if position_index is None:
+                if book_offsets is None:
                     logger.warning(
                         "dropping_page_views_without_epub",
                         count=len(session.page_views),
                         session_start=session.start_time,
                     )
                 else:
-                    self._record_page_views(domain_session, session.page_views, position_index)
+                    self._record_page_views(domain_session, session.page_views, book_offsets)
             domain_sessions.append(domain_session)
 
         logger.debug(
@@ -285,7 +292,7 @@ class ReadingSessionUploadUseCase:
         self,
         session: ReadingSession,
         uploaded: list[PageViewUploadData],
-        position_index: PositionIndex,
+        book_offsets: BookOffsets,
     ) -> None:
         """Record the uploaded Page Views on their session, dropping the ones that cannot be placed.
 
@@ -293,7 +300,7 @@ class ReadingSessionUploadUseCase:
         """
         page_views: list[PageView] = []
         for item in uploaded:
-            page_view = self._place_page_view(item, position_index)
+            page_view = self._place_page_view(item, book_offsets)
             if page_view is None:
                 logger.warning(
                     "dropping_invalid_page_view",
@@ -306,12 +313,19 @@ class ReadingSessionUploadUseCase:
         session.record_page_views(page_views)
 
     def _place_page_view(
-        self, item: PageViewUploadData, position_index: PositionIndex
+        self, item: PageViewUploadData, book_offsets: BookOffsets
     ) -> PageView | None:
+        try:
+            start_xpoint, end_xpoint = (
+                XPoint.parse(item.start_xpoint),
+                XPoint.parse(item.end_xpoint),
+            )
+        except XPointParseError:
+            return None
         return place_page_view(
-            position_index,
-            item.start_xpoint,
-            item.end_xpoint,
+            book_offsets,
+            start_xpoint,
+            end_xpoint,
             shown_at=item.shown_at,
             duration_ms=item.duration_seconds * 1000,
         )

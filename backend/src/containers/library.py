@@ -61,6 +61,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         epub_parser=epub_parser_service,
         cover_image_service=cover_image_service,
         position_index_service=epub_position_index_service,
+        book_offsets_service=book_offsets_service,
         highlight_repository=highlight_repository,
         session_repository=reading_session_repository,
         publication_parser=epub_parser_service,
