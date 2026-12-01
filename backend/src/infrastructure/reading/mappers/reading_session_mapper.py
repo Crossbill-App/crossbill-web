@@ -96,8 +96,8 @@ class ReadingSessionMapper:
             "reading_session_id": reading_session_id,
             "start_xpoint": page_view.start_xpoint.to_string(),
             "end_xpoint": page_view.end_xpoint.to_string(),
-            "start_offset": page_view.start_offset,
-            "end_offset": page_view.end_offset,
+            "start_offset": page_view.offsets.start.value,
+            "end_offset": page_view.offsets.end.value,
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }

@@ -9,11 +9,11 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.reading.services.chapter_coverage import (
     ChapterCoverage,
     ChapterStart,
-    CharacterRange,
     PageViewSpan,
     measure_chapter_coverage,
 )
@@ -47,13 +47,22 @@ class ChapterCoverageQuery:
             .order_by(ChapterORM.chapter_number.nulls_last(), ChapterORM.id)
         )
         rows = (await self.db.execute(stmt)).all()
-        return [ChapterStart(ChapterId(row.id), row.start_offset) for row in rows]
+        return [
+            ChapterStart(
+                ChapterId(row.id),
+                CharacterOffset(row.start_offset) if row.start_offset is not None else None,
+            )
+            for row in rows
+        ]
 
-    async def _fetch_total_characters(self, book_id: BookId, user_id: UserId) -> int | None:
+    async def _fetch_total_characters(
+        self, book_id: BookId, user_id: UserId
+    ) -> CharacterOffset | None:
         stmt = select(BookORM.total_characters).where(
             BookORM.id == book_id.value, BookORM.user_id == user_id.value
         )
-        return await self.db.scalar(stmt)
+        total = await self.db.scalar(stmt)
+        return CharacterOffset(total) if total is not None else None
 
     async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
         stmt = (
@@ -67,7 +76,7 @@ class ChapterCoverageQuery:
         rows = (await self.db.execute(stmt)).all()
         return [
             PageViewSpan(
-                CharacterRange(row.start_offset, row.end_offset),
+                CharacterRange(CharacterOffset(row.start_offset), CharacterOffset(row.end_offset)),
                 timedelta(milliseconds=row.duration_ms),
             )
             for row in rows

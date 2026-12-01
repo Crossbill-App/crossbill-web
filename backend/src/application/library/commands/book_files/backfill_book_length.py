@@ -2,6 +2,7 @@
 
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
@@ -26,10 +27,10 @@ async def backfill_book_length(
     if book.end_position is None:
         book.update_end_position(Position(index=index.total_elements, char_index=0))
     if book.total_characters is None:
-        book.update_total_characters(index.total_characters)
+        book.update_total_characters(CharacterOffset(index.total_characters))
         chapters = await chapter_repository.find_all_by_book(book.id, book.user_id)
         offsets = {
-            chapter.id: offset
+            chapter.id: CharacterOffset(offset)
             for chapter in chapters
             if chapter.start_xpoint is not None
             and chapter.start_offset is None

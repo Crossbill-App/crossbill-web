@@ -22,6 +22,7 @@ from src.application.web_reader.protocols.publication_repository import (
     PublicationRepositoryProtocol,
 )
 from src.application.web_reader.publications import ParsedPublication
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
@@ -30,6 +31,10 @@ from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import InvalidEbookError
 
 logger = logging.getLogger(__name__)
+
+
+def _offset(characters: int | None) -> CharacterOffset | None:
+    return CharacterOffset(characters) if characters is not None else None
 
 
 @dataclass(frozen=True)
@@ -91,7 +96,7 @@ class AttachEpubUseCase:
         total = derived.position_index.total_elements
         if total > 0:
             book.update_end_position(Position(index=total, char_index=0))
-            book.update_total_characters(derived.position_index.total_characters)
+            book.update_total_characters(CharacterOffset(derived.position_index.total_characters))
         book = await self.book_repository.save(book)
 
         await self._store_publication(book.id, epub_filename, derived.publication)
@@ -133,7 +138,7 @@ class AttachEpubUseCase:
                     position_index.resolve(chapter.end_xpoint) if chapter.end_xpoint else None
                 ),
                 start_offset=(
-                    position_index.character_offset(chapter.start_xpoint)
+                    _offset(position_index.character_offset(chapter.start_xpoint))
                     if chapter.start_xpoint
                     else None
                 ),
