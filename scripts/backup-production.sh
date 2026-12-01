@@ -136,6 +136,7 @@ if [ "$BACKUP_FILES" = true ]; then
   mkdir -p "${STAGING_DIR}/book-files"
   aws_prod s3 sync "s3://${PRODUCTION_S3_BUCKET_NAME}" "${STAGING_DIR}/book-files" "${SYNC_ARGS[@]}"
   FILE_COUNT="$(find "${STAGING_DIR}/book-files" -type f | wc -l | tr -d ' ')"
+  cp "${LIB_DIR}/aws-single-part-upload.cfg" "$STAGING_DIR"
   echo "Downloaded ${FILE_COUNT} files."
 fi
 
@@ -164,8 +165,8 @@ book files      $(
 Restore the database into an empty database:
   pg_restore --dbname "\$DATABASE_URL" --no-owner --no-privileges --single-transaction database.dump
 
-Restore the book files into object storage:
-  aws --endpoint-url "\$S3_ENDPOINT_URL" s3 sync book-files "s3://\$S3_BUCKET_NAME"
+Restore the book files into object storage, one part per object:
+  AWS_CONFIG_FILE=aws-single-part-upload.cfg aws --endpoint-url "\$S3_ENDPOINT_URL" s3 sync book-files "s3://\$S3_BUCKET_NAME"
 EOF
 
 # --- Archive -----------------------------------------------------------------
