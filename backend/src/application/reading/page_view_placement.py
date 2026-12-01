@@ -2,29 +2,32 @@
 
 from datetime import datetime
 
+from src.application.library.protocols.book_offsets_service import BookOffsets
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint
-from src.domain.common.value_objects.position_index import PositionIndex
+from src.domain.common.value_objects import XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 
 
 def place_page_view(
-    position_index: PositionIndex,
-    start_xpoint: str,
-    end_xpoint: str,
+    book_offsets: BookOffsets,
+    start_xpoint: XPoint,
+    end_xpoint: XPoint,
     shown_at: datetime,
     duration_ms: int,
 ) -> PageView | None:
     """Place a Page View by its xpoints, or ``None`` if they do not resolve or it is malformed."""
-    start_offset = position_index.character_offset(start_xpoint)
-    end_offset = position_index.character_offset(end_xpoint)
-    if start_offset is None or end_offset is None:
+    try:
+        xpoints = XPointRange(start_xpoint, end_xpoint)
+    except ValueError:
+        return None
+    offsets = book_offsets.range_of(xpoints)
+    if offsets is None:
         return None
     try:
         return PageView(
-            start_xpoint=XPoint.parse(start_xpoint),
-            end_xpoint=XPoint.parse(end_xpoint),
-            offsets=CharacterRange(CharacterOffset(start_offset), CharacterOffset(end_offset)),
+            start_xpoint=start_xpoint,
+            end_xpoint=end_xpoint,
+            offsets=offsets,
             shown_at=shown_at,
             duration_ms=duration_ms,
         )

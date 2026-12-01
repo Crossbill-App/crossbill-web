@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from src.config import get_settings
 from tests.test_locator_ingest import (
+    NOT_WELL_FORMED_EPUB,
     UNPLACEABLE_START,
     reading_session,
     sync_sessions,
@@ -208,4 +209,21 @@ async def test_deleting_the_book_removes_its_page_views(
     response = await client.delete(f"/api/v1/books/{book_id}")
 
     assert response.status_code == 204, response.text
+    assert await stored_page_views(db_session) == []
+
+
+async def test_a_sync_for_a_book_whose_stored_epub_cannot_be_read_fails_and_stores_nothing(
+    plugin_client: AsyncClient, db_session: AsyncSession, book_id: int, storage_dir: Path
+) -> None:
+    book = await db_session.get_one(models.Book, book_id)
+    assert book.ebook_file is not None
+    (storage_dir / book.ebook_file).write_bytes(NOT_WELL_FORMED_EPUB)
+
+    response = await sync_sessions(
+        plugin_client,
+        [session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))],
+    )
+
+    assert response.status_code == 500
+    assert await db_session.scalar(select(models.ReadingSession.id)) is None
     assert await stored_page_views(db_session) == []

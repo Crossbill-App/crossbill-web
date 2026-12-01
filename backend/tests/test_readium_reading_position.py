@@ -31,6 +31,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 from src.main import app
 from tests.conftest import create_test_book
 from tests.readium_helpers import another_users_book, fixture_bytes, present
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 from tests.test_readium_manifest import store_epub
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -548,6 +549,23 @@ async def test_a_book_whose_file_cannot_be_read_is_answered_apart_from_a_bad_loc
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, response.text
     assert await stored_position(db_session, book) is None
+
+
+async def test_a_book_whose_text_cannot_be_read_stores_nothing(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: models.User,
+    storage_dir: Path,
+    clock: Clock,
+) -> None:
+    book = await create_test_book(db_session=db_session, user_id=test_user.id, title="Broken")
+    await store_epub(db_session, book, storage_dir, NOT_WELL_FORMED_EPUB, "broken.epub")
+
+    response = await write(client, book, locator(CH1_HREF, quote=CH1_QUOTE))
+
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, response.text
+    assert await stored_position(db_session, book) is None
+    assert await stored_sessions(db_session, book) == []
 
 
 async def test_a_book_with_no_epub_is_not_found(

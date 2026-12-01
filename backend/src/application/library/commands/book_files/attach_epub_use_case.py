@@ -4,6 +4,10 @@ import asyncio
 import logging
 from dataclasses import dataclass, replace
 
+from src.application.library.protocols.book_offsets_service import (
+    BookOffsets,
+    BookOffsetsServiceProtocol,
+)
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.cover_image_service import CoverImageServiceProtocol
@@ -22,25 +26,30 @@ from src.application.web_reader.protocols.publication_repository import (
     PublicationRepositoryProtocol,
 )
 from src.application.web_reader.publications import ParsedPublication
-from src.domain.common.value_objects.character_offset import CharacterOffset
+from src.domain.common.exceptions import XPointParseError
+from src.domain.common.value_objects import CharacterOffset, XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEbookError, UnreadableEpubError
 
 logger = logging.getLogger(__name__)
 
 
-def _offset(characters: int | None) -> CharacterOffset | None:
-    return CharacterOffset(characters) if characters is not None else None
+def _offset_of(book_offsets: BookOffsets, xpoint: str) -> CharacterOffset | None:
+    try:
+        return book_offsets.offset_of(XPoint.parse(xpoint))
+    except XPointParseError:
+        return None
 
 
 @dataclass(frozen=True)
 class _DerivedEpub:
     cover: tuple[bytes, str] | None
     position_index: PositionIndex
+    length: CharacterOffset
     toc_chapters: list[TocChapter]
     publication: ParsedPublication | None
 
@@ -56,6 +65,7 @@ class AttachEpubUseCase:
         epub_parser: EpubParserProtocol,
         cover_image_service: CoverImageServiceProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
         highlight_repository: HighlightRepositoryProtocol,
         session_repository: ReadingSessionRepositoryProtocol,
         publication_parser: PublicationParserProtocol,
@@ -68,6 +78,7 @@ class AttachEpubUseCase:
         self.epub_parser = epub_parser
         self.cover_image_service = cover_image_service
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         self.highlight_repository = highlight_repository
         self.session_repository = session_repository
         self.publication_parser = publication_parser
@@ -96,7 +107,7 @@ class AttachEpubUseCase:
         total = derived.position_index.total_elements
         if total > 0:
             book.update_end_position(Position(index=total, char_index=0))
-            book.update_total_characters(CharacterOffset(derived.position_index.total_characters))
+        book.update_total_characters(derived.length)
         book = await self.book_repository.save(book)
 
         await self._store_publication(book.id, epub_filename, derived.publication)
@@ -115,6 +126,10 @@ class AttachEpubUseCase:
     def _derive(self, content: bytes, book_id: BookId, *, extract_cover: bool) -> _DerivedEpub:
         if not self.epub_parser.validate_epub(content):
             raise InvalidEbookError("EPUB structure validation failed", ebook_type="EPUB")
+        try:
+            book_offsets = self.book_offsets_service.open(content)
+        except UnreadableEpubError as exc:
+            raise InvalidEbookError(exc.reason, ebook_type="EPUB") from exc
 
         cover = None
         if extract_cover:
@@ -138,9 +153,7 @@ class AttachEpubUseCase:
                     position_index.resolve(chapter.end_xpoint) if chapter.end_xpoint else None
                 ),
                 start_offset=(
-                    _offset(position_index.character_offset(chapter.start_xpoint))
-                    if chapter.start_xpoint
-                    else None
+                    _offset_of(book_offsets, chapter.start_xpoint) if chapter.start_xpoint else None
                 ),
             )
             for chapter in self.epub_parser.parse_toc(content)
@@ -153,7 +166,7 @@ class AttachEpubUseCase:
         except Exception:
             logger.exception("Failed to derive a publication index for book %s", book_id.value)
             publication = None
-        return _DerivedEpub(cover, position_index, toc_chapters, publication)
+        return _DerivedEpub(cover, position_index, book_offsets.length, toc_chapters, publication)
 
     async def _store_publication(
         self, book_id: BookId, file_name: str, publication: ParsedPublication | None

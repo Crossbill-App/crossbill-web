@@ -90,12 +90,12 @@ class WebReaderContainer(containers.DeclarativeContainer):
     save_reading_position_use_case = providers.Factory(
         SaveReadingPositionUseCase,
         book_repository=book_repository,
-        chapter_repository=chapter_repository,
         position_repository=web_reading_position_repository,
         session_repository=reading_session_repository,
         position_anchor_service=position_anchor_service,
         file_repository=file_repository,
         position_index_service=position_index_service,
+        book_offsets_service=book_offsets_service,
     )
 
     # Read models

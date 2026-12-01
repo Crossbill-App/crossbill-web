@@ -8,9 +8,11 @@ from typing import Any
 
 import structlog
 
-from src.application.library.commands.book_files.backfill_book_length import backfill_book_length
+from src.application.library.commands.book_files.backfill_end_position import (
+    backfill_end_position,
+)
+from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
 from src.application.reading.protocols.reading_session_repository import (
@@ -38,7 +40,7 @@ from src.domain.common.value_objects import BookId, ReadingSessionId, UserId, XP
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
-from src.domain.library.exceptions import EbookFileNotFoundError
+from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
@@ -147,20 +149,20 @@ class SaveReadingPositionUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        chapter_repository: ChapterRepositoryProtocol,
         position_repository: WebReadingPositionRepositoryProtocol,
         session_repository: ReadingSessionRepositoryProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
     ) -> None:
         self.book_repository = book_repository
-        self.chapter_repository = chapter_repository
         self.position_repository = position_repository
         self.session_repository = session_repository
         self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         settings = get_settings()
         self.idle_seconds = settings.WEB_READING_SESSION_IDLE_SECONDS
         self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
@@ -231,13 +233,18 @@ class SaveReadingPositionUseCase:
 
         source_hash = epub_content_hash(epub_content)
         xpoint = await self._canonical_position(book.id, epub_content, locator)
+        # Before the first write, so a book that cannot be read leaves nothing stored.
+        try:
+            book_offsets = await asyncio.to_thread(self.book_offsets_service.open, epub_content)
+        except UnreadableEpubError as exc:
+            raise BookFileUnreadableError(exc.reason) from exc
         position_index = await self._position_index(book, epub_content)
         position = position_index.resolve(xpoint.to_string())
         placed = await placed_page_views(
             self.position_anchor_service,
             book.id,
             epub_content,
-            position_index,
+            book_offsets,
             now,
             page_views,
         )
@@ -323,17 +330,17 @@ class SaveReadingPositionUseCase:
         return match.xpoints.start
 
     async def _position_index(self, book: Book, epub_content: bytes) -> PositionIndex:
-        """Index the book in document order, learning its length on the way.
+        """Index the book in document order, learning its end position on the way.
 
-        Progress is a fraction of that length, and a book uploaded before the column
-        existed has none; the KOReader upload path backfills it for the same reason.
+        Progress is a fraction of that end position, and a book uploaded before the
+        column existed has none; the KOReader upload path backfills it for the same reason.
         """
         # Off the event loop: an index is lxml over every document of the book, and
         # this runs on every page turn.
         index = await asyncio.to_thread(
             self.position_index_service.build_position_index, epub_content
         )
-        await backfill_book_length(book, index, self.book_repository, self.chapter_repository)
+        await backfill_end_position(book, index, self.book_repository)
         return index
 
     async def _continue_session(

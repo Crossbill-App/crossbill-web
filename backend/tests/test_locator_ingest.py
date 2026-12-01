@@ -26,11 +26,17 @@ from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service i
     XPointCfiPositionAnchorService,
 )
 from tests.conftest import create_test_book, create_test_highlight
+from tests.epub_builders import with_member
 from tests.readium_helpers import fixture_bytes
 
 CLIENT_BOOK_ID = "locator-client-book"
 MINIMAL_EPUB = fixture_bytes("minimal")
 MINIMAL_EPUB_DIGEST = hashlib.sha256(MINIMAL_EPUB).hexdigest()
+# An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
+# and the Character Offset library refuses the book.
+NOT_WELL_FORMED_EPUB = with_member(
+    MINIMAL_EPUB, "OEBPS/chapter2.xhtml", lambda content: content.replace(b"</h1>", b"<br></h1>")
+)
 
 # The second of the two identical paragraphs of chapter one: #intro's children
 # are h1, p, p, p, p, so it is nth-child(4) rather than nth-child(2).
