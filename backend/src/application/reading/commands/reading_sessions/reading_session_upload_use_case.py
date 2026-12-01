@@ -34,7 +34,6 @@ from src.domain.common.value_objects import (
     BookId,
     ReadingSessionId,
     UserId,
-    XPoint,
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
@@ -316,16 +315,12 @@ class ReadingSessionUploadUseCase:
         self, item: PageViewUploadData, book_offsets: BookOffsets
     ) -> PageView | None:
         try:
-            start_xpoint, end_xpoint = (
-                XPoint.parse(item.start_xpoint),
-                XPoint.parse(item.end_xpoint),
-            )
-        except XPointParseError:
+            xpoints = XPointRange.parse(item.start_xpoint, item.end_xpoint)
+        except (XPointParseError, ValueError):
             return None
         return place_page_view(
             book_offsets,
-            start_xpoint,
-            end_xpoint,
+            xpoints,
             shown_at=item.shown_at,
             duration_ms=item.duration_seconds * 1000,
         )

@@ -9,7 +9,6 @@ from src.domain.library.entities.book import Book
 async def backfill_end_position(
     book: Book, index: PositionIndex, book_repository: BookRepositoryProtocol
 ) -> None:
-    """Store the book's end position where it is missing."""
     if index.total_elements == 0 or book.end_position is not None:
         return
     book.update_end_position(Position(index=index.total_elements, char_index=0))

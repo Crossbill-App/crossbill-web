@@ -1,4 +1,3 @@
-from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, ChapterId
 from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.chapter import Chapter
@@ -29,9 +28,7 @@ class ChapterMapper:
             end_xpoint=orm_model.end_xpoint,
             start_position=start_position,
             end_position=end_position,
-            start_offset=CharacterOffset(orm_model.start_offset)
-            if orm_model.start_offset is not None
-            else None,
+            start_offset=orm_model.start_offset,
         )
 
     def to_orm(self, domain_entity: Chapter, orm_model: ChapterORM | None = None) -> ChapterORM:
@@ -53,7 +50,5 @@ class ChapterMapper:
         orm_model.end_position = (
             domain_entity.end_position.to_json() if domain_entity.end_position else None
         )
-        orm_model.start_offset = (
-            domain_entity.start_offset.value if domain_entity.start_offset is not None else None
-        )
+        orm_model.start_offset = domain_entity.start_offset
         return orm_model

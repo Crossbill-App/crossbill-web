@@ -35,6 +35,9 @@ class CharacterRange(ValueObject):
     def contains(self, offset: CharacterOffset) -> bool:
         return self.start <= offset < self.end
 
+    def overlap_length(self, other: "CharacterRange") -> int:
+        """The number of characters the two ranges share."""
+        return max(0, min(self.end, other.end).value - max(self.start, other.start).value)
+
     def overlaps(self, other: "CharacterRange") -> bool:
-        """Whether the two ranges share at least one character."""
-        return max(self.start, other.start) < min(self.end, other.end)
+        return self.overlap_length(other) > 0

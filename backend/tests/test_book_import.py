@@ -24,7 +24,7 @@ from tests.conftest import (
     create_test_book,
     create_test_highlight,
 )
-from tests.epub_builders import build_epub, container_xml
+from tests.epub_builders import UPLOADABLE_CONTAINER, build_epub
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
@@ -32,10 +32,6 @@ UPLOADED_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
 NESTED_TOC_EPUB = (Path(__file__).parent / "fixtures" / "nested_toc.epub").read_bytes()
 CHAPTER_ITEM = '<item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>'
 CHAPTER_SPINE = '<itemref idref="ch1"/>'
-# ebooklib only finds a package document whose rootfile states its media type.
-CONTAINER = container_xml(
-    '<rootfile full-path="content.opf" media-type="application/oebps-package+xml"/>'
-)
 
 
 async def upload(
@@ -54,7 +50,7 @@ def hand_built_epub(title: str | None = "Hand Built", extra_metadata: str = "") 
         files=("chapter1.xhtml",),
         title=title,
         extra_metadata=extra_metadata,
-        container=CONTAINER,
+        container=UPLOADABLE_CONTAINER,
     )
 
 

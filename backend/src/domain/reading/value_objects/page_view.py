@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import CharacterRange, XPoint
+from src.domain.common.value_objects import CharacterRange, XPointRange
 
 # Rejects a client's nonsense, not long reading: nobody leaves one page up for a day.
 MAX_PAGE_VIEW_DURATION_MS = 24 * 60 * 60 * 1000
@@ -14,8 +14,7 @@ MAX_PAGE_VIEW_DURATION_MS = 24 * 60 * 60 * 1000
 class PageView:
     """One appearance of a page on screen during a Reading Session."""
 
-    start_xpoint: XPoint
-    end_xpoint: XPoint
+    xpoints: XPointRange
     offsets: CharacterRange
     shown_at: datetime
     duration_ms: int

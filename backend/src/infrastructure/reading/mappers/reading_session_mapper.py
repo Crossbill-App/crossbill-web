@@ -94,10 +94,10 @@ class ReadingSessionMapper:
         """Convert a Page View to the row it is inserted as."""
         return {
             "reading_session_id": reading_session_id,
-            "start_xpoint": page_view.start_xpoint.to_string(),
-            "end_xpoint": page_view.end_xpoint.to_string(),
-            "start_offset": page_view.offsets.start.value,
-            "end_offset": page_view.offsets.end.value,
+            "start_xpoint": page_view.xpoints.start.to_string(),
+            "end_xpoint": page_view.xpoints.end.to_string(),
+            "start_offset": page_view.offsets.start,
+            "end_offset": page_view.offsets.end,
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }
