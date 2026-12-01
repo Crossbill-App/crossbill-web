@@ -17,7 +17,7 @@ from src.application.web_reader.anchors import (
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
-from src.domain.common.value_objects import BookId
+from src.domain.common.value_objects import BookId, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
@@ -101,10 +101,13 @@ def _page_view(
     last_words = _firmly_anchored(end).xpoints.end
     if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
         raise _UnplaceableError("shown_time_out_of_range")
+    try:
+        xpoints = XPointRange(first_words, last_words)
+    except ValueError as exc:
+        raise _UnplaceableError("unplaceable") from exc
     page_view = place_page_view(
         book_offsets,
-        first_words,
-        last_words,
+        xpoints,
         shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
         duration_ms=report.duration_ms,
     )

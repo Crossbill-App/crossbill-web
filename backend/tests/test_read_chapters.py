@@ -10,20 +10,25 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.domain.common.value_objects import CharacterOffset
 from src.models import Book, Chapter, PageView, ReadingSession, User
 from tests.conftest import create_test_chapter, create_test_reading_session
 
 FIRST_SESSION = datetime(2024, 1, 15, 10, tzinfo=UTC)
 
 
+def offset(characters: int | None) -> CharacterOffset | None:
+    return CharacterOffset(characters) if characters is not None else None
+
+
 async def lay_out_book(
     db_session: AsyncSession, book: Book, total_characters: int | None, **starts: int | None
 ) -> dict[str, Chapter]:
-    book.total_characters = total_characters
+    book.total_characters = offset(total_characters)
     await db_session.commit()
     return {
         name: await create_test_chapter(
-            db_session, book, name, chapter_number=number, start_offset=start_offset
+            db_session, book, name, chapter_number=number, start_offset=offset(start_offset)
         )
         for number, (name, start_offset) in enumerate(starts.items(), start=1)
     }
@@ -49,8 +54,8 @@ async def view(
             reading_session_id=session.id,
             start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
             end_xpoint="/body/DocFragment[1]/body/p[2]/text().0",
-            start_offset=start,
-            end_offset=end,
+            start_offset=CharacterOffset(start),
+            end_offset=CharacterOffset(end),
             shown_at=session.start_time,
             duration_ms=round(seconds * 1000),
         )

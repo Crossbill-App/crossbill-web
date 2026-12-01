@@ -24,6 +24,7 @@ from src.application.web_reader.queries.publication_positions import MAX_PUBLICA
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
+from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
@@ -720,7 +721,7 @@ async def test_a_batch_is_stored_on_the_session_the_write_extends(
         "/body/DocFragment[1]/body/div[1]/p[2]/text().0",
         "/body/DocFragment[1]/body/div[1]/p[4]/text().46",
     )
-    assert (stored.start_offset, stored.end_offset) == (44, 182)
+    assert (stored.start_offset, stored.end_offset) == (CharacterOffset(44), CharacterOffset(182))
     assert shown_at(stored) == START + timedelta(seconds=10)
     assert stored.duration_ms == 40_000
 
@@ -847,7 +848,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
     assert body["position"]["index"] == 16
     [stored] = await stored_page_views(db_session)
     assert stored.duration_ms == 5_000
-    assert stored.start_offset == 136
+    assert stored.start_offset == CharacterOffset(136)
 
 
 async def test_a_write_without_page_views_is_refused(

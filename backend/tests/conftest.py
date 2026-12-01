@@ -34,7 +34,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.database import Base, get_db
-from src.domain.common.value_objects import ContentHash
+from src.domain.common.value_objects import CharacterOffset, ContentHash
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
 from src.infrastructure.common.client_version import (
@@ -155,7 +155,7 @@ async def create_test_chapter(
     name: str,
     chapter_number: int | None = None,
     parent_id: int | None = None,
-    start_offset: int | None = None,
+    start_offset: CharacterOffset | None = None,
 ) -> Chapter:
     """Attach a chapter to a book."""
     chapter = Chapter(

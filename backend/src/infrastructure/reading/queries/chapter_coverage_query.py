@@ -47,13 +47,7 @@ class ChapterCoverageQuery:
             .order_by(ChapterORM.chapter_number.nulls_last(), ChapterORM.id)
         )
         rows = (await self.db.execute(stmt)).all()
-        return [
-            ChapterStart(
-                ChapterId(row.id),
-                CharacterOffset(row.start_offset) if row.start_offset is not None else None,
-            )
-            for row in rows
-        ]
+        return [ChapterStart(ChapterId(row.id), row.start_offset) for row in rows]
 
     async def _fetch_total_characters(
         self, book_id: BookId, user_id: UserId
@@ -61,8 +55,7 @@ class ChapterCoverageQuery:
         stmt = select(BookORM.total_characters).where(
             BookORM.id == book_id.value, BookORM.user_id == user_id.value
         )
-        total = await self.db.scalar(stmt)
-        return CharacterOffset(total) if total is not None else None
+        return await self.db.scalar(stmt)
 
     async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
         stmt = (
@@ -76,7 +69,7 @@ class ChapterCoverageQuery:
         rows = (await self.db.execute(stmt)).all()
         return [
             PageViewSpan(
-                CharacterRange(CharacterOffset(row.start_offset), CharacterOffset(row.end_offset)),
+                CharacterRange(row.start_offset, row.end_offset),
                 timedelta(milliseconds=row.duration_ms),
             )
             for row in rows

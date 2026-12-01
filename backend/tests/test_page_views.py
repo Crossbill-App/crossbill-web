@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.config import get_settings
+from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
     NOT_WELL_FORMED_EPUB,
     UNPLACEABLE_START,
@@ -75,7 +76,7 @@ async def test_a_synced_page_view_is_stored_with_its_character_offsets(
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == await session_id_of(db_session, "kobo-1")
     assert (stored.start_xpoint, stored.end_xpoint) == (CH1_P1, CH1_P3_END)
-    assert (stored.start_offset, stored.end_offset) == (11, 135)
+    assert (stored.start_offset, stored.end_offset) == (CharacterOffset(11), CharacterOffset(135))
     assert stored.shown_at.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
     assert stored.duration_ms == 42_000
 

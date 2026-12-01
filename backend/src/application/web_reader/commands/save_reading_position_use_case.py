@@ -330,10 +330,9 @@ class SaveReadingPositionUseCase:
         return match.xpoints.start
 
     async def _position_index(self, book: Book, epub_content: bytes) -> PositionIndex:
-        """Index the book in document order, learning its end position on the way.
+        """Index the book in document order, storing its end position when it has none.
 
-        Progress is a fraction of that end position, and a book uploaded before the
-        column existed has none; the KOReader upload path backfills it for the same reason.
+        Progress is a fraction of that end position.
         """
         # Off the event loop: an index is lxml over every document of the book, and
         # this runs on every page turn.

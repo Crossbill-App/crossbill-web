@@ -115,9 +115,5 @@ def _coverage(
 ) -> float | None:
     if own_text is None or own_text.length == 0:
         return None
-    characters_read = sum(
-        CharacterRange(max(own_text.start, span.start), min(own_text.end, span.end)).length
-        for span in read_ranges
-        if own_text.overlaps(span)
-    )
+    characters_read = sum(own_text.overlap_length(span) for span in read_ranges)
     return characters_read / own_text.length

@@ -26,6 +26,19 @@ def container_xml(rootfile: str = '<rootfile full-path="content.opf"/>') -> str:
     )
 
 
+# ebooklib only finds a package document whose rootfile states its media type.
+UPLOADABLE_CONTAINER = container_xml(
+    '<rootfile full-path="content.opf" media-type="application/oebps-package+xml"/>'
+)
+
+
+def xhtml_document(body: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<html xmlns="http://www.w3.org/1999/xhtml"><body>{body}</body></html>'
+    )
+
+
 def nav_document(
     list_items: str, attributes: str = 'epub:type="toc"', preceded_by: str = ""
 ) -> str:

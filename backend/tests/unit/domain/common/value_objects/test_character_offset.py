@@ -36,6 +36,16 @@ def test_a_range_contains_its_start_but_not_its_end() -> None:
     assert [n for n in range(8) if span.contains(CharacterOffset(n))] == [3, 4, 5]
 
 
+def test_the_overlap_counts_the_characters_both_ranges_share() -> None:
+    span = chars(3, 6)
+
+    assert span.overlap_length(chars(5, 9)) == 1
+    assert span.overlap_length(chars(0, 10)) == 3
+    assert chars(0, 10).overlap_length(span) == 3
+    assert span.overlap_length(chars(6, 9)) == 0
+    assert span.overlap_length(chars(8, 9)) == 0
+
+
 def test_ranges_overlap_only_when_they_share_a_character() -> None:
     span = chars(3, 6)
 

@@ -12,7 +12,7 @@ from src.domain.library.exceptions import UnreadableEpubError
 from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
     CrossbillLocationBookOffsetsService,
 )
-from tests.epub_builders import build_epub
+from tests.epub_builders import build_epub, xhtml_document
 
 BODY = "<p>Call  me\n  Ishmael.</p>\n  <p>Some years ago</p>"
 
@@ -21,10 +21,7 @@ def epub_of(body: str) -> bytes:
     return build_epub(
         '<item id="doc" href="doc.xhtml" media-type="application/xhtml+xml"/>',
         '<itemref idref="doc"/>',
-        documents={
-            "doc.xhtml": '<?xml version="1.0" encoding="UTF-8"?>'
-            f'<html xmlns="http://www.w3.org/1999/xhtml"><body>{body}</body></html>'
-        },
+        documents={"doc.xhtml": xhtml_document(body)},
     )
 
 

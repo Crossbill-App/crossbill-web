@@ -1,7 +1,7 @@
 import logging
 from collections.abc import Sequence
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.character_offset import CharacterOffset
@@ -62,6 +62,15 @@ class _ChapterTracker:
         self._by_name[chapter.name] = chapter
 
 
+def _book_chapters(book_id: BookId, user_id: UserId) -> Select[tuple[ChapterORM]]:
+    return (
+        select(ChapterORM)
+        .join(BookORM, BookORM.id == ChapterORM.book_id)
+        .where(BookORM.id == book_id.value)
+        .where(BookORM.user_id == user_id.value)
+    )
+
+
 class ChapterRepository:
     """Domain-centric repository for Chapter persistence."""
 
@@ -97,13 +106,7 @@ class ChapterRepository:
 
     async def find_all_by_book(self, book_id: BookId, user_id: UserId) -> list[Chapter]:
         """Find all chapters for a book, ordered by chapter_number."""
-        stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
-            .order_by(ChapterORM.chapter_number)
-        )
+        stmt = _book_chapters(book_id, user_id).order_by(ChapterORM.chapter_number)
         result = await self.db.execute(stmt)
         orm_models = result.scalars().all()
         return [self.mapper.to_domain(m) for m in orm_models]
@@ -122,10 +125,7 @@ class ChapterRepository:
             return {}
 
         stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
+            _book_chapters(book_id, user_id)
             .where(ChapterORM.chapter_number.in_(chapter_numbers))
             .where(ChapterORM.chapter_number.is_not(None))
         )
@@ -146,10 +146,7 @@ class ChapterRepository:
         if offsets:
             await self.db.execute(
                 update(ChapterORM),
-                [
-                    {"id": key.value, "start_offset": offset.value}
-                    for key, offset in offsets.items()
-                ],
+                [{"id": key.value, "start_offset": offset} for key, offset in offsets.items()],
             )
 
     @staticmethod
@@ -163,10 +160,7 @@ class ChapterRepository:
             ("end_xpoint", toc.end_xpoint),
             ("start_position", toc.start_position.to_json() if toc.start_position else None),
             ("end_position", toc.end_position.to_json() if toc.end_position else None),
-            (
-                "start_offset",
-                toc.start_offset.value if toc.start_offset is not None else None,
-            ),
+            ("start_offset", toc.start_offset),
         ]:
             if getattr(orm, attr) != new_val:
                 setattr(orm, attr, new_val)
@@ -226,7 +220,7 @@ class ChapterRepository:
             end_xpoint=ch.end_xpoint,
             start_position=ch.start_position.to_json() if ch.start_position else None,
             end_position=ch.end_position.to_json() if ch.end_position else None,
-            start_offset=ch.start_offset.value if ch.start_offset is not None else None,
+            start_offset=ch.start_offset,
         )
         self.db.add(chapter)
         await commit_or_rollback(self.db)
@@ -259,13 +253,7 @@ class ChapterRepository:
 
         # Stage 1: Fetch existing chapters and build index
         chapter_names = {ch.name for ch in chapters}
-        stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
-            .where(ChapterORM.name.in_(chapter_names))
-        )
+        stmt = _book_chapters(book_id, user_id).where(ChapterORM.name.in_(chapter_names))
         result = await self.db.execute(stmt)
         existing_chapters_list = result.scalars().all()
         tracker = _ChapterTracker(list(existing_chapters_list))

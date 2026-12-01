@@ -8,6 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.domain.common.value_objects.character_offset import CharacterOffset
+from src.infrastructure.common.character_offset_type import CharacterOffsetType
 
 if TYPE_CHECKING:
     from src.infrastructure.identity.orm.user_model import User
@@ -69,7 +71,9 @@ class Book(Base):
         DateTime(timezone=True), nullable=True, index=True
     )
     end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
-    total_characters: Mapped[int | None] = mapped_column(nullable=True)
+    total_characters: Mapped[CharacterOffset | None] = mapped_column(
+        CharacterOffsetType, nullable=True
+    )
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
     review_at_session_start: Mapped[bool] = mapped_column(server_default=false())
 
