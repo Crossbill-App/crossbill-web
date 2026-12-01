@@ -36,7 +36,14 @@ from src.application.web_reader.publications import epub_content_hash
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import BookId, ReadingSessionId, UserId, XPoint, XPointRange
+from src.domain.common.value_objects import (
+    BookId,
+    CharacterOffset,
+    ReadingSessionId,
+    UserId,
+    XPoint,
+    XPointRange,
+)
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
@@ -44,6 +51,7 @@ from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpub
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
 
@@ -84,6 +92,7 @@ class _Reached:
     xpoint: XPoint
     locator: Locator
     position: Position | None
+    offset: CharacterOffset | None
     page: int | None
 
 
@@ -122,6 +131,9 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         # Seeded here or never: a session that opened without a range can never be
         # given one.
         start_xpoint=XPointRange(start=reached.xpoint, end=reached.xpoint),
+        offsets=SessionOffsets(start=reached.offset, end=reached.offset)
+        if reached.offset is not None
+        else None,
         start_position=reached.position,
         end_position=reached.position,
         start_page=reached.page,
@@ -240,6 +252,7 @@ class SaveReadingPositionUseCase:
             raise BookFileUnreadableError(exc.reason) from exc
         position_index = await self._position_index(book, epub_content)
         position = position_index.resolve(xpoint.to_string())
+        offset = book_offsets.offset_of(xpoint)
         placed = await placed_page_views(
             self.position_anchor_service,
             book.id,
@@ -259,6 +272,7 @@ class SaveReadingPositionUseCase:
                 written_at=now,
                 recorded_at=min(as_aware(recorded_at), now),
                 position=position,
+                offset=offset,
             )
         )
         if recorded is None:
@@ -278,7 +292,9 @@ class SaveReadingPositionUseCase:
         # to a page another tab left an hour ago. An opening write says where its own
         # sitting begins, whichever tab is further on.
         reached = (
-            _Reached(xpoint, locator, position, page) if recorded.advanced or opening else None
+            _Reached(xpoint, locator, position, offset, page)
+            if recorded.advanced or opening
+            else None
         )
         session = await self._continue_session(
             book=book,
@@ -372,6 +388,7 @@ class SaveReadingPositionUseCase:
                     xpoint=reached.xpoint if reached else None,
                     position=position,
                     page=reached.page if reached else None,
+                    offset=reached.offset if reached else None,
                 )
                 last.record_page_views(page_views)
                 return last

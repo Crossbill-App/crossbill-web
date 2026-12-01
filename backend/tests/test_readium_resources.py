@@ -28,6 +28,7 @@ from src.infrastructure.library.repositories.file_repository import FileReposito
 from src.infrastructure.library.services.epub_publication_parser import read_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.main import settings as main_settings
+from tests.conftest import store_epub
 from tests.readium_helpers import (
     LITERAL_PERCENT_EPUB,
     another_users_book,
@@ -36,7 +37,6 @@ from tests.readium_helpers import (
     manifest_url,
     store_publication,
 )
-from tests.test_readium_manifest import store_epub
 
 CHAPTER_1 = "EPUB/text/chapter%201.xhtml"
 CHAPTER_AANI = "EPUB/text/luku-%C3%A4%C3%A4ni.xhtml"

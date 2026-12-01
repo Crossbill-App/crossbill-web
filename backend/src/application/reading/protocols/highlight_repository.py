@@ -4,7 +4,7 @@ from datetime import datetime as dt
 from typing import Protocol
 
 from src.application.web_reader.anchors import AnchorConfidence, Locator
-from src.domain.common.value_objects import ContentHash, XPointRange
+from src.domain.common.value_objects import CharacterRange, ContentHash, XPointRange
 from src.domain.common.value_objects.ids import (
     BookId,
     HighlightId,
@@ -16,6 +16,16 @@ from src.domain.common.value_objects.position import Position
 from src.domain.learning.entities import Flashcard
 from src.domain.reading import Highlight
 from src.domain.tagging import Tag
+
+
+@dataclass(frozen=True)
+class HighlightPlacement:
+    """Where a highlight stored without xpoints is in its book, ready to be written."""
+
+    highlight_id: HighlightId
+    xpoints: XPointRange
+    offsets: CharacterRange | None
+    position: Position | None
 
 
 @dataclass(frozen=True)
@@ -86,11 +96,8 @@ class HighlightRepositoryProtocol(Protocol):
         """Write the e-reader's note, style and edit time onto stored highlights."""
         ...
 
-    async def bulk_fill_xpoints_and_positions(
-        self,
-        placements: list[tuple[HighlightId, XPointRange, Position | None]],
-    ) -> int:
-        """Write xpoints and position onto highlights stored without them."""
+    async def bulk_fill_placements(self, placements: list[HighlightPlacement]) -> int:
+        """Write xpoints, offsets and position onto highlights stored without them."""
         ...
 
     async def bulk_update_locators(

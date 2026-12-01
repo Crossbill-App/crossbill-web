@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
-from tests.conftest import CreateBookFunc, create_test_book, create_test_highlight
+from tests.conftest import (
+    CreateBookFunc,
+    attach_minimal_epub,
+    create_test_book,
+    create_test_highlight,
+)
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
 from tests.test_book_import import upload
 
@@ -461,9 +466,7 @@ class TestHighlightSyncWithSoftDelete:
     """Test suite for highlight sync with soft-deleted highlights."""
 
     async def test_sync_skips_soft_deleted_highlights(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
+        self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that sync does not recreate soft-deleted highlights."""
         # Create book with soft-deleted highlight and matching client_book_id
@@ -475,6 +478,7 @@ class TestHighlightSyncWithSoftDelete:
             isbn="1234567890",
             client_book_id="test-client-book-id",
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
         await create_test_highlight(
             db_session=db_session,
             book=book,
@@ -511,7 +515,7 @@ class TestHighlightSyncWithSoftDelete:
         assert highlights[0].deleted_at is not None
 
     async def test_sync_creates_new_highlights_skips_deleted(
-        self, plugin_client: AsyncClient, db_session: AsyncSession
+        self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that sync creates new highlights but skips deleted ones."""
         # This test needs specific book without ISBN to test author-based matching
@@ -522,6 +526,7 @@ class TestHighlightSyncWithSoftDelete:
             author="Test Author",
             client_book_id="test-client-book-id-2",
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
 
         await create_test_highlight(
             db_session=db_session,

@@ -14,7 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
-from src.application.reading.protocols.highlight_repository import DeviceEdit
+from src.application.reading.protocols.highlight_repository import (
+    DeviceEdit,
+    HighlightPlacement,
+)
 from src.application.web_reader.anchors import AnchorConfidence, Locator
 from src.domain.common.value_objects import (
     BookId,
@@ -22,7 +25,6 @@ from src.domain.common.value_objects import (
     HighlightId,
     TagId,
     UserId,
-    XPointRange,
 )
 from src.domain.common.value_objects.position import Position
 from src.domain.learning.entities.flashcard import Flashcard
@@ -336,14 +338,8 @@ class HighlightRepository:
         await self.db.commit()
         return len(edits)
 
-    async def bulk_fill_xpoints_and_positions(
-        self,
-        placements: list[tuple[HighlightId, XPointRange, Position | None]],
-    ) -> int:
-        """Write xpoints and position onto highlights stored without them.
-
-        Args:
-            placements: (highlight id, xpoints to store, position or None)
+    async def bulk_fill_placements(self, placements: list[HighlightPlacement]) -> int:
+        """Write xpoints, offsets and position onto highlights stored without them.
 
         Returns:
             Number of highlights written
@@ -355,12 +351,14 @@ class HighlightRepository:
             update(HighlightORM),
             [
                 {
-                    "id": highlight_id.value,
-                    "start_xpoint": xpoints.start.to_string(),
-                    "end_xpoint": xpoints.end.to_string(),
-                    "position": position.to_json() if position else None,
+                    "id": placement.highlight_id.value,
+                    "start_xpoint": placement.xpoints.start.to_string(),
+                    "end_xpoint": placement.xpoints.end.to_string(),
+                    "start_offset": placement.offsets.start if placement.offsets else None,
+                    "end_offset": placement.offsets.end if placement.offsets else None,
+                    "position": placement.position.to_json() if placement.position else None,
                 }
-                for highlight_id, xpoints, position in placements
+                for placement in placements
             ],
         )
         await self.db.commit()

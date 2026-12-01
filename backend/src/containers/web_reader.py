@@ -84,6 +84,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         position_anchor_service=position_anchor_service,
         file_repository=file_repository,
         position_index_service=position_index_service,
+        book_offsets_service=book_offsets_service,
         chapter_position_resolver=chapter_position_resolver,
         embedding_enqueuer=embedding_enqueuer,
     )

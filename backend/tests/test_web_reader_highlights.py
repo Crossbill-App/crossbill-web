@@ -18,9 +18,14 @@ from starlette import status
 from src import models
 from src.application.web_reader.anchors import AnchorConfidence
 from src.domain.common.devices import WEB_READER_DEVICE_ID
-from tests.conftest import create_test_book, create_test_highlight, create_test_highlight_style
+from src.domain.common.value_objects import CharacterOffset
+from tests.conftest import (
+    create_test_book,
+    create_test_highlight,
+    create_test_highlight_style,
+    store_epub,
+)
 from tests.readium_helpers import another_users_book, fixture_bytes
-from tests.test_readium_manifest import store_epub
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -183,6 +188,16 @@ async def test_a_selection_is_stored_as_a_highlight_the_e_reader_will_recognise(
     assert rows[0].start_xpoint == CH1_START_XPOINT
     assert rows[0].position == [10, 0]
     assert rows[0].origin_device_id == WEB_READER_DEVICE_ID
+
+
+async def test_a_selection_stores_the_characters_it_spans(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    await created(client, readable_book)
+
+    [row] = await stored_highlights(db_session, readable_book)
+    # Chapter one's fourth paragraph starts 136 characters in; the quote is 31 long.
+    assert (row.start_offset, row.end_offset) == (CharacterOffset(136), CharacterOffset(167))
 
 
 async def test_a_selection_is_stamped_with_the_browsers_wall_clock(

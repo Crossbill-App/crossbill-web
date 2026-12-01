@@ -40,6 +40,7 @@ from src.domain.common.value_objects import BookId, UserId
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.schemas.locator_builders import RESOURCE_PATH_PREFIX
+from tests.conftest import store_epub
 from tests.readium_helpers import (
     FIXTURES,
     POSITION_LIST_MEDIA_TYPE,
@@ -70,21 +71,6 @@ def without_title(epub_content: bytes) -> bytes:
                 body = (text[:start] + text[end:]).encode()
             rebuilt.writestr(entry, body)
     return out.getvalue()
-
-
-async def store_epub(
-    db_session: AsyncSession,
-    book: models.Book,
-    storage_dir: Path,
-    content: bytes,
-    filename: str = "book.epub",
-) -> None:
-    """Attach an EPUB to a book, both on disk and on the row that names it."""
-    storage_dir.mkdir(parents=True, exist_ok=True)
-    (storage_dir / filename).write_bytes(content)
-    book.ebook_file = filename
-    book.file_type = "epub"
-    await db_session.commit()
 
 
 async def stored_publication(

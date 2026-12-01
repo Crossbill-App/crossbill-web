@@ -1,5 +1,6 @@
 """Tests for the ereader highlight pull endpoint."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -7,7 +8,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_chapter, create_test_highlight
+from tests.conftest import (
+    attach_minimal_epub,
+    create_test_book,
+    create_test_chapter,
+    create_test_highlight,
+)
 
 
 async def _upload(
@@ -25,14 +31,15 @@ async def _upload(
 
 
 @pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
+async def ereader_book(db_session: AsyncSession, test_user: User, storage_dir: Path) -> Book:
     """A book identified by client_book_id."""
-    return await create_test_book(
+    book = await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
         title="Pullable Book",
         client_book_id="client-pull",
     )
+    return await attach_minimal_epub(db_session, book, storage_dir)
 
 
 async def test_returns_uploaded_highlights_with_device_fields(

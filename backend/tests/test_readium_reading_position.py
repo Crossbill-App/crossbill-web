@@ -30,10 +30,9 @@ from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
 )
 from src.main import app
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, store_epub
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
-from tests.test_readium_manifest import store_epub
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -225,6 +224,47 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == session.id
+
+
+async def test_a_write_stores_the_character_offset_of_the_position_and_its_session(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+
+    # Chapter one's fourth paragraph starts 136 characters into the book.
+    row = await stored_position(db_session, readable_book)
+    assert row is not None
+    assert row.offset == CharacterOffset(136)
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(136),
+    )
+
+
+async def test_an_extended_session_ends_at_the_offset_the_reader_reached(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+    # Chapter two's first paragraph starts at 193, its heading at 182.
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(193),
+    )
+
+    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote="Chapter Two"))
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(182),
+    )
+    row = await stored_position(db_session, readable_book)
+    assert row is not None
+    assert row.offset == CharacterOffset(182)
 
 
 async def test_a_session_carries_the_locators_the_browser_sent(
