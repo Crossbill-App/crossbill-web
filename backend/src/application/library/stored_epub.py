@@ -2,14 +2,23 @@
 
 import asyncio
 from dataclasses import dataclass
+from typing import Protocol
 
 from src.application.library.protocols.book_offsets_service import (
     BookOffsets,
     BookOffsetsServiceProtocol,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.domain.library.entities.book import Book
+from src.domain.common.value_objects import BookId
 from src.domain.library.exceptions import EbookFileNotFoundError
+
+
+class BookWithEpubFile(Protocol):
+    @property
+    def id(self) -> BookId: ...
+
+    @property
+    def ebook_file(self) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -18,7 +27,9 @@ class StoredEpub:
     offsets: BookOffsets
 
 
-async def fetch_stored_epub(book: Book, file_repository: FileRepositoryProtocol) -> bytes:
+async def fetch_stored_epub(
+    book: BookWithEpubFile, file_repository: FileRepositoryProtocol
+) -> bytes:
     """The book's EPUB.
 
     Raises:
@@ -42,7 +53,7 @@ async def open_book_offsets(
 
 
 async def read_stored_epub(
-    book: Book,
+    book: BookWithEpubFile,
     file_repository: FileRepositoryProtocol,
     book_offsets_service: BookOffsetsServiceProtocol,
 ) -> StoredEpub:
