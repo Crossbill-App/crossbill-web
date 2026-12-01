@@ -24,7 +24,10 @@ from src.application.web_reader.queries.publication_positions import MAX_PUBLICA
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.value_objects import CharacterOffset, XPoint
+from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
+    CrossbillLocationBookOffsetsService,
+)
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
@@ -32,6 +35,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 from src.main import app
 from tests.conftest import create_test_book, store_epub
 from tests.readium_helpers import another_users_book, fixture_bytes, present
+from tests.test_book_length import two_chapter_epub
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -265,6 +269,43 @@ async def test_an_extended_session_ends_at_the_offset_the_reader_reached(
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.offset == CharacterOffset(182)
+
+
+# Two chapters in which the end of the first is a short step back from the start of the
+# second, against the length of the whole book.
+LONG_SECOND_CHAPTER_EPUB = two_chapter_epub(
+    "<p>Alpha opens the book.</p><p>Beta closes the first chapter.</p>",
+    "<p>Gamma opens the second chapter.</p>"
+    + "".join(f"<p>Filler paragraph number {n}.</p>" for n in range(40)),
+)
+
+
+async def test_paging_back_into_an_earlier_chapter_keeps_the_offsets_of_the_stored_xpoints(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_book: models.Book,
+    storage_dir: Path,
+    clock: Clock,
+) -> None:
+    await store_epub(db_session, test_book, storage_dir, LONG_SECOND_CHAPTER_EPUB)
+    await accepted(client, test_book, locator("resources/one.xhtml", quote="Alpha opens"))
+    await moved_on(
+        clock, 60, client, test_book, locator("resources/two.xhtml", quote="Gamma opens")
+    )
+
+    await moved_on(
+        clock, 60, client, test_book, locator("resources/one.xhtml", quote="Beta closes")
+    )
+
+    [session] = await stored_sessions(db_session, test_book)
+    assert session.start_xpoint is not None
+    assert session.end_xpoint is not None
+    assert "DocFragment[2]" in session.end_xpoint
+    book_offsets = CrossbillLocationBookOffsetsService().open(LONG_SECOND_CHAPTER_EPUB)
+    assert (session.start_offset, session.end_offset) == (
+        book_offsets.offset_of(XPoint.parse(session.start_xpoint)),
+        book_offsets.offset_of(XPoint.parse(session.end_xpoint)),
+    )
 
 
 async def test_a_session_carries_the_locators_the_browser_sent(
