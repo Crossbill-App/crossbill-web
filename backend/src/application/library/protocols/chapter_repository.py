@@ -2,6 +2,7 @@
 
 from typing import Protocol
 
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
 
@@ -21,7 +22,7 @@ class ChapterRepositoryProtocol(Protocol):
         """Find all chapters for a book, ordered by chapter_number."""
         ...
 
-    async def set_start_offsets(self, offsets: dict[ChapterId, int]) -> None:
+    async def set_start_offsets(self, offsets: dict[ChapterId, CharacterOffset]) -> None:
         """Stage each chapter's start offset; the next commit stores them."""
         ...
 

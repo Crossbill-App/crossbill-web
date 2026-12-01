@@ -5,6 +5,7 @@ from enum import StrEnum
 
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.position import Position
 
@@ -62,7 +63,7 @@ class Book(Entity[BookId]):
     last_viewed: datetime | None = None
     last_synced: datetime | None = None
     end_position: Position | None = None
-    total_characters: int | None = None
+    total_characters: CharacterOffset | None = None
     reading_stage: ReadingStage | None = None
     review_at_session_start: bool = False
 
@@ -97,7 +98,7 @@ class Book(Entity[BookId]):
         """Update the book's end position (total document length)."""
         self.end_position = position
 
-    def update_total_characters(self, total_characters: int) -> None:
+    def update_total_characters(self, total_characters: CharacterOffset) -> None:
         """Update the number of characters in the book's text."""
         self.total_characters = total_characters
 
@@ -220,7 +221,7 @@ class Book(Entity[BookId]):
         last_viewed: datetime | None = None,
         last_synced: datetime | None = None,
         end_position: Position | None = None,
-        total_characters: int | None = None,
+        total_characters: CharacterOffset | None = None,
         reading_stage: ReadingStage | None = None,
         review_at_session_start: bool = False,
     ) -> "Book":

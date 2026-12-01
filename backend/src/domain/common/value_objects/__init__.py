@@ -1,5 +1,6 @@
 """Common value objects shared across all domain modules."""
 
+from .character_offset import CharacterOffset, CharacterRange
 from .content_hash import ContentHash
 from .ids import (
     BookId,
@@ -24,6 +25,8 @@ __all__ = [
     "BookReflectionId",
     "ChapterDigestId",
     "ChapterId",
+    "CharacterOffset",
+    "CharacterRange",
     "ContentHash",
     "FlashcardId",
     "HighlightId",

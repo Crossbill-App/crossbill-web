@@ -65,6 +65,13 @@ session another device recorded. The e-reader keeps its own place and never
 reads this.
 _Avoid_: progress (see Reading Stage), bookmark, last page
 
+**Character Offset**:
+The number of characters of rendered text from the start of a Book to a place
+in it. It is the one coordinate that order, containment and progress are
+computed on. It is always derived from the xpoint, which stays the canonical
+position, and never stands in for it.
+_Avoid_: position (bare), char index
+
 **Page View**:
 One appearance of a page on screen during a Reading Session: where the text on
 screen starts and ends in the book, when it appeared, and how long it stayed.

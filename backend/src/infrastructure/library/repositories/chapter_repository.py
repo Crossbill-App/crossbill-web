@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
 from src.infrastructure.common.sql import commit_or_rollback
@@ -140,12 +141,15 @@ class ChapterRepository:
 
         return result_dict
 
-    async def set_start_offsets(self, offsets: dict[ChapterId, int]) -> None:
+    async def set_start_offsets(self, offsets: dict[ChapterId, CharacterOffset]) -> None:
         """Stage each chapter's start offset; the next commit stores them."""
         if offsets:
             await self.db.execute(
                 update(ChapterORM),
-                [{"id": key.value, "start_offset": value} for key, value in offsets.items()],
+                [
+                    {"id": key.value, "start_offset": offset.value}
+                    for key, offset in offsets.items()
+                ],
             )
 
     @staticmethod
@@ -159,7 +163,10 @@ class ChapterRepository:
             ("end_xpoint", toc.end_xpoint),
             ("start_position", toc.start_position.to_json() if toc.start_position else None),
             ("end_position", toc.end_position.to_json() if toc.end_position else None),
-            ("start_offset", toc.start_offset),
+            (
+                "start_offset",
+                toc.start_offset.value if toc.start_offset is not None else None,
+            ),
         ]:
             if getattr(orm, attr) != new_val:
                 setattr(orm, attr, new_val)
@@ -219,7 +226,7 @@ class ChapterRepository:
             end_xpoint=ch.end_xpoint,
             start_position=ch.start_position.to_json() if ch.start_position else None,
             end_position=ch.end_position.to_json() if ch.end_position else None,
-            start_offset=ch.start_offset,
+            start_offset=ch.start_offset.value if ch.start_offset is not None else None,
         )
         self.db.add(chapter)
         await commit_or_rollback(self.db)
