@@ -16,6 +16,18 @@ from src.infrastructure.reading.orm.highlight_model import Highlight as Highligh
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 
+def label_view(style_id: int | None, labels: dict[int, ResolvedLabel]) -> HighlightLabelView | None:
+    """The label a highlight filed under ``style_id`` shows, ``None`` when it has no style."""
+    if style_id is None:
+        return None
+    resolved = labels.get(style_id)
+    return HighlightLabelView(
+        highlight_style_id=style_id,
+        text=resolved.label if resolved else None,
+        ui_color=resolved.ui_color if resolved else None,
+    )
+
+
 def tag_ref(row: TagORM) -> TagRef:
     """Map a tag row to its view DTO."""
     return TagRef(id=row.id, name=row.name, tag_group_id=row.tag_group_id)
@@ -41,8 +53,6 @@ def flashcard_ref(row: FlashcardORM) -> FlashcardRef:
 
 def highlight_row(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> HighlightRow:
     """Map a highlight row and its eagerly loaded relations to the view DTO."""
-    style_id = row.highlight_style_id
-    resolved = labels.get(style_id) if style_id is not None else None
     return HighlightRow(
         id=row.id,
         book_id=row.book_id,
@@ -52,13 +62,7 @@ def highlight_row(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Highli
         text=row.text,
         page=row.page,
         datetime=row.datetime,
-        label=HighlightLabelView(
-            highlight_style_id=style_id,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if style_id is not None
-        else None,
+        label=label_view(row.highlight_style_id, labels),
         removed_from_devices=row.removed_from_devices_at is not None,
         tags=tuple(tag_ref(tag) for tag in row.tags),
         flashcards=tuple(flashcard_ref(card) for card in row.flashcards),
