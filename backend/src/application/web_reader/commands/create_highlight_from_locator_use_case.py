@@ -7,6 +7,7 @@ from datetime import datetime
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -40,7 +41,7 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
-from src.domain.library.exceptions import EbookFileNotFoundError
+from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
 from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
@@ -101,6 +102,7 @@ class CreateHighlightFromLocatorUseCase:
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
         chapter_position_resolver: ChapterPositionResolver,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
@@ -111,6 +113,7 @@ class CreateHighlightFromLocatorUseCase:
         self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         self.chapter_position_resolver = chapter_position_resolver
         self.embedding_enqueuer = embedding_enqueuer
 
@@ -185,6 +188,10 @@ class CreateHighlightFromLocatorUseCase:
 
         match = self._graded(await self._resolved(epub_content, locator), locator, book_id_vo)
         position = await self._position(epub_content, match.xpoints)
+        try:
+            book_offsets = await asyncio.to_thread(self.book_offsets_service.open, epub_content)
+        except UnreadableEpubError as exc:
+            raise BookFileUnreadableError(exc.reason) from exc
 
         # Only once the selection is placed: a refused one would otherwise leave a
         # style no highlight points at, listed among the book's labels.
@@ -201,6 +208,7 @@ class CreateHighlightFromLocatorUseCase:
             text=text,
             chapter_id=await self._chapter(book_id_vo, user, position),
             xpoints=match.xpoints,
+            offsets=book_offsets.range_of(match.xpoints),
             position=position,
             highlight_style_id=style,
             device_datetime=device_datetime,

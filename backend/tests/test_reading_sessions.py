@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import NamedTuple
 
 import pytest
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from tests.conftest import create_test_book
+from tests.conftest import attach_minimal_epub, create_test_book
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -29,15 +30,16 @@ class BookWithSessions(NamedTuple):
 
 
 @pytest.fixture
-async def test_book(db_session: AsyncSession) -> models.Book:
+async def test_book(db_session: AsyncSession, storage_dir: Path) -> models.Book:
     """Create a test book with default values."""
-    return await create_test_book(
+    book = await create_test_book(
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
         author="Test Author",
         client_book_id="test-client-book-id",
     )
+    return await attach_minimal_epub(db_session, book, storage_dir)
 
 
 @pytest.fixture

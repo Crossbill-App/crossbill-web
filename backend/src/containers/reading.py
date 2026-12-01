@@ -154,6 +154,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         chapter_repository=chapter_repository,
         deduplication_service=highlight_deduplication_service,
         position_index_service=epub_position_index_service,
+        book_offsets_service=book_offsets_service,
         position_anchor_service=position_anchor_service,
         file_repository=file_repository,
         highlight_style_repository=highlight_style_repository,

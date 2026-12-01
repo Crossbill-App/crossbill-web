@@ -109,6 +109,9 @@ def epub_bytes(tmp_path: Path) -> bytes:
     return build_test_epub(tmp_path / "upload.epub")
 
 
+MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
+
+
 @pytest.fixture
 def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point EPUB and cover storage at a temp directory, returning the EPUB one."""
@@ -146,6 +149,27 @@ async def create_test_book(
     db_session.add(book)
     await db_session.commit()
     await db_session.refresh(book)
+    return book
+
+
+async def store_epub(
+    db_session: AsyncSession,
+    book: Book,
+    storage_dir: Path,
+    content: bytes,
+    filename: str = "book.epub",
+) -> None:
+    """Attach an EPUB to a book, both on disk and on the row that names it."""
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    (storage_dir / filename).write_bytes(content)
+    book.ebook_file = filename
+    book.file_type = "epub"
+    await db_session.commit()
+
+
+async def attach_minimal_epub(db_session: AsyncSession, book: Book, storage_dir: Path) -> Book:
+    """Store ``minimal.epub`` as the book's EPUB, as the e-reader uploads one before it syncs."""
+    await store_epub(db_session, book, storage_dir, MINIMAL_EPUB, f"book-{book.id}.epub")
     return book
 
 
@@ -618,11 +642,14 @@ CreateBookFunc = Callable[[dict[str, Any]], Awaitable[Book]]
 
 
 @pytest.fixture
-async def create_book(db_session: AsyncSession, test_user: User) -> CreateBookFunc:
+async def create_book(
+    db_session: AsyncSession, test_user: User, storage_dir: Path
+) -> CreateBookFunc:
     """Fixture factory for the test user's books, keyed by ``client_book_id`` as synced ones are."""
 
     async def _create_book(book_data: dict[str, Any]) -> Book:
-        return await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)
+        book = await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)
+        return await attach_minimal_epub(db_session, book, storage_dir)
 
     return _create_book
 

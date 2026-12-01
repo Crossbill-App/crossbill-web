@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from tests.conftest import (
     CreateBookFunc,
+    attach_minimal_epub,
     create_test_book,
     create_test_chapter,
     create_test_highlight,
@@ -315,6 +317,7 @@ class TestHighlightsUpload:
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         test_user: models.User,
+        storage_dir: Path,
     ) -> None:
         """One stored instant, rendered for each reader of it.
 
@@ -330,6 +333,7 @@ class TestHighlightsUpload:
             title="Timestamp Shapes",
             client_book_id=client_book_id,
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
         await create_test_chapter(
             db_session=db_session, book=book, name="Chapter One", chapter_number=1
         )
@@ -1231,7 +1235,10 @@ async def another_readers_copy(
 
 @pytest.fixture
 async def synced_book(
-    plugin_client: AsyncClient, db_session: AsyncSession, test_user: models.User
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: models.User,
+    storage_dir: Path,
 ) -> tuple[models.Book, dict[str, int]]:
     """A book whose two highlights have been uploaded; maps each text to its ID."""
     book = await create_test_book(
@@ -1240,6 +1247,7 @@ async def synced_book(
         title="Sync Book",
         client_book_id=CLIENT_BOOK_ID,
     )
+    await attach_minimal_epub(db_session, book, storage_dir)
     await create_test_chapter(db_session, book, "Chapter One", chapter_number=1)
 
     assert (await sync(plugin_client))["highlights_created"] == 2
@@ -1354,15 +1362,20 @@ class TestHighlightUploadRemovals:
         assert await pulled_texts(plugin_client) == ["Kept on the device", "Deleted on the device"]
 
     async def test_a_withheld_highlight_ignores_later_device_edits(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_user: models.User
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        storage_dir: Path,
     ) -> None:
         """A device that still holds the highlight cannot rewrite the web copy."""
-        await create_test_book(
+        book = await create_test_book(
             db_session=db_session,
             user_id=test_user.id,
             title="Edited After Removal",
             client_book_id="client-edited",
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
         noted = [
             {
                 "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
