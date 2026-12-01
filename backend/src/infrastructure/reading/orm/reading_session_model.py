@@ -3,12 +3,22 @@
 from datetime import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.domain.common.value_objects.character_offset import CharacterOffset
+from src.infrastructure.common.character_offset_type import CharacterOffsetType
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 
 if TYPE_CHECKING:
@@ -37,6 +47,8 @@ class ReadingSession(Base):
     end_page: Mapped[int | None] = mapped_column(nullable=True)
     start_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
+    end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     start_locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
@@ -62,6 +74,10 @@ class ReadingSession(Base):
     # Unique constraint for deduplication: same content hash for same user
     __table_args__ = (
         UniqueConstraint("user_id", "content_hash", name="uq_reading_session_content_hash"),
+        CheckConstraint(
+            "(start_offset IS NULL) = (end_offset IS NULL)",
+            name="ck_reading_sessions_offsets_paired",
+        ),
     )
 
     def __repr__(self) -> str:

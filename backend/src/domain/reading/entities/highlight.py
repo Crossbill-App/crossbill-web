@@ -15,6 +15,7 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
+    CharacterRange,
     ContentHash,
     HighlightId,
     HighlightStyleId,
@@ -52,6 +53,7 @@ class Highlight(AggregateRoot[HighlightId]):
     # Position (optional - may not always be available from e-reader)
     chapter_id: ChapterId | None = None
     xpoints: XPointRange | None = None
+    offsets: CharacterRange | None = None
     page: int | None = None
     position: Position | None = None
 
@@ -196,6 +198,7 @@ class Highlight(AggregateRoot[HighlightId]):
         device_datetime: dt_module.datetime,
         chapter_id: ChapterId | None = None,
         xpoints: XPointRange | None = None,
+        offsets: CharacterRange | None = None,
         page: int | None = None,
         position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,
@@ -213,6 +216,7 @@ class Highlight(AggregateRoot[HighlightId]):
             device_datetime: Reader-local wall clock the highlight was made at, no offset
             chapter_id: Optional chapter reference
             xpoints: Optional XPoint range for precise position
+            offsets: The characters the xpoints span, when they name a place in the book
             page: Optional page number
             position: Optional Position for document-order location
             koreader_updated_at: Device-side time of the last edit; None until first edited
@@ -235,6 +239,7 @@ class Highlight(AggregateRoot[HighlightId]):
             text=highlight_text,
             chapter_id=chapter_id,
             xpoints=xpoints,
+            offsets=offsets,
             page=page,
             position=position,
             highlight_style_id=highlight_style_id,
@@ -260,6 +265,7 @@ class Highlight(AggregateRoot[HighlightId]):
         updated_at: dt_module.datetime,
         chapter_id: ChapterId | None = None,
         xpoints: XPointRange | None = None,
+        offsets: CharacterRange | None = None,
         page: int | None = None,
         position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,
@@ -281,6 +287,7 @@ class Highlight(AggregateRoot[HighlightId]):
             text=text,
             chapter_id=chapter_id,
             xpoints=xpoints,
+            offsets=offsets,
             page=page,
             position=position,
             highlight_style_id=highlight_style_id,
