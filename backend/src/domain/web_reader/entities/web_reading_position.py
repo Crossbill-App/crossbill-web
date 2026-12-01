@@ -9,6 +9,7 @@ from src.domain.common.aggregate_root import AggregateRoot
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
+    CharacterOffset,
     ReadingSessionId,
     UserId,
     WebReadingPositionId,
@@ -45,6 +46,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     updated_at: datetime
     recorded_at: datetime
     position: Position | None = None
+    offset: CharacterOffset | None = None
     reading_session_id: ReadingSessionId | None = None
 
     def __post_init__(self) -> None:
@@ -63,6 +65,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
         written_at: datetime,
         recorded_at: datetime,
         position: Position | None = None,
+        offset: CharacterOffset | None = None,
     ) -> "WebReadingPosition":
         """Describe where a reader is now, for the store to write if it is the latest.
 
@@ -81,4 +84,5 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
             updated_at=written_at,
             recorded_at=recorded_at,
             position=position,
+            offset=offset,
         )

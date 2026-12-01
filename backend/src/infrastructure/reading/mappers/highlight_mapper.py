@@ -9,6 +9,7 @@ Handles bidirectional conversion:
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
+    CharacterRange,
     HighlightId,
     HighlightStyleId,
     UserId,
@@ -48,6 +49,9 @@ class HighlightMapper:
             updated_at=orm_model.updated_at,
             chapter_id=ChapterId(orm_model.chapter_id) if orm_model.chapter_id else None,
             xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
+            offsets=CharacterRange(orm_model.start_offset, orm_model.end_offset)
+            if orm_model.start_offset is not None and orm_model.end_offset is not None
+            else None,
             page=orm_model.page,
             position=position,
             highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
@@ -90,6 +94,9 @@ class HighlightMapper:
         orm_model.page = domain_entity.page
         orm_model.start_xpoint = domain_entity.xpoints.start.to_string()
         orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
+        offsets = domain_entity.offsets
+        orm_model.start_offset = offsets.start if offsets is not None else None
+        orm_model.end_offset = offsets.end if offsets is not None else None
         orm_model.position = domain_entity.position.to_json() if domain_entity.position else None
         orm_model.highlight_style_id = (
             domain_entity.highlight_style_id.value if domain_entity.highlight_style_id else None

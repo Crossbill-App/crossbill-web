@@ -77,6 +77,7 @@ class ReadingSessionRepository:
                 "end_page": s.end_page,
                 "start_position": s.start_position.to_json() if s.start_position else None,
                 "end_position": s.end_position.to_json() if s.end_position else None,
+                **self.mapper.offset_values(s),
                 "device_id": s.device_id,
             }
             for s in session_by_hash.values()
