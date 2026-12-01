@@ -92,7 +92,8 @@ parse_url() {
 }
 
 aws_local() {
-  aws_with "$LOCAL_S3_ACCESS_KEY_ID" "$LOCAL_S3_SECRET_ACCESS_KEY" \
+  AWS_CONFIG_FILE="${LIB_DIR}/aws-single-part-upload.cfg" \
+    aws_with "$LOCAL_S3_ACCESS_KEY_ID" "$LOCAL_S3_SECRET_ACCESS_KEY" \
     "$LOCAL_S3_REGION" "$LOCAL_S3_ENDPOINT_URL" "$@"
 }
 
