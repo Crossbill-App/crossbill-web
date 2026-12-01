@@ -2,7 +2,6 @@
 ReadingSession aggregate root.
 """
 
-from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -11,16 +10,14 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
-    CharacterOffset,
     ContentHash,
     ReadingSessionId,
     UserId,
-    XPoint,
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 
 
 @dataclass
@@ -136,21 +133,20 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     def extend_to(
         self,
         moment: datetime,
-        xpoint: XPoint | None = None,
+        place: ReadingPlace | None = None,
         position: Position | None = None,
         page: int | None = None,
-        offset: CharacterOffset | None = None,
     ) -> None:
         """Carry an ongoing session forward to where the reader now is.
 
         The end time only ever moves forward: a write that overtook another can
         offer an earlier moment, and taking it would shorten a session that really
         did run that long. ``end_position`` becomes where the reader *is*, since
-        reading progress is read from it, and so does the end of ``offsets``; the
-        ranges keep the furthest reached, which for the xpoints means the furthest
-        chapter -- ``XPoint`` has no ordering finer than that to refuse a backward
-        move with. Like the xpoints, offsets are only carried by a session that
-        began with them.
+        reading progress is read from it. The xpoint range keeps the furthest chapter
+        reached -- ``XPoint`` has no ordering finer than that to refuse a backward
+        move with -- and ``offsets`` are always those of the stored xpoints, both
+        ``None`` once either end names no place in the book. Only a session that
+        began with a range is given a new end.
         """
         if as_aware(moment) < as_aware(self.start_time):
             raise DomainError("A reading session cannot be extended to before it started")
@@ -160,21 +156,29 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if position is not None:
             self.end_position = position
 
-        if offset is not None and self.offsets is not None:
-            self.offsets = SessionOffsets(start=self.offsets.start, end=offset)
-
         if page is not None:
             if self.start_page is None:
                 self.start_page = page
             self.end_page = page if self.end_page is None else max(self.end_page, page)
 
-        if xpoint is not None and self.start_xpoint is not None:
-            # Ranged from the end rather than the start, so the refusal that leaves the
-            # range alone is "behind where the reader has already been" rather than the
-            # far weaker "behind where the sitting opened".
-            with suppress(ValueError):
-                reached = XPointRange(start=self.start_xpoint.end, end=xpoint)
-                self.start_xpoint = XPointRange(start=self.start_xpoint.start, end=reached.end)
+        if place is not None and self.start_xpoint is not None:
+            self._end_at(self.start_xpoint, place)
+
+    def _end_at(self, xpoints: XPointRange, place: ReadingPlace) -> None:
+        # Ranged from the end rather than the start, so the refusal that leaves the
+        # range alone is "behind where the reader has already been" rather than the
+        # far weaker "behind where the sitting opened".
+        try:
+            XPointRange(start=xpoints.end, end=place.xpoint)
+            extended = XPointRange(start=xpoints.start, end=place.xpoint)
+        except ValueError:
+            return
+        self.start_xpoint = extended
+        self.offsets = (
+            SessionOffsets(start=self.offsets.start, end=place.offset)
+            if self.offsets is not None and place.offset is not None
+            else None
+        )
 
     def is_worth_keeping(self, minimum_duration: timedelta) -> bool:
         """Whether the session lasted ``minimum_duration`` and went anywhere.

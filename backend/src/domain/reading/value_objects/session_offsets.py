@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Self
 
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.value_objects import CharacterOffset, XPoint
 
 
 @dataclass(frozen=True)
@@ -17,3 +17,11 @@ class SessionOffsets:
     def at(cls, offset: CharacterOffset) -> Self:
         """A session that begins at one place and has not moved from it."""
         return cls(start=offset, end=offset)
+
+
+@dataclass(frozen=True)
+class ReadingPlace:
+    """Where a reader is, with ``offset`` ``None`` when the xpoint names no place in the book."""
+
+    xpoint: XPoint
+    offset: CharacterOffset | None

@@ -40,7 +40,6 @@ from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
-    CharacterOffset,
     ReadingSessionId,
     UserId,
     XPoint,
@@ -52,7 +51,7 @@ from src.domain.library.entities.book import Book
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
 
@@ -90,10 +89,9 @@ SAME_SITTING_BACKWARD_FRACTION = 0.25
 class _Reached:
     """Where a write that moved the stored position, or opened the book, says the reader is."""
 
-    xpoint: XPoint
+    place: ReadingPlace
     locator: Locator
     position: Position | None
-    offset: CharacterOffset | None
     page: int | None
 
 
@@ -131,8 +129,10 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         end_time=now,
         # Seeded here or never: a session that opened without a range can never be
         # given one.
-        start_xpoint=XPointRange(start=reached.xpoint, end=reached.xpoint),
-        offsets=SessionOffsets.at(reached.offset) if reached.offset is not None else None,
+        start_xpoint=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
+        offsets=SessionOffsets.at(reached.place.offset)
+        if reached.place.offset is not None
+        else None,
         start_position=reached.position,
         end_position=reached.position,
         start_page=reached.page,
@@ -286,7 +286,7 @@ class SaveReadingPositionUseCase:
         # to a page another tab left an hour ago. An opening write says where its own
         # sitting begins, whichever tab is further on.
         reached = (
-            _Reached(xpoint, locator, position, offset, page)
+            _Reached(ReadingPlace(xpoint, offset), locator, position, page)
             if recorded.advanced or opening
             else None
         )
@@ -379,10 +379,9 @@ class SaveReadingPositionUseCase:
             if not _has_restarted(last, book, position):
                 last.extend_to(
                     now,
-                    xpoint=reached.xpoint if reached else None,
+                    place=reached.place if reached else None,
                     position=position,
                     page=reached.page if reached else None,
-                    offset=reached.offset if reached else None,
                 )
                 last.record_page_views(page_views)
                 return last
