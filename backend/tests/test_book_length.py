@@ -7,13 +7,13 @@ two's 90.
 
 from pathlib import Path
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset
+from tests.conftest import upload_epub
 from tests.epub_builders import (
     NAV_ITEM,
     UPLOADABLE_CONTAINER,
@@ -21,7 +21,6 @@ from tests.epub_builders import (
     nav_document,
     xhtml_document,
 )
-from tests.test_locator_ingest import upload_epub
 
 
 def measured(
@@ -31,11 +30,6 @@ def measured(
         "Chapter One": CharacterOffset(chapter_one),
         "Chapter Two": CharacterOffset(chapter_two),
     }
-
-
-@pytest.fixture
-async def book_id(plugin_client: AsyncClient, storage_dir: Path) -> int:
-    return await upload_epub(plugin_client)
 
 
 def two_chapter_epub(first_body: str, second_body: str) -> bytes:
@@ -70,9 +64,9 @@ async def measurements(
 
 
 async def test_an_uploaded_epub_measures_the_book_and_its_chapters(
-    db_session: AsyncSession, book_id: int
+    db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    assert await measurements(db_session, book_id) == measured(272, 0, 182)
+    assert await measurements(db_session, uploaded_book_id) == measured(272, 0, 182)
 
 
 async def test_an_upload_counts_the_text_as_rendered(

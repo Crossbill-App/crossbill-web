@@ -15,6 +15,7 @@ from src.application.library.protocols.book_offsets_service import BookOffsetsSe
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
+from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
@@ -25,6 +26,7 @@ from src.application.web_reader.anchors import (
     AnchorSource,
     Locator,
 )
+from src.application.web_reader.epub_offsets import open_epub_offsets
 from src.application.web_reader.page_view_reports import PageViewReport, placed_page_views
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
@@ -47,7 +49,6 @@ from src.domain.common.value_objects import (
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
-from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
@@ -131,9 +132,7 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         # Seeded here or never: a session that opened without a range can never be
         # given one.
         start_xpoint=XPointRange(start=reached.xpoint, end=reached.xpoint),
-        offsets=SessionOffsets(start=reached.offset, end=reached.offset)
-        if reached.offset is not None
-        else None,
+        offsets=SessionOffsets.at(reached.offset) if reached.offset is not None else None,
         start_position=reached.position,
         end_position=reached.position,
         start_page=reached.page,
@@ -239,17 +238,12 @@ class SaveReadingPositionUseCase:
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        epub_content = await self.file_repository.get_epub(book.ebook_file)
-        if not epub_content:
-            raise EbookFileNotFoundError(book_id)
+        epub_content = await fetch_stored_epub(book, self.file_repository)
 
         source_hash = epub_content_hash(epub_content)
         xpoint = await self._canonical_position(book.id, epub_content, locator)
         # Before the first write, so a book that cannot be read leaves nothing stored.
-        try:
-            book_offsets = await asyncio.to_thread(self.book_offsets_service.open, epub_content)
-        except UnreadableEpubError as exc:
-            raise BookFileUnreadableError(exc.reason) from exc
+        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
         position_index = await self._position_index(book, epub_content)
         position = position_index.resolve(xpoint.to_string())
         offset = book_offsets.offset_of(xpoint)

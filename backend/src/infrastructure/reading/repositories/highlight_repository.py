@@ -30,6 +30,7 @@ from src.domain.common.value_objects.position import Position
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.tagging.entities.tag import Tag
+from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.learning.mappers.flashcard_mapper import FlashcardMapper
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.mappers.highlight_mapper import HighlightMapper
@@ -354,8 +355,7 @@ class HighlightRepository:
                     "id": placement.highlight_id.value,
                     "start_xpoint": placement.xpoints.start.to_string(),
                     "end_xpoint": placement.xpoints.end.to_string(),
-                    "start_offset": placement.offsets.start if placement.offsets else None,
-                    "end_offset": placement.offsets.end if placement.offsets else None,
+                    **offset_columns(placement.offsets)._asdict(),
                     "position": placement.position.to_json() if placement.position else None,
                 }
                 for placement in placements

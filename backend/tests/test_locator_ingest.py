@@ -26,12 +26,15 @@ from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
     XPointCfiPositionAnchorService,
 )
-from tests.conftest import create_test_book, create_test_highlight
+from tests.conftest import (
+    EREADER_CLIENT_BOOK_ID,
+    MINIMAL_EPUB,
+    create_test_highlight,
+    create_test_reading_session,
+    upload_epub,
+)
 from tests.epub_builders import with_member
-from tests.readium_helpers import fixture_bytes
 
-CLIENT_BOOK_ID = "locator-client-book"
-MINIMAL_EPUB = fixture_bytes("minimal")
 MINIMAL_EPUB_DIGEST = hashlib.sha256(MINIMAL_EPUB).hexdigest()
 # An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
 # and the Character Offset library refuses the book.
@@ -153,16 +156,6 @@ def _overriding_anchors[T](service: T) -> Iterator[T]:
 
 
 @pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: models.User) -> models.Book:
-    return await create_test_book(
-        db_session=db_session,
-        user_id=test_user.id,
-        title="Placeable Book",
-        client_book_id=CLIENT_BOOK_ID,
-    )
-
-
-@pytest.fixture
 def broken_anchors() -> Iterator[_FailingAnchors]:
     yield from _overriding_anchors(_FailingAnchors())
 
@@ -181,20 +174,10 @@ def highlight(text: str, start: str | None = None, end: str | None = None) -> di
     return payload
 
 
-async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
-    response = await plugin_client.post(
-        "/api/v1/ereader/books",
-        files={"epub": ("book.epub", content, "application/epub+zip")},
-        data={"client_book_id": CLIENT_BOOK_ID},
-    )
-    assert response.status_code == 200, response.text
-    return response.json()["book_id"]
-
-
 async def sync(plugin_client: AsyncClient, highlights: list[dict[str, Any]]) -> Response:
     return await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": CLIENT_BOOK_ID, "highlights": highlights},
+        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "highlights": highlights},
     )
 
 
@@ -230,7 +213,7 @@ def reading_session(
 async def sync_sessions(plugin_client: AsyncClient, sessions: list[dict[str, Any]]) -> Response:
     return await plugin_client.post(
         "/api/v1/reading_sessions/sync",
-        json={"client_book_id": CLIENT_BOOK_ID, "sessions": sessions},
+        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "sessions": sessions},
     )
 
 
@@ -260,21 +243,18 @@ async def stored_before_the_epub(
             end_xpoint=end,
         )
     for device_id, start, end in sessions:
-        db_session.add(
-            models.ReadingSession(
-                user_id=user_id,
-                book_id=book.id,
-                start_time=datetime(2024, 1, 15, 10, tzinfo=UTC),
-                end_time=datetime(2024, 1, 15, 11, tzinfo=UTC),
-                start_xpoint=start,
-                end_xpoint=end,
-                start_page=1,
-                end_page=5,
-                device_id=device_id,
-                content_hash=f"before-the-epub-{device_id}",
-            )
+        await create_test_reading_session(
+            db_session=db_session,
+            book=book,
+            user_id=user_id,
+            start_time=datetime(2024, 1, 15, 10, tzinfo=UTC),
+            minutes=60,
+            start_page=1,
+            end_page=5,
+            start_xpoint=start,
+            end_xpoint=end,
+            device_id=device_id,
         )
-    await db_session.commit()
 
 
 async def test_a_synced_highlight_is_placed_against_the_books_epub(

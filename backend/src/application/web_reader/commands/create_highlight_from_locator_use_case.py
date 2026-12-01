@@ -12,6 +12,7 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
+from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
@@ -26,6 +27,7 @@ from src.application.web_reader.anchors import (
     AnchorSource,
     Locator,
 )
+from src.application.web_reader.epub_offsets import open_epub_offsets
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
@@ -41,7 +43,6 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
-from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
 from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
@@ -182,16 +183,11 @@ class CreateHighlightFromLocatorUseCase:
         if stored is not None:
             return CreatedHighlight(await self._revived(stored), created=False)
 
-        epub_content = await self.file_repository.get_epub(book.ebook_file)
-        if not epub_content:
-            raise EbookFileNotFoundError(book_id)
+        epub_content = await fetch_stored_epub(book, self.file_repository)
 
         match = self._graded(await self._resolved(epub_content, locator), locator, book_id_vo)
         position = await self._position(epub_content, match.xpoints)
-        try:
-            book_offsets = await asyncio.to_thread(self.book_offsets_service.open, epub_content)
-        except UnreadableEpubError as exc:
-            raise BookFileUnreadableError(exc.reason) from exc
+        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
 
         # Only once the selection is placed: a refused one would otherwise leave a
         # style no highlight points at, listed among the book's labels.

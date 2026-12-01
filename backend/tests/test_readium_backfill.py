@@ -1,9 +1,9 @@
 """Tests for the one-off backfill that gives existing books their Readium rows.
 
 There is no endpoint -- migration 076 is the only caller -- so the use case is
-built on the API tests' own in-memory schema with the real repositories, the
-real EPUB parser and the real anchor service, and only the file store is faked.
-Every assertion is against the stored row.
+built by the migration's own composition root on the API tests' in-memory
+schema, and only the file store is faked. Every assertion is against the stored
+row.
 
 The fixture book and its verified xpointers come from ``test_locator_ingest``,
 which is where they were checked against ``minimal.epub``.
@@ -17,25 +17,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.application.web_reader.commands.backfill_book_locators_use_case import (
-    BackfillBookLocatorsUseCase,
-)
 from src.application.web_reader.commands.backfill_readium_rows_use_case import (
-    BackfillReadiumRowsUseCase,
     ReadiumBackfillReport,
 )
-from src.infrastructure.library.repositories import BookRepository
-from src.infrastructure.library.services.epub_parser_service import EpubParserService
-from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
-from src.infrastructure.reading.repositories.reading_session_repository import (
-    ReadingSessionRepository,
+from src.infrastructure.web_reader.readium_backfill import build_readium_backfill
+from tests.conftest import (
+    MINIMAL_EPUB,
+    create_test_book,
+    create_test_highlight,
+    create_test_reading_session,
 )
-from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
-from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
-    XPointCfiPositionAnchorService,
-)
-from tests.conftest import create_test_book, create_test_highlight, create_test_reading_session
-from tests.readium_helpers import fixture_bytes
 from tests.test_locator_ingest import (
     FOUR_PLACEABLE,
     PLACEABLE_END,
@@ -48,7 +39,6 @@ from tests.test_locator_ingest import (
     SESSION_START_SELECTOR,
 )
 
-MINIMAL_EPUB = fixture_bytes("minimal")
 MINIMAL_DIGEST = hashlib.sha256(MINIMAL_EPUB).hexdigest()
 EPUB_FILE = "minimal-book.epub"
 NOT_AN_EPUB = b"PK\x03\x04 not really an EPUB"
@@ -71,22 +61,9 @@ class FakeFileStore:
         return self._files.get(filename) if filename else None
 
 
-def build_use_case(db_session: AsyncSession, files: dict[str, bytes]) -> BackfillReadiumRowsUseCase:
-    return BackfillReadiumRowsUseCase(
-        book_repository=BookRepository(db=db_session),
-        file_repository=FakeFileStore(files),  # pyright: ignore[reportArgumentType]
-        publication_parser=EpubParserService(),
-        publication_repository=PublicationRepository(db=db_session),
-        backfill_book_locators_use_case=BackfillBookLocatorsUseCase(
-            highlight_repository=HighlightRepository(db=db_session),
-            session_repository=ReadingSessionRepository(db=db_session),
-            position_anchor_service=XPointCfiPositionAnchorService(),
-        ),
-    )
-
-
 async def run_backfill(db_session: AsyncSession, files: dict[str, bytes]) -> ReadiumBackfillReport:
-    return await build_use_case(db_session, files).backfill_all()
+    store = FakeFileStore(files)
+    return await build_readium_backfill(db_session, store).backfill_all()  # pyright: ignore[reportArgumentType]
 
 
 async def book_with_epub(
@@ -121,14 +98,14 @@ async def xpointed_highlight(
 async def xpointed_session(
     db_session: AsyncSession, book: models.Book, user_id: int
 ) -> models.ReadingSession:
-    session = await create_test_reading_session(
-        db_session=db_session, book=book, user_id=user_id, start_time=SESSION_START_TIME
+    return await create_test_reading_session(
+        db_session=db_session,
+        book=book,
+        user_id=user_id,
+        start_time=SESSION_START_TIME,
+        start_xpoint=SESSION_START,
+        end_xpoint=SESSION_END,
     )
-    session.start_xpoint = SESSION_START
-    session.end_xpoint = SESSION_END
-    await db_session.commit()
-    await db_session.refresh(session)
-    return session
 
 
 # The repositories write through the session the test holds, so a read has to

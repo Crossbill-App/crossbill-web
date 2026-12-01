@@ -15,14 +15,14 @@ from src.application.library.protocols.book_offsets_service import (
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
-from src.application.reading.page_view_placement import place_page_view
+from src.application.library.stored_epub import read_stored_epub
+from src.application.reading.placement import place_page_view, place_session
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
-from src.application.reading.stored_epub import read_stored_epub
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
@@ -42,16 +42,8 @@ from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 
 logger = structlog.get_logger(__name__)
-
-
-def _session_offsets(book_offsets: BookOffsets, xpoints: XPointRange) -> SessionOffsets | None:
-    start, end = book_offsets.offset_of(xpoints.start), book_offsets.offset_of(xpoints.end)
-    if start is None or end is None:
-        return None
-    return SessionOffsets(start=start, end=end)
 
 
 @dataclass
@@ -160,15 +152,14 @@ class ReadingSessionUploadUseCase:
             )
             raise BookNotFoundError(client_book_id)
 
-        epub = await read_stored_epub(
-            book, self.file_repository, self.position_index_service, self.book_offsets_service
-        )
-        await backfill_end_position(book, epub.position_index, self.book_repository)
+        epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
+        position_index = self.position_index_service.build_position_index(epub.content)
+        await backfill_end_position(book, position_index, self.book_repository)
 
         domain_sessions: list[ReadingSession] = []
         for session in sessions:
             domain_session = self._session_worth_keeping(
-                session, user_id_vo, book.id, epub.position_index, epub.offsets
+                session, user_id_vo, book.id, position_index, epub.offsets
             )
             if domain_session is None:
                 continue
@@ -252,7 +243,7 @@ class ReadingSessionUploadUseCase:
                 start_time=session.start_time,
                 end_time=session.end_time,
                 start_xpoint=xpoint_range,
-                offsets=_session_offsets(book_offsets, xpoint_range) if xpoint_range else None,
+                offsets=place_session(book_offsets, xpoint_range) if xpoint_range else None,
                 start_page=session.start_page,
                 end_page=session.end_page,
                 start_position=start_position,

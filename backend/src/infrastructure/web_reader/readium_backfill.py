@@ -8,6 +8,7 @@ does for a SAQ task.
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
@@ -15,7 +16,7 @@ from src.application.web_reader.commands.backfill_readium_rows_use_case import (
     BackfillReadiumRowsUseCase,
     ReadiumBackfillReport,
 )
-from src.config import Settings, get_settings
+from src.config import get_settings
 from src.database import dispose_engine, get_session_factory, initialize_database
 from src.infrastructure.library.repositories import BookRepository
 from src.infrastructure.library.repositories.file_repository_factory import build_file_repository
@@ -39,7 +40,9 @@ async def run_readium_backfill() -> ReadiumBackfillReport:
     try:
         session_factory = get_session_factory(settings)
         async with session_factory() as db:
-            report = await _use_case(db, settings).backfill_all()
+            report = await build_readium_backfill(
+                db, build_file_repository(settings)
+            ).backfill_all()
         logger.info("readium_backfill_finished", report=report)
         return report
     finally:
@@ -49,10 +52,12 @@ async def run_readium_backfill() -> ReadiumBackfillReport:
         await dispose_engine()
 
 
-def _use_case(db: AsyncSession, settings: Settings) -> BackfillReadiumRowsUseCase:
+def build_readium_backfill(
+    db: AsyncSession, file_repository: FileRepositoryProtocol
+) -> BackfillReadiumRowsUseCase:
     return BackfillReadiumRowsUseCase(
         book_repository=BookRepository(db=db),
-        file_repository=build_file_repository(settings),
+        file_repository=file_repository,
         publication_parser=EpubParserService(),
         publication_repository=PublicationRepository(db=db),
         backfill_book_locators_use_case=BackfillBookLocatorsUseCase(

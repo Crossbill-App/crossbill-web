@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import structlog
 
 from src.application.library.protocols.book_offsets_service import BookOffsets
-from src.application.reading.page_view_placement import place_page_view
+from src.application.reading.placement import place_page_view
 from src.application.web_reader.anchors import (
     AnchorConfidence,
     AnchorMatch,
