@@ -17,13 +17,13 @@ from src import models
 from src.config import get_settings
 from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
+    CH1_P1,
     NOT_WELL_FORMED_EPUB,
     UNPLACEABLE_START,
     reading_session,
     sync_sessions,
 )
 
-CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P3_END = "/body/DocFragment[1]/body/div/p[3]/text().32"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().10"
 CH2_P1 = "/body/DocFragment[2]/body/div/p[1]/text().5"

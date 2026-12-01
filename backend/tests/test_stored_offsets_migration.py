@@ -32,6 +32,8 @@ from tests.conftest import (
 )
 from tests.fakes import EpubsByName
 from tests.test_locator_ingest import (
+    CH1_P1,
+    CH1_P4,
     NOT_WELL_FORMED_EPUB,
     PAGELESS_TEXT,
     PLACEABLE_END,
@@ -42,24 +44,20 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
+    at,
+    offsets,
 )
 
 EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
 
-CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
-CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
 NOT_AN_XPOINT = "chapter two, somewhere"
 SHOWN_AT = datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
 
 # Offsets no rule would count for the rows they are planted on.
 STALE = CharacterOffset(1), CharacterOffset(2)
-
-
-def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
-    return CharacterOffset(start), CharacterOffset(end)
 
 
 async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
@@ -159,12 +157,6 @@ async def position(
 async def stored[R: Base](db_session: AsyncSession, row: R) -> R:
     """The row as stored now; its identity outlives the expiry a rolled-back run leaves."""
     return await db_session.get_one(type(row), inspect(row).identity, populate_existing=True)
-
-
-def offsets(
-    row: models.Highlight | models.ReadingSession | models.PageView,
-) -> tuple[CharacterOffset | None, CharacterOffset | None]:
-    return row.start_offset, row.end_offset
 
 
 async def page_view_ids(db_session: AsyncSession) -> list[int]:

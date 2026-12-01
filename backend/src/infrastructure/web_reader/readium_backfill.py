@@ -17,9 +17,8 @@ from src.application.web_reader.commands.backfill_readium_rows_use_case import (
     ReadiumBackfillReport,
 )
 from src.config import get_settings
-from src.database import dispose_engine, get_session_factory, initialize_database
+from src.infrastructure.common.data_migration_run import run_data_migration
 from src.infrastructure.library.repositories import BookRepository
-from src.infrastructure.library.repositories.file_repository_factory import build_file_repository
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.infrastructure.reading.repositories.reading_session_repository import (
@@ -35,21 +34,12 @@ logger = structlog.get_logger(__name__)
 
 async def run_readium_backfill() -> ReadiumBackfillReport:
     """Derive the Readium rows of every book, over a connection pool of this run's own."""
-    settings = get_settings()
-    initialize_database(settings)
-    try:
-        session_factory = get_session_factory(settings)
-        async with session_factory() as db:
-            report = await build_readium_backfill(
-                db, build_file_repository(settings)
-            ).backfill_all()
-        logger.info("readium_backfill_finished", report=report)
-        return report
-    finally:
-        # The pool belongs to this run alone -- the migration process carries on
-        # over Alembic's own connection -- and nothing outlives the event loop
-        # ``asyncio.run`` is about to close.
-        await dispose_engine()
+    report = await run_data_migration(
+        get_settings().DATABASE_URL,
+        lambda db, file_repository: build_readium_backfill(db, file_repository).backfill_all(),
+    )
+    logger.info("readium_backfill_finished", report=report)
+    return report
 
 
 def build_readium_backfill(

@@ -38,6 +38,30 @@ def make_async_url(url: str) -> str:
     return url
 
 
+def build_engine(database_url: str) -> AsyncEngine:
+    """An engine for the URL, over the app's async driver and pool settings."""
+    async_url = make_async_url(database_url)
+    if async_url.startswith("sqlite"):
+        return create_async_engine(
+            async_url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    return create_async_engine(
+        async_url,
+        pool_size=20,  # Base pool size
+        max_overflow=30,  # Allow 10 extra connections under load
+        pool_pre_ping=True,  # Verify connections before use
+        pool_recycle=3600,  # Recycle connections after 1 hour
+    )
+
+
+def build_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(
+        autocommit=False, autoflush=False, expire_on_commit=False, bind=engine
+    )
+
+
 def initialize_database(settings: Settings) -> None:
     """Initialize database engine and session factory once at startup.
 
@@ -49,27 +73,8 @@ def initialize_database(settings: Settings) -> None:
     if _engine is not None:
         return
 
-    async_url = make_async_url(settings.DATABASE_URL)
-
-    # Connection pool configuration
-    if async_url.startswith("sqlite"):
-        _engine = create_async_engine(
-            async_url,
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
-    else:
-        _engine = create_async_engine(
-            async_url,
-            pool_size=20,  # Base pool size
-            max_overflow=30,  # Allow 10 extra connections under load
-            pool_pre_ping=True,  # Verify connections before use
-            pool_recycle=3600,  # Recycle connections after 1 hour
-        )
-
-    _session_factory = async_sessionmaker(
-        autocommit=False, autoflush=False, expire_on_commit=False, bind=_engine
-    )
+    _engine = build_engine(settings.DATABASE_URL)
+    _session_factory = build_session_factory(_engine)
 
 
 def get_session_factory(
