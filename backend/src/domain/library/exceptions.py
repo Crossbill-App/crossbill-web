@@ -1,6 +1,11 @@
 """Library domain exceptions."""
 
-from src.domain.common.exceptions import ConflictError, EntityNotFoundError, ValidationError
+from src.domain.common.exceptions import (
+    ConflictError,
+    DomainError,
+    EntityNotFoundError,
+    ValidationError,
+)
 
 
 class CoverNotFoundError(EntityNotFoundError):
@@ -48,3 +53,11 @@ class BookAlreadyExistsError(ConflictError):
     def __init__(self, client_book_id: str) -> None:
         super().__init__(f"A book with client id {client_book_id} already has a file")
         self.client_book_id = client_book_id
+
+
+class UnreadableEpubError(DomainError):
+    """An EPUB whose text cannot be read, so no place in it can be counted."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Cannot read the EPUB: {reason}")
+        self.reason = reason
