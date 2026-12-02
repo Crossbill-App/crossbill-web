@@ -1,4 +1,4 @@
-import { aBookDetails, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
+import { aBookDetails, aBookmark, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import {
   expectQuestionEditedInTab,
@@ -31,14 +31,7 @@ const expectHighlightInChapter = async (screen: Screen, chapter: string, highlig
 
 const aDateRangeBook = () =>
   aBookDetails({
-    bookmarks: [
-      {
-        id: 900,
-        book_id: 1,
-        highlight_id: 304,
-        created_at: '2026-07-06T00:00:00Z',
-      },
-    ],
+    bookmarks: [aBookmark({ highlight_id: 304 })],
     chapters: [
       aChapter({
         id: 10,
@@ -63,6 +56,43 @@ const aDateRangeBook = () =>
       }),
     ],
   });
+
+test('bookmarks are listed in book order, whatever their pages and however the list is sorted', async () => {
+  const { handlers } = bookApi({
+    book: aBookDetails({
+      bookmarks: [
+        aBookmark({ id: 901, highlight_id: 402 }),
+        aBookmark({ id: 902, highlight_id: 401 }),
+      ],
+      chapters: [
+        aChapter({
+          id: 10,
+          name: 'Opening',
+          highlights: [
+            aHighlight({ id: 401, text: 'Made in the browser', page: null }),
+            aHighlight({ id: 402, text: 'Marked on the device', page: 12 }),
+          ],
+        }),
+      ],
+    }),
+  });
+  worker.use(...handlers);
+
+  const screen = await renderApp({ path: '/book/1/highlights' });
+
+  const rail = screen.getByRole('list', { name: 'Bookmarks' });
+  await expect.element(rail).toBeVisible();
+  const expectBookOrder = () => {
+    const [first, second] = rail.getByRole('button').elements();
+    expect(first.textContent).toMatch(/^Made in the browser/);
+    expect(second.textContent).toMatch(/^Marked on the device/);
+  };
+  expectBookOrder();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show newest first' }));
+  await expect.element(screen.getByRole('button', { name: 'Show oldest first' })).toBeVisible();
+  expectBookOrder();
+});
 
 test('hydrates an inclusive range from the URL and clears each bound independently', async () => {
   const { handlers } = bookApi({ book: aDateRangeBook() });

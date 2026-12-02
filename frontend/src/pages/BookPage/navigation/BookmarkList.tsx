@@ -28,24 +28,13 @@ export const BookmarkList = ({
   const bookmarksId = useId();
   const effectiveIsExpanded = hideTitle ? true : isExpanded;
 
-  // Create a map of highlight IDs to highlights for quick lookup
-  const highlightMap = new Map(allHighlights.map((h) => [h.id, h]));
-
-  // Get highlights for bookmarks and sort by page number
-  const bookmarkedHighlights =
-    bookmarks.length > 0
-      ? bookmarks
-          .map((bookmark) => ({
-            bookmark,
-            highlight: highlightMap.get(bookmark.highlight_id),
-          }))
-          .filter((item) => item.highlight !== undefined)
-          .sort((a, b) => {
-            const pageA = a.highlight?.page ?? Infinity;
-            const pageB = b.highlight?.page ?? Infinity;
-            return pageA - pageB;
-          })
-      : [];
+  const bookmarkByHighlightId = new Map(
+    bookmarks.map((bookmark) => [bookmark.highlight_id, bookmark])
+  );
+  const bookmarkedHighlights = allHighlights.flatMap((highlight) => {
+    const bookmark = bookmarkByHighlightId.get(highlight.id);
+    return bookmark ? [{ bookmark, highlight }] : [];
+  });
 
   // Truncate highlight text to first few words
   const truncateText = (text: string, wordCount: number = 5): string => {
@@ -95,8 +84,6 @@ export const BookmarkList = ({
             aria-label={t('common.entities.bookmarks')}
           >
             {bookmarkedHighlights.map(({ bookmark, highlight }) => {
-              if (!highlight) return null;
-
               const startsWithLowercase =
                 highlight.text.length > 0 &&
                 highlight.text[0] === highlight.text[0].toLowerCase() &&

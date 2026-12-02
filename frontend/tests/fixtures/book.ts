@@ -1,5 +1,6 @@
 import type {
   BookDetails,
+  Bookmark,
   BookWithHighlightCount,
   ChapterInBook,
   Flashcard,
@@ -43,6 +44,14 @@ export const aHighlight = (overrides: Partial<Highlight> = {}): Highlight => ({
   flashcards: [],
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
+  ...overrides,
+});
+
+export const aBookmark = (overrides: Partial<Bookmark> = {}): Bookmark => ({
+  id: 900,
+  book_id: 1,
+  highlight_id: 300,
+  created_at: '2026-07-06T00:00:00Z',
   ...overrides,
 });
 
