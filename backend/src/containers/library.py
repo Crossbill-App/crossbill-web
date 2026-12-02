@@ -4,6 +4,9 @@ from src.application.library.commands.book_files.attach_epub_use_case import Att
 from src.application.library.commands.book_files.ebook_deletion_use_case import (
     EbookDeletionUseCase,
 )
+from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
+    RecomputeBookOffsetsUseCase,
+)
 from src.application.library.commands.book_management.create_book_from_epub_use_case import (
     CreateBookFromEpubUseCase,
 )
@@ -43,6 +46,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     epub_parser_service = providers.Dependency()
     epub_position_index_service = providers.Dependency()
     book_offsets_service = providers.Dependency()
+    book_offsets_store = providers.Dependency()
     cover_image_service = providers.Dependency()
     publication_repository = providers.Dependency()
     backfill_book_locators_use_case = providers.Dependency()
@@ -53,6 +57,12 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_list_query = providers.Dependency()
 
     # Book files
+    recompute_book_offsets_use_case = providers.Factory(
+        RecomputeBookOffsetsUseCase,
+        store=book_offsets_store,
+        file_repository=file_repository,
+        book_offsets_service=book_offsets_service,
+    )
     attach_epub_use_case = providers.Factory(
         AttachEpubUseCase,
         book_repository=book_repository,
@@ -67,6 +77,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         publication_parser=epub_parser_service,
         publication_repository=publication_repository,
         backfill_book_locators_use_case=backfill_book_locators_use_case,
+        recompute_book_offsets_use_case=recompute_book_offsets_use_case,
     )
     ebook_deletion_use_case = providers.Factory(
         EbookDeletionUseCase,

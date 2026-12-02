@@ -2,7 +2,8 @@
 
 The worker recomputes the books an older counting rule left behind; it has no
 endpoint, so its use case is driven directly with the real store and library, and
-only the file store is faked. Every assertion reads the stored row.
+only the file store is faked. An upload recomputes its own book, through the API.
+Every assertion reads the stored row.
 
 The book is ``minimal.epub``, 272 characters long. Chapter one's text runs "Chapter
 One" (0-11), then paragraphs starting at 11, 44, 103 and 136; chapter two's starts
@@ -10,8 +11,10 @@ at 182 with "Chapter Two", its first paragraph at 193.
 """
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
+from httpx import AsyncClient
 from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +33,7 @@ from tests.conftest import (
     create_test_book,
     create_test_highlight,
     create_test_reading_session,
+    upload_epub,
 )
 from tests.fakes import EpubsByName
 from tests.test_locator_ingest import (
@@ -294,3 +298,21 @@ async def test_a_book_an_older_rule_recomputed_is_recomputed_again(
 
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+
+
+async def test_an_epub_attached_to_a_waiting_book_places_the_rows_it_already_held(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    ereader_book: models.Book,
+    storage_dir: Path,
+) -> None:
+    placed = await highlight(
+        db_session, ereader_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
+    )
+    sitting = await session(db_session, ereader_book, "kobo-1", CH1_P4, CH1_P1)
+
+    assert await upload_epub(plugin_client) == ereader_book.id
+
+    assert offsets(await stored(db_session, placed)) == at(103, 135)
+    assert offsets(await stored(db_session, sitting)) == at(136, 11)
+    assert (await stored(db_session, ereader_book)).offsets_version == RULE_VERSION

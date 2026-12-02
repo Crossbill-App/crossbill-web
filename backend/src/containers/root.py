@@ -119,6 +119,7 @@ class RootContainer(containers.DeclarativeContainer):
         epub_parser_service=shared.epub_parser_service,
         epub_position_index_service=shared.epub_position_index_service,
         book_offsets_service=shared.book_offsets_service,
+        book_offsets_store=shared.book_offsets_store,
         cover_image_service=shared.cover_image_service,
         publication_repository=shared.publication_repository,
         book_details_query=shared.book_details_query,
