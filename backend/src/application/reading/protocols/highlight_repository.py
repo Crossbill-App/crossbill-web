@@ -4,7 +4,7 @@ from datetime import datetime as dt
 from typing import Protocol
 
 from src.application.web_reader.anchors import AnchorConfidence, Locator
-from src.domain.common.value_objects import ContentHash, XPointRange
+from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import (
     BookId,
     HighlightId,
@@ -84,13 +84,6 @@ class HighlightRepositoryProtocol(Protocol):
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights."""
-        ...
-
-    async def bulk_fill_xpoints_and_positions(
-        self,
-        placements: list[tuple[HighlightId, XPointRange, Position | None]],
-    ) -> int:
-        """Write xpoints and position onto highlights stored without them."""
         ...
 
     async def bulk_update_locators(

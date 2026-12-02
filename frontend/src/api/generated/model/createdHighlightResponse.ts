@@ -18,10 +18,10 @@ export interface CreatedHighlightResponse {
   text: string;
   note?: string | null;
   highlight_style_id?: number | null;
-  /** Where the passage starts, in the format both readers agree on. Null only for a highlight stored before an e-reader sent its coordinates. */
-  start_xpoint?: string | null;
+  /** Where the passage starts, in the format both readers agree on */
+  start_xpoint: string;
   /** Where it ends, on the same terms */
-  end_xpoint?: string | null;
+  end_xpoint: string;
   /** When the highlight was made, as a wall clock with no offset -- the same convention an e-reader's own timestamp arrives in. */
   datetime: string;
 }

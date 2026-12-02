@@ -4,6 +4,7 @@ from datetime import datetime as dt
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -52,8 +53,8 @@ class Highlight(Base):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     page: Mapped[int | None] = mapped_column(nullable=True)
-    start_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-    end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
+    end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
@@ -113,6 +114,9 @@ class Highlight(Base):
     # Unique constraint for deduplication: same content hash within same book
     __table_args__ = (
         UniqueConstraint("user_id", "book_id", "content_hash", name="uq_highlight_content_hash"),
+        CheckConstraint(
+            "start_xpoint <> '' AND end_xpoint <> ''", name="ck_highlights_xpoints_present"
+        ),
         Index(
             "ix_highlights_user_id_datetime",
             "user_id",

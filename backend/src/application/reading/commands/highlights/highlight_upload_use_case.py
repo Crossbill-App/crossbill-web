@@ -53,10 +53,10 @@ class HighlightUploadData:
 
     text: str
     datetime: dt
+    start_xpoint: str
+    end_xpoint: str
     chapter_number: int | None = None
     chapter: str | None = None  # Chapter name (for warning logs)
-    start_xpoint: str | None = None
-    end_xpoint: str | None = None
     page: int | None = None
     color: str | None = None
     drawer: str | None = None
@@ -134,9 +134,8 @@ class HighlightUploadUseCase:
         5. Deduplicates using domain service
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
-        8. Fills in the xpoints and position of duplicates stored without them
-        9. Bulk saves unique highlights
-        10. Derives and stores a Readium Locator for every highlight it placed
+        8. Bulk saves unique highlights
+        9. Derives and stores a Readium Locator for every highlight it saved
 
         Args:
             client_book_id: Book identifier from client
@@ -211,12 +210,10 @@ class HighlightUploadUseCase:
                     message="Highlight has no chapter_number. Cannot associate reliably with duplicate chapter names.",
                 )
 
-            xpoints: XPointRange | None = None
-            if data.start_xpoint and data.end_xpoint:
-                xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
+            xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
 
             position: Position | None = None
-            if position_index and data.start_xpoint:
+            if position_index:
                 position = position_index.resolve(data.start_xpoint)
 
             highlight_style = await self.highlight_style_repository.find_or_create(
@@ -259,16 +256,14 @@ class HighlightUploadUseCase:
             duplicates, pushed_as_new, user_id_vo, book_id
         )
 
-        # Steps 7-8: reconcile the live rows the duplicates matched, loaded once
+        # Step 7: reconcile the live rows the duplicates matched
         stored_duplicates = await self.highlight_repository.find_reconcilable_by_content_hashes(
             user_id_vo, book_id, [duplicate.content_hash for duplicate in duplicates]
         )
         await self._sync_device_edits_of_duplicates(duplicates, stored_duplicates, book_id)
-        placed = await self._fill_missing_positions_of_duplicates(
-            duplicates, stored_duplicates, book_id
-        )
 
-        # Step 9: Bulk save unique highlights
+        # Step 8: Bulk save unique highlights
+        placed: dict[HighlightId, XPointRange] = {}
         if unique:
             saved = await self.highlight_repository.bulk_save(unique)
             await self._embedding_enqueuer.enqueue_many(
@@ -277,15 +272,9 @@ class HighlightUploadUseCase:
                 user_id,
                 reference_id=str(book_id.value),
             )
-            placed.update(
-                {
-                    highlight.id: highlight.xpoints
-                    for highlight in saved
-                    if highlight.xpoints is not None
-                }
-            )
+            placed = {highlight.id: highlight.xpoints for highlight in saved}
 
-        # Step 10: one parse for the whole sync, covering both sets of placed highlights
+        # Step 9: one parse for the whole sync
         await self._store_locators(epub_content, placed, book_id)
 
         # Last, so the stamp says the push landed rather than that it was attempted
@@ -506,53 +495,6 @@ class HighlightUploadUseCase:
     @staticmethod
     def _has_recorded_device_edit(highlight: Highlight) -> bool:
         return highlight.koreader_updated_at is not None or highlight.koreader_note is not None
-
-    async def _fill_missing_positions_of_duplicates(
-        self,
-        duplicates: list[Highlight],
-        stored: list[Highlight],
-        book_id: BookId,
-    ) -> dict[HighlightId, XPointRange]:
-        """
-        Give skipped duplicates the xpoints and position their stored row lacks.
-
-        Highlights uploaded before the e-reader sent xpoints are stored without
-        them, and so cannot be placed in the book. A later upload carries the
-        xpoints, but deduplication drops it whole, leaving the stored row
-        unplaceable forever. Only the gap is filled: xpoints already stored
-        stay, because the e-reader may re-anchor a highlight the reader never
-        moved. The position comes with the incoming xpoints, already resolved
-        against this book's EPUB, and stays NULL when there is no EPUB to
-        resolve against. Soft-deleted highlights are absent from the stored
-        rows and thus left untouched.
-
-        Args:
-            duplicates: Highlights skipped by deduplication
-            stored: The live highlights those duplicates matched
-            book_id: Book the upload belongs to
-
-        Returns:
-            The xpoints this call placed, by highlight ID
-        """
-        incoming: dict[ContentHash, tuple[XPointRange, Position | None]] = {}
-        for duplicate in duplicates:
-            if duplicate.xpoints is not None:
-                incoming[duplicate.content_hash] = (duplicate.xpoints, duplicate.position)
-
-        placements: list[tuple[HighlightId, XPointRange, Position | None]] = []
-        for highlight in stored:
-            placement = incoming.get(highlight.content_hash)
-            if placement is None or highlight.xpoints is not None:
-                continue
-            xpoints, position = placement
-            placements.append((highlight.id, xpoints, highlight.position or position))
-
-        filled = await self.highlight_repository.bulk_fill_xpoints_and_positions(placements)
-
-        if filled:
-            logger.info("highlight_positions_backfilled", book_id=book_id.value, count=filled)
-
-        return {highlight_id: xpoints for highlight_id, xpoints, _ in placements}
 
     async def _store_locators(
         self,

@@ -54,6 +54,8 @@ class TestHighlightChapterAssociation:
             "client_book_id": "test-client-duplicate-chapters",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight in Part I exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 2,  # References Part I
@@ -61,6 +63,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight in Part II exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 4,  # References Part II
@@ -68,6 +72,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 15:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Another highlight in Part I exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 2,  # References Part I again
@@ -138,6 +144,8 @@ class TestHighlightChapterAssociation:
             "client_book_id": "test-client-mixed",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight with chapter_number",
                     "chapter": "Chapter 1",
                     "chapter_number": 1,
@@ -145,6 +153,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight without chapter_number",
                     "chapter": "Chapter 1",
                     # No chapter_number
@@ -152,6 +162,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 15:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight with no chapter at all",
                     # No chapter or chapter_number
                     "page": 20,

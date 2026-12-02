@@ -60,8 +60,10 @@ class HighlightBase(BaseModel):
 class HighlightCreate(HighlightBase):
     """Schema for creating a Highlight."""
 
-    start_xpoint: str | None = Field(None, description="Highlight start position in XML document")
-    end_xpoint: str | None = Field(None, description="Highlight end position in XML document")
+    start_xpoint: str = Field(
+        ..., min_length=1, description="KOReader xpointer where the highlight starts"
+    )
+    end_xpoint: str = Field(..., min_length=1, description="KOReader xpointer where it ends")
     color: str | None = Field(
         None, description="Highlight color from KOReader (e.g. 'gray', 'yellow')"
     )

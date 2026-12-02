@@ -59,6 +59,8 @@ async def _referenced_content(db_session: AsyncSession) -> None:  # pyright: ign
                 text="highlight five",
                 datetime=device_datetime("2024-01-15 14:30:22"),
                 content_hash="f" * 64,
+                start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
+                end_xpoint="/body/DocFragment[1]/body/p[1]/text().10",
             ),
             Chapter(id=3, book_id=7, name="Chapter three"),
         ]

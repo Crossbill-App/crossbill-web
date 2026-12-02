@@ -2,8 +2,7 @@
 
 The device needs a highlight's text, where it sits in the book and how it was
 drawn -- three tables, none of which it wants as an aggregate. One select with
-two outer joins covers it, and ``placeable`` is derived in Python from the
-xpoints the row already carries.
+two outer joins covers it.
 """
 
 from sqlalchemy import nulls_last, select
@@ -84,7 +83,6 @@ class EreaderHighlightsQuery:
                 device_style=row.device_style,
                 note=row.koreader_note,
                 origin_device_id=row.origin_device_id,
-                placeable=row.start_xpoint is not None and row.end_xpoint is not None,
             )
             for row in rows
         )

@@ -48,6 +48,8 @@ async def _add_source(
                 text=f"highlight {content_id}",
                 datetime=device_datetime("2024-01-15 14:30:22"),
                 content_hash="c" * 64,
+                start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
+                end_xpoint="/body/DocFragment[1]/body/p[1]/text().10",
             )
         )
     await db.flush()

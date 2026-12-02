@@ -3,7 +3,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -137,12 +136,16 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-book-id",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Test highlight 1",
                     "chapter": "Chapter 1",
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Test highlight 2",
                     "chapter": "Chapter 2",
                     "page": 25,
@@ -202,31 +205,57 @@ class TestHighlightsUpload:
                     "end_xpoint": "/body/div[1]/p[5]/text()[1].42",
                     "datetime": "2024-01-15 14:30:22",
                 },
-                {
-                    "text": "Highlight without xpoints",
-                    "chapter": "Chapter 2",
-                    "page": 20,
-                    "datetime": "2024-01-15 15:00:00",
-                },
             ],
         }
 
         response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
 
-        assert response.json()["highlights_created"] == 2
-        result = await db_session.execute(
-            select(models.Highlight).filter_by(book_id=book.id).order_by(models.Highlight.page)
+        assert response.json()["highlights_created"] == 1
+        result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
+        stored = result.scalar_one()
+        # Stored as the device spelt them
+        assert stored.start_xpoint == "/body/div[1]/p[5]/text()[1].0"
+        assert stored.end_xpoint == "/body/div[1]/p[5]/text()[1].42"
+
+    @pytest.mark.parametrize(
+        "xpoints",
+        [
+            {},
+            {"start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0"},
+            {"start_xpoint": "", "end_xpoint": ""},
+        ],
+        ids=["none", "start only", "empty"],
+    )
+    async def test_upload_without_both_xpoints_is_rejected(
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        create_book: CreateBookFunc,
+        xpoints: dict[str, str],
+    ) -> None:
+        """A highlight is stored only with its place in the book, so the whole push is refused."""
+        book = await create_book(
+            {"client_book_id": "test-client-book-no-xpoints", "title": "No Xpoints"}
         )
-        highlights = result.scalars().all()
-        assert len(highlights) == 2
+        placed = {
+            "text": "Placed",
+            "datetime": "2024-01-15 14:30:22",
+            "start_xpoint": "/body/DocFragment[1]/body/p[2]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[2]/text().6",
+        }
+        unplaced = {"text": "Unplaced", "page": 20, "datetime": "2024-01-15 15:00:00", **xpoints}
 
-        # First highlight should have xpoints, stored as the device spelt them
-        assert highlights[0].start_xpoint == "/body/div[1]/p[5]/text()[1].0"
-        assert highlights[0].end_xpoint == "/body/div[1]/p[5]/text()[1].42"
+        response = await plugin_client.post(
+            "/api/v1/highlights/sync",
+            json={
+                "client_book_id": "test-client-book-no-xpoints",
+                "highlights": [placed, unplaced],
+            },
+        )
 
-        # Second highlight should have null xpoints
-        assert highlights[1].start_xpoint is None
-        assert highlights[1].end_xpoint is None
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
+        assert result.scalars().all() == []
 
     async def test_upload_keeps_device_datetime_and_note(
         self,
@@ -248,11 +277,15 @@ class TestHighlightsUpload:
             "device_id": "Kobo Clara",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Annotated on the device",
                     "datetime": "2019-06-01 08:15:30",
                     "note": "Read this again before chapter 3",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "No note here",
                     "datetime": "2019-06-01 08:16:00",
                 },
@@ -348,7 +381,12 @@ class TestHighlightsUpload:
             json={
                 "client_book_id": "test-client-book-no-device",
                 "highlights": [
-                    {"text": "From an unnamed device", "datetime": "2019-06-01 08:15:30"}
+                    {
+                        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                        "text": "From an unnamed device",
+                        "datetime": "2019-06-01 08:15:30",
+                    }
                 ],
             },
         )
@@ -367,7 +405,12 @@ class TestHighlightsUpload:
         create_book: CreateBookFunc,
     ) -> None:
         """The highlight itself is still skipped, but a later device edit lands."""
-        highlight = {"text": "Same passage", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Same passage",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         stored = await resync_edited_highlight(
             plugin_client,
@@ -388,7 +431,12 @@ class TestHighlightsUpload:
         create_book: CreateBookFunc,
     ) -> None:
         """A device syncing its stale copy must not undo a newer edit from elsewhere."""
-        highlight = {"text": "Passage edited elsewhere", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Passage edited elsewhere",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         stored = await resync_edited_highlight(
             plugin_client,
@@ -418,8 +466,15 @@ class TestHighlightsUpload:
             db_session,
             create_book,
             "test-client-book-first-edit",
-            {"text": "Noted before first upload", "datetime": "2025-11-17 20:21:54"},
             {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Noted before first upload",
+                "datetime": "2025-11-17 20:21:54",
+            },
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                 "text": "Noted before first upload",
                 "datetime": "2025-11-17 20:21:54",
                 "note": "written in June",
@@ -438,6 +493,8 @@ class TestHighlightsUpload:
     ) -> None:
         """Equal timestamps are not newer, so the server's copy stands."""
         highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
             "text": "Passage edited at the same second",
             "datetime": "2019-06-01 08:15:30",
             "datetime_updated": "2019-06-05 10:00:00",
@@ -467,11 +524,15 @@ class TestHighlightsUpload:
             create_book,
             "test-client-book-note-no-edit-time",
             {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-01 08:15:30",
                 "note": "first note",
             },
             {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-02 08:15:30",
                 "note": "note from the newer copy",
@@ -488,7 +549,12 @@ class TestHighlightsUpload:
         create_book: CreateBookFunc,
     ) -> None:
         """Recolouring a highlight on the device moves it to the new style."""
-        highlight = {"text": "Passage recoloured", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Passage recoloured",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         stored = await resync_edited_highlight(
             plugin_client,
@@ -532,6 +598,8 @@ class TestHighlightsUpload:
                     "client_book_id": "racing-book",
                     "highlights": [
                         {
+                            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                             "text": "Raced passage",
                             "datetime": "2019-06-01 08:15:30",
                             "color": color,
@@ -556,7 +624,12 @@ class TestHighlightsUpload:
         create_book: CreateBookFunc,
     ) -> None:
         """Deleting the note on the device clears it on the server too."""
-        highlight = {"text": "Passage once annotated", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Passage once annotated",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         stored = await resync_edited_highlight(
             plugin_client,
@@ -583,7 +656,12 @@ class TestHighlightsUpload:
                 "author": "Test Author",
             }
         )
-        highlight = {"text": "Deleted passage", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Deleted passage",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         await upload_then_delete_highlight(
             plugin_client,
@@ -616,61 +694,13 @@ class TestHighlightsUpload:
         assert stored.deleted_at is not None
         assert stored.koreader_note == "note on a deleted highlight"
 
-    async def test_reupload_fills_missing_xpoints(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
-        create_book: CreateBookFunc,
-    ) -> None:
-        """A highlight stored before the device sent xpoints gets them from a re-upload."""
-        await create_book(
-            {
-                "client_book_id": "test-client-book-xpoint-backfill",
-                "title": "Xpoint Backfill Book",
-                "author": "Test Author",
-            }
-        )
-        highlight = {"text": "Passage without xpoints", "datetime": "2019-06-01 08:15:30"}
-
-        first = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={
-                "client_book_id": "test-client-book-xpoint-backfill",
-                "highlights": [highlight],
-            },
-        )
-        assert first.json()["highlights_created"] == 1
-
-        second = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={
-                "client_book_id": "test-client-book-xpoint-backfill",
-                "highlights": [
-                    {
-                        **highlight,
-                        "start_xpoint": "/body/DocFragment[2]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[2]/body/p[1]/text().13",
-                    }
-                ],
-            },
-        )
-        assert second.json()["highlights_created"] == 0
-        assert second.json()["highlights_skipped"] == 1
-
-        result = await db_session.execute(
-            select(models.Highlight).filter_by(text="Passage without xpoints")
-        )
-        stored = result.scalar_one()
-        assert stored.start_xpoint == "/body/DocFragment[2]/body/p[1]/text().0"
-        assert stored.end_xpoint == "/body/DocFragment[2]/body/p[1]/text().13"
-
     async def test_reupload_does_not_overwrite_existing_xpoints(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Xpoints already stored stay put; only a missing pair is filled in."""
+        """Xpoints already stored stay put when the device re-anchors the same text."""
         await create_book(
             {
                 "client_book_id": "test-client-book-xpoint-keeping",
@@ -678,7 +708,12 @@ class TestHighlightsUpload:
                 "author": "Test Author",
             }
         )
-        highlight = {"text": "Passage anchored once", "datetime": "2019-06-01 08:15:30"}
+        highlight = {
+            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "text": "Passage anchored once",
+            "datetime": "2019-06-01 08:15:30",
+        }
 
         first = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -717,96 +752,6 @@ class TestHighlightsUpload:
         assert stored.start_xpoint == "/body/DocFragment[2]/body/p[1]/text().0"
         assert stored.end_xpoint == "/body/DocFragment[2]/body/p[1]/text().13"
 
-    async def test_reupload_with_xpoints_resolves_position_when_epub_present(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
-        epub_bytes: bytes,
-        storage_dir: Path,
-    ) -> None:
-        """The backfilled xpoints are resolved against the book's EPUB into a position."""
-        epub_upload = await plugin_client.post(
-            "/api/v1/ereader/books",
-            files={"epub": ("book.epub", epub_bytes, "application/epub+zip")},
-            data={"client_book_id": "test-client-book-position-backfill"},
-        )
-        assert epub_upload.status_code == status.HTTP_200_OK
-
-        highlight = {"text": "Some content.", "datetime": "2019-06-01 08:15:30"}
-        first = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={
-                "client_book_id": "test-client-book-position-backfill",
-                "highlights": [highlight],
-            },
-        )
-        assert first.json()["highlights_created"] == 1
-
-        result = await db_session.execute(select(models.Highlight).filter_by(text="Some content."))
-        assert result.scalar_one().position is None
-
-        second = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={
-                "client_book_id": "test-client-book-position-backfill",
-                "highlights": [
-                    {
-                        **highlight,
-                        "start_xpoint": "/body/DocFragment[2]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[2]/body/p[1]/text().13",
-                    }
-                ],
-            },
-        )
-        assert second.json()["highlights_skipped"] == 1
-
-        db_session.expire_all()
-        result = await db_session.execute(select(models.Highlight).filter_by(text="Some content."))
-        assert result.scalar_one().position is not None
-
-    async def test_reupload_leaves_soft_deleted_duplicate_unplaced(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
-        create_book: CreateBookFunc,
-    ) -> None:
-        """A deleted highlight is not given xpoints: it must stay out of the book."""
-        book = await create_book(
-            {
-                "client_book_id": "test-client-book-xpoint-deleted",
-                "title": "Deleted Xpoint Book",
-                "author": "Test Author",
-            }
-        )
-        highlight = {"text": "Deleted unplaced passage", "datetime": "2019-06-01 08:15:30"}
-
-        await upload_then_delete_highlight(
-            plugin_client, db_session, "test-client-book-xpoint-deleted", book.id, highlight
-        )
-
-        second = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={
-                "client_book_id": "test-client-book-xpoint-deleted",
-                "highlights": [
-                    {
-                        **highlight,
-                        "start_xpoint": "/body/DocFragment[2]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[2]/body/p[1]/text().13",
-                    }
-                ],
-            },
-        )
-        assert second.json()["highlights_skipped"] == 1
-
-        result = await db_session.execute(
-            select(models.Highlight).filter_by(text="Deleted unplaced passage")
-        )
-        stored = result.scalar_one()
-        assert stored.deleted_at is not None
-        assert stored.start_xpoint is None
-        assert stored.end_xpoint is None
-
     async def test_upload_duplicate_highlights(
         self,
         plugin_client: AsyncClient,
@@ -827,6 +772,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-duplicate-book",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Duplicate highlight",
                     "chapter": "Chapter 1",
                     "datetime": "2024-01-15 15:00:00",
@@ -876,10 +823,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-partial-dup",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight 1",
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight 2",
                     "datetime": "2024-01-15 15:00:00",
                 },
@@ -895,10 +846,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-partial-dup",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight 1",  # Duplicate
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Highlight 3",  # New
                     "datetime": "2024-01-15 16:00:00",
                 },
@@ -958,10 +913,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-same-text",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Same text",
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Same text",
                     "datetime": "2024-01-15 15:00:00",  # Different datetime, same hash
                 },
@@ -999,6 +958,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-first-book",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Same highlight text",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -1023,6 +984,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-second-book",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Same highlight text",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -1041,6 +1004,8 @@ class TestHighlightsUpload:
         payload = {
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Test highlight",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -1176,12 +1141,16 @@ CLIENT_BOOK_ID = "client-removals"
 
 PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
     {
+        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
         "text": "Kept on the device",
         "page": 1,
         "chapter_number": 1,
         "datetime": "2024-01-15 14:00:00",
     },
     {
+        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
         "text": "Deleted on the device",
         "page": 2,
         "chapter_number": 1,
@@ -1396,6 +1365,8 @@ class TestHighlightUploadRemovals:
         )
         noted = [
             {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                 "text": "Noted then deleted",
                 "page": 1,
                 "datetime": "2025-01-01 00:00:00",

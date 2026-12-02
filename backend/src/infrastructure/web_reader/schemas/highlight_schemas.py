@@ -114,14 +114,10 @@ class CreatedHighlightResponse(BaseModel):
     text: str = Field(description="The selected text, as it is stored")
     note: str | None = None
     highlight_style_id: int | None = None
-    start_xpoint: str | None = Field(
-        None,
-        description=(
-            "Where the passage starts, in the format both readers agree on. Null only "
-            "for a highlight stored before an e-reader sent its coordinates."
-        ),
+    start_xpoint: str = Field(
+        description="Where the passage starts, in the format both readers agree on"
     )
-    end_xpoint: str | None = Field(None, description="Where it ends, on the same terms")
+    end_xpoint: str = Field(description="Where it ends, on the same terms")
     datetime: dt = Field(
         description=(
             "When the highlight was made, as a wall clock with no offset -- the same "

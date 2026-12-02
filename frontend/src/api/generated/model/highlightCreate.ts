@@ -22,10 +22,16 @@ export interface HighlightCreate {
   page?: number | null;
   /** When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
   datetime: string;
-  /** Highlight start position in XML document */
-  start_xpoint?: string | null;
-  /** Highlight end position in XML document */
-  end_xpoint?: string | null;
+  /**
+   * KOReader xpointer where the highlight starts
+   * @minLength 1
+   */
+  start_xpoint: string;
+  /**
+   * KOReader xpointer where it ends
+   * @minLength 1
+   */
+  end_xpoint: string;
   /** Highlight color from KOReader (e.g. 'gray', 'yellow') */
   color?: string | null;
   /** Highlight drawer/style from KOReader (e.g. 'lighten', 'strikethrough') */

@@ -100,7 +100,7 @@ def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
         highlight_style_id=highlight.highlight_style_id.value
         if highlight.highlight_style_id
         else None,
-        start_xpoint=highlight.xpoints.start.to_string() if highlight.xpoints else None,
-        end_xpoint=highlight.xpoints.end.to_string() if highlight.xpoints else None,
+        start_xpoint=highlight.xpoints.start.to_string(),
+        end_xpoint=highlight.xpoints.end.to_string(),
         datetime=highlight.datetime,
     )

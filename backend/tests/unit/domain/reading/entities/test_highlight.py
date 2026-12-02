@@ -11,6 +11,7 @@ import pytest
 
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.common.value_objects.xpoint import XPointRange
 from src.domain.reading.entities.highlight import Highlight
 
 
@@ -20,6 +21,9 @@ def _create() -> Highlight:
         book_id=BookId(2),
         text="A passage worth keeping on the web.",
         device_datetime=datetime(2026, 1, 1, 12, 0),  # noqa: DTZ001 - a device clock
+        xpoints=XPointRange.parse(
+            "/body/DocFragment[1]/body/p[1]/text().0", "/body/DocFragment[1]/body/p[1]/text().10"
+        ),
     )
 
 

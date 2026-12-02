@@ -49,9 +49,9 @@ class Highlight(AggregateRoot[HighlightId]):
     text: str
     content_hash: ContentHash = field(init=False)
 
-    # Position (optional - may not always be available from e-reader)
+    # Position: the xpoints are the canonical place in the book; the rest is optional
+    xpoints: XPointRange
     chapter_id: ChapterId | None = None
-    xpoints: XPointRange | None = None
     page: int | None = None
     position: Position | None = None
 
@@ -91,10 +91,6 @@ class Highlight(AggregateRoot[HighlightId]):
     def is_removed_from_devices(self) -> bool:
         """Check if this highlight has been withheld from the e-reader pull."""
         return self.removed_from_devices_at is not None
-
-    def has_position_info(self) -> bool:
-        """Check if this highlight has position information (xpoints or page)."""
-        return self.xpoints is not None or self.page is not None
 
     # Command methods (state changes)
 
@@ -194,8 +190,8 @@ class Highlight(AggregateRoot[HighlightId]):
         book_id: BookId,
         text: str,
         device_datetime: dt_module.datetime,
+        xpoints: XPointRange,
         chapter_id: ChapterId | None = None,
-        xpoints: XPointRange | None = None,
         page: int | None = None,
         position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,
@@ -211,8 +207,8 @@ class Highlight(AggregateRoot[HighlightId]):
             book_id: Book this highlight belongs to
             text: Highlighted text
             device_datetime: Reader-local wall clock the highlight was made at, no offset
+            xpoints: Where the highlight starts and ends in the book
             chapter_id: Optional chapter reference
-            xpoints: Optional XPoint range for precise position
             page: Optional page number
             position: Optional Position for document-order location
             koreader_updated_at: Device-side time of the last edit; None until first edited
@@ -258,8 +254,8 @@ class Highlight(AggregateRoot[HighlightId]):
         device_datetime: dt_module.datetime,
         created_at: dt_module.datetime,
         updated_at: dt_module.datetime,
+        xpoints: XPointRange,
         chapter_id: ChapterId | None = None,
-        xpoints: XPointRange | None = None,
         page: int | None = None,
         position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,

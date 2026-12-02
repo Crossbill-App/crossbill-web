@@ -43,7 +43,7 @@ async def test_returns_uploaded_highlights_with_device_fields(
         "client-pull",
         [
             {
-                "text": "Placeable one",
+                "text": "Edited on the device",
                 "page": 10,
                 "datetime": "2024-01-15 14:30:22",
                 "datetime_updated": "2024-01-16 09:05:00",
@@ -54,7 +54,9 @@ async def test_returns_uploaded_highlights_with_device_fields(
                 "note": "Come back to this",
             },
             {
-                "text": "No xpoints here",
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Never edited",
                 "page": 20,
                 "datetime": "2024-01-15 15:00:00",
             },
@@ -66,27 +68,26 @@ async def test_returns_uploaded_highlights_with_device_fields(
 
     assert response.status_code == 200
     items = response.json()["items"]
-    assert [i["text"] for i in items] == ["Placeable one", "No xpoints here"]
+    assert [i["text"] for i in items] == ["Edited on the device", "Never edited"]
 
-    placeable, unplaceable = items
+    edited, unedited = items
     # The device's own spelling, which is how it recognises the highlight as its own
-    assert placeable["start_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text().0"
-    assert placeable["end_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42"
-    assert placeable["datetime"] == "2024-01-15 14:30:22"
-    assert placeable["datetime_updated"] == "2024-01-16 09:05:00"
-    assert placeable["page"] == 10
-    assert placeable["note"] == "Come back to this"
-    assert placeable["device_color"] == "yellow"
-    assert placeable["device_style"] == "lighten"
-    assert placeable["origin_device_id"] == "Kobo Clara"
-    assert placeable["placeable"] is True
+    assert edited["start_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text().0"
+    assert edited["end_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42"
+    assert edited["datetime"] == "2024-01-15 14:30:22"
+    assert edited["datetime_updated"] == "2024-01-16 09:05:00"
+    assert edited["page"] == 10
+    assert edited["note"] == "Come back to this"
+    assert edited["device_color"] == "yellow"
+    assert edited["device_style"] == "lighten"
+    assert edited["origin_device_id"] == "Kobo Clara"
+    assert edited["placeable"] is True
 
-    assert unplaceable["start_xpoint"] is None
-    assert unplaceable["end_xpoint"] is None
-    assert unplaceable["note"] is None
+    assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/p[1]/text().0"
+    assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
-    assert unplaceable["datetime_updated"] is None
-    assert unplaceable["placeable"] is False
+    assert unedited["datetime_updated"] is None
+    assert unedited["placeable"] is True
 
 
 async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
@@ -137,9 +138,26 @@ async def test_highlights_without_a_page_sort_last(
         plugin_client,
         "client-pull",
         [
-            {"text": "Pageless", "datetime": "2024-01-15 13:00:00"},
-            {"text": "Page two", "page": 2, "datetime": "2024-01-15 14:00:00"},
-            {"text": "Page one", "page": 1, "datetime": "2024-01-15 15:00:00"},
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Pageless",
+                "datetime": "2024-01-15 13:00:00",
+            },
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Page two",
+                "page": 2,
+                "datetime": "2024-01-15 14:00:00",
+            },
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Page one",
+                "page": 1,
+                "datetime": "2024-01-15 15:00:00",
+            },
         ],
     )
 
@@ -171,7 +189,16 @@ async def test_another_users_book_with_the_same_client_id_is_invisible(
         client_book_id="client-pull",
     )
     await _upload(
-        plugin_client, "client-pull", [{"text": "Mine", "datetime": "2024-01-15 14:00:00"}]
+        plugin_client,
+        "client-pull",
+        [
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Mine",
+                "datetime": "2024-01-15 14:00:00",
+            }
+        ],
     )
 
     await create_test_highlight(
@@ -224,13 +251,21 @@ async def test_chapter_fields_come_from_the_books_chapters(
         "client-pull",
         [
             {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                 "text": "In a chapter",
                 "page": 1,
                 "chapter": "The Opening",
                 "chapter_number": 1,
                 "datetime": "2024-01-15 14:00:00",
             },
-            {"text": "Chapterless", "page": 2, "datetime": "2024-01-15 14:01:00"},
+            {
+                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "text": "Chapterless",
+                "page": 2,
+                "datetime": "2024-01-15 14:01:00",
+            },
         ],
     )
 

@@ -18,15 +18,13 @@ class EreaderHighlightView:
     ``note`` is the note written on the e-reader (the highlight's
     ``koreader_note``), not a Crossbill note. ``datetime_updated`` is when the
     highlight was last edited on a device, which the device compares against
-    its own copy. ``placeable`` says whether the device can position the
-    highlight in the book: that needs both xpoints, and highlights uploaded
-    from a device without them never gain them server-side.
+    its own copy.
     """
 
     id: int
     text: str
-    start_xpoint: str | None
-    end_xpoint: str | None
+    start_xpoint: str
+    end_xpoint: str
     datetime: dt
     datetime_updated: dt | None
     page: int | None
@@ -36,7 +34,6 @@ class EreaderHighlightView:
     device_style: str | None
     note: str | None
     origin_device_id: str | None
-    placeable: bool
 
 
 class EreaderHighlightsQueryProtocol(Protocol):

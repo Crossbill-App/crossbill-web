@@ -213,6 +213,8 @@ export const highlightCreationApi = (
           id,
           book_id: Number(params.bookId),
           text: body.locator.text?.highlight ?? '',
+          start_xpoint: '/body/DocFragment[1]/body/p[1]/text().0',
+          end_xpoint: '/body/DocFragment[1]/body/p[1]/text().10',
           datetime: '2026-09-15 12:00:00',
         } satisfies CreatedHighlightResponse,
         { status }

@@ -171,10 +171,9 @@ class AttachEpubUseCase:
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
         highlight_updates = []
         for h in highlights:
-            if h.xpoints and h.xpoints.start:
-                pos = position_index.resolve(h.xpoints.start.to_string())
-                if pos:
-                    highlight_updates.append((h.id, pos))
+            pos = position_index.resolve(h.xpoints.start.to_string())
+            if pos:
+                highlight_updates.append((h.id, pos))
         if highlight_updates:
             await self.highlight_repository.bulk_update_positions(highlight_updates)
 
