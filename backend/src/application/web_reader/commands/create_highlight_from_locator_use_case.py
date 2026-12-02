@@ -37,6 +37,7 @@ from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
+    CharacterOffset,
     ContentHash,
     HighlightStyleId,
     UserId,
@@ -211,7 +212,7 @@ class CreateHighlightFromLocatorUseCase:
             user_id=user,
             book_id=book_id_vo,
             text=text,
-            chapter_id=await self._chapter(book_id_vo, user, position),
+            chapter_id=await self._chapter(book_id_vo, user, offsets.start),
             xpoints=match.xpoints,
             offsets=offsets,
             position=position,
@@ -273,20 +274,15 @@ class CreateHighlightFromLocatorUseCase:
         return index.resolve(xpoints.start.to_string())
 
     async def _chapter(
-        self, book_id: BookId, user: UserId, position: Position | None
+        self, book_id: BookId, user: UserId, start: CharacterOffset
     ) -> ChapterId | None:
-        """Attribute the selection to the chapter whose range holds it.
+        """Attribute the selection to the chapter whose range holds where it starts.
 
-        By position rather than by chapter number: the e-reader sends a number with
-        every highlight it syncs and a browser selection carries none. A book whose
-        chapters have no positions -- one uploaded before they were derived -- gets
-        no attribution, exactly as the sync gets none when it cannot find the chapter
-        a device named.
+        A book whose chapters have no offsets gets no attribution, exactly as the
+        sync gets none when it cannot find the chapter a device named.
         """
-        if position is None:
-            return None
         chapters = await self.chapter_repository.find_all_by_book(book_id, user)
-        chapter = self.chapter_position_resolver.chapter_at(chapters, position)
+        chapter = self.chapter_position_resolver.chapter_at(chapters, start)
         return chapter.id if chapter else None
 
     async def _label(
