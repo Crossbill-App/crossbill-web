@@ -20,6 +20,11 @@ class BookOffsets(Protocol):
 
 
 class BookOffsetsServiceProtocol(Protocol):
+    @property
+    def rule_version(self) -> int:
+        """The counting rule this service counts by. A new version can move any offset."""
+        ...
+
     def open(self, epub_content: bytes) -> BookOffsets:
         """Raises UnreadableEpubError when the EPUB cannot be read."""
         ...

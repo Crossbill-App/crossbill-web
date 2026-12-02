@@ -40,6 +40,10 @@ class _LibraryBookOffsets:
 
 
 class CrossbillLocationBookOffsetsService:
+    # The crossbill-location major version: only a major release can move an offset.
+    # Bumping it makes the app recompute every book's offsets after it starts.
+    rule_version = 1
+
     @trims_memory
     def open(self, epub_content: bytes) -> _LibraryBookOffsets:
         try:

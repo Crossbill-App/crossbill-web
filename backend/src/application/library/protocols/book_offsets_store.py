@@ -1,4 +1,4 @@
-"""The rows a stored-offsets migration reads xpoints from and writes Character Offsets to.
+"""The rows a book's Character Offsets are recomputed from and written to.
 
 A stored xpoint that does not parse arrives as ``None``, the same as one that is absent.
 """
@@ -55,17 +55,19 @@ class BookOffsetsUpdate:
     sessions: dict[ReadingSessionId, SessionOffsets | None]
     positions: dict[WebReadingPositionId, CharacterOffset | None]
     page_views: dict[PageViewId, CharacterRange]
+    unplaced_page_views: list[PageViewId]
 
 
-class StoredOffsetsStoreProtocol(Protocol):
-    """Reads and writes inside the caller's transaction, and never commits or rolls back."""
-
-    async def list_books(self) -> list[BookFile]:
-        """Every book of every user."""
+class BookOffsetsStoreProtocol(Protocol):
+    async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
+        """Every book of every user whose offsets another rule, or no rule, last recomputed."""
         ...
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...
 
-    async def write_offsets(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None: ...
+    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
+        """Write the offsets, delete the unplaced Page Views and record the rule, in one commit.
 
-    async def delete_page_views(self, page_view_ids: list[PageViewId]) -> None: ...
+        Leaves every row's ``updated_at`` alone: a recomputation is not an edit.
+        """
+        ...

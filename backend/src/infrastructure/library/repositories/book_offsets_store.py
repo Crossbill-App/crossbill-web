@@ -1,8 +1,8 @@
-"""The stored-offsets migration's rows, read and written by SQL that names only their columns.
+"""A book's offset rows, read and written by SQL that names only their columns.
 
-The tables are declared here rather than taken from the ORM models: a migration runs
-against the schema of its own revision, and a column a later revision adds or drops
-must not reach these statements.
+The tables are declared here rather than taken from the ORM models so the updates
+leave ``updated_at`` alone: the models bump it on every update, and recomputing an
+offset is not an edit.
 """
 
 from collections.abc import Callable, Mapping
@@ -22,7 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.migrations.stored_offsets_store import (
+from src.application.library.protocols.book_offsets_store import (
     BookFile,
     BookOffsetsUpdate,
     BookXPoints,
@@ -55,7 +55,13 @@ def _new_offset(name: str) -> BindParameter[CharacterOffset]:
     return bindparam(name, type_=CharacterOffsetType)
 
 
-_books = table("books", column("id"), column("ebook_file"), _offset("total_characters"))
+_books = table(
+    "books",
+    column("id"),
+    column("ebook_file"),
+    _offset("total_characters"),
+    column("offsets_version"),
+)
 _chapters = table(
     "chapters", column("id"), column("book_id"), column("start_xpoint"), _offset("start_offset")
 )
@@ -105,14 +111,16 @@ def _pair_values(key: EntityId, pair: OffsetPair | None) -> dict[str, Any]:
     return {"row_id": key.value, "new_start": start, "new_end": end}
 
 
-class SqlStoredOffsetsStore:
-    """Never commits or rolls back: the caller owns the transaction."""
-
+class BookOffsetsStore:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list_books(self) -> list[BookFile]:
-        rows = await self.db.execute(select(_books.c.id, _books.c.ebook_file).order_by(_books.c.id))
+    async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
+        rows = await self.db.execute(
+            select(_books.c.id, _books.c.ebook_file)
+            .where(_books.c.offsets_version.is_distinct_from(rule_version))
+            .order_by(_books.c.id)
+        )
         return [BookFile(BookId(row.id), row.ebook_file) for row in rows]
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints:
@@ -133,25 +141,24 @@ class SqlStoredOffsetsStore:
             page_views={PageViewId(row.id): _xpoints(row) for row in page_views},
         )
 
-    async def write_offsets(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
-        await self.db.execute(
-            update(_books)
-            .where(_books.c.id == book_id.value)
-            .values(total_characters=offsets.length)
-        )
+    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
         await self._write_single(_chapters, "start_offset", offsets.chapters)
         await self._write_single(_positions, "offset", offsets.positions)
         await self._write_pairs(_highlights, offsets.highlights)
         await self._write_pairs(_sessions, offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
-
-    async def delete_page_views(self, page_view_ids: list[PageViewId]) -> None:
-        if page_view_ids:
+        if offsets.unplaced_page_views:
             await self.db.execute(
                 delete(_page_views).where(
-                    _page_views.c.id.in_([page_view.value for page_view in page_view_ids])
+                    _page_views.c.id.in_([row.value for row in offsets.unplaced_page_views])
                 )
             )
+        await self.db.execute(
+            update(_books)
+            .where(_books.c.id == book_id.value)
+            .values(total_characters=offsets.length, offsets_version=rule_version)
+        )
+        await self.db.commit()
 
     async def _of_book[K: EntityId, V](
         self,

@@ -202,6 +202,33 @@ async def generate_content_embeddings(
         )
 
 
+async def recompute_book_offsets(ctx: Context) -> None:
+    """SAQ task: recompute the offsets of every book an older counting rule left behind.
+
+    Enqueued once each time the app starts; a book already counted by the current rule
+    is skipped, so a run after the first does nothing.
+    """
+    if _session_factory is None:
+        raise RuntimeError("Worker not initialized")
+
+    from src.application.library.commands.book_files.recompute_book_offsets_use_case import (  # noqa: PLC0415
+        RecomputeBookOffsetsUseCase,
+    )
+    from src.infrastructure.library.repositories.book_offsets_store import (  # noqa: PLC0415
+        BookOffsetsStore,
+    )
+    from src.infrastructure.library.services.crossbill_location_book_offsets_service import (  # noqa: PLC0415
+        CrossbillLocationBookOffsetsService,
+    )
+
+    async with _session_factory() as db:
+        await RecomputeBookOffsetsUseCase(
+            store=BookOffsetsStore(db=db),
+            file_repository=build_file_repository(_get_app_settings()),
+            book_offsets_service=CrossbillLocationBookOffsetsService(),
+        ).recompute_outdated()
+
+
 async def after_process(ctx: Context) -> None:
     """SAQ after_process hook: update batch progress.
 
@@ -219,7 +246,7 @@ def _build_worker_settings() -> SettingsDict[Context]:
     """Build SAQ worker settings lazily (called on first access)."""
     return {
         "queue": _get_queue(),
-        "functions": [generate_chapter_digest, generate_content_embeddings],
+        "functions": [generate_chapter_digest, generate_content_embeddings, recompute_book_offsets],
         "concurrency": _get_app_settings().WORKER_CONCURRENCY,
         "startup": startup,
         "shutdown": shutdown,
@@ -261,7 +288,7 @@ def create_embedded_worker(queue: Queue, concurrency: int = 2) -> EmbeddedWorker
 
     return EmbeddedWorker(
         queue=queue,
-        functions=[generate_chapter_digest, generate_content_embeddings],
+        functions=[generate_chapter_digest, generate_content_embeddings, recompute_book_offsets],
         concurrency=concurrency,
         startup=[startup],
         shutdown=[shutdown],

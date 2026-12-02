@@ -252,6 +252,6 @@ timeout_multiplier = 3.0
 [tool.uv.sources]
 xpoint-cfi = { git = "https://github.com/Crossbill-App/xpoint-cfi.git", tag = "v0.1.1" }
 # crossbill-location counts Character Offsets. Any release that can move an
-# offset is a major version, and moving to one needs a migration that
-# recomputes every stored offset.
+# offset is a major version, and moving to one bumps rule_version in
+# CrossbillLocationBookOffsetsService, which recomputes every book's offsets.
 crossbill-location = { git = "https://github.com/Crossbill-App/crossbill-location.git", tag = "v1.0.0" }

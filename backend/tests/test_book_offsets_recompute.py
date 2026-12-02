@@ -1,8 +1,8 @@
-"""Tests for the run that recomputes every stored Character Offset, which only migrations call.
+"""Tests for recomputing every stored Character Offset of a book from its EPUB.
 
-The run is driven through the composition root the migration calls, on the API
-tests' in-memory schema, with only the file store faked. Every assertion reads the
-stored row.
+The worker recomputes the books an older counting rule left behind; it has no
+endpoint, so its use case is driven directly with the real store and library, and
+only the file store is faked. Every assertion reads the stored row.
 
 The book is ``minimal.epub``, 272 characters long. Chapter one's text runs "Chapter
 One" (0-11), then paragraphs starting at 11, 44, 103 and 136; chapter two's starts
@@ -16,14 +16,15 @@ from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.application.library.migrations.migrate_stored_offsets_use_case import (
-    RowCount,
-    StoredOffsetsReport,
+from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
+    RecomputeBookOffsetsUseCase,
 )
 from src.database import Base
 from src.domain.common.value_objects import CharacterOffset
-from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
-from src.infrastructure.library.migrations.stored_offsets_migration import migrate_stored_offsets
+from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
+from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
+    CrossbillLocationBookOffsetsService,
+)
 from tests.conftest import (
     MINIMAL_EPUB,
     create_test_book,
@@ -49,7 +50,9 @@ from tests.test_locator_ingest import (
 
 EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
+MISSING_FILE = "missing.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
+RULE_VERSION = CrossbillLocationBookOffsetsService.rule_version
 
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
 NOT_AN_XPOINT = "chapter two, somewhere"
@@ -64,6 +67,14 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
         setattr(row, name, value)
     await db_session.commit()
     return row
+
+
+async def recompute_outdated(db_session: AsyncSession) -> None:
+    await RecomputeBookOffsetsUseCase(
+        store=BookOffsetsStore(db_session),
+        file_repository=EPUBS,
+        book_offsets_service=CrossbillLocationBookOffsetsService(),
+    ).recompute_outdated()
 
 
 async def book(db_session: AsyncSession, user_id: int, ebook_file: str | None) -> models.Book:
@@ -179,9 +190,11 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     screen = await page_view(db_session, forwards, CH1_P1, PLACEABLE_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
-    report = await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
-    assert (await stored(db_session, minimal_book)).total_characters == CharacterOffset(272)
+    recomputed = await stored(db_session, minimal_book)
+    assert recomputed.total_characters == CharacterOffset(272)
+    assert recomputed.offsets_version == RULE_VERSION
     assert (await stored(db_session, second_chapter)).start_offset == CharacterOffset(182)
     assert (await stored(db_session, untitled_chapter)).start_offset is None
     assert offsets(await stored(db_session, placed)) == at(103, 135)
@@ -189,15 +202,6 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert offsets(await stored(db_session, backwards)) == at(136, 11)
     assert offsets(await stored(db_session, screen)) == at(11, 135)
     assert (await stored(db_session, reached)).offset == CharacterOffset(136)
-    assert report == StoredOffsetsReport(
-        books=1,
-        chapters=RowCount(placed=1, left_null=1),
-        highlights=RowCount(placed=1, left_null=0),
-        sessions=RowCount(placed=2, left_null=0),
-        positions=RowCount(placed=1, left_null=0),
-        page_views_placed=1,
-        page_views_deleted=0,
-    )
 
 
 async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
@@ -211,17 +215,13 @@ async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
     reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
-    report = await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
     assert (await stored(db_session, lost_chapter)).start_offset is None
     assert (await stored(db_session, garbled_chapter)).start_offset is None
     assert offsets(await stored(db_session, lost)) == (None, None)
     assert offsets(await stored(db_session, half_lost)) == (None, None)
     assert (await stored(db_session, reached)).offset is None
-    assert report.chapters == RowCount(placed=0, left_null=2)
-    assert report.highlights == RowCount(placed=0, left_null=1)
-    assert report.sessions == RowCount(placed=0, left_null=1)
-    assert report.positions == RowCount(placed=0, left_null=1)
 
 
 async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept(
@@ -232,11 +232,10 @@ async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept
     await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)
     await page_view(db_session, sitting, NOT_AN_XPOINT, PLACEABLE_END)
 
-    report = await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
     assert await page_view_ids(db_session) == [kept.id]
     assert offsets(await stored(db_session, sitting)) == at(11, 193)
-    assert (report.page_views_placed, report.page_views_deleted) == (1, 2)
 
 
 async def test_the_books_of_every_user_are_recomputed(
@@ -246,70 +245,52 @@ async def test_the_books_of_every_user_are_recomputed(
     mine = await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
     theirs = await highlight(db_session, their_book, PLACEABLE_TEXT, CH1_P1, PLACEABLE_END)
 
-    report = await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, mine)) == at(103, 135)
     assert offsets(await stored(db_session, theirs)) == at(11, 135)
     assert (await stored(db_session, their_book)).total_characters == CharacterOffset(272)
-    assert report.books == 2
 
 
-async def test_a_book_whose_epub_cannot_be_read_fails_the_run_and_changes_no_book(
-    db_session: AsyncSession, minimal_book: models.Book, test_user: models.User
+@pytest.mark.parametrize("ebook_file", [BROKEN_FILE, MISSING_FILE])
+async def test_a_book_whose_epub_cannot_be_read_is_left_for_the_next_run(
+    db_session: AsyncSession, test_user: models.User, ebook_file: str
 ) -> None:
-    """The readable book comes first, so a store that committed per book would keep it."""
-    placed = await highlight(
-        db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
-    )
-    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END)
-    lost_screen_id = (await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)).id
-    await book(db_session, test_user.id, BROKEN_FILE)
+    """The unreadable book comes first, so a run that stopped at it would skip the other."""
+    unreadable = await book(db_session, test_user.id, ebook_file)
+    stale = await highlight(db_session, unreadable, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+    readable = await book(db_session, test_user.id, EPUB_FILE)
 
-    with pytest.raises(UnreadableEpubError):
-        await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
-    assert (await stored(db_session, minimal_book)).total_characters == CharacterOffset(9999)
-    assert offsets(await stored(db_session, placed)) == STALE
-    assert offsets(await stored(db_session, sitting)) == (STALE[1], STALE[0])
-    assert await page_view_ids(db_session) == [lost_screen_id]
+    left = await stored(db_session, unreadable)
+    assert (left.total_characters, left.offsets_version) == (CharacterOffset(9999), None)
+    assert offsets(await stored(db_session, stale)) == STALE
+    assert (await stored(db_session, readable)).offsets_version == RULE_VERSION
 
 
-async def test_a_book_with_no_epub_fails_the_run(
-    db_session: AsyncSession, minimal_book: models.Book, test_user: models.User
-) -> None:
-    fileless = await book(db_session, test_user.id, None)
-
-    with pytest.raises(EbookFileNotFoundError, match=str(fileless.id)):
-        await migrate_stored_offsets(db_session, EPUBS)
-
-    assert (await stored(db_session, minimal_book)).total_characters == CharacterOffset(9999)
-
-
-async def test_a_library_with_no_books_is_migrated_without_error(db_session: AsyncSession) -> None:
-    assert await migrate_stored_offsets(db_session, EPUBS) == StoredOffsetsReport()
-
-
-async def test_a_second_run_stores_what_the_first_did(
+async def test_a_book_the_current_rule_recomputed_is_not_recomputed_again(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
+    await recompute_outdated(db_session)
+    planted = await highlight(
+        db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
+    )
+
+    await recompute_outdated(db_session)
+
+    assert offsets(await stored(db_session, planted)) == STALE
+
+
+async def test_a_book_an_older_rule_recomputed_is_recomputed_again(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    await plant(db_session, minimal_book, offsets_version=RULE_VERSION - 1)
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    sitting = await session(db_session, minimal_book, "kobo-1", CH1_P4, CH1_P1)
-    screen = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
-    await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)
 
-    first = await migrate_stored_offsets(db_session, EPUBS)
-    second = await migrate_stored_offsets(db_session, EPUBS)
+    await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, placed)) == at(103, 135)
-    assert offsets(await stored(db_session, sitting)) == at(136, 11)
-    assert offsets(await stored(db_session, screen)) == at(11, 135)
-    assert await page_view_ids(db_session) == [screen.id]
-    assert (first.page_views_deleted, second.page_views_deleted) == (1, 0)
-    assert second == StoredOffsetsReport(
-        books=1,
-        highlights=RowCount(placed=1),
-        sessions=RowCount(placed=1),
-        page_views_placed=1,
-    )
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION

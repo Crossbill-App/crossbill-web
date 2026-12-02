@@ -74,6 +74,9 @@ class Book(Base):
     total_characters: Mapped[CharacterOffset | None] = mapped_column(
         CharacterOffsetType, nullable=True
     )
+    # The counting rule that last recomputed every offset of the book; see
+    # RecomputeBookOffsetsUseCase.
+    offsets_version: Mapped[int | None] = mapped_column(nullable=True)
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
     review_at_session_start: Mapped[bool] = mapped_column(server_default=false())
 
