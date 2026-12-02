@@ -192,8 +192,8 @@ async def create_test_highlight(
     chapter_id: int | None = None,
     deleted_at: dt | None = None,
     removed_from_devices_at: dt | None = None,
-    start_xpoint: str | None = None,
-    end_xpoint: str | None = None,
+    start_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().0",
+    end_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().10",
     highlight_style_id: int | None = None,
 ) -> Highlight:
     """Create a test highlight with properly computed content_hash.

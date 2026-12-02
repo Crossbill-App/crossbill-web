@@ -51,9 +51,7 @@ class BackfillBookLocatorsUseCase:
     ) -> None:
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
         ranges: dict[HighlightId, XPointRange] = {
-            highlight.id: highlight.xpoints
-            for highlight in highlights
-            if highlight.xpoints is not None
+            highlight.id: highlight.xpoints for highlight in highlights
         }
         if not ranges:
             return

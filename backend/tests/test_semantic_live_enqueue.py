@@ -74,6 +74,8 @@ async def rehighlight(
             "removed_ids": removed_ids or [],
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": REHIGHLIGHTED_TEXT,
                     "datetime": "2024-01-15 14:30:00",
                     "is_new": True,

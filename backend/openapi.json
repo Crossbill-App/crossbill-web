@@ -8690,28 +8690,16 @@
             "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
           },
           "start_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "minLength": 1,
             "title": "Start Xpoint",
-            "description": "Highlight start position in XML document"
+            "description": "KOReader xpointer where the highlight starts"
           },
           "end_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "minLength": 1,
             "title": "End Xpoint",
-            "description": "Highlight end position in XML document"
+            "description": "KOReader xpointer where it ends"
           },
           "color": {
             "anyOf": [
@@ -8772,7 +8760,9 @@
         "type": "object",
         "required": [
           "text",
-          "datetime"
+          "datetime",
+          "start_xpoint",
+          "end_xpoint"
         ],
         "title": "HighlightCreate",
         "description": "Schema for creating a Highlight."

@@ -35,11 +35,6 @@ class HighlightMapper:
         Returns:
             Highlight domain entity
         """
-        # Parse XPointRange if both start and end exist
-        xpoints = None
-        if orm_model.start_xpoint and orm_model.end_xpoint:
-            xpoints = XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint)
-
         position = Position.from_json(orm_model.position) if orm_model.position else None
 
         # Convert to domain entity using reconstitution factory
@@ -52,7 +47,7 @@ class HighlightMapper:
             created_at=orm_model.created_at,
             updated_at=orm_model.updated_at,
             chapter_id=ChapterId(orm_model.chapter_id) if orm_model.chapter_id else None,
-            xpoints=xpoints,
+            xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
             page=orm_model.page,
             position=position,
             highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
@@ -80,13 +75,6 @@ class HighlightMapper:
         Returns:
             SQLAlchemy Highlight model
         """
-        # Extract xpoint strings if present
-        start_xpoint = None
-        end_xpoint = None
-        if domain_entity.xpoints:
-            start_xpoint = domain_entity.xpoints.start.to_string()
-            end_xpoint = domain_entity.xpoints.end.to_string()
-
         # Update existing ORM model or create new one
         if orm_model is None:
             orm_model = HighlightORM(
@@ -100,8 +88,8 @@ class HighlightMapper:
         orm_model.text = domain_entity.text
         orm_model.content_hash = domain_entity.content_hash.value
         orm_model.page = domain_entity.page
-        orm_model.start_xpoint = start_xpoint
-        orm_model.end_xpoint = end_xpoint
+        orm_model.start_xpoint = domain_entity.xpoints.start.to_string()
+        orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
         orm_model.position = domain_entity.position.to_json() if domain_entity.position else None
         orm_model.highlight_style_id = (
             domain_entity.highlight_style_id.value if domain_entity.highlight_style_id else None

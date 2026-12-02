@@ -490,6 +490,8 @@ class TestHighlightSyncWithSoftDelete:
             "client_book_id": "test-client-book-id",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Deleted Highlight",
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
@@ -538,11 +540,15 @@ class TestHighlightSyncWithSoftDelete:
             "client_book_id": "test-client-book-id-2",
             "highlights": [
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "Deleted Highlight",  # Should be skipped
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
                     "text": "New Highlight",  # Should be created
                     "page": 20,
                     "datetime": "2024-01-15 15:00:00",
@@ -1126,7 +1132,12 @@ class TestBookLastSynced:
             json={
                 "client_book_id": "synced-book",
                 "highlights": [
-                    {"text": "A passage worth keeping", "datetime": "2024-01-15 10:30:00"}
+                    {
+                        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                        "text": "A passage worth keeping",
+                        "datetime": "2024-01-15 10:30:00",
+                    }
                 ],
             },
         )

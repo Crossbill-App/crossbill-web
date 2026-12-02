@@ -165,13 +165,15 @@ def counting_anchors() -> Iterator[_CountingAnchors]:
     yield from _overriding_anchors(_CountingAnchors())
 
 
-def highlight(text: str, start: str | None = None, end: str | None = None) -> dict[str, Any]:
-    """One highlight as the plugin sends it, with xpoints only when given both."""
-    payload: dict[str, Any] = {"text": text, "page": 1, "datetime": "2024-01-15 14:30:22"}
-    if start and end:
-        payload["start_xpoint"] = start
-        payload["end_xpoint"] = end
-    return payload
+def highlight(text: str, start: str, end: str) -> dict[str, Any]:
+    """One highlight as the plugin sends it."""
+    return {
+        "text": text,
+        "page": 1,
+        "datetime": "2024-01-15 14:30:22",
+        "start_xpoint": start,
+        "end_xpoint": end,
+    }
 
 
 async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
@@ -327,55 +329,6 @@ async def test_an_xpointer_this_epub_cannot_place_is_stored_null_against_the_dig
     assert response.status_code == 200, response.text
     row = await stored(db_session, UNPLACEABLE_TEXT)
     assert row.locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
-
-
-async def test_a_highlight_with_no_xpoints_is_never_attempted(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync(
-        plugin_client,
-        [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END), highlight(PAGELESS_TEXT)],
-    )
-
-    assert response.status_code == 200, response.text
-    assert (await stored(db_session, PLACEABLE_TEXT)).locator_source_hash == MINIMAL_EPUB_DIGEST
-    unplaced = await stored(db_session, PAGELESS_TEXT)
-    assert unplaced.locator is None
-    assert unplaced.locator_source_hash is None
-
-
-async def test_a_duplicate_that_gains_xpoints_gains_a_locator_too(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    await create_test_highlight(
-        db_session=db_session,
-        book=ereader_book,
-        user_id=test_user.id,
-        text=PLACEABLE_TEXT,
-        datetime_str="2024-01-15 14:30:22",
-    )
-    await upload_epub(plugin_client)
-
-    response = await sync(
-        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
-    )
-
-    assert response.status_code == 200, response.text
-    assert response.json()["highlights_created"] == 0
-    row = await stored(db_session, PLACEABLE_TEXT)
-    assert row.start_xpoint is not None
-    assert row.locator is not None
-    assert row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
     assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
@@ -654,14 +607,13 @@ async def test_an_upload_records_the_digest_it_could_not_place_a_row_against(
     assert session_row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
-async def test_an_upload_never_attempts_rows_that_have_no_xpoints(
+async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
     counting_anchors: _CountingAnchors,
 ) -> None:
-    await sync(plugin_client, [highlight(PAGELESS_TEXT)])
     await sync_sessions(
         plugin_client, [reading_session("kobo-1", start_xpoint=None, end_xpoint=None)]
     )
@@ -669,5 +621,4 @@ async def test_an_upload_never_attempts_rows_that_have_no_xpoints(
     await upload_epub(plugin_client)
 
     assert counting_anchors.calls == 0
-    assert (await stored(db_session, PAGELESS_TEXT)).locator_source_hash is None
     assert (await stored_session(db_session, "kobo-1")).locator_source_hash is None
