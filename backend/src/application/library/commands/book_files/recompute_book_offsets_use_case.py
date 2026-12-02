@@ -38,7 +38,7 @@ def _recomputed(offsets: BookOffsets, rows: BookXPoints) -> BookOffsetsUpdate:
             for chapter_id, xpoint in rows.chapters.items()
         },
         highlights={
-            highlight_id: offsets.range_of(xpoints) if xpoints is not None else None
+            highlight_id: offsets.range_of(xpoints)
             for highlight_id, xpoints in rows.highlights.items()
         },
         sessions={

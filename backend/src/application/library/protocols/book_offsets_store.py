@@ -1,6 +1,7 @@
 """The rows a book's Character Offsets are recomputed from and written to.
 
 A stored xpoint that does not parse arrives as ``None``, the same as one that is absent.
+A highlight always has both of its xpoints.
 """
 
 from dataclasses import dataclass
@@ -39,7 +40,7 @@ class BookXPoints:
     """Every row of one book that is placed by an xpoint, whether or not it has one."""
 
     chapters: dict[ChapterId, XPoint | None]
-    highlights: dict[HighlightId, XPointRange | None]
+    highlights: dict[HighlightId, XPointRange]
     sessions: dict[ReadingSessionId, XPointRange | None]
     positions: dict[WebReadingPositionId, XPoint | None]
     page_views: dict[PageViewId, XPointRange | None]
