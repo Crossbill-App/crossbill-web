@@ -1,5 +1,5 @@
 import { useGetBookDigest } from '@/api/generated/digest/digest';
-import type { ChapterDigestResponse, ChapterInBook, PositionResponse } from '@/api/generated/model';
+import type { ChapterDigestResponse, ChapterInBook } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { useUrlEntityDialog } from '@/components/dialogs/useUrlEntityDialog.ts';
@@ -20,31 +20,31 @@ import { ChapterDetailDialog } from './ChapterDetailDialog/ChapterDetailDialog.t
 import { chapterMatchesFromDigests } from './chapterMatches.ts';
 
 /**
- * Chapter ids along the reading-position path, walked once over *unfiltered*
+ * Chapter ids along the reading path, walked once over *unfiltered*
  * document order. A search filters and re-sorts `childrenByParentId` by
  * score, so deriving "current" from that map (e.g. by peeking at the next
  * rendered sibling) would put the indicator on whichever chapter happens to
  * render next rather than the next chapter in the book. At each level the
- * current chapter is the one the reading position has reached while its next
+ * current chapter is the one the reading offset has reached while its next
  * document-order sibling has not; its children are then walked the same way.
  */
 const currentChapterIdsAlongReadingPath = (
   childrenByParentId: Map<number | null, ChapterInBook[]>,
-  readingPosition: PositionResponse | null | undefined
+  readingOffset: number | null | undefined
 ): Set<number> => {
   const ids = new Set<number>();
-  if (!readingPosition) return ids;
+  if (readingOffset == null) return ids;
 
-  const startsAtOrBeforePosition = (chapter: ChapterInBook) =>
-    chapter.start_position != null && readingPosition.index >= chapter.start_position.index;
+  const startsAtOrBeforeOffset = (chapter: ChapterInBook) =>
+    chapter.start_offset != null && readingOffset >= chapter.start_offset;
 
   let parentId: number | null = null;
   for (;;) {
     const siblings: ChapterInBook[] = childrenByParentId.get(parentId) ?? [];
     const current: ChapterInBook | undefined = siblings.find(
       (chapter, index) =>
-        startsAtOrBeforePosition(chapter) &&
-        !(siblings[index + 1] && startsAtOrBeforePosition(siblings[index + 1]))
+        startsAtOrBeforeOffset(chapter) &&
+        !(siblings[index + 1] && startsAtOrBeforeOffset(siblings[index + 1]))
     );
     if (!current) break;
     ids.add(current.id);
@@ -71,9 +71,7 @@ export const StructurePage = () => {
 
   const eligibleChapterIds = useMemo(
     () =>
-      new Set(
-        book.chapters.filter((chapter) => chapter.start_position != null).map(({ id }) => id)
-      ),
+      new Set(book.chapters.filter((chapter) => chapter.start_offset != null).map(({ id }) => id)),
     [book.chapters]
   );
 
@@ -179,13 +177,13 @@ export const StructurePage = () => {
     return map;
   }, [childrenByParentId, matches]);
 
-  const readingPosition = book.reading_position;
+  const readingOffset = book.reading_offset;
 
   // Derived from the unfiltered tree so a search can never move the
   // current-chapter indicator (see the function's own doc comment).
   const currentChapterIds = useMemo(
-    () => currentChapterIdsAlongReadingPath(childrenByParentId, readingPosition),
-    [childrenByParentId, readingPosition]
+    () => currentChapterIdsAlongReadingPath(childrenByParentId, readingOffset),
+    [childrenByParentId, readingOffset]
   );
 
   const topLevelChapters = visibleChildrenByParentId.get(null) ?? [];
@@ -235,7 +233,7 @@ export const StructurePage = () => {
             gistByChapterId={gistByChapterId}
             noteCountByChapterId={noteCountByChapterId}
             bookId={book.id}
-            readingPosition={readingPosition}
+            readingOffset={readingOffset}
             currentChapterIds={currentChapterIds}
             preExpanded={search.hasQuery}
             onChapterClick={chapterDialog.open}

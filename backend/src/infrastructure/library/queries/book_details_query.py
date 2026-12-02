@@ -22,11 +22,12 @@ from src.application.library.queries.book_details import (
 )
 from src.application.reading.queries.chapter_coverage import ChapterCoverageQueryProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.book import ReadingStage
 from src.domain.reading.services.chapter_coverage import ChapterReadState
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
 from src.infrastructure.common.queries.row_mappers import flashcard_ref, highlight_row
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -41,11 +42,6 @@ from src.infrastructure.tagging.orm.tag_group_model import TagGroup as TagGroupO
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 
-def _position(raw: list[int] | None) -> Position | None:
-    """Read a stored ``[index, char_index]`` pair back into a Position."""
-    return Position.from_json(raw) if raw else None
-
-
 class BookDetailsQuery:
     """Serves the book-details read model from purpose-built selects."""
 
@@ -54,17 +50,19 @@ class BookDetailsQuery:
         db: AsyncSession,
         label_resolution_service: LabelResolutionService,
         chapter_coverage_query: ChapterCoverageQueryProtocol,
+        statistics_calculator: ReadingStatisticsCalculator,
     ) -> None:
         self.db = db
         self.label_resolution_service = label_resolution_service
         self.chapter_coverage_query = chapter_coverage_query
+        self.statistics_calculator = statistics_calculator
 
     async def get_book_details(self, book_id: BookId, user_id: UserId) -> BookDetailsView | None:
         """Return the view for a user's book, or ``None`` when they have no such book."""
         book_row = await self._fetch_book(book_id, user_id)
         if book_row is None:
             return None
-        book, reading_position = book_row
+        book, reading_offset = book_row
 
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
         highlights = await self._fetch_highlight_rows(book_id, user_id)
@@ -88,8 +86,10 @@ class BookDetailsQuery:
             book_flashcards=await self._fetch_book_flashcards(book_id, user_id),
             chapters=await self._fetch_chapters(book_id, user_id, highlights, labels),
             highlight_count=len(highlights),
-            reading_position=reading_position,
-            end_position=_position(book.end_position),
+            reading_offset=reading_offset,
+            progress_percent=self.statistics_calculator.progress_percent(
+                reading_offset, book.total_characters
+            ),
             created_at=book.created_at,
             updated_at=book.updated_at,
             last_viewed=book.last_viewed,
@@ -97,10 +97,10 @@ class BookDetailsQuery:
 
     async def _fetch_book(
         self, book_id: BookId, user_id: UserId
-    ) -> tuple[BookORM, Position | None] | None:
-        """Load the book row plus the end position of its latest reading session."""
-        latest_position = (
-            select(ReadingSessionORM.end_position)
+    ) -> tuple[BookORM, CharacterOffset | None] | None:
+        """Load the book row plus the end offset of its latest reading session."""
+        latest_offset = (
+            select(ReadingSessionORM.end_offset)
             .where(
                 ReadingSessionORM.book_id == book_id.value,
                 ReadingSessionORM.user_id == user_id.value,
@@ -110,7 +110,7 @@ class BookDetailsQuery:
             .scalar_subquery()
         )
         stmt = (
-            select(BookORM, latest_position)
+            select(BookORM, latest_offset)
             # Book.tag_groups is lazy="selectin"; the view loads groups itself.
             .options(noload(BookORM.tag_groups))
             .where(
@@ -121,7 +121,7 @@ class BookDetailsQuery:
         row = (await self.db.execute(stmt)).first()
         if row is None:
             return None
-        return row[0], _position(row[1])
+        return row[0], row[1]
 
     async def _fetch_tags(self, book_id: BookId, user_id: UserId) -> tuple[TagRef, ...]:
         """Load the book's tags that are in active use, ordered by name."""
@@ -285,7 +285,7 @@ def _chapter_view(
         name=chapter.name,
         chapter_number=chapter.chapter_number,
         parent_id=chapter.parent_id,
-        start_position=_position(chapter.start_position),
+        start_offset=chapter.start_offset,
         read_state=read_state,
         highlights=tuple(highlight_row(row, labels) for row in highlights),
         created_at=chapter.created_at,

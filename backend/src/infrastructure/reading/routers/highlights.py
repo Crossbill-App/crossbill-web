@@ -46,14 +46,13 @@ router = APIRouter(prefix="", tags=["highlights"])
 def _build_chapter_schema(chapter: SearchChapterView) -> ChapterWithHighlights:
     """Build the ChapterWithHighlights schema from the search read model.
 
-    Search rows carry no parent chapter or start position, and never have.
+    Search rows carry no parent chapter, and never have.
     """
     return ChapterWithHighlights(
         id=chapter.id,
         name=chapter.name,
         chapter_number=chapter.chapter_number,
         parent_id=None,
-        start_position=None,
         highlights=[build_highlight_schema(highlight) for highlight in chapter.highlights],
         created_at=chapter.created_at,
         updated_at=chapter.updated_at,

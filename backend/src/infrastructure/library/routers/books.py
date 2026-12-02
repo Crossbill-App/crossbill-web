@@ -31,7 +31,6 @@ from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse, PaginatedResponse
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 from src.infrastructure.identity import get_current_user
 from src.infrastructure.learning.schemas import Flashcard
 from src.infrastructure.library.routers.epub_upload import read_epub_upload
@@ -61,12 +60,7 @@ def _build_chapter_schema(chapter: ChapterWithHighlightsView) -> ChapterInBook:
         name=chapter.name,
         chapter_number=chapter.chapter_number,
         parent_id=chapter.parent_id,
-        start_position=PositionResponse(
-            index=chapter.start_position.index,
-            char_index=chapter.start_position.char_index,
-        )
-        if chapter.start_position
-        else None,
+        start_offset=chapter.start_offset.value if chapter.start_offset else None,
         read_state=chapter.read_state.value,
         highlights=[build_highlight_schema(highlight) for highlight in chapter.highlights],
         created_at=chapter.created_at,
@@ -91,12 +85,6 @@ def _build_book_with_counts_schema(view: BookWithCountsView) -> BookWithHighligh
         flashcard_count=view.flashcard_count,
         note_count=view.note_count,
         reading_stage=view.reading_stage.value if view.reading_stage else None,
-        end_position=PositionResponse(
-            index=view.end_position.index,
-            char_index=view.end_position.char_index,
-        )
-        if view.end_position
-        else None,
         created_at=view.created_at,
         updated_at=view.updated_at,
         last_viewed=view.last_viewed,
@@ -154,18 +142,8 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
         book_flashcards=[Flashcard.model_validate(f) for f in view.book_flashcards],
         chapters=[_build_chapter_schema(chapter) for chapter in view.chapters],
         highlight_count=view.highlight_count,
-        reading_position=PositionResponse(
-            index=view.reading_position.index,
-            char_index=view.reading_position.char_index,
-        )
-        if view.reading_position
-        else None,
-        end_position=PositionResponse(
-            index=view.end_position.index,
-            char_index=view.end_position.char_index,
-        )
-        if view.end_position
-        else None,
+        reading_offset=view.reading_offset.value if view.reading_offset else None,
+        progress_percent=view.progress_percent,
         created_at=view.created_at,
         updated_at=view.updated_at,
         last_viewed=view.last_viewed,

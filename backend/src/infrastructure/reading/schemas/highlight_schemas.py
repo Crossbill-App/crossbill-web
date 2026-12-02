@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 from src.infrastructure.reading.schemas.bookmark_schemas import Bookmark
 from src.infrastructure.tagging.schemas.tag_schemas import (
     TagGroupInBook,
@@ -230,7 +229,6 @@ class ChapterWithHighlights(BaseModel):
     name: str
     chapter_number: int | None = Field(None, description="Chapter order number from TOC")
     parent_id: int | None = Field(None, description="Parent chapter ID for hierarchy")
-    start_position: PositionResponse | None = Field(None, description="Chapter start position")
     highlights: list[Highlight] = Field(..., description="List of highlights in this chapter")
     created_at: dt
     updated_at: dt
@@ -241,6 +239,10 @@ class ChapterWithHighlights(BaseModel):
 class ChapterInBook(ChapterWithHighlights):
     """A chapter on the book-details page, with whether it has been read."""
 
+    start_offset: int | None = Field(
+        None,
+        description="Character Offset where the chapter's own text starts, or null when unplaced",
+    )
     read_state: Literal["read", "not_read", "unmeasurable"] = Field(
         ...,
         description="Read Chapter state; unmeasurable when the chapter has no text of its own",
@@ -284,11 +286,12 @@ class BookDetails(BaseModel):
         ge=0,
         description="Live highlights on the book, including any that sit in no chapter",
     )
-    reading_position: PositionResponse | None = Field(
-        None, description="User's current reading position from latest session"
+    reading_offset: int | None = Field(
+        None,
+        description="Character Offset the latest reading session ended at, or null with none",
     )
-    end_position: PositionResponse | None = Field(
-        None, description="End position of the book (total document length)"
+    progress_percent: int | None = Field(
+        None, description="How far through the book's text the reader has got, 0-100"
     )
     created_at: dt
     updated_at: dt

@@ -5,7 +5,6 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BookWithHighlightCountReadingStage } from './bookWithHighlightCountReadingStage.ts';
-import type { PositionResponse } from './positionResponse.ts';
 
 /**
  * Schema for Book with highlight, flashcard and note counts.
@@ -40,8 +39,6 @@ export interface BookWithHighlightCount {
   note_count?: number;
   /** Where the reader is with this book, or null if unset */
   reading_stage?: BookWithHighlightCountReadingStage;
-  /** End position of the book (total document length) */
-  end_position?: PositionResponse | null;
   created_at: string;
   updated_at: string;
   last_viewed?: string | null;

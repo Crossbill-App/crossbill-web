@@ -5,7 +5,6 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
-import type { PositionResponse } from './positionResponse.ts';
 
 /**
  * Where a reader last was in a book, as the browser gets it back.
@@ -15,8 +14,6 @@ export interface ReadingPosition {
   locator: BrowserLocatorSchema;
   /** The same position in the format both readers agree on */
   xpoint: string;
-  /** The position in document order, or null when it could not be placed */
-  position?: PositionResponse | null;
   /** When this position was recorded */
   updated_at: string;
 }

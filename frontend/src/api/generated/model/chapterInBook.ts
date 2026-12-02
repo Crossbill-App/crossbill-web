@@ -6,7 +6,6 @@
  */
 import type { ChapterInBookReadState } from './chapterInBookReadState.ts';
 import type { Highlight } from './highlight.ts';
-import type { PositionResponse } from './positionResponse.ts';
 
 /**
  * A chapter on the book-details page, with whether it has been read.
@@ -18,12 +17,12 @@ export interface ChapterInBook {
   chapter_number?: number | null;
   /** Parent chapter ID for hierarchy */
   parent_id?: number | null;
-  /** Chapter start position */
-  start_position?: PositionResponse | null;
   /** List of highlights in this chapter */
   highlights: Highlight[];
   created_at: string;
   updated_at: string;
+  /** Character Offset where the chapter's own text starts, or null when unplaced */
+  start_offset?: number | null;
   /** Read Chapter state; unmeasurable when the chapter has no text of its own */
   read_state: ChapterInBookReadState;
 }

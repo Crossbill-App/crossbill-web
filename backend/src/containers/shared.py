@@ -188,6 +188,7 @@ class SharedContainer(containers.DeclarativeContainer):
         db=db,
         label_resolution_service=label_resolution_service,
         chapter_coverage_query=chapter_coverage_query,
+        statistics_calculator=reading_statistics_calculator,
     )
     book_list_query = providers.Factory(BookListQuery, db=db)
     note_query = providers.Factory(NoteQuery, db=db)

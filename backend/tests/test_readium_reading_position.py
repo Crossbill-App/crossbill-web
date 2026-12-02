@@ -197,7 +197,7 @@ async def stored_sessions(
     return list(rows.scalars().all())
 
 
-async def test_a_write_stores_the_locator_the_xpointer_and_the_position(
+async def test_a_write_stores_the_locator_and_the_xpointer(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     body = await accepted(
@@ -205,7 +205,6 @@ async def test_a_write_stores_the_locator_the_xpointer_and_the_position(
     )
 
     assert body["xpoint"] == CH1_XPOINT
-    assert body["position"] == CH1_POSITION
     assert body["locator"]["href"] == CH1_HREF
     assert body["locator"]["text"]["highlight"] == CH1_QUOTE
     row = await stored_position(db_session, readable_book)
@@ -843,7 +842,7 @@ async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session
         body=locator(CH1_HREF, quote=CH1_QUOTE),
     )
 
-    assert body["position"]["index"] == 16
+    assert body["xpoint"] == CH2_XPOINT
     [session] = await stored_sessions(db_session, a_minute_in)
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == session.id
@@ -949,7 +948,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
         ],
     )
 
-    assert body["position"]["index"] == 16
+    assert body["xpoint"] == CH2_XPOINT
     [stored] = await stored_page_views(db_session)
     assert stored.duration_ms == 5_000
     assert stored.start_offset == CharacterOffset(136)

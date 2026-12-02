@@ -145,7 +145,6 @@ export * from './paginatedResponseBookWithHighlightCount.ts';
 export * from './paginatedResponseDueFlashcard.ts';
 export * from './paginatedResponseReadingSession.ts';
 export * from './positionList.ts';
-export * from './positionResponse.ts';
 export * from './publicationSession.ts';
 export * from './rankedContentGroups.ts';
 export * from './ratingPreviews.ts';

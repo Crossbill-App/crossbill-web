@@ -15,7 +15,6 @@ from sqlalchemy.orm import noload
 
 from src.application.library.queries.book_list import BookListPageView, BookWithCountsView
 from src.domain.common.value_objects.ids import UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.book import ReadingStage
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
 from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern
@@ -181,7 +180,6 @@ def _book_view(
         flashcard_count=flashcard_count,
         note_count=note_count,
         reading_stage=ReadingStage(row.reading_stage) if row.reading_stage else None,
-        end_position=Position.from_json(row.end_position) if row.end_position else None,
         created_at=row.created_at,
         updated_at=row.updated_at,
         last_viewed=row.last_viewed,

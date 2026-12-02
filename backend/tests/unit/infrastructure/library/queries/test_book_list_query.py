@@ -283,22 +283,3 @@ async def test_recent_carries_the_same_counts_as_the_library_list(
     books = await query.list_recent(user_id=UserId(DEFAULT_USER_ID), limit=10)
 
     assert [(b.highlight_count, b.flashcard_count) for b in books] == [(1, 1)]
-
-
-async def test_end_position_is_read_back_as_a_position(
-    query: BookListQuery, db_session: AsyncSession, test_book: Book
-) -> None:
-    test_book.end_position = [42, 7]
-    await db_session.commit()
-
-    page = await query.list_books(
-        user_id=UserId(DEFAULT_USER_ID),
-        offset=0,
-        limit=100,
-        include_only_with_flashcards=False,
-        search_text=None,
-    )
-
-    end_position = page.books[0].end_position
-    assert end_position is not None
-    assert (end_position.index, end_position.char_index) == (42, 7)

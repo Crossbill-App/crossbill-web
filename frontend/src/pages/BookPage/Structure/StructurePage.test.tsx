@@ -87,20 +87,20 @@ test('leaving the search field runs the search without pressing Enter', async ()
 });
 
 /**
- * Three levels deep, with a reading position that makes "Part Two" the true
+ * Three levels deep, with a reading offset that makes "Part Two" the true
  * current chapter (read, and its next top-level sibling "Part Three" is not).
  * "Deep Topic" sits two levels under "Part One" (10 > 11 > 12), so a search
  * that matches only it must still expand both ancestors to reveal it.
  */
-const aBookWithReadingPosition = () =>
+const aBookWithReadingOffset = () =>
   aBookDetails({
-    reading_position: { index: 5, char_index: 0 },
+    reading_offset: 5000,
     chapters: [
       aChapter({
         id: 10,
         name: 'Part One',
         chapter_number: 1,
-        start_position: { index: 0, char_index: 0 },
+        start_offset: 0,
         read_state: 'read',
       }),
       aChapter({
@@ -108,33 +108,33 @@ const aBookWithReadingPosition = () =>
         name: 'Overview',
         chapter_number: 2,
         parent_id: 10,
-        start_position: { index: 1, char_index: 0 },
+        start_offset: 1000,
       }),
       aChapter({
         id: 12,
         name: 'Deep Topic',
         chapter_number: 3,
         parent_id: 11,
-        start_position: { index: 2, char_index: 0 },
+        start_offset: 2000,
       }),
       aChapter({
         id: 20,
         name: 'Part Two',
         chapter_number: 4,
-        start_position: { index: 5, char_index: 0 },
+        start_offset: 5000,
       }),
       aChapter({
         id: 21,
         name: 'Section X',
         chapter_number: 5,
         parent_id: 20,
-        start_position: { index: 6, char_index: 0 },
+        start_offset: 6000,
       }),
       aChapter({
         id: 30,
         name: 'Part Three',
         chapter_number: 6,
-        start_position: { index: 10, char_index: 0 },
+        start_offset: 10000,
       }),
     ],
   });
@@ -153,7 +153,7 @@ test('a search reveals a deeply-nested match and leaves the current-chapter indi
         ],
       },
     }),
-    ...bookApi({ book: aBookWithReadingPosition() }).handlers
+    ...bookApi({ book: aBookWithReadingOffset() }).handlers
   );
 
   const screen = await renderApp({ path: '/book/1/structure' });
@@ -180,24 +180,23 @@ test('a search reveals a deeply-nested match and leaves the current-chapter indi
 });
 
 test('read marks come from the server, and the current chapter outranks them', async () => {
-  const at = (index: number) => ({ index, char_index: 0 });
   worker.use(
     ...bookApi({
       book: aBookDetails({
-        reading_position: at(5),
+        reading_offset: 5400,
         chapters: [
-          aChapter({ id: 1, name: 'Opening', start_position: at(0), read_state: 'read' }),
-          aChapter({ id: 2, name: 'Jumped over', start_position: at(1), read_state: 'not_read' }),
-          aChapter({ id: 3, name: 'Plate', start_position: at(2), read_state: 'unmeasurable' }),
-          aChapter({ id: 4, name: 'Revisited', start_position: at(5), read_state: 'read' }),
+          aChapter({ id: 1, name: 'Opening', start_offset: 0, read_state: 'read' }),
+          aChapter({ id: 2, name: 'Jumped over', start_offset: 1000, read_state: 'not_read' }),
+          aChapter({ id: 3, name: 'Plate', start_offset: 2000, read_state: 'unmeasurable' }),
+          aChapter({ id: 4, name: 'Revisited', start_offset: 5000, read_state: 'read' }),
           aChapter({
             id: 41,
             name: 'Frontispiece',
             parent_id: 4,
-            start_position: at(5),
+            start_offset: 5000,
             read_state: 'unmeasurable',
           }),
-          aChapter({ id: 5, name: 'Read before', start_position: at(9), read_state: 'read' }),
+          aChapter({ id: 5, name: 'Read before', start_offset: 9000, read_state: 'read' }),
         ],
       }),
     }).handlers
@@ -446,8 +445,8 @@ test('a book with no chapters keeps the structure header', async () => {
 test('the structure toolbar confirms and requests replacing every summary', async () => {
   const book = aBookDetails({
     chapters: [
-      aChapter({ id: 10, name: 'Existing', start_position: { index: 0, char_index: 0 } }),
-      aChapter({ id: 20, name: 'Missing', start_position: { index: 1, char_index: 0 } }),
+      aChapter({ id: 10, name: 'Existing', start_offset: 0 }),
+      aChapter({ id: 20, name: 'Missing', start_offset: 1000 }),
     ],
   });
   let overwriteExisting: string | null | undefined;
@@ -520,10 +519,7 @@ test('summary actions are disabled when they have nothing to do', async () => {
     settingsWithAi(true),
     ...bookApi({
       book: aBookDetails({
-        chapters: [
-          aChapter({ id: 10, start_position: { index: 0, char_index: 0 } }),
-          aChapter({ id: 20, start_position: null }),
-        ],
+        chapters: [aChapter({ id: 10, start_offset: 0 }), aChapter({ id: 20, start_offset: null })],
       }),
       digests: [aChapterDigest({ chapter_id: 10 })],
     }).handlers
@@ -541,7 +537,7 @@ test('regenerate is unavailable before the book has a summary', async () => {
     settingsWithAi(true),
     ...bookApi({
       book: aBookDetails({
-        chapters: [aChapter({ id: 10, start_position: { index: 0, char_index: 0 } })],
+        chapters: [aChapter({ id: 10, start_offset: 0 })],
       }),
     }).handlers
   );

@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
+from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.reading.queries.chapter_coverage_query import ChapterCoverageQuery
 from src.models import Book, Flashcard, HighlightStyle, Note, User
@@ -25,6 +27,7 @@ def query(
         db=db_session,
         label_resolution_service=label_resolution_service,
         chapter_coverage_query=ChapterCoverageQuery(db_session),
+        statistics_calculator=ReadingStatisticsCalculator(ReadingActivityCalculator()),
     )
 
 

@@ -12,7 +12,6 @@ from datetime import datetime
 from typing import Protocol
 
 from src.domain.common.value_objects.ids import UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.book import ReadingStage
 
 
@@ -34,7 +33,6 @@ class BookWithCountsView:
     flashcard_count: int
     note_count: int
     reading_stage: ReadingStage | None
-    end_position: Position | None
     created_at: datetime
     updated_at: datetime
     last_viewed: datetime | None

@@ -8,7 +8,6 @@ import type { BookDetailsReadingStage } from './bookDetailsReadingStage.ts';
 import type { Bookmark } from './bookmark.ts';
 import type { ChapterInBook } from './chapterInBook.ts';
 import type { Flashcard } from './flashcard.ts';
-import type { PositionResponse } from './positionResponse.ts';
 import type { TagGroupInBook } from './tagGroupInBook.ts';
 import type { TagInBook } from './tagInBook.ts';
 
@@ -47,10 +46,10 @@ export interface BookDetails {
    * @minimum 0
    */
   highlight_count?: number;
-  /** User's current reading position from latest session */
-  reading_position?: PositionResponse | null;
-  /** End position of the book (total document length) */
-  end_position?: PositionResponse | null;
+  /** Character Offset the latest reading session ended at, or null with none */
+  reading_offset?: number | null;
+  /** How far through the book's text the reader has got, 0-100 */
+  progress_percent?: number | null;
   created_at: string;
   updated_at: string;
   last_viewed?: string | null;

@@ -29,10 +29,7 @@ export const BookTitle = ({ book }: BookTitleProps) => {
     setEditDialogOpen(true);
   };
 
-  const progress =
-    book.reading_position && book.end_position && book.end_position.index > 0
-      ? Math.min(100, Math.round((book.reading_position.index / book.end_position.index) * 100))
-      : 0;
+  const progress = book.progress_percent ?? 0;
 
   return (
     <>

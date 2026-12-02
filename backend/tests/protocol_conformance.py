@@ -81,12 +81,8 @@ from src.domain.reading.services.library_reading_activity_calculator import (
 from src.domain.reading.services.library_reading_stats_calculator import (
     LibraryReadingStatsCalculator,
 )
-from src.domain.reading.services.reading_activity_calculator import (
-    ReadingActivityCalculator,
-)
-from src.domain.reading.services.reading_statistics_calculator import (
-    ReadingStatisticsCalculator,
-)
+from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
+from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
 from src.infrastructure.ai.ai_service import AIService
 from src.infrastructure.ai.repositories.ai_usage_repository import AIUsageRepository
 from src.infrastructure.identity.repositories.refresh_token_repository import (
@@ -173,7 +169,10 @@ def repositories_satisfy_their_protocols(
     _book_reflection: BookReflectionRepositoryProtocol = BookReflectionRepository(db)
     _chapter_coverage_view: ChapterCoverageQueryProtocol = ChapterCoverageQuery(db)
     _book_details: BookDetailsQueryProtocol = BookDetailsQuery(
-        db, label_resolution_service, _chapter_coverage_view
+        db,
+        label_resolution_service,
+        _chapter_coverage_view,
+        ReadingStatisticsCalculator(ReadingActivityCalculator()),
     )
     _book_list_view: BookListQueryProtocol = BookListQuery(db)
     _job_batch_view: JobBatchQueryProtocol = JobBatchQuery(db)
