@@ -1,4 +1,4 @@
-"""Where a Reading Session began and where the reader is now, as Character Offsets."""
+"""The Character Offsets of the two ends of a Reading Session's stored xpoint range."""
 
 from dataclasses import dataclass
 from typing import Self

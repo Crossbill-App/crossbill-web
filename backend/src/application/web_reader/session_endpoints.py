@@ -20,11 +20,7 @@ _END = "end"
 
 
 def endpoint_xpoints(sessions: Iterable[ReadingSession]) -> dict[SessionEndpoint, XPoint]:
-    """Both endpoints of every session that has them, keyed so one parse covers all.
-
-    ``start_xpoint`` is the whole span: its ``.start`` is where the reader began
-    and its ``.end`` where they stopped, even though the table has two columns.
-    """
+    """Both endpoints of every session that has them, keyed so one parse covers all."""
     points: dict[SessionEndpoint, XPoint] = {}
     for session in sessions:
         if not session.xpoints:
