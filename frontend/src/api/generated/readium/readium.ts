@@ -584,7 +584,7 @@ export function useGetReadiumPositionsSuspense<
  *
  * Always an object, never 404 and never null: a book nobody has opened is an
  * ordinary state, and the reader has to be able to tell it apart from a place
- * that was lost when the EPUB was replaced.
+ * that could not be placed in the EPUB.
  *
  * Bearer-only, like the write: the publication cookie is a credential for a
  * book's files and stays one (#792).

@@ -239,9 +239,8 @@ class ReadingSessionRepository:
     async def bulk_update_locators(
         self,
         locators: Mapping[ReadingSessionId, tuple[Locator | None, Locator | None]],
-        source_hash: str,
     ) -> None:
-        """Write both endpoints' derived Locators and their source digest onto stored sessions.
+        """Write both endpoints' derived Locators onto stored sessions.
 
         Rolled back before it is re-raised: the caller carries on after a failure,
         and an uncleared failed statement would abort the write that follows it.
@@ -257,7 +256,6 @@ class ReadingSessionRepository:
                         "id": session_id.value,
                         "start_locator": start.to_dict() if start else None,
                         "end_locator": end.to_dict() if end else None,
-                        "locator_source_hash": source_hash,
                     }
                     for session_id, (start, end) in locators.items()
                 ],
@@ -267,9 +265,7 @@ class ReadingSessionRepository:
             await self.db.rollback()
             raise
 
-    async def record_locator(
-        self, session_id: ReadingSessionId, locator: Locator, source_hash: str
-    ) -> None:
+    async def record_locator(self, session_id: ReadingSessionId, locator: Locator) -> None:
         """Write where a session has reached, seeding its start the first time."""
         # Typed from the column: inside `coalesce` there is nothing for the driver to
         # infer a JSON bind from, and a bare dict reaches SQLite as an unsupported type.
@@ -280,7 +276,6 @@ class ReadingSessionRepository:
             .values(
                 start_locator=func.coalesce(ReadingSessionORM.start_locator, reached),
                 end_locator=reached,
-                locator_source_hash=source_hash,
             )
         )
         await self.db.commit()

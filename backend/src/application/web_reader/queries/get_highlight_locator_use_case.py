@@ -26,4 +26,4 @@ class GetHighlightLocatorUseCase:
         stored = await self.highlight_locator_query.locator_for_highlight(highlight_id, user_id)
         if stored is None:
             raise HighlightNotFoundError(highlight_id.value)
-        return locator_view(stored.highlight, stored.publication_hash)
+        return locator_view(stored.highlight, has_publication=stored.has_publication)

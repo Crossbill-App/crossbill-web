@@ -20,7 +20,6 @@ from src.application.web_reader.queries.resume_position import (
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 
-DIGEST = "sha256-the-book-we-hold"
 NOON = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 
 
@@ -36,10 +35,8 @@ class StoredCandidates:
 
 def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> ResumeCandidates:
     return ResumeCandidates(
-        publication_hash=DIGEST,
         browser=BrowserPosition(
             locator={"href": "resources/OEBPS/chapter2.xhtml", "type": "application/xhtml+xml"},
-            source_hash=DIGEST,
             recorded_at=browser_recorded_at,
         ),
         device=DevicePosition(
@@ -48,7 +45,6 @@ def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> Resu
                 type="application/xhtml+xml",
                 locations=LocatorLocations(progression=0.25),
             ),
-            source_hash=DIGEST,
             ended_at=device_ended_at,
         ),
     )

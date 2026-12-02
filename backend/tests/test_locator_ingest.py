@@ -5,11 +5,9 @@ rewriting the whole book. A locator has no read route until R4.3 (#829), so
 every assertion here is against the stored row.
 
 The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
-the ones the adapter's own tests verified against it. ``fixed_layout.epub`` is
-the second book an upload can replace it with.
+the ones the adapter's own tests verified against it.
 """
 
-import hashlib
 from collections.abc import Hashable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,7 +34,6 @@ from tests.conftest import (
 )
 from tests.epub_builders import with_member
 
-MINIMAL_EPUB_DIGEST = hashlib.sha256(MINIMAL_EPUB).hexdigest()
 # An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
 # and the Character Offset library refuses the book.
 NOT_WELL_FORMED_EPUB = with_member(
@@ -295,7 +292,6 @@ async def test_a_synced_highlight_is_placed_against_the_books_epub(
     assert row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
     assert 0.0 < row.locator["locations"]["progression"] < 1.0
     assert row.locator["text"]["highlight"] == PLACEABLE_TEXT
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_a_sync_parses_the_book_once_for_all_of_its_highlights(
@@ -358,7 +354,6 @@ async def test_both_endpoints_of_a_synced_session_are_placed(
     assert row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert 0.0 < row.end_locator["locations"]["progression"] < 1.0
     assert row.end_locator["text"]["highlight"] == ""
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_a_session_derivation_that_raises_does_not_fail_the_sync(
@@ -404,7 +399,7 @@ async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
         assert row.end_locator["locations"]["cssSelector"] == end_selector
 
 
-async def test_a_session_with_no_xpoints_is_never_attempted(
+async def test_a_session_with_no_xpoints_syncs_unplaced_beside_one_that_is_placed(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     ereader_book: models.Book,
@@ -419,11 +414,10 @@ async def test_a_session_with_no_xpoints_is_never_attempted(
 
     assert response.status_code == 200, response.text
     assert response.json()["created_count"] == 2
-    assert (await stored_session(db_session, "kobo-1")).locator_source_hash == MINIMAL_EPUB_DIGEST
+    assert (await stored_session(db_session, "kobo-1")).end_locator is not None
     unplaced = await stored_session(db_session, "kobo-2")
     assert unplaced.start_locator is None
     assert unplaced.end_locator is None
-    assert unplaced.locator_source_hash is None
 
 
 async def test_an_endpoint_the_epub_cannot_place_is_stored_null_beside_one_that_is(
@@ -443,7 +437,6 @@ async def test_an_endpoint_the_epub_cannot_place_is_stored_null_beside_one_that_
     assert row.start_locator is not None
     assert row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
     assert row.end_locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_an_uploaded_epub_places_every_highlight_the_book_already_had(
@@ -464,7 +457,6 @@ async def test_an_uploaded_epub_places_every_highlight_the_book_already_had(
         # The quote the EPUB yielded, against the one the device sent: a locator
         # written onto the wrong row would carry another paragraph's words.
         assert row.locator["text"]["highlight"] == text
-        assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_an_uploaded_epub_places_both_endpoints_of_the_sessions_it_already_had(
@@ -490,7 +482,6 @@ async def test_an_uploaded_epub_places_both_endpoints_of_the_sessions_it_already
     assert row.end_locator is not None
     assert row.end_locator["href"] == "OEBPS/chapter2.xhtml"
     assert row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_an_upload_leaves_another_users_rows_on_the_same_book_alone(
@@ -523,11 +514,10 @@ async def test_an_upload_leaves_another_users_rows_on_the_same_book_alone(
 
     await upload_epub(plugin_client)
 
-    assert (await stored(db_session, PLACEABLE_TEXT)).locator_source_hash == MINIMAL_EPUB_DIGEST
+    assert (await stored(db_session, PLACEABLE_TEXT)).locator is not None
     theirs = await stored(db_session, PAGELESS_TEXT)
     assert theirs.user_id == stranger_id
     assert theirs.locator is None
-    assert theirs.locator_source_hash is None
 
 
 async def test_an_upload_derives_once_per_kind_however_many_rows_there_are(
@@ -578,33 +568,9 @@ async def test_an_upload_whose_derivation_raises_still_succeeds(
 
     row = await stored(db_session, PLACEABLE_TEXT)
     assert row.locator is None
-    assert row.locator_source_hash is None
-    session_row = await stored_session(db_session, "kobo-1")
-    assert session_row.start_locator is None
-    assert session_row.locator_source_hash is None
-
-
-async def test_an_upload_records_the_digest_it_could_not_place_a_row_against(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    # The hash without a locator is what R4.3 reads as "this file cannot place
-    # it", as against the next test's absent hash, which means nothing was tried.
-    await stored_before_the_epub(
-        db_session,
-        ereader_book,
-        ereader_book.user_id,
-        sessions=[("kobo-1", UNPLACEABLE_START, UNPLACEABLE_END)],
-    )
-
-    await upload_epub(plugin_client)
-
     session_row = await stored_session(db_session, "kobo-1")
     assert session_row.start_locator is None
     assert session_row.end_locator is None
-    assert session_row.locator_source_hash == MINIMAL_EPUB_DIGEST
 
 
 async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
@@ -621,4 +587,3 @@ async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
     await upload_epub(plugin_client)
 
     assert counting_anchors.calls == 0
-    assert (await stored_session(db_session, "kobo-1")).locator_source_hash is None

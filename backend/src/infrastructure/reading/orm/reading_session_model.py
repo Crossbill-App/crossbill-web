@@ -47,13 +47,14 @@ class ReadingSession(Base):
     end_page: Mapped[int | None] = mapped_column(nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
+    # Nothing reads `start_locator`. It is stored so a session's Locators cover the
+    # same two endpoints its xpointers and offsets do.
     start_locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
     end_locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
-    locator_source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     content_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, index=True

@@ -34,7 +34,7 @@ class HighlightLocatorQuery:
         if not rows:
             return None
         return BookHighlightLocators(
-            publication_hash=rows[0].content_hash,
+            has_publication=rows[0].has_publication,
             # A book with no live highlights still answers one row, whose
             # highlight columns are the outer join's nulls.
             highlights=tuple(_stored_locator(row) for row in rows if row.id is not None),
@@ -49,19 +49,21 @@ class HighlightLocatorQuery:
         if row is None:
             return None
         return HighlightLocatorInBook(
-            publication_hash=row.content_hash, highlight=_stored_locator(row)
+            has_publication=row.has_publication, highlight=_stored_locator(row)
         )
+
+
+_HAS_PUBLICATION = BookPublicationORM.book_id.is_not(None).label("has_publication")
 
 
 def _stored_locator(row: Row[Any]) -> StoredHighlightLocator:
     return StoredHighlightLocator(
         highlight_id=row.id,
         locator=Locator.from_dict(row.locator) if row.locator else None,
-        source_hash=row.locator_source_hash,
     )
 
 
-# `Select[Any]`, not the four columns: a Row's attributes are `Any` whichever is
+# `Select[Any]`, not the named columns: a Row's attributes are `Any` whichever is
 # declared, and naming them would claim the two the outer joins can null are not.
 def _locator_rows(book_id: BookId, user_id: UserId) -> Select[Any]:
     # The book is the driving table so that a book with no highlights still
@@ -69,10 +71,9 @@ def _locator_rows(book_id: BookId, user_id: UserId) -> Select[Any]:
     # book with nothing in it must not be answered with a 404.
     return (
         select(
-            BookPublicationORM.content_hash,
+            _HAS_PUBLICATION,
             HighlightORM.id,
             HighlightORM.locator,
-            HighlightORM.locator_source_hash,
         )
         .select_from(BookORM)
         .outerjoin(BookPublicationORM, BookPublicationORM.book_id == BookORM.id)
@@ -95,10 +96,9 @@ def _highlight_locator_row(highlight_id: HighlightId, user_id: UserId) -> Select
     # user's book row, and each of those is its owner's to read.
     return (
         select(
-            BookPublicationORM.content_hash,
+            _HAS_PUBLICATION,
             HighlightORM.id,
             HighlightORM.locator,
-            HighlightORM.locator_source_hash,
         )
         .select_from(HighlightORM)
         .outerjoin(BookPublicationORM, BookPublicationORM.book_id == HighlightORM.book_id)

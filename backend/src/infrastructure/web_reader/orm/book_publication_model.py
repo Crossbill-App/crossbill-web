@@ -20,8 +20,8 @@ class BookPublication(Base):
         ForeignKey("books.id", ondelete="CASCADE"), primary_key=True
     )
     file_name: Mapped[str] = mapped_column(String(500), nullable=False)
-    # The digest of the EPUB the row was derived from: a row whose hash no longer
-    # matches the stored file is stale, whatever the JSON says.
+    # The digest of the EPUB the row was derived from, served as the version of
+    # the publication's resources.
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     publication: Mapped[dict[str, Any]] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=False

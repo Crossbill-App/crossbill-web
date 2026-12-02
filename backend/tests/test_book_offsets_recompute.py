@@ -167,7 +167,6 @@ async def position(
         locator={"href": "OEBPS/chapter1.xhtml"},
         xpoint=xpoint,
         offset=STALE[0],
-        locator_source_hash="0" * 64,
         updated_at=SHOWN_AT,
         recorded_at=SHOWN_AT,
     )

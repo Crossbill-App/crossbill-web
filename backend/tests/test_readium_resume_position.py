@@ -3,9 +3,7 @@
 Everything answered here was stored when the reader was there: the browser's own
 locator on ``web_reading_positions``, and R4.2's locator columns on
 ``reading_sessions``. So every fixture writes those columns directly, the way the
-write path and the sync leave them, and no test puts an EPUB on disk --
-``minimal.epub`` is only ever the book's stored publication, whose digest decides
-whether a stored locator still applies.
+write path and the sync leave them, and no test puts an EPUB on disk.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -24,12 +22,8 @@ from src.infrastructure.library.services.epub_parser_service import EpubParserSe
 from tests.readium_helpers import (
     another_users_indexed_book,
     hold_publication_cookie,
-    parse_fixture,
     store_fixture,
 )
-
-MINIMAL_DIGEST = parse_fixture("minimal").content_hash
-OTHER_BOOK_DIGEST = parse_fixture("fixed_layout").content_hash
 
 MEDIA_TYPE = "application/xhtml+xml"
 CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]"
@@ -86,7 +80,6 @@ async def store_browser_position(
     user_id: int,
     recorded_at: datetime,
     locator: dict[str, Any] | None = None,
-    source_hash: str = MINIMAL_DIGEST,
 ) -> None:
     """Put the row the browser's own write leaves behind in place."""
     db_session.add(
@@ -95,7 +88,6 @@ async def store_browser_position(
             book_id=book.id,
             locator=locator if locator is not None else BROWSER_LOCATOR,
             xpoint=CH2_XPOINT,
-            locator_source_hash=source_hash,
             updated_at=recorded_at,
             recorded_at=recorded_at,
         )
@@ -109,7 +101,6 @@ async def store_session(
     user_id: int,
     end_time: datetime,
     locator: Locator | None = DEVICE_LOCATOR,
-    source_hash: str | None = MINIMAL_DIGEST,
     device_id: str | None = "kobo-clara",
     end_xpoint: str | None = CH1_XPOINT,
 ) -> None:
@@ -122,7 +113,6 @@ async def store_session(
         start_xpoint=end_xpoint,
         end_xpoint=end_xpoint,
         end_locator=locator.to_dict() if locator else None,
-        locator_source_hash=source_hash,
         device_id=device_id,
         content_hash=f"hash-{end_time.isoformat()}-{device_id}-{book.id}",
     )
@@ -294,53 +284,6 @@ async def test_a_session_whose_locator_was_never_stored_says_the_place_was_lost(
     assert answer["unresolved"] is True
     assert "locator" not in answer
     assert moment(answer) == NOON
-
-
-async def test_a_session_locator_derived_from_another_epub_is_withheld_not_served(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    await store_session(db_session, indexed_book, test_user.id, NOON, source_hash=OTHER_BOOK_DIGEST)
-
-    answer = await resume(client, indexed_book)
-
-    assert answer["source"] == "koreader"
-    assert answer["unresolved"] is True
-    assert "locator" not in answer
-
-
-async def test_a_browser_position_from_another_epub_is_not_restored(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    """The file under the book was replaced, so the locator names a page it no longer has."""
-    await store_browser_position(
-        db_session, indexed_book, test_user.id, NOON, source_hash=OTHER_BOOK_DIGEST
-    )
-
-    answer = await resume(client, indexed_book)
-
-    assert answer["source"] == "web"
-    assert answer["unresolved"] is True
-    assert "locator" not in answer
-
-
-async def test_a_position_in_a_book_with_no_publication_cannot_be_placed(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    test_book: models.Book,
-) -> None:
-    await store_browser_position(db_session, test_book, test_user.id, NOON)
-
-    answer = await resume(client, test_book)
-
-    assert answer["unresolved"] is True
-    assert "locator" not in answer
 
 
 async def test_a_session_the_web_reader_wrote_is_no_device_candidate(

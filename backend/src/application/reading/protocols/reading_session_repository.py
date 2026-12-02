@@ -52,18 +52,11 @@ class ReadingSessionRepositoryProtocol(Protocol):
     async def bulk_update_locators(
         self,
         locators: Mapping[ReadingSessionId, tuple[Locator | None, Locator | None]],
-        source_hash: str,
     ) -> None:
-        """Write both endpoints' derived Locators and their source digest onto stored sessions.
-
-        The pair is (start, end); one digest covers the batch, since a sync
-        derives every session of one book against one EPUB.
-        """
+        """Write both endpoints' derived Locators onto stored sessions, as (start, end)."""
         ...
 
-    async def record_locator(
-        self, session_id: ReadingSessionId, locator: Locator, source_hash: str
-    ) -> None:
+    async def record_locator(self, session_id: ReadingSessionId, locator: Locator) -> None:
         """Write where a session has reached, as the reader that is in it said it.
 
         For a reader that reports its own Locators, so nothing is derived back

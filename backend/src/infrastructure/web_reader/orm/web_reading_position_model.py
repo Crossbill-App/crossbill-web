@@ -3,7 +3,7 @@
 from datetime import datetime as dt
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import JSON
@@ -38,10 +38,6 @@ class WebReadingPosition(Base):
     )
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    # The digest of the EPUB the locator was derived from, as on `highlights`
-    # and `reading_sessions`: a row whose hash no longer matches the stored file
-    # describes a book that has been replaced.
-    locator_source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     reading_session_id: Mapped[int | None] = mapped_column(
         ForeignKey("reading_sessions.id", ondelete="SET NULL"), nullable=True
     )

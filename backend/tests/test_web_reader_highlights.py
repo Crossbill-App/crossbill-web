@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from src.application.web_reader.anchors import AnchorConfidence
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
@@ -219,7 +218,7 @@ async def test_a_timestamp_without_an_offset_is_refused(
     assert [error["loc"][-1] for error in response.json()["detail"]] == ["datetime"]
 
 
-async def test_the_selection_locator_is_stored_with_the_grade_it_resolved_at(
+async def test_the_selection_locator_is_stored_in_the_epubs_coordinates(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
     await created(
@@ -239,9 +238,6 @@ async def test_the_selection_locator_is_stored_with_the_grade_it_resolved_at(
     assert row.locator["href"] == "OEBPS/chapter1.xhtml"
     assert row.locator["text"]["highlight"] == CH1_QUOTE
     assert row.locator["locations"]["cssSelector"] == "#intro > p:nth-child(5)"
-    assert row.locator_source_hash
-    # The reverse direction is the only one that grades a locator at all.
-    assert row.locator_confidence == AnchorConfidence.BOTH_CONTEXTS
 
 
 async def test_a_selection_is_attributed_to_the_chapter_whose_range_holds_it(

@@ -27,7 +27,6 @@ from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnque
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
-from src.application.web_reader.publications import epub_content_hash
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
@@ -531,9 +530,7 @@ class HighlightUploadUseCase:
             locators = await self._position_anchor_service.locators_for_xpoint_ranges(
                 epub_content, ranges
             )
-            await self.highlight_repository.bulk_update_locators(
-                locators, epub_content_hash(epub_content)
-            )
+            await self.highlight_repository.bulk_update_locators(locators)
         except Exception:
             logger.exception(
                 "highlight_locator_derivation_failed",

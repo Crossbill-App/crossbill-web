@@ -22,7 +22,6 @@ from src.application.reading.protocols.reading_session_repository import (
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
-from src.application.web_reader.publications import epub_content_hash
 from src.application.web_reader.session_endpoints import endpoint_xpoints, paired_by_session
 from src.config import get_settings
 from src.domain.common.exceptions import DomainError, XPointParseError
@@ -304,9 +303,7 @@ class ReadingSessionUploadUseCase:
             locators = await self._position_anchor_service.locators_for_xpoints(
                 epub_content, points
             )
-            await self.session_repository.bulk_update_locators(
-                paired_by_session(points, locators), epub_content_hash(epub_content)
-            )
+            await self.session_repository.bulk_update_locators(paired_by_session(points, locators))
         except Exception:
             logger.exception(
                 "reading_session_locator_derivation_failed",

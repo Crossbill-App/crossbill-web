@@ -153,14 +153,12 @@ async def test_a_book_with_an_epub_gets_its_publication_index_and_its_locators(
     assert row.locator["href"] == "OEBPS/chapter1.xhtml"
     assert row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
     assert row.locator["text"]["highlight"] == PLACEABLE_TEXT
-    assert row.locator_source_hash == MINIMAL_DIGEST
 
     session_row = await stored_session(db_session, session.id)
     assert session_row.start_locator is not None
     assert session_row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
     assert session_row.end_locator is not None
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
-    assert session_row.locator_source_hash == MINIMAL_DIGEST
 
     assert report == ReadiumBackfillReport(
         books_seen=1, books_done=1, epubs_missing=0, books_failed=0
@@ -206,7 +204,6 @@ async def test_a_book_whose_epub_is_missing_is_skipped_and_the_run_carries_on(
     assert await stored_publication(db_session, fileless.id) is None
     lost_row = await stored_highlight(db_session, lost.id)
     assert lost_row.locator is None
-    assert lost_row.locator_source_hash is None
     assert await stored_publication(db_session, later.id) is not None
     assert (await stored_highlight(db_session, placed.id)).locator is not None
     assert report == ReadiumBackfillReport(
@@ -233,13 +230,9 @@ async def test_a_book_whose_file_is_not_an_epub_is_counted_failed_and_the_run_ca
     )
 
 
-async def test_rows_derived_from_another_file_are_overwritten(
-    db_session: AsyncSession, test_user: models.User, book: models.Book
+async def test_a_publication_index_derived_from_another_file_is_overwritten(
+    db_session: AsyncSession, book: models.Book
 ) -> None:
-    highlight = await xpointed_highlight(db_session, book, test_user.id)
-    highlight.locator_source_hash = "stale"
-    session = await xpointed_session(db_session, book, test_user.id)
-    session.locator_source_hash = "stale"
     db_session.add(
         models.BookPublication(
             book_id=book.id,
@@ -258,8 +251,3 @@ async def test_rows_derived_from_another_file_are_overwritten(
     assert publication.file_name == EPUB_FILE
     assert publication.content_hash == MINIMAL_DIGEST
     assert len(publication.publication["reading_order"]) == 2
-    row = await stored_highlight(db_session, highlight.id)
-    assert row.locator is not None
-    assert row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
-    assert row.locator_source_hash == MINIMAL_DIGEST
-    assert (await stored_session(db_session, session.id)).locator_source_hash == MINIMAL_DIGEST

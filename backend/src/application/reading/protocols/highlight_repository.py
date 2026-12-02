@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime as dt
 from typing import Protocol
 
-from src.application.web_reader.anchors import AnchorConfidence, Locator
+from src.application.web_reader.anchors import Locator
 from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import (
     BookId,
@@ -80,26 +80,16 @@ class HighlightRepositoryProtocol(Protocol):
         """Write the e-reader's note, style and edit time onto stored highlights."""
         ...
 
-    async def bulk_update_locators(
-        self, locators: Mapping[HighlightId, Locator | None], source_hash: str
-    ) -> None:
-        """Write the derived Locator and its source digest onto stored highlights."""
+    async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
+        """Write the derived Locator onto stored highlights."""
         ...
 
-    async def record_locator(
-        self,
-        highlight_id: HighlightId,
-        locator: Locator,
-        confidence: AnchorConfidence,
-        source_hash: str,
-    ) -> None:
-        """Write the Locator a browser reported, with the grade it resolved at.
+    async def record_locator(self, highlight_id: HighlightId, locator: Locator) -> None:
+        """Write the Locator a browser reported.
 
         For a highlight the browser made, where the Locator is the input and the
         xpointer beside it is what was derived (ADR-0004, *Amendment 6*), so
-        nothing is derived back from that xpointer. The grade is the reverse
-        conversion's own confidence -- what ``locator_confidence`` was added for
-        and the forward path has none of, leaving it null.
+        nothing is derived back from that xpointer.
         """
         ...
 

@@ -23,8 +23,8 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
 
     Not where "how far through the book am I" is answered -- that stays the
     latest reading session's end offset (ADR-0004, Amendments 3 and 12). What
-    lives here is the locator a browser can be put back from, the hash of the
-    EPUB it was derived against, and the session still being extended.
+    lives here is the locator a browser can be put back from and the session
+    still being extended.
 
     The two clocks are the reason there are two timestamps. ``updated_at`` is
     the *server's* and answers which write was last -- it must be a fact about
@@ -41,7 +41,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     book_id: BookId
     locator: Mapping[str, Any]
     xpoint: XPoint
-    locator_source_hash: str
     updated_at: datetime
     recorded_at: datetime
     offset: CharacterOffset | None = None
@@ -59,7 +58,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
         book_id: BookId,
         locator: Mapping[str, Any],
         xpoint: XPoint,
-        locator_source_hash: str,
         written_at: datetime,
         recorded_at: datetime,
         offset: CharacterOffset | None = None,
@@ -77,7 +75,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
             book_id=book_id,
             locator=locator,
             xpoint=xpoint,
-            locator_source_hash=locator_source_hash,
             updated_at=written_at,
             recorded_at=recorded_at,
             offset=offset,

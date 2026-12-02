@@ -4,10 +4,6 @@ The highlights themselves belong to ``reading``; what this view answers is the
 web reader's own question -- where in the EPUB do I draw this. R4.2's ingest
 already derived and stored the answer, so nothing here parses a book: the read
 serves a stored locator or says why there is none.
-
-Whether a stored locator still applies is decided by comparing
-``highlights.locator_source_hash`` against ``book_publications.content_hash``,
-both written by ``epub_content_hash`` (ADR-0004, *Amendment 6*).
 """
 
 from dataclasses import dataclass
@@ -23,9 +19,8 @@ class LocatorUnavailable(StrEnum):
 
     ``no_ebook`` is the book's problem: it has no stored publication, so it
     cannot be opened in the reader at all and nothing is wrong with any of its
-    highlights. ``unresolved`` is this one highlight's -- no locator was ever
-    derived for it, or the stored one belongs to a file the book no longer
-    holds.
+    highlights. ``unresolved`` is this one highlight's -- no locator could be
+    derived for it.
     """
 
     NO_EBOOK = "no_ebook"
@@ -47,43 +42,38 @@ class HighlightLocatorView:
 
 @dataclass(frozen=True)
 class StoredHighlightLocator:
-    """One highlight's locator columns, as an ingest left them.
-
-    ``source_hash`` names the EPUB the locator was derived from, and is ``None``
-    where no ingest has ever run against the row.
-    """
+    """One highlight's locator column, as an ingest left it."""
 
     highlight_id: int
     locator: Locator | None
-    source_hash: str | None
 
 
 @dataclass(frozen=True)
 class BookHighlightLocators:
-    """One book's live highlights in id order, beside the digest they are judged against.
+    """One book's live highlights in id order, and whether the book has a publication row.
 
-    ``publication_hash`` is ``None`` when the book has no publication row --
-    distinct from the port answering ``None``, which means no such book.
+    A book without one is distinct from the port answering ``None``, which
+    means no such book.
     """
 
-    publication_hash: str | None
+    has_publication: bool
     highlights: tuple[StoredHighlightLocator, ...]
 
 
 @dataclass(frozen=True)
 class HighlightLocatorInBook:
-    """One highlight's stored locator, beside the digest it is judged against.
+    """One highlight's stored locator, and whether its book has a publication row.
 
-    ``publication_hash`` is ``None`` when the book has no publication row --
-    distinct from the port answering ``None``, which means no such highlight.
+    A book without one is distinct from the port answering ``None``, which
+    means no such highlight.
     """
 
-    publication_hash: str | None
+    has_publication: bool
     highlight: StoredHighlightLocator
 
 
 class HighlightLocatorQueryProtocol(Protocol):
-    """Port reading the locator columns and the publication digest beside them."""
+    """Port reading the locator column and whether the book has a publication row."""
 
     async def locators_for_book(
         self, book_id: BookId, user_id: UserId
@@ -98,20 +88,13 @@ class HighlightLocatorQueryProtocol(Protocol):
         ...
 
 
-def locator_view(
-    stored: StoredHighlightLocator, publication_hash: str | None
-) -> HighlightLocatorView:
-    """Serve a stored locator only while it names the book's current EPUB.
-
-    A locator derived from a file the book no longer holds is withheld rather
-    than served or recomputed: it would place the highlight confidently, in the
-    wrong edition.
-    """
-    if publication_hash is None:
+def locator_view(stored: StoredHighlightLocator, *, has_publication: bool) -> HighlightLocatorView:
+    """Serve a highlight's stored locator, or say why there is none."""
+    if not has_publication:
         return HighlightLocatorView(
             highlight_id=stored.highlight_id, unavailable=LocatorUnavailable.NO_EBOOK
         )
-    if stored.locator is None or stored.source_hash != publication_hash:
+    if stored.locator is None:
         return HighlightLocatorView(
             highlight_id=stored.highlight_id, unavailable=LocatorUnavailable.UNRESOLVED
         )
