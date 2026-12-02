@@ -40,6 +40,7 @@ from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
+    CharacterOffset,
     ReadingSessionId,
     UserId,
     XPoint,
@@ -76,7 +77,7 @@ MINIMUM_CONFIDENCE = {
 # How far back a reader may jump and still be in the same sitting, as a fraction of
 # the book.
 #
-# A sitting reports the ground it covered, while its end_position says where the reader
+# A sitting reports the ground it covered, while its end offset says where the reader
 # is. Those only agree while the reader is going forwards: somebody who starts a novel
 # again half an hour after finishing it would otherwise be one sitting that claims three
 # hundred pages, with the progress bar back on page one. Nobody pages back a quarter of a
@@ -105,20 +106,17 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
         )
 
 
-def _has_restarted(session: ReadingSession, book: Book, position: Position | None) -> bool:
-    """Whether this position is too far behind the sitting to belong to it.
+def _has_restarted(session: ReadingSession, book: Book, offset: CharacterOffset | None) -> bool:
+    """Whether this place is too far behind the sitting to belong to it.
 
     Measured against the book's own length, so "far" means the same in a novel and in
     a pamphlet, and unknowable -- so ``False`` -- when either end of the comparison is
     missing.
     """
-    if position is None or session.end_position is None or book.end_position is None:
+    if offset is None or session.offsets is None or book.total_characters is None:
         return False
-    length = book.end_position.index
-    if length <= 0:
-        return False
-    jumped_back = session.end_position.index - position.index
-    return jumped_back > length * SAME_SITTING_BACKWARD_FRACTION
+    jumped_back = session.offsets.end.value - offset.value
+    return jumped_back > book.total_characters.value * SAME_SITTING_BACKWARD_FRACTION
 
 
 def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
@@ -375,12 +373,11 @@ class SaveReadingPositionUseCase:
             await self._add_to_stored(last, page_views)
             page_views = []
         elif last is not None:
-            position = reached.position if reached else None
-            if not _has_restarted(last, book, position):
+            if not _has_restarted(last, book, reached.place.offset if reached else None):
                 last.extend_to(
                     now,
                     place=reached.place if reached else None,
-                    position=position,
+                    position=reached.position if reached else None,
                     page=reached.page if reached else None,
                 )
                 last.record_page_views(page_views)
