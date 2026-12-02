@@ -34,7 +34,12 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.database import Base, get_db
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, ContentHash
+from src.domain.common.value_objects import (
+    CharacterOffset,
+    CharacterRange,
+    ContentHash,
+    XPointRange,
+)
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
@@ -53,6 +58,7 @@ from src.infrastructure.identity.dependencies import (
 from src.infrastructure.identity.services.token_service import ACCESS_TOKEN_EXPIRE_MINUTES
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.repositories import file_repository
+from src.infrastructure.reading.orm.span_columns import span_values
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
 from src.infrastructure.reading.schemas.ereader_highlight_schemas import (
     KOREADER_DATETIME_FORMAT,
@@ -230,13 +236,13 @@ async def create_test_chapter(
     return chapter
 
 
+FIRST_TEN_CHARACTERS_START_XPOINT = "/body/DocFragment[1]/body/p[1]/text().0"
+FIRST_TEN_CHARACTERS_END_XPOINT = "/body/DocFragment[1]/body/p[1]/text().10"
 FIRST_TEN_CHARACTERS = CharacterRange(CharacterOffset(0), CharacterOffset(10))
-FIRST_TEN_CHARACTERS_SPAN = {
-    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
-    "start_offset": FIRST_TEN_CHARACTERS.start,
-    "end_offset": FIRST_TEN_CHARACTERS.end,
-}
+FIRST_TEN_CHARACTERS_SPAN = span_values(
+    XPointRange.parse(FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT),
+    FIRST_TEN_CHARACTERS,
+)
 
 
 def device_datetime(value: str) -> dt:
@@ -260,8 +266,8 @@ async def create_test_highlight(
     chapter_id: int | None = None,
     deleted_at: dt | None = None,
     removed_from_devices_at: dt | None = None,
-    start_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().0",
-    end_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().10",
+    start_xpoint: str = FIRST_TEN_CHARACTERS_START_XPOINT,
+    end_xpoint: str = FIRST_TEN_CHARACTERS_END_XPOINT,
     highlight_style_id: int | None = None,
     offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
