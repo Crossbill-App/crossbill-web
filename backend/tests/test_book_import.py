@@ -272,6 +272,9 @@ class TestExistingBooks:
             user_id=test_user.id,
             text="Kept highlight",
             datetime_str="2024-01-15 14:30:22",
+            # "Some content." in the uploaded EPUB, which the upload must place.
+            start_xpoint="/body/DocFragment[2]/body/p[1]/text().0",
+            end_xpoint="/body/DocFragment[2]/body/p[1]/text().13",
         )
         book_id = synced.id
 

@@ -48,14 +48,19 @@ class BookXPoints:
 
 @dataclass(frozen=True)
 class BookOffsetsUpdate:
-    """The offsets to store for one book's rows, ``None`` storing ``NULL``."""
+    """The offsets to store for one book's rows, ``None`` storing ``NULL``.
+
+    A highlight or Page View the book cannot place has no offsets to store, and is
+    deleted instead.
+    """
 
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterOffset | None]
-    highlights: dict[HighlightId, CharacterRange | None]
+    highlights: dict[HighlightId, CharacterRange]
     sessions: dict[ReadingSessionId, SessionOffsets | None]
     positions: dict[WebReadingPositionId, CharacterOffset | None]
     page_views: dict[PageViewId, CharacterRange]
+    unplaced_highlights: list[HighlightId]
     unplaced_page_views: list[PageViewId]
 
 
@@ -67,7 +72,7 @@ class BookOffsetsStoreProtocol(Protocol):
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
-        """Write the offsets, delete the unplaced Page Views and record the rule, in one commit.
+        """Write the offsets, delete the unplaced rows and record the rule, in one commit.
 
         Leaves every row's ``updated_at`` alone: a recomputation is not an edit.
         """

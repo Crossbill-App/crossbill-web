@@ -31,6 +31,7 @@ from src.infrastructure.library.services.crossbill_location_book_offsets_service
 from tests.conftest import (
     MINIMAL_EPUB,
     create_test_book,
+    create_test_flashcard,
     create_test_highlight,
     create_test_reading_session,
     upload_epub,
@@ -171,6 +172,11 @@ async def stored[R: Base](db_session: AsyncSession, row: R) -> R:
     return await db_session.get_one(type(row), inspect(row).identity, populate_existing=True)
 
 
+async def highlight_ids(db_session: AsyncSession) -> list[int]:
+    result = await db_session.execute(select(models.Highlight.id).order_by(models.Highlight.id))
+    return list(result.scalars())
+
+
 async def page_view_ids(db_session: AsyncSession) -> list[int]:
     result = await db_session.execute(select(models.PageView.id).order_by(models.PageView.id))
     return list(result.scalars())
@@ -213,9 +219,6 @@ async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_
 ) -> None:
     lost_chapter = await chapter(db_session, minimal_book, UNPLACEABLE_START)
     garbled_chapter = await chapter(db_session, minimal_book, NOT_AN_XPOINT)
-    lost = await highlight(
-        db_session, minimal_book, UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END
-    )
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
     reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
@@ -223,9 +226,23 @@ async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_
 
     assert (await stored(db_session, lost_chapter)).start_offset is None
     assert (await stored(db_session, garbled_chapter)).start_offset is None
-    assert offsets(await stored(db_session, lost)) == (None, None)
     assert offsets(await stored(db_session, half_lost)) == (None, None)
     assert (await stored(db_session, reached)).offset is None
+
+
+async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    kept = await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+    lost = await highlight(
+        db_session, minimal_book, UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END
+    )
+    await create_test_flashcard(db_session, minimal_book, highlight_id=lost.id)
+
+    await recompute_outdated(db_session)
+
+    assert await highlight_ids(db_session) == [kept.id]
+    assert (await db_session.scalars(select(models.Flashcard.id))).all() == []
 
 
 async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept(

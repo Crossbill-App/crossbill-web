@@ -1,5 +1,7 @@
 """Recompute every stored Character Offset of a book from its EPUB."""
 
+from collections.abc import Mapping
+
 import structlog
 
 from src.application.library.protocols.book_offsets_service import (
@@ -10,37 +12,42 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsStoreProtocol,
     BookOffsetsUpdate,
     BookXPoints,
-    PageViewId,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.placement import place_session
-from src.domain.common.value_objects import BookId, CharacterRange
+from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
 from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
 
 logger = structlog.get_logger(__name__)
 
 
-def _recomputed(offsets: BookOffsets, rows: BookXPoints) -> BookOffsetsUpdate:
-    """The offsets the book's EPUB gives each row, and the Page Views it cannot place."""
-    page_views: dict[PageViewId, CharacterRange] = {}
-    unplaced: list[PageViewId] = []
-    for page_view_id, xpoints in rows.page_views.items():
-        placed = offsets.range_of(xpoints) if xpoints is not None else None
-        if placed is None:
-            unplaced.append(page_view_id)
+def _spans[K](
+    offsets: BookOffsets, rows: Mapping[K, XPointRange | None]
+) -> tuple[dict[K, CharacterRange], list[K]]:
+    """The characters each row's xpoints span, and the rows the book cannot place."""
+    placed: dict[K, CharacterRange] = {}
+    unplaced: list[K] = []
+    for key, xpoints in rows.items():
+        span = offsets.range_of(xpoints) if xpoints is not None else None
+        if span is None:
+            unplaced.append(key)
         else:
-            page_views[page_view_id] = placed
+            placed[key] = span
+    return placed, unplaced
+
+
+def _recomputed(offsets: BookOffsets, rows: BookXPoints) -> BookOffsetsUpdate:
+    """The offsets the book's EPUB gives each row, and the rows it cannot place."""
+    highlights, unplaced_highlights = _spans(offsets, rows.highlights)
+    page_views, unplaced_page_views = _spans(offsets, rows.page_views)
     return BookOffsetsUpdate(
         length=offsets.length,
         chapters={
             chapter_id: offsets.offset_of(xpoint) if xpoint is not None else None
             for chapter_id, xpoint in rows.chapters.items()
         },
-        highlights={
-            highlight_id: offsets.range_of(xpoints)
-            for highlight_id, xpoints in rows.highlights.items()
-        },
+        highlights=highlights,
         sessions={
             session_id: place_session(offsets, xpoints) if xpoints is not None else None
             for session_id, xpoints in rows.sessions.items()
@@ -50,7 +57,8 @@ def _recomputed(offsets: BookOffsets, rows: BookXPoints) -> BookOffsetsUpdate:
             for position_id, xpoint in rows.positions.items()
         },
         page_views=page_views,
-        unplaced_page_views=unplaced,
+        unplaced_highlights=unplaced_highlights,
+        unplaced_page_views=unplaced_page_views,
     )
 
 
@@ -92,11 +100,28 @@ class RecomputeBookOffsetsUseCase:
             await self.recompute(book.id, epub.offsets)
 
     async def recompute(self, book_id: BookId, offsets: BookOffsets) -> None:
-        """Recompute the book's offsets from its EPUB, already opened as ``offsets``."""
-        update = _recomputed(offsets, await self._store.xpoints_of(book_id))
+        """Recompute the book's offsets from its EPUB, already opened as ``offsets``.
+
+        A highlight or Page View whose xpoints name no place in the EPUB is deleted:
+        every one of them has offsets, and xpoints the book cannot place are wrong for
+        it. Deleting a highlight takes what hangs off it with it, its flashcards
+        included, so each one is logged by its xpoints.
+        """
+        rows = await self._store.xpoints_of(book_id)
+        update = _recomputed(offsets, rows)
+        for highlight_id in update.unplaced_highlights:
+            xpoints = rows.highlights[highlight_id]
+            logger.warning(
+                "deleting_unplaceable_highlight",
+                book_id=book_id.value,
+                highlight_id=highlight_id.value,
+                start_xpoint=xpoints.start.to_string(),
+                end_xpoint=xpoints.end.to_string(),
+            )
         await self._store.save(book_id, update, self._book_offsets_service.rule_version)
         logger.info(
             "book_offsets_recomputed",
             book_id=book_id.value,
+            highlights_deleted=len(update.unplaced_highlights),
             page_views_deleted=len(update.unplaced_page_views),
         )

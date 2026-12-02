@@ -597,15 +597,11 @@ async def test_an_upload_records_the_digest_it_could_not_place_a_row_against(
         db_session,
         ereader_book,
         ereader_book.user_id,
-        highlights=[(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END)],
         sessions=[("kobo-1", UNPLACEABLE_START, UNPLACEABLE_END)],
     )
 
     await upload_epub(plugin_client)
 
-    row = await stored(db_session, UNPLACEABLE_TEXT)
-    assert row.locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
     session_row = await stored_session(db_session, "kobo-1")
     assert session_row.start_locator is None
     assert session_row.end_locator is None

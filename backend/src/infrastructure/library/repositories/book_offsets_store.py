@@ -5,7 +5,7 @@ leave ``updated_at`` alone: the models bump it on every update, and recomputing 
 offset is not an edit.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import (
@@ -152,18 +152,21 @@ class BookOffsetsStore:
         await self._write_pairs(_highlights, offsets.highlights)
         await self._write_pairs(_sessions, offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
-        if offsets.unplaced_page_views:
-            await self.db.execute(
-                delete(_page_views).where(
-                    _page_views.c.id.in_([row.value for row in offsets.unplaced_page_views])
-                )
-            )
+        await self._delete(_highlights, offsets.unplaced_highlights)
+        await self._delete(_page_views, offsets.unplaced_page_views)
         await self.db.execute(
             update(_books)
             .where(_books.c.id == book_id.value)
             .values(total_characters=offsets.length, offsets_version=rule_version)
         )
         await self.db.commit()
+
+    async def _delete(self, rows_of: TableClause, ids: Sequence[EntityId]) -> None:
+        """Delete the rows; the database cascades to what references them."""
+        if ids:
+            await self.db.execute(
+                delete(rows_of).where(rows_of.c.id.in_([row.value for row in ids]))
+            )
 
     async def _of_book[K: EntityId, V](
         self,
