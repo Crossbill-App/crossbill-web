@@ -72,29 +72,6 @@ async def test_book_details_lists_a_chapters_highlights_in_book_order(
     assert [h["text"] for h in chapter["highlights"]] == IN_BOOK_ORDER
 
 
-async def test_a_highlight_whose_offsets_are_not_counted_yet_is_listed_last(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    book: Book,
-    chapter: Chapter,
-    highlights: list[Highlight],
-) -> None:
-    await create_test_highlight(
-        db_session,
-        book,
-        book.user_id,
-        text="Uncounted passage",
-        datetime_str="2024-01-15 14:30:22",
-        chapter_id=chapter.id,
-    )
-
-    response = await client.get(f"/api/v1/books/{book.id}")
-
-    assert response.status_code == 200, response.text
-    (listed,) = response.json()["chapters"]
-    assert [h["text"] for h in listed["highlights"]] == [*IN_BOOK_ORDER, "Uncounted passage"]
-
-
 async def test_highlight_search_lists_each_chapters_matches_in_book_order(
     client: AsyncClient, book: Book, highlights: list[Highlight]
 ) -> None:

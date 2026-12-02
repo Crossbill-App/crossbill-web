@@ -7,7 +7,7 @@ from src.application.semantic.content_type import ContentType
 from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.models import Book, Embedding, Highlight, Note, User
-from tests.conftest import device_datetime
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, device_datetime
 
 USER_ID = 1
 OTHER_USER_ID = 2
@@ -48,8 +48,7 @@ async def _add_source(
                 text=f"highlight {content_id}",
                 datetime=device_datetime("2024-01-15 14:30:22"),
                 content_hash="c" * 64,
-                start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
-                end_xpoint="/body/DocFragment[1]/body/p[1]/text().10",
+                **FIRST_TEN_CHARACTERS_SPAN,
             )
         )
     await db.flush()

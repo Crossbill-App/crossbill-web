@@ -914,7 +914,7 @@ already have. A derived column is not a second source of truth: where it
 disagrees with the xpointer the xpointer is right, and the hash says so.
 
 > **Amended by *Amendment 12*.** The derived columns that order and place a row
-> are now its Character Offsets; the `position` columns are no longer written.
+> are now its Character Offsets; the `position` columns are dropped.
 
 ### What broke §4
 
@@ -1295,8 +1295,10 @@ write. A dropped Page View is logged and never fails the request.
 Two coordinates were derived from the xpointer: `Position`, an element's index
 in document order with a character index inside it, and the Character Offset.
 Every comparison now runs on the Character Offset, and `Position` leaves the
-code. Its columns stay in the database, unwritten, until a migration drops
-them. The xpointer is still canonical.
+code and the database. The migration that drops its columns first refuses to
+run until every highlight, and every book with an EPUB, is counted by the
+current rule; a highlight's offsets are then required. The xpointer is still
+canonical.
 
 - **Order.** A book's highlights are listed by start offset, then end offset,
   then id. A Web Reader highlight sorts in its place rather than after every

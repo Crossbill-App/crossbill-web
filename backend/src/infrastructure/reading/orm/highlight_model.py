@@ -20,12 +20,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from src.database import Base
-from src.domain.common.value_objects.character_offset import CharacterOffset
-from src.infrastructure.common.character_offset_type import CharacterOffsetType
 from src.infrastructure.reading.orm.associations import (
     highlight_tags,
     reading_session_highlights,
 )
+from src.infrastructure.reading.orm.span_columns import SpanColumns
 
 if TYPE_CHECKING:
     from src.infrastructure.identity.orm.user_model import User
@@ -38,7 +37,7 @@ if TYPE_CHECKING:
     from src.infrastructure.tagging.orm.tag_model import Tag
 
 
-class Highlight(Base):
+class Highlight(SpanColumns, Base):
     """Highlight model for storing KOReader highlights."""
 
     __tablename__ = "highlights"
@@ -55,10 +54,6 @@ class Highlight(Base):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     page: Mapped[int | None] = mapped_column(nullable=True)
-    start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
@@ -119,9 +114,6 @@ class Highlight(Base):
         UniqueConstraint("user_id", "book_id", "content_hash", name="uq_highlight_content_hash"),
         CheckConstraint(
             "start_xpoint <> '' AND end_xpoint <> ''", name="ck_highlights_xpoints_present"
-        ),
-        CheckConstraint(
-            "(start_offset IS NULL) = (end_offset IS NULL)", name="ck_highlights_offsets_paired"
         ),
         CheckConstraint("start_offset <= end_offset", name="ck_highlights_offsets_ordered"),
         Index(

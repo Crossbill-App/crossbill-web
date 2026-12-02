@@ -14,6 +14,7 @@ from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.common.character_offset_type import offset_columns, paired_offsets
 from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.orm.span_columns import span_values
 
 
 class ReadingSessionMapper:
@@ -82,9 +83,7 @@ class ReadingSessionMapper:
         """Convert a Page View to the row it is inserted as."""
         return {
             "reading_session_id": reading_session_id,
-            "start_xpoint": page_view.xpoints.start.to_string(),
-            "end_xpoint": page_view.xpoints.end.to_string(),
-            **offset_columns(page_view.offsets)._asdict(),
+            **span_values(page_view.xpoints, page_view.offsets),
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }

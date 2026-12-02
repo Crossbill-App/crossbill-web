@@ -49,12 +49,10 @@ class Highlight(AggregateRoot[HighlightId]):
     text: str
     content_hash: ContentHash = field(init=False)
 
-    # Place in the book: the xpoints are canonical; the rest is optional
+    # Place in the book: the xpoints are canonical, the offsets derived from them
     xpoints: XPointRange
+    offsets: CharacterRange
     chapter_id: ChapterId | None = None
-    # Every highlight written now has offsets. ``None`` is left only on rows stored
-    # before them, until the worker recomputes their book.
-    offsets: CharacterRange | None = None
     page: int | None = None
 
     # Style
@@ -257,8 +255,8 @@ class Highlight(AggregateRoot[HighlightId]):
         created_at: dt_module.datetime,
         updated_at: dt_module.datetime,
         xpoints: XPointRange,
+        offsets: CharacterRange,
         chapter_id: ChapterId | None = None,
-        offsets: CharacterRange | None = None,
         page: int | None = None,
         highlight_style_id: HighlightStyleId | None = None,
         deleted_at: dt_module.datetime | None = None,

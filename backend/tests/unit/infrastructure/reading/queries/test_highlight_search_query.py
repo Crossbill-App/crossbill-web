@@ -11,6 +11,7 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.reading.queries.highlight_search_query import HighlightSearchQuery
 from src.models import Book, Flashcard, Highlight, Note, Tag, User
 from tests.conftest import (
+    FIRST_TEN_CHARACTERS,
     create_test_book,
     create_test_highlight,
     create_test_highlight_style,
@@ -37,7 +38,7 @@ async def add_highlight(
     page: int | None = None,
     deleted_at: datetime | None = None,
     highlight_style_id: int | None = None,
-    offsets: CharacterRange | None = None,
+    offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
     """A matchable highlight on the book, owned by the default user."""
     return await create_test_highlight(
