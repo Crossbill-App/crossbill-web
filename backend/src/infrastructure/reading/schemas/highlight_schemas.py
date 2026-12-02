@@ -214,6 +214,13 @@ class HighlightSyncResponse(BaseModel):
     highlights_removed: int = Field(
         ..., ge=0, description="Number of highlights withheld from devices by this request"
     )
+    highlights_refused: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Number of highlights not stored because their xpoints name no place in the book's EPUB"
+        ),
+    )
 
 
 class ChapterWithHighlights(BaseModel):

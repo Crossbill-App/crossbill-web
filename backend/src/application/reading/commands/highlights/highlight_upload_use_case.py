@@ -14,7 +14,7 @@ from src.application.library.protocols.book_offsets_service import BookOffsetsSe
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
-from src.application.library.stored_epub import read_stored_epub
+from src.application.library.stored_epub import StoredEpub, read_stored_epub
 from src.application.reading.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import (
     DeviceEdit,
@@ -32,6 +32,7 @@ from src.application.web_reader.publications import epub_content_hash
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
+    CharacterRange,
     ContentHash,
     HighlightId,
     UserId,
@@ -68,11 +69,13 @@ class HighlightUploadData:
 
 @dataclass(frozen=True)
 class HighlightUploadResult:
-    """What one sync did: the highlights it stored, skipped and withheld."""
+    """What one sync did: the highlights it stored, skipped, refused and withheld."""
 
     created: int
     skipped: int
     removed_from_devices: int
+    # Highlights whose xpoints name no place in the book's EPUB, so none were stored.
+    refused: int
 
 
 class HighlightUploadUseCase:
@@ -132,7 +135,8 @@ class HighlightUploadUseCase:
         1. Looks up the existing book by client_book_id and opens its EPUB
         2. Withholds the highlights the reader deleted on a device
         3. Batch fetches chapters by chapter_number
-        4. Creates domain entities using factory methods
+        4. Creates domain entities using factory methods, refusing the highlights
+           the book's EPUB cannot place
         5. Deduplicates using domain service
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
@@ -147,7 +151,7 @@ class HighlightUploadUseCase:
             removed_ids: Highlights the reader deleted on a device, to withhold from every device
 
         Returns:
-            HighlightUploadResult with the created, skipped and withheld counts
+            HighlightUploadResult with the created, skipped, refused and withheld counts
 
         Raises:
             BookNotFoundError: If book doesn't exist
@@ -190,8 +194,15 @@ class HighlightUploadUseCase:
         # Step 4: Create domain entities using factory methods
         new_highlights: list[Highlight] = []
         pushed_as_new: set[ContentHash] = set()
+        refused = 0
 
         for data in highlight_data_list:
+            placement = self._placed(epub, data, book_id)
+            if placement is None:
+                refused += 1
+                continue
+            xpoints, offsets = placement
+
             # Resolve chapter ID
             chapter_id: ChapterId | None = None
             if data.chapter_number is not None:
@@ -214,8 +225,6 @@ class HighlightUploadUseCase:
                     message="Highlight has no chapter_number. Cannot associate reliably with duplicate chapter names.",
                 )
 
-            xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
-
             position = position_index.resolve(data.start_xpoint)
 
             highlight_style = await self.highlight_style_repository.find_or_create(
@@ -231,7 +240,7 @@ class HighlightUploadUseCase:
                 text=data.text,
                 chapter_id=chapter_id,
                 xpoints=xpoints,
-                offsets=epub.offsets.range_of(xpoints),
+                offsets=offsets,
                 page=data.page,
                 position=position,
                 highlight_style_id=highlight_style.id,
@@ -292,13 +301,36 @@ class HighlightUploadUseCase:
             highlights_skipped=len(duplicates),
             highlights_removed=removed_count,
             highlights_revived=revived_count,
+            highlights_refused=refused,
         )
 
         return HighlightUploadResult(
             created=len(unique),
             skipped=len(duplicates),
             removed_from_devices=removed_count,
+            refused=refused,
         )
+
+    @staticmethod
+    def _placed(
+        epub: StoredEpub, data: HighlightUploadData, book_id: BookId
+    ) -> tuple[XPointRange, CharacterRange] | None:
+        """The highlight's xpoints and the characters they span, or ``None`` to refuse it.
+
+        Xpoints the book's EPUB has no place for are wrong for this book, so such a
+        highlight is not stored at all rather than stored unplaced.
+        """
+        xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
+        offsets = epub.offsets.range_of(xpoints)
+        if offsets is None:
+            logger.warning(
+                "refusing_unplaceable_highlight",
+                book_id=book_id.value,
+                start_xpoint=data.start_xpoint,
+                end_xpoint=data.end_xpoint,
+            )
+            return None
+        return xpoints, offsets
 
     async def _remove_deleted_from_devices(
         self,

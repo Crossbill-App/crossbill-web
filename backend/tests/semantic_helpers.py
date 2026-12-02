@@ -272,8 +272,8 @@ async def upload_highlights(
             "client_book_id": client_book_id,
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": text,
                     "page": index,
                     "datetime": f"2024-01-15 14:30:{index:02d}",

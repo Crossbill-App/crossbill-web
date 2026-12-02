@@ -62,17 +62,22 @@ async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
     assert offsets(await stored(db_session, PLACEABLE_TEXT)) == at(103, 135)
 
 
-async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_stored_without_offsets(
+async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await sync(
-        plugin_client, [highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END)]
+        plugin_client,
+        [
+            highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END),
+            highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        ],
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    row = await stored(db_session, UNPLACEABLE_TEXT)
-    assert row.start_xpoint == UNPLACEABLE_START
-    assert offsets(row) == (None, None)
+    counts = response.json()
+    assert (counts["highlights_created"], counts["highlights_refused"]) == (1, 1)
+    stored_texts = (await db_session.scalars(select(models.Highlight.text))).all()
+    assert stored_texts == [PLACEABLE_TEXT]
 
 
 async def test_a_synced_session_stores_where_it_began_and_where_it_ended(

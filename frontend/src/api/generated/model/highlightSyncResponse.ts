@@ -30,4 +30,9 @@ export interface HighlightSyncResponse {
    * @minimum 0
    */
   highlights_removed: number;
+  /**
+   * Number of highlights not stored because their xpoints name no place in the book's EPUB
+   * @minimum 0
+   */
+  highlights_refused: number;
 }

@@ -138,16 +138,16 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-book-id",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 1",
                     "chapter": "Chapter 1",
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 2",
                     "chapter": "Chapter 2",
                     "page": 25,
@@ -203,8 +203,8 @@ class TestHighlightsUpload:
                     "text": "Highlight with xpoints",
                     "chapter": "Chapter 1",
                     "page": 10,
-                    "start_xpoint": "/body/div[1]/p[5]/text()[1].0",
-                    "end_xpoint": "/body/div[1]/p[5]/text()[1].42",
+                    "start_xpoint": "/body/div[1]/p[4]/text()[1].0",
+                    "end_xpoint": "/body/div[1]/p[4]/text()[1].42",
                     "datetime": "2024-01-15 14:30:22",
                 },
             ],
@@ -216,14 +216,14 @@ class TestHighlightsUpload:
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
         stored = result.scalar_one()
         # Stored as the device spelt them
-        assert stored.start_xpoint == "/body/div[1]/p[5]/text()[1].0"
-        assert stored.end_xpoint == "/body/div[1]/p[5]/text()[1].42"
+        assert stored.start_xpoint == "/body/div[1]/p[4]/text()[1].0"
+        assert stored.end_xpoint == "/body/div[1]/p[4]/text()[1].42"
 
     @pytest.mark.parametrize(
         "xpoints",
         [
             {},
-            {"start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0"},
+            {"start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0"},
             {"start_xpoint": "", "end_xpoint": ""},
         ],
         ids=["none", "start only", "empty"],
@@ -242,8 +242,8 @@ class TestHighlightsUpload:
         placed = {
             "text": "Placed",
             "datetime": "2024-01-15 14:30:22",
-            "start_xpoint": "/body/DocFragment[1]/body/p[2]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[2]/text().6",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[2]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[2]/text().6",
         }
         unplaced = {"text": "Unplaced", "page": 20, "datetime": "2024-01-15 15:00:00", **xpoints}
 
@@ -279,15 +279,15 @@ class TestHighlightsUpload:
             "device_id": "Kobo Clara",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Annotated on the device",
                     "datetime": "2019-06-01 08:15:30",
                     "note": "Read this again before chapter 3",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "No note here",
                     "datetime": "2019-06-01 08:16:00",
                 },
@@ -347,8 +347,8 @@ class TestHighlightsUpload:
                         "text": "Read on a device that knows no offset",
                         "chapter_number": 1,
                         "datetime": "2019-06-01 08:15:30",
-                        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().20",
+                        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().20",
                     }
                 ],
             },
@@ -386,8 +386,8 @@ class TestHighlightsUpload:
                 "client_book_id": "test-client-book-no-device",
                 "highlights": [
                     {
-                        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                         "text": "From an unnamed device",
                         "datetime": "2019-06-01 08:15:30",
                     }
@@ -410,8 +410,8 @@ class TestHighlightsUpload:
     ) -> None:
         """The highlight itself is still skipped, but a later device edit lands."""
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Same passage",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -436,8 +436,8 @@ class TestHighlightsUpload:
     ) -> None:
         """A device syncing its stale copy must not undo a newer edit from elsewhere."""
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage edited elsewhere",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -471,14 +471,14 @@ class TestHighlightsUpload:
             create_book,
             "test-client-book-first-edit",
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted before first upload",
                 "datetime": "2025-11-17 20:21:54",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted before first upload",
                 "datetime": "2025-11-17 20:21:54",
                 "note": "written in June",
@@ -497,8 +497,8 @@ class TestHighlightsUpload:
     ) -> None:
         """Equal timestamps are not newer, so the server's copy stands."""
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage edited at the same second",
             "datetime": "2019-06-01 08:15:30",
             "datetime_updated": "2019-06-05 10:00:00",
@@ -528,15 +528,15 @@ class TestHighlightsUpload:
             create_book,
             "test-client-book-note-no-edit-time",
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-01 08:15:30",
                 "note": "first note",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-02 08:15:30",
                 "note": "note from the newer copy",
@@ -554,8 +554,8 @@ class TestHighlightsUpload:
     ) -> None:
         """Recolouring a highlight on the device moves it to the new style."""
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage recoloured",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -602,8 +602,8 @@ class TestHighlightsUpload:
                     "client_book_id": "racing-book",
                     "highlights": [
                         {
-                            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                             "text": "Raced passage",
                             "datetime": "2019-06-01 08:15:30",
                             "color": color,
@@ -629,8 +629,8 @@ class TestHighlightsUpload:
     ) -> None:
         """Deleting the note on the device clears it on the server too."""
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage once annotated",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -661,8 +661,8 @@ class TestHighlightsUpload:
             }
         )
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Deleted passage",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -713,8 +713,8 @@ class TestHighlightsUpload:
             }
         )
         highlight = {
-            "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-            "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+            "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+            "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage anchored once",
             "datetime": "2019-06-01 08:15:30",
         }
@@ -726,8 +726,8 @@ class TestHighlightsUpload:
                 "highlights": [
                     {
                         **highlight,
-                        "start_xpoint": "/body/DocFragment[2]/body/p[1]/text().0",
-                        "end_xpoint": "/body/DocFragment[2]/body/p[1]/text().13",
+                        "start_xpoint": "/body/DocFragment[2]/body/div/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[2]/body/div/p[1]/text().13",
                     }
                 ],
             },
@@ -741,8 +741,8 @@ class TestHighlightsUpload:
                 "highlights": [
                     {
                         **highlight,
-                        "start_xpoint": "/body/DocFragment[7]/body/p[9]/text().4",
-                        "end_xpoint": "/body/DocFragment[7]/body/p[9]/text().20",
+                        "start_xpoint": "/body/DocFragment[2]/body/div/p[1]/text().4",
+                        "end_xpoint": "/body/DocFragment[2]/body/div/p[1]/text().20",
                     }
                 ],
             },
@@ -753,8 +753,8 @@ class TestHighlightsUpload:
             select(models.Highlight).filter_by(text="Passage anchored once")
         )
         stored = result.scalar_one()
-        assert stored.start_xpoint == "/body/DocFragment[2]/body/p[1]/text().0"
-        assert stored.end_xpoint == "/body/DocFragment[2]/body/p[1]/text().13"
+        assert stored.start_xpoint == "/body/DocFragment[2]/body/div/p[1]/text().0"
+        assert stored.end_xpoint == "/body/DocFragment[2]/body/div/p[1]/text().13"
 
     async def test_upload_duplicate_highlights(
         self,
@@ -776,8 +776,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-duplicate-book",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Duplicate highlight",
                     "chapter": "Chapter 1",
                     "datetime": "2024-01-15 15:00:00",
@@ -827,14 +827,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-partial-dup",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight 1",
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight 2",
                     "datetime": "2024-01-15 15:00:00",
                 },
@@ -850,14 +850,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-partial-dup",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight 1",  # Duplicate
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight 3",  # New
                     "datetime": "2024-01-15 16:00:00",
                 },
@@ -917,14 +917,14 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-same-text",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Same text",
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Same text",
                     "datetime": "2024-01-15 15:00:00",  # Different datetime, same hash
                 },
@@ -962,8 +962,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-first-book",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Same highlight text",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -988,8 +988,8 @@ class TestHighlightsUpload:
             "client_book_id": "test-client-second-book",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Same highlight text",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -1008,8 +1008,8 @@ class TestHighlightsUpload:
         payload = {
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight",
                     "datetime": "2024-01-15 14:00:00",
                 },
@@ -1145,16 +1145,16 @@ CLIENT_BOOK_ID = "client-removals"
 
 PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
     {
-        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Kept on the device",
         "page": 1,
         "chapter_number": 1,
         "datetime": "2024-01-15 14:00:00",
     },
     {
-        "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-        "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Deleted on the device",
         "page": 2,
         "chapter_number": 1,
@@ -1378,8 +1378,8 @@ class TestHighlightUploadRemovals:
         await attach_minimal_epub(db_session, book, storage_dir)
         noted = [
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted then deleted",
                 "page": 1,
                 "datetime": "2025-01-01 00:00:00",

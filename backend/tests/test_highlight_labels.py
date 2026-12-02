@@ -39,8 +39,8 @@ class TestHighlightUploadCreatesStyles:
             "client_book_id": "test-labels-book",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Yellow highlight",
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
@@ -48,8 +48,8 @@ class TestHighlightUploadCreatesStyles:
                     "drawer": "lighten",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Green highlight",
                     "page": 20,
                     "datetime": "2024-01-15 15:00:00",
@@ -96,8 +96,8 @@ class TestHighlightUploadCreatesStyles:
             "client_book_id": "test-dedup-styles",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "First yellow highlight",
                     "page": 10,
                     "datetime": "2024-01-15 14:00:00",
@@ -105,8 +105,8 @@ class TestHighlightUploadCreatesStyles:
                     "drawer": "lighten",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Second yellow highlight",
                     "page": 20,
                     "datetime": "2024-01-15 15:00:00",
@@ -159,8 +159,8 @@ class TestHighlightUploadCreatesStyles:
             "client_book_id": "test-style-response",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Styled highlight",
                     "page": 10,
                     "datetime": "2024-01-15 14:00:00",
@@ -476,8 +476,8 @@ class TestHighlightUploadWithLabels:
             "client_book_id": "test-e2e-labels",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Yellow highlight 1",
                     "page": 10,
                     "datetime": "2024-01-15 14:00:00",
@@ -485,8 +485,8 @@ class TestHighlightUploadWithLabels:
                     "drawer": "lighten",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Yellow highlight 2",
                     "page": 20,
                     "datetime": "2024-01-15 15:00:00",
@@ -494,8 +494,8 @@ class TestHighlightUploadWithLabels:
                     "drawer": "lighten",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Green strikethrough",
                     "page": 30,
                     "datetime": "2024-01-15 16:00:00",
@@ -549,8 +549,8 @@ class TestHighlightUploadWithLabels:
             "client_book_id": "test-no-color",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Plain highlight",
                     "page": 10,
                     "datetime": "2024-01-15 14:00:00",

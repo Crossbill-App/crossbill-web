@@ -336,24 +336,6 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     assert row.locator is None
 
 
-async def test_an_xpointer_this_epub_cannot_place_is_stored_null_against_the_digest(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync(
-        plugin_client, [highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END)]
-    )
-
-    assert response.status_code == 200, response.text
-    row = await stored(db_session, UNPLACEABLE_TEXT)
-    assert row.locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
-
-
 async def test_both_endpoints_of_a_synced_session_are_placed(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
