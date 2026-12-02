@@ -28,6 +28,16 @@ class SaqJobQueueService:
         logger.info("job_enqueued", function=function_name, job_key=job.key)
         return job.key
 
+    async def enqueue_unique(
+        self, function_name: str, key: str, timeout_seconds: int = 300
+    ) -> None:
+        job = await self._queue.enqueue(function_name, key=key, timeout=timeout_seconds)
+        logger.info(
+            "job_enqueued" if job is not None else "job_already_enqueued",
+            function=function_name,
+            job_key=key,
+        )
+
     async def abort(self, job_key: str) -> None:
         job = await self._queue.job(job_key)
         if job:

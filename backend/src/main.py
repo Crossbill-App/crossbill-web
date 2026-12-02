@@ -128,18 +128,6 @@ async def _initialize_admin_password() -> None:
         )
 
 
-async def _enqueue_book_offsets_recomputation(queue_service: SaqJobQueueService) -> None:
-    """Have the worker recompute the offsets of books an older counting rule left behind.
-
-    Every start enqueues it, and a run with nothing to do ends at once. A queue that
-    is down only delays it to the next start, so it never stops the app starting.
-    """
-    try:
-        await queue_service.enqueue("recompute_book_offsets", timeout_seconds=3600)
-    except Exception:
-        logger.exception("book_offsets_recomputation_not_enqueued")
-
-
 def _log_embedded_worker_exit(task: asyncio.Task[None]) -> None:
     """Surface an embedded worker that died outside a graceful shutdown.
 
@@ -172,7 +160,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await saq_queue.connect()
     queue_service = SaqJobQueueService(saq_queue)
     container.job_queue_service.override(queue_service)
-    await _enqueue_book_offsets_recomputation(queue_service)
+    # Every start asks for it, and a run with no outdated book ends at once. The key
+    # keeps restarts in quick succession from recomputing the same books side by side.
+    await queue_service.enqueue_unique(
+        "recompute_book_offsets", key="recompute_book_offsets", timeout_seconds=3600
+    )
 
     # Start embedded worker if enabled (runs SAQ in the same process)
     embedded_worker = None
