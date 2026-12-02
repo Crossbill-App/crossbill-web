@@ -327,7 +327,7 @@ class ReadingSessionUploadUseCase:
             for session in sessions
             if session.offsets is not None
             for highlight in highlights
-            if highlight.offsets is not None and session.offsets.contains(highlight.offsets.start)
+            if session.offsets.contains(highlight.offsets.start)
         ]
         if not pairs:
             return 0

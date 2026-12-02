@@ -34,7 +34,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.database import Base, get_db
-from src.domain.common.value_objects import CharacterRange, ContentHash
+from src.domain.common.value_objects import CharacterOffset, CharacterRange, ContentHash
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
@@ -230,6 +230,9 @@ async def create_test_chapter(
     return chapter
 
 
+FIRST_TEN_CHARACTERS = CharacterRange(CharacterOffset(0), CharacterOffset(10))
+
+
 def device_datetime(value: str) -> dt:
     """Parse a KOReader timestamp, the way the sync boundary does.
 
@@ -254,7 +257,7 @@ async def create_test_highlight(
     start_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().0",
     end_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().10",
     highlight_style_id: int | None = None,
-    offsets: CharacterRange | None = None,
+    offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
     """Create a test highlight with properly computed content_hash.
 
@@ -277,7 +280,8 @@ async def create_test_highlight(
         deleted_at=deleted_at,
         removed_from_devices_at=removed_from_devices_at,
         highlight_style_id=highlight_style_id,
-        **offset_columns(offsets)._asdict(),
+        start_offset=offsets.start,
+        end_offset=offsets.end,
     )
     db_session.add(highlight)
     await db_session.commit()

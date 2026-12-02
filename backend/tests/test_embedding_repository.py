@@ -12,7 +12,7 @@ from src.application.semantic.protocols.embedding_repository import EmbeddingWri
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from src.models import Book, Chapter, ChapterDigest, Highlight, Note
-from tests.conftest import device_datetime
+from tests.conftest import FIRST_TEN_CHARACTERS, device_datetime
 
 VECTOR = [0.1, 0.2, 0.3]
 OTHER_VECTOR = [0.9, 0.8, 0.7]
@@ -61,6 +61,8 @@ async def _referenced_content(db_session: AsyncSession) -> None:  # pyright: ign
                 content_hash="f" * 64,
                 start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
                 end_xpoint="/body/DocFragment[1]/body/p[1]/text().10",
+                start_offset=FIRST_TEN_CHARACTERS.start,
+                end_offset=FIRST_TEN_CHARACTERS.end,
             ),
             Chapter(id=3, book_id=7, name="Chapter three"),
         ]
