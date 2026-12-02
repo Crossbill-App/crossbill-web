@@ -6,7 +6,8 @@
   settles what that amendment left open; 2026-09-15 — *Amendment 8* narrows *Amendment 2*;
   2026-11-27 — *Amendment 9* measures Page Views in the frame; 2026-11-27 — *Amendment 10*
   revises three session rules of *Amendment 3*; 2026-11-30 — *Amendment 11* drops the
-  requirement that a Page View fit its session
+  requirement that a Page View fit its session; 2026-12-02 — *Amendment 12* makes the
+  Character Offset the derived ordering coordinate
 - **Applies to:** `backend/`, `frontend/`, and the `xpoint-cfi` library
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
 - **Ground truth verified:** 2026-09-06
@@ -26,6 +27,10 @@ KOReader sync alone and carry an `XPointRange`
 xpoint resolved to a `Position` through `PositionIndex`. The **KOReader
 xpointer** is therefore not one of several position formats in the system — it
 is the only one, and every reading feature already built stands on it.
+
+> **Amended by *Amendment 12*.** Progress is now the latest session's end
+> Character Offset as a share of the book's text. `Position` and `PositionIndex`
+> are gone.
 
 Readium does not speak it. What Readium speaks (verified 2026-09-06):
 
@@ -486,6 +491,12 @@ and the statistics page is `ReadingStatisticsCalculator` over every row of it.
 Neither knows the web reader exists, so this amendment settles what the browser
 has to write for those two to keep being right.
 
+> **Amended by *Amendment 12*.** Read `end_position` in this amendment as the
+> session's end Character Offset, which follows the stored xpoint range rather
+> than the reader, and the jump back as measured in Character Offsets. The
+> resolved `Position` on `web_reading_positions` and the backfill of the book's
+> own `end_position` are gone.
+
 ### The reader writes real reading sessions
 
 **Web reading produces ordinary `reading_sessions` rows** — the same table, the
@@ -902,6 +913,9 @@ stored locator is a **derived column** beside it, carrying a
 already have. A derived column is not a second source of truth: where it
 disagrees with the xpointer the xpointer is right, and the hash says so.
 
+> **Amended by *Amendment 12*.** The derived columns that order and place a row
+> are now its Character Offsets; the `position` columns are no longer written.
+
 ### What broke §4
 
 **The repo already does exactly this, for a sibling value.** Positions are
@@ -1274,3 +1288,42 @@ in the book, an end before its start, or a time a client cannot mean. A Page Vie
 zero and one day, and a Web Reader screen was shown at most one day before its
 write. A dropped Page View is logged and never fails the request.
 
+## Amendment 12: the Character Offset is the derived ordering coordinate
+
+**Date:** 2026-12-02. **Decided in:** #1068, part of #1064.
+
+Two coordinates were derived from the xpointer: `Position`, an element's index
+in document order with a character index inside it, and the Character Offset.
+Every comparison now runs on the Character Offset, and `Position` leaves the
+code. Its columns stay in the database, unwritten, until a migration drops
+them. The xpointer is still canonical.
+
+- **Order.** A book's highlights are listed by start offset, then end offset,
+  then id. A Web Reader highlight sorts in its place rather than after every
+  E-reader highlight of its chapter, and two places in different text nodes of
+  one element sort in document order.
+- **Progress** is `round(reading offset / books.total_characters * 100)`,
+  capped at 100. The reading offset is the end offset of the book's latest
+  Reading Session. Progress is unknown when either value is missing or the book
+  has no text. It follows the amount of text read, not the number of elements.
+- **No backfill on a position write.** A reading-position write no longer
+  measures the book's length on the way past, as *Amendment 3* had it. The
+  length is `books.total_characters`, counted when the EPUB is attached and
+  recounted by the offsets job.
+- **The jump back** that starts a new sitting is measured in Character
+  Offsets: from the session's end offset back to the place written, as a share
+  of `books.total_characters`. A book whose length is not yet counted never
+  starts one this way.
+- **A highlight belongs to a session** when its start offset lies between the
+  session's start and end offsets, both included. A session that ends behind
+  where it began links nothing.
+- **A Web Reader highlight's chapter** is the chapter whose offset range holds
+  the highlight's start offset.
+
+### Accepted gap
+
+A session's end offset is that of its stored xpoint range, and `XPointRange`
+refuses an end in an earlier spine document than its start. A Web Reader user
+who pages back into an earlier spine document within one sitting keeps the
+later end offset until the next forward page turn, so progress and the jump-back
+check lag behind the reader. #1063 closes this.
