@@ -37,7 +37,6 @@ class WebReadingPosition(Base):
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=False
     )
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     # The digest of the EPUB the locator was derived from, as on `highlights`
     # and `reading_sessions`: a row whose hash no longer matches the stored file

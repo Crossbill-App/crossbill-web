@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, false, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.types import JSON
 
 from src.database import Base
 from src.domain.common.value_objects.character_offset import CharacterOffset
@@ -70,7 +69,6 @@ class Book(Base):
     last_synced: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     total_characters: Mapped[CharacterOffset | None] = mapped_column(
         CharacterOffsetType, nullable=True
     )

@@ -4,7 +4,6 @@ from typing import Protocol
 
 from src.application.web_reader.anchors import Locator
 from src.domain.common.value_objects.ids import BookId, HighlightId, ReadingSessionId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.reading import ReadingSession
 
 
@@ -49,11 +48,6 @@ class ReadingSessionRepositoryProtocol(Protocol):
     async def delete(self, session_id: ReadingSessionId, user_id: UserId) -> None:
         """Delete one of the user's sessions, with its Page Views; a missing one is no error."""
         ...
-
-    async def bulk_update_positions(
-        self,
-        position_updates: list[tuple[ReadingSessionId, Position, Position]],
-    ) -> int: ...
 
     async def bulk_update_locators(
         self,

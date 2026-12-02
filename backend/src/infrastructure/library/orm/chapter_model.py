@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.types import JSON
 
 from src.database import Base
 from src.domain.common.value_objects.character_offset import CharacterOffset
@@ -35,8 +34,6 @@ class Chapter(Base):
     chapter_number: Mapped[int | None] = mapped_column(nullable=True, index=True)
     start_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-    start_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
-    end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     created_at: Mapped[dt] = mapped_column(

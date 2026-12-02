@@ -46,7 +46,6 @@ MEDIA_TYPE = "application/xhtml+xml"
 # one resolves to. `THE_SAME_TWICE` is chapter one's repeated sentence.
 CH1_QUOTE = "Nothing else in the house moved"
 CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
-CH1_POSITION = {"index": 10, "char_index": 0}
 CH1_SELECTOR = "#intro > p:nth-child(5)"
 CH2_QUOTE = "Morning arrived without ceremony"
 CH2_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]/text().0"
@@ -229,7 +228,7 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     assert session.start_xpoint == CH1_XPOINT
     assert session.start_page == 3
     assert session.end_page == 3
-    assert session.end_position == [CH1_POSITION["index"], CH1_POSITION["char_index"]]
+    assert session.end_offset == CharacterOffset(136)
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == session.id
@@ -847,7 +846,7 @@ async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == session.id
     assert shown_at(stored) == START + timedelta(seconds=30)
-    assert session.end_position == [16, 0]
+    assert session.end_xpoint == CH2_XPOINT
 
 
 async def test_an_overtaken_write_drops_its_batch_when_no_session_is_open(

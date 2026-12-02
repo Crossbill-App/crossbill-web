@@ -12,8 +12,13 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.common.value_objects import BookId, ReadingSessionId, UserId, XPoint
-from src.domain.common.value_objects.position import Position
+from src.domain.common.value_objects import (
+    BookId,
+    CharacterOffset,
+    ReadingSessionId,
+    UserId,
+    XPoint,
+)
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.infrastructure.reading.orm.reading_session_model import (
     ReadingSession as ReadingSessionORM,
@@ -71,7 +76,7 @@ def a_position(
         locator_source_hash=f"hash-of-page-{page}",
         written_at=at,
         recorded_at=observed or at,
-        position=Position(index=page, char_index=0),
+        offset=CharacterOffset(page),
     )
 
 
@@ -102,7 +107,7 @@ async def stored_for(
 
 
 def assert_is_page(position: WebReadingPosition, page: int) -> None:
-    assert position.position == Position(index=page, char_index=0)
+    assert position.offset == CharacterOffset(page)
     assert position.locator["locations"] == {"position": page}
     assert position.xpoint == XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]")
     assert position.locator_source_hash == f"hash-of-page-{page}"

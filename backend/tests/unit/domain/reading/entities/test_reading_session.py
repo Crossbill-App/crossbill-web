@@ -10,7 +10,6 @@ import pytest
 
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, CharacterOffset, UserId, XPoint, XPointRange
-from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 
@@ -31,7 +30,6 @@ def a_session(
     end_page: int | None = None,
     xpoints: XPointRange | None = None,
     offsets: SessionOffsets | None = None,
-    end_position: Position | None = None,
 ) -> ReadingSession:
     return ReadingSession.create(
         user_id=UserId(1),
@@ -42,7 +40,6 @@ def a_session(
         end_page=end_page,
         xpoints=xpoints,
         offsets=offsets,
-        end_position=end_position,
     )
 
 
@@ -54,15 +51,14 @@ class TestTheEndTime:
 
         assert session.end_time == LATER
 
-    def test_an_earlier_moment_leaves_the_end_time_but_still_takes_the_position(self) -> None:
+    def test_an_earlier_moment_leaves_the_end_time(self) -> None:
         """A write that overtook another must not shorten a session that really ran that long."""
         session = a_session()
-        session.extend_to(LATER, position=Position(index=9))
+        session.extend_to(LATER)
 
-        session.extend_to(STARTED + timedelta(minutes=1), position=Position(index=3))
+        session.extend_to(STARTED + timedelta(minutes=1))
 
         assert session.end_time == LATER
-        assert session.end_position == Position(index=3)
 
     def test_a_moment_before_the_session_started_is_refused(self) -> None:
         session = a_session()
@@ -73,9 +69,9 @@ class TestTheEndTime:
     def test_the_moment_a_session_started_is_accepted(self) -> None:
         session = a_session()
 
-        session.extend_to(STARTED, position=Position(index=3))
+        session.extend_to(STARTED)
 
-        assert session.end_position == Position(index=3)
+        assert session.end_time == STARTED
 
     def test_a_naive_moment_is_read_as_utc_rather_than_refused(self) -> None:
         session = a_session()
@@ -83,23 +79,6 @@ class TestTheEndTime:
         session.extend_to(LATER.replace(tzinfo=None))
 
         assert session.end_time == LATER
-
-
-class TestWhereTheReaderIs:
-    def test_the_end_position_follows_the_reader_backwards(self) -> None:
-        """Reading progress is read from it, so it is where the reader is, not the furthest."""
-        session = a_session(end_position=Position(index=40))
-
-        session.extend_to(LATER, position=Position(index=12))
-
-        assert session.end_position == Position(index=12)
-
-    def test_extending_without_a_position_leaves_the_stored_one(self) -> None:
-        session = a_session(end_position=Position(index=40))
-
-        session.extend_to(LATER)
-
-        assert session.end_position == Position(index=40)
 
 
 class TestThePageRange:

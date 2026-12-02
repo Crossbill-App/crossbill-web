@@ -187,7 +187,6 @@ async def test_a_selection_is_stored_as_a_highlight_the_e_reader_will_recognise(
     assert rows[0].id == body["id"]
     assert rows[0].text == CH1_QUOTE
     assert rows[0].start_xpoint == CH1_START_XPOINT
-    assert rows[0].position == [10, 0]
     assert rows[0].origin_device_id == WEB_READER_DEVICE_ID
 
 

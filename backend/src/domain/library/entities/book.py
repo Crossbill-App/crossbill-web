@@ -7,7 +7,6 @@ from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.common.value_objects.position import Position
 
 # The longest blurb a reader may save. Imported metadata is truncated to fit
 # rather than rejected, so that every stored blurb stays editable: the reader
@@ -62,7 +61,6 @@ class Book(Entity[BookId]):
     cover_blurhash: str | None = None
     last_viewed: datetime | None = None
     last_synced: datetime | None = None
-    end_position: Position | None = None
     total_characters: CharacterOffset | None = None
     # The counting rule every Character Offset of the book was last computed by.
     offsets_version: int | None = None
@@ -96,10 +94,6 @@ class Book(Entity[BookId]):
         """
         self.last_synced = datetime.now(UTC)
 
-    def update_end_position(self, position: Position) -> None:
-        """Update the book's end position (total document length)."""
-        self.end_position = position
-
     def update_total_characters(self, total_characters: CharacterOffset, rule_version: int) -> None:
         """Update the number of characters in the book's text and the rule that counted it."""
         self.total_characters = total_characters
@@ -123,7 +117,6 @@ class Book(Entity[BookId]):
         """Forget the ebook file and the length derived from it."""
         self.ebook_file = None
         self.file_type = None
-        self.end_position = None
         self.total_characters = None
         self.offsets_version = None
 
@@ -177,7 +170,6 @@ class Book(Entity[BookId]):
         file_type: str | None = None,
         cover_file: str | None = None,
         cover_blurhash: str | None = None,
-        end_position: Position | None = None,
         reading_stage: ReadingStage | None = None,
     ) -> "Book":
         """Factory for creating new book."""
@@ -200,7 +192,6 @@ class Book(Entity[BookId]):
             updated_at=now,
             last_viewed=None,
             last_synced=None,
-            end_position=end_position,
             reading_stage=reading_stage,
         )
 
@@ -224,7 +215,6 @@ class Book(Entity[BookId]):
         cover_blurhash: str | None = None,
         last_viewed: datetime | None = None,
         last_synced: datetime | None = None,
-        end_position: Position | None = None,
         total_characters: CharacterOffset | None = None,
         offsets_version: int | None = None,
         reading_stage: ReadingStage | None = None,
@@ -249,7 +239,6 @@ class Book(Entity[BookId]):
             updated_at=updated_at,
             last_viewed=last_viewed,
             last_synced=last_synced,
-            end_position=end_position,
             total_characters=total_characters,
             offsets_version=offsets_version,
             reading_stage=reading_stage,

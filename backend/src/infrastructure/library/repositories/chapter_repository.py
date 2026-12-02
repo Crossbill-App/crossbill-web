@@ -150,8 +150,6 @@ class ChapterRepository:
             ("parent_id", parent_id),
             ("start_xpoint", toc.start_xpoint),
             ("end_xpoint", toc.end_xpoint),
-            ("start_position", toc.start_position.to_json() if toc.start_position else None),
-            ("end_position", toc.end_position.to_json() if toc.end_position else None),
             *offset_columns(toc.offsets)._asdict().items(),
         ]:
             if getattr(orm, attr) != new_val:
@@ -210,8 +208,6 @@ class ChapterRepository:
             parent_id=parent_id,
             start_xpoint=ch.start_xpoint,
             end_xpoint=ch.end_xpoint,
-            start_position=ch.start_position.to_json() if ch.start_position else None,
-            end_position=ch.end_position.to_json() if ch.end_position else None,
             **offset_columns(ch.offsets)._asdict(),
         )
         self.db.add(chapter)

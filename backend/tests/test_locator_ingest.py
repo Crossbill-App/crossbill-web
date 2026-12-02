@@ -577,7 +577,6 @@ async def test_an_upload_whose_derivation_raises_still_succeeds(
     await upload_epub(plugin_client)
 
     row = await stored(db_session, PLACEABLE_TEXT)
-    assert row.position is not None
     assert row.locator is None
     assert row.locator_source_hash is None
     session_row = await stored_session(db_session, "kobo-1")

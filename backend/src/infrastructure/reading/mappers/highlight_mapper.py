@@ -15,7 +15,6 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.common.character_offset_type import offset_columns, paired_offsets
 from src.infrastructure.common.mappers import orm_id
@@ -37,7 +36,6 @@ class HighlightMapper:
         Returns:
             Highlight domain entity
         """
-        position = Position.from_json(orm_model.position) if orm_model.position else None
 
         # Convert to domain entity using reconstitution factory
         return Highlight.create_with_id(
@@ -52,7 +50,6 @@ class HighlightMapper:
             xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
             offsets=paired_offsets(CharacterRange, orm_model.start_offset, orm_model.end_offset),
             page=orm_model.page,
-            position=position,
             highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
             if orm_model.highlight_style_id
             else None,
@@ -94,7 +91,6 @@ class HighlightMapper:
         orm_model.start_xpoint = domain_entity.xpoints.start.to_string()
         orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
         orm_model.start_offset, orm_model.end_offset = offset_columns(domain_entity.offsets)
-        orm_model.position = domain_entity.position.to_json() if domain_entity.position else None
         orm_model.highlight_style_id = (
             domain_entity.highlight_style_id.value if domain_entity.highlight_style_id else None
         )

@@ -23,7 +23,6 @@ from src.domain.common.value_objects import (
     TagId,
     UserId,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.tagging.entities.tag import Tag
@@ -287,24 +286,6 @@ class HighlightRepository:
 
         # Convert back to domain entities with real IDs
         return [self.mapper.to_domain(orm) for orm in orm_models]
-
-    async def bulk_update_positions(
-        self,
-        position_updates: list[tuple[HighlightId, Position]],
-    ) -> int:
-        """Bulk update positions for highlights."""
-        if not position_updates:
-            return 0
-
-        await self.db.execute(
-            update(HighlightORM),
-            [
-                {"id": highlight_id.value, "position": position.to_json()}
-                for highlight_id, position in position_updates
-            ],
-        )
-        await self.db.commit()
-        return len(position_updates)
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights.

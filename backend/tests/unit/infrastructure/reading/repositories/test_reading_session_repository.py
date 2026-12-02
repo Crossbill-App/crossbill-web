@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
 from src.infrastructure.reading.orm.reading_session_model import (
@@ -41,7 +40,6 @@ def a_session(book: Book, reader: UserId = READER) -> ReadingSession:
         end_time=STARTED,
         start_page=3,
         end_page=3,
-        end_position=Position(index=3),
     )
 
 
@@ -66,7 +64,7 @@ class TestSavingASession:
         """The web reader writes one session as the reading goes on, not one per write."""
         opened = await sessions.save(a_session(test_book))
 
-        opened.extend_to(STARTED + timedelta(minutes=20), position=Position(index=41), page=12)
+        opened.extend_to(STARTED + timedelta(minutes=20), page=12)
         saved = await sessions.save(opened)
 
         assert saved.id == opened.id
@@ -77,7 +75,6 @@ class TestSavingASession:
         stored = await sessions.find_by_id(opened.id, READER)
         assert stored is not None
         assert as_aware(stored.end_time) == STARTED + timedelta(minutes=20)
-        assert stored.end_position == Position(index=41)
         assert stored.end_page == 12
 
     async def test_extending_a_session_leaves_the_identity_it_deduplicates_on(
@@ -100,7 +97,7 @@ class TestSavingASession:
         db_session.expunge_all()
         reloaded = await sessions.find_by_id(opened.id, READER)
         assert reloaded is not None
-        reloaded.extend_to(STARTED + timedelta(minutes=20), position=Position(index=41))
+        reloaded.extend_to(STARTED + timedelta(minutes=20))
         await sessions.save(reloaded)
 
         rewritten = (

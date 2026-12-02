@@ -15,7 +15,6 @@ from src.domain.common.value_objects import (
     WebReadingPositionId,
     XPoint,
 )
-from src.domain.common.value_objects.position import Position
 
 
 @dataclass
@@ -23,7 +22,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     """One book's last web-reader position, for one reader.
 
     Not where "how far through the book am I" is answered -- that stays the
-    latest reading session's ``end_position`` (ADR-0004, Amendment 3). What
+    latest reading session's end offset (ADR-0004, Amendments 3 and 12). What
     lives here is the locator a browser can be put back from, the hash of the
     EPUB it was derived against, and the session still being extended.
 
@@ -45,7 +44,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     locator_source_hash: str
     updated_at: datetime
     recorded_at: datetime
-    position: Position | None = None
     offset: CharacterOffset | None = None
     reading_session_id: ReadingSessionId | None = None
 
@@ -64,7 +62,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
         locator_source_hash: str,
         written_at: datetime,
         recorded_at: datetime,
-        position: Position | None = None,
         offset: CharacterOffset | None = None,
     ) -> "WebReadingPosition":
         """Describe where a reader is now, for the store to write if it is the latest.
@@ -83,6 +80,5 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
             locator_source_hash=locator_source_hash,
             updated_at=written_at,
             recorded_at=recorded_at,
-            position=position,
             offset=offset,
         )

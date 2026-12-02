@@ -18,7 +18,7 @@ through the endpoint, not the internals.
 ## Unit tests must be earned
 
 Write a unit test (`tests/unit/`) only for pure domain logic with real branching: value
-objects, parsers, domain services (e.g. `PositionIndex`, `HighlightStyleResolver`).
+objects, parsers, domain services (e.g. `chapter_offsets`, `HighlightStyleResolver`).
 Litmus test: can you enumerate meaningful input classes without mocking anything? If the
 setup needs a mock, the behavior belongs in an API test instead.
 

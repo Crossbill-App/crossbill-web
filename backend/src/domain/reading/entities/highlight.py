@@ -23,7 +23,6 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.common.value_objects.position import Position
 
 
 @dataclass
@@ -50,14 +49,13 @@ class Highlight(AggregateRoot[HighlightId]):
     text: str
     content_hash: ContentHash = field(init=False)
 
-    # Position: the xpoints are the canonical place in the book; the rest is optional
+    # Place in the book: the xpoints are canonical; the rest is optional
     xpoints: XPointRange
     chapter_id: ChapterId | None = None
     # Every highlight written now has offsets. ``None`` is left only on rows stored
     # before them, until the worker recomputes their book.
     offsets: CharacterRange | None = None
     page: int | None = None
-    position: Position | None = None
 
     # Style
     highlight_style_id: HighlightStyleId | None = None
@@ -198,7 +196,6 @@ class Highlight(AggregateRoot[HighlightId]):
         offsets: CharacterRange,
         chapter_id: ChapterId | None = None,
         page: int | None = None,
-        position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
         koreader_note: str | None = None,
@@ -216,7 +213,6 @@ class Highlight(AggregateRoot[HighlightId]):
             offsets: The characters the xpoints span in the book's EPUB
             chapter_id: Optional chapter reference
             page: Optional page number
-            position: Optional Position for document-order location
             koreader_updated_at: Device-side time of the last edit; None until first edited
             koreader_note: Note attached to the highlight on the e-reader
             origin_device_id: Device the upload batch came from
@@ -239,7 +235,6 @@ class Highlight(AggregateRoot[HighlightId]):
             xpoints=xpoints,
             offsets=offsets,
             page=page,
-            position=position,
             highlight_style_id=highlight_style_id,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
@@ -265,7 +260,6 @@ class Highlight(AggregateRoot[HighlightId]):
         chapter_id: ChapterId | None = None,
         offsets: CharacterRange | None = None,
         page: int | None = None,
-        position: Position | None = None,
         highlight_style_id: HighlightStyleId | None = None,
         deleted_at: dt_module.datetime | None = None,
         removed_from_devices_at: dt_module.datetime | None = None,
@@ -287,7 +281,6 @@ class Highlight(AggregateRoot[HighlightId]):
             xpoints=xpoints,
             offsets=offsets,
             page=page,
-            position=position,
             highlight_style_id=highlight_style_id,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
