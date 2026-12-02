@@ -13,11 +13,6 @@ from src.application.library.protocols.chapter_repository import ChapterReposito
 from src.application.library.protocols.cover_image_service import CoverImageServiceProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
-from src.application.reading.protocols.reading_session_repository import (
-    ReadingSessionRepositoryProtocol,
-)
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
@@ -28,8 +23,6 @@ from src.application.web_reader.protocols.publication_repository import (
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.common.value_objects.position import Position
-from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import InvalidEbookError, UnreadableEpubError
@@ -41,7 +34,6 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class _DerivedEpub:
     cover: tuple[bytes, str] | None
-    position_index: PositionIndex
     offsets: BookOffsets
     toc_chapters: list[TocChapter]
     publication: ParsedPublication | None
@@ -57,10 +49,7 @@ class AttachEpubUseCase:
         file_repository: FileRepositoryProtocol,
         epub_parser: EpubParserProtocol,
         cover_image_service: CoverImageServiceProtocol,
-        position_index_service: PositionIndexServiceProtocol,
         book_offsets_service: BookOffsetsServiceProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
-        session_repository: ReadingSessionRepositoryProtocol,
         publication_parser: PublicationParserProtocol,
         publication_repository: PublicationRepositoryProtocol,
         backfill_book_locators_use_case: BackfillBookLocatorsUseCase,
@@ -70,10 +59,7 @@ class AttachEpubUseCase:
         self.file_repository = file_repository
         self.epub_parser = epub_parser
         self.cover_image_service = cover_image_service
-        self.position_index_service = position_index_service
         self.book_offsets_service = book_offsets_service
-        self.highlight_repository = highlight_repository
-        self.session_repository = session_repository
         self.publication_parser = publication_parser
         self.publication_repository = publication_repository
         self._backfill_book_locators_use_case = backfill_book_locators_use_case
@@ -97,9 +83,6 @@ class AttachEpubUseCase:
             cover_filename = book.set_cover_file()
             book.set_cover_blurhash(blurhash)
             await self.file_repository.save_cover(cover_filename, processed_bytes)
-        total = derived.position_index.total_elements
-        if total > 0:
-            book.update_end_position(Position(index=total, char_index=0))
         book.update_total_characters(derived.offsets.length, self.book_offsets_service.rule_version)
         book = await self.book_repository.save(book)
 
@@ -108,7 +91,6 @@ class AttachEpubUseCase:
             await self.chapter_repository.sync_chapters_from_toc(
                 book.id, user_id, derived.toc_chapters
             )
-        await self._backfill_positions(book.id, user_id, derived.position_index)
         # The file is what a locator was derived against, so a new one restates
         # every locator of the book -- whether or not the publication index took.
         await self._backfill_book_locators_use_case.backfill_book_locators(
@@ -135,7 +117,6 @@ class AttachEpubUseCase:
             except Exception:
                 logger.exception("Failed to derive a cover for book %s", book_id.value)
 
-        position_index = self.position_index_service.build_position_index(content)
         parsed_toc = self.epub_parser.parse_toc(content)
         ranges = chapter_offsets(
             [
@@ -147,16 +128,7 @@ class AttachEpubUseCase:
             book_offsets.length,
         )
         toc_chapters = [
-            replace(
-                chapter,
-                start_position=(
-                    position_index.resolve(chapter.start_xpoint) if chapter.start_xpoint else None
-                ),
-                end_position=(
-                    position_index.resolve(chapter.end_xpoint) if chapter.end_xpoint else None
-                ),
-                offsets=offsets,
-            )
+            replace(chapter, offsets=offsets)
             for chapter, offsets in zip(parsed_toc, ranges, strict=True)
         ]
 
@@ -167,7 +139,7 @@ class AttachEpubUseCase:
         except Exception:
             logger.exception("Failed to derive a publication index for book %s", book_id.value)
             publication = None
-        return _DerivedEpub(cover, position_index, book_offsets, toc_chapters, publication)
+        return _DerivedEpub(cover, book_offsets, toc_chapters, publication)
 
     async def _store_publication(
         self, book_id: BookId, file_name: str, publication: ParsedPublication | None
@@ -180,31 +152,3 @@ class AttachEpubUseCase:
             except Exception:
                 logger.exception("Failed to store a publication index for book %s", book_id.value)
         await self.publication_repository.delete(book_id)
-
-    async def _backfill_positions(
-        self,
-        book_id: BookId,
-        user_id: UserId,
-        position_index: PositionIndex,
-    ) -> None:
-        highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-        highlight_updates = []
-        for h in highlights:
-            pos = position_index.resolve(h.xpoints.start.to_string())
-            if pos:
-                highlight_updates.append((h.id, pos))
-        if highlight_updates:
-            await self.highlight_repository.bulk_update_positions(highlight_updates)
-
-        sessions = await self.session_repository.find_by_book_id(
-            book_id, user_id, limit=10000, offset=0
-        )
-        session_updates = []
-        for s in sessions:
-            if s.start_xpoint:
-                start_pos = position_index.resolve(s.start_xpoint.start.to_string())
-                end_pos = position_index.resolve(s.start_xpoint.end.to_string())
-                if start_pos and end_pos:
-                    session_updates.append((s.id, start_pos, end_pos))
-        if session_updates:
-            await self.session_repository.bulk_update_positions(session_updates)

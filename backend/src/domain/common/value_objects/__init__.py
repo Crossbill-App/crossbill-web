@@ -16,8 +16,6 @@ from .ids import (
     UserId,
     WebReadingPositionId,
 )
-from .position import Position
-from .position_index import PositionIndex
 from .xpoint import XPoint, XPointRange
 
 __all__ = [
@@ -32,8 +30,6 @@ __all__ = [
     "HighlightId",
     "HighlightStyleId",
     "NoteId",
-    "Position",
-    "PositionIndex",
     "ReadingSessionId",
     "TagId",
     "UserId",

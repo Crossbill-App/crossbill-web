@@ -19,7 +19,6 @@ from src.domain.common.value_objects import (
     WebReadingPositionId,
     XPoint,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.infrastructure.web_reader.orm.web_reading_position_model import (
     WebReadingPosition as WebReadingPositionORM,
@@ -32,7 +31,6 @@ _RETURNED = (
     WebReadingPositionORM.book_id,
     WebReadingPositionORM.locator,
     WebReadingPositionORM.xpoint,
-    WebReadingPositionORM.position,
     WebReadingPositionORM.offset,
     WebReadingPositionORM.locator_source_hash,
     WebReadingPositionORM.reading_session_id,
@@ -41,7 +39,7 @@ _RETURNED = (
 )
 
 # The columns a write moves only when it is the newer sighting.
-_MOVED = ("locator", "xpoint", "position", "offset", "locator_source_hash", "recorded_at")
+_MOVED = ("locator", "xpoint", "offset", "locator_source_hash", "recorded_at")
 
 
 class WebReadingPositionRepository:
@@ -74,7 +72,6 @@ class WebReadingPositionRepository:
         moved = {
             "locator": dict(position.locator),
             "xpoint": position.xpoint.to_string(),
-            "position": position.position.to_json() if position.position else None,
             "offset": position.offset,
             "locator_source_hash": position.locator_source_hash,
             "recorded_at": position.recorded_at,
@@ -155,7 +152,6 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
     and these values are compared against clocks that carry one.
     """
     session_id = row["reading_session_id"]
-    position = row["position"]
     return WebReadingPosition(
         id=WebReadingPositionId(row["id"]),
         user_id=UserId(row["user_id"]),
@@ -165,7 +161,6 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
         locator_source_hash=row["locator_source_hash"],
         updated_at=as_aware(row["updated_at"]),
         recorded_at=as_aware(row["recorded_at"]),
-        position=Position.from_json(position) if position else None,
         offset=row["offset"],
         reading_session_id=ReadingSessionId(session_id) if session_id else None,
     )

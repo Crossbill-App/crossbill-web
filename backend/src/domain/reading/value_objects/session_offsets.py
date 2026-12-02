@@ -1,4 +1,4 @@
-"""Where a Reading Session began and where the reader is now, as Character Offsets."""
+"""The Character Offsets of the two ends of a Reading Session's stored xpoint range."""
 
 from dataclasses import dataclass
 from typing import Self
@@ -17,6 +17,10 @@ class SessionOffsets:
     def at(cls, offset: CharacterOffset) -> Self:
         """A session that begins at one place and has not moved from it."""
         return cls(start=offset, end=offset)
+
+    def contains(self, offset: CharacterOffset) -> bool:
+        """Both ends included; a session that ends behind where it began contains nothing."""
+        return self.start <= offset <= self.end
 
 
 @dataclass(frozen=True)

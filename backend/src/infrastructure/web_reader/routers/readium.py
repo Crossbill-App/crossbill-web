@@ -40,7 +40,6 @@ from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.infrastructure.common.di import inject_use_case
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 from src.infrastructure.identity import AuthenticatedCaller, get_authenticated_caller
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.routers.reader_clock import reader_now
@@ -359,11 +358,6 @@ def _reading_position(stored: WebReadingPosition) -> ReadingPosition:
     return ReadingPosition(
         locator=BrowserLocatorSchema.model_validate(stored.locator),
         xpoint=stored.xpoint.to_string(),
-        position=PositionResponse(
-            index=stored.position.index, char_index=stored.position.char_index
-        )
-        if stored.position
-        else None,
         updated_at=stored.updated_at,
     )
 

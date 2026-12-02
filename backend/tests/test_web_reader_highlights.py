@@ -45,9 +45,10 @@ SECOND_COPY_XPOINT = "/body/DocFragment[1]/body/div[1]/p[3]/text().0"
 BEFORE_CH1_QUOTE = "The lantern went out at midnight."
 AFTER_CH1_QUOTE = " until morning."
 
-# Chapter one's quote resolves to position 10 and chapter two's to 16, with chapter
-# two's heading at 15 -- so a chapter boundary drawn at 15 puts one on each side.
-CHAPTER_TWO_STARTS_AT = [15, 0]
+# Chapter two's quote starts 193 characters into the book's 272. A boundary drawn
+# exactly there holds it in chapter two only if a chapter's range ends exclusively.
+CHAPTER_TWO_STARTS_AT = CharacterOffset(193)
+BOOK_LENGTH = CharacterOffset(272)
 
 # When a highlight this test deletes was deleted; only that it is set matters.
 DELETED_AT = datetime(2026, 2, 1, tzinfo=UTC)
@@ -156,15 +157,15 @@ async def chaptered_book(db_session: AsyncSession, readable_book: models.Book) -
                 book_id=readable_book.id,
                 name="One",
                 chapter_number=1,
-                start_position=[1, 0],
-                end_position=CHAPTER_TWO_STARTS_AT,
+                start_offset=CharacterOffset(0),
+                end_offset=CHAPTER_TWO_STARTS_AT,
             ),
             models.Chapter(
                 book_id=readable_book.id,
                 name="Two",
                 chapter_number=2,
-                start_position=CHAPTER_TWO_STARTS_AT,
-                end_position=None,
+                start_offset=CHAPTER_TWO_STARTS_AT,
+                end_offset=BOOK_LENGTH,
             ),
         ]
     )
@@ -186,7 +187,6 @@ async def test_a_selection_is_stored_as_a_highlight_the_e_reader_will_recognise(
     assert rows[0].id == body["id"]
     assert rows[0].text == CH1_QUOTE
     assert rows[0].start_xpoint == CH1_START_XPOINT
-    assert rows[0].position == [10, 0]
     assert rows[0].origin_device_id == WEB_READER_DEVICE_ID
 
 

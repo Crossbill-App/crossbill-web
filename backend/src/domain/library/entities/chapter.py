@@ -5,7 +5,6 @@ from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.character_offset import CharacterRange
 from src.domain.common.value_objects.ids import BookId, ChapterId
-from src.domain.common.value_objects.position import Position
 
 
 @dataclass(frozen=True)
@@ -23,8 +22,6 @@ class TocChapter:
     parent_name: str | None
     start_xpoint: str | None
     end_xpoint: str | None
-    start_position: Position | None = None
-    end_position: Position | None = None
     parent_index: int | None = None
     offsets: CharacterRange | None = None
 
@@ -53,8 +50,6 @@ class Chapter(Entity[ChapterId]):
     chapter_number: int | None = None
     start_xpoint: str | None = None
     end_xpoint: str | None = None
-    start_position: Position | None = None
-    end_position: Position | None = None
     offsets: CharacterRange | None = None
 
     def __post_init__(self) -> None:
@@ -75,8 +70,6 @@ class Chapter(Entity[ChapterId]):
         parent_id: ChapterId | None = None,
         start_xpoint: str | None = None,
         end_xpoint: str | None = None,
-        start_position: Position | None = None,
-        end_position: Position | None = None,
         offsets: CharacterRange | None = None,
     ) -> "Chapter":
         """Factory for creating new chapter."""
@@ -88,8 +81,6 @@ class Chapter(Entity[ChapterId]):
             chapter_number=chapter_number,
             start_xpoint=start_xpoint,
             end_xpoint=end_xpoint,
-            start_position=start_position,
-            end_position=end_position,
             offsets=offsets,
             created_at=datetime.now(UTC),
         )
@@ -105,8 +96,6 @@ class Chapter(Entity[ChapterId]):
         parent_id: ChapterId | None = None,
         start_xpoint: str | None = None,
         end_xpoint: str | None = None,
-        start_position: Position | None = None,
-        end_position: Position | None = None,
         offsets: CharacterRange | None = None,
     ) -> "Chapter":
         """Factory for reconstituting chapter from persistence."""
@@ -118,8 +107,6 @@ class Chapter(Entity[ChapterId]):
             chapter_number=chapter_number,
             start_xpoint=start_xpoint,
             end_xpoint=end_xpoint,
-            start_position=start_position,
-            end_position=end_position,
             offsets=offsets,
             created_at=created_at,
         )

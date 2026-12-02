@@ -1,6 +1,5 @@
 """Reading context schemas."""
 
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 from src.infrastructure.reading.schemas.book_statistics_schemas import (
     BookActivity,
     BookActivityDay,
@@ -74,7 +73,6 @@ __all__ = [
     "LibraryActivityDay",
     "LibraryReadingActivityResponse",
     "LibraryStats",
-    "PositionResponse",
     "ReadingSession",
     "ReadingSessionSyncItem",
     "ReadingSessionSyncRequest",

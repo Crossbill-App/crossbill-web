@@ -141,7 +141,6 @@ export const readingPositionApi = (stored: ResumePositionResponse = nowhereToRes
       return HttpResponse.json({
         locator: update.locator,
         xpoint: '/body/DocFragment[1]/body/div[1]/p[1]',
-        position: { index: 1, char_index: 0 },
         updated_at: update.recorded_at,
       } satisfies ReadingPosition);
     }),

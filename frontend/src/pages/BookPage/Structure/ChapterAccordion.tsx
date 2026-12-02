@@ -1,4 +1,4 @@
-import type { ChapterInBook, PositionResponse } from '@/api/generated/model';
+import type { ChapterInBook } from '@/api/generated/model';
 import { CollapseChevron } from '@/components/CollapseChevron.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
@@ -16,9 +16,9 @@ interface ChapterAccordionProps {
   noteCountByChapterId: Map<number, number>;
   bookId: number;
   depth?: number;
-  readingPosition?: PositionResponse | null;
+  hasReadingOffset: boolean;
   /**
-   * Ids of chapters on the current reading-position path, derived once from
+   * Ids of chapters on the current reading path, derived once from
    * unfiltered document order (see `StructurePage`). Membership, not sibling
    * position, is what decides "current" — a search filters and re-sorts
    * `childrenByParentId`, so peeking at the next rendered sibling would not
@@ -219,14 +219,14 @@ export const ChapterAccordion = ({
   noteCountByChapterId,
   bookId,
   depth = 0,
-  readingPosition,
+  hasReadingOffset,
   currentChapterIds,
   preExpanded = false,
   onChapterClick,
 }: ChapterAccordionProps) => {
   const isCurrent = currentChapterIds.has(chapter.id);
-  const readMark = readingPosition == null ? undefined : readMarkOf(chapter, isCurrent);
-  const [expanded, setExpanded] = useState(isCurrent || readingPosition == null || preExpanded);
+  const readMark = hasReadingOffset ? readMarkOf(chapter, isCurrent) : undefined;
+  const [expanded, setExpanded] = useState(isCurrent || !hasReadingOffset || preExpanded);
   const childrenId = useId();
 
   const childChapters = childrenByParentId.get(chapter.id) ?? [];
@@ -270,7 +270,7 @@ export const ChapterAccordion = ({
               noteCountByChapterId={noteCountByChapterId}
               bookId={bookId}
               depth={depth + 1}
-              readingPosition={readingPosition}
+              hasReadingOffset={hasReadingOffset}
               currentChapterIds={currentChapterIds}
               preExpanded={preExpanded}
               onChapterClick={onChapterClick}

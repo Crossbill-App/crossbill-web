@@ -13,7 +13,6 @@ import structlog
 from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
 from src.application.library.stored_epub import StoredEpub, read_stored_epub
 from src.application.reading.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import (
@@ -87,7 +86,6 @@ class HighlightUploadUseCase:
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         deduplication_service: HighlightDeduplicationService,
-        position_index_service: PositionIndexServiceProtocol,
         book_offsets_service: BookOffsetsServiceProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
@@ -102,7 +100,6 @@ class HighlightUploadUseCase:
             book_repository: Repository for book lookup
             chapter_repository: Repository for chapter lookup
             deduplication_service: Domain service for deduplication logic
-            position_index_service: Service for building position indices from EPUBs
             book_offsets_service: Service counting Character Offsets in EPUBs
             position_anchor_service: Service deriving Readium Locators from xpointers
             file_repository: Repository for file operations
@@ -113,7 +110,6 @@ class HighlightUploadUseCase:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
         self.deduplication_service = deduplication_service
-        self.position_index_service = position_index_service
         self.book_offsets_service = book_offsets_service
         self._position_anchor_service = position_anchor_service
         self.file_repository = file_repository
@@ -176,7 +172,6 @@ class HighlightUploadUseCase:
 
         book_id = book.id
         epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
-        position_index = self.position_index_service.build_position_index(epub.content)
 
         # Step 2: Withhold what the reader deleted on a device, before dedup sees it
         removed_count = await self._remove_deleted_from_devices(
@@ -225,8 +220,6 @@ class HighlightUploadUseCase:
                     message="Highlight has no chapter_number. Cannot associate reliably with duplicate chapter names.",
                 )
 
-            position = position_index.resolve(data.start_xpoint)
-
             highlight_style = await self.highlight_style_repository.find_or_create(
                 user_id=user_id_vo,
                 book_id=book_id,
@@ -242,7 +235,6 @@ class HighlightUploadUseCase:
                 xpoints=xpoints,
                 offsets=offsets,
                 page=data.page,
-                position=position,
                 highlight_style_id=highlight_style.id,
                 device_datetime=data.datetime,
                 koreader_updated_at=data.datetime_updated,

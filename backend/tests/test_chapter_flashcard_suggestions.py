@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from src.domain.common.value_objects import CharacterOffset
 from src.models import Book, Chapter, ChapterDigest, Highlight, User
 from tests.ai_helpers import FakeAgent
 from tests.conftest import (
@@ -29,12 +30,13 @@ async def highlight_at(
     book: Book,
     chapter: Chapter,
     text: str,
-    position: int | None,
+    offset: int,
     *,
     deleted: bool = False,
 ) -> Highlight:
     highlight = await plant_highlight(db, book, text, deleted=deleted, chapter_id=chapter.id)
-    highlight.position = None if position is None else [position, 0]
+    highlight.start_offset = CharacterOffset(offset)
+    highlight.end_offset = CharacterOffset(offset + 1)
     await db.commit()
     return highlight
 
@@ -101,7 +103,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     later = await highlight_at(db_session, test_book, epub_chapter, "Simmer, never boil.", 9)
     await highlight_at(db_session, test_book, epub_chapter, "Roast the bones first.", 2)
     await highlight_at(db_session, test_book, epub_chapter, "A deleted one.", 1, deleted=True)
-    await highlight_at(db_session, test_book, epub_chapter, "No position.", None)
+    await highlight_at(db_session, test_book, epub_chapter, "Skim as it rises.", 12)
     await highlight_at(db_session, test_book, other_chapter, "Elsewhere.", 0)
     await add_gist(
         db_session,
@@ -143,7 +145,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     assert chapter_flashcard_agent.received_prompts == [
         "--- CHAPTER TEXT ---\nStock starts with bones.\n\n"
         "--- PASSAGES THE READER HIGHLIGHTED ---\n"
-        "- Roast the bones first.\n- Simmer, never boil.\n- No position.\n\n"
+        "- Roast the bones first.\n- Simmer, never boil.\n- Skim as it rises.\n\n"
         "--- THE READER'S GIST OF THE CHAPTER ---\nGood stock is slow.\n\n"
         "--- THE READER'S ANSWERS TO COMPREHENSION QUESTIONS ---\nQ: Why roast?\nA: Browning.\n\n"
         "--- EXISTING FLASHCARD QUESTIONS: DO NOT REPEAT OR REPHRASE ---\n"
@@ -160,8 +162,8 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:
-    for position in reversed(range(31)):
-        await highlight_at(db_session, test_book, epub_chapter, f"Passage {position}.", position)
+    for offset in reversed(range(31)):
+        await highlight_at(db_session, test_book, epub_chapter, f"Passage {offset}.", offset)
 
     await suggest(client, epub_chapter)
 

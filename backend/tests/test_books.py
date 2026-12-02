@@ -11,12 +11,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from src.domain.common.value_objects import CharacterOffset
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from tests.conftest import (
     CreateBookFunc,
     attach_minimal_epub,
     create_test_book,
+    create_test_chapter,
     create_test_highlight,
+    create_test_reading_session,
 )
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
 from tests.test_book_import import upload
@@ -697,66 +701,67 @@ class TestGetBookDetails:
         assert response.status_code == status.HTTP_200_OK
         assert tag_id in [tag["id"] for tag in response.json()["tags"]]
 
-    async def test_get_book_details_includes_reading_position(
+    async def test_book_details_report_how_far_the_latest_session_reached(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         book_with_chapter: BookWithChapter,
     ) -> None:
-        """Test that book details includes reading position from latest session."""
+        """Progress is the latest session's end offset as a share of the book's length."""
         book, _chapter = book_with_chapter
-
-        session = models.ReadingSession(
-            user_id=DEFAULT_USER_ID,
-            book_id=book.id,
-            start_time=datetime(2024, 1, 15, 14, 0, 0, tzinfo=UTC),
-            end_time=datetime(2024, 1, 15, 15, 0, 0, tzinfo=UTC),
-            start_position=[10, 0],
-            end_position=[50, 100],
-            content_hash="test-hash-reading-position",
-        )
-        db_session.add(session)
+        book.total_characters = CharacterOffset(4000)
         await db_session.commit()
+        for day, end in ((14, 3500), (15, 3000)):
+            await create_test_reading_session(
+                db_session,
+                book,
+                DEFAULT_USER_ID,
+                datetime(2024, 1, day, 14, tzinfo=UTC),
+                offsets=SessionOffsets(start=CharacterOffset(1000), end=CharacterOffset(end)),
+            )
 
         response = await client.get(f"/api/v1/books/{book.id}")
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert data["reading_position"] == {"index": 50, "char_index": 100}
+        assert data["reading_offset"] == 3000
+        assert data["progress_percent"] == 75
 
-    async def test_get_book_details_reading_position_null_when_no_sessions(
+    async def test_book_details_report_no_reading_offset_before_any_session(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         book_with_chapter: BookWithChapter,
     ) -> None:
-        """Test that reading_position is null when no reading sessions exist."""
         book, _ = book_with_chapter
-
-        response = await client.get(f"/api/v1/books/{book.id}")
-
-        assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["reading_position"] is None
-
-    async def test_get_book_details_includes_chapter_start_position(
-        self,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        book_with_chapter: BookWithChapter,
-    ) -> None:
-        """Test that chapters include start_position."""
-        book, chapter = book_with_chapter
-
-        chapter.start_position = [25, 0]
+        book.total_characters = CharacterOffset(4000)
         await db_session.commit()
 
         response = await client.get(f"/api/v1/books/{book.id}")
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert len(data["chapters"]) == 1
-        assert data["chapters"][0]["start_position"] == {"index": 25, "char_index": 0}
+        assert data["reading_offset"] is None
+        assert data["progress_percent"] is None
+
+    async def test_book_details_report_where_each_chapter_starts(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        book_with_chapter: BookWithChapter,
+    ) -> None:
+        book, chapter = book_with_chapter
+        chapter.chapter_number = 1
+        chapter.start_offset = CharacterOffset(250)
+        chapter.end_offset = CharacterOffset(900)
+        await db_session.commit()
+        await create_test_chapter(db_session, book, "Unplaced", chapter_number=2)
+
+        response = await client.get(f"/api/v1/books/{book.id}")
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert [c["start_offset"] for c in data["chapters"]] == [250, None]
 
 
 class TestGetBooksWithFlashcardFilter:

@@ -37,11 +37,8 @@ class LibraryContainer(containers.DeclarativeContainer):
     # Dependencies from shared
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
-    highlight_repository = providers.Dependency()
-    reading_session_repository = providers.Dependency()
     file_repository = providers.Dependency()
     epub_parser_service = providers.Dependency()
-    epub_position_index_service = providers.Dependency()
     book_offsets_service = providers.Dependency()
     cover_image_service = providers.Dependency()
     publication_repository = providers.Dependency()
@@ -60,10 +57,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         file_repository=file_repository,
         epub_parser=epub_parser_service,
         cover_image_service=cover_image_service,
-        position_index_service=epub_position_index_service,
         book_offsets_service=book_offsets_service,
-        highlight_repository=highlight_repository,
-        session_repository=reading_session_repository,
         publication_parser=epub_parser_service,
         publication_repository=publication_repository,
         backfill_book_locators_use_case=backfill_book_locators_use_case,

@@ -14,7 +14,6 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from src.application.web_reader.queries.publication_positions import MAX_PUBLICATION_POSITIONS
 from src.application.web_reader.queries.resume_position import ResumeSource
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 
 
 class BrowserLocatorTextSchema(BaseModel):
@@ -156,10 +155,6 @@ class ReadingPosition(BaseModel):
 
     locator: BrowserLocatorSchema = Field(..., description="The position, ready to navigate to")
     xpoint: str = Field(..., description="The same position in the format both readers agree on")
-    position: PositionResponse | None = Field(
-        None,
-        description="The position in document order, or null when it could not be placed",
-    )
     updated_at: dt = Field(..., description="When this position was recorded")
 
 

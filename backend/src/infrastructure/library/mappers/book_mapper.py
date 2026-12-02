@@ -1,5 +1,4 @@
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.book import Book, ReadingStage
 from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -28,9 +27,6 @@ class BookMapper:
             cover_blurhash=orm_model.cover_blurhash,
             last_viewed=orm_model.last_viewed,
             last_synced=orm_model.last_synced,
-            end_position=Position.from_json(orm_model.end_position)
-            if orm_model.end_position
-            else None,
             total_characters=orm_model.total_characters,
             offsets_version=orm_model.offsets_version,
             reading_stage=ReadingStage(orm_model.reading_stage)
@@ -60,9 +56,6 @@ class BookMapper:
         orm_model.cover_blurhash = domain_entity.cover_blurhash
         orm_model.last_viewed = domain_entity.last_viewed
         orm_model.last_synced = domain_entity.last_synced
-        orm_model.end_position = (
-            domain_entity.end_position.to_json() if domain_entity.end_position else None
-        )
         orm_model.total_characters = domain_entity.total_characters
         orm_model.offsets_version = domain_entity.offsets_version
         orm_model.reading_stage = (

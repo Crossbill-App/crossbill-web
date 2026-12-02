@@ -5,12 +5,13 @@ drawn -- three tables, none of which it wants as an aggregate. One select with
 two outer joins covers it.
 """
 
-from sqlalchemy import nulls_last, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.queries.ereader_highlights import EreaderHighlightView
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
+from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.highlight_style_model import (
     HighlightStyle as HighlightStyleORM,
@@ -26,7 +27,7 @@ class EreaderHighlightsQuery:
     async def list_for_book(
         self, book_id: BookId, user_id: UserId
     ) -> tuple[EreaderHighlightView, ...]:
-        """Return the book's device-visible highlights, oldest position first.
+        """Return the book's device-visible highlights, in the order they sit in the book.
 
         Two states withhold a highlight here. Soft deletion takes it off the web
         as well; removal from devices keeps it on the web, with its flashcards
@@ -35,11 +36,6 @@ class EreaderHighlightsQuery:
         The statement is built here rather than at module scope: adapters are
         imported early enough that resolving relationships at import time would
         configure the mappers before every model is registered.
-
-        Highlights are ordered by page rather than by ``position``: position is
-        a JSON column, which PostgreSQL cannot order by at all. Page is null for
-        highlights the device sent without one, and those sort last, then by the
-        device's own datetime, then by id so the order is total.
         """
         stmt = (
             select(
@@ -65,7 +61,7 @@ class EreaderHighlightsQuery:
                 HighlightORM.deleted_at.is_(None),
                 HighlightORM.removed_from_devices_at.is_(None),
             )
-            .order_by(nulls_last(HighlightORM.page), HighlightORM.datetime, HighlightORM.id)
+            .order_by(*BOOK_ORDER)
         )
         rows = (await self.db.execute(stmt)).all()
         return tuple(

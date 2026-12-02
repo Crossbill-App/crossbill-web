@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from src.domain.common.value_objects.position import Position
+from src.domain.common.value_objects import CharacterOffset
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatisticsCalculator,
@@ -60,37 +60,40 @@ def test_a_session_ending_before_it_started_contributes_no_time(
 
 
 @pytest.mark.parametrize(
-    ("reading_index", "end_index", "expected"),
+    ("reading_offset", "total_characters", "expected"),
     [
-        (0, 200, 0),
-        (50, 200, 25),
-        (199, 200, 100),  # 99.5% rounds up to a book all but finished
-        (250, 200, 100),  # past the end is still finished, never 125%
+        (0, 2000, 0),
+        (500, 2000, 25),
+        (1990, 2000, 100),  # 99.5% rounds up to a book all but finished
+        (2500, 2000, 100),  # past the end is still finished, never 125%
     ],
 )
-def test_progress_is_the_share_of_the_book_in_document_order(
-    calculator: ReadingStatisticsCalculator, reading_index: int, end_index: int, expected: int
+def test_progress_is_the_share_of_the_books_text_read(
+    calculator: ReadingStatisticsCalculator,
+    reading_offset: int,
+    total_characters: int,
+    expected: int,
 ) -> None:
     statistics = calculator.calculate(
-        [], Position(index=reading_index), Position(index=end_index), TODAY, UTC
+        [], CharacterOffset(reading_offset), CharacterOffset(total_characters), TODAY, UTC
     )
 
     assert statistics.progress_percent == expected
 
 
 @pytest.mark.parametrize(
-    ("reading_position", "book_end_position"),
+    ("reading_offset", "total_characters"),
     [
-        (None, Position(index=200)),
-        (Position(index=50), None),
-        (Position(index=50), Position(index=0)),
+        (None, CharacterOffset(2000)),
+        (CharacterOffset(500), None),
+        (CharacterOffset(0), CharacterOffset(0)),
     ],
 )
 def test_progress_is_unknown_without_both_ends_of_the_measurement(
     calculator: ReadingStatisticsCalculator,
-    reading_position: Position | None,
-    book_end_position: Position | None,
+    reading_offset: CharacterOffset | None,
+    total_characters: CharacterOffset | None,
 ) -> None:
-    statistics = calculator.calculate([], reading_position, book_end_position, TODAY, UTC)
+    statistics = calculator.calculate([], reading_offset, total_characters, TODAY, UTC)
 
     assert statistics.progress_percent is None

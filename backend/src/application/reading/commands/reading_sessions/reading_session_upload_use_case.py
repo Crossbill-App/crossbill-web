@@ -5,16 +5,12 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.library.commands.book_files.backfill_end_position import (
-    backfill_end_position,
-)
 from src.application.library.protocols.book_offsets_service import (
     BookOffsets,
     BookOffsetsServiceProtocol,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.placement import place_page_view, place_session
 from src.application.reading.protocols.highlight_repository import (
@@ -36,9 +32,6 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.common.value_objects.position import Position
-from src.domain.common.value_objects.position_index import PositionIndex
-from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
@@ -88,7 +81,6 @@ class ReadingSessionUploadUseCase:
         session_repository: ReadingSessionRepositoryProtocol,
         book_repository: BookRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
-        position_index_service: PositionIndexServiceProtocol,
         book_offsets_service: BookOffsetsServiceProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
@@ -96,7 +88,6 @@ class ReadingSessionUploadUseCase:
         self.session_repository = session_repository
         self.book_repository = book_repository
         self.highlight_repository = highlight_repository
-        self.position_index_service = position_index_service
         self.book_offsets_service = book_offsets_service
         self._position_anchor_service = position_anchor_service
         self.file_repository = file_repository
@@ -153,14 +144,10 @@ class ReadingSessionUploadUseCase:
             raise BookNotFoundError(client_book_id)
 
         epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
-        position_index = self.position_index_service.build_position_index(epub.content)
-        await backfill_end_position(book, position_index, self.book_repository)
 
         domain_sessions: list[ReadingSession] = []
         for session in sessions:
-            domain_session = self._session_worth_keeping(
-                session, user_id_vo, book.id, position_index, epub.offsets
-            )
+            domain_session = self._session_worth_keeping(session, user_id_vo, book.id, epub.offsets)
             if domain_session is None:
                 continue
             self._record_page_views(domain_session, session.page_views, epub.offsets)
@@ -219,11 +206,9 @@ class ReadingSessionUploadUseCase:
         session: ReadingSessionUploadData,
         user_id: UserId,
         book_id: BookId,
-        position_index: PositionIndex,
         book_offsets: BookOffsets,
     ) -> ReadingSession | None:
         """The uploaded session as an entity, or ``None`` if it is invalid or not worth keeping."""
-        start_position, end_position = self._resolve_positions(session, position_index)
         xpoint_range = None
         if session.start_xpoint and session.end_xpoint:
             try:
@@ -242,12 +227,10 @@ class ReadingSessionUploadUseCase:
                 book_id=book_id,
                 start_time=session.start_time,
                 end_time=session.end_time,
-                start_xpoint=xpoint_range,
+                xpoints=xpoint_range,
                 offsets=place_session(book_offsets, xpoint_range) if xpoint_range else None,
                 start_page=session.start_page,
                 end_page=session.end_page,
-                start_position=start_position,
-                end_position=end_position,
                 device_id=session.device_id,
             )
         except DomainError:
@@ -263,19 +246,6 @@ class ReadingSessionUploadUseCase:
             logger.debug("skipping_session_not_worth_keeping", start_time=session.start_time)
             return None
         return domain_session
-
-    def _resolve_positions(
-        self,
-        session: ReadingSessionUploadData,
-        position_index: PositionIndex,
-    ) -> tuple[Position | None, Position | None]:
-        """Resolve start/end positions for a session from its xpoints."""
-        if session.start_xpoint and session.end_xpoint:
-            return (
-                position_index.resolve(session.start_xpoint),
-                position_index.resolve(session.end_xpoint),
-            )
-        return (None, None)
 
     def _record_page_views(
         self,
@@ -350,80 +320,15 @@ class ReadingSessionUploadUseCase:
         user_id: UserId,
         sessions: list[ReadingSession],
     ) -> int:
-        """
-        Link highlights to reading sessions based on position overlap.
-
-        For each session, finds highlights whose position falls within the session's
-        xpoint-based reading range.
-
-        Args:
-            book_id: ID of the book
-            user_id: ID of the user
-            sessions: List of newly created reading sessions
-
-        Returns:
-            Total number of highlight-session links created
-        """
-        # Get all highlights for this book via repository
+        """Link each new session to the book's highlights it contains, returning the link count."""
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-
-        if not highlights:
+        pairs = [
+            (session.id, highlight.id)
+            for session in sessions
+            if session.offsets is not None
+            for highlight in highlights
+            if highlight.offsets is not None and session.offsets.contains(highlight.offsets.start)
+        ]
+        if not pairs:
             return 0
-
-        # Build list of (session_id, highlight_id) pairs to link
-        session_highlight_pairs = []
-
-        for session in sessions:
-            matching_highlights = self._find_matching_highlights(session, highlights)
-
-            if matching_highlights:
-                for highlight in matching_highlights:
-                    session_highlight_pairs.append((session.id, highlight.id))
-
-        # Bulk insert links via repository
-        if session_highlight_pairs:
-            return await self.session_repository.link_highlights_to_sessions(
-                session_highlight_pairs
-            )
-
-        return 0
-
-    def _find_matching_highlights(
-        self,
-        session: ReadingSession,
-        highlights: list[Highlight],
-    ) -> list[Highlight]:
-        """
-        Find highlights that fall within a reading session's range.
-
-        Uses position-based matching: highlight.position BETWEEN session positions.
-        Sessions without resolved positions return no matches.
-
-        Args:
-            session: The reading session to match against
-            highlights: List of candidate highlights
-
-        Returns:
-            List of highlights that fall within the session's range
-        """
-        if session.start_position is None or session.end_position is None:
-            return []
-
-        matching = []
-        for highlight in highlights:
-            try:
-                if (
-                    highlight.position is not None
-                    and session.start_position <= highlight.position <= session.end_position
-                ):
-                    matching.append(highlight)
-            except Exception as e:
-                logger.warning(
-                    "highlight_matching_error",
-                    highlight_id=highlight.id.value,
-                    session_id=session.id.value,
-                    error=str(e),
-                )
-                continue
-
-        return matching
+        return await self.session_repository.link_highlights_to_sessions(pairs)

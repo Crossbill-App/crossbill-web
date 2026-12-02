@@ -14,7 +14,7 @@ from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_chapters
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
-from src.infrastructure.reading.highlight_order import document_order
+from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.chapter_digest_model import ChapterDigest as ChapterDigestORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
@@ -32,18 +32,16 @@ class SqlChapterGenerationContext:
         )
 
     async def _highlights(self, chapter_id: int, user_id: int) -> tuple[str, ...]:
-        rows = (
-            await self.db.execute(
-                select(HighlightORM.text, HighlightORM.position)
-                .where(
-                    HighlightORM.chapter_id == chapter_id,
-                    HighlightORM.user_id == user_id,
-                    HighlightORM.deleted_at.is_(None),
-                )
-                .order_by(HighlightORM.id)
+        texts = await self.db.scalars(
+            select(HighlightORM.text)
+            .where(
+                HighlightORM.chapter_id == chapter_id,
+                HighlightORM.user_id == user_id,
+                HighlightORM.deleted_at.is_(None),
             )
-        ).all()
-        return tuple(text for text, _ in sorted(rows, key=lambda row: document_order(row[1])))
+            .order_by(*BOOK_ORDER)
+        )
+        return tuple(texts)
 
     async def _gist(self, chapter_id: int, user_id: int) -> str | None:
         body = await self.db.scalar(

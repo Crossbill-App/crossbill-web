@@ -75,9 +75,9 @@ async def test_returns_uploaded_highlights_with_device_fields(
 
     assert response.status_code == 200
     items = response.json()["items"]
-    assert [i["text"] for i in items] == ["Edited on the device", "Never edited"]
+    assert [i["text"] for i in items] == ["Never edited", "Edited on the device"]
 
-    edited, unedited = items
+    unedited, edited = items
     # The device's own spelling, which is how it recognises the highlight as its own
     assert edited["start_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
     assert edited["end_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42"
@@ -135,43 +135,6 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     (item,) = response.json()["items"]
     assert item["device_color"] == "red"
     assert (item["start_xpoint"], item["end_xpoint"]) == (start, end)
-
-
-async def test_highlights_without_a_page_sort_last(
-    plugin_client: AsyncClient, ereader_book: Book
-) -> None:
-    """Page orders the list; a device that sends none puts the highlight at the end."""
-    await _upload(
-        plugin_client,
-        "client-pull",
-        [
-            {
-                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                "text": "Pageless",
-                "datetime": "2024-01-15 13:00:00",
-            },
-            {
-                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                "text": "Page two",
-                "page": 2,
-                "datetime": "2024-01-15 14:00:00",
-            },
-            {
-                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                "text": "Page one",
-                "page": 1,
-                "datetime": "2024-01-15 15:00:00",
-            },
-        ],
-    )
-
-    response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
-
-    assert response.status_code == 200
-    assert [i["text"] for i in response.json()["items"]] == ["Page one", "Page two", "Pageless"]
 
 
 async def test_unknown_client_book_id_returns_404(plugin_client: AsyncClient) -> None:

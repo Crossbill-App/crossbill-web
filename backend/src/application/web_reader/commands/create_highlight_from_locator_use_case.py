@@ -1,6 +1,5 @@
 """Store a highlight a reader made by selecting text in the browser."""
 
-import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -11,7 +10,6 @@ from src.application.library.protocols.book_offsets_service import BookOffsetsSe
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
 from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
@@ -37,12 +35,11 @@ from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
+    CharacterOffset,
     ContentHash,
     HighlightStyleId,
     UserId,
-    XPointRange,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
@@ -102,7 +99,6 @@ class CreateHighlightFromLocatorUseCase:
         highlight_style_repository: HighlightStyleRepositoryProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
-        position_index_service: PositionIndexServiceProtocol,
         book_offsets_service: BookOffsetsServiceProtocol,
         chapter_position_resolver: ChapterPositionResolver,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
@@ -113,7 +109,6 @@ class CreateHighlightFromLocatorUseCase:
         self.highlight_style_repository = highlight_style_repository
         self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
-        self.position_index_service = position_index_service
         self.book_offsets_service = book_offsets_service
         self.chapter_position_resolver = chapter_position_resolver
         self.embedding_enqueuer = embedding_enqueuer
@@ -187,7 +182,6 @@ class CreateHighlightFromLocatorUseCase:
         epub_content = await fetch_stored_epub(book, self.file_repository)
 
         match = self._graded(await self._resolved(epub_content, locator), locator, book_id_vo)
-        position = await self._position(epub_content, match.xpoints)
         book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
         offsets = book_offsets.range_of(match.xpoints)
         if offsets is None:
@@ -211,10 +205,9 @@ class CreateHighlightFromLocatorUseCase:
             user_id=user,
             book_id=book_id_vo,
             text=text,
-            chapter_id=await self._chapter(book_id_vo, user, position),
+            chapter_id=await self._chapter(book_id_vo, user, offsets.start),
             xpoints=match.xpoints,
             offsets=offsets,
-            position=position,
             highlight_style_id=style,
             device_datetime=device_datetime,
             koreader_note=note or None,
@@ -264,29 +257,13 @@ class CreateHighlightFromLocatorUseCase:
             )
         return match
 
-    async def _position(self, epub_content: bytes, xpoints: XPointRange) -> Position | None:
-        """Place the selection in document order, so every reading view can order it."""
-        # Off the event loop: an index is lxml over every document of the book.
-        index = await asyncio.to_thread(
-            self.position_index_service.build_position_index, epub_content
-        )
-        return index.resolve(xpoints.start.to_string())
-
     async def _chapter(
-        self, book_id: BookId, user: UserId, position: Position | None
+        self, book_id: BookId, user: UserId, start: CharacterOffset
     ) -> ChapterId | None:
-        """Attribute the selection to the chapter whose range holds it.
-
-        By position rather than by chapter number: the e-reader sends a number with
-        every highlight it syncs and a browser selection carries none. A book whose
-        chapters have no positions -- one uploaded before they were derived -- gets
-        no attribution, exactly as the sync gets none when it cannot find the chapter
-        a device named.
-        """
-        if position is None:
-            return None
+        """The chapter whose range holds where the selection starts; none when the
+        book's chapters have no offsets, as the sync gives none for an unknown chapter."""
         chapters = await self.chapter_repository.find_all_by_book(book_id, user)
-        chapter = self.chapter_position_resolver.chapter_at(chapters, position)
+        chapter = self.chapter_position_resolver.chapter_at(chapters, start)
         return chapter.id if chapter else None
 
     async def _label(

@@ -8,7 +8,6 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
@@ -32,25 +31,16 @@ class ReadingSessionMapper:
         if orm_model.start_xpoint and orm_model.end_xpoint:
             xpoint_range = XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint)
 
-        start_position = (
-            Position.from_json(orm_model.start_position) if orm_model.start_position else None
-        )
-        end_position = (
-            Position.from_json(orm_model.end_position) if orm_model.end_position else None
-        )
-
         return ReadingSession(
             id=ReadingSessionId(orm_model.id),
             user_id=UserId(orm_model.user_id),
             book_id=BookId(orm_model.book_id),
             start_time=orm_model.start_time,
             end_time=orm_model.end_time,
-            start_xpoint=xpoint_range,
+            xpoints=xpoint_range,
             offsets=paired_offsets(SessionOffsets, orm_model.start_offset, orm_model.end_offset),
             start_page=orm_model.start_page,
             end_page=orm_model.end_page,
-            start_position=start_position,
-            end_position=end_position,
             device_id=orm_model.device_id,
             created_at=orm_model.created_at,
         )
@@ -67,9 +57,9 @@ class ReadingSessionMapper:
         # Extract XPointRange to separate strings
         start_xpoint_str = None
         end_xpoint_str = None
-        if domain_entity.start_xpoint:
-            start_xpoint_str = domain_entity.start_xpoint.start.to_string()
-            end_xpoint_str = domain_entity.start_xpoint.end.to_string()
+        if domain_entity.xpoints:
+            start_xpoint_str = domain_entity.xpoints.start.to_string()
+            end_xpoint_str = domain_entity.xpoints.end.to_string()
 
         if orm_model is None:
             orm_model = ReadingSessionORM(
@@ -85,12 +75,6 @@ class ReadingSessionMapper:
         orm_model.start_offset, orm_model.end_offset = offset_columns(domain_entity.offsets)
         orm_model.start_page = domain_entity.start_page
         orm_model.end_page = domain_entity.end_page
-        orm_model.start_position = (
-            domain_entity.start_position.to_json() if domain_entity.start_position else None
-        )
-        orm_model.end_position = (
-            domain_entity.end_position.to_json() if domain_entity.end_position else None
-        )
         orm_model.device_id = domain_entity.device_id
         return orm_model
 

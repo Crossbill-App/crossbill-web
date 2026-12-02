@@ -12,7 +12,6 @@ from src.domain.common.value_objects.ids import (
     TagId,
     UserId,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.learning.entities import Flashcard
 from src.domain.reading import Highlight
 from src.domain.tagging import Tag
@@ -76,11 +75,6 @@ class HighlightRepositoryProtocol(Protocol):
     async def save(self, highlight: Highlight) -> Highlight: ...
 
     async def bulk_save(self, highlights: list[Highlight]) -> list[Highlight]: ...
-
-    async def bulk_update_positions(
-        self,
-        position_updates: list[tuple[HighlightId, Position]],
-    ) -> int: ...
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights."""

@@ -37,6 +37,7 @@ from src.database import Base, get_db
 from src.domain.common.value_objects import CharacterRange, ContentHash
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.client_version import (
     CLIENT_VERSION_HEADER,
@@ -253,6 +254,7 @@ async def create_test_highlight(
     start_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().0",
     end_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().10",
     highlight_style_id: int | None = None,
+    offsets: CharacterRange | None = None,
 ) -> Highlight:
     """Create a test highlight with properly computed content_hash.
 
@@ -275,6 +277,7 @@ async def create_test_highlight(
         deleted_at=deleted_at,
         removed_from_devices_at=removed_from_devices_at,
         highlight_style_id=highlight_style_id,
+        **offset_columns(offsets)._asdict(),
     )
     db_session.add(highlight)
     await db_session.commit()
@@ -351,12 +354,12 @@ async def create_test_reading_session(
     user_id: int,
     start_time: dt,
     minutes: int = 20,
-    end_position: list[int] | None = None,
     start_page: int | None = None,
     end_page: int | None = None,
     start_xpoint: str | None = None,
     end_xpoint: str | None = None,
     device_id: str | None = None,
+    offsets: SessionOffsets | None = None,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
@@ -371,11 +374,11 @@ async def create_test_reading_session(
         end_time=start_time + timedelta(minutes=minutes),
         start_xpoint=start_xpoint,
         end_xpoint=end_xpoint,
-        end_position=end_position,
         start_page=start_page,
         end_page=end_page,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
+        **offset_columns(offsets)._asdict(),
     )
     db_session.add(session)
     await db_session.commit()

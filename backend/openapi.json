@@ -5820,27 +5820,29 @@
             "description": "Live highlights on the book, including any that sit in no chapter",
             "default": 0
           },
-          "reading_position": {
+          "reading_offset": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PositionResponse"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "User's current reading position from latest session"
+            "title": "Reading Offset",
+            "description": "Character Offset the latest reading session ended at, or null with none"
           },
-          "end_position": {
+          "progress_percent": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PositionResponse"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "End position of the book (total document length)"
+            "title": "Progress Percent",
+            "description": "How far through the book's text the reader has got, 0-100"
           },
           "created_at": {
             "type": "string",
@@ -6026,7 +6028,7 @@
           "total_reading_seconds"
         ],
         "title": "BookReadingStatistics",
-        "description": "Schema for what a book's reading sessions add up to.\n\nA field is null when there is nothing to compute it from, rather than zero:\na book nobody has opened has no average session, and one with no recorded\nposition is not at 0% -- it is unknown."
+        "description": "Schema for what a book's reading sessions add up to.\n\nA field is null when there is nothing to compute it from, rather than zero:\na book nobody has opened has no average session, and one with no reading\noffset is not at 0% -- it is unknown."
       },
       "BookReflectionResponse": {
         "properties": {
@@ -6376,17 +6378,6 @@
             ],
             "title": "Reading Stage",
             "description": "Where the reader is with this book, or null if unset"
-          },
-          "end_position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PositionResponse"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "End position of the book (total document length)"
           },
           "created_at": {
             "type": "string",
@@ -6747,17 +6738,6 @@
             "title": "Parent Id",
             "description": "Parent chapter ID for hierarchy"
           },
-          "start_position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PositionResponse"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Chapter start position"
-          },
           "highlights": {
             "items": {
               "$ref": "#/components/schemas/Highlight"
@@ -6775,6 +6755,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "start_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Offset",
+            "description": "Character Offset where the chapter's own text starts, or null when unplaced"
           },
           "read_state": {
             "type": "string",
@@ -6832,17 +6824,6 @@
             ],
             "title": "Parent Id",
             "description": "Parent chapter ID for hierarchy"
-          },
-          "start_position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PositionResponse"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Chapter start position"
           },
           "highlights": {
             "items": {
@@ -10402,27 +10383,6 @@
         "title": "PositionList",
         "description": "The document a publication's ``position-list`` link resolves to.\n\n``total`` is redundant with the length of ``positions`` and is what the\nformat states anyway: a reader showing \"page 7 of 240\" needs the count, and\nreading it off the array only works for a reader that fetched the whole\narray."
       },
-      "PositionResponse": {
-        "properties": {
-          "index": {
-            "type": "integer",
-            "title": "Index",
-            "description": "Document-order element number"
-          },
-          "char_index": {
-            "type": "integer",
-            "title": "Char Index",
-            "description": "Character offset within element"
-          }
-        },
-        "type": "object",
-        "required": [
-          "index",
-          "char_index"
-        ],
-        "title": "PositionResponse",
-        "description": "Position in a book document."
-      },
       "PublicationSession": {
         "properties": {
           "expires_in": {
@@ -10513,17 +10473,6 @@
             "type": "string",
             "title": "Xpoint",
             "description": "The same position in the format both readers agree on"
-          },
-          "position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PositionResponse"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The position in document order, or null when it could not be placed"
           },
           "updated_at": {
             "type": "string",

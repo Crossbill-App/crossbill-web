@@ -135,7 +135,7 @@ export const HighlightsPage = () => {
     [book.bookmarks]
   );
 
-  const chapters: ChapterData[] = useMemo(() => {
+  const chaptersInBookOrder: ChapterData[] = useMemo(() => {
     const toFilter = bookSearch.showSearchResults
       ? bookSearch.chapters
       : book.chapters.filter((chapter) => chapter.highlights.length > 0);
@@ -150,18 +150,10 @@ export const HighlightsPage = () => {
       highlights: chapter.highlights,
     }));
 
-    if (isReversed) {
-      return [...result].reverse().map((chapter) => ({
-        ...chapter,
-        highlights: [...chapter.highlights].reverse(),
-      }));
-    }
-
     return result;
   }, [
     bookSearch.showSearchResults,
     bookSearch.chapters,
-    isReversed,
     book.chapters,
     selectedTagId,
     selectedLabelId,
@@ -170,9 +162,25 @@ export const HighlightsPage = () => {
     t,
   ]);
 
+  const chapters: ChapterData[] = useMemo(
+    () =>
+      isReversed
+        ? [...chaptersInBookOrder].reverse().map((chapter) => ({
+            ...chapter,
+            highlights: [...chapter.highlights].reverse(),
+          }))
+        : chaptersInBookOrder,
+    [chaptersInBookOrder, isReversed]
+  );
+
   const allHighlights = useMemo(() => {
     return chapters.flatMap((chapter) => chapter.highlights);
   }, [chapters]);
+
+  const highlightsInBookOrder = useMemo(
+    () => chaptersInBookOrder.flatMap((chapter) => chapter.highlights),
+    [chaptersInBookOrder]
+  );
 
   const highlightDialog = useHighlightDialog({ allHighlights, isMobile: !isDesktop });
 
@@ -200,7 +208,7 @@ export const HighlightsPage = () => {
     tagGroups: book.tag_groups,
     bookId: book.id,
     bookmarks: book.bookmarks,
-    allHighlights,
+    allHighlights: highlightsInBookOrder,
     selectedTagId,
     selectedLabelId,
     filterActive: listFilterActive,
@@ -261,7 +269,7 @@ export const HighlightsPage = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <BookmarkList
                 bookmarks={book.bookmarks}
-                allHighlights={allHighlights}
+                allHighlights={highlightsInBookOrder}
                 onBookmarkClick={handleBookmarkClick}
                 filterActive={listFilterActive}
               />

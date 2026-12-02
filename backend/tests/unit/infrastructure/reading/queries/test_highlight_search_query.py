@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.label_resolution_service import LabelResolutionService
+from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.reading.queries.highlight_search_query import HighlightSearchQuery
 from src.models import Book, Flashcard, Highlight, Note, Tag, User
@@ -36,6 +37,7 @@ async def add_highlight(
     page: int | None = None,
     deleted_at: datetime | None = None,
     highlight_style_id: int | None = None,
+    offsets: CharacterRange | None = None,
 ) -> Highlight:
     """A matchable highlight on the book, owned by the default user."""
     return await create_test_highlight(
@@ -48,6 +50,7 @@ async def add_highlight(
         page=page,
         deleted_at=deleted_at,
         highlight_style_id=highlight_style_id,
+        offsets=offsets,
     )
 
 
@@ -118,26 +121,6 @@ async def test_a_chapters_own_timestamps_are_reported(
     assert view.chapters[0].created_at == chapter.created_at
     assert view.chapters[0].updated_at == chapter.updated_at
     assert view.chapters[0].created_at != view.chapters[0].updated_at
-
-
-async def test_highlights_within_a_chapter_are_ordered_by_page(
-    query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
-) -> None:
-    chapter = await add_chapter(test_book, "Only", chapter_number=1)
-    for page, text in ((9, "needle late"), (2, "needle early")):
-        await add_highlight(
-            db_session,
-            test_book,
-            text,
-            f"2024-01-0{page % 8 + 1} 10:00:00",
-            chapter_id=chapter.id,
-            page=page,
-        )
-
-    view = await query.search_in_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), "needle")
-
-    assert view is not None
-    assert [h.page for h in view.chapters[0].highlights] == [2, 9]
 
 
 async def test_soft_deleted_and_chapterless_matches_are_excluded_from_rows_and_total(
@@ -244,18 +227,22 @@ async def test_tags_flashcards_and_the_resolved_label_ride_along(
     assert match.label.ui_color == "#123456"
 
 
-async def test_limit_caps_the_matches_before_grouping(
+async def test_the_limit_keeps_the_most_relevant_matches_and_lists_them_in_book_order(
     query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:
+    """Without full-text search the most recently stored are the most relevant."""
     chapter = await add_chapter(test_book, "Only", chapter_number=1)
-    for index in range(3):
-        await add_highlight(
+    for index, start in enumerate([100, 300, 200]):
+        stored = await add_highlight(
             db_session,
             test_book,
             f"needle {index}",
-            f"2024-01-0{index + 1} 10:00:00",
+            "2024-01-01 10:00:00",
             chapter_id=chapter.id,
+            offsets=CharacterRange(CharacterOffset(start), CharacterOffset(start + 10)),
         )
+        stored.created_at = datetime(2024, 1, index + 1, tzinfo=UTC)
+    await db_session.commit()
 
     view = await query.search_in_book(
         BookId(test_book.id), UserId(DEFAULT_USER_ID), "needle", limit=2
@@ -263,6 +250,8 @@ async def test_limit_caps_the_matches_before_grouping(
 
     assert view is not None
     assert view.total == 2
+    (listed,) = view.chapters
+    assert [h.text for h in listed.highlights] == ["needle 2", "needle 1"]
 
 
 async def test_like_wildcards_in_the_search_text_are_escaped(

@@ -57,7 +57,6 @@ class Highlight(Base):
     page: Mapped[int | None] = mapped_column(nullable=True)
     start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     locator: Mapped[dict[str, Any] | None] = mapped_column(

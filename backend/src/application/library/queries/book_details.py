@@ -10,8 +10,8 @@ from typing import Protocol
 
 from src.application.common.queries.highlight_row import HighlightRow
 from src.application.common.queries.refs import BookmarkView, FlashcardRef, TagRef
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.common.value_objects.position import Position
 from src.domain.library.entities.book import ReadingStage
 from src.domain.reading.services.chapter_coverage import ChapterReadState
 
@@ -32,7 +32,7 @@ class ChapterWithHighlightsView:
     name: str
     chapter_number: int | None
     parent_id: int | None
-    start_position: Position | None
+    start_offset: CharacterOffset | None
     read_state: ChapterReadState
     highlights: tuple[HighlightRow, ...]
     created_at: dt
@@ -61,8 +61,8 @@ class BookDetailsView:
     book_flashcards: tuple[FlashcardRef, ...]
     chapters: tuple[ChapterWithHighlightsView, ...]
     highlight_count: int
-    reading_position: Position | None
-    end_position: Position | None
+    reading_offset: CharacterOffset | None
+    progress_percent: int | None
     created_at: dt
     updated_at: dt
     last_viewed: dt | None

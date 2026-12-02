@@ -46,12 +46,15 @@ MEDIA_TYPE = "application/xhtml+xml"
 # one resolves to. `THE_SAME_TWICE` is chapter one's repeated sentence.
 CH1_QUOTE = "Nothing else in the house moved"
 CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
-CH1_POSITION = {"index": 10, "char_index": 0}
 CH1_SELECTOR = "#intro > p:nth-child(5)"
 CH2_QUOTE = "Morning arrived without ceremony"
 CH2_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]/text().0"
 CH2_HEADING_XPOINT = "/body/DocFragment[2]/body/div[1]/h1[1]/text().0"
 THE_SAME_TWICE = "The lantern went out at midnight"
+
+# Chapter one's heading opens the book; chapter two's first paragraph starts at 193.
+CH1_HEADING = "Chapter One"
+MINIMAL_EPUB_LENGTH = CharacterOffset(272)
 
 IDLE_SECONDS = 1800
 MINIMUM_SESSION_SECONDS = get_settings().MINIMUM_READING_SESSION_DURATION
@@ -113,6 +116,8 @@ async def readable_book(
 ) -> models.Book:
     """The user's own book, with ``minimal.epub`` on disk to place positions against."""
     await store_epub(db_session, test_book, storage_dir, fixture_bytes("minimal"))
+    test_book.total_characters = MINIMAL_EPUB_LENGTH
+    await db_session.commit()
     return test_book
 
 
@@ -191,7 +196,7 @@ async def stored_sessions(
     return list(rows.scalars().all())
 
 
-async def test_a_write_stores_the_locator_the_xpointer_and_the_position(
+async def test_a_write_stores_the_locator_and_the_xpointer(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     body = await accepted(
@@ -199,7 +204,6 @@ async def test_a_write_stores_the_locator_the_xpointer_and_the_position(
     )
 
     assert body["xpoint"] == CH1_XPOINT
-    assert body["position"] == CH1_POSITION
     assert body["locator"]["href"] == CH1_HREF
     assert body["locator"]["text"]["highlight"] == CH1_QUOTE
     row = await stored_position(db_session, readable_book)
@@ -224,7 +228,7 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     assert session.start_xpoint == CH1_XPOINT
     assert session.start_page == 3
     assert session.end_page == 3
-    assert session.end_position == [CH1_POSITION["index"], CH1_POSITION["char_index"]]
+    assert session.end_offset == CharacterOffset(136)
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == session.id
@@ -560,9 +564,12 @@ async def test_a_write_the_server_clock_cannot_separate_is_answered_not_refused(
 async def test_a_jump_back_across_the_book_starts_a_new_session(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
+    """From 193 back to 0 of 272 characters: more than a quarter of the book."""
     await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
 
-    jumped_at = await moved_on(clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+    jumped_at = await moved_on(
+        clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_HEADING)
+    )
 
     sessions = await stored_sessions(db_session, readable_book)
     assert len(sessions) == 2
@@ -570,7 +577,36 @@ async def test_a_jump_back_across_the_book_starts_a_new_session(
     assert as_aware(sessions[0].end_time) == jumped_at
     assert sessions[0].end_xpoint == CH2_XPOINT
     assert as_aware(sessions[1].start_time) == jumped_at
-    assert sessions[1].start_xpoint == CH1_XPOINT
+    assert sessions[1].start_offset == CharacterOffset(0)
+
+
+async def test_a_step_back_of_less_than_a_quarter_of_the_book_stays_in_one_session(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    """From 193 back to 136 of 272 characters, though it crosses into the chapter before."""
+    await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+    stepped_at = await moved_on(
+        clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE)
+    )
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert as_aware(session.end_time) == stepped_at
+
+
+async def test_a_jump_back_in_a_book_whose_length_is_not_counted_yet_stays_in_one_session(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    readable_book.total_characters = None
+    await db_session.commit()
+    await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+    jumped_at = await moved_on(
+        clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_HEADING)
+    )
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert as_aware(session.end_time) == jumped_at
 
 
 async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
@@ -820,12 +856,12 @@ async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session
         body=locator(CH1_HREF, quote=CH1_QUOTE),
     )
 
-    assert body["position"]["index"] == 16
+    assert body["xpoint"] == CH2_XPOINT
     [session] = await stored_sessions(db_session, a_minute_in)
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == session.id
     assert shown_at(stored) == START + timedelta(seconds=30)
-    assert session.end_position == [16, 0]
+    assert session.end_xpoint == CH2_XPOINT
 
 
 async def test_an_overtaken_write_drops_its_batch_when_no_session_is_open(
@@ -852,7 +888,7 @@ async def test_a_jump_back_gives_the_batch_to_the_sitting_it_ends(
         readable_book,
         clock,
         [page_view(30_000, 20_000)],
-        body=locator(CH1_HREF, quote=CH1_QUOTE),
+        body=locator(CH1_HREF, quote=CH1_HEADING),
     )
 
     old, new = await stored_sessions(db_session, readable_book)
@@ -926,7 +962,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
         ],
     )
 
-    assert body["position"]["index"] == 16
+    assert body["xpoint"] == CH2_XPOINT
     [stored] = await stored_page_views(db_session)
     assert stored.duration_ms == 5_000
     assert stored.start_offset == CharacterOffset(136)

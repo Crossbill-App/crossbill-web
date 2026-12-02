@@ -45,8 +45,6 @@ class ReadingSession(Base):
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_page: Mapped[int | None] = mapped_column(nullable=True)
     end_page: Mapped[int | None] = mapped_column(nullable=True)
-    start_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
-    end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     start_locator: Mapped[dict[str, Any] | None] = mapped_column(

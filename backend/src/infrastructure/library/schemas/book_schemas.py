@@ -10,7 +10,6 @@ from src.domain.library.entities.book import (
     MAX_DESCRIPTION_LENGTH,
     MAX_TITLE_LENGTH,
 )
-from src.infrastructure.common.schemas.position_schemas import PositionResponse
 from src.infrastructure.reading.schemas.highlight_schemas import ReadingStageLiteral
 
 
@@ -97,9 +96,6 @@ class BookWithHighlightCount(BaseModel):
     note_count: int = Field(0, ge=0, description="Number of notes for this book, gists aside")
     reading_stage: ReadingStageLiteral | None = Field(
         None, description="Where the reader is with this book, or null if unset"
-    )
-    end_position: PositionResponse | None = Field(
-        None, description="End position of the book (total document length)"
     )
     created_at: datetime
     updated_at: datetime

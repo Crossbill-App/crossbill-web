@@ -7,6 +7,8 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from src.domain.common.value_objects import CharacterOffset
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.models import Book, User
 from tests.conftest import create_test_book, create_test_reading_session, readers_today
 
@@ -67,7 +69,7 @@ class TestGetBookStatistics:
     async def test_totals_every_session_of_the_book(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        test_book.end_position = [400, 0]
+        test_book.total_characters = CharacterOffset(4000)
         await db_session.commit()
         await create_test_reading_session(
             db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 1, 20, tzinfo=UTC), minutes=30
@@ -78,7 +80,7 @@ class TestGetBookStatistics:
             DEFAULT_USER_ID,
             datetime(2024, 3, 4, 20, tzinfo=UTC),
             minutes=50,
-            end_position=[300, 0],
+            offsets=SessionOffsets(start=CharacterOffset(1000), end=CharacterOffset(3000)),
         )
 
         body = await get_statistics(client, test_book.id)

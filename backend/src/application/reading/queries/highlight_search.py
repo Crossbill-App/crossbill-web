@@ -21,8 +21,8 @@ from src.domain.common.value_objects.ids import BookId, UserId
 class SearchChapterView:
     """A chapter holding at least one matched highlight.
 
-    The search rows carry no parent chapter or start position, so the schema's
-    fields for those stay null.
+    The search rows carry no parent chapter, so the schema's field for it stays
+    null.
     """
 
     id: int

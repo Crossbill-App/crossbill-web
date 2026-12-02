@@ -15,7 +15,6 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.common.value_objects.position import Position
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 
@@ -45,13 +44,11 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     content_hash: ContentHash = field(init=False)
 
-    # Position tracking (optional)
-    start_xpoint: XPointRange | None = None
+    # Place in the book (optional)
+    xpoints: XPointRange | None = None
     offsets: SessionOffsets | None = None
     start_page: int | None = None
     end_page: int | None = None
-    start_position: Position | None = None
-    end_position: Position | None = None
 
     # Metadata
     device_id: str | None = None
@@ -88,10 +85,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         end_time: datetime,
         start_page: int | None = None,
         end_page: int | None = None,
-        start_xpoint: XPointRange | None = None,
+        xpoints: XPointRange | None = None,
         offsets: SessionOffsets | None = None,
-        start_position: Position | None = None,
-        end_position: Position | None = None,
         device_id: str | None = None,
     ) -> "ReadingSession":
         """
@@ -104,10 +99,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time: Session end time
             start_page: Optional starting page
             end_page: Optional ending page
-            start_xpoint: Optional XPoint range
+            xpoints: Optional XPoint range
             offsets: Optional Character Offsets of where it began and where it ended
-            start_position: Optional start Position
-            end_position: Optional end Position
             device_id: Optional device identifier
 
         Returns:
@@ -122,10 +115,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time=end_time,
             start_page=start_page,
             end_page=end_page,
-            start_xpoint=start_xpoint,
+            xpoints=xpoints,
             offsets=offsets,
-            start_position=start_position,
-            end_position=end_position,
             device_id=device_id,
             _highlight_ids=[],
         )
@@ -134,15 +125,13 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         self,
         moment: datetime,
         place: ReadingPlace | None = None,
-        position: Position | None = None,
         page: int | None = None,
     ) -> None:
         """Carry an ongoing session forward to where the reader now is.
 
         The end time only ever moves forward: a write that overtook another can
         offer an earlier moment, and taking it would shorten a session that really
-        did run that long. ``end_position`` becomes where the reader *is*, since
-        reading progress is read from it. The xpoint range keeps the furthest chapter
+        did run that long. The xpoint range keeps the furthest chapter
         reached -- ``XPoint`` has no ordering finer than that to refuse a backward
         move with -- and ``offsets`` are always those of the stored xpoints, both
         ``None`` once either end names no place in the book. Only a session that
@@ -153,16 +142,13 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
         self.end_time = max(as_aware(self.end_time), as_aware(moment))
 
-        if position is not None:
-            self.end_position = position
-
         if page is not None:
             if self.start_page is None:
                 self.start_page = page
             self.end_page = page if self.end_page is None else max(self.end_page, page)
 
-        if place is not None and self.start_xpoint is not None:
-            self._end_at(self.start_xpoint, place)
+        if place is not None and self.xpoints is not None:
+            self._end_at(self.xpoints, place)
 
     def _end_at(self, xpoints: XPointRange, place: ReadingPlace) -> None:
         # Ranged from the end rather than the start, so the refusal that leaves the
@@ -173,7 +159,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             extended = XPointRange(start=xpoints.start, end=place.xpoint)
         except ValueError:
             return
-        self.start_xpoint = extended
+        self.xpoints = extended
         self.offsets = (
             SessionOffsets(start=self.offsets.start, end=place.offset)
             if self.offsets is not None and place.offset is not None
@@ -184,16 +170,14 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         """Whether the session lasted ``minimum_duration`` and went anywhere.
 
         The filters the KOReader sync applies before storing a session, so a book
-        opened and closed again records nothing from either reader. Positions decide
-        when the session has any; otherwise its xpoint range or its pages do.
+        opened and closed again records nothing from either reader. Offsets decide
+        when the session has them; otherwise its xpoint range or its pages do.
         """
         if as_aware(self.end_time) - as_aware(self.start_time) < minimum_duration:
             return False
-        if self.start_position is not None or self.end_position is not None:
-            return self.start_position != self.end_position
-        xpoints_moved = self.start_xpoint is not None and (
-            self.start_xpoint.start != self.start_xpoint.end
-        )
+        if self.offsets is not None:
+            return self.offsets.start != self.offsets.end
+        xpoints_moved = self.xpoints is not None and self.xpoints.start != self.xpoints.end
         return xpoints_moved or self.start_page != self.end_page
 
     @property

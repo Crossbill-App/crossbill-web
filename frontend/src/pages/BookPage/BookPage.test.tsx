@@ -32,6 +32,16 @@ test('renders the book and its chapters', async () => {
   await expect.element(screen.getByText('On Attention')).toBeVisible();
 });
 
+test('the header shows how far through the book the reader has got', async () => {
+  worker.use(...bookApi({ book: aBookDetails({ progress_percent: 63 }) }).handlers);
+
+  const screen = await renderApp({ path: '/book/1' });
+
+  await expect
+    .element(screen.getByRole('progressbar', { name: /63%/ }))
+    .toHaveAttribute('aria-valuenow', '63');
+});
+
 test('a book can be marked as not finished, and the chip keeps saying so', async () => {
   const { handlers, state } = bookApi({
     book: aBookDetails({ reading_stage: 'reading' }),
