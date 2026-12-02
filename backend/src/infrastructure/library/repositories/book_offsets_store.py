@@ -63,7 +63,13 @@ _books = table(
     column("offsets_version"),
 )
 _chapters = table(
-    "chapters", column("id"), column("book_id"), column("start_xpoint"), _offset("start_offset")
+    "chapters",
+    column("id"),
+    column("book_id"),
+    column("chapter_number"),
+    column("start_xpoint"),
+    _offset("start_offset"),
+    _offset("end_offset"),
 )
 _positions = table(
     "web_reading_positions", column("id"), column("book_id"), column("xpoint"), _offset("offset")
@@ -130,10 +136,15 @@ class BookOffsetsStore:
             .join(_sessions, _sessions.c.id == _page_views.c.reading_session_id)
             .where(_sessions.c.book_id == book_id.value)
         )
+        chapters = await self.db.execute(
+            select(_chapters.c.id, _chapters.c.start_xpoint)
+            .where(_chapters.c.book_id == book_id.value)
+            .order_by(_chapters.c.chapter_number.nulls_last(), _chapters.c.id)
+        )
         return BookXPoints(
-            chapters=await self._of_book(
-                _chapters, book_id, ChapterId, lambda row: _xpoint(row.start_xpoint)
-            ),
+            chapters_in_toc_order=[
+                (ChapterId(row.id), _xpoint(row.start_xpoint)) for row in chapters
+            ],
             highlights=await self._of_book(
                 _highlights,
                 book_id,
@@ -151,7 +162,7 @@ class BookOffsetsStore:
         )
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
-        await self._write_single(_chapters, "start_offset", offsets.chapters)
+        await self._write_pairs(_chapters, offsets.chapters)
         await self._write_single(_positions, "offset", offsets.positions)
         await self._write_pairs(_highlights, offsets.highlights)
         await self._write_pairs(_sessions, offsets.sessions)

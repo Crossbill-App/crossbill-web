@@ -1,4 +1,4 @@
-"""The Character Offsets a book's chapters start at, and the book's length.
+"""The Character Offsets a book's chapters span, and the book's length.
 
 An upload measures them from the EPUB's rendered text; nothing after the upload
 changes them. ``minimal.epub`` holds chapter one's 182 characters and chapter
@@ -22,13 +22,15 @@ from tests.epub_builders import (
     xhtml_document,
 )
 
+Offsets = tuple[CharacterOffset | None, CharacterOffset | None]
+
 
 def measured(
     total: int, chapter_one: int, chapter_two: int
-) -> tuple[CharacterOffset, dict[str, CharacterOffset]]:
+) -> tuple[CharacterOffset, dict[str, Offsets]]:
     return CharacterOffset(total), {
-        "Chapter One": CharacterOffset(chapter_one),
-        "Chapter Two": CharacterOffset(chapter_two),
+        "Chapter One": (CharacterOffset(chapter_one), CharacterOffset(chapter_two)),
+        "Chapter Two": (CharacterOffset(chapter_two), CharacterOffset(total)),
     }
 
 
@@ -52,7 +54,7 @@ def two_chapter_epub(first_body: str, second_body: str) -> bytes:
 
 async def measurements(
     db_session: AsyncSession, book_id: int
-) -> tuple[CharacterOffset | None, dict[str, CharacterOffset | None]]:
+) -> tuple[CharacterOffset | None, dict[str, Offsets]]:
     book = await db_session.scalar(
         select(models.Book).filter_by(id=book_id).execution_options(populate_existing=True)
     )
@@ -60,7 +62,9 @@ async def measurements(
     chapters = await db_session.scalars(
         select(models.Chapter).filter_by(book_id=book_id).execution_options(populate_existing=True)
     )
-    return book.total_characters, {chapter.name: chapter.start_offset for chapter in chapters}
+    return book.total_characters, {
+        chapter.name: (chapter.start_offset, chapter.end_offset) for chapter in chapters
+    }
 
 
 async def test_an_uploaded_epub_measures_the_book_and_its_chapters(

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
 
-from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
+from src.domain.common.value_objects.character_offset import CharacterRange
 from src.domain.common.value_objects.ids import ChapterId
 
 READING_SPEED_CHARACTERS_PER_SECOND = 60
@@ -32,11 +32,11 @@ class PageViewSpan:
 
 
 @dataclass(frozen=True)
-class ChapterStart:
-    """Where a chapter starts, ``None`` when it has no place in the text."""
+class ChapterText:
+    """The characters of a chapter's own text, ``None`` when it has no place in the book."""
 
     chapter_id: ChapterId
-    start_offset: CharacterOffset | None
+    offsets: CharacterRange | None
 
 
 @dataclass(frozen=True)
@@ -56,46 +56,16 @@ class ChapterCoverage:
 
 
 def measure_chapter_coverage(
-    chapters_in_toc_order: Sequence[ChapterStart],
-    total_characters: CharacterOffset | None,
-    page_view_spans: Sequence[PageViewSpan],
+    chapters_in_toc_order: Sequence[ChapterText], page_view_spans: Sequence[PageViewSpan]
 ) -> tuple[ChapterCoverage, ...]:
-    """Measure every chapter's coverage from the Page Views of all its book's sessions.
-
-    A chapter's own text runs to the next start in the book, or to its end; of
-    chapters sharing a start, only the last in TOC order has text.
-    """
+    """Measure every chapter's coverage from the Page Views of all its book's sessions."""
     read_ranges = _union(
         view.characters for view in page_view_spans if view.stayed_long_enough_to_read
     )
-    own_text = _own_text_ranges(chapters_in_toc_order, total_characters)
     return tuple(
-        ChapterCoverage(
-            chapter.chapter_id, _coverage(own_text.get(chapter.chapter_id), read_ranges)
-        )
+        ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read_ranges))
         for chapter in chapters_in_toc_order
     )
-
-
-def _own_text_ranges(
-    chapters: Sequence[ChapterStart], total_characters: CharacterOffset | None
-) -> dict[ChapterId, CharacterRange]:
-    starts = sorted(
-        (
-            (chapter.start_offset, chapter.chapter_id)
-            for chapter in chapters
-            if chapter.start_offset is not None
-        ),
-        key=lambda start: start[0],
-    )
-    if not starts:
-        return {}
-    ends = [offset for offset, _ in starts[1:]] + [total_characters]
-    return {
-        chapter_id: CharacterRange(start, end)
-        for (start, chapter_id), end in zip(starts, ends, strict=True)
-        if end is not None
-    }
 
 
 def _union(ranges: Iterable[CharacterRange]) -> list[CharacterRange]:

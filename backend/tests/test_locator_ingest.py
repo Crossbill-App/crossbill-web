@@ -69,7 +69,7 @@ CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
 
 
 def offsets(
-    row: models.Highlight | models.ReadingSession | models.PageView,
+    row: models.Highlight | models.ReadingSession | models.PageView | models.Chapter,
 ) -> tuple[CharacterOffset | None, CharacterOffset | None]:
     return row.start_offset, row.end_offset
 

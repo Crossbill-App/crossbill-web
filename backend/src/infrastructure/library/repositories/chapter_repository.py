@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
+from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.sql import commit_or_rollback
 from src.infrastructure.library.mappers.chapter_mapper import ChapterMapper
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -151,7 +152,7 @@ class ChapterRepository:
             ("end_xpoint", toc.end_xpoint),
             ("start_position", toc.start_position.to_json() if toc.start_position else None),
             ("end_position", toc.end_position.to_json() if toc.end_position else None),
-            ("start_offset", toc.start_offset),
+            *offset_columns(toc.offsets)._asdict().items(),
         ]:
             if getattr(orm, attr) != new_val:
                 setattr(orm, attr, new_val)
@@ -211,7 +212,7 @@ class ChapterRepository:
             end_xpoint=ch.end_xpoint,
             start_position=ch.start_position.to_json() if ch.start_position else None,
             end_position=ch.end_position.to_json() if ch.end_position else None,
-            start_offset=ch.start_offset,
+            **offset_columns(ch.offsets)._asdict(),
         )
         self.db.add(chapter)
         await commit_or_rollback(self.db)

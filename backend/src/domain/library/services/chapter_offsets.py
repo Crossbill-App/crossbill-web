@@ -1,0 +1,28 @@
+"""Where each chapter's own text lies in its book, in Character Offsets."""
+
+from collections.abc import Sequence
+
+from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
+
+
+def chapter_offsets(
+    starts_in_toc_order: Sequence[CharacterOffset | None], book_length: CharacterOffset
+) -> list[CharacterRange | None]:
+    """Each chapter's own text, in the order given, ``None`` for a chapter without a start.
+
+    A chapter's text runs to the next start in the book, the last one's to the book's
+    end. Of chapters sharing a start, only the last in TOC order has text.
+    """
+    placed = sorted(
+        (
+            (start, toc_index)
+            for toc_index, start in enumerate(starts_in_toc_order)
+            if start is not None
+        ),
+        key=lambda placed_start: placed_start[0],
+    )
+    bounds = [start for start, _ in placed] + [book_length]
+    ranges: list[CharacterRange | None] = [None] * len(starts_in_toc_order)
+    for (start, toc_index), end in zip(placed, bounds[1:], strict=True):
+        ranges[toc_index] = CharacterRange(start, end)
+    return ranges

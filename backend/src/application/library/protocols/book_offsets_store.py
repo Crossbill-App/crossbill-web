@@ -39,7 +39,7 @@ class BookFile:
 class BookXPoints:
     """Every row of one book that is placed by an xpoint, whether or not it has one."""
 
-    chapters: dict[ChapterId, XPoint | None]
+    chapters_in_toc_order: list[tuple[ChapterId, XPoint | None]]
     highlights: dict[HighlightId, XPointRange]
     sessions: dict[ReadingSessionId, XPointRange | None]
     positions: dict[WebReadingPositionId, XPoint | None]
@@ -55,7 +55,7 @@ class BookOffsetsUpdate:
     """
 
     length: CharacterOffset
-    chapters: dict[ChapterId, CharacterOffset | None]
+    chapters: dict[ChapterId, CharacterRange | None]
     highlights: dict[HighlightId, CharacterRange]
     sessions: dict[ReadingSessionId, SessionOffsets | None]
     positions: dict[WebReadingPositionId, CharacterOffset | None]

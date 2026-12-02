@@ -3,7 +3,7 @@
 from datetime import datetime as dt
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -38,6 +38,7 @@ class Chapter(Base):
     start_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     end_position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
+    end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -64,7 +65,13 @@ class Chapter(Base):
 
     # Unique constraint: chapter names must be unique within same parent level
     # (allows "Harjoitukset" under Part I and "Harjoitukset" under Part II)
-    __table_args__ = (UniqueConstraint("book_id", "parent_id", "name", name="uq_chapter_per_book"),)
+    __table_args__ = (
+        UniqueConstraint("book_id", "parent_id", "name", name="uq_chapter_per_book"),
+        CheckConstraint(
+            "(start_offset IS NULL) = (end_offset IS NULL)", name="ck_chapters_offsets_paired"
+        ),
+        CheckConstraint("start_offset <= end_offset", name="ck_chapters_offsets_ordered"),
+    )
 
     def __repr__(self) -> str:
         """String representation of Chapter."""
