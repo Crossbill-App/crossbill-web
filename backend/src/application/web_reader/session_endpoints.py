@@ -27,10 +27,10 @@ def endpoint_xpoints(sessions: Iterable[ReadingSession]) -> dict[SessionEndpoint
     """
     points: dict[SessionEndpoint, XPoint] = {}
     for session in sessions:
-        if not session.start_xpoint:
+        if not session.xpoints:
             continue
-        points[(session.id, _START)] = session.start_xpoint.start
-        points[(session.id, _END)] = session.start_xpoint.end
+        points[(session.id, _START)] = session.xpoints.start
+        points[(session.id, _END)] = session.xpoints.end
     return points
 
 

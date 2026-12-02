@@ -38,7 +38,6 @@ from src.domain.common.value_objects import (
 )
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
-from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
@@ -242,7 +241,7 @@ class ReadingSessionUploadUseCase:
                 book_id=book_id,
                 start_time=session.start_time,
                 end_time=session.end_time,
-                start_xpoint=xpoint_range,
+                xpoints=xpoint_range,
                 offsets=place_session(book_offsets, xpoint_range) if xpoint_range else None,
                 start_page=session.start_page,
                 end_page=session.end_page,
@@ -350,80 +349,15 @@ class ReadingSessionUploadUseCase:
         user_id: UserId,
         sessions: list[ReadingSession],
     ) -> int:
-        """
-        Link highlights to reading sessions based on position overlap.
-
-        For each session, finds highlights whose position falls within the session's
-        xpoint-based reading range.
-
-        Args:
-            book_id: ID of the book
-            user_id: ID of the user
-            sessions: List of newly created reading sessions
-
-        Returns:
-            Total number of highlight-session links created
-        """
-        # Get all highlights for this book via repository
+        """Link each new session to the book's highlights it contains, returning the link count."""
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-
-        if not highlights:
+        pairs = [
+            (session.id, highlight.id)
+            for session in sessions
+            if session.offsets is not None
+            for highlight in highlights
+            if highlight.offsets is not None and session.offsets.contains(highlight.offsets.start)
+        ]
+        if not pairs:
             return 0
-
-        # Build list of (session_id, highlight_id) pairs to link
-        session_highlight_pairs = []
-
-        for session in sessions:
-            matching_highlights = self._find_matching_highlights(session, highlights)
-
-            if matching_highlights:
-                for highlight in matching_highlights:
-                    session_highlight_pairs.append((session.id, highlight.id))
-
-        # Bulk insert links via repository
-        if session_highlight_pairs:
-            return await self.session_repository.link_highlights_to_sessions(
-                session_highlight_pairs
-            )
-
-        return 0
-
-    def _find_matching_highlights(
-        self,
-        session: ReadingSession,
-        highlights: list[Highlight],
-    ) -> list[Highlight]:
-        """
-        Find highlights that fall within a reading session's range.
-
-        Uses position-based matching: highlight.position BETWEEN session positions.
-        Sessions without resolved positions return no matches.
-
-        Args:
-            session: The reading session to match against
-            highlights: List of candidate highlights
-
-        Returns:
-            List of highlights that fall within the session's range
-        """
-        if session.start_position is None or session.end_position is None:
-            return []
-
-        matching = []
-        for highlight in highlights:
-            try:
-                if (
-                    highlight.position is not None
-                    and session.start_position <= highlight.position <= session.end_position
-                ):
-                    matching.append(highlight)
-            except Exception as e:
-                logger.warning(
-                    "highlight_matching_error",
-                    highlight_id=highlight.id.value,
-                    session_id=session.id.value,
-                    error=str(e),
-                )
-                continue
-
-        return matching
+        return await self.session_repository.link_highlights_to_sessions(pairs)

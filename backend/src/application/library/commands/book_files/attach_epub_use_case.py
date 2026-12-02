@@ -201,9 +201,9 @@ class AttachEpubUseCase:
         )
         session_updates = []
         for s in sessions:
-            if s.start_xpoint:
-                start_pos = position_index.resolve(s.start_xpoint.start.to_string())
-                end_pos = position_index.resolve(s.start_xpoint.end.to_string())
+            if s.xpoints:
+                start_pos = position_index.resolve(s.xpoints.start.to_string())
+                end_pos = position_index.resolve(s.xpoints.end.to_string())
                 if start_pos and end_pos:
                     session_updates.append((s.id, start_pos, end_pos))
         if session_updates:

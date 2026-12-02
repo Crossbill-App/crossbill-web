@@ -45,7 +45,7 @@ class ReadingSessionMapper:
             book_id=BookId(orm_model.book_id),
             start_time=orm_model.start_time,
             end_time=orm_model.end_time,
-            start_xpoint=xpoint_range,
+            xpoints=xpoint_range,
             offsets=paired_offsets(SessionOffsets, orm_model.start_offset, orm_model.end_offset),
             start_page=orm_model.start_page,
             end_page=orm_model.end_page,
@@ -67,9 +67,9 @@ class ReadingSessionMapper:
         # Extract XPointRange to separate strings
         start_xpoint_str = None
         end_xpoint_str = None
-        if domain_entity.start_xpoint:
-            start_xpoint_str = domain_entity.start_xpoint.start.to_string()
-            end_xpoint_str = domain_entity.start_xpoint.end.to_string()
+        if domain_entity.xpoints:
+            start_xpoint_str = domain_entity.xpoints.start.to_string()
+            end_xpoint_str = domain_entity.xpoints.end.to_string()
 
         if orm_model is None:
             orm_model = ReadingSessionORM(

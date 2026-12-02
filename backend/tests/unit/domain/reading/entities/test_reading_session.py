@@ -9,10 +9,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import BookId, UserId, XPoint, XPointRange
+from src.domain.common.value_objects import BookId, CharacterOffset, UserId, XPoint, XPointRange
 from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
-from src.domain.reading.value_objects.session_offsets import ReadingPlace
+from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 LATER = STARTED + timedelta(minutes=10)
@@ -29,7 +29,8 @@ def reaching(number: int) -> ReadingPlace:
 def a_session(
     start_page: int | None = None,
     end_page: int | None = None,
-    start_xpoint: XPointRange | None = None,
+    xpoints: XPointRange | None = None,
+    offsets: SessionOffsets | None = None,
     end_position: Position | None = None,
 ) -> ReadingSession:
     return ReadingSession.create(
@@ -39,7 +40,8 @@ def a_session(
         end_time=STARTED,
         start_page=start_page,
         end_page=end_page,
-        start_xpoint=start_xpoint,
+        xpoints=xpoints,
+        offsets=offsets,
         end_position=end_position,
     )
 
@@ -135,26 +137,26 @@ class TestThePageRange:
 
 class TestTheXpointRange:
     def test_the_range_grows_to_where_the_reader_now_is(self) -> None:
-        session = a_session(start_xpoint=XPointRange(start=a_page(1), end=a_page(2)))
+        session = a_session(xpoints=XPointRange(start=a_page(1), end=a_page(2)))
 
         session.extend_to(LATER, place=reaching(9))
 
-        assert session.start_xpoint == XPointRange(start=a_page(1), end=a_page(9))
+        assert session.xpoints == XPointRange(start=a_page(1), end=a_page(9))
 
     def test_a_reader_paging_back_past_where_the_sitting_opened_leaves_the_range(self) -> None:
-        session = a_session(start_xpoint=XPointRange(start=a_page(4), end=a_page(9)))
+        session = a_session(xpoints=XPointRange(start=a_page(4), end=a_page(9)))
 
         session.extend_to(LATER, place=reaching(2))
 
-        assert session.start_xpoint == XPointRange(start=a_page(4), end=a_page(9))
+        assert session.xpoints == XPointRange(start=a_page(4), end=a_page(9))
 
     def test_a_reader_paging_back_within_the_sitting_leaves_the_range(self) -> None:
         """The ordinary page-back, and the one a range built from the start would lose."""
-        session = a_session(start_xpoint=XPointRange(start=a_page(1), end=a_page(9)))
+        session = a_session(xpoints=XPointRange(start=a_page(1), end=a_page(9)))
 
         session.extend_to(LATER, place=reaching(5))
 
-        assert session.start_xpoint == XPointRange(start=a_page(1), end=a_page(9))
+        assert session.xpoints == XPointRange(start=a_page(1), end=a_page(9))
 
     def test_a_session_with_no_range_yet_gains_none(self) -> None:
         """There is no start to range from; the session's first write is what carries one."""
@@ -162,30 +164,70 @@ class TestTheXpointRange:
 
         session.extend_to(LATER, place=reaching(9))
 
-        assert session.start_xpoint is None
+        assert session.xpoints is None
 
 
-class TestWorthKeepingWithoutPositions:
-    """A session whose ends never resolved to positions is judged on its xpoints and pages."""
+MINIMUM = timedelta(minutes=2)
 
-    MINIMUM = timedelta(minutes=2)
+
+def between(start: int, end: int) -> SessionOffsets:
+    return SessionOffsets(start=CharacterOffset(start), end=CharacterOffset(end))
+
+
+class TestWorthKeepingWithOffsets:
+    """A session placed in the book went somewhere when its two offsets differ."""
+
+    def test_offsets_that_moved_are_kept_whatever_the_pages_say(self) -> None:
+        session = a_session(start_page=3, end_page=3, offsets=between(100, 400))
+        session.extend_to(LATER)
+
+        assert session.is_worth_keeping(MINIMUM)
+
+    def test_ending_behind_where_it_began_is_moving(self) -> None:
+        session = a_session(offsets=between(400, 100))
+        session.extend_to(LATER)
+
+        assert session.is_worth_keeping(MINIMUM)
+
+    def test_offsets_that_stayed_put_are_not_kept_whatever_else_moved(self) -> None:
+        """An image has no text, so it shares its offset with the paragraph after it."""
+        session = a_session(
+            start_page=3,
+            end_page=9,
+            xpoints=XPointRange(
+                start=XPoint.parse("/body/DocFragment[1]/body/div[1]/img"),
+                end=XPoint.parse("/body/DocFragment[1]/body/div[1]/p[1]"),
+            ),
+            offsets=between(250, 250),
+        )
+        session.extend_to(LATER)
+
+        assert not session.is_worth_keeping(MINIMUM)
+
+    def test_a_session_shorter_than_the_minimum_is_not_kept(self) -> None:
+        session = a_session(offsets=between(100, 400))
+        session.extend_to(STARTED + MINIMUM - timedelta(seconds=1))
+
+        assert not session.is_worth_keeping(MINIMUM)
+
+
+class TestWorthKeepingWithoutOffsets:
+    """A session whose ends name no place in the book is judged on its xpoints and pages."""
 
     def test_a_range_that_moved_is_kept(self) -> None:
-        session = a_session(start_xpoint=XPointRange(start=a_page(1), end=a_page(1)))
+        session = a_session(xpoints=XPointRange(start=a_page(1), end=a_page(1)))
         session.extend_to(LATER, place=reaching(2))
 
-        assert session.is_worth_keeping(self.MINIMUM)
+        assert session.is_worth_keeping(MINIMUM)
 
     def test_pages_that_moved_are_kept(self) -> None:
         session = a_session(start_page=3, end_page=3)
         session.extend_to(LATER, page=4)
 
-        assert session.is_worth_keeping(self.MINIMUM)
+        assert session.is_worth_keeping(MINIMUM)
 
     def test_a_session_that_moved_neither_is_not_kept(self) -> None:
-        session = a_session(
-            start_page=3, end_page=3, start_xpoint=XPointRange(a_page(1), a_page(1))
-        )
+        session = a_session(start_page=3, end_page=3, xpoints=XPointRange(a_page(1), a_page(1)))
         session.extend_to(LATER, place=reaching(1), page=3)
 
-        assert not session.is_worth_keeping(self.MINIMUM)
+        assert not session.is_worth_keeping(MINIMUM)

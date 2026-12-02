@@ -12,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from tests.conftest import attach_minimal_epub, create_test_book
+from src.domain.common.value_objects import CharacterOffset, CharacterRange
+from tests.conftest import attach_minimal_epub, create_test_book, create_test_highlight
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -618,3 +619,80 @@ class TestReadingSessionCascadeDelete:
         result = await db_session.execute(select(models.ReadingSession).filter_by(id=session_id))
         deleted_session = result.scalar_one_or_none()
         assert deleted_session is None
+
+
+# Where minimal.epub's places sit, as Character Offsets.
+CH1_SECOND_PARAGRAPH = "/body/DocFragment[1]/body/div[1]/p[2]"  # 44
+CH1_FOURTH_PARAGRAPH = "/body/DocFragment[1]/body/div[1]/p[4]"  # 136
+CH2_FIRST_PARAGRAPH = "/body/DocFragment[2]/body/div[1]/p[1]"  # 193
+
+
+class TestLinkingHighlightsToSyncedSessions:
+    """A synced session takes the highlights whose start lies between its two ends."""
+
+    async def highlights_starting_at(
+        self, db_session: AsyncSession, book: models.Book, *starts: int
+    ) -> None:
+        for start in starts:
+            await create_test_highlight(
+                db_session,
+                book,
+                book.user_id,
+                text=f"Starts at {start}",
+                datetime_str="2024-01-15 10:30:00",
+                offsets=CharacterRange(CharacterOffset(start), CharacterOffset(start + 5)),
+            )
+
+    async def sync_session(self, plugin_client: AsyncClient, start: str, end: str) -> None:
+        response = await plugin_client.post(
+            "/api/v1/reading_sessions/sync",
+            json={
+                "client_book_id": "test-client-book-id",
+                "sessions": [
+                    {
+                        "start_time": "2024-01-15T10:00:00Z",
+                        "end_time": "2024-01-15T11:00:00Z",
+                        "start_xpoint": start,
+                        "end_xpoint": end,
+                    }
+                ],
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()["created_count"] == 1
+
+    async def linked(self, client: AsyncClient, book: models.Book) -> list[str]:
+        response = await client.get(f"/api/v1/books/{book.id}/reading_sessions")
+        assert response.status_code == status.HTTP_200_OK
+        (session,) = response.json()["items"]
+        return [highlight["text"] for highlight in session["highlights"]]
+
+    async def test_both_ends_of_the_session_are_inside_it(
+        self,
+        plugin_client: AsyncClient,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+    ) -> None:
+        await self.highlights_starting_at(db_session, test_book, 43, 44, 120, 193, 194)
+
+        await self.sync_session(plugin_client, CH1_SECOND_PARAGRAPH, CH2_FIRST_PARAGRAPH)
+
+        assert await self.linked(client, test_book) == [
+            "Starts at 44",
+            "Starts at 120",
+            "Starts at 193",
+        ]
+
+    async def test_a_session_ending_behind_where_it_began_links_nothing(
+        self,
+        plugin_client: AsyncClient,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+    ) -> None:
+        await self.highlights_starting_at(db_session, test_book, 44, 120, 136)
+
+        await self.sync_session(plugin_client, CH1_FOURTH_PARAGRAPH, CH1_SECOND_PARAGRAPH)
+
+        assert await self.linked(client, test_book) == []

@@ -129,7 +129,7 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         end_time=now,
         # Seeded here or never: a session that opened without a range can never be
         # given one.
-        start_xpoint=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
+        xpoints=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
         offsets=SessionOffsets.at(reached.place.offset)
         if reached.place.offset is not None
         else None,
