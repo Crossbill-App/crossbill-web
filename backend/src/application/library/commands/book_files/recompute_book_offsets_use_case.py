@@ -23,13 +23,13 @@ logger = structlog.get_logger(__name__)
 
 
 def _spans[K](
-    offsets: BookOffsets, rows: Mapping[K, XPointRange | None]
+    offsets: BookOffsets, rows: Mapping[K, XPointRange]
 ) -> tuple[dict[K, CharacterRange], list[K]]:
     """The characters each row's xpoints span, and the rows the book cannot place."""
     placed: dict[K, CharacterRange] = {}
     unplaced: list[K] = []
     for key, xpoints in rows.items():
-        span = offsets.range_of(xpoints) if xpoints is not None else None
+        span = offsets.range_of(xpoints)
         if span is None:
             unplaced.append(key)
         else:

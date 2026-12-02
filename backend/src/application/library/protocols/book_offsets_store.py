@@ -1,7 +1,7 @@
 """The rows a book's Character Offsets are recomputed from and written to.
 
-A stored xpoint that does not parse arrives as ``None``, the same as one that is absent.
-A highlight always has both of its xpoints.
+A chapter, session or position xpoint that does not parse arrives as ``None``, the same
+as one that is absent. A highlight and a Page View always have both of their xpoints.
 """
 
 from dataclasses import dataclass
@@ -32,7 +32,7 @@ class PageViewId(EntityId):
 @dataclass(frozen=True)
 class BookFile:
     id: BookId
-    ebook_file: str | None
+    ebook_file: str
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ class BookXPoints:
     highlights: dict[HighlightId, XPointRange]
     sessions: dict[ReadingSessionId, XPointRange | None]
     positions: dict[WebReadingPositionId, XPoint | None]
-    page_views: dict[PageViewId, XPointRange | None]
+    page_views: dict[PageViewId, XPointRange]
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,10 @@ class BookOffsetsUpdate:
 
 class BookOffsetsStoreProtocol(Protocol):
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
-        """Every book of every user whose offsets another rule, or no rule, last recomputed."""
+        """Every book with an EPUB whose offsets another rule, or no rule, last recomputed.
+
+        A book still waiting for its EPUB has no offsets to recompute.
+        """
         ...
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...

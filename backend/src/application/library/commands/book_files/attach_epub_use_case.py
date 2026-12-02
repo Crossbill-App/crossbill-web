@@ -4,9 +4,6 @@ import asyncio
 import logging
 from dataclasses import dataclass, replace
 
-from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
-    RecomputeBookOffsetsUseCase,
-)
 from src.application.library.protocols.book_offsets_service import (
     BookOffsets,
     BookOffsetsServiceProtocol,
@@ -29,8 +26,7 @@ from src.application.web_reader.protocols.publication_repository import (
     PublicationRepositoryProtocol,
 )
 from src.application.web_reader.publications import ParsedPublication
-from src.domain.common.exceptions import XPointParseError
-from src.domain.common.value_objects import CharacterOffset, XPoint
+from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
@@ -39,13 +35,6 @@ from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import InvalidEbookError, UnreadableEpubError
 
 logger = logging.getLogger(__name__)
-
-
-def _offset_of(book_offsets: BookOffsets, xpoint: str) -> CharacterOffset | None:
-    try:
-        return book_offsets.offset_of(XPoint.parse(xpoint))
-    except XPointParseError:
-        return None
 
 
 @dataclass(frozen=True)
@@ -74,7 +63,6 @@ class AttachEpubUseCase:
         publication_parser: PublicationParserProtocol,
         publication_repository: PublicationRepositoryProtocol,
         backfill_book_locators_use_case: BackfillBookLocatorsUseCase,
-        recompute_book_offsets_use_case: RecomputeBookOffsetsUseCase,
     ) -> None:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
@@ -88,7 +76,6 @@ class AttachEpubUseCase:
         self.publication_parser = publication_parser
         self.publication_repository = publication_repository
         self._backfill_book_locators_use_case = backfill_book_locators_use_case
-        self._recompute_book_offsets_use_case = recompute_book_offsets_use_case
 
     async def attach_epub(self, book: Book, content: bytes, user_id: UserId) -> Book:
         """Attach the EPUB to the book and return the saved book.
@@ -112,7 +99,7 @@ class AttachEpubUseCase:
         total = derived.position_index.total_elements
         if total > 0:
             book.update_end_position(Position(index=total, char_index=0))
-        book.update_total_characters(derived.offsets.length)
+        book.update_total_characters(derived.offsets.length, self.book_offsets_service.rule_version)
         book = await self.book_repository.save(book)
 
         await self._store_publication(book.id, epub_filename, derived.publication)
@@ -121,8 +108,6 @@ class AttachEpubUseCase:
                 book.id, user_id, derived.toc_chapters
             )
         await self._backfill_positions(book.id, user_id, derived.position_index)
-        # A book waiting for its file can already hold rows no EPUB has placed.
-        await self._recompute_book_offsets_use_case.recompute(book.id, derived.offsets)
         # The file is what a locator was derived against, so a new one restates
         # every locator of the book -- whether or not the publication index took.
         await self._backfill_book_locators_use_case.backfill_book_locators(
@@ -160,7 +145,9 @@ class AttachEpubUseCase:
                     position_index.resolve(chapter.end_xpoint) if chapter.end_xpoint else None
                 ),
                 start_offset=(
-                    _offset_of(book_offsets, chapter.start_xpoint) if chapter.start_xpoint else None
+                    book_offsets.offset_of(XPoint.parse(chapter.start_xpoint))
+                    if chapter.start_xpoint
+                    else None
                 ),
             )
             for chapter in self.epub_parser.parse_toc(content)

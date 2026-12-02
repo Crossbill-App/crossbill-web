@@ -39,7 +39,6 @@ from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsRevie
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.infrastructure.library.repositories import BookRepository
-from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.repositories.file_repository_factory import (
@@ -121,7 +120,6 @@ class SharedContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Factory(HighlightRepository, db=db)
     tag_repository = providers.Factory(TagRepository, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
-    book_offsets_store = providers.Factory(BookOffsetsStore, db=db)
     note_repository = providers.Factory(NoteRepository, db=db)
     book_reflection_repository = providers.Factory(BookReflectionRepository, db=db)
     reading_session_repository = providers.Factory(ReadingSessionRepository, db=db)

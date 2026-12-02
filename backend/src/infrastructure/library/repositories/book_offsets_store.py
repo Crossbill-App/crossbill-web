@@ -118,6 +118,7 @@ class BookOffsetsStore:
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
         rows = await self.db.execute(
             select(_books.c.id, _books.c.ebook_file)
+            .where(_books.c.ebook_file.is_not(None))
             .where(_books.c.offsets_version.is_distinct_from(rule_version))
             .order_by(_books.c.id)
         )
@@ -143,7 +144,10 @@ class BookOffsetsStore:
             positions=await self._of_book(
                 _positions, book_id, WebReadingPositionId, lambda row: _xpoint(row.xpoint)
             ),
-            page_views={PageViewId(row.id): _xpoints(row) for row in page_views},
+            page_views={
+                PageViewId(row.id): XPointRange.parse(row.start_xpoint, row.end_xpoint)
+                for row in page_views
+            },
         )
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:

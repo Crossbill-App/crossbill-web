@@ -2,7 +2,7 @@
 
 The worker recomputes the books an older counting rule left behind; it has no
 endpoint, so its use case is driven directly with the real store and library, and
-only the file store is faked. An upload recomputes its own book, through the API.
+only the file store is faked. An upload records the rule it was counted by, through the API.
 Every assertion reads the stored row.
 
 The book is ``minimal.epub``, 272 characters long. Chapter one's text runs "Chapter
@@ -17,6 +17,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 from src import models
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
@@ -251,7 +252,6 @@ async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept
     sitting = await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END)
     kept = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
     await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)
-    await page_view(db_session, sitting, NOT_AN_XPOINT, PLACEABLE_END)
 
     await recompute_outdated(db_session)
 
@@ -317,19 +317,20 @@ async def test_a_book_an_older_rule_recomputed_is_recomputed_again(
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
-async def test_an_epub_attached_to_a_waiting_book_places_the_rows_it_already_held(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
+async def test_a_book_waiting_for_its_epub_is_not_attempted(
+    db_session: AsyncSession, ereader_book: models.Book
 ) -> None:
-    placed = await highlight(
-        db_session, ereader_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
-    )
-    sitting = await session(db_session, ereader_book, "kobo-1", CH1_P4, CH1_P1)
+    with capture_logs() as logs:
+        await recompute_outdated(db_session)
 
-    assert await upload_epub(plugin_client) == ereader_book.id
+    assert logs == []
+    assert (await stored(db_session, ereader_book)).offsets_version is None
 
-    assert offsets(await stored(db_session, placed)) == at(103, 135)
-    assert offsets(await stored(db_session, sitting)) == at(136, 11)
-    assert (await stored(db_session, ereader_book)).offsets_version == RULE_VERSION
+
+async def test_an_uploaded_book_is_counted_by_the_current_rule(
+    plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
+) -> None:
+    book_id = await upload_epub(plugin_client)
+
+    uploaded = await db_session.get_one(models.Book, book_id)
+    assert uploaded.offsets_version == RULE_VERSION
