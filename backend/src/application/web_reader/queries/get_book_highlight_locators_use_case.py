@@ -26,4 +26,6 @@ class GetBookHighlightLocatorsUseCase:
         stored = await self.highlight_locator_query.locators_for_book(book_id, user_id)
         if stored is None:
             raise BookNotFoundError(book_id.value)
-        return [locator_view(row, stored.publication_hash) for row in stored.highlights]
+        return [
+            locator_view(row, has_publication=stored.has_publication) for row in stored.highlights
+        ]

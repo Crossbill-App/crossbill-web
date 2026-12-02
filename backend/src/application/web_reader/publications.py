@@ -20,11 +20,7 @@ from enum import StrEnum
 
 
 def epub_content_hash(content: bytes) -> str:
-    """The digest naming the EPUB a derived value was built from.
-
-    The same function answers ``book_publications.content_hash``, because
-    staleness is decided by comparing the two (ADR-0004, *Amendment 6*).
-    """
+    """The digest naming the EPUB a publication index was built from."""
     return hashlib.sha256(content).hexdigest()
 
 

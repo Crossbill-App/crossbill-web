@@ -32,14 +32,13 @@ _RETURNED = (
     WebReadingPositionORM.locator,
     WebReadingPositionORM.xpoint,
     WebReadingPositionORM.offset,
-    WebReadingPositionORM.locator_source_hash,
     WebReadingPositionORM.reading_session_id,
     WebReadingPositionORM.updated_at,
     WebReadingPositionORM.recorded_at,
 )
 
 # The columns a write moves only when it is the newer sighting.
-_MOVED = ("locator", "xpoint", "offset", "locator_source_hash", "recorded_at")
+_MOVED = ("locator", "xpoint", "offset", "recorded_at")
 
 
 class WebReadingPositionRepository:
@@ -73,7 +72,6 @@ class WebReadingPositionRepository:
             "locator": dict(position.locator),
             "xpoint": position.xpoint.to_string(),
             "offset": position.offset,
-            "locator_source_hash": position.locator_source_hash,
             "recorded_at": position.recorded_at,
         }
         stmt = _record_statement(
@@ -158,7 +156,6 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
         book_id=BookId(row["book_id"]),
         locator=row["locator"],
         xpoint=XPoint.parse(row["xpoint"]),
-        locator_source_hash=row["locator_source_hash"],
         updated_at=as_aware(row["updated_at"]),
         recorded_at=as_aware(row["recorded_at"]),
         offset=row["offset"],

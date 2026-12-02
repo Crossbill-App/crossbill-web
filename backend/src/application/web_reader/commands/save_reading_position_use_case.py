@@ -29,7 +29,6 @@ from src.application.web_reader.protocols.position_anchor_service import (
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
-from src.application.web_reader.publications import epub_content_hash
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
@@ -224,7 +223,6 @@ class SaveReadingPositionUseCase:
             raise BookNotFoundError(book_id)
         epub_content = await fetch_stored_epub(book, self.file_repository)
 
-        source_hash = epub_content_hash(epub_content)
         xpoint = await self._canonical_position(book.id, epub_content, locator)
         # Before the first write, so a book that cannot be read leaves nothing stored.
         book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
@@ -244,7 +242,6 @@ class SaveReadingPositionUseCase:
                 book_id=book.id,
                 locator=stored_locator,
                 xpoint=xpoint,
-                locator_source_hash=source_hash,
                 written_at=now,
                 recorded_at=min(as_aware(recorded_at), now),
                 offset=offset,
@@ -279,7 +276,7 @@ class SaveReadingPositionUseCase:
             reached=reached,
             page_views=placed,
         )
-        session_id = await self._store_session(session, closing, reached, source_hash)
+        session_id = await self._store_session(session, closing, reached)
         await self.position_repository.attach_session(
             recorded.position, None if closing else session_id
         )
@@ -387,7 +384,6 @@ class SaveReadingPositionUseCase:
         session: ReadingSession | None,
         closing: bool,
         reached: _Reached | None,
-        source_hash: str,
     ) -> ReadingSessionId | None:
         """Save the sitting, or on the way out delete one not worth keeping.
 
@@ -404,7 +400,7 @@ class SaveReadingPositionUseCase:
         if stored is None:
             return None
         if reached is not None:
-            await self.session_repository.record_locator(stored.id, reached.locator, source_hash)
+            await self.session_repository.record_locator(stored.id, reached.locator)
         return stored.id
 
     async def _save_if_still_there(self, session: ReadingSession) -> ReadingSession | None:

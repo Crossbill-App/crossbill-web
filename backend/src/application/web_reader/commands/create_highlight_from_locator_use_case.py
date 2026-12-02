@@ -29,7 +29,6 @@ from src.application.web_reader.epub_offsets import open_epub_offsets
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
-from src.application.web_reader.publications import epub_content_hash
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import (
@@ -214,9 +213,7 @@ class CreateHighlightFromLocatorUseCase:
             origin_device_id=WEB_READER_DEVICE_ID,
         )
         saved = await self.highlight_repository.save(highlight)
-        await self.highlight_repository.record_locator(
-            saved.id, locator, match.confidence, epub_content_hash(epub_content)
-        )
+        await self.highlight_repository.record_locator(saved.id, locator)
         await self.embedding_enqueuer.enqueue_for(ContentType.HIGHLIGHT, saved.id.value, user_id)
 
         logger.info(

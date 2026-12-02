@@ -7,7 +7,8 @@
   2026-11-27 — *Amendment 9* measures Page Views in the frame; 2026-11-27 — *Amendment 10*
   revises three session rules of *Amendment 3*; 2026-11-30 — *Amendment 11* drops the
   requirement that a Page View fit its session; 2026-12-02 — *Amendment 12* makes the
-  Character Offset the derived ordering coordinate
+  Character Offset the derived ordering coordinate; 2026-12-02 — *Amendment 13* drops
+  the Locator source hashes
 - **Applies to:** `backend/`, `frontend/`, and the `xpoint-cfi` library
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
 - **Ground truth verified:** 2026-09-06
@@ -916,6 +917,10 @@ disagrees with the xpointer the xpointer is right, and the hash says so.
 > **Amended by *Amendment 12*.** The derived columns that order and place a row
 > are now its Character Offsets; the `position` columns are dropped.
 
+> **Amended by *Amendment 13*.** A stored locator carries no source hash. Read
+> every mention of `locator_source_hash` below, and in *Amendments 3* and *4*,
+> as history.
+
 ### What broke §4
 
 **The repo already does exactly this, for a sibling value.** Positions are
@@ -1329,3 +1334,37 @@ earlier spine document than the range's end leaves the range as it is. A Web
 Reader user who pages back into an earlier spine document within one Reading
 Session keeps the later end offset until they read on into that later document,
 so progress and the jump-back check lag behind the reader. #1063 closes this.
+
+## Amendment 13: a stored Locator carries no source hash
+
+**Date:** 2026-12-02. **Decided in:** #1069, part of #1064.
+
+*Amendment 6* gave every stored Locator a `locator_source_hash` and had each
+read compare it with `book_publications.content_hash`, so that a Locator
+derived from a replaced EPUB would be withheld. The three hash columns, the
+comparisons and `highlights.locator_confidence` are dropped.
+
+- **A book's EPUB is never replaced.** An upload for a book that already has an
+  EPUB is refused, an EPUB is deleted only with its book, and one use case
+  writes the file. A stored Locator therefore always describes the file the
+  book holds, and the comparison could not fail.
+- **Null is still a real answer.** A highlight or a session end without a
+  Locator is answered as unplaceable, and no read derives one.
+- **A highlight in a book with no publication row** is still answered
+  `no_ebook`. The resume read no longer looks at the publication row: a stored
+  place is served whether or not the index exists, since the reader derives a
+  missing index when it opens the book.
+- **`locator_confidence` had no reader.** A browser selection that resolves
+  below the floor is rejected (*Amendment 7*), so the stored grade only ever
+  said that the write was accepted.
+- **`reading_sessions.start_locator` is kept, and nothing reads it.** A session
+  stores a start and an end for its xpointers and its Character Offsets, every
+  write path converts both endpoints in one batch, and opening a book where a
+  session began needs a Locator. It is derivable from the start xpointer and
+  the EPUB.
+- **`book_publications.content_hash` stays.** It versions the publication's
+  served resources.
+
+Supporting replacement later means deriving every Locator of the book again
+when the file changes, which `BackfillBookLocatorsUseCase` already does for an
+attached EPUB.

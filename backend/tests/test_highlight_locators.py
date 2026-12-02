@@ -22,12 +22,8 @@ from tests.conftest import create_test_highlight
 from tests.readium_helpers import (
     another_users_indexed_book,
     hold_publication_cookie,
-    parse_fixture,
     store_fixture,
 )
-
-MINIMAL_DIGEST = parse_fixture("minimal").content_hash
-OTHER_BOOK_DIGEST = parse_fixture("fixed_layout").content_hash
 
 FIRST_QUOTE = "The lantern went out at midnight"
 SECOND_QUOTE = "Morning arrived without ceremony"
@@ -60,7 +56,6 @@ async def add_highlight(
     user_id: int,
     text: str,
     stored: Locator | None = None,
-    source_hash: str | None = None,
     deleted: bool = False,
 ) -> models.Highlight:
     """Create a highlight whose locator columns are already in the given state."""
@@ -73,7 +68,6 @@ async def add_highlight(
         deleted_at=datetime.now(UTC) if deleted else None,
     )
     highlight.locator = stored.to_dict() if stored else None
-    highlight.locator_source_hash = source_hash
     await db_session.commit()
     await db_session.refresh(highlight)
     return highlight
@@ -104,11 +98,9 @@ async def test_a_fresh_locator_is_served_in_the_coordinates_the_manifest_publish
     test_user: models.User,
     indexed_book: models.Book,
 ) -> None:
-    first = await add_highlight(
-        db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    first = await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
     second = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR, MINIMAL_DIGEST
+        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR
     )
 
     served = await items(client, indexed_book)
@@ -132,9 +124,7 @@ async def test_a_book_with_no_publication_answers_no_ebook_rather_than_404(
     test_book: models.Book,
 ) -> None:
     await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE)
-    await add_highlight(
-        db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR, MINIMAL_DIGEST
-    )
+    await add_highlight(db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
     served = await items(client, test_book)
 
@@ -148,23 +138,7 @@ async def test_a_highlight_the_ingest_could_not_place_is_unresolved(
     test_user: models.User,
     indexed_book: models.Book,
 ) -> None:
-    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, None, MINIMAL_DIGEST)
-
-    served = await items(client, indexed_book)
-
-    assert served[0]["unavailable"] == "unresolved"
-    assert "locator" not in served[0]
-
-
-async def test_a_locator_derived_from_another_epub_is_withheld_not_served(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    await add_highlight(
-        db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, OTHER_BOOK_DIGEST
-    )
+    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE)
 
     served = await items(client, indexed_book)
 
@@ -184,12 +158,9 @@ async def test_a_deleted_highlight_is_absent_while_its_live_sibling_is_listed(
         test_user.id,
         FIRST_QUOTE,
         FIRST_LOCATOR,
-        MINIMAL_DIGEST,
         deleted=True,
     )
-    live = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR, MINIMAL_DIGEST
-    )
+    live = await add_highlight(db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
     served = await items(client, indexed_book)
 
@@ -212,12 +183,8 @@ async def test_another_users_highlight_on_this_book_is_not_listed(
     stranger = models.User(email="stranger-locators@test.com", hashed_password="x")
     db_session.add(stranger)
     await db_session.commit()
-    await add_highlight(
-        db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
-    mine = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR, MINIMAL_DIGEST
-    )
+    await add_highlight(db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
+    mine = await add_highlight(db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
     served = await items(client, indexed_book)
 
@@ -258,9 +225,7 @@ async def test_the_route_reads_no_epub_and_runs_no_parse(
     indexed_book: models.Book,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    await add_highlight(
-        db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     def refuse(*_: object, **__: object) -> None:
         pytest.fail("the highlight-locator route touched the book's EPUB")
@@ -279,13 +244,11 @@ async def test_one_highlights_locator_is_served_in_the_coordinates_the_manifest_
     test_user: models.User,
     indexed_book: models.Book,
 ) -> None:
-    await add_highlight(
-        db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
     # The second highlight is the one read, so its id differs from its book's and
     # a publication joined on the wrong one of the two finds nothing.
     highlight = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR, MINIMAL_DIGEST
+        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR
     )
 
     answer = await answer_for(client, highlight)
@@ -305,29 +268,11 @@ async def test_a_highlight_in_a_book_with_no_publication_answers_no_ebook(
     test_user: models.User,
     test_book: models.Book,
 ) -> None:
-    highlight = await add_highlight(
-        db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    highlight = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     answer = await answer_for(client, highlight)
 
     assert answer["unavailable"] == "no_ebook"
-    assert "locator" not in answer
-
-
-async def test_one_locator_derived_from_another_epub_is_withheld_not_served(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    highlight = await add_highlight(
-        db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, OTHER_BOOK_DIGEST
-    )
-
-    answer = await answer_for(client, highlight)
-
-    assert answer["unavailable"] == "unresolved"
     assert "locator" not in answer
 
 
@@ -343,7 +288,6 @@ async def test_a_deleted_highlight_is_not_found(
         test_user.id,
         FIRST_QUOTE,
         FIRST_LOCATOR,
-        MINIMAL_DIGEST,
         deleted=True,
     )
 
@@ -362,9 +306,7 @@ async def test_another_users_highlight_on_this_book_is_not_found(
     stranger = models.User(email="stranger-one-locator@test.com", hashed_password="x")
     db_session.add(stranger)
     await db_session.commit()
-    theirs = await add_highlight(
-        db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    theirs = await add_highlight(db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     response = await client.get(highlight_url(theirs.id))
 
@@ -379,9 +321,7 @@ async def test_the_publication_cookie_is_not_a_key_to_one_highlights_locator(
     test_book: models.Book,
 ) -> None:
     await hold_publication_cookie(browser_client, db_session, test_user.id, test_book)
-    highlight = await add_highlight(
-        db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR, MINIMAL_DIGEST
-    )
+    highlight = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     response = await browser_client.get(highlight_url(highlight.id))
 

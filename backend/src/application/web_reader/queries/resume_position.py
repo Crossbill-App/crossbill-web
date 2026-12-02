@@ -34,7 +34,6 @@ class BrowserPosition:
     """
 
     locator: Mapping[str, Any]
-    source_hash: str
     recorded_at: datetime
 
 
@@ -47,25 +46,19 @@ class DevicePosition:
     """
 
     locator: Locator | None
-    source_hash: str | None
     ended_at: datetime
 
 
 @dataclass(frozen=True)
 class ResumeCandidates:
-    """Both stored places, beside the publication digest they are judged against.
+    """Both stored places a book can be resumed from."""
 
-    ``publication_hash`` is ``None`` when the book has no publication row --
-    distinct from the port answering ``None``, which means no such book.
-    """
-
-    publication_hash: str | None
     browser: BrowserPosition | None
     device: DevicePosition | None
 
 
 class ResumePositionQueryProtocol(Protocol):
-    """Port reading both stored places and the publication digest beside them."""
+    """Port reading both stored places."""
 
     async def resume_candidates(self, book_id: BookId, user_id: UserId) -> ResumeCandidates | None:
         """Return the book's stored places, or ``None`` if the user has no such book."""
@@ -79,7 +72,7 @@ class ResumePosition:
     Three states, and the reader treats each differently: no source at all means
     the book has been read nowhere and opens at the beginning silently; a source
     with a locator means navigate there; a source without one means a place was
-    recorded and cannot be placed in the EPUB we now hold, so the book opens at
+    recorded and cannot be placed in the EPUB, so the book opens at
     the beginning *and says so*.
 
     The two locator fields are two different things rather than one said twice.

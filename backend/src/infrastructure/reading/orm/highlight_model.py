@@ -8,7 +8,6 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
-    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -57,8 +56,6 @@ class Highlight(SpanColumns, Base):
     locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
-    locator_confidence: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
-    locator_source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     highlight_style_id: Mapped[int | None] = mapped_column(
         ForeignKey("highlight_styles.id", ondelete="SET NULL"), index=True, nullable=True
     )

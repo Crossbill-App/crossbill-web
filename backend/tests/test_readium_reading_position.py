@@ -211,7 +211,6 @@ async def test_a_write_stores_the_locator_and_the_xpointer(
     assert row.xpoint == CH1_XPOINT
     assert row.locator["href"] == CH1_HREF
     assert row.locator["locations"]["position"] == 3
-    assert row.locator_source_hash
 
 
 async def test_a_write_opens_a_reading_session_the_position_points_at(
@@ -325,7 +324,6 @@ async def test_a_session_carries_the_locators_the_browser_sent(
     assert session.start_locator["href"] == "OEBPS/chapter1.xhtml"
     assert session.end_locator is not None
     assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
-    assert session.locator_source_hash
 
 
 async def test_a_second_write_inside_the_idle_window_extends_the_same_session(

@@ -10,9 +10,8 @@
  *
  * ``no_ebook`` is the book's problem: it has no stored publication, so it
  * cannot be opened in the reader at all and nothing is wrong with any of its
- * highlights. ``unresolved`` is this one highlight's -- no locator was ever
- * derived for it, or the stored one belongs to a file the book no longer
- * holds.
+ * highlights. ``unresolved`` is this one highlight's -- no locator could be
+ * derived for it.
  */
 export type LocatorUnavailable = (typeof LocatorUnavailable)[keyof typeof LocatorUnavailable];
 

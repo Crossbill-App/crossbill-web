@@ -73,7 +73,6 @@ def a_position(
         book_id=BookId(book.id),
         locator={"href": "OEBPS/chapter1.xhtml", "type": "x", "locations": {"position": page}},
         xpoint=XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"),
-        locator_source_hash=f"hash-of-page-{page}",
         written_at=at,
         recorded_at=observed or at,
         offset=CharacterOffset(page),
@@ -110,7 +109,6 @@ def assert_is_page(position: WebReadingPosition, page: int) -> None:
     assert position.offset == CharacterOffset(page)
     assert position.locator["locations"] == {"position": page}
     assert position.xpoint == XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]")
-    assert position.locator_source_hash == f"hash-of-page-{page}"
 
 
 class TestRecordingAPosition:

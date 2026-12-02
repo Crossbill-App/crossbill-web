@@ -17,9 +17,6 @@ from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import (
     ReadingSession as ReadingSessionORM,
 )
-from src.infrastructure.web_reader.orm.book_publication_model import (
-    BookPublication as BookPublicationORM,
-)
 from src.infrastructure.web_reader.orm.web_reading_position_model import (
     WebReadingPosition as WebReadingPositionORM,
 )
@@ -38,7 +35,6 @@ class ResumePositionQuery:
         if row is None:
             return None
         return ResumeCandidates(
-            publication_hash=row.content_hash,
             browser=_browser_position(row),
             device=await self._device_position(book_id, user_id),
         )
@@ -50,7 +46,6 @@ class ResumePositionQuery:
             return None
         return DevicePosition(
             locator=Locator.from_dict(row.end_locator) if row.end_locator else None,
-            source_hash=row.locator_source_hash,
             ended_at=row.end_time,
         )
 
@@ -59,11 +54,7 @@ def _browser_position(row: Row[Any]) -> BrowserPosition | None:
     # `recorded_at` is not nullable on the row, so a null one is the outer join's.
     if row.recorded_at is None:
         return None
-    return BrowserPosition(
-        locator=row.locator,
-        source_hash=row.locator_source_hash,
-        recorded_at=row.recorded_at,
-    )
+    return BrowserPosition(locator=row.locator, recorded_at=row.recorded_at)
 
 
 # `Select[Any]`, not the named columns: a Row's attributes are `Any` whichever is
@@ -74,13 +65,10 @@ def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # with nothing stored against it must not be answered with a 404.
     return (
         select(
-            BookPublicationORM.content_hash,
             WebReadingPositionORM.locator,
-            WebReadingPositionORM.locator_source_hash,
             WebReadingPositionORM.recorded_at,
         )
         .select_from(BookORM)
-        .outerjoin(BookPublicationORM, BookPublicationORM.book_id == BookORM.id)
         .outerjoin(
             WebReadingPositionORM,
             and_(
@@ -101,11 +89,7 @@ def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
     return (
-        select(
-            ReadingSessionORM.end_locator,
-            ReadingSessionORM.locator_source_hash,
-            ReadingSessionORM.end_time,
-        )
+        select(ReadingSessionORM.end_locator, ReadingSessionORM.end_time)
         .where(
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,

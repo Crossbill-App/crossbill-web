@@ -9668,7 +9668,7 @@
           "unresolved"
         ],
         "title": "LocatorUnavailable",
-        "description": "Why a highlight has no locator, in terms a client can act on.\n\n``no_ebook`` is the book's problem: it has no stored publication, so it\ncannot be opened in the reader at all and nothing is wrong with any of its\nhighlights. ``unresolved`` is this one highlight's -- no locator was ever\nderived for it, or the stored one belongs to a file the book no longer\nholds."
+        "description": "Why a highlight has no locator, in terms a client can act on.\n\n``no_ebook`` is the book's problem: it has no stored publication, so it\ncannot be opened in the reader at all and nothing is wrong with any of its\nhighlights. ``unresolved`` is this one highlight's -- no locator could be\nderived for it."
       },
       "Note": {
         "properties": {

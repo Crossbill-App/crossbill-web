@@ -36,27 +36,23 @@ class GetResumePositionUseCase:
         if device is not None and (
             browser is None or as_aware(device.ended_at) > as_aware(browser.recorded_at)
         ):
-            return _from_device(device, candidates.publication_hash)
+            return _from_device(device)
         if browser is None:
             return NOWHERE
-        return _from_browser(browser, candidates.publication_hash)
+        return _from_browser(browser)
 
 
-# Neither helper serves a locator whose source digest is no longer the book's -- it
-# names a file the book no longer holds, and would place the reader in the wrong edition.
-def _from_browser(browser: BrowserPosition, publication_hash: str | None) -> ResumePosition:
-    placed = browser.source_hash == publication_hash
+def _from_browser(browser: BrowserPosition) -> ResumePosition:
     return ResumePosition(
         source=ResumeSource.WEB,
-        browser_locator=browser.locator if placed else None,
+        browser_locator=browser.locator,
         recorded_at=as_aware(browser.recorded_at),
     )
 
 
-def _from_device(device: DevicePosition, publication_hash: str | None) -> ResumePosition:
-    placed = device.source_hash == publication_hash
+def _from_device(device: DevicePosition) -> ResumePosition:
     return ResumePosition(
         source=ResumeSource.KOREADER,
-        device_locator=device.locator if placed else None,
+        device_locator=device.locator,
         recorded_at=as_aware(device.ended_at),
     )
