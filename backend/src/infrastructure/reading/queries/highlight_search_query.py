@@ -6,9 +6,9 @@ domain entity, and then threw the book away. Here the rows go straight to view
 DTOs. The one rule-derived value on the page -- a highlight's effective label
 -- is delegated to ``LabelResolutionService`` rather than re-encoded in SQL.
 
-Grouping stays in Python rather than becoming a ``GROUP BY``: the ordering the
-search returns (relevance on PostgreSQL) has to survive into the chapter
-buckets, and the chapter rows arrive on the join anyway.
+Relevance decides which highlights match; the matches are listed in book
+order. Grouping stays in Python rather than becoming a ``GROUP BY``, because
+the chapter rows arrive on the join anyway.
 """
 
 from collections import defaultdict
@@ -29,6 +29,7 @@ from src.infrastructure.common.queries.row_mappers import highlight_row
 from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
+from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
 
@@ -65,12 +66,31 @@ class HighlightSearchQuery:
     async def _fetch_matches(
         self, book_id: BookId, user_id: UserId, search_text: str, limit: int
     ) -> Sequence[HighlightORM]:
-        """Load the book's live highlights matching the search, most relevant first.
+        """Load the ``limit`` most relevant of the book's live matching highlights, in book order.
 
         PostgreSQL ranks by its full-text index; SQLite has none, so tests and
-        local runs fall back to a LIKE scan ordered by recency.
+        local runs fall back to a LIKE scan ranked by recency.
         """
         is_postgresql = self.db.bind.dialect.name == "postgresql"
+        matching = select(HighlightORM.id).where(
+            HighlightORM.user_id == user_id.value,
+            HighlightORM.book_id == book_id.value,
+            HighlightORM.deleted_at.is_(None),
+        )
+
+        if search_text and is_postgresql:
+            search_query = func.plainto_tsquery("english", search_text)
+            matching = matching.where(
+                HighlightORM.text_search_vector.op("@@")(search_query)
+            ).order_by(func.ts_rank(HighlightORM.text_search_vector, search_query).desc())
+        else:
+            if search_text:
+                escaped = escape_like_pattern(search_text)
+                matching = matching.where(
+                    HighlightORM.text.ilike(f"%{escaped}%", escape=LIKE_ESCAPE_CHAR)
+                )
+            matching = matching.order_by(HighlightORM.created_at.desc())
+
         stmt = (
             select(HighlightORM)
             .options(
@@ -80,25 +100,10 @@ class HighlightSearchQuery:
                 # Highlight.reading_sessions is lazy="selectin" and unused here.
                 noload(HighlightORM.reading_sessions),
             )
-            .where(
-                HighlightORM.user_id == user_id.value,
-                HighlightORM.book_id == book_id.value,
-                HighlightORM.deleted_at.is_(None),
-            )
+            .where(HighlightORM.id.in_(matching.limit(limit).scalar_subquery()))
+            .order_by(*BOOK_ORDER)
         )
-
-        if search_text and is_postgresql:
-            search_query = func.plainto_tsquery("english", search_text)
-            stmt = stmt.where(HighlightORM.text_search_vector.op("@@")(search_query)).order_by(
-                func.ts_rank(HighlightORM.text_search_vector, search_query).desc()
-            )
-        else:
-            if search_text:
-                escaped = escape_like_pattern(search_text)
-                stmt = stmt.where(HighlightORM.text.ilike(f"%{escaped}%", escape=LIKE_ESCAPE_CHAR))
-            stmt = stmt.order_by(HighlightORM.created_at.desc())
-
-        return (await self.db.execute(stmt.limit(limit))).unique().scalars().all()
+        return (await self.db.execute(stmt)).unique().scalars().all()
 
 
 def _group_by_chapter(
@@ -127,12 +132,11 @@ def _chapter_view(
     labels: dict[int, ResolvedLabel],
 ) -> SearchChapterView:
     """Map a chapter and the matches inside it to the view DTO."""
-    ordered = sorted(matches, key=lambda row: row.page or row.id)
     return SearchChapterView(
         id=chapter.id,
         name=chapter.name,
         chapter_number=chapter.chapter_number,
-        highlights=tuple(highlight_row(row, labels) for row in ordered),
+        highlights=tuple(highlight_row(row, labels) for row in matches),
         created_at=chapter.created_at,
         updated_at=chapter.updated_at,
     )

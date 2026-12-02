@@ -151,26 +151,3 @@ async def test_soft_deleted_and_other_users_highlights_are_excluded(
         await link(db_session, session, highlight)
 
     assert await list_first_session_highlights(query, test_book) == ["Kept"]
-
-
-async def test_highlights_are_ordered_by_position_with_positionless_last(
-    query: ReadingSessionQuery, db_session: AsyncSession, test_book: Book
-) -> None:
-    session = await add_session(
-        db_session, test_book, DEFAULT_USER_ID, datetime(2024, 1, 1, tzinfo=UTC)
-    )
-    positions: list[list[int] | None] = [[9, 0], None, [2, 5], [2, 1]]
-    for index, position in enumerate(positions):
-        highlight = await add_highlight(
-            db_session, test_book, f"Highlight {index}", f"2024-01-01 1{index}:00:00"
-        )
-        highlight.position = position
-        await db_session.commit()
-        await link(db_session, session, highlight)
-
-    assert await list_first_session_highlights(query, test_book) == [
-        "Highlight 3",
-        "Highlight 2",
-        "Highlight 0",
-        "Highlight 1",
-    ]

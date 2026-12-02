@@ -32,6 +32,7 @@ from src.infrastructure.learning.orm.flashcard_model import Flashcard as Flashca
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_tags
+from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -252,7 +253,7 @@ class BookDetailsQuery:
     async def _fetch_highlight_rows(
         self, book_id: BookId, user_id: UserId
     ) -> Sequence[HighlightORM]:
-        """Load the book's live highlights with their chapter, tags and flashcards."""
+        """Load the book's live highlights with their chapter, tags and flashcards, in book order."""
         stmt = (
             select(HighlightORM)
             .options(
@@ -267,7 +268,7 @@ class BookDetailsQuery:
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
             )
-            .order_by(HighlightORM.created_at.desc())
+            .order_by(*BOOK_ORDER)
         )
         return (await self.db.execute(stmt)).unique().scalars().all()
 
@@ -279,7 +280,6 @@ def _chapter_view(
     labels: dict[int, ResolvedLabel],
 ) -> ChapterWithHighlightsView:
     """Map a chapter row and its highlights to the view DTO."""
-    ordered = sorted(highlights, key=lambda row: row.page or row.id)
     return ChapterWithHighlightsView(
         id=chapter.id,
         name=chapter.name,
@@ -287,7 +287,7 @@ def _chapter_view(
         parent_id=chapter.parent_id,
         start_position=_position(chapter.start_position),
         read_state=read_state,
-        highlights=tuple(highlight_row(row, labels) for row in ordered),
+        highlights=tuple(highlight_row(row, labels) for row in highlights),
         created_at=chapter.created_at,
         updated_at=chapter.updated_at,
     )

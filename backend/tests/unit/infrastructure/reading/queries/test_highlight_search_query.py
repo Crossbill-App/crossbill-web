@@ -120,26 +120,6 @@ async def test_a_chapters_own_timestamps_are_reported(
     assert view.chapters[0].created_at != view.chapters[0].updated_at
 
 
-async def test_highlights_within_a_chapter_are_ordered_by_page(
-    query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
-) -> None:
-    chapter = await add_chapter(test_book, "Only", chapter_number=1)
-    for page, text in ((9, "needle late"), (2, "needle early")):
-        await add_highlight(
-            db_session,
-            test_book,
-            text,
-            f"2024-01-0{page % 8 + 1} 10:00:00",
-            chapter_id=chapter.id,
-            page=page,
-        )
-
-    view = await query.search_in_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), "needle")
-
-    assert view is not None
-    assert [h.page for h in view.chapters[0].highlights] == [2, 9]
-
-
 async def test_soft_deleted_and_chapterless_matches_are_excluded_from_rows_and_total(
     query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:

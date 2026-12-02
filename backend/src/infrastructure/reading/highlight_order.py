@@ -1,10 +1,6 @@
-"""Document order for highlights, shared by the queries that list them."""
+"""The order every listing of a book's highlights shows them in."""
 
-from src.domain.common.value_objects.position import Position
+from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
-
-def document_order(position: list[int] | None) -> tuple[bool, Position]:
-    """Sort key placing highlights in document order, positionless ones last."""
-    if position is None:
-        return (True, Position(index=0))
-    return (False, Position.from_json(position))
+# An image shares its offset with the text beside it, so ``start_offset`` alone ties.
+BOOK_ORDER = (HighlightORM.start_offset, HighlightORM.end_offset, HighlightORM.id)

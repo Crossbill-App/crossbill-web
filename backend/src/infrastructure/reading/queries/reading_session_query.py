@@ -22,7 +22,7 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
-from src.infrastructure.reading.highlight_order import document_order
+from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
@@ -113,7 +113,7 @@ class ReadingSessionQuery:
         user_id: UserId,
         labels: dict[int, ResolvedLabel],
     ) -> dict[int, tuple[SessionHighlightView, ...]]:
-        """Load the live highlights of each session, in document order."""
+        """Load the live highlights of each session, in the order they sit in the book."""
         if not session_ids:
             return {}
 
@@ -130,6 +130,7 @@ class ReadingSessionQuery:
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
             )
+            .order_by(*BOOK_ORDER)
         )
         rows = (await self.db.execute(stmt)).all()
 
@@ -138,10 +139,7 @@ class ReadingSessionQuery:
             grouped[session_id].append(highlight)
 
         return {
-            session_id: tuple(
-                _highlight_view(row, labels)
-                for row in sorted(highlights, key=lambda row: document_order(row.position))
-            )
+            session_id: tuple(_highlight_view(row, labels) for row in highlights)
             for session_id, highlights in grouped.items()
         }
 

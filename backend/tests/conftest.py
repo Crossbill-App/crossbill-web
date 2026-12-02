@@ -253,6 +253,7 @@ async def create_test_highlight(
     start_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().0",
     end_xpoint: str = "/body/DocFragment[1]/body/p[1]/text().10",
     highlight_style_id: int | None = None,
+    offsets: CharacterRange | None = None,
 ) -> Highlight:
     """Create a test highlight with properly computed content_hash.
 
@@ -275,6 +276,7 @@ async def create_test_highlight(
         deleted_at=deleted_at,
         removed_from_devices_at=removed_from_devices_at,
         highlight_style_id=highlight_style_id,
+        **offset_columns(offsets)._asdict(),
     )
     db_session.add(highlight)
     await db_session.commit()
