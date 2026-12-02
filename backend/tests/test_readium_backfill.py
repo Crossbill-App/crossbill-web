@@ -231,7 +231,7 @@ async def test_a_book_whose_file_is_not_an_epub_is_counted_failed_and_the_run_ca
 
 
 async def test_a_publication_index_derived_from_another_file_is_overwritten(
-    db_session: AsyncSession, test_user: models.User, book: models.Book
+    db_session: AsyncSession, book: models.Book
 ) -> None:
     db_session.add(
         models.BookPublication(

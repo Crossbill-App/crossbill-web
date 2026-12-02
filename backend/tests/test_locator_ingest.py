@@ -5,8 +5,7 @@ rewriting the whole book. A locator has no read route until R4.3 (#829), so
 every assertion here is against the stored row.
 
 The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
-the ones the adapter's own tests verified against it. ``fixed_layout.epub`` is
-the second book an upload can replace it with.
+the ones the adapter's own tests verified against it.
 """
 
 from collections.abc import Hashable, Iterator, Mapping, Sequence
@@ -400,7 +399,7 @@ async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
         assert row.end_locator["locations"]["cssSelector"] == end_selector
 
 
-async def test_a_session_with_no_xpoints_is_never_attempted(
+async def test_a_session_with_no_xpoints_syncs_unplaced_beside_one_that_is_placed(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     ereader_book: models.Book,
@@ -569,26 +568,6 @@ async def test_an_upload_whose_derivation_raises_still_succeeds(
 
     row = await stored(db_session, PLACEABLE_TEXT)
     assert row.locator is None
-    session_row = await stored_session(db_session, "kobo-1")
-    assert session_row.start_locator is None
-    assert session_row.end_locator is None
-
-
-async def test_an_upload_stores_no_locator_for_a_session_the_epub_cannot_place(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    await stored_before_the_epub(
-        db_session,
-        ereader_book,
-        ereader_book.user_id,
-        sessions=[("kobo-1", UNPLACEABLE_START, UNPLACEABLE_END)],
-    )
-
-    await upload_epub(plugin_client)
-
     session_row = await stored_session(db_session, "kobo-1")
     assert session_row.start_locator is None
     assert session_row.end_locator is None

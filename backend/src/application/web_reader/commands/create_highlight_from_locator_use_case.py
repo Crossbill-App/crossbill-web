@@ -85,7 +85,7 @@ class CreateHighlightFromLocatorUseCase:
     the KOReader sync writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
-    The locator itself is kept beside the xpointers, with the grade it resolved at.
+    The locator itself is kept beside the xpointers.
     It is the *input* here rather than something derived (Amendment 6), so nothing
     is derived back from the xpointers it produced.
     """

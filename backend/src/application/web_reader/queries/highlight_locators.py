@@ -73,7 +73,7 @@ class HighlightLocatorInBook:
 
 
 class HighlightLocatorQueryProtocol(Protocol):
-    """Port reading the locator columns and the publication digest beside them."""
+    """Port reading the locator column and whether the book has a publication row."""
 
     async def locators_for_book(
         self, book_id: BookId, user_id: UserId

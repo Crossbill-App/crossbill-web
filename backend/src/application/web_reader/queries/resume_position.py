@@ -88,7 +88,10 @@ class ResumePosition:
 
     @property
     def unresolved(self) -> bool:
-        """Whether a position exists that could not be placed in this EPUB."""
+        """Whether the place is a device session whose end has no Locator.
+
+        A browser position always carries its Locator.
+        """
         return (
             self.source is not None and self.browser_locator is None and self.device_locator is None
         )

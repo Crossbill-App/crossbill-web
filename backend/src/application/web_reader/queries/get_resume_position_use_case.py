@@ -2,8 +2,6 @@
 
 from src.application.web_reader.queries.resume_position import (
     NOWHERE,
-    BrowserPosition,
-    DevicePosition,
     ResumePosition,
     ResumePositionQueryProtocol,
     ResumeSource,
@@ -36,23 +34,15 @@ class GetResumePositionUseCase:
         if device is not None and (
             browser is None or as_aware(device.ended_at) > as_aware(browser.recorded_at)
         ):
-            return _from_device(device)
+            return ResumePosition(
+                source=ResumeSource.KOREADER,
+                device_locator=device.locator,
+                recorded_at=as_aware(device.ended_at),
+            )
         if browser is None:
             return NOWHERE
-        return _from_browser(browser)
-
-
-def _from_browser(browser: BrowserPosition) -> ResumePosition:
-    return ResumePosition(
-        source=ResumeSource.WEB,
-        browser_locator=browser.locator,
-        recorded_at=as_aware(browser.recorded_at),
-    )
-
-
-def _from_device(device: DevicePosition) -> ResumePosition:
-    return ResumePosition(
-        source=ResumeSource.KOREADER,
-        device_locator=device.locator,
-        recorded_at=as_aware(device.ended_at),
-    )
+        return ResumePosition(
+            source=ResumeSource.WEB,
+            browser_locator=browser.locator,
+            recorded_at=as_aware(browser.recorded_at),
+        )

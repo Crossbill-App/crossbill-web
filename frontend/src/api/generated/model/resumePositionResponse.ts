@@ -18,7 +18,7 @@ export interface ResumePositionResponse {
   locator?: BrowserLocatorSchema | null;
   /** Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session synced from an e-reader. Null when the book has been read nowhere. */
   source?: ResumeSource | null;
-  /** Whether a place was recorded that cannot be placed in the EPUB this server now holds -- typically the file has been replaced. The book opens at the beginning and the reader is told their place was lost. */
+  /** Whether a place was recorded that cannot be placed in the EPUB: an e-reader session whose end has no locator. The book opens at the beginning and the reader is told their place was lost. */
   unresolved?: boolean;
   /** When the reader was at this position, by their own device's clock */
   recorded_at?: string | null;

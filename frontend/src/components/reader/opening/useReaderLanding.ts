@@ -56,9 +56,9 @@ export interface ReaderLanding {
   chapter: ChapterHint | null;
 }
 
-// No locator is either a place the server could not put anywhere in the EPUB it
-// now holds, or an ordinary book nobody has read, which is not worth a word. A
-// query that errored arrives here too, as neither.
+// No locator is either a place the server could not put anywhere in the EPUB,
+// or an ordinary book nobody has read, which is not worth a word. A query that
+// errored arrives here too, as neither.
 const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding =>
   stored?.locator
     ? { locator: fromBrowserLocator(stored.locator), lost: false, chapter: null }

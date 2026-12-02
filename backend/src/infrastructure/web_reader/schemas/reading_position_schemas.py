@@ -183,9 +183,9 @@ class ResumePositionResponse(BaseModel):
     unresolved: bool = Field(
         False,
         description=(
-            "Whether a place was recorded that cannot be placed in the EPUB this "
-            "server now holds -- typically the file has been replaced. The book "
-            "opens at the beginning and the reader is told their place was lost."
+            "Whether a place was recorded that cannot be placed in the EPUB: an "
+            "e-reader session whose end has no locator. The book opens at the "
+            "beginning and the reader is told their place was lost."
         ),
     )
     recorded_at: dt | None = Field(

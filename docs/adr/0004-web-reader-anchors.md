@@ -93,6 +93,9 @@ The write path stores xpointers whichever reader the reader used.
 > source hash rather than a cache entry. Everything else stands, the reverse
 > direction included.
 
+> **Amended by *Amendment 13*.** The source hash is dropped: a book's EPUB is
+> never replaced, so a stored locator cannot be stale.
+
 **Ground truth corrected, 2026-09-07 (M2.1/#740, M2.2/#741).** The note in
 *Context* above — that everything about highlights is ours to build — is right
 about **thorium-web** and wrong about the toolkit underneath it. The Readium TS
@@ -268,7 +271,9 @@ on replace — are gone with the design that incurred them.*
 - **A stored locator can be stale**, and something has to say so:
   `locator_source_hash` per row, checked on every read, plus a backfill on EPUB
   upload — one more invariant, in exchange for the cache invalidation it
-  replaces.
+  replaces. (*Removed by Amendment 13*: a book's EPUB is never replaced, so the
+  hash and its check are dropped. This and the next two points read without
+  "stale" and without the source hash.)
 - **A row can be unplaceable, and callers must render that.** A null or stale
   locator is answered as "cannot place this" rather than recomputed, so every
   read path drawing one needs the empty case.
@@ -1121,6 +1126,8 @@ and a reader who loses one knows immediately.
 Nothing about a **stored** locator changes: #839's columns, their source hash
 and the null-is-a-real-answer rule stand as *Amendment 6* wrote them. This
 settles only what happens when the conversion at write time will not carry.
+
+> **Amended by *Amendment 13*.** The source hash is dropped.
 
 ## Amendment 8: the browser writes a narrower selector than Readium generates
 

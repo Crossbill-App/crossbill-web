@@ -3,9 +3,7 @@
 Everything answered here was stored when the reader was there: the browser's own
 locator on ``web_reading_positions``, and R4.2's locator columns on
 ``reading_sessions``. So every fixture writes those columns directly, the way the
-write path and the sync leave them, and no test puts an EPUB on disk --
-``minimal.epub`` is only ever the book's stored publication, whose digest decides
-whether a stored locator still applies.
+write path and the sync leave them, and no test puts an EPUB on disk.
 """
 
 from datetime import UTC, datetime, timedelta

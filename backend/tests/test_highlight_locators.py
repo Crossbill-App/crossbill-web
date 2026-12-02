@@ -2,8 +2,7 @@
 
 Everything it answers with was written by R4.2's ingest, so every fixture here
 puts the locator columns in the state an ingest would have left them in and the
-assertions are against the response. ``minimal.epub`` is the book's publication
-and ``fixed_layout.epub`` the second one whose digest makes a locator stale.
+assertions are against the response. ``minimal.epub`` is the book's publication.
 """
 
 from datetime import UTC, datetime
@@ -92,7 +91,7 @@ async def indexed_book(db_session: AsyncSession, test_book: models.Book) -> mode
     return test_book
 
 
-async def test_a_fresh_locator_is_served_in_the_coordinates_the_manifest_publishes(
+async def test_a_stored_locator_is_served_in_the_coordinates_the_manifest_publishes(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,

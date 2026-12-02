@@ -37,8 +37,7 @@ def paired_by_session(
     """Rejoin derived endpoints into the ``(start, end)`` pair each row stores.
 
     Keyed off what was asked for rather than what came back, so a session whose
-    endpoints both failed is still written and its row records the digest they
-    failed against.
+    endpoints both failed is still written, with both Locators null.
     """
     return {
         session_id: (derived.get((session_id, _START)), derived.get((session_id, _END)))

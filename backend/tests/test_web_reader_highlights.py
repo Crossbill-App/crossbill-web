@@ -218,7 +218,7 @@ async def test_a_timestamp_without_an_offset_is_refused(
     assert [error["loc"][-1] for error in response.json()["detail"]] == ["datetime"]
 
 
-async def test_the_selection_locator_is_stored_with_the_grade_it_resolved_at(
+async def test_the_selection_locator_is_stored_in_the_epubs_coordinates(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
     await created(

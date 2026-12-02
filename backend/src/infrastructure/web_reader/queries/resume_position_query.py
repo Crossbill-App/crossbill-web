@@ -58,7 +58,7 @@ def _browser_position(row: Row[Any]) -> BrowserPosition | None:
 
 
 # `Select[Any]`, not the named columns: a Row's attributes are `Any` whichever is
-# declared, and naming them would claim the ones the outer joins can null are not.
+# declared, and naming them would claim the ones the outer join can null are not.
 def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # The book is the driving table so that a book nobody has opened still yields
     # a row: an empty result is the only signal for "no such book", and a book
