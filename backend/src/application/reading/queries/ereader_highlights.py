@@ -42,5 +42,5 @@ class EreaderHighlightsQueryProtocol(Protocol):
     async def list_for_book(
         self, book_id: BookId, user_id: UserId
     ) -> tuple[EreaderHighlightView, ...]:
-        """Return the book's live highlights, oldest position first."""
+        """Return the book's live highlights in book order."""
         ...

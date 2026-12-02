@@ -22,9 +22,10 @@ from src.domain.reading.services.reading_statistics_calculator import (
 from src.domain.reading.services.reading_stretch import ReadingStretch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.reading_offset import latest_reading_offset
 
-SessionRow = tuple[dt, dt, CharacterOffset | None, int | None, int | None]
-BookRow = tuple[int, CharacterOffset | None]
+SessionRow = tuple[dt, dt, int | None, int | None]
+BookRow = tuple[int, CharacterOffset | None, CharacterOffset | None]
 
 
 class BookStatisticsQuery:
@@ -43,7 +44,7 @@ class BookStatisticsQuery:
         book = await self._fetch_book(book_id, user_id)
         if book is None:
             return None
-        _, total_characters = book
+        _, total_characters, reading_offset = book
 
         sessions = await self._fetch_sessions(book_id, user_id)
         stretches = [
@@ -53,12 +54,12 @@ class BookStatisticsQuery:
                 start_page=start_page,
                 end_page=end_page,
             )
-            for start_time, end_time, _, start_page, end_page in sessions
+            for start_time, end_time, start_page, end_page in sessions
         ]
 
         return self.statistics_calculator.calculate(
             stretches=stretches,
-            reading_offset=sessions[-1][2] if sessions else None,
+            reading_offset=reading_offset,
             total_characters=total_characters,
             today=today,
             zone=zone,
@@ -70,14 +71,18 @@ class BookStatisticsQuery:
         A book whose ``total_characters`` is null is not a missing book: the first
         leaves progress unknown, the second is a 404.
         """
-        stmt = select(BookORM.id, BookORM.total_characters).where(
+        stmt = select(
+            BookORM.id,
+            BookORM.total_characters,
+            latest_reading_offset(book_id.value, user_id.value),
+        ).where(
             BookORM.id == book_id.value,
             BookORM.user_id == user_id.value,
         )
         return (await self.db.execute(stmt)).tuples().first()
 
     async def _fetch_sessions(self, book_id: BookId, user_id: UserId) -> Sequence[SessionRow]:
-        """Load every session's timespan, end offset and page range, oldest first.
+        """Load every session's timespan and page range, oldest first.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
         is ``lazy="selectin"`` and the statistics render none of them.
@@ -86,7 +91,6 @@ class BookStatisticsQuery:
             select(
                 ReadingSessionORM.start_time,
                 ReadingSessionORM.end_time,
-                ReadingSessionORM.end_offset,
                 ReadingSessionORM.start_page,
                 ReadingSessionORM.end_page,
             )

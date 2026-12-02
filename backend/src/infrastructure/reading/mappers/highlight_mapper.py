@@ -36,7 +36,6 @@ class HighlightMapper:
         Returns:
             Highlight domain entity
         """
-
         # Convert to domain entity using reconstitution factory
         return Highlight.create_with_id(
             id=HighlightId(orm_model.id),

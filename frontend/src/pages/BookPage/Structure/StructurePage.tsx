@@ -233,7 +233,7 @@ export const StructurePage = () => {
             gistByChapterId={gistByChapterId}
             noteCountByChapterId={noteCountByChapterId}
             bookId={book.id}
-            readingOffset={readingOffset}
+            hasReadingOffset={readingOffset != null}
             currentChapterIds={currentChapterIds}
             preExpanded={search.hasQuery}
             onChapterClick={chapterDialog.open}

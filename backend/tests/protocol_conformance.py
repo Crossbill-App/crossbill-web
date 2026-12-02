@@ -172,7 +172,6 @@ def repositories_satisfy_their_protocols(
         db,
         label_resolution_service,
         _chapter_coverage_view,
-        ReadingStatisticsCalculator(ReadingActivityCalculator()),
     )
     _book_list_view: BookListQueryProtocol = BookListQuery(db)
     _job_batch_view: JobBatchQueryProtocol = JobBatchQuery(db)

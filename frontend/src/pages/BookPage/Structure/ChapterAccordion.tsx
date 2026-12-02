@@ -16,7 +16,7 @@ interface ChapterAccordionProps {
   noteCountByChapterId: Map<number, number>;
   bookId: number;
   depth?: number;
-  readingOffset?: number | null;
+  hasReadingOffset: boolean;
   /**
    * Ids of chapters on the current reading path, derived once from
    * unfiltered document order (see `StructurePage`). Membership, not sibling
@@ -219,14 +219,14 @@ export const ChapterAccordion = ({
   noteCountByChapterId,
   bookId,
   depth = 0,
-  readingOffset,
+  hasReadingOffset,
   currentChapterIds,
   preExpanded = false,
   onChapterClick,
 }: ChapterAccordionProps) => {
   const isCurrent = currentChapterIds.has(chapter.id);
-  const readMark = readingOffset == null ? undefined : readMarkOf(chapter, isCurrent);
-  const [expanded, setExpanded] = useState(isCurrent || readingOffset == null || preExpanded);
+  const readMark = hasReadingOffset ? readMarkOf(chapter, isCurrent) : undefined;
+  const [expanded, setExpanded] = useState(isCurrent || !hasReadingOffset || preExpanded);
   const childrenId = useId();
 
   const childChapters = childrenByParentId.get(chapter.id) ?? [];
@@ -270,7 +270,7 @@ export const ChapterAccordion = ({
               noteCountByChapterId={noteCountByChapterId}
               bookId={bookId}
               depth={depth + 1}
-              readingOffset={readingOffset}
+              hasReadingOffset={hasReadingOffset}
               currentChapterIds={currentChapterIds}
               preExpanded={preExpanded}
               onChapterClick={onChapterClick}

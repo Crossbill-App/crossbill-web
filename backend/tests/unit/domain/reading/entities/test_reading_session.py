@@ -69,9 +69,9 @@ class TestTheEndTime:
     def test_the_moment_a_session_started_is_accepted(self) -> None:
         session = a_session()
 
-        session.extend_to(STARTED)
+        session.extend_to(STARTED, page=3)
 
-        assert session.end_time == STARTED
+        assert session.end_page == 3
 
     def test_a_naive_moment_is_read_as_utc_rather_than_refused(self) -> None:
         session = a_session()

@@ -32,6 +32,19 @@ class ReadingStatistics:
     activity: ReadingActivity | None
 
 
+def progress_percent(
+    reading_offset: CharacterOffset | None, total_characters: CharacterOffset | None
+) -> int | None:
+    """How far through the book's text the reader has got, or ``None`` when unknowable.
+
+    Capped at 100: a reader who reached the end has finished the book,
+    whatever the arithmetic says.
+    """
+    if reading_offset is None or total_characters is None or total_characters.value == 0:
+        return None
+    return min(100, round(reading_offset.value / total_characters.value * 100))
+
+
 class ReadingStatisticsCalculator:
     """Computes a book's reading statistics.
 
@@ -57,7 +70,7 @@ class ReadingStatisticsCalculator:
 
         ``today`` is the reader's own today, which the activity grid's window ends on.
         """
-        progress_percent = self.progress_percent(reading_offset, total_characters)
+        percent = progress_percent(reading_offset, total_characters)
         activity = self.activity_calculator.calculate(stretches, today, zone)
         if not stretches:
             return ReadingStatistics(
@@ -67,7 +80,7 @@ class ReadingStatisticsCalculator:
                 first_session_start=None,
                 last_session_end=None,
                 span_days=None,
-                progress_percent=progress_percent,
+                progress_percent=percent,
                 activity=activity,
             )
 
@@ -84,7 +97,7 @@ class ReadingStatisticsCalculator:
             first_session_start=first_start,
             last_session_end=last_end,
             span_days=self._span_days(first_start, last_end, zone),
-            progress_percent=progress_percent,
+            progress_percent=percent,
             activity=activity,
         )
 
@@ -95,15 +108,3 @@ class ReadingStatisticsCalculator:
         "over how many days", so the day the reader started on counts.
         """
         return (day_in(last_end, zone) - day_in(first_start, zone)).days + 1
-
-    def progress_percent(
-        self, reading_offset: CharacterOffset | None, total_characters: CharacterOffset | None
-    ) -> int | None:
-        """How far through the book's text the reader has got, or ``None`` when unknowable.
-
-        Capped at 100: a reader who reached the end has finished the book,
-        whatever the arithmetic says.
-        """
-        if reading_offset is None or total_characters is None or total_characters.value == 0:
-            return None
-        return min(100, round(reading_offset.value / total_characters.value * 100))

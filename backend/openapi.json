@@ -6028,7 +6028,7 @@
           "total_reading_seconds"
         ],
         "title": "BookReadingStatistics",
-        "description": "Schema for what a book's reading sessions add up to.\n\nA field is null when there is nothing to compute it from, rather than zero:\na book nobody has opened has no average session, and one with no recorded\nposition is not at 0% -- it is unknown."
+        "description": "Schema for what a book's reading sessions add up to.\n\nA field is null when there is nothing to compute it from, rather than zero:\na book nobody has opened has no average session, and one with no reading\noffset is not at 0% -- it is unknown."
       },
       "BookReflectionResponse": {
         "properties": {

@@ -1310,7 +1310,7 @@ them. The xpointer is still canonical.
   measures the book's length on the way past, as *Amendment 3* had it. The
   length is `books.total_characters`, counted when the EPUB is attached and
   recounted by the offsets job.
-- **The jump back** that starts a new sitting is measured in Character
+- **The jump back** that starts a new Reading Session is measured in Character
   Offsets: from the session's end offset back to the place written, as a share
   of `books.total_characters`. A book whose length is not yet counted never
   starts one this way.
@@ -1322,8 +1322,8 @@ them. The xpointer is still canonical.
 
 ### Accepted gap
 
-A session's end offset is that of its stored xpoint range, and `XPointRange`
-refuses an end in an earlier spine document than its start. A Web Reader user
-who pages back into an earlier spine document within one sitting keeps the
-later end offset until the next forward page turn, so progress and the jump-back
-check lag behind the reader. #1063 closes this.
+A session's end offset is that of its stored xpoint range, and a write in an
+earlier spine document than the range's end leaves the range as it is. A Web
+Reader user who pages back into an earlier spine document within one Reading
+Session keeps the later end offset until they read on into that later document,
+so progress and the jump-back check lag behind the reader. #1063 closes this.

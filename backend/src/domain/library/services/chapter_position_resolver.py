@@ -1,9 +1,5 @@
-"""Which chapter of a book a place in it falls in.
-
-The web reader has to attribute a highlight made in the browser to a chapter and
-has no chapter number to attribute it by: the e-reader sends one with every
-highlight it syncs, and a browser selection carries nothing but a place in the book.
-"""
+"""Which chapter of a book a place in it falls in, for a Web Reader highlight:
+unlike an E-reader sync, a browser selection names no chapter number."""
 
 from collections.abc import Iterable
 
@@ -15,12 +11,8 @@ class ChapterPositionResolver:
     """Places a Character Offset among a book's chapter ranges."""
 
     def chapter_at(self, chapters: Iterable[Chapter], offset: CharacterOffset) -> Chapter | None:
-        """The chapter whose own text holds ``offset``, or ``None`` if none does.
-
-        Chapters' ranges partition the book, so at most one holds it. A chapter
-        without offsets holds nothing, and neither does any text before the first
-        chapter starts.
-        """
+        """The one chapter whose range holds ``offset``, as the ranges partition the
+        book; ``None`` before the first chapter, and a chapter without offsets holds nothing."""
         return next(
             (
                 chapter

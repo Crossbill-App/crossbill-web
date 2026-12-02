@@ -260,11 +260,8 @@ class CreateHighlightFromLocatorUseCase:
     async def _chapter(
         self, book_id: BookId, user: UserId, start: CharacterOffset
     ) -> ChapterId | None:
-        """Attribute the selection to the chapter whose range holds where it starts.
-
-        A book whose chapters have no offsets gets no attribution, exactly as the
-        sync gets none when it cannot find the chapter a device named.
-        """
+        """The chapter whose range holds where the selection starts; none when the
+        book's chapters have no offsets, as the sync gives none for an unknown chapter."""
         chapters = await self.chapter_repository.find_all_by_book(book_id, user)
         chapter = self.chapter_position_resolver.chapter_at(chapters, start)
         return chapter.id if chapter else None

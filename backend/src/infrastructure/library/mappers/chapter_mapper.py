@@ -11,7 +11,6 @@ class ChapterMapper:
 
     def to_domain(self, orm_model: ChapterORM) -> Chapter:
         """Convert ORM model to domain entity."""
-
         return Chapter.create_with_id(
             id=ChapterId(orm_model.id),
             book_id=BookId(orm_model.book_id),

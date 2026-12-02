@@ -19,10 +19,7 @@ class SessionOffsets:
         return cls(start=offset, end=offset)
 
     def contains(self, offset: CharacterOffset) -> bool:
-        """Whether ``offset`` lies between the two ends, both included.
-
-        A session that ends behind where it began contains nothing.
-        """
+        """Both ends included; a session that ends behind where it began contains nothing."""
         return self.start <= offset <= self.end
 
 

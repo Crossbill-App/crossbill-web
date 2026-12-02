@@ -70,8 +70,8 @@ MINIMUM_CONFIDENCE = {
 # How far back a reader may jump and still be in the same sitting, as a fraction of
 # the book.
 #
-# A sitting reports the ground it covered, while its end offset says where the reader
-# is. Those only agree while the reader is going forwards: somebody who starts a novel
+# A sitting reports the ground it covered, while a write says where the reader is.
+# Those only agree while the reader is going forwards: somebody who starts a novel
 # again half an hour after finishing it would otherwise be one sitting that claims three
 # hundred pages, with the progress bar back on page one. Nobody pages back a quarter of a
 # book -- they follow a link or a bookmark -- and a quarter still leaves room to re-read
@@ -98,17 +98,15 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
         )
 
 
-def _has_restarted(session: ReadingSession, book: Book, offset: CharacterOffset | None) -> bool:
-    """Whether this place is too far behind the sitting to belong to it.
-
-    Measured against the book's own length, so "far" means the same in a novel and in
-    a pamphlet, and unknowable -- so ``False`` -- when either end of the comparison is
-    missing.
-    """
-    if offset is None or session.offsets is None or book.total_characters is None:
+def _has_restarted(
+    session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset | None
+) -> bool:
+    """Whether this place is too far behind the session to belong to it, as a share of the
+    book's length; ``False`` when the length or either end is unknown."""
+    if place is None or place.offset is None or session.offsets is None or total_characters is None:
         return False
-    jumped_back = session.offsets.end.value - offset.value
-    return jumped_back > book.total_characters.value * SAME_SITTING_BACKWARD_FRACTION
+    jumped_back = session.offsets.end.value - place.offset.value
+    return jumped_back > total_characters.value * SAME_SITTING_BACKWARD_FRACTION
 
 
 def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
@@ -345,12 +343,9 @@ class SaveReadingPositionUseCase:
             await self._add_to_stored(last, page_views)
             page_views = []
         elif last is not None:
-            if not _has_restarted(last, book, reached.place.offset if reached else None):
-                last.extend_to(
-                    now,
-                    place=reached.place if reached else None,
-                    page=reached.page if reached else None,
-                )
+            place = reached.place if reached else None
+            if not _has_restarted(last, place, book.total_characters):
+                last.extend_to(now, place=place, page=reached.page if reached else None)
                 last.record_page_views(page_views)
                 return last
             # The old sitting ran until the jump, but did not reach where it landed.

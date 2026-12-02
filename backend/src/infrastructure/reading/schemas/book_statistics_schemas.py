@@ -39,8 +39,8 @@ class BookReadingStatistics(BaseModel):
     """Schema for what a book's reading sessions add up to.
 
     A field is null when there is nothing to compute it from, rather than zero:
-    a book nobody has opened has no average session, and one with no recorded
-    position is not at 0% -- it is unknown.
+    a book nobody has opened has no average session, and one with no reading
+    offset is not at 0% -- it is unknown.
     """
 
     session_count: int = Field(..., description="Reading sessions recorded for the book")
