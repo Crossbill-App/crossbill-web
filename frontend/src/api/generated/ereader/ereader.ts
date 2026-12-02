@@ -607,8 +607,7 @@ export function useGetEreaderBookDigestSuspense<
  * The server is the master copy: this returns all live highlights of the book,
  * including ones made on other devices and ones the device has already seen.
  * Deleted highlights are omitted, so a device that removes what it cannot find
- * here converges on the server's set. Highlights without both xpoints cannot be
- * placed in the book and say so via `placeable`.
+ * here converges on the server's set.
  *
  * Args:
  *     client_book_id: The client-provided stable book identifier

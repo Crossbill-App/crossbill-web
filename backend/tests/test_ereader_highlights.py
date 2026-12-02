@@ -43,7 +43,7 @@ async def test_returns_uploaded_highlights_with_device_fields(
         "client-pull",
         [
             {
-                "text": "Placeable one",
+                "text": "Edited on the device",
                 "page": 10,
                 "datetime": "2024-01-15 14:30:22",
                 "datetime_updated": "2024-01-16 09:05:00",
@@ -68,20 +68,20 @@ async def test_returns_uploaded_highlights_with_device_fields(
 
     assert response.status_code == 200
     items = response.json()["items"]
-    assert [i["text"] for i in items] == ["Placeable one", "Never edited"]
+    assert [i["text"] for i in items] == ["Edited on the device", "Never edited"]
 
-    placeable, unedited = items
+    edited, unedited = items
     # The device's own spelling, which is how it recognises the highlight as its own
-    assert placeable["start_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text().0"
-    assert placeable["end_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42"
-    assert placeable["datetime"] == "2024-01-15 14:30:22"
-    assert placeable["datetime_updated"] == "2024-01-16 09:05:00"
-    assert placeable["page"] == 10
-    assert placeable["note"] == "Come back to this"
-    assert placeable["device_color"] == "yellow"
-    assert placeable["device_style"] == "lighten"
-    assert placeable["origin_device_id"] == "Kobo Clara"
-    assert placeable["placeable"] is True
+    assert edited["start_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text().0"
+    assert edited["end_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42"
+    assert edited["datetime"] == "2024-01-15 14:30:22"
+    assert edited["datetime_updated"] == "2024-01-16 09:05:00"
+    assert edited["page"] == 10
+    assert edited["note"] == "Come back to this"
+    assert edited["device_color"] == "yellow"
+    assert edited["device_style"] == "lighten"
+    assert edited["origin_device_id"] == "Kobo Clara"
+    assert edited["placeable"] is True
 
     assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/p[1]/text().0"
     assert unedited["note"] is None

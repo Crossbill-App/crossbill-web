@@ -10,14 +10,13 @@
  *
  * ``note`` is the note written on the e-reader, not a Crossbill note.
  * ``datetime_updated`` is when it was last edited on a device, null until it
- * has been. ``placeable`` tells the device whether the highlight can be
- * positioned in the book, which needs both xpoints.
+ * has been.
  */
 export interface EreaderHighlightItem {
   id: number;
   text: string;
-  start_xpoint: string | null;
-  end_xpoint: string | null;
+  start_xpoint: string;
+  end_xpoint: string;
   datetime: string;
   datetime_updated: string | null;
   page: number | null;
@@ -27,5 +26,6 @@ export interface EreaderHighlightItem {
   device_style: string | null;
   note: string | null;
   origin_device_id: string | null;
+  /** Always true: every highlight has both xpoints. Kept because the plugin skips any item that does not say it is placeable. */
   placeable: boolean;
 }

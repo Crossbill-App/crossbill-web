@@ -633,7 +633,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Highlights",
-        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the device has already seen.\nDeleted highlights are omitted, so a device that removes what it cannot find\nhere converges on the server's set. Highlights without both xpoints cannot be\nplaced in the book and say so via `placeable`.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    CollectionResponse with one item per live highlight\n\nRaises:\n    HTTPException: 404 if the book is not found for the given client_book_id",
+        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the device has already seen.\nDeleted highlights are omitted, so a device that removes what it cannot find\nhere converges on the server's set.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    CollectionResponse with one item per live highlight\n\nRaises:\n    HTTPException: 404 if the book is not found for the given client_book_id",
         "operationId": "get_ereader_book_highlights",
         "security": [
           {
@@ -7145,26 +7145,12 @@
             "title": "Highlight Style Id"
           },
           "start_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Start Xpoint",
-            "description": "Where the passage starts, in the format both readers agree on. Null only for a highlight stored before an e-reader sent its coordinates."
+            "description": "Where the passage starts, in the format both readers agree on"
           },
           "end_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "End Xpoint",
             "description": "Where it ends, on the same terms"
           },
@@ -7180,6 +7166,8 @@
           "id",
           "book_id",
           "text",
+          "start_xpoint",
+          "end_xpoint",
           "datetime"
         ],
         "title": "CreatedHighlightResponse",
@@ -7807,25 +7795,11 @@
             "title": "Text"
           },
           "start_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Start Xpoint"
           },
           "end_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "End Xpoint"
           },
           "datetime": {
@@ -7922,7 +7896,8 @@
           },
           "placeable": {
             "type": "boolean",
-            "title": "Placeable"
+            "title": "Placeable",
+            "description": "Always true: every highlight has both xpoints. Kept because the plugin skips any item that does not say it is placeable."
           }
         },
         "type": "object",
@@ -7943,7 +7918,7 @@
           "placeable"
         ],
         "title": "EreaderHighlightItem",
-        "description": "A single highlight as the device receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on a device, null until it\nhas been. ``placeable`` tells the device whether the highlight can be\npositioned in the book, which needs both xpoints."
+        "description": "A single highlight as the device receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on a device, null until it\nhas been."
       },
       "FeatureFlags": {
         "properties": {
