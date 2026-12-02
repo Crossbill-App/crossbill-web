@@ -23,21 +23,21 @@ async def epub_book(db_session: AsyncSession, user: User, offsets_version: int |
     return book
 
 
-@pytest.mark.parametrize("offsets_version", [None, 0])
-async def test_a_book_whose_epub_the_current_rule_has_not_counted_stops_the_migration(
-    db_session: AsyncSession, test_user: User, offsets_version: int | None
-) -> None:
-    await epub_book(db_session, test_user, offsets_version=1)
-    uncounted = await epub_book(db_session, test_user, offsets_version)
-
-    with pytest.raises(RuntimeError, match=rf"book ids {uncounted.id}\."):
-        await check_offsets_counted(db_session)
-
-
-async def test_a_library_the_current_rule_has_counted_lets_the_migration_run(
+async def test_a_book_whose_epub_no_rule_has_counted_stops_the_migration(
     db_session: AsyncSession, test_user: User
 ) -> None:
     await epub_book(db_session, test_user, offsets_version=1)
+    uncounted = await epub_book(db_session, test_user, offsets_version=None)
+
+    with pytest.raises(RuntimeError, match=rf"book ids {uncounted.id}\. Deploy release v0\.36\.0"):
+        await check_offsets_counted(db_session)
+
+
+async def test_a_library_counted_by_any_rule_lets_the_migration_run(
+    db_session: AsyncSession, test_user: User
+) -> None:
+    await epub_book(db_session, test_user, offsets_version=1)
+    await epub_book(db_session, test_user, offsets_version=2)
     await create_test_book(db_session, test_user.id, "No EPUB yet")
 
     await check_offsets_counted(db_session)

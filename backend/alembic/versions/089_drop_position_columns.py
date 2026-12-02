@@ -2,7 +2,7 @@
 
 The offsets were counted by the ``recompute_book_offsets`` worker job, not by a
 migration, so this revision refuses to run, changing nothing, until that job has
-counted every highlight and every book with an EPUB by the current rule.
+counted every highlight and every book with an EPUB.
 
 Downgrade restores the columns nullable; their values cannot be recovered.
 
@@ -21,9 +21,8 @@ down_revision: str | Sequence[str] | None = "088"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# The counting rule's version when this revision was written; a later rule must not
-# change what this revision checks.
-OFFSETS_RULE_VERSION = 1
+# The first release whose worker runs ``recompute_book_offsets``.
+COUNTING_RELEASE = "v0.36.0"
 
 OFFSET_COLUMNS = ("start_offset", "end_offset")
 
@@ -40,10 +39,10 @@ POSITION_COLUMNS = (
 PAIRED_CHECK = "ck_highlights_offsets_paired"
 
 # ``ck_highlights_offsets_paired`` holds here, so a NULL start offset finds every
-# highlight without offsets.
+# highlight without offsets. Any counting rule's version proves a book was counted.
 UNCOUNTED_BOOKS = sa.text(
     "SELECT id FROM books"
-    " WHERE (ebook_file IS NOT NULL AND offsets_version IS DISTINCT FROM :rule_version)"
+    " WHERE (ebook_file IS NOT NULL AND offsets_version IS NULL)"
     " OR id IN (SELECT book_id FROM highlights WHERE start_offset IS NULL)"
     " ORDER BY id"
 )
@@ -71,14 +70,13 @@ def downgrade() -> None:
 
 
 def _require_counted_offsets(connection: sa.Connection) -> None:
-    uncounted = (
-        connection.execute(UNCOUNTED_BOOKS, {"rule_version": OFFSETS_RULE_VERSION}).scalars().all()
-    )
+    uncounted = connection.execute(UNCOUNTED_BOOKS).scalars().all()
     if uncounted:
         raise RuntimeError(
             f"Cannot drop the Position columns: {len(uncounted)} book(s) have highlights"
-            " without Character Offsets, or an EPUB not counted by rule"
-            f" {OFFSETS_RULE_VERSION}: book ids {', '.join(map(str, uncounted))}."
-            " Run the previous release until its recompute_book_offsets worker job"
-            " has counted them, or delete those books, then deploy again."
+            " without Character Offsets, or an EPUB whose offsets were never counted:"
+            f" book ids {', '.join(map(str, uncounted))}."
+            f" Deploy release {COUNTING_RELEASE} first and keep its app and worker running"
+            " until the recompute_book_offsets job has counted them, or delete those"
+            " books. Then deploy this release again."
         )
