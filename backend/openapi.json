@@ -9345,6 +9345,12 @@
             "minimum": 0.0,
             "title": "Highlights Removed",
             "description": "Number of highlights withheld from devices by this request"
+          },
+          "highlights_refused": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Highlights Refused",
+            "description": "Number of highlights not stored because their xpoints name no place in the book's EPUB"
           }
         },
         "type": "object",
@@ -9354,7 +9360,8 @@
           "book_id",
           "highlights_created",
           "highlights_skipped",
-          "highlights_removed"
+          "highlights_removed",
+          "highlights_refused"
         ],
         "title": "HighlightSyncResponse",
         "description": "Schema for highlight sync response."

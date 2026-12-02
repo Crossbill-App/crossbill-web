@@ -10,6 +10,7 @@ from datetime import datetime
 import pytest
 
 from src.domain.common.exceptions import DomainError
+from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.xpoint import XPointRange
 from src.domain.reading.entities.highlight import Highlight
@@ -24,6 +25,7 @@ def _create() -> Highlight:
         xpoints=XPointRange.parse(
             "/body/DocFragment[1]/body/p[1]/text().0", "/body/DocFragment[1]/body/p[1]/text().10"
         ),
+        offsets=CharacterRange(CharacterOffset(0), CharacterOffset(10)),
     )
 
 

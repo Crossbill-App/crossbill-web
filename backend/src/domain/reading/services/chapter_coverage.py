@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
 
+from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 from src.domain.common.value_objects.ids import ChapterId
 
 READING_SPEED_CHARACTERS_PER_SECOND = 60
@@ -15,18 +16,6 @@ class ChapterReadState(StrEnum):
     READ = "read"
     NOT_READ = "not_read"
     UNMEASURABLE = "unmeasurable"
-
-
-@dataclass(frozen=True)
-class CharacterRange:
-    """Characters ``[start, end)`` counted from the start of the book."""
-
-    start: int
-    end: int
-
-    @property
-    def length(self) -> int:
-        return max(0, self.end - self.start)
 
 
 @dataclass(frozen=True)
@@ -47,7 +36,7 @@ class ChapterStart:
     """Where a chapter starts, ``None`` when it has no place in the text."""
 
     chapter_id: ChapterId
-    start_offset: int | None
+    start_offset: CharacterOffset | None
 
 
 @dataclass(frozen=True)
@@ -68,7 +57,7 @@ class ChapterCoverage:
 
 def measure_chapter_coverage(
     chapters_in_toc_order: Sequence[ChapterStart],
-    total_characters: int | None,
+    total_characters: CharacterOffset | None,
     page_view_spans: Sequence[PageViewSpan],
 ) -> tuple[ChapterCoverage, ...]:
     """Measure every chapter's coverage from the Page Views of all its book's sessions.
@@ -89,7 +78,7 @@ def measure_chapter_coverage(
 
 
 def _own_text_ranges(
-    chapters: Sequence[ChapterStart], total_characters: int | None
+    chapters: Sequence[ChapterStart], total_characters: CharacterOffset | None
 ) -> dict[ChapterId, CharacterRange]:
     starts = sorted(
         (
@@ -126,8 +115,5 @@ def _coverage(
 ) -> float | None:
     if own_text is None or own_text.length == 0:
         return None
-    characters_read = sum(
-        max(0, min(own_text.end, span.end) - max(own_text.start, span.start))
-        for span in read_ranges
-    )
+    characters_read = sum(own_text.overlap_length(span) for span in read_ranges)
     return characters_read / own_text.length

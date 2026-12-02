@@ -30,6 +30,7 @@ class FakeJobQueue:
         self.enqueued: list[EnqueuedJob] = []
         self.aborted: list[str] = []
         self.fail_after: int | None = None
+        self.unique_keys: set[str] = set()
         self._keys = itertools.count()
 
     async def enqueue(
@@ -44,6 +45,14 @@ class FakeJobQueue:
             raise RuntimeError("queue is down")
         self.enqueued.append(EnqueuedJob(function_name, retries, timeout_seconds, kwargs))
         return f"saq:test:{next(self._keys)}"
+
+    async def enqueue_unique(
+        self, function_name: str, key: str, timeout_seconds: int = 300
+    ) -> None:
+        _check_task_signature(function_name, {})
+        if key not in self.unique_keys:
+            self.unique_keys.add(key)
+            self.enqueued.append(EnqueuedJob(function_name, 1, timeout_seconds, {}))
 
     async def abort(self, job_key: str) -> None:
         self.aborted.append(job_key)
@@ -113,3 +122,13 @@ class StubFileRepository:
 
     async def get_cover(self, filename: str | None) -> bytes | None:
         return None
+
+
+class EpubsByName(StubFileRepository):
+    """Serves the EPUBs it holds by file name, and nothing for any other name."""
+
+    def __init__(self, epubs: dict[str, bytes]) -> None:
+        self._epubs = epubs
+
+    async def get_epub(self, filename: str | None) -> bytes | None:
+        return self._epubs.get(filename) if filename else None

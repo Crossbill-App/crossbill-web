@@ -11,6 +11,8 @@ from src.domain.common.value_objects import (
 from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
+from src.infrastructure.common.character_offset_type import offset_columns, paired_offsets
 from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
@@ -44,6 +46,7 @@ class ReadingSessionMapper:
             start_time=orm_model.start_time,
             end_time=orm_model.end_time,
             start_xpoint=xpoint_range,
+            offsets=paired_offsets(SessionOffsets, orm_model.start_offset, orm_model.end_offset),
             start_page=orm_model.start_page,
             end_page=orm_model.end_page,
             start_position=start_position,
@@ -79,6 +82,7 @@ class ReadingSessionMapper:
         orm_model.content_hash = domain_entity.content_hash.value
         orm_model.start_xpoint = start_xpoint_str
         orm_model.end_xpoint = end_xpoint_str
+        orm_model.start_offset, orm_model.end_offset = offset_columns(domain_entity.offsets)
         orm_model.start_page = domain_entity.start_page
         orm_model.end_page = domain_entity.end_page
         orm_model.start_position = (
@@ -94,10 +98,9 @@ class ReadingSessionMapper:
         """Convert a Page View to the row it is inserted as."""
         return {
             "reading_session_id": reading_session_id,
-            "start_xpoint": page_view.start_xpoint.to_string(),
-            "end_xpoint": page_view.end_xpoint.to_string(),
-            "start_offset": page_view.start_offset,
-            "end_offset": page_view.end_offset,
+            "start_xpoint": page_view.xpoints.start.to_string(),
+            "end_xpoint": page_view.xpoints.end.to_string(),
+            **offset_columns(page_view.offsets)._asdict(),
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }

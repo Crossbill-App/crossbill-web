@@ -32,6 +32,7 @@ class BookMapper:
             if orm_model.end_position
             else None,
             total_characters=orm_model.total_characters,
+            offsets_version=orm_model.offsets_version,
             reading_stage=ReadingStage(orm_model.reading_stage)
             if orm_model.reading_stage
             else None,
@@ -63,6 +64,7 @@ class BookMapper:
             domain_entity.end_position.to_json() if domain_entity.end_position else None
         )
         orm_model.total_characters = domain_entity.total_characters
+        orm_model.offsets_version = domain_entity.offsets_version
         orm_model.reading_stage = (
             domain_entity.reading_stage.value if domain_entity.reading_stage else None
         )

@@ -20,12 +20,12 @@ from sqlalchemy import ColumnElement, Select, String, case, func, literal, null,
 from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.common.queries.highlight_row import HighlightLabelView
 from src.application.reading.queries.recent_captures import CaptureKind, RecentCaptureView
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_books
@@ -258,8 +258,6 @@ def _capture_view(
     row: CaptureRow, labels: dict[int, ResolvedLabel], more_in_book: int
 ) -> RecentCaptureView:
     """Map one union row, its resolved label and its remainder to the view DTO."""
-    style_id = row.highlight_style_id
-    resolved = labels.get(style_id) if style_id is not None else None
     return RecentCaptureView(
         kind=CaptureKind(row.kind),
         id=row.id,
@@ -270,13 +268,7 @@ def _capture_view(
         text=row.text,
         note_kind=row.note_kind,
         page=row.page,
-        label=HighlightLabelView(
-            highlight_style_id=style_id,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if style_id is not None
-        else None,
+        label=label_view(row.highlight_style_id, labels),
         captured_at=row.captured_at,
         day=row.captured_at.date(),
         more_in_book=more_in_book,

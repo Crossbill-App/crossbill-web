@@ -7,10 +7,12 @@ from datetime import datetime
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
+from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
@@ -25,6 +27,7 @@ from src.application.web_reader.anchors import (
     AnchorSource,
     Locator,
 )
+from src.application.web_reader.epub_offsets import open_epub_offsets
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
@@ -40,7 +43,6 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.common.value_objects.position import Position
-from src.domain.library.exceptions import EbookFileNotFoundError
 from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
@@ -101,6 +103,7 @@ class CreateHighlightFromLocatorUseCase:
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
         chapter_position_resolver: ChapterPositionResolver,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
@@ -111,6 +114,7 @@ class CreateHighlightFromLocatorUseCase:
         self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         self.chapter_position_resolver = chapter_position_resolver
         self.embedding_enqueuer = embedding_enqueuer
 
@@ -158,8 +162,9 @@ class CreateHighlightFromLocatorUseCase:
                 highlight.
             HighlightStyleNotFoundError: If the label is not one of this book's.
             EbookFileNotFoundError: If the book has no EPUB to place a selection in.
-            UnresolvablePositionError: If the EPUB does not hold the selected text, or
-                holds it in too many places to say which was meant.
+            UnresolvablePositionError: If the EPUB does not hold the selected text,
+                holds it in too many places to say which was meant, or the xpoints
+                it resolves to name no place its Character Offsets can count.
             BookFileUnreadableError: If the stored EPUB cannot be read at all.
         """
         user = UserId(user_id)
@@ -179,12 +184,19 @@ class CreateHighlightFromLocatorUseCase:
         if stored is not None:
             return CreatedHighlight(await self._revived(stored), created=False)
 
-        epub_content = await self.file_repository.get_epub(book.ebook_file)
-        if not epub_content:
-            raise EbookFileNotFoundError(book_id)
+        epub_content = await fetch_stored_epub(book, self.file_repository)
 
         match = self._graded(await self._resolved(epub_content, locator), locator, book_id_vo)
         position = await self._position(epub_content, match.xpoints)
+        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
+        offsets = book_offsets.range_of(match.xpoints)
+        if offsets is None:
+            # The locator's anchoring and the offsets' are two resolvers; a range
+            # only the first can place is refused rather than stored unplaced.
+            raise UnresolvablePositionError(
+                "The selection's xpoints name no place in the book: "
+                f"{match.xpoints.start.to_string()} to {match.xpoints.end.to_string()}"
+            )
 
         # Only once the selection is placed: a refused one would otherwise leave a
         # style no highlight points at, listed among the book's labels.
@@ -201,6 +213,7 @@ class CreateHighlightFromLocatorUseCase:
             text=text,
             chapter_id=await self._chapter(book_id_vo, user, position),
             xpoints=match.xpoints,
+            offsets=offsets,
             position=position,
             highlight_style_id=style,
             device_datetime=device_datetime,

@@ -5,7 +5,8 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.reading.page_view_placement import place_page_view
+from src.application.library.protocols.book_offsets_service import BookOffsets
+from src.application.reading.placement import place_page_view
 from src.application.web_reader.anchors import (
     AnchorConfidence,
     AnchorMatch,
@@ -16,8 +17,7 @@ from src.application.web_reader.anchors import (
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
 )
-from src.domain.common.value_objects import BookId
-from src.domain.common.value_objects.position_index import PositionIndex
+from src.domain.common.value_objects import BookId, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
@@ -52,7 +52,7 @@ async def placed_page_views(
     anchor_service: PositionAnchorServiceProtocol,
     book_id: BookId,
     epub_content: bytes,
-    position_index: PositionIndex,
+    book_offsets: BookOffsets,
     now: datetime,
     reports: list[PageViewReport],
 ) -> list[PageView]:
@@ -73,7 +73,7 @@ async def placed_page_views(
     for n, report in enumerate(reports):
         try:
             start, end = matches[2 * n], matches[2 * n + 1]
-            placed.append(_page_view(report, start, end, position_index, now))
+            placed.append(_page_view(report, start, end, book_offsets, now))
         except _UnplaceableError as exc:
             logger.warning("dropping_page_view", book_id=book_id.value, reason=str(exc))
     return placed
@@ -94,17 +94,20 @@ def _page_view(
     report: PageViewReport,
     start: AnchorMatch | None,
     end: AnchorMatch | None,
-    position_index: PositionIndex,
+    book_offsets: BookOffsets,
     now: datetime,
 ) -> PageView:
     first_words = _firmly_anchored(start).xpoints.start
     last_words = _firmly_anchored(end).xpoints.end
     if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
         raise _UnplaceableError("shown_time_out_of_range")
+    try:
+        xpoints = XPointRange(first_words, last_words)
+    except ValueError as exc:
+        raise _UnplaceableError("unplaceable") from exc
     page_view = place_page_view(
-        position_index,
-        first_words.to_string(),
-        last_words.to_string(),
+        book_offsets,
+        xpoints,
         shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
         duration_ms=report.duration_ms,
     )

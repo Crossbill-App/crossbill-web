@@ -9,6 +9,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.domain.common.value_objects.character_offset import CharacterOffset
+from src.infrastructure.common.character_offset_type import CharacterOffsetType
 
 
 class WebReadingPosition(Base):
@@ -36,6 +38,7 @@ class WebReadingPosition(Base):
     )
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     position: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     # The digest of the EPUB the locator was derived from, as on `highlights`
     # and `reading_sessions`: a row whose hash no longer matches the stored file
     # describes a book that has been replaced.

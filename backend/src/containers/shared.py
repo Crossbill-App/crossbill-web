@@ -45,6 +45,9 @@ from src.infrastructure.library.repositories.file_repository_factory import (
     build_s3_file_repository,
 )
 from src.infrastructure.library.services.cover_image_service import CoverImageService
+from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
+    CrossbillLocationBookOffsetsService,
+)
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from src.infrastructure.library.services.epub_position_index_service import (
     EpubPositionIndexService,
@@ -143,6 +146,7 @@ class SharedContainer(containers.DeclarativeContainer):
     # Infrastructure services (no db dependency)
     epub_parser_service = providers.Factory(EpubParserService)
     epub_position_index_service = providers.Factory(EpubPositionIndexService)
+    book_offsets_service = providers.Factory(CrossbillLocationBookOffsetsService)
     position_anchor_service = providers.Factory(XPointCfiPositionAnchorService)
     ebook_text_extraction_service = providers.Factory(EpubTextExtractionService)
     cover_image_service = providers.Factory(CoverImageService)

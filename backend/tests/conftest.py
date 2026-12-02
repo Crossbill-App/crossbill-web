@@ -34,7 +34,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.database import Base, get_db
-from src.domain.common.value_objects import ContentHash
+from src.domain.common.value_objects import CharacterOffset, ContentHash
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
 from src.infrastructure.common.client_version import (
@@ -109,6 +109,9 @@ def epub_bytes(tmp_path: Path) -> bytes:
     return build_test_epub(tmp_path / "upload.epub")
 
 
+MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
+
+
 @pytest.fixture
 def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point EPUB and cover storage at a temp directory, returning the EPUB one."""
@@ -128,6 +131,7 @@ async def create_test_book(
     language: str | None = None,
     page_count: int | None = None,
     client_book_id: str | None = None,
+    ebook_file: str | None = None,
 ) -> Book:
     """Create a test book with properly computed content_hash.
 
@@ -142,11 +146,64 @@ async def create_test_book(
         language=language,
         page_count=page_count,
         client_book_id=client_book_id,
+        ebook_file=ebook_file,
     )
     db_session.add(book)
     await db_session.commit()
     await db_session.refresh(book)
     return book
+
+
+async def store_epub(
+    db_session: AsyncSession,
+    book: Book,
+    storage_dir: Path,
+    content: bytes,
+    filename: str = "book.epub",
+) -> None:
+    """Attach an EPUB to a book, both on disk and on the row that names it."""
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    (storage_dir / filename).write_bytes(content)
+    book.ebook_file = filename
+    book.file_type = "epub"
+    await db_session.commit()
+
+
+async def attach_minimal_epub(db_session: AsyncSession, book: Book, storage_dir: Path) -> Book:
+    """Store ``minimal.epub`` as the book's EPUB, as the e-reader uploads one before it syncs."""
+    await store_epub(db_session, book, storage_dir, MINIMAL_EPUB, f"book-{book.id}.epub")
+    return book
+
+
+EREADER_CLIENT_BOOK_ID = "locator-client-book"
+
+
+async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
+    """Upload an EPUB as the e-reader does, returning the id of the book it is stored on."""
+    response = await plugin_client.post(
+        "/api/v1/ereader/books",
+        files={"epub": ("book.epub", content, "application/epub+zip")},
+        data={"client_book_id": EREADER_CLIENT_BOOK_ID},
+    )
+    assert response.status_code == HTTP_200_OK, response.text
+    return response.json()["book_id"]
+
+
+@pytest.fixture
+async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
+    """A book the e-reader knows, whose EPUB has not been uploaded."""
+    return await create_test_book(
+        db_session=db_session,
+        user_id=test_user.id,
+        title="Placeable Book",
+        client_book_id=EREADER_CLIENT_BOOK_ID,
+    )
+
+
+@pytest.fixture
+async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int:
+    """A book the e-reader created by uploading ``minimal.epub``."""
+    return await upload_epub(plugin_client)
 
 
 async def create_test_chapter(
@@ -155,7 +212,7 @@ async def create_test_chapter(
     name: str,
     chapter_number: int | None = None,
     parent_id: int | None = None,
-    start_offset: int | None = None,
+    start_offset: CharacterOffset | None = None,
 ) -> Chapter:
     """Attach a chapter to a book."""
     chapter = Chapter(
@@ -296,6 +353,9 @@ async def create_test_reading_session(
     end_position: list[int] | None = None,
     start_page: int | None = None,
     end_page: int | None = None,
+    start_xpoint: str | None = None,
+    end_xpoint: str | None = None,
+    device_id: str | None = None,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
@@ -308,10 +368,13 @@ async def create_test_reading_session(
         book_id=book.id,
         start_time=start_time,
         end_time=start_time + timedelta(minutes=minutes),
+        start_xpoint=start_xpoint,
+        end_xpoint=end_xpoint,
         end_position=end_position,
         start_page=start_page,
         end_page=end_page,
-        content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}",
+        device_id=device_id,
+        content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
     )
     db_session.add(session)
     await db_session.commit()
@@ -618,11 +681,14 @@ CreateBookFunc = Callable[[dict[str, Any]], Awaitable[Book]]
 
 
 @pytest.fixture
-async def create_book(db_session: AsyncSession, test_user: User) -> CreateBookFunc:
+async def create_book(
+    db_session: AsyncSession, test_user: User, storage_dir: Path
+) -> CreateBookFunc:
     """Fixture factory for the test user's books, keyed by ``client_book_id`` as synced ones are."""
 
     async def _create_book(book_data: dict[str, Any]) -> Book:
-        return await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)
+        book = await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)
+        return await attach_minimal_epub(db_session, book, storage_dir)
 
     return _create_book
 

@@ -18,6 +18,7 @@ from src.domain.common.value_objects import BookId, HighlightId, ReadingSessionI
 from src.domain.common.value_objects.position import Position
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
+from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
@@ -77,6 +78,7 @@ class ReadingSessionRepository:
                 "end_page": s.end_page,
                 "start_position": s.start_position.to_json() if s.start_position else None,
                 "end_position": s.end_position.to_json() if s.end_position else None,
+                **offset_columns(s.offsets)._asdict(),
                 "device_id": s.device_id,
             }
             for s in session_by_hash.values()

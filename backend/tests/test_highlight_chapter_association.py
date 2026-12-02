@@ -1,18 +1,24 @@
 """Tests for highlight-chapter association with duplicate chapter names."""
 
+from pathlib import Path
+
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import create_test_book
+from tests.conftest import attach_minimal_epub, create_test_book
 
 
 class TestHighlightChapterAssociation:
     """Test suite for highlight-chapter association using chapter_number."""
 
     async def test_highlight_association_with_duplicate_names_using_chapter_number(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_user: models.User
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        storage_dir: Path,
     ) -> None:
         """Test that highlights are correctly associated when duplicate chapter names exist.
 
@@ -28,6 +34,7 @@ class TestHighlightChapterAssociation:
             author="Test Author",
             client_book_id="test-client-duplicate-chapters",
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
 
         # Create two chapters with the same name but different chapter_numbers
         # (simulating hierarchical ToC from EPUB)
@@ -54,8 +61,8 @@ class TestHighlightChapterAssociation:
             "client_book_id": "test-client-duplicate-chapters",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight in Part I exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 2,  # References Part I
@@ -63,8 +70,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight in Part II exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 4,  # References Part II
@@ -72,8 +79,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 15:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Another highlight in Part I exercises",
                     "chapter": "Harjoitukset",
                     "chapter_number": 2,  # References Part I again
@@ -117,7 +124,11 @@ class TestHighlightChapterAssociation:
         assert highlights[2].chapter.chapter_number == 4
 
     async def test_mixed_highlights_with_and_without_chapter_numbers(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_user: models.User
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        storage_dir: Path,
     ) -> None:
         """Test uploading a mix of highlights with and without chapter_numbers.
 
@@ -132,6 +143,7 @@ class TestHighlightChapterAssociation:
             author="Test Author",
             client_book_id="test-client-mixed",
         )
+        await attach_minimal_epub(db_session, book, storage_dir)
 
         # Create a chapter
         chapter1 = models.Chapter(book_id=book.id, name="Chapter 1", chapter_number=1)
@@ -144,8 +156,8 @@ class TestHighlightChapterAssociation:
             "client_book_id": "test-client-mixed",
             "highlights": [
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight with chapter_number",
                     "chapter": "Chapter 1",
                     "chapter_number": 1,
@@ -153,8 +165,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 14:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight without chapter_number",
                     "chapter": "Chapter 1",
                     # No chapter_number
@@ -162,8 +174,8 @@ class TestHighlightChapterAssociation:
                     "datetime": "2024-01-15 15:00:00",
                 },
                 {
-                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Highlight with no chapter at all",
                     # No chapter or chapter_number
                     "page": 20,

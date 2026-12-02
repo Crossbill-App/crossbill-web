@@ -160,6 +160,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await saq_queue.connect()
     queue_service = SaqJobQueueService(saq_queue)
     container.job_queue_service.override(queue_service)
+    # Every start asks for it, and a run with no outdated book ends at once. The key
+    # keeps restarts in quick succession from recomputing the same books side by side.
+    await queue_service.enqueue_unique(
+        "recompute_book_offsets", key="recompute_book_offsets", timeout_seconds=3600
+    )
 
     # Start embedded worker if enabled (runs SAQ in the same process)
     embedded_worker = None

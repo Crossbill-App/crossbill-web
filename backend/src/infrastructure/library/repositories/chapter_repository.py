@@ -1,7 +1,7 @@
 import logging
 from collections.abc import Sequence
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
@@ -61,6 +61,15 @@ class _ChapterTracker:
         self._by_name[chapter.name] = chapter
 
 
+def _book_chapters(book_id: BookId, user_id: UserId) -> Select[tuple[ChapterORM]]:
+    return (
+        select(ChapterORM)
+        .join(BookORM, BookORM.id == ChapterORM.book_id)
+        .where(BookORM.id == book_id.value)
+        .where(BookORM.user_id == user_id.value)
+    )
+
+
 class ChapterRepository:
     """Domain-centric repository for Chapter persistence."""
 
@@ -96,13 +105,7 @@ class ChapterRepository:
 
     async def find_all_by_book(self, book_id: BookId, user_id: UserId) -> list[Chapter]:
         """Find all chapters for a book, ordered by chapter_number."""
-        stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
-            .order_by(ChapterORM.chapter_number)
-        )
+        stmt = _book_chapters(book_id, user_id).order_by(ChapterORM.chapter_number)
         result = await self.db.execute(stmt)
         orm_models = result.scalars().all()
         return [self.mapper.to_domain(m) for m in orm_models]
@@ -121,10 +124,7 @@ class ChapterRepository:
             return {}
 
         stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
+            _book_chapters(book_id, user_id)
             .where(ChapterORM.chapter_number.in_(chapter_numbers))
             .where(ChapterORM.chapter_number.is_not(None))
         )
@@ -139,14 +139,6 @@ class ChapterRepository:
                 result_dict[orm_model.chapter_number] = self.mapper.to_domain(orm_model)
 
         return result_dict
-
-    async def set_start_offsets(self, offsets: dict[ChapterId, int]) -> None:
-        """Stage each chapter's start offset; the next commit stores them."""
-        if offsets:
-            await self.db.execute(
-                update(ChapterORM),
-                [{"id": key.value, "start_offset": value} for key, value in offsets.items()],
-            )
 
     @staticmethod
     def _apply_field_updates(orm: ChapterORM, toc: TocChapter, parent_id: int | None) -> bool:
@@ -252,13 +244,7 @@ class ChapterRepository:
 
         # Stage 1: Fetch existing chapters and build index
         chapter_names = {ch.name for ch in chapters}
-        stmt = (
-            select(ChapterORM)
-            .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(BookORM.id == book_id.value)
-            .where(BookORM.user_id == user_id.value)
-            .where(ChapterORM.name.in_(chapter_names))
-        )
+        stmt = _book_chapters(book_id, user_id).where(ChapterORM.name.in_(chapter_names))
         result = await self.db.execute(stmt)
         existing_chapters_list = result.scalars().all()
         tracker = _ChapterTracker(list(existing_chapters_list))

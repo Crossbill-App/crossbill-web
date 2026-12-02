@@ -5,7 +5,7 @@ need the same broken and hostile publications from either side.
 """
 
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from io import BytesIO
 
 DEFAULT_IDENTIFIERS = '<dc:identifier id="bookid">urn:uuid:hand-built</dc:identifier>'
@@ -23,6 +23,19 @@ def container_xml(rootfile: str = '<rootfile full-path="content.opf"/>') -> str:
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
         f"<rootfiles>{rootfile}</rootfiles></container>"
+    )
+
+
+# ebooklib only finds a package document whose rootfile states its media type.
+UPLOADABLE_CONTAINER = container_xml(
+    '<rootfile full-path="content.opf" media-type="application/oebps-package+xml"/>'
+)
+
+
+def xhtml_document(body: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<html xmlns="http://www.w3.org/1999/xhtml"><body>{body}</body></html>'
     )
 
 
@@ -83,4 +96,14 @@ def build_epub(
             archive.writestr(name, DOCUMENT)
         for name, content in (documents or {}).items():
             archive.writestr(name, content)
+    return out.getvalue()
+
+
+def with_member(epub: bytes, name: str, rewrite: Callable[[bytes], bytes]) -> bytes:
+    """The same EPUB with one archive member rewritten, every other member kept as it is."""
+    out = BytesIO()
+    with zipfile.ZipFile(BytesIO(epub)) as source, zipfile.ZipFile(out, "w") as archive:
+        for info in source.infolist():
+            content = source.read(info)
+            archive.writestr(info, rewrite(content) if info.filename == name else content)
     return out.getvalue()

@@ -32,7 +32,7 @@ from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
     XPointCfiPositionAnchorService,
 )
-from tests.epub_builders import NAV_ITEM, build_epub, nav_document
+from tests.epub_builders import NAV_ITEM, build_epub, nav_document, with_member
 from tests.readium_helpers import fixture_bytes
 
 # A chapter laid out the way a publisher's tooling writes one: every element's text
@@ -106,21 +106,6 @@ def with_corrupt_stream(epub: bytes, member: str) -> bytes:
     for index in range(start, start + entry.compress_size):
         data[index] ^= 0xFF
     return bytes(data)
-
-
-def with_replaced_member(epub: bytes, member: str, content: bytes) -> bytes:
-    """Return the archive rebuilt with one member's content replaced.
-
-    Unlike ``with_corrupt_stream``, the member decompresses cleanly, so what fails
-    is the document rather than the archive around it.
-    """
-    source = zipfile.ZipFile(io.BytesIO(epub))
-    rebuilt = io.BytesIO()
-    with zipfile.ZipFile(rebuilt, "w") as target:
-        for entry in source.infolist():
-            data = content if entry.filename == member else source.read(entry.filename)
-            target.writestr(entry, data)
-    return rebuilt.getvalue()
 
 
 def chapter_one_locator(
@@ -694,7 +679,7 @@ class TestLocatorToXPointFailure:
         self, anchors: PositionAnchorServiceProtocol, epub: bytes
     ) -> None:
         """Every locator into it fails together, which is what the base class means."""
-        broken = with_replaced_member(epub, "OEBPS/chapter1.xhtml", b"plain text, not markup")
+        broken = with_member(epub, "OEBPS/chapter1.xhtml", lambda _: b"plain text, not markup")
         quote = chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT)
 
         with pytest.raises(AnchorResolutionError, match="Cannot read EPUB") as raised:

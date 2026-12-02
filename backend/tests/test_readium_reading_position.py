@@ -24,14 +24,19 @@ from src.application.web_reader.queries.publication_positions import MAX_PUBLICA
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
+from src.domain.common.value_objects import CharacterOffset, XPoint
+from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
+    CrossbillLocationBookOffsetsService,
+)
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
 )
 from src.main import app
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, store_epub
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_readium_manifest import store_epub
+from tests.test_book_length import two_chapter_epub
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -223,6 +228,84 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == session.id
+
+
+async def test_a_write_stores_the_character_offset_of_the_position_and_its_session(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+
+    # Chapter one's fourth paragraph starts 136 characters into the book.
+    row = await stored_position(db_session, readable_book)
+    assert row is not None
+    assert row.offset == CharacterOffset(136)
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(136),
+    )
+
+
+async def test_an_extended_session_ends_at_the_offset_the_reader_reached(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+    # Chapter two's first paragraph starts at 193, its heading at 182.
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(193),
+    )
+
+    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote="Chapter Two"))
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert (session.start_offset, session.end_offset) == (
+        CharacterOffset(136),
+        CharacterOffset(182),
+    )
+    row = await stored_position(db_session, readable_book)
+    assert row is not None
+    assert row.offset == CharacterOffset(182)
+
+
+# Two chapters in which the end of the first is a short step back from the start of the
+# second, against the length of the whole book.
+LONG_SECOND_CHAPTER_EPUB = two_chapter_epub(
+    "<p>Alpha opens the book.</p><p>Beta closes the first chapter.</p>",
+    "<p>Gamma opens the second chapter.</p>"
+    + "".join(f"<p>Filler paragraph number {n}.</p>" for n in range(40)),
+)
+
+
+async def test_paging_back_into_an_earlier_chapter_keeps_the_offsets_of_the_stored_xpoints(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_book: models.Book,
+    storage_dir: Path,
+    clock: Clock,
+) -> None:
+    await store_epub(db_session, test_book, storage_dir, LONG_SECOND_CHAPTER_EPUB)
+    await accepted(client, test_book, locator("resources/one.xhtml", quote="Alpha opens"))
+    await moved_on(
+        clock, 60, client, test_book, locator("resources/two.xhtml", quote="Gamma opens")
+    )
+
+    await moved_on(
+        clock, 60, client, test_book, locator("resources/one.xhtml", quote="Beta closes")
+    )
+
+    [session] = await stored_sessions(db_session, test_book)
+    assert session.start_xpoint is not None
+    assert session.end_xpoint is not None
+    assert "DocFragment[2]" in session.end_xpoint
+    book_offsets = CrossbillLocationBookOffsetsService().open(LONG_SECOND_CHAPTER_EPUB)
+    assert (session.start_offset, session.end_offset) == (
+        book_offsets.offset_of(XPoint.parse(session.start_xpoint)),
+        book_offsets.offset_of(XPoint.parse(session.end_xpoint)),
+    )
 
 
 async def test_a_session_carries_the_locators_the_browser_sent(
@@ -550,6 +633,23 @@ async def test_a_book_whose_file_cannot_be_read_is_answered_apart_from_a_bad_loc
     assert await stored_position(db_session, book) is None
 
 
+async def test_a_book_whose_text_cannot_be_read_stores_nothing(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: models.User,
+    storage_dir: Path,
+    clock: Clock,
+) -> None:
+    book = await create_test_book(db_session=db_session, user_id=test_user.id, title="Broken")
+    await store_epub(db_session, book, storage_dir, NOT_WELL_FORMED_EPUB, "broken.epub")
+
+    response = await write(client, book, locator(CH1_HREF, quote=CH1_QUOTE))
+
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, response.text
+    assert await stored_position(db_session, book) is None
+    assert await stored_sessions(db_session, book) == []
+
+
 async def test_a_book_with_no_epub_is_not_found(
     client: AsyncClient, db_session: AsyncSession, test_book: models.Book, clock: Clock
 ) -> None:
@@ -702,7 +802,7 @@ async def test_a_batch_is_stored_on_the_session_the_write_extends(
         "/body/DocFragment[1]/body/div[1]/p[2]/text().0",
         "/body/DocFragment[1]/body/div[1]/p[4]/text().46",
     )
-    assert (stored.start_offset, stored.end_offset) == (44, 182)
+    assert (stored.start_offset, stored.end_offset) == (CharacterOffset(44), CharacterOffset(182))
     assert shown_at(stored) == START + timedelta(seconds=10)
     assert stored.duration_ms == 40_000
 
@@ -829,7 +929,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
     assert body["position"]["index"] == 16
     [stored] = await stored_page_views(db_session)
     assert stored.duration_ms == 5_000
-    assert stored.start_offset == 136
+    assert stored.start_offset == CharacterOffset(136)
 
 
 async def test_a_write_without_page_views_is_refused(

@@ -94,6 +94,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     highlight_deduplication_service = providers.Dependency()
     label_resolution_service = providers.Dependency()
     epub_position_index_service = providers.Dependency()
+    book_offsets_service = providers.Dependency()
     position_anchor_service = providers.Dependency()
     chapter_text_reader = providers.Dependency()
     ai_service = providers.Dependency()
@@ -153,6 +154,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         chapter_repository=chapter_repository,
         deduplication_service=highlight_deduplication_service,
         position_index_service=epub_position_index_service,
+        book_offsets_service=book_offsets_service,
         position_anchor_service=position_anchor_service,
         file_repository=file_repository,
         highlight_style_repository=highlight_style_repository,
@@ -201,9 +203,9 @@ class ReadingContainer(containers.DeclarativeContainer):
         ReadingSessionUploadUseCase,
         session_repository=reading_session_repository,
         book_repository=book_repository,
-        chapter_repository=chapter_repository,
         highlight_repository=highlight_repository,
         position_index_service=epub_position_index_service,
+        book_offsets_service=book_offsets_service,
         position_anchor_service=position_anchor_service,
         file_repository=file_repository,
     )

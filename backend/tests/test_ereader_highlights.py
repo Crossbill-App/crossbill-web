@@ -1,5 +1,6 @@
 """Tests for the ereader highlight pull endpoint."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -7,7 +8,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_chapter, create_test_highlight
+from tests.conftest import (
+    attach_minimal_epub,
+    create_test_book,
+    create_test_chapter,
+    create_test_highlight,
+)
 
 
 async def _upload(
@@ -25,14 +31,15 @@ async def _upload(
 
 
 @pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
+async def ereader_book(db_session: AsyncSession, test_user: User, storage_dir: Path) -> Book:
     """A book identified by client_book_id."""
-    return await create_test_book(
+    book = await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
         title="Pullable Book",
         client_book_id="client-pull",
     )
+    return await attach_minimal_epub(db_session, book, storage_dir)
 
 
 async def test_returns_uploaded_highlights_with_device_fields(
@@ -47,15 +54,15 @@ async def test_returns_uploaded_highlights_with_device_fields(
                 "page": 10,
                 "datetime": "2024-01-15 14:30:22",
                 "datetime_updated": "2024-01-16 09:05:00",
-                "start_xpoint": "/body/DocFragment[3]/body/div[1]/p[5]/text().0",
-                "end_xpoint": "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42",
+                "start_xpoint": "/body/DocFragment[1]/body/div[1]/p[4]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42",
                 "color": "yellow",
                 "drawer": "lighten",
                 "note": "Come back to this",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Never edited",
                 "page": 20,
                 "datetime": "2024-01-15 15:00:00",
@@ -72,8 +79,8 @@ async def test_returns_uploaded_highlights_with_device_fields(
 
     edited, unedited = items
     # The device's own spelling, which is how it recognises the highlight as its own
-    assert edited["start_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text().0"
-    assert edited["end_xpoint"] == "/body/DocFragment[3]/body/div[1]/p[5]/text()[1].42"
+    assert edited["start_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
+    assert edited["end_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42"
     assert edited["datetime"] == "2024-01-15 14:30:22"
     assert edited["datetime_updated"] == "2024-01-16 09:05:00"
     assert edited["page"] == 10
@@ -83,7 +90,7 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert edited["origin_device_id"] == "Kobo Clara"
     assert edited["placeable"] is True
 
-    assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/p[1]/text().0"
+    assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/div/p[1]/text().0"
     assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
     assert unedited["datetime_updated"] is None
@@ -99,8 +106,8 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     ``text()`` and no offset at all. A rewritten spelling reads to the device as a
     highlight it has never held, so it reported its own highlights as pulled.
     """
-    start = "/body/DocFragment[7]/body/p[12]/text()[1].0"
-    end = "/body/DocFragment[7]/body/p[12]/text()[1].57"
+    start = "/body/DocFragment[1]/body/div/p[4]/text()[1].0"
+    end = "/body/DocFragment[1]/body/div/p[4]/text()[1].45"
     await _upload(
         plugin_client,
         "client-pull",
@@ -139,21 +146,21 @@ async def test_highlights_without_a_page_sort_last(
         "client-pull",
         [
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Pageless",
                 "datetime": "2024-01-15 13:00:00",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Page two",
                 "page": 2,
                 "datetime": "2024-01-15 14:00:00",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Page one",
                 "page": 1,
                 "datetime": "2024-01-15 15:00:00",
@@ -193,8 +200,8 @@ async def test_another_users_book_with_the_same_client_id_is_invisible(
         "client-pull",
         [
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Mine",
                 "datetime": "2024-01-15 14:00:00",
             }
@@ -251,8 +258,8 @@ async def test_chapter_fields_come_from_the_books_chapters(
         "client-pull",
         [
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "In a chapter",
                 "page": 1,
                 "chapter": "The Opening",
@@ -260,8 +267,8 @@ async def test_chapter_fields_come_from_the_books_chapters(
                 "datetime": "2024-01-15 14:00:00",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Chapterless",
                 "page": 2,
                 "datetime": "2024-01-15 14:01:00",

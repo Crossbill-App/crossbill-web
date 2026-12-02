@@ -8,11 +8,14 @@ from typing import Any
 
 import structlog
 
-from src.application.library.commands.book_files.backfill_book_length import backfill_book_length
+from src.application.library.commands.book_files.backfill_end_position import (
+    backfill_end_position,
+)
+from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.protocols.position_index_service import PositionIndexServiceProtocol
+from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
@@ -23,6 +26,7 @@ from src.application.web_reader.anchors import (
     AnchorSource,
     Locator,
 )
+from src.application.web_reader.epub_offsets import open_epub_offsets
 from src.application.web_reader.page_view_reports import PageViewReport, placed_page_views
 from src.application.web_reader.protocols.position_anchor_service import (
     PositionAnchorServiceProtocol,
@@ -34,14 +38,20 @@ from src.application.web_reader.publications import epub_content_hash
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import BookId, ReadingSessionId, UserId, XPoint, XPointRange
+from src.domain.common.value_objects import (
+    BookId,
+    ReadingSessionId,
+    UserId,
+    XPoint,
+    XPointRange,
+)
 from src.domain.common.value_objects.position import Position
 from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
-from src.domain.library.exceptions import EbookFileNotFoundError
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
 
@@ -79,7 +89,7 @@ SAME_SITTING_BACKWARD_FRACTION = 0.25
 class _Reached:
     """Where a write that moved the stored position, or opened the book, says the reader is."""
 
-    xpoint: XPoint
+    place: ReadingPlace
     locator: Locator
     position: Position | None
     page: int | None
@@ -119,7 +129,10 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         end_time=now,
         # Seeded here or never: a session that opened without a range can never be
         # given one.
-        start_xpoint=XPointRange(start=reached.xpoint, end=reached.xpoint),
+        start_xpoint=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
+        offsets=SessionOffsets.at(reached.place.offset)
+        if reached.place.offset is not None
+        else None,
         start_position=reached.position,
         end_position=reached.position,
         start_page=reached.page,
@@ -147,20 +160,20 @@ class SaveReadingPositionUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        chapter_repository: ChapterRepositoryProtocol,
         position_repository: WebReadingPositionRepositoryProtocol,
         session_repository: ReadingSessionRepositoryProtocol,
         position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
         position_index_service: PositionIndexServiceProtocol,
+        book_offsets_service: BookOffsetsServiceProtocol,
     ) -> None:
         self.book_repository = book_repository
-        self.chapter_repository = chapter_repository
         self.position_repository = position_repository
         self.session_repository = session_repository
         self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
         self.position_index_service = position_index_service
+        self.book_offsets_service = book_offsets_service
         settings = get_settings()
         self.idle_seconds = settings.WEB_READING_SESSION_IDLE_SECONDS
         self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
@@ -225,19 +238,20 @@ class SaveReadingPositionUseCase:
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        epub_content = await self.file_repository.get_epub(book.ebook_file)
-        if not epub_content:
-            raise EbookFileNotFoundError(book_id)
+        epub_content = await fetch_stored_epub(book, self.file_repository)
 
         source_hash = epub_content_hash(epub_content)
         xpoint = await self._canonical_position(book.id, epub_content, locator)
+        # Before the first write, so a book that cannot be read leaves nothing stored.
+        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
         position_index = await self._position_index(book, epub_content)
         position = position_index.resolve(xpoint.to_string())
+        offset = book_offsets.offset_of(xpoint)
         placed = await placed_page_views(
             self.position_anchor_service,
             book.id,
             epub_content,
-            position_index,
+            book_offsets,
             now,
             page_views,
         )
@@ -252,6 +266,7 @@ class SaveReadingPositionUseCase:
                 written_at=now,
                 recorded_at=min(as_aware(recorded_at), now),
                 position=position,
+                offset=offset,
             )
         )
         if recorded is None:
@@ -271,7 +286,9 @@ class SaveReadingPositionUseCase:
         # to a page another tab left an hour ago. An opening write says where its own
         # sitting begins, whichever tab is further on.
         reached = (
-            _Reached(xpoint, locator, position, page) if recorded.advanced or opening else None
+            _Reached(ReadingPlace(xpoint, offset), locator, position, page)
+            if recorded.advanced or opening
+            else None
         )
         session = await self._continue_session(
             book=book,
@@ -323,17 +340,16 @@ class SaveReadingPositionUseCase:
         return match.xpoints.start
 
     async def _position_index(self, book: Book, epub_content: bytes) -> PositionIndex:
-        """Index the book in document order, learning its length on the way.
+        """Index the book in document order, storing its end position when it has none.
 
-        Progress is a fraction of that length, and a book uploaded before the column
-        existed has none; the KOReader upload path backfills it for the same reason.
+        Progress is a fraction of that end position.
         """
         # Off the event loop: an index is lxml over every document of the book, and
         # this runs on every page turn.
         index = await asyncio.to_thread(
             self.position_index_service.build_position_index, epub_content
         )
-        await backfill_book_length(book, index, self.book_repository, self.chapter_repository)
+        await backfill_end_position(book, index, self.book_repository)
         return index
 
     async def _continue_session(
@@ -363,7 +379,7 @@ class SaveReadingPositionUseCase:
             if not _has_restarted(last, book, position):
                 last.extend_to(
                     now,
-                    xpoint=reached.xpoint if reached else None,
+                    place=reached.place if reached else None,
                     position=position,
                     page=reached.page if reached else None,
                 )

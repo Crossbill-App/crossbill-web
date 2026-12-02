@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, ChapterId
 from src.domain.common.value_objects.position import Position
 
@@ -25,7 +26,7 @@ class TocChapter:
     start_position: Position | None = None
     end_position: Position | None = None
     parent_index: int | None = None
-    start_offset: int | None = None
+    start_offset: CharacterOffset | None = None
 
 
 @dataclass
@@ -54,7 +55,7 @@ class Chapter(Entity[ChapterId]):
     end_xpoint: str | None = None
     start_position: Position | None = None
     end_position: Position | None = None
-    start_offset: int | None = None
+    start_offset: CharacterOffset | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -76,7 +77,7 @@ class Chapter(Entity[ChapterId]):
         end_xpoint: str | None = None,
         start_position: Position | None = None,
         end_position: Position | None = None,
-        start_offset: int | None = None,
+        start_offset: CharacterOffset | None = None,
     ) -> "Chapter":
         """Factory for creating new chapter."""
         return cls(
@@ -106,7 +107,7 @@ class Chapter(Entity[ChapterId]):
         end_xpoint: str | None = None,
         start_position: Position | None = None,
         end_position: Position | None = None,
-        start_offset: int | None = None,
+        start_offset: CharacterOffset | None = None,
     ) -> "Chapter":
         """Factory for reconstituting chapter from persistence."""
         return cls(

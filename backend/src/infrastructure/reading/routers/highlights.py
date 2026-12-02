@@ -142,6 +142,7 @@ async def sync_highlights(
         highlights_created=result.created,
         highlights_skipped=result.skipped,
         highlights_removed=result.removed_from_devices,
+        highlights_refused=result.refused,
     )
 
 

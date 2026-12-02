@@ -10,7 +10,8 @@ the second book an upload can replace it with.
 """
 
 import hashlib
-from collections.abc import Hashable, Iterator, Mapping
+from collections.abc import Hashable, Iterator, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,16 +22,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.application.web_reader.anchors import AnchorResolutionError, Locator
+from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
     XPointCfiPositionAnchorService,
 )
-from tests.conftest import create_test_book, create_test_highlight
-from tests.readium_helpers import fixture_bytes
+from tests.conftest import (
+    EREADER_CLIENT_BOOK_ID,
+    MINIMAL_EPUB,
+    create_test_highlight,
+    create_test_reading_session,
+    upload_epub,
+)
+from tests.epub_builders import with_member
 
-CLIENT_BOOK_ID = "locator-client-book"
-MINIMAL_EPUB = fixture_bytes("minimal")
 MINIMAL_EPUB_DIGEST = hashlib.sha256(MINIMAL_EPUB).hexdigest()
+# An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
+# and the Character Offset library refuses the book.
+NOT_WELL_FORMED_EPUB = with_member(
+    MINIMAL_EPUB, "OEBPS/chapter2.xhtml", lambda content: content.replace(b"</h1>", b"<br></h1>")
+)
 
 # The second of the two identical paragraphs of chapter one: #intro's children
 # are h1, p, p, p, p, so it is nth-child(4) rather than nth-child(2).
@@ -51,6 +62,21 @@ SESSION_START = "/body/DocFragment[1]/body/div/p[1]/text().0"
 SESSION_START_SELECTOR = "#intro > p:nth-child(2)"
 SESSION_END = "/body/DocFragment[2]/body/div/p[1]/text().0"
 SESSION_END_SELECTOR = "#second > p:nth-child(2)"
+
+# The starts of chapter one's first and fourth paragraphs, at offsets 11 and 136.
+CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
+CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
+
+
+def offsets(
+    row: models.Highlight | models.ReadingSession | models.PageView,
+) -> tuple[CharacterOffset | None, CharacterOffset | None]:
+    return row.start_offset, row.end_offset
+
+
+def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
+    return CharacterOffset(start), CharacterOffset(end)
+
 
 # Three sessions that no two of share an endpoint, so a write that crossed one
 # session's key with another's would land a selector these assertions reject.
@@ -146,16 +172,6 @@ def _overriding_anchors[T](service: T) -> Iterator[T]:
 
 
 @pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: models.User) -> models.Book:
-    return await create_test_book(
-        db_session=db_session,
-        user_id=test_user.id,
-        title="Placeable Book",
-        client_book_id=CLIENT_BOOK_ID,
-    )
-
-
-@pytest.fixture
 def broken_anchors() -> Iterator[_FailingAnchors]:
     yield from _overriding_anchors(_FailingAnchors())
 
@@ -176,20 +192,10 @@ def highlight(text: str, start: str, end: str) -> dict[str, Any]:
     }
 
 
-async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
-    response = await plugin_client.post(
-        "/api/v1/ereader/books",
-        files={"epub": ("book.epub", content, "application/epub+zip")},
-        data={"client_book_id": CLIENT_BOOK_ID},
-    )
-    assert response.status_code == 200, response.text
-    return response.json()["book_id"]
-
-
 async def sync(plugin_client: AsyncClient, highlights: list[dict[str, Any]]) -> Response:
     return await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": CLIENT_BOOK_ID, "highlights": highlights},
+        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "highlights": highlights},
     )
 
 
@@ -225,7 +231,7 @@ def reading_session(
 async def sync_sessions(plugin_client: AsyncClient, sessions: list[dict[str, Any]]) -> Response:
     return await plugin_client.post(
         "/api/v1/reading_sessions/sync",
-        json={"client_book_id": CLIENT_BOOK_ID, "sessions": sessions},
+        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "sessions": sessions},
     )
 
 
@@ -233,6 +239,40 @@ async def stored_session(db_session: AsyncSession, device_id: str) -> models.Rea
     db_session.expire_all()
     result = await db_session.execute(select(models.ReadingSession).filter_by(device_id=device_id))
     return result.scalar_one()
+
+
+async def stored_before_the_epub(
+    db_session: AsyncSession,
+    book: models.Book,
+    user_id: int,
+    highlights: Sequence[tuple[str, str, str]] = (),
+    sessions: Sequence[tuple[str, str | None, str | None]] = (),
+) -> None:
+    """Rows a book holds from before it had an EPUB: (text or device, start, end) each."""
+    for text, start, end in highlights:
+        await create_test_highlight(
+            db_session=db_session,
+            book=book,
+            user_id=user_id,
+            text=text,
+            datetime_str="2024-01-15 14:30:22",
+            page=1,
+            start_xpoint=start,
+            end_xpoint=end,
+        )
+    for device_id, start, end in sessions:
+        await create_test_reading_session(
+            db_session=db_session,
+            book=book,
+            user_id=user_id,
+            start_time=datetime(2024, 1, 15, 10, tzinfo=UTC),
+            minutes=60,
+            start_page=1,
+            end_page=5,
+            start_xpoint=start,
+            end_xpoint=end,
+            device_id=device_id,
+        )
 
 
 async def test_a_synced_highlight_is_placed_against_the_books_epub(
@@ -256,24 +296,6 @@ async def test_a_synced_highlight_is_placed_against_the_books_epub(
     assert 0.0 < row.locator["locations"]["progression"] < 1.0
     assert row.locator["text"]["highlight"] == PLACEABLE_TEXT
     assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
-
-
-async def test_a_book_with_no_epub_stores_no_locator_and_still_syncs(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    counting_anchors: _CountingAnchors,
-) -> None:
-    response = await sync(
-        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
-    )
-
-    assert response.status_code == 200, response.text
-    assert counting_anchors.calls == 0
-    row = await stored(db_session, PLACEABLE_TEXT)
-    assert row.start_xpoint is not None
-    assert row.locator is None
-    assert row.locator_source_hash is None
 
 
 async def test_a_sync_parses_the_book_once_for_all_of_its_highlights(
@@ -314,24 +336,6 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     assert row.locator is None
 
 
-async def test_an_xpointer_this_epub_cannot_place_is_stored_null_against_the_digest(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    storage_dir: Path,
-) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync(
-        plugin_client, [highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END)]
-    )
-
-    assert response.status_code == 200, response.text
-    row = await stored(db_session, UNPLACEABLE_TEXT)
-    assert row.locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
-
-
 async def test_both_endpoints_of_a_synced_session_are_placed(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
@@ -355,23 +359,6 @@ async def test_both_endpoints_of_a_synced_session_are_placed(
     assert 0.0 < row.end_locator["locations"]["progression"] < 1.0
     assert row.end_locator["text"]["highlight"] == ""
     assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
-
-
-async def test_a_session_for_a_book_with_no_epub_stores_no_locators_and_still_syncs(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    ereader_book: models.Book,
-    counting_anchors: _CountingAnchors,
-) -> None:
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
-
-    assert response.status_code == 200, response.text
-    assert counting_anchors.calls == 0
-    row = await stored_session(db_session, "kobo-1")
-    assert row.start_xpoint is not None
-    assert row.start_locator is None
-    assert row.end_locator is None
-    assert row.locator_source_hash is None
 
 
 async def test_a_session_derivation_that_raises_does_not_fail_the_sync(
@@ -465,8 +452,9 @@ async def test_an_uploaded_epub_places_every_highlight_the_book_already_had(
     ereader_book: models.Book,
     storage_dir: Path,
 ) -> None:
-    await sync(plugin_client, [highlight(text, start, end) for text, start, end in FOUR_PLACEABLE])
-    assert (await stored(db_session, PLACEABLE_TEXT)).locator_source_hash is None
+    await stored_before_the_epub(
+        db_session, ereader_book, ereader_book.user_id, highlights=FOUR_PLACEABLE
+    )
 
     await upload_epub(plugin_client)
 
@@ -485,8 +473,12 @@ async def test_an_uploaded_epub_places_both_endpoints_of_the_sessions_it_already
     ereader_book: models.Book,
     storage_dir: Path,
 ) -> None:
-    await sync_sessions(plugin_client, [reading_session("kobo-1")])
-    assert (await stored_session(db_session, "kobo-1")).locator_source_hash is None
+    await stored_before_the_epub(
+        db_session,
+        ereader_book,
+        ereader_book.user_id,
+        sessions=[("kobo-1", SESSION_START, SESSION_END)],
+    )
 
     await upload_epub(plugin_client)
 
@@ -522,7 +514,12 @@ async def test_an_upload_leaves_another_users_rows_on_the_same_book_alone(
         start_xpoint=PLACEABLE_START,
         end_xpoint=PLACEABLE_END,
     )
-    await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
+    await stored_before_the_epub(
+        db_session,
+        ereader_book,
+        test_user.id,
+        highlights=[(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)],
+    )
 
     await upload_epub(plugin_client)
 
@@ -540,12 +537,13 @@ async def test_an_upload_derives_once_per_kind_however_many_rows_there_are(
     storage_dir: Path,
     counting_anchors: _CountingAnchors,
 ) -> None:
-    await sync(plugin_client, [highlight(text, start, end) for text, start, end in FOUR_PLACEABLE])
-    await sync_sessions(
-        plugin_client,
-        [reading_session(device, start, end) for device, start, end, _, _ in THREE_SPANS],
+    await stored_before_the_epub(
+        db_session,
+        ereader_book,
+        ereader_book.user_id,
+        highlights=FOUR_PLACEABLE,
+        sessions=[(device, start, end) for device, start, end, _, _ in THREE_SPANS],
     )
-    assert counting_anchors.calls == 0
 
     await upload_epub(plugin_client)
 
@@ -568,8 +566,13 @@ async def test_an_upload_whose_derivation_raises_still_succeeds(
     storage_dir: Path,
     broken_anchors: _FailingAnchors,
 ) -> None:
-    await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
-    await sync_sessions(plugin_client, [reading_session("kobo-1")])
+    await stored_before_the_epub(
+        db_session,
+        ereader_book,
+        ereader_book.user_id,
+        highlights=[(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)],
+        sessions=[("kobo-1", SESSION_START, SESSION_END)],
+    )
 
     await upload_epub(plugin_client)
 
@@ -590,17 +593,15 @@ async def test_an_upload_records_the_digest_it_could_not_place_a_row_against(
 ) -> None:
     # The hash without a locator is what R4.3 reads as "this file cannot place
     # it", as against the next test's absent hash, which means nothing was tried.
-    await sync(plugin_client, [highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END)])
-    await sync_sessions(
-        plugin_client,
-        [reading_session("kobo-1", start_xpoint=UNPLACEABLE_START, end_xpoint=UNPLACEABLE_END)],
+    await stored_before_the_epub(
+        db_session,
+        ereader_book,
+        ereader_book.user_id,
+        sessions=[("kobo-1", UNPLACEABLE_START, UNPLACEABLE_END)],
     )
 
     await upload_epub(plugin_client)
 
-    row = await stored(db_session, UNPLACEABLE_TEXT)
-    assert row.locator is None
-    assert row.locator_source_hash == MINIMAL_EPUB_DIGEST
     session_row = await stored_session(db_session, "kobo-1")
     assert session_row.start_locator is None
     assert session_row.end_locator is None
@@ -614,8 +615,8 @@ async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
     storage_dir: Path,
     counting_anchors: _CountingAnchors,
 ) -> None:
-    await sync_sessions(
-        plugin_client, [reading_session("kobo-1", start_xpoint=None, end_xpoint=None)]
+    await stored_before_the_epub(
+        db_session, ereader_book, ereader_book.user_id, sessions=[("kobo-1", None, None)]
     )
 
     await upload_epub(plugin_client)

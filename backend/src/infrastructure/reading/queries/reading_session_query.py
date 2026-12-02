@@ -12,7 +12,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from src.application.common.queries.highlight_row import HighlightLabelView
 from src.application.reading.queries.reading_sessions import (
     ReadingSessionPageView,
     ReadingSessionView,
@@ -21,6 +20,7 @@ from src.application.reading.queries.reading_sessions import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.highlight_order import document_order
 from src.infrastructure.reading.orm.associations import reading_session_highlights
@@ -148,8 +148,6 @@ class ReadingSessionQuery:
 
 def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> SessionHighlightView:
     """Map a session's highlight row to the view DTO."""
-    style_id = row.highlight_style_id
-    resolved = labels.get(style_id) if style_id is not None else None
     return SessionHighlightView(
         id=row.id,
         book_id=row.book_id,
@@ -157,13 +155,7 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Sess
         text=row.text,
         page=row.page,
         datetime=row.datetime,
-        label=HighlightLabelView(
-            highlight_style_id=style_id,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if style_id is not None
-        else None,
+        label=label_view(row.highlight_style_id, labels),
         removed_from_devices=row.removed_from_devices_at is not None,
         created_at=row.created_at,
         updated_at=row.updated_at,

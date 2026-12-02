@@ -37,6 +37,8 @@ dependencies = [
   # runtime dependency since R4.1: the anchor service imports it at module
   # scope and the container wires that service up, so it is loaded at startup.
   "xpoint-cfi",
+  # Pinned to a git tag; see [tool.uv.sources]. Computes every Character Offset.
+  "crossbill-location",
   "fsrs>=6.3,<7",
 ]
 
@@ -249,3 +251,7 @@ timeout_multiplier = 3.0
 # tag here; bumping it is a deliberate two-repo change, never a range.
 [tool.uv.sources]
 xpoint-cfi = { git = "https://github.com/Crossbill-App/xpoint-cfi.git", tag = "v0.1.1" }
+# crossbill-location counts Character Offsets. Any release that can move an
+# offset is a major version, and moving to one bumps rule_version in
+# CrossbillLocationBookOffsetsService, which recomputes every book's offsets.
+crossbill-location = { git = "https://github.com/Crossbill-App/crossbill-location.git", tag = "v1.0.0" }
