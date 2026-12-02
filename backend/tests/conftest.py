@@ -231,6 +231,12 @@ async def create_test_chapter(
 
 
 FIRST_TEN_CHARACTERS = CharacterRange(CharacterOffset(0), CharacterOffset(10))
+FIRST_TEN_CHARACTERS_SPAN = {
+    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+    "start_offset": FIRST_TEN_CHARACTERS.start,
+    "end_offset": FIRST_TEN_CHARACTERS.end,
+}
 
 
 def device_datetime(value: str) -> dt:
