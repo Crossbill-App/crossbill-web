@@ -60,6 +60,7 @@ MISSING_FILE = "missing.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
 RULE_VERSION = CrossbillLocationBookOffsetsService.rule_version
 
+CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
 NOT_AN_XPOINT = "chapter two, somewhere"
 SHOWN_AT = datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
@@ -93,9 +94,16 @@ async def book(db_session: AsyncSession, user_id: int, ebook_file: str | None) -
     )
 
 
-async def chapter(db_session: AsyncSession, of: models.Book, xpoint: str | None) -> models.Chapter:
+async def chapter(
+    db_session: AsyncSession, of: models.Book, xpoint: str | None, number: int | None = None
+) -> models.Chapter:
     row = models.Chapter(
-        book_id=of.id, name="Chapter", start_xpoint=xpoint, start_offset=CharacterOffset(5)
+        book_id=of.id,
+        name=f"Chapter {number}",
+        chapter_number=number,
+        start_xpoint=xpoint,
+        start_offset=STALE[0],
+        end_offset=STALE[1],
     )
     db_session.add(row)
     await db_session.commit()
@@ -191,8 +199,9 @@ async def minimal_book(db_session: AsyncSession, test_user: models.User) -> mode
 async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    second_chapter = await chapter(db_session, minimal_book, CH2_START)
-    untitled_chapter = await chapter(db_session, minimal_book, None)
+    first_chapter = await chapter(db_session, minimal_book, CH1_START, number=1)
+    second_chapter = await chapter(db_session, minimal_book, CH2_START, number=2)
+    untitled_chapter = await chapter(db_session, minimal_book, None, number=3)
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
@@ -206,8 +215,9 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     recomputed = await stored(db_session, minimal_book)
     assert recomputed.total_characters == CharacterOffset(272)
     assert recomputed.offsets_version == RULE_VERSION
-    assert (await stored(db_session, second_chapter)).start_offset == CharacterOffset(182)
-    assert (await stored(db_session, untitled_chapter)).start_offset is None
+    assert offsets(await stored(db_session, first_chapter)) == at(0, 182)
+    assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
+    assert offsets(await stored(db_session, untitled_chapter)) == (None, None)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert offsets(await stored(db_session, forwards)) == at(11, 193)
     assert offsets(await stored(db_session, backwards)) == at(136, 11)
@@ -218,17 +228,29 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
 async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    lost_chapter = await chapter(db_session, minimal_book, UNPLACEABLE_START)
-    garbled_chapter = await chapter(db_session, minimal_book, NOT_AN_XPOINT)
+    lost_chapter = await chapter(db_session, minimal_book, UNPLACEABLE_START, number=1)
+    garbled_chapter = await chapter(db_session, minimal_book, NOT_AN_XPOINT, number=2)
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
     reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
     await recompute_outdated(db_session)
 
-    assert (await stored(db_session, lost_chapter)).start_offset is None
-    assert (await stored(db_session, garbled_chapter)).start_offset is None
+    assert offsets(await stored(db_session, lost_chapter)) == (None, None)
+    assert offsets(await stored(db_session, garbled_chapter)) == (None, None)
     assert offsets(await stored(db_session, half_lost)) == (None, None)
     assert (await stored(db_session, reached)).offset is None
+
+
+async def test_of_chapters_sharing_a_start_the_last_in_toc_order_owns_the_text(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    later_in_toc = await chapter(db_session, minimal_book, CH2_START, number=2)
+    earlier_in_toc = await chapter(db_session, minimal_book, CH2_START, number=1)
+
+    await recompute_outdated(db_session)
+
+    assert offsets(await stored(db_session, earlier_in_toc)) == at(182, 182)
+    assert offsets(await stored(db_session, later_in_toc)) == at(182, 272)
 
 
 async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(

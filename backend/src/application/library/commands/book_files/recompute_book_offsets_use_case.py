@@ -1,6 +1,6 @@
 """Recompute every stored Character Offset of a book from its EPUB."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 import structlog
 
@@ -16,8 +16,15 @@ from src.application.library.protocols.book_offsets_store import (
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.placement import place_session
-from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
+from src.domain.common.value_objects import (
+    BookId,
+    ChapterId,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
+from src.domain.library.services.chapter_offsets import chapter_offsets
 
 logger = structlog.get_logger(__name__)
 
@@ -37,16 +44,29 @@ def _spans[K](
     return placed, unplaced
 
 
+def _chapter_ranges(
+    offsets: BookOffsets, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
+) -> dict[ChapterId, CharacterRange | None]:
+    ranges = chapter_offsets(
+        [
+            offsets.offset_of(xpoint) if xpoint is not None else None
+            for _, xpoint in chapters_in_toc_order
+        ],
+        offsets.length,
+    )
+    return {
+        chapter_id: chapter_range
+        for (chapter_id, _), chapter_range in zip(chapters_in_toc_order, ranges, strict=True)
+    }
+
+
 def _recomputed(offsets: BookOffsets, rows: BookXPoints) -> BookOffsetsUpdate:
     """The offsets the book's EPUB gives each row, and the rows it cannot place."""
     highlights, unplaced_highlights = _spans(offsets, rows.highlights)
     page_views, unplaced_page_views = _spans(offsets, rows.page_views)
     return BookOffsetsUpdate(
         length=offsets.length,
-        chapters={
-            chapter_id: offsets.offset_of(xpoint) if xpoint is not None else None
-            for chapter_id, xpoint in rows.chapters.items()
-        },
+        chapters=_chapter_ranges(offsets, rows.chapters_in_toc_order),
         highlights=highlights,
         sessions={
             session_id: place_session(offsets, xpoints) if xpoints is not None else None

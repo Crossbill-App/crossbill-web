@@ -33,6 +33,7 @@ from src.domain.common.value_objects.position_index import PositionIndex
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import InvalidEbookError, UnreadableEpubError
+from src.domain.library.services.chapter_offsets import chapter_offsets
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +136,16 @@ class AttachEpubUseCase:
                 logger.exception("Failed to derive a cover for book %s", book_id.value)
 
         position_index = self.position_index_service.build_position_index(content)
+        parsed_toc = self.epub_parser.parse_toc(content)
+        ranges = chapter_offsets(
+            [
+                book_offsets.offset_of(XPoint.parse(chapter.start_xpoint))
+                if chapter.start_xpoint
+                else None
+                for chapter in parsed_toc
+            ],
+            book_offsets.length,
+        )
         toc_chapters = [
             replace(
                 chapter,
@@ -144,13 +155,9 @@ class AttachEpubUseCase:
                 end_position=(
                     position_index.resolve(chapter.end_xpoint) if chapter.end_xpoint else None
                 ),
-                start_offset=(
-                    book_offsets.offset_of(XPoint.parse(chapter.start_xpoint))
-                    if chapter.start_xpoint
-                    else None
-                ),
+                offsets=offsets,
             )
-            for chapter in self.epub_parser.parse_toc(content)
+            for chapter, offsets in zip(parsed_toc, ranges, strict=True)
         ]
 
         # The web reader's index is a cache: a missing one is derived again by the
