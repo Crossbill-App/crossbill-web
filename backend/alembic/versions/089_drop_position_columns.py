@@ -25,6 +25,8 @@ depends_on: str | Sequence[str] | None = None
 # change what this revision checks.
 OFFSETS_RULE_VERSION = 1
 
+OFFSET_COLUMNS = ("start_offset", "end_offset")
+
 POSITION_COLUMNS = (
     ("highlights", "position"),
     ("web_reading_positions", "position"),
@@ -37,12 +39,21 @@ POSITION_COLUMNS = (
 
 PAIRED_CHECK = "ck_highlights_offsets_paired"
 
+# ``ck_highlights_offsets_paired`` holds here, so a NULL start offset finds every
+# highlight without offsets.
+UNCOUNTED_BOOKS = sa.text(
+    "SELECT id FROM books"
+    " WHERE (ebook_file IS NOT NULL AND offsets_version IS DISTINCT FROM :rule_version)"
+    " OR id IN (SELECT book_id FROM highlights WHERE start_offset IS NULL)"
+    " ORDER BY id"
+)
+
 
 def upgrade() -> None:
-    """Check every offset is counted, require the highlights', drop the Position columns."""
+    """Refuse unless every offset is counted, then require highlight offsets and drop Position."""
     _require_counted_offsets(op.get_bind())
     op.drop_constraint(PAIRED_CHECK, "highlights", type_="check")
-    for column in ("start_offset", "end_offset"):
+    for column in OFFSET_COLUMNS:
         op.alter_column("highlights", column, existing_type=sa.Integer(), nullable=False)
     for table, column in POSITION_COLUMNS:
         op.drop_column(table, column)
@@ -50,9 +61,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Make the highlights' offsets optional again and restore the Position columns empty."""
-    for table, column in reversed(POSITION_COLUMNS):
+    for table, column in POSITION_COLUMNS:
         op.add_column(table, sa.Column(column, sa.JSON(), nullable=True))
-    for column in ("end_offset", "start_offset"):
+    for column in OFFSET_COLUMNS:
         op.alter_column("highlights", column, existing_type=sa.Integer(), nullable=True)
     op.create_check_constraint(
         PAIRED_CHECK, "highlights", "(start_offset IS NULL) = (end_offset IS NULL)"
@@ -60,28 +71,14 @@ def downgrade() -> None:
 
 
 def _require_counted_offsets(connection: sa.Connection) -> None:
-    uncounted_highlights = connection.execute(
-        sa.text("SELECT count(*) FROM highlights WHERE start_offset IS NULL OR end_offset IS NULL")
-    ).scalar_one()
-    uncounted_books = connection.execute(
-        sa.text(
-            "SELECT count(*) FROM books WHERE ebook_file IS NOT NULL"
-            " AND offsets_version IS DISTINCT FROM :rule_version"
-        ),
-        {"rule_version": OFFSETS_RULE_VERSION},
-    ).scalar_one()
-    problems = []
-    if uncounted_highlights:
-        problems.append(f"{uncounted_highlights} highlight(s) have no Character Offsets")
-    if uncounted_books:
-        problems.append(
-            f"{uncounted_books} book(s) with an EPUB have offsets_version other than"
-            f" {OFFSETS_RULE_VERSION}"
-        )
-    if problems:
+    uncounted = (
+        connection.execute(UNCOUNTED_BOOKS, {"rule_version": OFFSETS_RULE_VERSION}).scalars().all()
+    )
+    if uncounted:
         raise RuntimeError(
-            "Cannot drop the Position columns: "
-            + "; ".join(problems)
-            + ". Let the recompute_book_offsets worker job finish, or delete the books"
-            " it cannot count, then run this migration again."
+            f"Cannot drop the Position columns: {len(uncounted)} book(s) have highlights"
+            " without Character Offsets, or an EPUB not counted by rule"
+            f" {OFFSETS_RULE_VERSION}: book ids {', '.join(map(str, uncounted))}."
+            " Run the previous release until its recompute_book_offsets worker job"
+            " has counted them, or delete those books, then deploy again."
         )

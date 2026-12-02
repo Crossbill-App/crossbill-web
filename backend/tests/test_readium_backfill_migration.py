@@ -3,36 +3,18 @@
 What it does is covered by ``test_readium_backfill``; what is left here is the
 two properties the migration itself has to hold: that importing it drags in no
 application code, and that it completes when the entry point it calls is gone.
-The module is loaded from its path, because ``alembic/versions`` is not a package.
 """
 
-import importlib.util
 import logging
 import sys
-from pathlib import Path
-from types import ModuleType
 
 import pytest
 
+from tests.migrations import load_migration
+
 RUNNER_MODULE = "src.infrastructure.web_reader.readium_backfill"
 
-
-def _load_migration() -> ModuleType:
-    path = (
-        Path(__file__).resolve().parents[1]
-        / "alembic"
-        / "versions"
-        / "076_readium_rows_for_existing_books.py"
-    )
-    spec = importlib.util.spec_from_file_location("readium_backfill_migration", path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-migration = _load_migration()
+migration = load_migration("076_readium_rows_for_existing_books.py")
 
 
 def test_no_application_code_is_imported_at_module_level() -> None:
