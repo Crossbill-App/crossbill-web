@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
 
-from src.domain.common.value_objects.position import Position
+from src.domain.common.value_objects import CharacterOffset
 from src.domain.reading.services.reading_activity_calculator import (
     ReadingActivity,
     ReadingActivityCalculator,
@@ -18,7 +18,7 @@ class ReadingStatistics:
 
     Every field is ``None`` when there is nothing to compute it from, rather
     than zero: a book nobody has opened has no average session, one with no
-    recorded position is not at 0% -- it is unknown -- and a book with no day
+    recorded reading offset is not at 0% -- it is unknown -- and a book with no day
     worth colouring has no activity grid.
     """
 
@@ -48,18 +48,16 @@ class ReadingStatisticsCalculator:
     def calculate(
         self,
         stretches: Sequence[ReadingStretch],
-        reading_position: Position | None,
-        book_end_position: Position | None,
+        reading_offset: CharacterOffset | None,
+        total_characters: CharacterOffset | None,
         today: date,
         zone: tzinfo,
     ) -> ReadingStatistics:
         """Aggregate a book's stretches of reading, as a reader in ``zone`` counts them.
 
-        Progress is computed whether or not any session was recorded: a book
-        can carry a reading position from before Crossbill saw it. ``today`` is
-        the reader's own today, which the activity grid's window ends on.
+        ``today`` is the reader's own today, which the activity grid's window ends on.
         """
-        progress_percent = self._progress_percent(reading_position, book_end_position)
+        progress_percent = self.progress_percent(reading_offset, total_characters)
         activity = self.activity_calculator.calculate(stretches, today, zone)
         if not stretches:
             return ReadingStatistics(
@@ -98,15 +96,14 @@ class ReadingStatisticsCalculator:
         """
         return (day_in(last_end, zone) - day_in(first_start, zone)).days + 1
 
-    def _progress_percent(
-        self, reading_position: Position | None, book_end_position: Position | None
+    def progress_percent(
+        self, reading_offset: CharacterOffset | None, total_characters: CharacterOffset | None
     ) -> int | None:
-        """How far through the book the reader has got, or ``None`` when unknowable.
+        """How far through the book's text the reader has got, or ``None`` when unknowable.
 
-        Measured on document order alone -- the element index, not the
-        character offset within it -- and capped at 100: a reader who reached
-        the book's last element has finished it, whatever the arithmetic says.
+        Capped at 100: a reader who reached the end has finished the book,
+        whatever the arithmetic says.
         """
-        if reading_position is None or book_end_position is None or book_end_position.index <= 0:
+        if reading_offset is None or total_characters is None or total_characters.value == 0:
             return None
-        return min(100, round(reading_position.index / book_end_position.index * 100))
+        return min(100, round(reading_offset.value / total_characters.value * 100))

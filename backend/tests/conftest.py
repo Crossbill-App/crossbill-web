@@ -37,6 +37,7 @@ from src.database import Base, get_db
 from src.domain.common.value_objects import CharacterRange, ContentHash
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.client_version import (
     CLIENT_VERSION_HEADER,
@@ -359,6 +360,7 @@ async def create_test_reading_session(
     start_xpoint: str | None = None,
     end_xpoint: str | None = None,
     device_id: str | None = None,
+    offsets: SessionOffsets | None = None,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
@@ -378,6 +380,7 @@ async def create_test_reading_session(
         end_page=end_page,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
+        **offset_columns(offsets)._asdict(),
     )
     db_session.add(session)
     await db_session.commit()
