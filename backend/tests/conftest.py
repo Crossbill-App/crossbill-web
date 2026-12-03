@@ -123,6 +123,7 @@ def epub_bytes(tmp_path: Path) -> bytes:
 
 
 MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
+MINIMAL_EPUB_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(272))
 
 
 @pytest.fixture

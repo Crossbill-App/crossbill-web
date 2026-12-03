@@ -1,7 +1,7 @@
 """Each chapter's own text, from where it starts in the book to the next start."""
 
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
-from src.domain.library.services.chapter_offsets import chapter_offsets
+from src.domain.library.services.chapter_offsets import chapter_at, chapter_offsets
 
 LENGTH = CharacterOffset(1500)
 
@@ -49,3 +49,22 @@ def test_a_chapter_without_a_start_has_no_text_and_does_not_end_the_one_before()
 
 def test_a_book_without_chapters_has_no_ranges() -> None:
     assert chapter_offsets([], LENGTH) == []
+
+
+CHAPTERS = {"one": text(100, 500), "unplaced": None, "two": text(500, 1500)}
+
+
+def test_a_chapter_holds_its_first_character() -> None:
+    assert chapter_at(CHAPTERS, CharacterOffset(100)) == "one"
+
+
+def test_the_character_a_chapter_ends_at_is_the_next_chapters() -> None:
+    assert chapter_at(CHAPTERS, CharacterOffset(500)) == "two"
+
+
+def test_no_chapter_holds_the_text_before_the_first() -> None:
+    assert chapter_at(CHAPTERS, CharacterOffset(99)) is None
+
+
+def test_a_chapter_without_a_range_holds_nothing() -> None:
+    assert chapter_at({"unplaced": None}, CharacterOffset(0)) is None

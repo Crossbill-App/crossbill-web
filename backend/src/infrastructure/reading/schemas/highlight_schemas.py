@@ -43,8 +43,6 @@ class HighlightBase(BaseModel):
     """Base schema for Highlight."""
 
     text: str = Field(..., min_length=1, description="Highlighted text")
-    chapter: str | None = Field(None, max_length=500, description="Chapter name")
-    chapter_number: int | None = Field(None, ge=1, description="Chapter order number from TOC")
     page: int | None = Field(None, ge=0, description="Page number")
     datetime: DeviceDatetime = Field(
         ...,
@@ -106,6 +104,8 @@ class HighlightResponseBase(HighlightBase):
     id: int
     book_id: int
     chapter_id: int | None
+    chapter: str | None = Field(None, description="Chapter name")
+    chapter_number: int | None = Field(None, description="Chapter order number from TOC")
     label: HighlightLabel | None = Field(None, description="Resolved label for this highlight")
     removed_from_devices: bool = Field(
         default=False,

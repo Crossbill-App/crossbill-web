@@ -31,7 +31,7 @@ from src.domain.common.value_objects import (
     HighlightStyleId,
     UserId,
 )
-from src.domain.library.services.chapter_position_resolver import ChapterPositionResolver
+from src.domain.library.services.chapter_offsets import chapter_at
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
 from src.domain.reading.exceptions import HighlightStyleNotFoundError
@@ -85,7 +85,6 @@ class CreateHighlightFromLocatorUseCase:
         highlight_style_repository: HighlightStyleRepositoryProtocol,
         file_repository: FileRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
-        chapter_position_resolver: ChapterPositionResolver,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.book_repository = book_repository
@@ -94,7 +93,6 @@ class CreateHighlightFromLocatorUseCase:
         self.highlight_style_repository = highlight_style_repository
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
-        self.chapter_position_resolver = chapter_position_resolver
         self.embedding_enqueuer = embedding_enqueuer
 
     async def create_highlight(
@@ -206,11 +204,9 @@ class CreateHighlightFromLocatorUseCase:
     async def _chapter(
         self, book_id: BookId, user: UserId, start: CharacterOffset
     ) -> ChapterId | None:
-        """The chapter whose range holds where the selection starts; none when the
-        book's chapters have no offsets, as the sync gives none for an unknown chapter."""
+        """The chapter whose range holds where the selection starts."""
         chapters = await self.chapter_repository.find_all_by_book(book_id, user)
-        chapter = self.chapter_position_resolver.chapter_at(chapters, start)
-        return chapter.id if chapter else None
+        return chapter_at({chapter.id: chapter.offsets for chapter in chapters}, start)
 
     async def _label(
         self, highlight_style_id: int | None, book_id: BookId, user: UserId

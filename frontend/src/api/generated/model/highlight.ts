@@ -17,10 +17,6 @@ export interface Highlight {
    * @minLength 1
    */
   text: string;
-  /** Chapter name */
-  chapter?: string | null;
-  /** Chapter order number from TOC */
-  chapter_number?: number | null;
   /** Page number */
   page?: number | null;
   /** When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
@@ -28,6 +24,10 @@ export interface Highlight {
   id: number;
   book_id: number;
   chapter_id: number | null;
+  /** Chapter name */
+  chapter?: string | null;
+  /** Chapter order number from TOC */
+  chapter_number?: number | null;
   /** Resolved label for this highlight */
   label?: HighlightLabel | null;
   /** True when the reader deleted this highlight on a device. It is kept whole on the web but withheld from every device's pull. */

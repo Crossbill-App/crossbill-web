@@ -111,36 +111,6 @@ class ChapterRepository:
         orm_models = result.scalars().all()
         return [self.mapper.to_domain(m) for m in orm_models]
 
-    async def get_by_numbers(
-        self, book_id: BookId, chapter_numbers: set[int], user_id: UserId
-    ) -> dict[int, Chapter]:
-        """
-        Get chapters by their numeric chapter_number.
-
-        Returns dict mapping chapter_number -> Chapter entity.
-        Only includes chapters with non-null chapter_number.
-        Used during highlight upload for efficient chapter association.
-        """
-        if not chapter_numbers:
-            return {}
-
-        stmt = (
-            _book_chapters(book_id, user_id)
-            .where(ChapterORM.chapter_number.in_(chapter_numbers))
-            .where(ChapterORM.chapter_number.is_not(None))
-        )
-
-        result = await self.db.execute(stmt)
-        orm_models = result.scalars().all()
-
-        # Map to dict by chapter_number
-        result_dict: dict[int, Chapter] = {}
-        for orm_model in orm_models:
-            if orm_model.chapter_number is not None:
-                result_dict[orm_model.chapter_number] = self.mapper.to_domain(orm_model)
-
-        return result_dict
-
     @staticmethod
     def _apply_field_updates(orm: ChapterORM, toc: TocChapter, parent_id: int | None) -> bool:
         """Apply field values from TOC entry to existing ORM. Returns True if anything changed."""
