@@ -31,7 +31,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
   curl \
   gcc \
-  # uv shells out to git for the xpoint-cfi dependency, which is pinned to a
+  # uv shells out to git for the crossbill-location dependency, which is pinned to a
   # tag rather than published to PyPI; without it the build fails with
   # "Git executable not found".
   git \

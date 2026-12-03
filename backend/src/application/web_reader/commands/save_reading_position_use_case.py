@@ -7,25 +7,18 @@ from typing import Any
 
 import structlog
 
-from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
+from src.application.library.locations import (
+    Locator,
+    PlacementConfidence,
+)
+from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
-from src.application.web_reader.anchors import (
-    AnchorConfidence,
-    AnchorNotFoundError,
-    AnchorResolutionError,
-    AnchorSource,
-    Locator,
-)
-from src.application.web_reader.epub_offsets import open_epub_offsets
+from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
 from src.application.web_reader.page_view_reports import PageViewReport, placed_page_views
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
-)
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
@@ -37,7 +30,6 @@ from src.domain.common.value_objects import (
     CharacterOffset,
     ReadingSessionId,
     UserId,
-    XPoint,
     XPointRange,
 )
 from src.domain.library.entities.book import Book
@@ -46,25 +38,20 @@ from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFo
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
-from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
+from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
 
-# The weakest match this will store a position from, one floor per kind of anchor.
+# The placements this will store a position from.
 #
-# A quote or an element has to land in one place, and the grades below HIGHLIGHT_ONLY
-# say it did not: the text is not in the book as written, or it is in several places
-# and neither side of it settles which.
+# A quote has to land in one place: ``AMBIGUOUS`` says it is in several and neither
+# side of it settles which.
 #
 # A progression can only ever be approximate, and is taken anyway. That is the choice
 # that matters: a page turn in a reflowable book arrives as an href and a fraction and
-# nothing else, so refusing those would refuse to record reading at all. A conversion
-# that fails outright is still refused.
-MINIMUM_CONFIDENCE = {
-    AnchorSource.QUOTE: AnchorConfidence.HIGHLIGHT_ONLY,
-    AnchorSource.ELEMENT: AnchorConfidence.HIGHLIGHT_ONLY,
-    AnchorSource.PROGRESSION: AnchorConfidence.FUZZY,
-}
+# nothing else, so refusing those would refuse to record reading at all. A Locator the
+# book cannot place at all is still refused.
+ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
 
 # How far back a reader may jump and still be in the same sitting, as a fraction of
 # the book.
@@ -130,7 +117,7 @@ class SaveReadingPositionUseCase:
     """Store a reading position from the browser, and keep its reading session going.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointer (ADR-0004 §2), graded against :data:`MINIMUM_CONFIDENCE`, and kept beside
+    xpointer (ADR-0004 §2), graded against :data:`ACCEPTED_CONFIDENCE`, and kept beside
     it so the browser can be put back exactly where it was.
 
     A real ``reading_sessions`` row is written too, which is what lets browser reading
@@ -147,16 +134,14 @@ class SaveReadingPositionUseCase:
         book_repository: BookRepositoryProtocol,
         position_repository: WebReadingPositionRepositoryProtocol,
         session_repository: ReadingSessionRepositoryProtocol,
-        position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
-        book_offsets_service: BookOffsetsServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
     ) -> None:
         self.book_repository = book_repository
         self.position_repository = position_repository
         self.session_repository = session_repository
-        self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
-        self.book_offsets_service = book_offsets_service
+        self.book_locations_service = book_locations_service
         settings = get_settings()
         self.idle_seconds = settings.WEB_READING_SESSION_IDLE_SECONDS
         self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
@@ -221,20 +206,15 @@ class SaveReadingPositionUseCase:
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        epub_content = await fetch_stored_epub(book, self.file_repository)
-
-        xpoint = await self._canonical_position(book.id, epub_content, locator)
         # Before the first write, so a book that cannot be read leaves nothing stored.
-        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
-        offset = book_offsets.offset_of(xpoint)
-        placed = await placed_page_views(
-            self.position_anchor_service,
-            book.id,
-            epub_content,
-            book_offsets,
-            now,
-            page_views,
+        book_locations = await read_epub_locations(
+            book, self.file_repository, self.book_locations_service
         )
+        placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book.id)
+        # A reading position is a caret rather than a selection, so only the start of the
+        # placement means anything.
+        xpoint, offset = placement.xpoints.start, placement.offsets.start
+        placed = await placed_page_views(book_locations, book.id, now, page_views)
 
         recorded = await self.position_repository.record(
             WebReadingPosition.create(
@@ -281,41 +261,6 @@ class SaveReadingPositionUseCase:
             recorded.position, None if closing else session_id
         )
         return recorded.position
-
-    async def _canonical_position(
-        self, book_id: BookId, epub_content: bytes, locator: Locator
-    ) -> XPoint:
-        """Convert a browser locator to the stored position format, or refuse it.
-
-        A reading position is a caret rather than a selection, so only the start of
-        the resolved range means anything; the range is what the port speaks in
-        because a highlight needs both ends.
-        """
-        try:
-            match = await self.position_anchor_service.xpoint_range_for_locator(
-                epub_content, locator
-            )
-        # The subclass first: one place the book does not hold is the writer's
-        # problem, where an archive that cannot be read is the book's.
-        except AnchorNotFoundError as exc:
-            raise UnresolvablePositionError(str(exc)) from exc
-        except AnchorResolutionError as exc:
-            raise BookFileUnreadableError(str(exc)) from exc
-
-        floor = MINIMUM_CONFIDENCE[match.anchored_by]
-        if match.confidence < floor:
-            logger.info(
-                "rejected_weak_reading_position",
-                book_id=book_id.value,
-                href=locator.href,
-                anchored_by=match.anchored_by.value,
-                confidence=match.confidence.name,
-                floor=floor.name,
-            )
-            raise UnresolvablePositionError(
-                f"the {match.anchored_by.value} matched too weakly ({match.confidence.name})"
-            )
-        return match.xpoints.start
 
     async def _continue_session(
         self,

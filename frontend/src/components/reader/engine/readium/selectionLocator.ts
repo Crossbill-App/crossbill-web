@@ -10,9 +10,10 @@
  * Whitespace is collapsed on the way out. A chapter's source carries the
  * indentation of its markup between elements, and none of that is text anyone
  * reading the book can see, so collapsing keeps the context's few characters
- * for words. `xpoint-cfi` collapses both sides of its own comparison, and
- * resolves a quote whether or not a break between blocks reads as a space;
- * ADR-0004 *Amendment 8* records the check.
+ * for words. The backend's `crossbill-location` drops all whitespace from both
+ * sides of its comparison, so it resolves a quote whether or not a break between
+ * blocks reads as a space (ADR-0004 *Amendment 14*; *Amendment 8* records the
+ * same check against the library it replaced).
  */
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
 
@@ -33,7 +34,7 @@ export interface EbookResource {
   type: string;
 }
 
-/** U+FEFF is whitespace to `\s`, but a character `xpoint-cfi` deletes rather than reads as a space. */
+/** U+FEFF is whitespace to `\s`, but a character `crossbill-location` deletes rather than reads as a space. */
 const collapse = (text: string): string => text.replace(/\uFEFF/g, '').replace(/\s+/g, ' ');
 
 const indexIn = (parent: Element, child: Element): number =>

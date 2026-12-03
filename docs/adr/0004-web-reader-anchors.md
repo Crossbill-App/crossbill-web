@@ -8,8 +8,10 @@
   revises three session rules of *Amendment 3*; 2026-11-30 — *Amendment 11* drops the
   requirement that a Page View fit its session; 2026-12-02 — *Amendment 12* makes the
   Character Offset the derived ordering coordinate; 2026-12-02 — *Amendment 13* drops
-  the Locator source hashes
-- **Applies to:** `backend/`, `frontend/`, and the `xpoint-cfi` library
+  the Locator source hashes; 2026-12-03 — *Amendment 14* moves the conversion to
+  `crossbill-location`
+- **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
+  (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
 - **Ground truth verified:** 2026-09-06
 
@@ -1375,3 +1377,47 @@ comparisons and `highlights.locator_confidence` are dropped.
 Supporting replacement later means deriving every Locator of the book again
 when the file changes, which `BackfillBookLocatorsUseCase` already does for an
 attached EPUB.
+
+## Amendment 14: the conversion moves to crossbill-location
+
+**Date:** 2026-12-03. **Decided in:** #1088, part of #1070.
+
+The backend no longer uses `xpoint-cfi`. Conversion between stored xpointers and
+Readium Locators moves to `crossbill-location` 1.3.1, which already counts the
+Character Offsets (*Amendment 12*). Where this amendment and an earlier section
+disagree, this amendment holds; earlier sections that name `xpoint-cfi` record
+how the code worked then.
+
+- **One port.** `BookOffsetsServiceProtocol` and `PositionAnchorServiceProtocol`
+  become `BookLocationsServiceProtocol`. Its `open` parses an EPUB once, and the
+  opened `BookLocations` answers `offset_of`, `range_of`, `locator_of`,
+  `caret_locator_of` and `place`, one item per call. A bulk caller loops off the
+  event loop through `each_in_thread`. A Web Reader write parses the EPUB once.
+- **`place` returns a `Placement`:** the xpointer range, the Character Offsets
+  and a confidence, all from one resolved span. A Locator the book cannot place
+  raises `LocatorNotFoundError`. `locator_of` and `caret_locator_of` answer
+  `None` for an xpointer that does not resolve and for a span one Locator cannot
+  name.
+- **Three confidences replace five.** `EXACT`, `AMBIGUOUS` and `APPROXIMATE`
+  mirror the library's; `AnchorSource` is gone. A new highlight and a Page View
+  accept `EXACT` only. A reading position accepts `EXACT` or `APPROXIMATE` and
+  refuses `AMBIGUOUS`. No caller accepts less than it did: a fuzzy quote match,
+  which no longer exists, was below every floor.
+- **No element fallback.** A Locator resolves by its quote, or by its
+  progression when it has no text. `cssSelector` and `fragments` are ignored, so
+  a reading position with neither text nor a progression is refused. This
+  replaces the element evidence of *Amendment 3*.
+- **`verify_locator` is removed.** Nothing called it outside tests.
+- **What a derived Locator looks like changes.** `text.highlight` is the
+  rendered text with whitespace collapsed and one `"\n"` between blocks, and
+  `progression` counts characters under the offset rule. `cssSelector` keeps the
+  narrow form of *Amendment 8*. `href` must be the container path. New
+  xpointers use crengine's spelling (`div`, not `div[1]`), so compare stored
+  rows by offsets, not by strings.
+- **A whole book is read at once.** The library parses every spine document when
+  the EPUB is opened, so a document that cannot be read makes the book
+  unreadable rather than failing only the positions inside it.
+
+Stored Locators are re-derived by a migration that runs the Readium backfill
+again, once the Web Reader check confirms that Readium draws a highlight from
+collapsed text.

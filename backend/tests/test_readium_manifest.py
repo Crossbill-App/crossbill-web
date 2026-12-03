@@ -9,7 +9,7 @@ read.
 The three fixture EPUBs behind these are described in ``tests.readium_helpers``;
 ``fixed_layout.epub`` is the only source of Readium's ``properties.layout``.
 
-The hrefs asserted here are the same strings ``xpoint-cfi`` puts in a derived
+The hrefs asserted here are the same strings ``crossbill-location`` puts in a derived
 Locator's ``href`` -- relative to the EPUB container root, percent-encoded --
 prefixed with the path the resource endpoint will serve them from. A highlight
 cannot be anchored to a resource the manifest names differently, so that
@@ -20,7 +20,6 @@ import zipfile
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
-from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -36,13 +35,15 @@ from src.application.web_reader.publications import (
     TocEntry,
 )
 from src.config import get_settings
-from src.domain.common.value_objects import BookId, UserId
+from src.domain.common.value_objects import BookId, UserId, XPoint
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
+)
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.schemas.locator_builders import RESOURCE_PATH_PREFIX
 from tests.conftest import store_epub
 from tests.readium_helpers import (
-    FIXTURES,
     POSITION_LIST_MEDIA_TYPE,
     POSITION_LIST_REL,
     another_users_book,
@@ -449,18 +450,16 @@ async def test_manifest_hrefs_match_derived_locators(
 ) -> None:
     """The manifest's hrefs must be the ones a highlight's Locator will name.
 
-    Asserted against ``xpoint-cfi`` rather than a second hardcoded string,
-    because a disagreement here would surface much later as a highlight that
-    renders nowhere (ADR-0004 §2), and a test pinning both sides to the same
-    literal cannot see it: both would simply be wrong in the same file.
+    Asserted against the Locator ``crossbill-location`` derives rather than a
+    second hardcoded string, because a disagreement here would surface much later
+    as a highlight that renders nowhere (ADR-0004 §2), and a test pinning both
+    sides to the same literal cannot see it: both would simply be wrong in the
+    same file.
     """
-    import xpoint_cfi  # noqa: PLC0415
-
     await store_fixture(db_session, test_book, "nested_toc")
-    publication: Any = xpoint_cfi.EpubMap.from_bytes((FIXTURES / "nested_toc.epub").read_bytes())
-    locator = xpoint_cfi.xpoint_to_locator(
-        publication, "/body/DocFragment[1]/body/div/p[1]/text().0"
-    )
+    book = CrossbillLocationBookLocationsService().open(fixture_bytes("nested_toc"))
+    locator = book.caret_locator_of(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
+    assert locator is not None
 
     response = await client.get(manifest_url(test_book.id))
 

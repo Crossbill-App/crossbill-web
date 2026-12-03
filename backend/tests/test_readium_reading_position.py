@@ -25,8 +25,8 @@ from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import CharacterOffset, XPoint
-from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
-    CrossbillLocationBookOffsetsService,
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
 )
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
@@ -34,6 +34,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 )
 from src.main import app
 from tests.conftest import create_test_book, store_epub
+from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_book_length import two_chapter_epub
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
@@ -45,11 +46,11 @@ MEDIA_TYPE = "application/xhtml+xml"
 # One sentence per chapter that occurs nowhere else in the book, and the place each
 # one resolves to. `THE_SAME_TWICE` is chapter one's repeated sentence.
 CH1_QUOTE = "Nothing else in the house moved"
-CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
+CH1_XPOINT = "/body/DocFragment[1]/body/div/p[4]/text().0"
 CH1_SELECTOR = "#intro > p:nth-child(5)"
 CH2_QUOTE = "Morning arrived without ceremony"
-CH2_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]/text().0"
-CH2_HEADING_XPOINT = "/body/DocFragment[2]/body/div[1]/h1[1]/text().0"
+CH2_XPOINT = "/body/DocFragment[2]/body/div/p[1]/text().0"
+CH2_HEADING_XPOINT = "/body/DocFragment[2]/body/div/h1/text().0"
 THE_SAME_TWICE = "The lantern went out at midnight"
 
 # Chapter one's heading opens the book; chapter two's first paragraph starts at 193.
@@ -304,10 +305,10 @@ async def test_paging_back_into_an_earlier_chapter_keeps_the_offsets_of_the_stor
     assert session.start_xpoint is not None
     assert session.end_xpoint is not None
     assert "DocFragment[2]" in session.end_xpoint
-    book_offsets = CrossbillLocationBookOffsetsService().open(LONG_SECOND_CHAPTER_EPUB)
+    book_locations = CrossbillLocationBookLocationsService().open(LONG_SECOND_CHAPTER_EPUB)
     assert (session.start_offset, session.end_offset) == (
-        book_offsets.offset_of(XPoint.parse(session.start_xpoint)),
-        book_offsets.offset_of(XPoint.parse(session.end_xpoint)),
+        book_locations.offset_of(XPoint.parse(session.start_xpoint)),
+        book_locations.offset_of(XPoint.parse(session.end_xpoint)),
     )
 
 
@@ -617,6 +618,22 @@ async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
     assert await stored_sessions(db_session, readable_book) == []
 
 
+async def test_a_write_and_its_page_views_read_the_book_once(
+    client: AsyncClient,
+    readable_book: models.Book,
+    clock: Clock,
+    observed_book_locations: ObservedBookLocations,
+) -> None:
+    await accepted(
+        client,
+        readable_book,
+        locator(CH1_HREF, quote=CH1_QUOTE),
+        page_views=[page_view(50_000, 40_000)],
+    )
+
+    assert observed_book_locations.opens == 1
+
+
 async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
@@ -626,18 +643,26 @@ async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
     assert await stored_position(db_session, readable_book) is None
 
 
-async def test_a_textless_locator_resolves_through_the_element_it_names(
+async def test_a_textless_locator_naming_only_an_element_is_rejected(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    """No element fallback: ``cssSelector`` and ``fragments`` place nothing."""
+    response = await write(
+        client, readable_book, locator(CH1_HREF, selector=CH1_SELECTOR, fragments=["#intro"])
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+    assert await stored_position(db_session, readable_book) is None
+
+
+async def test_a_textless_locator_resolves_through_its_progression_whatever_element_it_names(
     client: AsyncClient, readable_book: models.Book, clock: Clock
 ) -> None:
-    body = await accepted(client, readable_book, locator(CH1_HREF, selector=CH1_SELECTOR))
-
-    assert body["xpoint"] == CH1_XPOINT
-
-
-async def test_a_textless_locator_resolves_through_its_progression_when_it_names_none(
-    client: AsyncClient, readable_book: models.Book, clock: Clock
-) -> None:
-    body = await accepted(client, readable_book, locator(CH2_HREF, progression=0.0))
+    body = await accepted(
+        client,
+        readable_book,
+        locator(CH2_HREF, selector="#second > p:nth-child(3)", progression=0.0),
+    )
 
     assert body["xpoint"] == CH2_HEADING_XPOINT
 
@@ -833,8 +858,8 @@ async def test_a_batch_is_stored_on_the_session_the_write_extends(
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == session.id
     assert (stored.start_xpoint, stored.end_xpoint) == (
-        "/body/DocFragment[1]/body/div[1]/p[2]/text().0",
-        "/body/DocFragment[1]/body/div[1]/p[4]/text().46",
+        "/body/DocFragment[1]/body/div/p[2]/text()[1].0",
+        "/body/DocFragment[1]/body/div/p[4]/text().46",
     )
     assert (stored.start_offset, stored.end_offset) == (CharacterOffset(44), CharacterOffset(182))
     assert shown_at(stored) == START + timedelta(seconds=10)
@@ -957,12 +982,13 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
             page_view(50_000, 3_000, end=locator(CH1_HREF, progression=0.9)),
             page_view(50_000, 4_000, start=locator("resources/OEBPS/chapter9.xhtml", quote="x")),
             page_view(50_000, 5_000, start=locator(CH1_HREF, selector=CH1_SELECTOR)),
+            page_view(50_000, 6_000, start=locator(CH1_HREF, quote=CH1_QUOTE)),
         ],
     )
 
     assert body["xpoint"] == CH2_XPOINT
     [stored] = await stored_page_views(db_session)
-    assert stored.duration_ms == 5_000
+    assert stored.duration_ms == 6_000
     assert stored.start_offset == CharacterOffset(136)
 
 

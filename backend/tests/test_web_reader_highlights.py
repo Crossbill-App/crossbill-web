@@ -24,6 +24,7 @@ from tests.conftest import (
     create_test_highlight_style,
     store_epub,
 )
+from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -32,14 +33,13 @@ MEDIA_TYPE = "application/xhtml+xml"
 
 # One sentence per chapter that occurs nowhere else, and where each one sits.
 CH1_QUOTE = "Nothing else in the house moved"
-CH1_PARAGRAPH = "/body/DocFragment[1]/body/div[1]/p[4]"
+CH1_PARAGRAPH = "/body/DocFragment[1]/body/div/p[4]"
 CH1_START_XPOINT = f"{CH1_PARAGRAPH}/text().0"
 CH2_QUOTE = "Morning arrived without ceremony"
-CH2_START_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]"
 THE_SAME_TWICE = "The lantern went out at midnight"
 # What runs into chapter one's second copy of that sentence, and so tells it from the first.
 BEFORE_THE_SECOND = "She wrote the same sentence twice, and meant it both times."
-SECOND_COPY_XPOINT = "/body/DocFragment[1]/body/div[1]/p[3]/text().0"
+SECOND_COPY_XPOINT = "/body/DocFragment[1]/body/div/p[3]/text().0"
 # What surrounds chapter one's unique sentence, as a navigator sends a selection.
 BEFORE_CH1_QUOTE = "The lantern went out at midnight."
 AFTER_CH1_QUOTE = " until morning."
@@ -187,6 +187,17 @@ async def test_a_selection_is_stored_as_a_highlight_the_e_reader_will_recognise(
     assert rows[0].text == CH1_QUOTE
     assert rows[0].start_xpoint == CH1_START_XPOINT
     assert rows[0].origin_device_id == WEB_READER_DEVICE_ID
+
+
+async def test_a_selection_reads_the_book_once(
+    client: AsyncClient,
+    readable_book: models.Book,
+    observed_book_locations: ObservedBookLocations,
+) -> None:
+    """The xpointers and the Character Offsets come from one placement."""
+    await created(client, readable_book)
+
+    assert observed_book_locations.opens == 1
 
 
 async def test_a_selection_stores_the_characters_it_spans(
@@ -488,6 +499,20 @@ async def test_a_quote_the_book_holds_twice_is_stored_once_its_context_settles_i
     assert len(await stored_highlights(db_session, readable_book)) == 1
 
 
+async def test_a_css_selector_does_not_settle_a_quote_the_book_holds_twice(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    """No element fallback: the selector names the second copy, and is ignored."""
+    response = await post(
+        client,
+        readable_book,
+        selection(CH1_HREF, THE_SAME_TWICE, selector="#intro > p:nth-child(4)"),
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+    assert await stored_highlights(db_session, readable_book) == []
+
+
 async def test_text_the_book_does_not_hold_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
@@ -502,6 +527,16 @@ async def test_a_selection_quoting_nothing_is_not_a_highlight(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, quote: str | None
 ) -> None:
     response = await post(client, readable_book, selection(CH1_HREF, quote))
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+    assert await stored_highlights(db_session, readable_book) == []
+
+
+async def test_a_selection_of_only_invisible_characters_is_not_a_highlight(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    """Its context alone would place it, as a caret over no characters."""
+    response = await post(client, readable_book, selection(CH1_HREF, "\u200b", before=CH1_QUOTE))
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_highlights(db_session, readable_book) == []

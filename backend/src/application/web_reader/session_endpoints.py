@@ -1,14 +1,14 @@
 """A reading session's two endpoints: keyed for one derivation, rejoined after it.
 
-The table holds a start and an end column, while the port converts a flat
-mapping, so every caller deriving session Locators has to take the pair apart
-and put it back together. The keying and the rejoining have to agree, so they
-live together rather than once per ingest path.
+The table holds a start and an end column, while Locators are derived from a
+flat mapping of xpoints, so every caller deriving session Locators has to take
+the pair apart and put it back together. The keying and the rejoining have to
+agree, so they live together rather than once per ingest path.
 """
 
 from collections.abc import Iterable, Mapping
 
-from src.application.web_reader.anchors import Locator
+from src.application.library.locations import Locator
 from src.domain.common.value_objects.ids import ReadingSessionId
 from src.domain.common.value_objects.xpoint import XPoint
 from src.domain.reading.entities.reading_session import ReadingSession
@@ -20,7 +20,7 @@ _END = "end"
 
 
 def endpoint_xpoints(sessions: Iterable[ReadingSession]) -> dict[SessionEndpoint, XPoint]:
-    """Both endpoints of every session that has them, keyed so one parse covers all."""
+    """Both endpoints of every session that has them, keyed so one pass covers all."""
     points: dict[SessionEndpoint, XPoint] = {}
     for session in sessions:
         if not session.xpoints:

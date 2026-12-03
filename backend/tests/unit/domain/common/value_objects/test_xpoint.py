@@ -149,6 +149,12 @@ class TestXPoint:
         """KOReader recognises its own highlights by the string, so no spelling is rewritten."""
         assert XPoint.parse(spelling).to_string() == spelling
 
+    def test_an_unindexed_doc_fragment_is_accepted_and_kept_as_written(self) -> None:
+        """crossbill-location writes a bare ``DocFragment`` for a book with one spine item."""
+        spelling = "/body/DocFragment/body/div/p/text().3"
+
+        assert XPoint.parse(spelling).to_string() == spelling
+
     def test_spellings_of_one_position_are_equal(self) -> None:
         assert XPoint.parse("/body/DocFragment[2]/body/p/text()[1].0") == XPoint.parse(
             "/body/DocFragment[2]/body/p"

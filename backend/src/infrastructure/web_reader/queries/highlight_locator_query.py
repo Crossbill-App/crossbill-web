@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import Row, Select, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.web_reader.anchors import Locator
+from src.application.library.locations import Locator
 from src.application.web_reader.queries.highlight_locators import (
     BookHighlightLocators,
     HighlightLocatorInBook,

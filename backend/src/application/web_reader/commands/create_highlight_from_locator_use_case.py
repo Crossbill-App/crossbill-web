@@ -6,29 +6,21 @@ from datetime import datetime
 import structlog
 
 from src.application.common.ownership import require_book
-from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
+from src.application.library.locations import (
+    Locator,
+    PlacementConfidence,
+)
+from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import fetch_stored_epub
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.anchors import (
-    AnchorConfidence,
-    AnchorMatch,
-    AnchorNotFoundError,
-    AnchorResolutionError,
-    AnchorSource,
-    Locator,
-)
-from src.application.web_reader.epub_offsets import open_epub_offsets
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
-)
+from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import (
@@ -43,24 +35,19 @@ from src.domain.library.services.chapter_position_resolver import ChapterPositio
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
 from src.domain.reading.exceptions import HighlightStyleNotFoundError
-from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
+from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
 
-# The weakest match a selection may be stored from.
+# The only placement a selection may be stored from.
 #
-# A highlight is a quote or it is nothing. The reader selected text and the browser
-# sent it as ``text.highlight``, so a match anchored on an element or a progression
-# instead has placed something other than what they selected, whatever its grade.
-#
-# Among quotes the floor is the weakest grade that still names *one* place: the quote
-# occurs exactly once in its resource. ``AMBIGUOUS`` means it occurs several times and
-# neither context settled which, and ``FUZZY`` means it is not in the resource as
-# written; either would anchor the highlight over words the reader never selected,
-# which is the failure ADR-0004 §5 exists to prevent. A selection made against this
-# same EPUB moments earlier normally comes back well above the floor -- with both its
-# contexts, or one where it abuts the edge of a resource.
-MINIMUM_CONFIDENCE = AnchorConfidence.HIGHLIGHT_ONLY
+# A highlight is a quote that names *one* place. ``AMBIGUOUS`` means the quote occurs
+# several times and neither context settled which, and would anchor the highlight over
+# words the reader may never have selected -- the failure ADR-0004 §5 exists to
+# prevent. A selection always carries its quote, so it is never placed by progression
+# alone. A selection made against this same EPUB moments earlier normally comes back
+# exact.
+ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT})
 
 
 @dataclass(frozen=True)
@@ -79,7 +66,7 @@ class CreateHighlightFromLocatorUseCase:
     """Turn a browser selection into a highlight both readers can see.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointers (ADR-0004 §2) and graded against :data:`MINIMUM_CONFIDENCE`, so a
+    xpointers (ADR-0004 §2) and graded against :data:`ACCEPTED_CONFIDENCE`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
     the KOReader sync writes, wearing the web reader's device id -- which is what
@@ -96,9 +83,8 @@ class CreateHighlightFromLocatorUseCase:
         highlight_repository: HighlightRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         highlight_style_repository: HighlightStyleRepositoryProtocol,
-        position_anchor_service: PositionAnchorServiceProtocol,
         file_repository: FileRepositoryProtocol,
-        book_offsets_service: BookOffsetsServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
         chapter_position_resolver: ChapterPositionResolver,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
@@ -106,9 +92,8 @@ class CreateHighlightFromLocatorUseCase:
         self.highlight_repository = highlight_repository
         self.chapter_repository = chapter_repository
         self.highlight_style_repository = highlight_style_repository
-        self.position_anchor_service = position_anchor_service
         self.file_repository = file_repository
-        self.book_offsets_service = book_offsets_service
+        self.book_locations_service = book_locations_service
         self.chapter_position_resolver = chapter_position_resolver
         self.embedding_enqueuer = embedding_enqueuer
 
@@ -157,8 +142,7 @@ class CreateHighlightFromLocatorUseCase:
             HighlightStyleNotFoundError: If the label is not one of this book's.
             EbookFileNotFoundError: If the book has no EPUB to place a selection in.
             UnresolvablePositionError: If the EPUB does not hold the selected text,
-                holds it in too many places to say which was meant, or the xpoints
-                it resolves to name no place its Character Offsets can count.
+                or holds it in too many places to say which was meant.
             BookFileUnreadableError: If the stored EPUB cannot be read at all.
         """
         user = UserId(user_id)
@@ -178,18 +162,13 @@ class CreateHighlightFromLocatorUseCase:
         if stored is not None:
             return CreatedHighlight(await self._revived(stored), created=False)
 
-        epub_content = await fetch_stored_epub(book, self.file_repository)
-
-        match = self._graded(await self._resolved(epub_content, locator), locator, book_id_vo)
-        book_offsets = await open_epub_offsets(self.book_offsets_service, epub_content)
-        offsets = book_offsets.range_of(match.xpoints)
-        if offsets is None:
-            # The locator's anchoring and the offsets' are two resolvers; a range
-            # only the first can place is refused rather than stored unplaced.
-            raise UnresolvablePositionError(
-                "The selection's xpoints name no place in the book: "
-                f"{match.xpoints.start.to_string()} to {match.xpoints.end.to_string()}"
-            )
+        book_locations = await read_epub_locations(
+            book, self.file_repository, self.book_locations_service
+        )
+        placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book_id_vo)
+        if placement.offsets.start == placement.offsets.end:
+            # A quote of only invisible characters places as a caret, by its context.
+            raise UnresolvablePositionError("The selection covers no text of the book")
 
         # Only once the selection is placed: a refused one would otherwise leave a
         # style no highlight points at, listed among the book's labels.
@@ -204,9 +183,9 @@ class CreateHighlightFromLocatorUseCase:
             user_id=user,
             book_id=book_id_vo,
             text=text,
-            chapter_id=await self._chapter(book_id_vo, user, offsets.start),
-            xpoints=match.xpoints,
-            offsets=offsets,
+            chapter_id=await self._chapter(book_id_vo, user, placement.offsets.start),
+            xpoints=placement.xpoints,
+            offsets=placement.offsets,
             highlight_style_id=style,
             device_datetime=device_datetime,
             koreader_note=note or None,
@@ -221,38 +200,8 @@ class CreateHighlightFromLocatorUseCase:
             book_id=book_id,
             highlight_id=saved.id.value,
             chapter_id=saved.chapter_id.value if saved.chapter_id else None,
-            confidence=match.confidence.name,
         )
         return CreatedHighlight(saved, created=True)
-
-    async def _resolved(self, epub_content: bytes, locator: Locator) -> AnchorMatch:
-        """Convert the selection to the coordinates both readers share."""
-        try:
-            return await self.position_anchor_service.xpoint_range_for_locator(
-                epub_content, locator
-            )
-        # The subclass first: one place the book does not hold is the writer's
-        # problem, where an archive that cannot be read is the book's.
-        except AnchorNotFoundError as exc:
-            raise UnresolvablePositionError(str(exc)) from exc
-        except AnchorResolutionError as exc:
-            raise BookFileUnreadableError(str(exc)) from exc
-
-    @staticmethod
-    def _graded(match: AnchorMatch, locator: Locator, book_id: BookId) -> AnchorMatch:
-        """Refuse a match too weak to be the passage the reader selected."""
-        if match.anchored_by is not AnchorSource.QUOTE or match.confidence < MINIMUM_CONFIDENCE:
-            logger.info(
-                "rejected_weak_selection",
-                book_id=book_id.value,
-                href=locator.href,
-                anchored_by=match.anchored_by.value,
-                confidence=match.confidence.name,
-            )
-            raise UnresolvablePositionError(
-                f"the selected text matched too weakly ({match.confidence.name})"
-            )
-        return match
 
     async def _chapter(
         self, book_id: BookId, user: UserId, start: CharacterOffset

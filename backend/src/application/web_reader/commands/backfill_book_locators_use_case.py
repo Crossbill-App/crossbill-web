@@ -1,19 +1,15 @@
 """Derive a book's Readium Locators from an EPUB, one pass over each kind of row."""
 
-import structlog
-
+from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
+from src.application.web_reader.locator_derivation import (
+    store_highlight_locators,
+    store_session_locators,
 )
-from src.application.web_reader.session_endpoints import endpoint_xpoints, paired_by_session
-from src.domain.common.value_objects import BookId, HighlightId, UserId
-from src.domain.common.value_objects.xpoint import XPointRange
-
-logger = structlog.get_logger(__name__)
+from src.domain.common.value_objects import BookId, UserId
 
 # The session repository pages rather than listing, and a whole book is what has
 # to be rewritten; no reader has approached this many sessions for one book.
@@ -27,59 +23,23 @@ class BackfillBookLocatorsUseCase:
         self,
         highlight_repository: HighlightRepositoryProtocol,
         session_repository: ReadingSessionRepositoryProtocol,
-        position_anchor_service: PositionAnchorServiceProtocol,
     ) -> None:
         self.highlight_repository = highlight_repository
         self.session_repository = session_repository
-        self._position_anchor_service = position_anchor_service
 
     async def backfill_book_locators(
-        self, book_id: BookId, user_id: UserId, epub_content: bytes
+        self, book_id: BookId, user_id: UserId, book_locations: BookLocations
     ) -> None:
-        """Derive and store a Locator for each of this book's xpointed rows.
-
-        Two parses rather than one: ranges and carets are separate port methods,
-        and each amortises its parse over a whole kind (ADR-0004, *Amendment 6*).
-        """
-        await self._place_highlights(book_id, user_id, epub_content)
-        await self._place_sessions(book_id, user_id, epub_content)
-
-    async def _place_highlights(
-        self, book_id: BookId, user_id: UserId, epub_content: bytes
-    ) -> None:
+        """Derive and store a Locator for each of this book's xpointed rows, against the
+        EPUB the caller has already opened."""
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-        ranges: dict[HighlightId, XPointRange] = {
-            highlight.id: highlight.xpoints for highlight in highlights
-        }
-        if not ranges:
-            return
-
-        try:
-            locators = await self._position_anchor_service.locators_for_xpoint_ranges(
-                epub_content, ranges
-            )
-            await self.highlight_repository.bulk_update_locators(locators)
-        except Exception:
-            logger.exception(
-                "highlight_locator_backfill_failed", book_id=book_id.value, count=len(ranges)
-            )
-
-    async def _place_sessions(self, book_id: BookId, user_id: UserId, epub_content: bytes) -> None:
+        await store_highlight_locators(
+            self.highlight_repository,
+            book_locations,
+            {highlight.id: highlight.xpoints for highlight in highlights},
+            book_id,
+        )
         sessions = await self.session_repository.find_by_book_id(
             book_id, user_id, limit=EVERY_SESSION, offset=0
         )
-        points = endpoint_xpoints(sessions)
-        if not points:
-            return
-
-        try:
-            locators = await self._position_anchor_service.locators_for_xpoints(
-                epub_content, points
-            )
-            await self.session_repository.bulk_update_locators(paired_by_session(points, locators))
-        except Exception:
-            logger.exception(
-                "reading_session_locator_backfill_failed",
-                book_id=book_id.value,
-                count=len(points) // 2,
-            )
+        await store_session_locators(self.session_repository, book_locations, sessions, book_id)
