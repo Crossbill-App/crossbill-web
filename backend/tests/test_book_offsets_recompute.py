@@ -224,6 +224,37 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert (await stored(db_session, reached)).offset == CharacterOffset(136)
 
 
+async def test_a_highlight_is_moved_to_the_chapter_its_recomputed_start_falls_in(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    first_chapter = await chapter(db_session, minimal_book, CH1_START, number=1)
+    second_chapter = await chapter(db_session, minimal_book, CH2_START, number=2)
+    in_chapter_one = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        chapter_id=second_chapter.id,
+    )
+
+    await recompute_outdated(db_session)
+
+    assert (await stored(db_session, in_chapter_one)).chapter_id == first_chapter.id
+
+
+async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    only_chapter = await chapter(db_session, minimal_book, CH2_START, number=1)
+    in_chapter_one = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        chapter_id=only_chapter.id,
+    )
+
+    await recompute_outdated(db_session)
+
+    assert (await stored(db_session, in_chapter_one)).chapter_id is None
+
+
 async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:

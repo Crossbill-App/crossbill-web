@@ -47,8 +47,17 @@ class BookXPoints:
 
 
 @dataclass(frozen=True)
+class PlacedHighlight:
+    """Where a highlight lies in its book, and the chapter holding its start, if any."""
+
+    offsets: CharacterRange
+    chapter_id: ChapterId | None
+
+
+@dataclass(frozen=True)
 class BookOffsetsUpdate:
-    """The offsets to store for one book's rows, ``None`` storing ``NULL``.
+    """The offsets to store for one book's rows, and the chapter of each highlight,
+    ``None`` storing ``NULL``.
 
     A highlight or Page View the book cannot place has no offsets to store, and is
     deleted instead.
@@ -56,7 +65,7 @@ class BookOffsetsUpdate:
 
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterRange | None]
-    highlights: dict[HighlightId, CharacterRange]
+    highlights: dict[HighlightId, PlacedHighlight]
     sessions: dict[ReadingSessionId, SessionOffsets | None]
     positions: dict[WebReadingPositionId, CharacterOffset | None]
     page_views: dict[PageViewId, CharacterRange]
@@ -75,7 +84,8 @@ class BookOffsetsStoreProtocol(Protocol):
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
-        """Write the offsets, delete the unplaced rows and record the rule, in one commit.
+        """Write the offsets and each highlight's chapter, delete the unplaced rows and
+        record the rule, in one commit.
 
         Leaves every row's ``updated_at`` alone: a recomputation is not an edit.
         """

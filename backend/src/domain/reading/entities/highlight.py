@@ -142,10 +142,6 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.removed_from_devices_at = None
 
-    def associate_with_chapter(self, chapter_id: ChapterId) -> None:
-        """Associate this highlight with a chapter."""
-        self.chapter_id = chapter_id
-
     def file_under(self, highlight_style_id: HighlightStyleId) -> None:
         """Move this highlight to another highlighter's style.
 

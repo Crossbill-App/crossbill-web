@@ -75,7 +75,7 @@ _positions = table(
 )
 
 
-def _spanning(name: str, owner: str) -> TableClause:
+def _spanning(name: str, owner: str, *more: ColumnClause[Any]) -> TableClause:
     return table(
         name,
         column("id"),
@@ -84,10 +84,11 @@ def _spanning(name: str, owner: str) -> TableClause:
         column("end_xpoint"),
         _offset("start_offset"),
         _offset("end_offset"),
+        *more,
     )
 
 
-_highlights = _spanning("highlights", "book_id")
+_highlights = _spanning("highlights", "book_id", column("chapter_id"))
 _sessions = _spanning("reading_sessions", "book_id")
 _page_views = _spanning("page_views", "reading_session_id")
 
@@ -154,7 +155,14 @@ class BookOffsetsStore:
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
         await self._write_pairs(_chapters, offsets.chapters)
         await self._write_single(_positions, "offset", offsets.positions)
-        await self._write_pairs(_highlights, offsets.highlights)
+        await self._write_pairs(
+            _highlights,
+            {highlight_id: placed.offsets for highlight_id, placed in offsets.highlights.items()},
+            chapter_id={
+                highlight_id: placed.chapter_id.value if placed.chapter_id else None
+                for highlight_id, placed in offsets.highlights.items()
+            },
+        )
         await self._write_pairs(_sessions, offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
         await self._delete(_highlights, offsets.unplaced_highlights)
@@ -196,23 +204,32 @@ class BookOffsetsStore:
         )
 
     async def _write_pairs[K: EntityId](
-        self, rows_of: TableClause, offsets: Mapping[K, OffsetPair | None]
+        self,
+        rows_of: TableClause,
+        offsets: Mapping[K, OffsetPair | None],
+        **more_columns: Mapping[K, Any],
     ) -> None:
+        """Write each row's offsets, and its value of every other column given."""
         await self._write(
             rows_of,
-            [_pair_values(key, pair) for key, pair in offsets.items()],
+            [
+                _pair_values(key, pair)
+                | {f"new_{name}": values[key] for name, values in more_columns.items()}
+                for key, pair in offsets.items()
+            ],
             start_offset=_new_offset("new_start"),
             end_offset=_new_offset("new_end"),
+            **{name: bindparam(f"new_{name}") for name in more_columns},
         )
 
     async def _write(
         self,
         rows_of: TableClause,
         values: list[dict[str, Any]],
-        **offsets: BindParameter[CharacterOffset],
+        **columns: BindParameter[Any],
     ) -> None:
         if values:
             await self.db.execute(
-                update(rows_of).where(rows_of.c.id == bindparam("row_id")).values(**offsets),
+                update(rows_of).where(rows_of.c.id == bindparam("row_id")).values(**columns),
                 values,
             )
