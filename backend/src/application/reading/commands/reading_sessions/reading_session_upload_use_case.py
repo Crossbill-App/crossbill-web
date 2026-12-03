@@ -21,7 +21,7 @@ from src.application.reading.protocols.reading_session_repository import (
 )
 from src.application.web_reader.locator_derivation import store_session_locators
 from src.config import get_settings
-from src.domain.common.exceptions import DomainError, XPointParseError
+from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
     ReadingSessionId,
@@ -211,14 +211,7 @@ class ReadingSessionUploadUseCase:
         """The uploaded session as an entity, or ``None`` if it is invalid or not worth keeping."""
         xpoint_range = None
         if session.start_xpoint and session.end_xpoint:
-            try:
-                xpoint_range = XPointRange.parse(session.start_xpoint, session.end_xpoint)
-            except ValueError:
-                logger.warning(
-                    "skipping_invalid_xpoint_range",
-                    start_xpoint=session.start_xpoint,
-                    end_xpoint=session.end_xpoint,
-                )
+            xpoint_range = XPointRange.parse(session.start_xpoint, session.end_xpoint)
 
         try:
             domain_session = ReadingSession(
@@ -259,7 +252,12 @@ class ReadingSessionUploadUseCase:
         """
         page_views: list[PageView] = []
         for item in uploaded:
-            page_view = self._place_page_view(item, book_locations)
+            page_view = place_page_view(
+                book_locations,
+                XPointRange.parse(item.start_xpoint, item.end_xpoint),
+                shown_at=item.shown_at,
+                duration_ms=item.duration_seconds * 1000,
+            )
             if page_view is None:
                 logger.warning(
                     "dropping_invalid_page_view",
@@ -270,20 +268,6 @@ class ReadingSessionUploadUseCase:
             else:
                 page_views.append(page_view)
         session.record_page_views(page_views)
-
-    def _place_page_view(
-        self, item: PageViewUploadData, book_locations: BookLocations
-    ) -> PageView | None:
-        try:
-            xpoints = XPointRange.parse(item.start_xpoint, item.end_xpoint)
-        except (XPointParseError, ValueError):
-            return None
-        return place_page_view(
-            book_locations,
-            xpoints,
-            shown_at=item.shown_at,
-            duration_ms=item.duration_seconds * 1000,
-        )
 
     async def _link_highlights_to_sessions(
         self,

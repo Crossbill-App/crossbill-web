@@ -6,6 +6,7 @@ chapter two's starts at 182 with "Chapter Two", its first paragraph at 193.
 No response carries an offset, so every assertion reads the stored row.
 """
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,13 +63,23 @@ async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
     assert offsets(await stored(db_session, PLACEABLE_TEXT)) == at(103, 135)
 
 
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [(UNPLACEABLE_START, UNPLACEABLE_END), ("not an xpointer", PLACEABLE_END)],
+    ids=["names-no-place", "malformed"],
+)
 async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
-    plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    uploaded_book_id: int,
+    start: str,
+    end: str,
 ) -> None:
+    """The rest of the sync is stored beside it, a malformed xpointer included."""
     response = await sync(
         plugin_client,
         [
-            highlight(UNPLACEABLE_TEXT, UNPLACEABLE_START, UNPLACEABLE_END),
+            highlight(UNPLACEABLE_TEXT, start, end),
             highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
         ],
     )

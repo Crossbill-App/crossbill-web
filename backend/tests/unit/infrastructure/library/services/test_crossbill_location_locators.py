@@ -320,7 +320,6 @@ class TestLocatorToPlacement:
             placement.xpoints.start.to_string() == "/body/DocFragment[1]/body/div/p[2]/text()[1].4"
         )
         assert placement.xpoints.end.to_string() == "/body/DocFragment[1]/body/div/p[2]/text()[2].6"
-        assert placement.xpoints == SPANNING_EMPHASIS
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_a_caret_locator_round_trips_to_the_position_it_came_from(
@@ -357,13 +356,13 @@ class TestLocatorToPlacement:
         """What the two context tests above are measured against."""
         placement = book.place(chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT))
 
-        assert placement.xpoints.start.xpath == "/body/div/p[1]"
+        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
         assert placement.confidence is PlacementConfidence.AMBIGUOUS
 
     def test_a_quote_that_occurs_once_is_exact_without_context(self, book: BookLocations) -> None:
         placement = book.place(chapter_one_locator(highlight=UNIQUE_SENTENCE))
 
-        assert placement.xpoints.start.xpath == "/body/div/p[4]"
+        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[4]/")
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_the_css_selector_does_not_narrow_where_a_quote_may_land(
@@ -379,7 +378,7 @@ class TestLocatorToPlacement:
 
         placement = book.place(scoped)
 
-        assert placement.xpoints.start.xpath == "/body/div/p[1]"
+        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
         assert placement.confidence is PlacementConfidence.AMBIGUOUS
 
     def test_a_textless_locator_is_placed_by_its_progression(self, book: BookLocations) -> None:
@@ -388,7 +387,7 @@ class TestLocatorToPlacement:
 
         halfway = book.place(chapter_two_at(0.5))
 
-        assert halfway.xpoints.start.doc_fragment_index == 2
+        assert halfway.xpoints.start.to_string().startswith("/body/DocFragment[2]/")
         assert halfway.xpoints.start == halfway.xpoints.end
         assert halfway.offsets.start == CharacterOffset(
             (start.offsets.start.value + end.offsets.start.value) // 2
@@ -400,7 +399,7 @@ class TestLocatorToPlacement:
     ) -> None:
         placement = book.place(chapter_two_at(1.0))
 
-        assert placement.xpoints.start.xpath == "/body/div/p[2]"
+        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/body/div/p[2]/")
 
     def test_a_progression_below_zero_lands_where_the_resource_begins(
         self, book: BookLocations
@@ -408,7 +407,7 @@ class TestLocatorToPlacement:
         placement = book.place(chapter_two_at(-0.5))
 
         assert placement.xpoints == book.place(chapter_two_at(0.0)).xpoints
-        assert placement.xpoints.start.xpath == "/body/div/h1"
+        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/body/div/h1/")
 
 
 class TestLocatorToPlacementFailure:

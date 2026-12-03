@@ -29,7 +29,6 @@ from src.application.library.protocols.book_offsets_store import (
     PageViewId,
 )
 from src.domain.common.entity import EntityId
-from src.domain.common.exceptions import XPointParseError
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
@@ -94,22 +93,13 @@ _page_views = _spanning("page_views", "reading_session_id")
 
 
 def _xpoint(stored: str | None) -> XPoint | None:
-    if stored is None:
-        return None
-    try:
-        return XPoint.parse(stored)
-    except XPointParseError:
-        return None
+    return None if stored is None else XPoint.parse(stored)
 
 
 def _xpoints(row: Row[Any]) -> XPointRange | None:
-    start, end = _xpoint(row.start_xpoint), _xpoint(row.end_xpoint)
-    if start is None or end is None:
+    if row.start_xpoint is None or row.end_xpoint is None:
         return None
-    try:
-        return XPointRange(start=start, end=end)
-    except ValueError:
-        return None
+    return XPointRange.parse(row.start_xpoint, row.end_xpoint)
 
 
 def _pair_values(key: EntityId, pair: OffsetPair | None) -> dict[str, Any]:

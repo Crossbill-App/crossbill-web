@@ -37,7 +37,7 @@ from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_book_length import two_chapter_epub
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, at, offsets
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -197,6 +197,19 @@ async def stored_sessions(
     return list(rows.scalars().all())
 
 
+async def session_offsets(
+    db_session: AsyncSession, book: models.Book
+) -> tuple[CharacterOffset | None, CharacterOffset | None]:
+    [session] = await stored_sessions(db_session, book)
+    return offsets(session)
+
+
+async def read_into_chapter_two(client: AsyncClient, book: models.Book, clock: Clock) -> None:
+    """Open the book in chapter one, then move on to chapter two a minute later."""
+    await accepted(client, book, locator(CH1_HREF, quote=CH1_QUOTE))
+    await moved_on(clock, 60, client, book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+
 async def test_a_write_stores_the_locator_and_the_xpointer(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
@@ -250,26 +263,18 @@ async def test_a_write_stores_the_character_offset_of_the_position_and_its_sessi
     )
 
 
-async def test_an_extended_session_ends_at_the_offset_the_reader_reached(
+async def test_an_extended_session_ends_at_the_furthest_offset_the_reader_reached(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+    await read_into_chapter_two(client, readable_book, clock)
 
     # Chapter two's first paragraph starts at 193, its heading at 182.
-    [session] = await stored_sessions(db_session, readable_book)
-    assert (session.start_offset, session.end_offset) == (
-        CharacterOffset(136),
-        CharacterOffset(193),
-    )
+    assert await session_offsets(db_session, readable_book) == at(136, 193)
 
     await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote="Chapter Two"))
 
-    [session] = await stored_sessions(db_session, readable_book)
-    assert (session.start_offset, session.end_offset) == (
-        CharacterOffset(136),
-        CharacterOffset(182),
-    )
+    # The step back moves the reading position but not the end of the session.
+    assert await session_offsets(db_session, readable_book) == at(136, 193)
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.offset == CharacterOffset(182)
@@ -315,8 +320,7 @@ async def test_paging_back_into_an_earlier_chapter_keeps_the_offsets_of_the_stor
 async def test_a_session_carries_the_locators_the_browser_sent(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+    await read_into_chapter_two(client, readable_book, clock)
 
     session = (await stored_sessions(db_session, readable_book))[0]
     # Stored in the EPUB's own coordinates, as R4.2's derived locators are: the start
