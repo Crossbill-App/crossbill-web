@@ -217,15 +217,15 @@ async def recompute_book_offsets(ctx: Context) -> None:
     from src.infrastructure.library.repositories.book_offsets_store import (  # noqa: PLC0415
         BookOffsetsStore,
     )
-    from src.infrastructure.library.services.crossbill_location_book_offsets_service import (  # noqa: PLC0415
-        CrossbillLocationBookOffsetsService,
+    from src.infrastructure.library.services.crossbill_location_book_locations_service import (  # noqa: PLC0415
+        CrossbillLocationBookLocationsService,
     )
 
     async with _session_factory() as db:
         await RecomputeBookOffsetsUseCase(
             store=BookOffsetsStore(db=db),
             file_repository=build_file_repository(_get_app_settings()),
-            book_offsets_service=CrossbillLocationBookOffsetsService(),
+            book_locations_service=CrossbillLocationBookLocationsService(),
         ).recompute_outdated()
 
 

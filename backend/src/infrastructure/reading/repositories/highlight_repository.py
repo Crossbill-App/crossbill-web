@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
+from src.application.library.locations import Locator
 from src.application.reading.protocols.highlight_repository import DeviceEdit
-from src.application.web_reader.anchors import Locator
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,

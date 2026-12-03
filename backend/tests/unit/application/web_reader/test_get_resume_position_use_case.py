@@ -8,7 +8,7 @@ no API test can construct.
 
 from datetime import UTC, datetime, timedelta
 
-from src.application.web_reader.anchors import Locator, LocatorLocations
+from src.application.library.locations import Locator, LocatorLocations
 from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )

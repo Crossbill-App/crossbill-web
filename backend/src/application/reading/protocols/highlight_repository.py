@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime as dt
 from typing import Protocol
 
-from src.application.web_reader.anchors import Locator
+from src.application.library.locations import Locator
 from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import (
     BookId,

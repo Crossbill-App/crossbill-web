@@ -47,9 +47,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
     publication_token_service = providers.Dependency()
     highlight_repository = providers.Dependency()
     reading_session_repository = providers.Dependency()
-    position_anchor_service = providers.Dependency()
     web_reading_position_repository = providers.Dependency()
-    book_offsets_service = providers.Dependency()
+    book_locations_service = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_style_repository = providers.Dependency()
     chapter_position_resolver = providers.Dependency()
@@ -60,7 +59,6 @@ class WebReaderContainer(containers.DeclarativeContainer):
         BackfillBookLocatorsUseCase,
         highlight_repository=highlight_repository,
         session_repository=reading_session_repository,
-        position_anchor_service=position_anchor_service,
     )
     # No request reaches this one: migration 076 runs it through its own
     # composition root. Declared here so the composition is stated in one place.
@@ -71,6 +69,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         publication_parser=publication_parser,
         publication_repository=publication_repository,
         backfill_book_locators_use_case=backfill_book_locators_use_case,
+        book_locations_service=book_locations_service,
     )
 
     # Commands
@@ -80,9 +79,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
         highlight_repository=highlight_repository,
         chapter_repository=chapter_repository,
         highlight_style_repository=highlight_style_repository,
-        position_anchor_service=position_anchor_service,
         file_repository=file_repository,
-        book_offsets_service=book_offsets_service,
+        book_locations_service=book_locations_service,
         chapter_position_resolver=chapter_position_resolver,
         embedding_enqueuer=embedding_enqueuer,
     )
@@ -91,9 +89,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
         book_repository=book_repository,
         position_repository=web_reading_position_repository,
         session_repository=reading_session_repository,
-        position_anchor_service=position_anchor_service,
         file_repository=file_repository,
-        book_offsets_service=book_offsets_service,
+        book_locations_service=book_locations_service,
     )
 
     # Read models

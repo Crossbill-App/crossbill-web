@@ -80,7 +80,12 @@ from src.models import (
     HighlightStyle as HighlightStyleModel,
 )
 from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
-from tests.fakes import FakeJobQueue, FakeTextExtraction, StubFileRepository
+from tests.fakes import (
+    FakeJobQueue,
+    FakeTextExtraction,
+    ObservedBookLocations,
+    StubFileRepository,
+)
 
 OTHER_USER_ID = 2
 
@@ -737,6 +742,26 @@ async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
     await db_session.commit()
     await db_session.refresh(chapter)
     return chapter
+
+
+@contextmanager
+def observing_book_locations(service: ObservedBookLocations) -> Iterator[ObservedBookLocations]:
+    """Serve every request's book-locations service from ``service``."""
+    from src.core import container  # noqa: PLC0415
+
+    container.shared.book_locations_service.override(service)
+    try:
+        yield service
+    finally:
+        container.shared.book_locations_service.reset_override()
+
+
+@pytest.fixture
+def observed_book_locations() -> Iterator[ObservedBookLocations]:
+    """The real book-locations service, counting the EPUBs it opens and the Locators
+    asked of them."""
+    with observing_book_locations(ObservedBookLocations()) as service:
+        yield service
 
 
 @pytest.fixture

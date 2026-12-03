@@ -4,9 +4,9 @@ import asyncio
 import logging
 from dataclasses import dataclass, replace
 
-from src.application.library.protocols.book_offsets_service import (
-    BookOffsets,
-    BookOffsetsServiceProtocol,
+from src.application.library.protocols.book_locations_service import (
+    BookLocations,
+    BookLocationsServiceProtocol,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class _DerivedEpub:
     cover: tuple[bytes, str] | None
-    offsets: BookOffsets
+    locations: BookLocations
     toc_chapters: list[TocChapter]
     publication: ParsedPublication | None
 
@@ -49,7 +49,7 @@ class AttachEpubUseCase:
         file_repository: FileRepositoryProtocol,
         epub_parser: EpubParserProtocol,
         cover_image_service: CoverImageServiceProtocol,
-        book_offsets_service: BookOffsetsServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
         publication_parser: PublicationParserProtocol,
         publication_repository: PublicationRepositoryProtocol,
         backfill_book_locators_use_case: BackfillBookLocatorsUseCase,
@@ -59,7 +59,7 @@ class AttachEpubUseCase:
         self.file_repository = file_repository
         self.epub_parser = epub_parser
         self.cover_image_service = cover_image_service
-        self.book_offsets_service = book_offsets_service
+        self.book_locations_service = book_locations_service
         self.publication_parser = publication_parser
         self.publication_repository = publication_repository
         self._backfill_book_locators_use_case = backfill_book_locators_use_case
@@ -83,7 +83,9 @@ class AttachEpubUseCase:
             cover_filename = book.set_cover_file()
             book.set_cover_blurhash(blurhash)
             await self.file_repository.save_cover(cover_filename, processed_bytes)
-        book.update_total_characters(derived.offsets.length, self.book_offsets_service.rule_version)
+        book.update_total_characters(
+            derived.locations.length, self.book_locations_service.rule_version
+        )
         book = await self.book_repository.save(book)
 
         await self._store_publication(book.id, epub_filename, derived.publication)
@@ -94,7 +96,7 @@ class AttachEpubUseCase:
         # The file is what a locator was derived against, so a new one restates
         # every locator of the book -- whether or not the publication index took.
         await self._backfill_book_locators_use_case.backfill_book_locators(
-            book.id, user_id, content
+            book.id, user_id, derived.locations
         )
         return book
 
@@ -102,7 +104,7 @@ class AttachEpubUseCase:
         if not self.epub_parser.validate_epub(content):
             raise InvalidEbookError("EPUB structure validation failed", ebook_type="EPUB")
         try:
-            book_offsets = self.book_offsets_service.open(content)
+            book_locations = self.book_locations_service.open(content)
         except UnreadableEpubError as exc:
             raise InvalidEbookError(exc.reason, ebook_type="EPUB") from exc
 
@@ -120,12 +122,12 @@ class AttachEpubUseCase:
         parsed_toc = self.epub_parser.parse_toc(content)
         ranges = chapter_offsets(
             [
-                book_offsets.offset_of(XPoint.parse(chapter.start_xpoint))
+                book_locations.offset_of(XPoint.parse(chapter.start_xpoint))
                 if chapter.start_xpoint
                 else None
                 for chapter in parsed_toc
             ],
-            book_offsets.length,
+            book_locations.length,
         )
         toc_chapters = [
             replace(chapter, offsets=offsets)
@@ -139,7 +141,7 @@ class AttachEpubUseCase:
         except Exception:
             logger.exception("Failed to derive a publication index for book %s", book_id.value)
             publication = None
-        return _DerivedEpub(cover, book_offsets, toc_chapters, publication)
+        return _DerivedEpub(cover, book_locations, toc_chapters, publication)
 
     async def _store_publication(
         self, book_id: BookId, file_name: str, publication: ParsedPublication | None

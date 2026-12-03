@@ -8,7 +8,7 @@ The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
 the ones the adapter's own tests verified against it.
 """
 
-from collections.abc import Hashable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,20 +19,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.application.web_reader.anchors import AnchorResolutionError, Locator
 from src.domain.common.value_objects import CharacterOffset
-from src.domain.common.value_objects.xpoint import XPoint, XPointRange
-from src.infrastructure.web_reader.services.xpoint_cfi_position_anchor_service import (
-    XPointCfiPositionAnchorService,
-)
 from tests.conftest import (
     EREADER_CLIENT_BOOK_ID,
     MINIMAL_EPUB,
     create_test_highlight,
     create_test_reading_session,
+    observing_book_locations,
     upload_epub,
 )
 from tests.epub_builders import with_member
+from tests.fakes import ObservedBookLocations
 
 # An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
 # and the Character Offset library refuses the book.
@@ -122,60 +119,11 @@ FOUR_PLACEABLE = [
 ]
 
 
-class _FailingAnchors(XPointCfiPositionAnchorService):
-    """An anchor service whose forward conversion raises, as an unreadable archive does."""
-
-    async def locators_for_xpoint_ranges[K: Hashable](
-        self, epub_content: bytes, ranges: Mapping[K, XPointRange]
-    ) -> dict[K, Locator | None]:
-        raise AnchorResolutionError("Cannot read EPUB")
-
-    async def locators_for_xpoints[K: Hashable](
-        self, epub_content: bytes, points: Mapping[K, XPoint]
-    ) -> dict[K, Locator | None]:
-        raise AnchorResolutionError("Cannot read EPUB")
-
-
-class _CountingAnchors(XPointCfiPositionAnchorService):
-    """The real service, counting the forward conversions it is asked for, by kind."""
-
-    def __init__(self) -> None:
-        self.range_calls = 0
-        self.point_calls = 0
-
-    @property
-    def calls(self) -> int:
-        return self.range_calls + self.point_calls
-
-    async def locators_for_xpoint_ranges[K: Hashable](
-        self, epub_content: bytes, ranges: Mapping[K, XPointRange]
-    ) -> dict[K, Locator | None]:
-        self.range_calls += 1
-        return await super().locators_for_xpoint_ranges(epub_content, ranges)
-
-    async def locators_for_xpoints[K: Hashable](
-        self, epub_content: bytes, points: Mapping[K, XPoint]
-    ) -> dict[K, Locator | None]:
-        self.point_calls += 1
-        return await super().locators_for_xpoints(epub_content, points)
-
-
-def _overriding_anchors[T](service: T) -> Iterator[T]:
-    from src.core import container  # noqa: PLC0415
-
-    container.shared.position_anchor_service.override(service)
-    yield service
-    container.shared.position_anchor_service.reset_override()
-
-
 @pytest.fixture
-def broken_anchors() -> Iterator[_FailingAnchors]:
-    yield from _overriding_anchors(_FailingAnchors())
-
-
-@pytest.fixture
-def counting_anchors() -> Iterator[_CountingAnchors]:
-    yield from _overriding_anchors(_CountingAnchors())
+def broken_locators() -> Iterator[ObservedBookLocations]:
+    """Every Locator derivation raises, as an unforeseen bug in it would."""
+    with observing_book_locations(ObservedBookLocations(failing=True)) as service:
+        yield service
 
 
 def highlight(text: str, start: str, end: str) -> dict[str, Any]:
@@ -299,16 +247,17 @@ async def test_a_sync_parses_the_book_once_for_all_of_its_highlights(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    counting_anchors: _CountingAnchors,
+    observed_book_locations: ObservedBookLocations,
 ) -> None:
     await upload_epub(plugin_client)
+    observed_book_locations.opened.clear()
 
     response = await sync(
         plugin_client, [highlight(text, start, end) for text, start, end in FOUR_PLACEABLE]
     )
 
     assert response.status_code == 200, response.text
-    assert counting_anchors.calls == 1
+    assert observed_book_locations.opens == 1
     for text, _, _ in FOUR_PLACEABLE:
         assert (await stored(db_session, text)).locator is not None
 
@@ -318,7 +267,7 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    broken_anchors: _FailingAnchors,
+    broken_locators: ObservedBookLocations,
 ) -> None:
     await upload_epub(plugin_client)
 
@@ -361,7 +310,7 @@ async def test_a_session_derivation_that_raises_does_not_fail_the_sync(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    broken_anchors: _FailingAnchors,
+    broken_locators: ObservedBookLocations,
 ) -> None:
     await upload_epub(plugin_client)
 
@@ -379,9 +328,10 @@ async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    counting_anchors: _CountingAnchors,
+    observed_book_locations: ObservedBookLocations,
 ) -> None:
     await upload_epub(plugin_client)
+    observed_book_locations.opened.clear()
 
     response = await sync_sessions(
         plugin_client,
@@ -390,7 +340,7 @@ async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
 
     assert response.status_code == 200, response.text
     assert response.json()["created_count"] == 3
-    assert counting_anchors.calls == 1
+    assert observed_book_locations.opens == 1
     for device, _, _, start_selector, end_selector in THREE_SPANS:
         row = await stored_session(db_session, device)
         assert row.start_locator is not None
@@ -520,12 +470,12 @@ async def test_an_upload_leaves_another_users_rows_on_the_same_book_alone(
     assert theirs.locator is None
 
 
-async def test_an_upload_derives_once_per_kind_however_many_rows_there_are(
+async def test_an_upload_parses_the_book_once_however_many_rows_there_are(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    counting_anchors: _CountingAnchors,
+    observed_book_locations: ObservedBookLocations,
 ) -> None:
     await stored_before_the_epub(
         db_session,
@@ -537,8 +487,7 @@ async def test_an_upload_derives_once_per_kind_however_many_rows_there_are(
 
     await upload_epub(plugin_client)
 
-    assert counting_anchors.range_calls == 1
-    assert counting_anchors.point_calls == 1
+    assert observed_book_locations.opens == 1
     for text, _, _ in FOUR_PLACEABLE:
         assert (await stored(db_session, text)).locator is not None, text
     for device, _, _, start_selector, end_selector in THREE_SPANS:
@@ -554,7 +503,7 @@ async def test_an_upload_whose_derivation_raises_still_succeeds(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    broken_anchors: _FailingAnchors,
+    broken_locators: ObservedBookLocations,
 ) -> None:
     await stored_before_the_epub(
         db_session,
@@ -578,7 +527,7 @@ async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
     db_session: AsyncSession,
     ereader_book: models.Book,
     storage_dir: Path,
-    counting_anchors: _CountingAnchors,
+    observed_book_locations: ObservedBookLocations,
 ) -> None:
     await stored_before_the_epub(
         db_session, ereader_book, ereader_book.user_id, sessions=[("kobo-1", None, None)]
@@ -586,4 +535,4 @@ async def test_an_upload_never_attempts_sessions_that_have_no_xpoints(
 
     await upload_epub(plugin_client)
 
-    assert counting_anchors.calls == 0
+    assert observed_book_locations.locator_calls == 0

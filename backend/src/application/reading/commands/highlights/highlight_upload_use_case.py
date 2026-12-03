@@ -10,10 +10,10 @@ from datetime import datetime as dt
 
 import structlog
 
-from src.application.library.protocols.book_offsets_service import BookOffsetsServiceProtocol
+from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import StoredEpub, read_stored_epub
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import (
     DeviceEdit,
@@ -24,13 +24,10 @@ from src.application.reading.protocols.highlight_style_repository import (
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
-)
+from src.application.web_reader.locator_derivation import store_highlight_locators
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
-    CharacterRange,
     ContentHash,
     HighlightId,
     UserId,
@@ -85,8 +82,7 @@ class HighlightUploadUseCase:
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         deduplication_service: HighlightDeduplicationService,
-        book_offsets_service: BookOffsetsServiceProtocol,
-        position_anchor_service: PositionAnchorServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
         file_repository: FileRepositoryProtocol,
         highlight_style_repository: HighlightStyleRepositoryProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
@@ -99,8 +95,8 @@ class HighlightUploadUseCase:
             book_repository: Repository for book lookup
             chapter_repository: Repository for chapter lookup
             deduplication_service: Domain service for deduplication logic
-            book_offsets_service: Service counting Character Offsets in EPUBs
-            position_anchor_service: Service deriving Readium Locators from xpointers
+            book_locations_service: Service counting Character Offsets in EPUBs and
+                deriving Readium Locators from xpointers
             file_repository: Repository for file operations
             highlight_style_repository: Repository for highlight style persistence
             embedding_enqueuer: Seam for enqueuing embedding jobs for new highlights
@@ -109,8 +105,7 @@ class HighlightUploadUseCase:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
         self.deduplication_service = deduplication_service
-        self.book_offsets_service = book_offsets_service
-        self._position_anchor_service = position_anchor_service
+        self.book_locations_service = book_locations_service
         self.file_repository = file_repository
         self.highlight_style_repository = highlight_style_repository
         self._embedding_enqueuer = embedding_enqueuer
@@ -170,7 +165,9 @@ class HighlightUploadUseCase:
             raise BookNotFoundError(client_book_id)
 
         book_id = book.id
-        epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
+        book_locations = await read_stored_epub(
+            book, self.file_repository, self.book_locations_service
+        )
 
         # Step 2: Withhold what the reader deleted on a device, before dedup sees it
         removed_count = await self._remove_deleted_from_devices(
@@ -191,11 +188,19 @@ class HighlightUploadUseCase:
         refused = 0
 
         for data in highlight_data_list:
-            placement = self._placed(epub, data, book_id)
-            if placement is None:
+            xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
+            offsets = book_locations.range_of(xpoints)
+            if offsets is None:
+                # Xpoints the book's EPUB has no place for are wrong for this book, so
+                # such a highlight is not stored at all rather than stored unplaced.
+                logger.warning(
+                    "refusing_unplaceable_highlight",
+                    book_id=book_id.value,
+                    start_xpoint=data.start_xpoint,
+                    end_xpoint=data.end_xpoint,
+                )
                 refused += 1
                 continue
-            xpoints, offsets = placement
 
             # Resolve chapter ID
             chapter_id: ChapterId | None = None
@@ -277,8 +282,8 @@ class HighlightUploadUseCase:
             )
             placed = {highlight.id: highlight.xpoints for highlight in saved}
 
-        # Step 9: one parse for the whole sync
-        await self._store_locators(epub.content, placed, book_id)
+        # Step 9: Locators, against the EPUB opened in step 1
+        await store_highlight_locators(self.highlight_repository, book_locations, placed, book_id)
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
@@ -301,27 +306,6 @@ class HighlightUploadUseCase:
             removed_from_devices=removed_count,
             refused=refused,
         )
-
-    @staticmethod
-    def _placed(
-        epub: StoredEpub, data: HighlightUploadData, book_id: BookId
-    ) -> tuple[XPointRange, CharacterRange] | None:
-        """The highlight's xpoints and the characters they span, or ``None`` to refuse it.
-
-        Xpoints the book's EPUB has no place for are wrong for this book, so such a
-        highlight is not stored at all rather than stored unplaced.
-        """
-        xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
-        offsets = epub.offsets.range_of(xpoints)
-        if offsets is None:
-            logger.warning(
-                "refusing_unplaceable_highlight",
-                book_id=book_id.value,
-                start_xpoint=data.start_xpoint,
-                end_xpoint=data.end_xpoint,
-            )
-            return None
-        return xpoints, offsets
 
     async def _remove_deleted_from_devices(
         self,
@@ -510,30 +494,3 @@ class HighlightUploadUseCase:
     @staticmethod
     def _has_recorded_device_edit(highlight: Highlight) -> bool:
         return highlight.koreader_updated_at is not None or highlight.koreader_note is not None
-
-    async def _store_locators(
-        self,
-        epub_content: bytes,
-        ranges: dict[HighlightId, XPointRange],
-        book_id: BookId,
-    ) -> None:
-        """Derive each placed highlight's Readium Locator and store it beside its xpointers.
-
-        Contained on purpose, as the publication index is: ``/highlights/sync``
-        is plugin-only surface, so a locator that will not derive is a null
-        column rather than a failed sync.
-        """
-        if not ranges:
-            return
-
-        try:
-            locators = await self._position_anchor_service.locators_for_xpoint_ranges(
-                epub_content, ranges
-            )
-            await self.highlight_repository.bulk_update_locators(locators)
-        except Exception:
-            logger.exception(
-                "highlight_locator_derivation_failed",
-                book_id=book_id.value,
-                count=len(ranges),
-            )

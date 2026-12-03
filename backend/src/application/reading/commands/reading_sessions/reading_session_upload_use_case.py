@@ -5,9 +5,9 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.library.protocols.book_offsets_service import (
-    BookOffsets,
-    BookOffsetsServiceProtocol,
+from src.application.library.protocols.book_locations_service import (
+    BookLocations,
+    BookLocationsServiceProtocol,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -19,10 +19,7 @@ from src.application.reading.protocols.highlight_repository import (
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
-)
-from src.application.web_reader.session_endpoints import endpoint_xpoints, paired_by_session
+from src.application.web_reader.locator_derivation import store_session_locators
 from src.config import get_settings
 from src.domain.common.exceptions import DomainError, XPointParseError
 from src.domain.common.value_objects import (
@@ -80,15 +77,13 @@ class ReadingSessionUploadUseCase:
         session_repository: ReadingSessionRepositoryProtocol,
         book_repository: BookRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
-        book_offsets_service: BookOffsetsServiceProtocol,
-        position_anchor_service: PositionAnchorServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
         file_repository: FileRepositoryProtocol,
     ) -> None:
         self.session_repository = session_repository
         self.book_repository = book_repository
         self.highlight_repository = highlight_repository
-        self.book_offsets_service = book_offsets_service
-        self._position_anchor_service = position_anchor_service
+        self.book_locations_service = book_locations_service
         self.file_repository = file_repository
 
         settings = get_settings()
@@ -142,14 +137,18 @@ class ReadingSessionUploadUseCase:
             )
             raise BookNotFoundError(client_book_id)
 
-        epub = await read_stored_epub(book, self.file_repository, self.book_offsets_service)
+        book_locations = await read_stored_epub(
+            book, self.file_repository, self.book_locations_service
+        )
 
         domain_sessions: list[ReadingSession] = []
         for session in sessions:
-            domain_session = self._session_worth_keeping(session, user_id_vo, book.id, epub.offsets)
+            domain_session = self._session_worth_keeping(
+                session, user_id_vo, book.id, book_locations
+            )
             if domain_session is None:
                 continue
-            self._record_page_views(domain_session, session.page_views, epub.offsets)
+            self._record_page_views(domain_session, session.page_views, book_locations)
             domain_sessions.append(domain_session)
 
         logger.debug(
@@ -179,8 +178,10 @@ class ReadingSessionUploadUseCase:
                 session_count=len(result.created_sessions),
             )
 
-        # One parse for the whole sync, covering both endpoints of every session
-        await self._store_locators(epub.content, result.created_sessions, book.id)
+        # Both endpoints of every session, against the EPUB opened above
+        await store_session_locators(
+            self.session_repository, book_locations, result.created_sessions, book.id
+        )
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
@@ -205,7 +206,7 @@ class ReadingSessionUploadUseCase:
         session: ReadingSessionUploadData,
         user_id: UserId,
         book_id: BookId,
-        book_offsets: BookOffsets,
+        book_locations: BookLocations,
     ) -> ReadingSession | None:
         """The uploaded session as an entity, or ``None`` if it is invalid or not worth keeping."""
         xpoint_range = None
@@ -227,7 +228,7 @@ class ReadingSessionUploadUseCase:
                 start_time=session.start_time,
                 end_time=session.end_time,
                 xpoints=xpoint_range,
-                offsets=place_session(book_offsets, xpoint_range) if xpoint_range else None,
+                offsets=place_session(book_locations, xpoint_range) if xpoint_range else None,
                 start_page=session.start_page,
                 end_page=session.end_page,
                 device_id=session.device_id,
@@ -250,7 +251,7 @@ class ReadingSessionUploadUseCase:
         self,
         session: ReadingSession,
         uploaded: list[PageViewUploadData],
-        book_offsets: BookOffsets,
+        book_locations: BookLocations,
     ) -> None:
         """Record the uploaded Page Views on their session, dropping the ones that cannot be placed.
 
@@ -258,7 +259,7 @@ class ReadingSessionUploadUseCase:
         """
         page_views: list[PageView] = []
         for item in uploaded:
-            page_view = self._place_page_view(item, book_offsets)
+            page_view = self._place_page_view(item, book_locations)
             if page_view is None:
                 logger.warning(
                     "dropping_invalid_page_view",
@@ -271,45 +272,18 @@ class ReadingSessionUploadUseCase:
         session.record_page_views(page_views)
 
     def _place_page_view(
-        self, item: PageViewUploadData, book_offsets: BookOffsets
+        self, item: PageViewUploadData, book_locations: BookLocations
     ) -> PageView | None:
         try:
             xpoints = XPointRange.parse(item.start_xpoint, item.end_xpoint)
         except (XPointParseError, ValueError):
             return None
         return place_page_view(
-            book_offsets,
+            book_locations,
             xpoints,
             shown_at=item.shown_at,
             duration_ms=item.duration_seconds * 1000,
         )
-
-    async def _store_locators(
-        self,
-        epub_content: bytes,
-        sessions: list[ReadingSession],
-        book_id: BookId,
-    ) -> None:
-        """Derive a caret Locator for both endpoints of every placed session and store them.
-
-        Contained on purpose: ``/reading_sessions/sync`` is plugin-only surface,
-        so a locator that will not derive is a null column, never a failed sync.
-        """
-        points = endpoint_xpoints(sessions)
-        if not points:
-            return
-
-        try:
-            locators = await self._position_anchor_service.locators_for_xpoints(
-                epub_content, points
-            )
-            await self.session_repository.bulk_update_locators(paired_by_session(points, locators))
-        except Exception:
-            logger.exception(
-                "reading_session_locator_derivation_failed",
-                book_id=book_id.value,
-                count=len(points) // 2,
-            )
 
     async def _link_highlights_to_sessions(
         self,

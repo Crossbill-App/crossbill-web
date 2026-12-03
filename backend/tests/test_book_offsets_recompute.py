@@ -26,8 +26,8 @@ from src.application.library.commands.book_files.recompute_book_offsets_use_case
 from src.database import Base
 from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
-from src.infrastructure.library.services.crossbill_location_book_offsets_service import (
-    CrossbillLocationBookOffsetsService,
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
 )
 from tests.conftest import (
     MINIMAL_EPUB,
@@ -58,7 +58,7 @@ EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
 MISSING_FILE = "missing.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
-RULE_VERSION = CrossbillLocationBookOffsetsService.rule_version
+RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
 
 CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
@@ -80,7 +80,7 @@ async def recompute_outdated(db_session: AsyncSession) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
         file_repository=EPUBS,
-        book_offsets_service=CrossbillLocationBookOffsetsService(),
+        book_locations_service=CrossbillLocationBookLocationsService(),
     ).recompute_outdated()
 
 

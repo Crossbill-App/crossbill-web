@@ -5,29 +5,24 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.library.protocols.book_offsets_service import BookOffsets
-from src.application.reading.placement import place_page_view
-from src.application.web_reader.anchors import (
-    AnchorConfidence,
-    AnchorMatch,
-    AnchorResolutionError,
-    AnchorSource,
+from src.application.common.threads import each_in_thread
+from src.application.library.locations import (
     Locator,
+    LocatorNotFoundError,
+    Placement,
+    PlacementConfidence,
 )
-from src.application.web_reader.protocols.position_anchor_service import (
-    PositionAnchorServiceProtocol,
-)
-from src.domain.common.value_objects import BookId, XPointRange
+from src.application.library.protocols.book_locations_service import BookLocations
+from src.domain.common.exceptions import DomainError
+from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
 
-# No progression: a Page View is counted in characters, which a progression only
-# approximates (ADR-0004, Amendment 9).
-MINIMUM_PAGE_VIEW_CONFIDENCE = {
-    AnchorSource.QUOTE: AnchorConfidence.HIGHLIGHT_ONLY,
-    AnchorSource.ELEMENT: AnchorConfidence.HIGHLIGHT_ONLY,
-}
+# A Page View is counted in characters, so both of its edges must be placed exactly:
+# a progression only approximates one (ADR-0004, Amendment 9), and an ambiguous quote
+# may name words on another page.
+ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT})
 
 # A failed batch is resent with the next write, so a screen can wait to be sent
 # while the reader is away, but not for days.
@@ -49,68 +44,56 @@ class _UnplaceableError(Exception):
 
 
 async def placed_page_views(
-    anchor_service: PositionAnchorServiceProtocol,
+    book_locations: BookLocations,
     book_id: BookId,
-    epub_content: bytes,
-    book_offsets: BookOffsets,
     now: datetime,
     reports: list[PageViewReport],
 ) -> list[PageView]:
     """The reported Page Views placed in the book; one that cannot be placed is dropped and logged."""
-    if not reports:
-        return []
     edges = [edge for report in reports for edge in (report.start, report.end)]
-    try:
-        matches = await anchor_service.xpoint_ranges_for_locators(
-            epub_content, dict(enumerate(edges))
-        )
-    except AnchorResolutionError as exc:
-        logger.warning(
-            "dropping_page_views", book_id=book_id.value, count=len(reports), reason=str(exc)
-        )
-        return []
+    placements = await each_in_thread(
+        dict(enumerate(edges)), lambda locator: _placed(book_locations, locator)
+    )
     placed: list[PageView] = []
     for n, report in enumerate(reports):
         try:
-            start, end = matches[2 * n], matches[2 * n + 1]
-            placed.append(_page_view(report, start, end, book_offsets, now))
+            start, end = placements[2 * n], placements[2 * n + 1]
+            placed.append(_page_view(report, start, end, now))
         except _UnplaceableError as exc:
             logger.warning("dropping_page_view", book_id=book_id.value, reason=str(exc))
     return placed
 
 
-def _firmly_anchored(match: AnchorMatch | None) -> AnchorMatch:
-    if match is None:
+def _placed(book_locations: BookLocations, locator: Locator) -> Placement | None:
+    try:
+        return book_locations.place(locator)
+    except LocatorNotFoundError:
+        return None
+
+
+def _exactly_placed(placement: Placement | None) -> Placement:
+    if placement is None:
         raise _UnplaceableError("not_in_book")
-    floor = MINIMUM_PAGE_VIEW_CONFIDENCE.get(match.anchored_by)
-    if floor is None:
-        raise _UnplaceableError(f"anchored_by_{match.anchored_by.value}")
-    if match.confidence < floor:
-        raise _UnplaceableError("weak_anchor")
-    return match
+    if placement.confidence not in ACCEPTED_CONFIDENCE:
+        raise _UnplaceableError(f"{placement.confidence.value}_placement")
+    return placement
 
 
 def _page_view(
     report: PageViewReport,
-    start: AnchorMatch | None,
-    end: AnchorMatch | None,
-    book_offsets: BookOffsets,
+    start: Placement | None,
+    end: Placement | None,
     now: datetime,
 ) -> PageView:
-    first_words = _firmly_anchored(start).xpoints.start
-    last_words = _firmly_anchored(end).xpoints.end
+    first_words, last_words = _exactly_placed(start), _exactly_placed(end)
     if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
         raise _UnplaceableError("shown_time_out_of_range")
     try:
-        xpoints = XPointRange(first_words, last_words)
-    except ValueError as exc:
+        return PageView(
+            xpoints=XPointRange(first_words.xpoints.start, last_words.xpoints.end),
+            offsets=CharacterRange(first_words.offsets.start, last_words.offsets.end),
+            shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
+            duration_ms=report.duration_ms,
+        )
+    except (ValueError, DomainError) as exc:
         raise _UnplaceableError("unplaceable") from exc
-    page_view = place_page_view(
-        book_offsets,
-        xpoints,
-        shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
-        duration_ms=report.duration_ms,
-    )
-    if page_view is None:
-        raise _UnplaceableError("unplaceable")
-    return page_view

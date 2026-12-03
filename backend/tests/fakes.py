@@ -2,10 +2,18 @@
 
 import inspect
 import itertools
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 import pytest
+
+from src.application.library.locations import Locator, Placement
+from src.application.library.protocols.book_locations_service import BookLocations
+from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
+)
 
 PLACEHOLDER_EPUB = b"PK\x03\x04 not really an EPUB"
 
@@ -132,3 +140,59 @@ class EpubsByName(StubFileRepository):
 
     async def get_epub(self, filename: str | None) -> bytes | None:
         return self._epubs.get(filename) if filename else None
+
+
+class ObservedBook:
+    """An opened book that answers as the real one does, counting the Locators it is
+    asked for, and raising for each when ``failing`` is set."""
+
+    def __init__(self, book: BookLocations, *, failing: bool) -> None:
+        self._book = book
+        self._failing = failing
+        self.locator_calls = 0
+
+    @property
+    def length(self) -> CharacterOffset:
+        return self._book.length
+
+    def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
+        return self._book.offset_of(xpoint)
+
+    def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
+        return self._book.range_of(xpoints)
+
+    def locator_of(self, xpoints: XPointRange) -> Locator | None:
+        return self._derived(lambda: self._book.locator_of(xpoints))
+
+    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
+        return self._derived(lambda: self._book.caret_locator_of(xpoint))
+
+    def place(self, locator: Locator) -> Placement:
+        return self._book.place(locator)
+
+    def _derived(self, derive: Callable[[], Locator | None]) -> Locator | None:
+        self.locator_calls += 1
+        if self._failing:
+            raise RuntimeError("the derivation broke")
+        return derive()
+
+
+class ObservedBookLocations(CrossbillLocationBookLocationsService):
+    """The real service, counting the EPUBs it opens and the Locators asked of them."""
+
+    def __init__(self, *, failing: bool = False) -> None:
+        self._failing = failing
+        self.opened: list[ObservedBook] = []
+
+    @property
+    def opens(self) -> int:
+        return len(self.opened)
+
+    @property
+    def locator_calls(self) -> int:
+        return sum(book.locator_calls for book in self.opened)
+
+    def open(self, epub_content: bytes) -> ObservedBook:  # pyright: ignore[reportIncompatibleMethodOverride]
+        book = ObservedBook(super().open(epub_content), failing=self._failing)
+        self.opened.append(book)
+        return book

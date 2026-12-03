@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from src.application.web_reader.anchors import Locator, LocatorLocations, LocatorText
+from src.application.library.locations import Locator, LocatorLocations, LocatorText
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from tests.conftest import create_test_highlight

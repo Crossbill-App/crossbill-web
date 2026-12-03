@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from src.application.web_reader.anchors import Locator
+from src.application.library.locations import Locator
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 
 
