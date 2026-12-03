@@ -7,7 +7,7 @@ from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import AIChatSession as AIChatSessionModel
 from src.models import Chapter
 from tests.ai_helpers import FakeAgent, seeded_history
-from tests.fakes import FakeTextExtraction
+from tests.fakes import FakeChapterText
 
 CHAT_OPENER = "What do you want to chat about this chapter?"
 
@@ -19,7 +19,7 @@ class TestCreateChatSession:
         ai_enabled: None,
         db_session: AsyncSession,
         epub_chapter: Chapter,
-        chapter_text: FakeTextExtraction,
+        chapter_text: FakeChapterText,
         chat_agent: FakeAgent,
     ) -> None:
         chapter_text.text = "The chapter is about testing."
@@ -46,7 +46,7 @@ class TestCreateChatSession:
         ai_enabled: None,
         db_session: AsyncSession,
         epub_chapter: Chapter,
-        chapter_text: FakeTextExtraction,
+        chapter_text: FakeChapterText,
     ) -> None:
         """The seed is persisted and replayed on every turn, so an uncapped one
         re-sends the whole book with each message the reader writes."""

@@ -22,19 +22,6 @@ class EbookFileNotFoundError(EntityNotFoundError):
         super().__init__("Ebook file for book", book_id)
 
 
-class XPointNavigationError(ValidationError):
-    """Could not navigate to xpoint location in EPUB."""
-
-    def __init__(self, xpoint: str, reason: str) -> None:
-        super().__init__(
-            f"Cannot navigate to xpoint '{xpoint}': {reason}",
-            field="xpoint",
-            value=xpoint,
-        )
-        self.xpoint = xpoint
-        self.reason = reason
-
-
 class InvalidEbookError(ValidationError):
     """Invalid ebook file."""
 

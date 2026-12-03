@@ -27,9 +27,6 @@ from src.infrastructure.jobs.tasks.job_lifecycle_handler import JobLifecycleHand
 from src.infrastructure.library.repositories import BookRepository
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.repositories.file_repository_factory import build_file_repository
-from src.infrastructure.library.services.epub_text_extraction_service import (
-    EpubTextExtractionService,
-)
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
 )
@@ -86,6 +83,9 @@ def _build_digest_handler(db: AsyncSession) -> DigestTaskHandler:
     from src.application.reading.services.chapter_text_reader import (  # noqa: PLC0415
         ChapterTextReader,
     )
+    from src.infrastructure.library.services.crossbill_location_book_locations_service import (  # noqa: PLC0415
+        CrossbillLocationBookLocationsService,
+    )
 
     use_case = GenerateChapterDigestUseCase(
         digest_repo=ChapterDigestRepository(db=db),
@@ -93,7 +93,7 @@ def _build_digest_handler(db: AsyncSession) -> DigestTaskHandler:
             chapter_repo=ChapterRepository(db=db),
             book_repo=BookRepository(db=db),
             file_repo=build_file_repository(_get_app_settings()),
-            text_extraction_service=EpubTextExtractionService(),
+            book_locations_service=CrossbillLocationBookLocationsService(),
         ),
         ai_digest_service=AIService(usage_repository=AIUsageRepository(db=db)),
         embedding_enqueuer=_build_embedding_enqueuer(db),

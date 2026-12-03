@@ -95,5 +95,5 @@ def _page_view(
             shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
             duration_ms=report.duration_ms,
         )
-    except (ValueError, DomainError) as exc:
+    except DomainError as exc:
         raise _UnplaceableError("unplaceable") from exc

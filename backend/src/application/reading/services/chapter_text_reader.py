@@ -3,20 +3,17 @@
 import asyncio
 from dataclasses import dataclass
 
-import structlog
-
+from src.application.library.protocols.book_locations_service import (
+    BookLocationsServiceProtocol,
+)
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.reading.protocols.ebook_text_extraction_service import (
-    EbookTextExtractionServiceProtocol,
-)
-from src.domain.common.exceptions import DomainError, ValidationError
+from src.application.library.stored_epub import read_stored_epub
+from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter
 from src.domain.reading.exceptions import BookNotFoundError, ChapterNotFoundError
-
-logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -31,41 +28,34 @@ class ChapterTextReader:
         chapter_repo: ChapterRepositoryProtocol,
         book_repo: BookRepositoryProtocol,
         file_repo: FileRepositoryProtocol,
-        text_extraction_service: EbookTextExtractionServiceProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
     ) -> None:
         self.chapter_repo = chapter_repo
         self.book_repo = book_repo
         self.file_repo = file_repo
-        self.text_extraction = text_extraction_service
+        self.book_locations_service = book_locations_service
 
     async def read(self, chapter_id: ChapterId, user_id: UserId) -> ChapterText:
+        """The chapter and the text between its Character Offsets.
+
+        Raises:
+            ChapterNotFoundError: If the user has no such chapter.
+            ValidationError: If the chapter has no Character Offsets.
+            BookNotFoundError: If the user has no such book.
+            EbookFileNotFoundError: If the book has no stored EPUB.
+            UnreadableEpubError: If the stored EPUB's text cannot be read.
+        """
         chapter = await self.chapter_repo.find_by_id(chapter_id, user_id)
         if not chapter:
             raise ChapterNotFoundError(chapter_id.value)
         return ChapterText(chapter=chapter, text=await self._text(chapter, user_id))
 
     async def _text(self, chapter: Chapter, user_id: UserId) -> str:
-        if not chapter.start_xpoint:
-            raise ValidationError(
-                "Chapter does not have position data. EPUB must be uploaded with chapter positions."
-            )
+        if chapter.offsets is None:
+            raise ValidationError("Chapter has no position in its book's EPUB.")
 
         book = await self.book_repo.find_by_id(chapter.book_id, user_id)
-        if not book or not book.ebook_file or book.file_type != "epub":
+        if not book:
             raise BookNotFoundError(chapter.book_id.value)
-        epub_content = await self.file_repo.get_epub(book.ebook_file)
-        if not epub_content:
-            raise BookNotFoundError(chapter.book_id.value)
-
-        try:
-            return await asyncio.to_thread(
-                self.text_extraction.extract_chapter_text,
-                epub_content=epub_content,
-                start_xpoint=chapter.start_xpoint,
-                end_xpoint=chapter.end_xpoint,
-            )
-        except Exception as e:
-            logger.error(
-                "failed_to_extract_chapter_text", chapter_id=chapter.id.value, error=str(e)
-            )
-            raise DomainError(f"Failed to extract chapter content: {e}") from e
+        book_locations = await read_stored_epub(book, self.file_repo, self.book_locations_service)
+        return await asyncio.to_thread(book_locations.text_of, chapter.offsets)

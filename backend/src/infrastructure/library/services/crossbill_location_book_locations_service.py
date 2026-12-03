@@ -9,6 +9,7 @@ from crossbill_location import (
     Book,
     Confidence,
     EpubError,
+    Offset,
     ParseError,
     Point,
     Span,
@@ -139,6 +140,11 @@ class _LibraryBookLocations:
         except _UNPLACEABLE as exc:
             logger.info("underivable_locator", xpoint=xpoint.to_string(), reason=str(exc))
             return None
+
+    def text_of(self, characters: CharacterRange) -> str:
+        start = self._book.point_at(Offset(characters.start.value))
+        end = self._book.point_at(Offset(characters.end.value))
+        return Span(start, end).text()
 
     def place(self, locator: Locator) -> Placement:
         try:

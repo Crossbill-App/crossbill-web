@@ -81,8 +81,8 @@ from src.models import (
 )
 from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
 from tests.fakes import (
+    FakeChapterText,
     FakeJobQueue,
-    FakeTextExtraction,
     ObservedBookLocations,
     StubFileRepository,
 )
@@ -729,19 +729,15 @@ def ai_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
-    """A chapter of an EPUB book, carrying the xpoints extraction needs."""
+    """A chapter of an EPUB book, carrying the Character Offsets its text is read from."""
     test_book.ebook_file = "/path/to/test.epub"
     test_book.file_type = "epub"
-    chapter = Chapter(
-        book_id=test_book.id,
-        name="Test Chapter",
-        start_xpoint="/body/text/chapter[1]",
-        end_xpoint="/body/text/chapter[2]",
+    return await create_test_chapter(
+        db_session,
+        test_book,
+        "Test Chapter",
+        offsets=CharacterRange(CharacterOffset(0), CharacterOffset(100)),
     )
-    db_session.add(chapter)
-    await db_session.commit()
-    await db_session.refresh(chapter)
-    return chapter
 
 
 @contextmanager
@@ -765,15 +761,15 @@ def observed_book_locations() -> Iterator[ObservedBookLocations]:
 
 
 @pytest.fixture
-def chapter_text(client: AsyncClient) -> Iterator[FakeTextExtraction]:
-    """The extraction of the chapter under test: set ``.text``."""
+def chapter_text(client: AsyncClient) -> Iterator[FakeChapterText]:
+    """The text of the chapter under test: set ``.text``."""
     from src.core import container  # noqa: PLC0415
 
-    extraction = FakeTextExtraction()
+    text = FakeChapterText()
     container.shared.file_repository.override(StubFileRepository())
-    container.shared.ebook_text_extraction_service.override(extraction)
-    yield extraction
-    container.shared.ebook_text_extraction_service.reset_last_overriding()
+    container.shared.book_locations_service.override(text)
+    yield text
+    container.shared.book_locations_service.reset_last_overriding()
     container.shared.file_repository.reset_last_overriding()
 
 

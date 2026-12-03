@@ -17,10 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
+from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.models import Book, Chapter, Note
 from tests.ai_helpers import FakeAgent, digest_output
 from tests.conftest import CreateBookFunc, create_test_chapter
-from tests.fakes import FakeJobQueue, FakeTextExtraction
+from tests.fakes import FakeChapterText, FakeJobQueue
 from tests.semantic_helpers import (
     EMBEDDING_TASK,
     embeddings_disabled,
@@ -317,20 +318,23 @@ async def digest_chapter(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     digest_agent: FakeAgent,
 ) -> Chapter:
     """A chapter that ``POST /chapters/{id}/digest/generate`` can actually digest.
 
-    Needs an EPUB-backed book and chapter positions; the model and the text
-    extraction are faked so the endpoint is exercised without either.
+    Needs an EPUB-backed book and chapter offsets; the model and the
+    chapter's text are faked so the endpoint is exercised without either.
     """
     test_book.file_type = "epub"
     test_book.ebook_file = "book.epub"
-    chapter = await create_test_chapter(db_session, test_book, "Part One", chapter_number=1)
-    chapter.start_xpoint = "/body/DocFragment[1]"
-    chapter.end_xpoint = "/body/DocFragment[2]"
-    await db_session.commit()
+    chapter = await create_test_chapter(
+        db_session,
+        test_book,
+        "Part One",
+        chapter_number=1,
+        offsets=CharacterRange(CharacterOffset(0), CharacterOffset(200)),
+    )
 
     # Comfortably past the use case's 50-character floor for "worth digesting".
     chapter_text.text = (

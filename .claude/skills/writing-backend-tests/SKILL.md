@@ -50,7 +50,7 @@ pytest's `monkeypatch`:
   checks each enqueue against the real SAQ task signature, and fails on demand via
   `fail_after`.
 - `FakeEmbeddingClient` returns fixed vectors and records `calls`.
-- `FakeTextExtraction` + `StubFileRepository` (the `chapter_text` fixture): set `.text`.
+- `FakeChapterText` + `StubFileRepository` (the `chapter_text` fixture): set `.text`.
 - `FakeAgent` (`tests/ai_helpers.py`) stands in for the pydantic-ai agents via the
   `digest_agent`/`quiz_agent`/`chat_agent`/`flashcard_agent` fixtures.
 

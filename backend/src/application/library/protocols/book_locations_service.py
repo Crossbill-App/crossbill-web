@@ -32,6 +32,11 @@ class BookLocations(Protocol):
         no place in this book."""
         ...
 
+    def text_of(self, characters: CharacterRange) -> str:
+        """The rendered text of the characters, which lie in this book: one newline
+        between blocks."""
+        ...
+
     def place(self, locator: Locator) -> Placement:
         """Where a Locator lands: found by its quote, or by its progression when it has
         no text. ``cssSelector`` and ``fragments`` are ignored.

@@ -7,7 +7,7 @@ from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import AIChatSession as AIChatSessionModel
 from src.models import Book, Chapter
 from tests.ai_helpers import FakeAgent, seeded_history
-from tests.fakes import FakeTextExtraction
+from tests.fakes import FakeChapterText
 
 
 class TestCreateQuizSession:
@@ -16,7 +16,7 @@ class TestCreateQuizSession:
         client: AsyncClient,
         ai_enabled: None,
         epub_chapter: Chapter,
-        chapter_text: FakeTextExtraction,
+        chapter_text: FakeChapterText,
         quiz_agent: FakeAgent,
     ) -> None:
         chapter_text.text = "Chapter content here"
@@ -33,7 +33,7 @@ class TestCreateQuizSession:
         client: AsyncClient,
         ai_enabled: None,
         epub_chapter: Chapter,
-        chapter_text: FakeTextExtraction,
+        chapter_text: FakeChapterText,
         quiz_agent: FakeAgent,
     ) -> None:
         chapter_text.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)

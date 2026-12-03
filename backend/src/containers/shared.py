@@ -49,9 +49,6 @@ from src.infrastructure.library.services.crossbill_location_book_locations_servi
     CrossbillLocationBookLocationsService,
 )
 from src.infrastructure.library.services.epub_parser_service import EpubParserService
-from src.infrastructure.library.services.epub_text_extraction_service import (
-    EpubTextExtractionService,
-)
 from src.infrastructure.notes.queries.note_query import NoteQuery
 from src.infrastructure.notes.repositories.note_repository import NoteRepository
 from src.infrastructure.reading.queries.book_statistics_query import BookStatisticsQuery
@@ -140,7 +137,6 @@ class SharedContainer(containers.DeclarativeContainer):
     # Infrastructure services (no db dependency)
     epub_parser_service = providers.Factory(EpubParserService)
     book_locations_service = providers.Factory(CrossbillLocationBookLocationsService)
-    ebook_text_extraction_service = providers.Factory(EpubTextExtractionService)
     cover_image_service = providers.Factory(CoverImageService)
     review_scheduler = providers.Singleton(FsrsReviewScheduler)
 
@@ -195,7 +191,7 @@ class SharedContainer(containers.DeclarativeContainer):
         chapter_repo=chapter_repository,
         book_repo=book_repository,
         file_repo=file_repository,
-        text_extraction_service=ebook_text_extraction_service,
+        book_locations_service=book_locations_service,
     )
     book_statistics_query = providers.Factory(
         BookStatisticsQuery,

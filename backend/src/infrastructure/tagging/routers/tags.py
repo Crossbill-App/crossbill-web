@@ -42,6 +42,10 @@ from src.database import DatabaseSession
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import TagId, UserId
 from src.domain.identity.entities.user import User
+from src.domain.learning.entities.flashcard import Flashcard
+from src.domain.reading.entities.highlight import Highlight as DomainHighlight
+from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.domain.tagging.entities.tag import Tag as DomainTag
 from src.domain.tagging.exceptions import TagGroupNotFoundError, TagNotFoundError
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse
@@ -63,6 +67,49 @@ from src.infrastructure.tagging.schemas import (
 )
 
 router = APIRouter(prefix="", tags=["tags"])
+
+
+def _highlight_schema(
+    highlight: DomainHighlight,
+    flashcards: list[Flashcard],
+    tags: list[DomainTag],
+    labels: dict[int, ResolvedLabel],
+) -> Highlight:
+    resolved = (
+        labels.get(highlight.highlight_style_id.value) if highlight.highlight_style_id else None
+    )
+
+    return Highlight(
+        id=highlight.id.value,
+        book_id=highlight.book_id.value,
+        chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
+        text=highlight.text,
+        chapter=None,
+        chapter_number=None,
+        page=highlight.page,
+        datetime=highlight.datetime,
+        label=HighlightLabel(
+            highlight_style_id=highlight.highlight_style_id.value
+            if highlight.highlight_style_id
+            else None,
+            text=resolved.label if resolved else None,
+            ui_color=resolved.ui_color if resolved else None,
+        )
+        if highlight.highlight_style_id
+        else None,
+        removed_from_devices=highlight.is_removed_from_devices(),
+        tags=[
+            TagInBook(
+                id=tag.id.value,
+                name=tag.name,
+                tag_group_id=tag.tag_group_id,
+            )
+            for tag in tags
+        ],
+        flashcards=[build_flashcard_schema(fc) for fc in flashcards],
+        created_at=highlight.created_at,
+        updated_at=highlight.updated_at,
+    )
 
 
 @router.post(
@@ -352,42 +399,7 @@ async def add_tag_to_highlight(
     else:
         raise ValidationError("Either tag_id or name must be provided")
 
-    resolved = (
-        labels.get(highlight.highlight_style_id.value) if highlight.highlight_style_id else None
-    )
-
-    # Manually construct schema from domain entities
-    return Highlight(
-        id=highlight.id.value,
-        book_id=highlight.book_id.value,
-        chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
-        text=highlight.text,
-        chapter=None,
-        chapter_number=None,
-        page=highlight.page,
-        datetime=highlight.datetime,
-        label=HighlightLabel(
-            highlight_style_id=highlight.highlight_style_id.value
-            if highlight.highlight_style_id
-            else None,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if highlight.highlight_style_id
-        else None,
-        removed_from_devices=highlight.is_removed_from_devices(),
-        tags=[
-            TagInBook(
-                id=tag.id.value,
-                name=tag.name,
-                tag_group_id=tag.tag_group_id,
-            )
-            for tag in tags
-        ],
-        flashcards=[build_flashcard_schema(fc) for fc in flashcards],
-        created_at=highlight.created_at,
-        updated_at=highlight.updated_at,
-    )
+    return _highlight_schema(highlight, flashcards, tags, labels)
 
 
 @router.delete(
@@ -422,39 +434,4 @@ async def remove_tag_from_highlight(
         highlight_id, tag_id, current_user.id.value
     )
 
-    resolved = (
-        labels.get(highlight.highlight_style_id.value) if highlight.highlight_style_id else None
-    )
-
-    # Manually construct schema from domain entities
-    return Highlight(
-        id=highlight.id.value,
-        book_id=highlight.book_id.value,
-        chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
-        text=highlight.text,
-        chapter=None,
-        chapter_number=None,
-        page=highlight.page,
-        datetime=highlight.datetime,
-        label=HighlightLabel(
-            highlight_style_id=highlight.highlight_style_id.value
-            if highlight.highlight_style_id
-            else None,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if highlight.highlight_style_id
-        else None,
-        removed_from_devices=highlight.is_removed_from_devices(),
-        tags=[
-            TagInBook(
-                id=tag.id.value,
-                name=tag.name,
-                tag_group_id=tag.tag_group_id,
-            )
-            for tag in tags
-        ],
-        flashcards=[build_flashcard_schema(fc) for fc in flashcards],
-        created_at=highlight.created_at,
-        updated_at=highlight.updated_at,
-    )
+    return _highlight_schema(highlight, flashcards, tags, labels)
