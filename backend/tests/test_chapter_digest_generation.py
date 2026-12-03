@@ -5,7 +5,7 @@ from httpx import AsyncClient
 from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import Chapter
 from tests.ai_helpers import FakeAgent
-from tests.fakes import FakeTextExtraction
+from tests.fakes import FakeChapterText
 
 
 class TestGenerateChapterDigest:
@@ -14,7 +14,7 @@ class TestGenerateChapterDigest:
         client: AsyncClient,
         ai_enabled: None,
         epub_chapter: Chapter,
-        chapter_text: FakeTextExtraction,
+        chapter_text: FakeChapterText,
         digest_agent: FakeAgent,
     ) -> None:
         chapter_text.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)

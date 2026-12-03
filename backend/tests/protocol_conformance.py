@@ -46,9 +46,6 @@ from src.application.reading.protocols.bookmark_repository import BookmarkReposi
 from src.application.reading.protocols.chapter_digest_repository import (
     ChapterDigestRepositoryProtocol,
 )
-from src.application.reading.protocols.ebook_text_extraction_service import (
-    EbookTextExtractionServiceProtocol,
-)
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
@@ -136,9 +133,9 @@ from src.infrastructure.web_reader.repositories.web_reading_position_repository 
     WebReadingPositionRepository,
 )
 from tests.fakes import (
+    FakeChapterText,
     FakeEmbeddingClient,
     FakeJobQueue,
-    FakeTextExtraction,
     StubFileRepository,
 )
 
@@ -214,5 +211,5 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
 def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
-    _extraction: EbookTextExtractionServiceProtocol = FakeTextExtraction()
+    _chapter_text: BookLocationsServiceProtocol = FakeChapterText()
     _files: FileRepositoryProtocol = StubFileRepository()

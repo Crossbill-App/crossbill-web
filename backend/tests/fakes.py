@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.application.library.locations import Locator, Placement
+from src.application.library.locations import Locator, LocatorNotFoundError, Placement
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
@@ -95,19 +95,45 @@ class FakeEmbeddingClient:
         return [list(self.vectors.get(text, self.vector)) for text in texts]
 
 
+@dataclass(frozen=True)
+class TextOnlyBook:
+    """A book that reads ``text`` for any range of it and holds no place an xpoint or
+    a Locator could name."""
+
+    text: str
+
+    @property
+    def length(self) -> CharacterOffset:
+        return CharacterOffset(len(self.text))
+
+    def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
+        return None
+
+    def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
+        return None
+
+    def locator_of(self, xpoints: XPointRange) -> Locator | None:
+        return None
+
+    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
+        return None
+
+    def text_of(self, characters: CharacterRange) -> str:
+        return self.text
+
+    def place(self, locator: Locator) -> Placement:
+        raise LocatorNotFoundError("A text-only book holds no place")
+
+
 @dataclass
-class FakeTextExtraction:
-    """Extracts ``text`` from any EPUB, whatever the positions."""
+class FakeChapterText:
+    """Opens any EPUB as a book whose every range reads ``text``."""
 
     text: str = "The chapter is about testing."
+    rule_version: int = CrossbillLocationBookLocationsService.rule_version
 
-    def extract_text(self, epub_content: bytes, start_xpoint: str, end_xpoint: str) -> str:
-        return self.text
-
-    def extract_chapter_text(
-        self, epub_content: bytes, start_xpoint: str, end_xpoint: str | None
-    ) -> str:
-        return self.text
+    def open(self, epub_content: bytes) -> TextOnlyBook:
+        return TextOnlyBook(self.text)
 
 
 class StubFileRepository:
@@ -166,6 +192,9 @@ class ObservedBook:
 
     def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
         return self._derived(lambda: self._book.caret_locator_of(xpoint))
+
+    def text_of(self, characters: CharacterRange) -> str:
+        return self._book.text_of(characters)
 
     def place(self, locator: Locator) -> Placement:
         return self._book.place(locator)

@@ -16,7 +16,7 @@ from tests.conftest import (
     plant_highlight,
     plant_note,
 )
-from tests.fakes import FakeTextExtraction
+from tests.fakes import FakeChapterText
 
 
 async def suggest(client: AsyncClient, chapter: Chapter) -> list[dict[str, str]]:
@@ -70,7 +70,7 @@ async def add_digest(db: AsyncSession, chapter: Chapter, questions: list[dict[st
 async def test_suggests_from_the_chapter_text_alone_when_it_has_no_digest(
     client: AsyncClient,
     epub_chapter: Chapter,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:
@@ -94,7 +94,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     test_book: Book,
     test_chapter: Chapter,
     epub_chapter: Chapter,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:
@@ -158,7 +158,7 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
     db_session: AsyncSession,
     test_book: Book,
     epub_chapter: Chapter,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:
@@ -176,7 +176,7 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
 async def test_the_chapter_text_is_cut_at_120000_characters(
     client: AsyncClient,
     epub_chapter: Chapter,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:
@@ -192,7 +192,7 @@ async def test_another_users_chapter_is_not_found(
     client: AsyncClient,
     db_session: AsyncSession,
     other_user: User,
-    chapter_text: FakeTextExtraction,
+    chapter_text: FakeChapterText,
     ai_enabled: None,
     chapter_flashcard_agent: FakeAgent,
 ) -> None:

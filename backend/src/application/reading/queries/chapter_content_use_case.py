@@ -1,4 +1,4 @@
-"""Use case for retrieving chapter text content from EPUB files."""
+"""Use case for reading a chapter's text out of its book's EPUB."""
 
 import structlog
 
@@ -9,7 +9,7 @@ logger = structlog.get_logger(__name__)
 
 
 class ChapterContentUseCase:
-    """Use case for extracting chapter text content from EPUB files."""
+    """Reads a chapter's text out of its book's EPUB."""
 
     def __init__(
         self,
@@ -18,7 +18,7 @@ class ChapterContentUseCase:
         self.chapter_text_reader = chapter_text_reader
 
     async def get_chapter_content(self, chapter_id: int, user_id: int) -> tuple[str, str, int]:
-        """Extract text content for a chapter.
+        """The text of a chapter.
 
         Args:
             chapter_id: ID of the chapter
@@ -28,8 +28,7 @@ class ChapterContentUseCase:
             Tuple of (content, chapter_name, book_id)
 
         Raises:
-            NotFoundError: Chapter not found
-            DomainError: Chapter has no position data or EPUB not available
+            What ``ChapterTextReader.read`` raises.
         """
         chapter_id_vo = ChapterId(chapter_id)
         user_id_vo = UserId(user_id)
