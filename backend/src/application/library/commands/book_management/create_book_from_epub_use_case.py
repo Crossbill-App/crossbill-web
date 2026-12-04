@@ -10,8 +10,7 @@ from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import Book
-from src.domain.library.entities.epub_metadata import EpubMetadata
-from src.domain.library.exceptions import BookAlreadyExistsError, InvalidEbookError
+from src.domain.library.exceptions import BookAlreadyExistsError
 from src.domain.library.services.book_identity import book_title_for, koreader_client_book_id
 
 # The width of the books.language column.
@@ -45,7 +44,7 @@ class CreateBookFromEpubUseCase:
         page_count: int | None = None,
     ) -> Book:
         """Store the EPUB on its book, creating the book unless one is waiting for a file."""
-        metadata = await asyncio.to_thread(self._read_metadata, content)
+        metadata = await asyncio.to_thread(self.epub_parser.extract_metadata, content)
         title = book_title_for(metadata.title, file_name)
         client_book_id = self._resolve_client_book_id(
             client_book_id, koreader_client_book_id(title, metadata.authors)
@@ -105,8 +104,3 @@ class CreateBookFromEpubUseCase:
     async def _delete_files(self, ebook_file: str | None, cover_file: str | None) -> None:
         await self.file_repository.delete_epub(ebook_file)
         await self.file_repository.delete_cover(cover_file)
-
-    def _read_metadata(self, content: bytes) -> EpubMetadata:
-        if not self.epub_parser.validate_epub(content):
-            raise InvalidEbookError("EPUB structure validation failed", ebook_type="EPUB")
-        return self.epub_parser.extract_metadata(content)
