@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from src.application.library.protocols.book_locations_service import (
     BookLocations,
@@ -13,6 +13,7 @@ from src.application.library.protocols.chapter_repository import ChapterReposito
 from src.application.library.protocols.cover_image_service import CoverImageServiceProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.toc_chapters import chapters_from_toc
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
@@ -21,12 +22,10 @@ from src.application.web_reader.protocols.publication_repository import (
     PublicationRepositoryProtocol,
 )
 from src.application.web_reader.publications import ParsedPublication
-from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import InvalidEbookError, UnreadableEpubError
-from src.domain.library.services.chapter_offsets import chapter_offsets
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +35,7 @@ class _DerivedEpub:
     cover: tuple[bytes, str] | None
     locations: BookLocations
     toc_chapters: list[TocChapter]
-    publication: ParsedPublication | None
+    publication: ParsedPublication
 
 
 class AttachEpubUseCase:
@@ -119,38 +118,21 @@ class AttachEpubUseCase:
             except Exception:
                 logger.exception("Failed to derive a cover for book %s", book_id.value)
 
-        parsed_toc = self.epub_parser.parse_toc(content)
-        ranges = chapter_offsets(
-            [
-                book_locations.offset_of(XPoint.parse(chapter.start_xpoint))
-                if chapter.start_xpoint
-                else None
-                for chapter in parsed_toc
-            ],
-            book_locations.length,
-        )
-        toc_chapters = [
-            replace(chapter, offsets=offsets)
-            for chapter, offsets in zip(parsed_toc, ranges, strict=True)
-        ]
-
-        # The web reader's index is a cache: a missing one is derived again by the
-        # first read that needs it, so its failure must not fail the upload.
-        try:
-            publication = self.publication_parser.parse_publication(content)
-        except Exception:
-            logger.exception("Failed to derive a publication index for book %s", book_id.value)
-            publication = None
+        # Its failure fails the upload: the chapters are read from it.
+        publication = self.publication_parser.parse_publication(content)
+        toc_chapters = chapters_from_toc(publication.toc, book_locations)
         return _DerivedEpub(cover, book_locations, toc_chapters, publication)
 
     async def _store_publication(
-        self, book_id: BookId, file_name: str, publication: ParsedPublication | None
+        self, book_id: BookId, file_name: str, publication: ParsedPublication
     ) -> None:
-        """Store the web reader's index, or drop a stale one when there is none to store."""
-        if publication is not None:
-            try:
-                await self.publication_repository.save(book_id, file_name, publication)
-                return
-            except Exception:
-                logger.exception("Failed to store a publication index for book %s", book_id.value)
-        await self.publication_repository.delete(book_id)
+        """Store the web reader's index, or drop a stale one when it cannot be stored.
+
+        The index is a cache: a missing one is derived again by the first read that
+        needs it, so its failure must not fail the upload.
+        """
+        try:
+            await self.publication_repository.save(book_id, file_name, publication)
+        except Exception:
+            logger.exception("Failed to store a publication index for book %s", book_id.value)
+            await self.publication_repository.delete(book_id)

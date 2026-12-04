@@ -350,10 +350,9 @@ class TestExistingBooks:
 
 
 class TestUploadDerivesPublication:
-    async def test_upload_succeeds_when_the_publication_cannot_be_parsed(
+    async def test_an_epub_whose_publication_cannot_be_parsed_is_rejected(
         self,
         client: AsyncClient,
-        db_session: AsyncSession,
         epub_bytes: bytes,
         storage_dir: Path,
         break_publication_parsing: Callable[[], None],
@@ -362,8 +361,9 @@ class TestUploadDerivesPublication:
 
         response = await upload(client, epub_bytes)
 
-        assert response.status_code == status.HTTP_201_CREATED, response.text
-        await assert_chapters_without_publication(db_session, response.json()["id"])
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert await library_total(client) == 0
+        assert stored_files(storage_dir) == []
 
     async def test_upload_succeeds_when_the_index_cannot_be_stored(
         self,
