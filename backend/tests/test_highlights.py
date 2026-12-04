@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from tests.conftest import (
+    MINIMAL_EPUB_TEXT,
     CreateBookFunc,
     attach_minimal_epub,
     create_test_book,
@@ -141,7 +142,6 @@ class TestHighlightsUpload:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 1",
-                    "chapter": "Chapter 1",
                     "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
@@ -149,7 +149,6 @@ class TestHighlightsUpload:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 2",
-                    "chapter": "Chapter 2",
                     "page": 25,
                     "datetime": "2024-01-15 15:00:00",
                 },
@@ -171,12 +170,12 @@ class TestHighlightsUpload:
         highlights = result.scalars().all()
         assert len(highlights) == 2
 
-        # Verify NO chapters were created (highlights without chapter_number don't create chapters)
+        # A sync creates no chapters
         result = await db_session.execute(select(models.Chapter).filter_by(book_id=book.id))
         chapters = result.scalars().all()
         assert len(chapters) == 0
 
-        # Verify highlights have no chapter association (no chapter_number provided)
+        # The book has no chapter to hold them
         for highlight in highlights:
             assert highlight.chapter_id is None
 
@@ -201,7 +200,6 @@ class TestHighlightsUpload:
             "highlights": [
                 {
                     "text": "Highlight with xpoints",
-                    "chapter": "Chapter 1",
                     "page": 10,
                     "start_xpoint": "/body/div[1]/p[4]/text()[1].0",
                     "end_xpoint": "/body/div[1]/p[4]/text()[1].42",
@@ -335,7 +333,11 @@ class TestHighlightsUpload:
         )
         await attach_minimal_epub(db_session, book, storage_dir)
         await create_test_chapter(
-            db_session=db_session, book=book, name="Chapter One", chapter_number=1
+            db_session=db_session,
+            book=book,
+            name="Chapter One",
+            chapter_number=1,
+            offsets=MINIMAL_EPUB_TEXT,
         )
 
         pushed = await plugin_client.post(
@@ -345,7 +347,6 @@ class TestHighlightsUpload:
                 "highlights": [
                     {
                         "text": "Read on a device that knows no offset",
-                        "chapter_number": 1,
                         "datetime": "2019-06-01 08:15:30",
                         "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                         "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().20",
@@ -779,7 +780,6 @@ class TestHighlightsUpload:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Duplicate highlight",
-                    "chapter": "Chapter 1",
                     "datetime": "2024-01-15 15:00:00",
                 },
             ],
@@ -1149,7 +1149,6 @@ PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
         "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Kept on the device",
         "page": 1,
-        "chapter_number": 1,
         "datetime": "2024-01-15 14:00:00",
     },
     {
@@ -1157,7 +1156,6 @@ PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
         "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Deleted on the device",
         "page": 2,
-        "chapter_number": 1,
         "datetime": "2024-01-15 14:01:00",
     },
 ]
@@ -1248,7 +1246,9 @@ async def synced_book(
         client_book_id=CLIENT_BOOK_ID,
     )
     await attach_minimal_epub(db_session, book, storage_dir)
-    await create_test_chapter(db_session, book, "Chapter One", chapter_number=1)
+    await create_test_chapter(
+        db_session, book, "Chapter One", chapter_number=1, offsets=MINIMAL_EPUB_TEXT
+    )
 
     assert (await sync(plugin_client))["highlights_created"] == 2
 

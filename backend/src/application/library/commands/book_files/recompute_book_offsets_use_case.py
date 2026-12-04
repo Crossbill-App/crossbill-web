@@ -12,6 +12,7 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsStoreProtocol,
     BookOffsetsUpdate,
     BookXPoints,
+    PlacedHighlight,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
@@ -24,7 +25,7 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
-from src.domain.library.services.chapter_offsets import chapter_offsets
+from src.domain.library.services.chapter_offsets import chapter_at, chapter_offsets
 
 logger = structlog.get_logger(__name__)
 
@@ -61,13 +62,18 @@ def _chapter_ranges(
 
 
 def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsetsUpdate:
-    """The offsets the book's EPUB gives each row, and the rows it cannot place."""
+    """The offsets the book's EPUB gives each row, the chapter those give each
+    highlight, and the rows it cannot place."""
+    chapters = _chapter_ranges(book_locations, rows.chapters_in_toc_order)
     highlights, unplaced_highlights = _spans(book_locations, rows.highlights)
     page_views, unplaced_page_views = _spans(book_locations, rows.page_views)
     return BookOffsetsUpdate(
         length=book_locations.length,
-        chapters=_chapter_ranges(book_locations, rows.chapters_in_toc_order),
-        highlights=highlights,
+        chapters=chapters,
+        highlights={
+            highlight_id: PlacedHighlight(span, chapter_at(chapters, span.start))
+            for highlight_id, span in highlights.items()
+        },
         sessions={
             session_id: place_session(book_locations, xpoints) if xpoints is not None else None
             for session_id, xpoints in rows.sessions.items()

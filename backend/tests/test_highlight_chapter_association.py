@@ -1,211 +1,136 @@
-"""Tests for highlight-chapter association with duplicate chapter names."""
+"""Which chapter a highlight synced from an e-reader is stored under.
+
+The book is ``minimal.epub``, 272 characters long: chapter one's first paragraph
+starts at 11, chapter two's heading at 182 and its first paragraph at 193.
+"""
 
 from pathlib import Path
+from typing import Any
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import attach_minimal_epub, create_test_book
+from src.domain.common.value_objects import CharacterOffset, CharacterRange
+from tests.conftest import (
+    MINIMAL_EPUB_TEXT,
+    attach_minimal_epub,
+    create_test_book,
+    create_test_chapter,
+)
+
+CLIENT_BOOK_ID = "chaptered-book"
+IN_CHAPTER_ONE = "/body/DocFragment[1]/body/div/p[1]/text()"
+IN_CHAPTER_TWO = "/body/DocFragment[2]/body/div/p[1]/text()"
+CHAPTER_ONE_STARTS_AT = CharacterOffset(11)
+CHAPTER_TWO_STARTS_AT = CharacterOffset(182)
 
 
-class TestHighlightChapterAssociation:
-    """Test suite for highlight-chapter association using chapter_number."""
+def highlight(text: str, paragraph: str, **sent_by_older_plugins: str | int) -> dict[str, Any]:
+    return {
+        "text": text,
+        "start_xpoint": f"{paragraph}.0",
+        "end_xpoint": f"{paragraph}.10",
+        "datetime": "2024-01-15 14:00:00",
+        **sent_by_older_plugins,
+    }
 
-    async def test_highlight_association_with_duplicate_names_using_chapter_number(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
-        test_user: models.User,
-        storage_dir: Path,
-    ) -> None:
-        """Test that highlights are correctly associated when duplicate chapter names exist.
 
-        This is the core test for the fix. When a book has multiple chapters with
-        the same name (e.g., "Harjoitukset" under Part I and Part II), highlights
-        should be associated with the correct chapter based on chapter_number.
-        """
-        # Create a test book with matching client_book_id
-        book = await create_test_book(
-            db_session=db_session,
-            user_id=test_user.id,
-            title="Test Book with Duplicate Chapters",
-            author="Test Author",
-            client_book_id="test-client-duplicate-chapters",
-        )
-        await attach_minimal_epub(db_session, book, storage_dir)
+@pytest.fixture
+async def chapters(
+    db_session: AsyncSession, test_user: models.User, storage_dir: Path
+) -> dict[str, int]:
+    """The ids of a synced book's two chapters by name; chapter one starts after the
+    book's first heading, so the book has text before its first chapter."""
+    book = await create_test_book(
+        db_session=db_session,
+        user_id=test_user.id,
+        title="Chaptered",
+        client_book_id=CLIENT_BOOK_ID,
+    )
+    await attach_minimal_epub(db_session, book, storage_dir)
+    rows = [
+        await create_test_chapter(
+            db_session,
+            book,
+            "One",
+            1,
+            offsets=CharacterRange(CHAPTER_ONE_STARTS_AT, CHAPTER_TWO_STARTS_AT),
+        ),
+        await create_test_chapter(
+            db_session,
+            book,
+            "Two",
+            2,
+            offsets=CharacterRange(CHAPTER_TWO_STARTS_AT, MINIMAL_EPUB_TEXT.end),
+        ),
+    ]
+    return {row.name: row.id for row in rows}
 
-        # Create two chapters with the same name but different chapter_numbers
-        # (simulating hierarchical ToC from EPUB)
-        chapter_part1 = models.Chapter(
-            book_id=book.id,
-            name="Harjoitukset",
-            chapter_number=2,
-            parent_id=None,  # Under Part I
-        )
-        chapter_part2 = models.Chapter(
-            book_id=book.id,
-            name="Harjoitukset",
-            chapter_number=4,
-            parent_id=None,  # Under Part II
-        )
-        db_session.add(chapter_part1)
-        db_session.add(chapter_part2)
-        await db_session.commit()
-        await db_session.refresh(chapter_part1)
-        await db_session.refresh(chapter_part2)
 
-        # Upload highlights with chapter_number specified
-        payload = {
-            "client_book_id": "test-client-duplicate-chapters",
-            "highlights": [
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Highlight in Part I exercises",
-                    "chapter": "Harjoitukset",
-                    "chapter_number": 2,  # References Part I
-                    "page": 10,
-                    "datetime": "2024-01-15 14:00:00",
-                },
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Highlight in Part II exercises",
-                    "chapter": "Harjoitukset",
-                    "chapter_number": 4,  # References Part II
-                    "page": 50,
-                    "datetime": "2024-01-15 15:00:00",
-                },
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Another highlight in Part I exercises",
-                    "chapter": "Harjoitukset",
-                    "chapter_number": 2,  # References Part I again
-                    "page": 15,
-                    "datetime": "2024-01-15 16:00:00",
-                },
-            ],
-        }
+async def synced(
+    plugin_client: AsyncClient, db_session: AsyncSession, *highlights: dict[str, Any]
+) -> dict[str, int | None]:
+    """Sync the highlights and answer the chapter each was stored under, by its text."""
+    response = await plugin_client.post(
+        "/api/v1/highlights/sync",
+        json={"client_book_id": CLIENT_BOOK_ID, "highlights": list(highlights)},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["highlights_created"] == len(highlights)
+    rows = await db_session.scalars(select(models.Highlight))
+    return {row.text: row.chapter_id for row in rows}
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
 
-        assert response.status_code == 200
-        data = response.json()
-        assert data["success"] is True
-        assert data["highlights_created"] == 3
-        assert data["highlights_skipped"] == 0
+async def test_a_synced_highlight_is_stored_under_the_chapter_its_xpointer_falls_in(
+    plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
+) -> None:
+    stored = await synced(
+        plugin_client,
+        db_session,
+        highlight("in one", IN_CHAPTER_ONE),
+        highlight("in two", IN_CHAPTER_TWO),
+    )
 
-        # Verify highlights are associated with the correct chapters
-        result = await db_session.execute(
-            select(models.Highlight).filter_by(book_id=book.id).order_by(models.Highlight.page)
-        )
-        highlights = result.scalars().all()
-        assert len(highlights) == 3
+    assert stored == {"in one": chapters["One"], "in two": chapters["Two"]}
 
-        # First highlight should be associated with Part I (chapter_number=2)
-        assert highlights[0].text == "Highlight in Part I exercises"
-        assert highlights[0].chapter_id == chapter_part1.id
-        assert highlights[0].chapter is not None
-        assert highlights[0].chapter.chapter_number == 2
 
-        # Second highlight should be associated with Part I again (chapter_number=2)
-        assert highlights[1].text == "Another highlight in Part I exercises"
-        assert highlights[1].chapter_id == chapter_part1.id
-        assert highlights[1].chapter is not None
-        assert highlights[1].chapter.chapter_number == 2
+async def test_the_web_names_the_chapter_a_synced_highlight_is_stored_under(
+    plugin_client: AsyncClient,
+    client: AsyncClient,
+    db_session: AsyncSession,
+    chapters: dict[str, int],
+) -> None:
+    await synced(plugin_client, db_session, highlight("in two", IN_CHAPTER_TWO))
+    book_id = await db_session.scalar(select(models.Book.id))
 
-        # Third highlight should be associated with Part II (chapter_number=4)
-        assert highlights[2].text == "Highlight in Part II exercises"
-        assert highlights[2].chapter_id == chapter_part2.id
-        assert highlights[2].chapter is not None
-        assert highlights[2].chapter.chapter_number == 4
+    details = await client.get(f"/api/v1/books/{book_id}")
 
-    async def test_mixed_highlights_with_and_without_chapter_numbers(
-        self,
-        plugin_client: AsyncClient,
-        db_session: AsyncSession,
-        test_user: models.User,
-        storage_dir: Path,
-    ) -> None:
-        """Test uploading a mix of highlights with and without chapter_numbers.
+    [found] = [h for chapter in details.json()["chapters"] for h in chapter["highlights"]]
+    assert (found["chapter"], found["chapter_number"]) == ("Two", 2)
 
-        This tests the real-world scenario where some highlights might have
-        chapter_numbers and others might not.
-        """
-        # Create a test book with matching client_book_id
-        book = await create_test_book(
-            db_session=db_session,
-            user_id=test_user.id,
-            title="Test Book Mixed Chapter Numbers",
-            author="Test Author",
-            client_book_id="test-client-mixed",
-        )
-        await attach_minimal_epub(db_session, book, storage_dir)
 
-        # Create a chapter
-        chapter1 = models.Chapter(book_id=book.id, name="Chapter 1", chapter_number=1)
-        db_session.add(chapter1)
-        await db_session.commit()
-        await db_session.refresh(chapter1)
+async def test_the_chapter_an_older_plugin_names_decides_nothing(
+    plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
+) -> None:
+    stored = await synced(
+        plugin_client,
+        db_session,
+        highlight("another chapter's number", IN_CHAPTER_TWO, chapter="One", chapter_number=1),
+        highlight("no chapter has this number", IN_CHAPTER_TWO, chapter_number=0),
+        highlight("a name alone", IN_CHAPTER_TWO, chapter="One"),
+    )
 
-        # Upload highlights - some with chapter_number, some without
-        payload = {
-            "client_book_id": "test-client-mixed",
-            "highlights": [
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Highlight with chapter_number",
-                    "chapter": "Chapter 1",
-                    "chapter_number": 1,
-                    "page": 10,
-                    "datetime": "2024-01-15 14:00:00",
-                },
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Highlight without chapter_number",
-                    "chapter": "Chapter 1",
-                    # No chapter_number
-                    "page": 15,
-                    "datetime": "2024-01-15 15:00:00",
-                },
-                {
-                    "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                    "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Highlight with no chapter at all",
-                    # No chapter or chapter_number
-                    "page": 20,
-                    "datetime": "2024-01-15 16:00:00",
-                },
-            ],
-        }
+    assert set(stored.values()) == {chapters["Two"]}
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
 
-        assert response.status_code == 200
-        data = response.json()
-        assert data["success"] is True
-        assert data["highlights_created"] == 3
+async def test_a_highlight_before_the_first_chapter_is_stored_under_no_chapter(
+    plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
+) -> None:
+    before_chapter_one = "/body/DocFragment[1]/body/div/h1/text()"
 
-        # Verify associations
-        result = await db_session.execute(
-            select(models.Highlight).filter_by(book_id=book.id).order_by(models.Highlight.page)
-        )
-        highlights = result.scalars().all()
-        assert len(highlights) == 3
+    stored = await synced(plugin_client, db_session, highlight("the title", before_chapter_one))
 
-        # First highlight should be associated (has chapter_number)
-        assert highlights[0].text == "Highlight with chapter_number"
-        assert highlights[0].chapter_id == chapter1.id
-
-        # Second highlight should NOT be associated (no chapter_number)
-        assert highlights[1].text == "Highlight without chapter_number"
-        assert highlights[1].chapter_id is None
-
-        # Third highlight should NOT be associated (no chapter at all)
-        assert highlights[2].text == "Highlight with no chapter at all"
-        assert highlights[2].chapter_id is None
+    assert stored == {"the title": None}

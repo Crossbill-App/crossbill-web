@@ -1,6 +1,7 @@
-"""Where each chapter's own text lies in its book, in Character Offsets."""
+"""Where each chapter's own text lies in its book, in Character Offsets, and which
+chapter a place in the book falls in."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 
@@ -26,3 +27,16 @@ def chapter_offsets(
     for (start, toc_index), end in zip(placed, bounds[1:], strict=True):
         ranges[toc_index] = CharacterRange(start, end)
     return ranges
+
+
+def chapter_at[K](ranges: Mapping[K, CharacterRange | None], offset: CharacterOffset) -> K | None:
+    """The key of the one range holding ``offset``, as chapter ranges do not overlap;
+    ``None`` where no chapter has text, and a chapter without a range holds nothing."""
+    return next(
+        (
+            key
+            for key, chapter_range in ranges.items()
+            if chapter_range is not None and chapter_range.contains(offset)
+        ),
+        None,
+    )

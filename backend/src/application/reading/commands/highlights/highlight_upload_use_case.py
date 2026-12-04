@@ -12,9 +12,9 @@ import structlog
 
 from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
+from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import (
     DeviceEdit,
     HighlightRepositoryProtocol,
@@ -27,12 +27,12 @@ from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnque
 from src.application.web_reader.locator_derivation import store_highlight_locators
 from src.domain.common.value_objects import (
     BookId,
-    ChapterId,
     ContentHash,
     HighlightId,
     UserId,
     XPointRange,
 )
+from src.domain.library.services.chapter_offsets import chapter_at
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
@@ -50,8 +50,6 @@ class HighlightUploadData:
     datetime: dt
     start_xpoint: str
     end_xpoint: str
-    chapter_number: int | None = None
-    chapter: str | None = None  # Chapter name (for warning logs)
     page: int | None = None
     color: str | None = None
     drawer: str | None = None
@@ -124,9 +122,10 @@ class HighlightUploadUseCase:
         This method:
         1. Looks up the existing book by client_book_id and opens its EPUB
         2. Withholds the highlights the reader deleted on a device
-        3. Batch fetches chapters by chapter_number
-        4. Creates domain entities using factory methods, refusing the highlights
-           the book's EPUB cannot place
+        3. Fetches the ranges of the book's chapters
+        4. Creates domain entities using factory methods, each under the chapter
+           whose range holds its start, refusing the highlights the book's EPUB
+           cannot place
         5. Deduplicates using domain service
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
@@ -174,13 +173,11 @@ class HighlightUploadUseCase:
             removed_ids or [], user_id_vo, book_id
         )
 
-        # Step 3: Batch fetch chapters by chapter_number
-        chapter_numbers: set[int] = {
-            data.chapter_number for data in highlight_data_list if data.chapter_number is not None
+        # Step 3: Fetch the ranges of the book's chapters
+        chapter_ranges = {
+            chapter.id: chapter.offsets
+            for chapter in await self.chapter_repository.find_all_by_book(book_id, user_id_vo)
         }
-        chapters_by_number = await self.chapter_repository.get_by_numbers(
-            book.id, chapter_numbers, user_id_vo
-        )
 
         # Step 4: Create domain entities using factory methods
         new_highlights: list[Highlight] = []
@@ -202,28 +199,6 @@ class HighlightUploadUseCase:
                 refused += 1
                 continue
 
-            # Resolve chapter ID
-            chapter_id: ChapterId | None = None
-            if data.chapter_number is not None:
-                chapter = chapters_by_number.get(data.chapter_number)
-                if chapter:
-                    chapter_id = chapter.id
-                else:
-                    logger.warning(
-                        "chapter_not_found_for_highlight",
-                        chapter_number=data.chapter_number,
-                        book_id=book.id.value,
-                        message="Chapter referenced by highlight doesn't exist. Upload EPUB to create chapters.",
-                    )
-            elif data.chapter:
-                # No chapter_number - can't reliably associate with duplicate names
-                logger.warning(
-                    "highlight_missing_chapter_number",
-                    chapter_name=data.chapter,
-                    book_id=book.id.value,
-                    message="Highlight has no chapter_number. Cannot associate reliably with duplicate chapter names.",
-                )
-
             highlight_style = await self.highlight_style_repository.find_or_create(
                 user_id=user_id_vo,
                 book_id=book_id,
@@ -235,7 +210,7 @@ class HighlightUploadUseCase:
                 user_id=user_id_vo,
                 book_id=book_id,
                 text=data.text,
-                chapter_id=chapter_id,
+                chapter_id=chapter_at(chapter_ranges, offsets.start),
                 xpoints=xpoints,
                 offsets=offsets,
                 page=data.page,

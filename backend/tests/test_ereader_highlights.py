@@ -7,8 +7,10 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.models import Book, User
 from tests.conftest import (
+    MINIMAL_EPUB_TEXT,
     attach_minimal_epub,
     create_test_book,
     create_test_chapter,
@@ -215,7 +217,10 @@ async def test_a_client_book_id_only_another_user_owns_is_a_404(
 async def test_chapter_fields_come_from_the_books_chapters(
     plugin_client: AsyncClient, db_session: AsyncSession, ereader_book: Book
 ) -> None:
-    await create_test_chapter(db_session, ereader_book, "The Opening", chapter_number=1)
+    after_the_books_title = CharacterRange(CharacterOffset(11), MINIMAL_EPUB_TEXT.end)
+    await create_test_chapter(
+        db_session, ereader_book, "The Opening", chapter_number=1, offsets=after_the_books_title
+    )
     await _upload(
         plugin_client,
         "client-pull",
@@ -225,13 +230,11 @@ async def test_chapter_fields_come_from_the_books_chapters(
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "In a chapter",
                 "page": 1,
-                "chapter": "The Opening",
-                "chapter_number": 1,
                 "datetime": "2024-01-15 14:00:00",
             },
             {
-                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
-                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
+                "start_xpoint": "/body/DocFragment[1]/body/div/h1/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/h1/text().10",
                 "text": "Chapterless",
                 "page": 2,
                 "datetime": "2024-01-15 14:01:00",
@@ -242,7 +245,7 @@ async def test_chapter_fields_come_from_the_books_chapters(
     response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
 
     assert response.status_code == 200
-    in_chapter, chapterless = response.json()["items"]
+    chapterless, in_chapter = response.json()["items"]
     assert in_chapter["chapter_number"] == 1
     assert in_chapter["chapter_name"] == "The Opening"
     assert chapterless["chapter_number"] is None

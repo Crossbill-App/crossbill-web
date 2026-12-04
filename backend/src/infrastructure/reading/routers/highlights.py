@@ -111,8 +111,6 @@ async def sync_highlights(
     highlight_data_list = [
         HighlightUploadData(
             text=h.text,
-            chapter_number=h.chapter_number,
-            chapter=h.chapter,
             start_xpoint=h.start_xpoint,
             end_xpoint=h.end_xpoint,
             page=h.page,

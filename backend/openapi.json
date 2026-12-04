@@ -8438,32 +8438,6 @@
             "title": "Text",
             "description": "Highlighted text"
           },
-          "chapter": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter",
-            "description": "Chapter name"
-          },
-          "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter Number",
-            "description": "Chapter order number from TOC"
-          },
           "page": {
             "anyOf": [
               {
@@ -8501,6 +8475,30 @@
               }
             ],
             "title": "Chapter Id"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter",
+            "description": "Chapter name"
+          },
+          "chapter_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Number",
+            "description": "Chapter order number from TOC"
           },
           "label": {
             "anyOf": [
@@ -8599,32 +8597,6 @@
             "minLength": 1,
             "title": "Text",
             "description": "Highlighted text"
-          },
-          "chapter": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter",
-            "description": "Chapter name"
-          },
-          "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter Number",
-            "description": "Chapter order number from TOC"
           },
           "page": {
             "anyOf": [
@@ -9018,32 +8990,6 @@
             "title": "Text",
             "description": "Highlighted text"
           },
-          "chapter": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter",
-            "description": "Chapter name"
-          },
-          "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chapter Number",
-            "description": "Chapter order number from TOC"
-          },
           "page": {
             "anyOf": [
               {
@@ -9081,6 +9027,30 @@
               }
             ],
             "title": "Chapter Id"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter",
+            "description": "Chapter name"
+          },
+          "chapter_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Number",
+            "description": "Chapter order number from TOC"
           },
           "label": {
             "anyOf": [

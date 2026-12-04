@@ -101,7 +101,6 @@ class RootContainer(containers.DeclarativeContainer):
         book_locations_service=shared.book_locations_service,
         chapter_repository=shared.chapter_repository,
         highlight_style_repository=shared.highlight_style_repository,
-        chapter_position_resolver=shared.chapter_position_resolver,
         embedding_enqueuer=embedding_enqueuer,
     )
 
