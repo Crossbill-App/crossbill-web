@@ -3,7 +3,7 @@ conversion between stored xpointers and the Web Reader's Readium Locators."""
 
 from typing import Protocol
 
-from src.application.library.locations import Locator, Placement
+from src.application.library.locations import LinkTarget, Locator, Placement
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 
 
@@ -47,6 +47,13 @@ class BookLocations(Protocol):
             LocatorNotFoundError: If this book does not hold the place the Locator
                 names, or the place holds no text an xpointer can name.
         """
+        ...
+
+    def target_of(self, href: str) -> LinkTarget | None:
+        """Where a link leads: ``href`` is a document's path in the EPUB container, as
+        a Locator's is, with an optional fragment. A fragment the document lacks leads
+        to the document's start. ``None`` when the href names no document of the
+        reading order, or the place has no xpoint."""
         ...
 
 
