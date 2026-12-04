@@ -6,6 +6,7 @@ whitespace run inside it collapses) then "Some years ago" (14).
 
 import pytest
 
+from src.application.library.locations import LinkTarget
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.domain.library.exceptions import UnreadableEpubError
@@ -109,3 +110,20 @@ def test_the_text_of_a_range_runs_on_into_the_next_spine_document() -> None:
 def test_a_spine_document_that_is_not_well_formed_is_unreadable() -> None:
     with pytest.raises(UnreadableEpubError):
         CrossbillLocationBookLocationsService().open(epub_of("<p>Call me Ishmael.</body>"))
+
+
+def test_a_link_leads_to_the_start_of_the_element_its_fragment_names() -> None:
+    linked = CrossbillLocationBookLocationsService().open(
+        epub_of('<p>Call me Ishmael.</p><h2 id="loomings">Loomings</h2>')
+    )
+
+    assert linked.target_of("doc.xhtml#loomings") == LinkTarget(
+        XPoint.parse("/body/DocFragment/body/h2"), CharacterOffset(16)
+    )
+    assert linked.target_of("doc.xhtml") == LinkTarget(
+        XPoint.parse("/body/DocFragment/body"), CharacterOffset(0)
+    )
+
+
+def test_a_link_to_a_document_outside_the_reading_order_leads_nowhere(book: BookLocations) -> None:
+    assert book.target_of("other.xhtml#loomings") is None

@@ -18,7 +18,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
-from src.domain.common.value_objects import CharacterRange, XPointRange
+from src.domain.common.value_objects import (
+    CharacterOffset,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 
 
 class LocatorNotFoundError(Exception):
@@ -161,3 +166,12 @@ class Placement:
     xpoints: XPointRange
     offsets: CharacterRange
     confidence: PlacementConfidence
+
+
+@dataclass(frozen=True)
+class LinkTarget:
+    """Where a link into the book leads, such as a table-of-contents entry: the start
+    of an element, in both of the book's coordinates."""
+
+    xpoint: XPoint
+    offset: CharacterOffset

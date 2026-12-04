@@ -8,7 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.application.library.locations import Locator, LocatorNotFoundError, Placement
+from src.application.library.locations import (
+    LinkTarget,
+    Locator,
+    LocatorNotFoundError,
+    Placement,
+)
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
@@ -124,6 +129,9 @@ class TextOnlyBook:
     def place(self, locator: Locator) -> Placement:
         raise LocatorNotFoundError("A text-only book holds no place")
 
+    def target_of(self, href: str) -> LinkTarget | None:
+        return None
+
 
 @dataclass
 class FakeChapterText:
@@ -198,6 +206,9 @@ class ObservedBook:
 
     def place(self, locator: Locator) -> Placement:
         return self._book.place(locator)
+
+    def target_of(self, href: str) -> LinkTarget | None:
+        return self._book.target_of(href)
 
     def _derived(self, derive: Callable[[], Locator | None]) -> Locator | None:
         self.locator_calls += 1

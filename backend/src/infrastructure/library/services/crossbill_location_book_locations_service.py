@@ -17,15 +17,18 @@ from crossbill_location import (
     UnresolvedError,
     readium,
 )
+from crossbill_location import href as link
 from crossbill_location.xpoint import (
     XPointer,
     XPointerRange,
+    format_element,
     format_range,
     resolve,
     resolve_range,
 )
 
 from src.application.library.locations import (
+    LinkTarget,
     Locator,
     LocatorLocations,
     LocatorNotFoundError,
@@ -160,6 +163,14 @@ class _LibraryBookLocations:
             ),
             confidence=_CONFIDENCE[found.confidence],
         )
+
+    def target_of(self, href: str) -> LinkTarget | None:
+        try:
+            point = link.resolve(self._book, href).value
+            written = format_element(point)
+        except (UnresolvedError, UnformattableError):
+            return None
+        return LinkTarget(XPoint.parse(str(written)), CharacterOffset(point.offset))
 
 
 class CrossbillLocationBookLocationsService:
