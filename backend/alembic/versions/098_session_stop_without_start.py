@@ -3,16 +3,16 @@
 A KOReader session is stored as its Page Views and where the reader stopped, so
 its start offset is NULL beside a set end offset.
 
-Revision ID: 099
-Revises: 098
+Revision ID: 098
+Revises: 097
 """
 
 from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "099"
-down_revision: str | Sequence[str] | None = "098"
+revision: str = "098"
+down_revision: str | Sequence[str] | None = "097"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
