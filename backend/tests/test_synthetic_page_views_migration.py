@@ -23,7 +23,12 @@ FURTHER: Place = ("/body/DocFragment[6]/body/p[1]/text().0", CharacterOffset(710
 
 
 async def session_from(
-    db_session: AsyncSession, book: Book, start: Place, end: Place, minutes: int = 25
+    db_session: AsyncSession,
+    book: Book,
+    start: Place,
+    end: Place,
+    minutes: int = 25,
+    device_id: str | None = None,
 ) -> ReadingSession:
     return await create_test_reading_session(
         db_session,
@@ -31,6 +36,7 @@ async def session_from(
         book.user_id,
         start_time=STARTED,
         minutes=minutes,
+        device_id=device_id,
         start_xpoint=start[0],
         end_xpoint=end[0],
         offsets=SessionOffsets(start[1], end[1]),
@@ -71,23 +77,14 @@ async def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its
     db_session: AsyncSession, test_book: Book
 ) -> None:
     backward = await session_from(db_session, test_book, LATER, EARLIER, minutes=40)
-    forward = await create_test_reading_session(
-        db_session,
-        test_book,
-        test_book.user_id,
-        start_time=STARTED,
-        device_id="other",
-        start_xpoint=LATER[0],
-        end_xpoint=FURTHER[0],
-        offsets=SessionOffsets(LATER[1], FURTHER[1]),
-    )
+    forward = await session_from(db_session, test_book, LATER, FURTHER, device_id="other")
 
     await migrate(db_session)
 
     [backward_view] = await page_views_of(db_session, backward)
     [forward_view] = await page_views_of(db_session, forward)
     assert (ends_of(backward_view), backward_view.duration_ms) == ((EARLIER, LATER), 40 * 60_000)
-    assert (ends_of(forward_view), forward_view.duration_ms) == ((LATER, FURTHER), 20 * 60_000)
+    assert (ends_of(forward_view), forward_view.duration_ms) == ((LATER, FURTHER), 25 * 60_000)
 
 
 async def test_a_session_that_already_has_page_views_is_left_as_it_is(

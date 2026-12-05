@@ -6,7 +6,7 @@ and stayed for the whole session. It carries no marker: it counts toward Chapter
 Coverage like any other.
 
 Refuses to run, changing nothing, while a session without Page Views lacks an
-xpoint or an offset, or lasts longer than a Page View may.
+xpoint or an offset, or ends before it starts or more than a day after.
 
 Revision ID: 097
 Revises: 096
@@ -73,7 +73,8 @@ def _synthesize_page_views(connection: sa.Connection) -> None:
         raise RuntimeError(
             "Cannot give every reading session a Page View:"
             f" {len(refused)} session(s) without Page Views lack an xpoint or an offset,"
-            f" or last longer than {LONGEST_PAGE_VIEW}: ids {', '.join(map(str, refused))}."
+            " or end before they start or more than a day after:"
+            f" ids {', '.join(map(str, refused))}."
             " Delete those sessions or correct them, then deploy this release again."
         )
     if views:
@@ -83,12 +84,14 @@ def _synthesize_page_views(connection: sa.Connection) -> None:
 def _page_view(session: sa.Row[Any]) -> dict[str, object] | None:
     """The one Page View the session gets, ``None`` when it cannot have one."""
     duration = session.end_time - session.start_time
-    ends = [(session.start_offset, session.start_xpoint), (session.end_offset, session.end_xpoint)]
-    if None in (value for end in ends for value in end):
+    if None in (session.start_xpoint, session.end_xpoint, session.start_offset, session.end_offset):
         return None
     if not timedelta(0) <= duration <= LONGEST_PAGE_VIEW:
         return None
-    (start_offset, start_xpoint), (end_offset, end_xpoint) = sorted(ends, key=lambda end: end[0])
+    (start_offset, start_xpoint), (end_offset, end_xpoint) = sorted(
+        [(session.start_offset, session.start_xpoint), (session.end_offset, session.end_xpoint)],
+        key=lambda end: end[0],
+    )
     return {
         "reading_session_id": session.id,
         "start_xpoint": start_xpoint,
