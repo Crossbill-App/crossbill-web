@@ -34,9 +34,9 @@
       "empty": "{{period}} · nothing read yet"
     },
     "dayLabel": {
+      "pages_zero": "Under half a page on {{date}}",
       "pages_one": "{{count}} page on {{date}}",
       "pages_other": "{{count}} pages on {{date}}",
-      "underHalfAPage": "Under half a page on {{date}}",
       "empty": "Nothing read on {{date}}",
       "withNote": "{{reading}} — {{note}}"
     }

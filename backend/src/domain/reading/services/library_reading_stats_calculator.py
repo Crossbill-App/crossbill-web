@@ -59,7 +59,7 @@ class LibraryReadingStatsCalculator:
             total_seconds=sum(stretch.duration_seconds for stretch in self._all(read)),
             streak_days=self._streak(read_on, today),
             days_read=len(read_on),
-            books_read=len(read),
+            books_read=len({book_id for day in activity.days for book_id in day.book_ids}),
         )
 
     def _within_window(

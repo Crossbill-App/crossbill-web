@@ -87,7 +87,7 @@ class ReadingActivityCalculator:
 
         pages_by_day = self._daily_pages(drawn, zone)
         days_with_pages = [pages for pages in pages_by_day.values() if pages > 0]
-        typical = median(days_with_pages) if days_with_pages else None
+        typical = median(days_with_pages or [0])
         days = tuple(
             ActivityDay(day=day, value=pages, level=self._level(pages, typical))
             for day, pages in sorted(pages_by_day.items())
@@ -127,16 +127,16 @@ class ReadingActivityCalculator:
             characters[day] = characters.get(day, 0) + stretch.characters_read
         return {day: standard_pages(total) for day, total in characters.items()}
 
-    def _level(self, value: int, typical: float | None) -> int:
+    def _level(self, value: int, typical: float) -> int:
         """Which of the four shades a day earns, against this book's typical day.
 
         The yardstick is the median rather than the mean so that one all-day
         binge cannot flatten a year of ordinary reading into a single shade,
         and so that a book read on one day alone comes out mid-scale rather
-        than at either extreme. It is taken over the days that read any pages,
-        so ``None`` when none did; a day of no pages still earns the lightest.
+        than at either extreme. It is taken over the days that read any pages;
+        a day of no pages still earns the lightest shade.
         """
-        if typical is None or value <= 0.5 * typical:
+        if value <= 0.5 * typical:
             return 1
         if value <= typical:
             return 2

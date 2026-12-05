@@ -88,21 +88,13 @@ const useCalendarLocale = () =>
  * Labels the square and fills its tooltip both, since a phone has no pointer to
  * hover with and the label is its only way to the number.
  */
-const dayLabel = (
-  t: TFunction,
-  activity: ActivityGridData | null,
-  day: Activity,
-  note?: string
-) => {
+const dayLabel = (t: TFunction, day: Activity, note?: string) => {
   const date = formatDate(day.date);
-  if (!activity || day.level === 0) {
+  if (day.level === 0) {
     return t('components.readingActivityGrid.dayLabel.empty', { date });
   }
 
-  const reading =
-    day.count === 0
-      ? t('components.readingActivityGrid.dayLabel.underHalfAPage', { date })
-      : t('components.readingActivityGrid.dayLabel.pages', { count: day.count, date });
+  const reading = t('components.readingActivityGrid.dayLabel.pages', { count: day.count, date });
   return note ? t('components.readingActivityGrid.dayLabel.withNote', { reading, note }) : reading;
 };
 
@@ -186,10 +178,10 @@ export const ReadingActivityGrid = ({
         renderBlock={(block, day) =>
           cloneElement(block, {
             role: 'img',
-            'aria-label': dayLabel(t, activity, day, dayNote?.(day.date)),
+            'aria-label': dayLabel(t, day, dayNote?.(day.date)),
           })
         }
-        tooltips={{ activity: { text: (day) => dayLabel(t, activity, day, dayNote?.(day.date)) } }}
+        tooltips={{ activity: { text: (day) => dayLabel(t, day, dayNote?.(day.date)) } }}
         weekStart={weekStart}
       />
     </Box>
