@@ -85,8 +85,9 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             for session_id, xpoints in rows.sessions.items()
         },
         positions={
-            position_id: book_locations.offset_of(xpoint) if xpoint is not None else None
+            position_id: offset
             for position_id, xpoint in rows.positions.items()
+            if (offset := book_locations.offset_of(xpoint)) is not None
         },
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
@@ -146,8 +147,9 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter whose xpoint names no place in the EPUB is a fault, since a chapter
-        is only ever read from that EPUB: it is logged and keeps the offsets it has.
+        A chapter or web reading position whose xpoint names no place in the EPUB is a
+        fault, since either is only ever placed in that EPUB: it is logged and keeps the
+        offsets it has.
 
         The rule is recorded only once the Locators are stored too; a book whose
         Locators fail to store keeps its new offsets and is recomputed by the next run.
@@ -164,6 +166,14 @@ class RecomputeBookOffsetsUseCase:
                     book_id=book_id.value,
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
+                )
+        for position_id, xpoint in rows.positions.items():
+            if position_id not in update.positions:
+                logger.error(
+                    "position_not_placed",
+                    book_id=book_id.value,
+                    position_id=position_id.value,
+                    xpoint=xpoint.to_string(),
                 )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]

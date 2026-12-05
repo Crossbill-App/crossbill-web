@@ -37,7 +37,7 @@ class WebReadingPosition(Base):
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=False
     )
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
+    offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     reading_session_id: Mapped[int | None] = mapped_column(
         ForeignKey("reading_sessions.id", ondelete="SET NULL"), nullable=True
     )

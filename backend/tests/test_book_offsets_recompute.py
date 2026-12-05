@@ -293,16 +293,33 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
     assert (await stored(db_session, in_chapter_one)).chapter_id is None
 
 
-async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
+async def test_a_session_xpoint_that_names_no_place_in_the_book_leaves_it_without_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
-    reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
     await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, half_lost)) == (None, None)
-    assert (await stored(db_session, reached)).offset is None
+
+
+@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
+async def test_a_position_the_book_cannot_place_keeps_its_offset_and_is_reported_once(
+    db_session: AsyncSession, minimal_book: models.Book, xpoint: str
+) -> None:
+    lost = await position(db_session, minimal_book, xpoint)
+    lost_id = lost.id
+
+    with capture_logs() as logs:
+        await recompute_outdated(db_session)
+
+    assert (await stored(db_session, lost)).offset == STALE[0]
+    assert [
+        (entry["log_level"], entry["position_id"])
+        for entry in logs
+        if entry["event"] == "position_not_placed"
+    ] == [("error", lost_id)]
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])

@@ -88,8 +88,8 @@ def _has_restarted(
     session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset
 ) -> bool:
     """Whether this place is too far behind the session to belong to it, as a share of the
-    book's length; ``False`` when either end is unknown."""
-    if place is None or place.offset is None or session.offsets is None:
+    book's length; ``False`` when there is no place or the session has no offsets."""
+    if place is None or session.offsets is None:
         return False
     jumped_back = session.offsets.end.value - place.offset.value
     return jumped_back > total_characters.value * SAME_SITTING_BACKWARD_FRACTION
@@ -104,9 +104,7 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         # Seeded here or never: a session that opened without a range can never be
         # given one.
         xpoints=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
-        offsets=SessionOffsets.at(reached.place.offset)
-        if reached.place.offset is not None
-        else None,
+        offsets=SessionOffsets.at(reached.place.offset),
         start_page=reached.page,
         end_page=reached.page,
         device_id=WEB_READER_DEVICE_ID,
@@ -222,9 +220,9 @@ class SaveReadingPositionUseCase:
                 book_id=book.id,
                 locator=stored_locator,
                 xpoint=xpoint,
+                offset=offset,
                 written_at=now,
                 recorded_at=min(as_aware(recorded_at), now),
-                offset=offset,
             )
         )
         if recorded is None:

@@ -152,14 +152,6 @@ class TestTheRange:
         assert session.xpoints == XPointRange(start=a_page(1), end=a_page(9))
         assert session.offsets == SessionOffsets(start=offset_of(1), end=offset_of(9))
 
-    def test_a_place_without_an_offset_leaves_the_range(self) -> None:
-        session = ranged(1, 2)
-
-        session.extend_to(LATER, place=ReadingPlace(a_page(9), offset=None))
-
-        assert session.xpoints == XPointRange(start=a_page(1), end=a_page(2))
-        assert session.offsets == SessionOffsets(start=offset_of(1), end=offset_of(2))
-
     def test_a_session_without_offsets_leaves_its_range(self) -> None:
         session = a_session(xpoints=XPointRange(start=a_page(1), end=a_page(2)))
 

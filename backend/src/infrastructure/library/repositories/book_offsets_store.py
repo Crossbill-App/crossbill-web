@@ -145,7 +145,7 @@ class BookOffsetsStore:
             ),
             sessions=await self._of_book(_sessions, book_id, ReadingSessionId, _xpoints),
             positions=await self._of_book(
-                _positions, book_id, WebReadingPositionId, lambda row: _xpoint(row.xpoint)
+                _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
             ),
             page_views={
                 PageViewId(row.id): XPointRange.parse(row.start_xpoint, row.end_xpoint)
@@ -202,7 +202,7 @@ class BookOffsetsStore:
         self,
         rows_of: TableClause,
         offset_column: str,
-        offsets: Mapping[K, CharacterOffset | None],
+        offsets: Mapping[K, CharacterOffset],
     ) -> None:
         await self._write(
             rows_of,
