@@ -28,6 +28,7 @@ from crossbill_location.xpoint import (
 )
 
 from src.application.library.locations import (
+    Caret,
     LinkTarget,
     Locator,
     LocatorLocations,
@@ -143,6 +144,18 @@ class _LibraryBookLocations:
         except _UNPLACEABLE as exc:
             logger.info("underivable_locator", xpoint=xpoint.to_string(), reason=str(exc))
             return None
+
+    def caret_at(self, xpoint: XPoint) -> Caret | None:
+        try:
+            point = self._point(xpoint)
+        except (ParseError, UnresolvedError):
+            return None
+        try:
+            locator = _to_locator(readium.format(point))
+        except _UNPLACEABLE as exc:
+            logger.info("underivable_locator", xpoint=xpoint.to_string(), reason=str(exc))
+            locator = None
+        return Caret(CharacterOffset(point.offset), locator)
 
     def text_of(self, characters: CharacterRange) -> str:
         start = self._book.point_at(Offset(characters.start.value))

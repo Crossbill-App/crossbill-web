@@ -175,3 +175,12 @@ class LinkTarget:
 
     xpoint: XPoint
     offset: CharacterOffset
+
+
+@dataclass(frozen=True)
+class Caret:
+    """A place in the book with no extent, as a Character Offset and as a Locator with an
+    empty quote. ``locator`` is ``None`` when no Locator can be written for the place."""
+
+    offset: CharacterOffset
+    locator: Locator | None

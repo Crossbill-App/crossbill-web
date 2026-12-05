@@ -3,7 +3,7 @@ conversion between stored xpointers and the Web Reader's Readium Locators."""
 
 from typing import Protocol
 
-from src.application.library.locations import LinkTarget, Locator, Placement
+from src.application.library.locations import Caret, LinkTarget, Locator, Placement
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 
 
@@ -30,6 +30,11 @@ class BookLocations(Protocol):
     def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
         """A Locator with an empty quote at the xpoint, or ``None`` when the xpoint names
         no place in this book."""
+        ...
+
+    def caret_at(self, xpoint: XPoint) -> Caret | None:
+        """The xpoint's offset and caret Locator from one resolve, or ``None`` when the
+        xpoint names no place in this book."""
         ...
 
     def text_of(self, characters: CharacterRange) -> str:
