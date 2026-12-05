@@ -127,3 +127,13 @@ def test_a_link_leads_to_the_start_of_the_element_its_fragment_names() -> None:
 
 def test_a_link_to_a_document_outside_the_reading_order_leads_nowhere(book: BookLocations) -> None:
     assert book.target_of("other.xhtml#loomings") is None
+
+
+def test_a_link_to_an_element_no_xpoint_can_name_leads_to_the_start_of_its_document() -> None:
+    linked = CrossbillLocationBookLocationsService().open(
+        epub_of('<p>Call me Ishmael.</p><my_tag id="odd">Loomings</my_tag>')
+    )
+
+    assert linked.target_of("doc.xhtml#odd") == LinkTarget(
+        XPoint.parse("/body/DocFragment/body"), CharacterOffset(0)
+    )
