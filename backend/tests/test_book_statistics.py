@@ -30,6 +30,14 @@ async def add_three_days_of_paged_reading(db_session: AsyncSession, book: Book) 
         )
 
 
+THREE_DAYS_OF_PAGES = [
+    {"date": "2024-03-01", "value": 10, "level": 1},
+    {"date": "2024-03-02", "value": 30, "level": 2},
+    {"date": "2024-03-03", "value": 60, "level": 4},
+]
+"""The grid ``add_three_days_of_paged_reading`` draws."""
+
+
 async def get_statistics(
     client: AsyncClient, book_id: int, params: dict[str, str] | None = None
 ) -> dict[str, Any]:
@@ -159,11 +167,7 @@ class TestBookActivityGrid:
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["days"] == [
-            {"date": "2024-03-01", "value": 10, "level": 1},
-            {"date": "2024-03-02", "value": 30, "level": 2},
-            {"date": "2024-03-03", "value": 60, "level": 4},
-        ]
+        assert activity["days"] == THREE_DAYS_OF_PAGES
 
     async def test_the_grid_spans_a_year_ending_on_the_last_day_read(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -218,9 +222,7 @@ class TestBookActivityGrid:
         activity = (await get_statistics(client, test_book.id))["activity"]
 
         assert activity["days"] == [
-            {"date": "2024-03-01", "value": 10, "level": 1},
-            {"date": "2024-03-02", "value": 30, "level": 2},
-            {"date": "2024-03-03", "value": 60, "level": 4},
+            *THREE_DAYS_OF_PAGES,
             {"date": "2024-03-04", "value": 0, "level": 1},
         ]
 
