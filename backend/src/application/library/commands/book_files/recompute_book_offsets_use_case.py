@@ -175,10 +175,16 @@ class RecomputeBookOffsetsUseCase:
                 end_xpoint=xpoints.end.to_string(),
             )
         await self._store.save(book_id, update)
-        # After the offsets, so the highlights deleted above get no Locator.
-        if not await self._backfill_book_locators_use_case.backfill_book_locators(
-            book_id, book.user_id, book_locations
-        ):
+        # After the offsets, so the highlights deleted above get no Locator. Unlike the
+        # offsets it reads whole rows, so one this book cannot map must not stop the run.
+        try:
+            stored = await self._backfill_book_locators_use_case.backfill_book_locators(
+                book_id, book.user_id, book_locations
+            )
+        except Exception:
+            logger.exception("book_locators_not_rederived", book_id=book_id.value)
+            stored = False
+        if not stored:
             # Left unmarked, so the next run tries the book again.
             return
         await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)

@@ -23,12 +23,13 @@ from src import models
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
     RecomputeBookOffsetsUseCase,
 )
+from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
 from src.database import Base
 from src.domain.common.devices import WEB_READER_DEVICE_ID
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.value_objects import BookId, CharacterOffset, UserId
 from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -91,15 +92,32 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
     return row
 
 
+class LocatorsRaisingFor(BackfillBookLocatorsUseCase):
+    """The real backfill, raising for one book as a row it cannot map would."""
+
+    def __init__(self, db_session: AsyncSession, book_id: int) -> None:
+        super().__init__(HighlightRepository(db_session), ReadingSessionRepository(db_session))
+        self._book_id = book_id
+
+    async def backfill_book_locators(
+        self, book_id: BookId, user_id: UserId, book_locations: BookLocations
+    ) -> bool:
+        if book_id.value == self._book_id:
+            raise ValueError("a row this book cannot map")
+        return await super().backfill_book_locators(book_id, user_id, book_locations)
+
+
 async def recompute_outdated(
     db_session: AsyncSession,
     book_locations_service: CrossbillLocationBookLocationsService | None = None,
+    backfill_book_locators_use_case: BackfillBookLocatorsUseCase | None = None,
 ) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
         file_repository=EPUBS,
         book_locations_service=book_locations_service or CrossbillLocationBookLocationsService(),
-        backfill_book_locators_use_case=BackfillBookLocatorsUseCase(
+        backfill_book_locators_use_case=backfill_book_locators_use_case
+        or BackfillBookLocatorsUseCase(
             highlight_repository=HighlightRepository(db_session),
             session_repository=ReadingSessionRepository(db_session),
         ),
@@ -455,6 +473,22 @@ async def test_a_book_whose_locators_fail_to_store_is_left_for_the_next_run(
     assert offsets(row) == at(103, 135)
     assert row.locator == OLD_LOCATOR
     assert (await stored(db_session, minimal_book)).offsets_version is None
+
+
+async def test_a_book_whose_locator_step_raises_does_not_stop_the_run(
+    db_session: AsyncSession, minimal_book: models.Book, test_user: models.User
+) -> None:
+    """The failing book comes first, so a run that stopped at it would skip the other."""
+    later = await book(db_session, test_user.id, EPUB_FILE)
+    placed = await highlight(db_session, later, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+
+    await recompute_outdated(
+        db_session, backfill_book_locators_use_case=LocatorsRaisingFor(db_session, minimal_book.id)
+    )
+
+    assert (await stored(db_session, minimal_book)).offsets_version is None
+    assert (await stored(db_session, placed)).locator is not None
+    assert (await stored(db_session, later)).offsets_version == RULE_VERSION
 
 
 async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_them(
