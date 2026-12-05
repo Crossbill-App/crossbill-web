@@ -95,14 +95,14 @@ const dayLabel = (
   note?: string
 ) => {
   const date = formatDate(day.date);
-  if (!activity) {
+  if (!activity || day.level === 0) {
     return t('components.readingActivityGrid.dayLabel.empty', { date });
   }
 
-  const reading = t('components.readingActivityGrid.dayLabel.pages', {
-    count: day.count,
-    date,
-  });
+  const reading =
+    day.count === 0
+      ? t('components.readingActivityGrid.dayLabel.underHalfAPage', { date })
+      : t('components.readingActivityGrid.dayLabel.pages', { count: day.count, date });
   return note ? t('components.readingActivityGrid.dayLabel.withNote', { reading, note }) : reading;
 };
 

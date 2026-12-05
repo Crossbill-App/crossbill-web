@@ -10,7 +10,7 @@ import type { LibraryActivityDay } from './libraryActivityDay.ts';
 /**
  * Every book's reading laid out day by day, for the activity grid.
  *
- * Sparse twice over: ``days`` carries only the days worth drawing, and each
+ * Sparse twice over: ``days`` carries only the days with a session, and each
  * title is sent once in ``books`` for the days to reference by id.
  */
 export interface LibraryActivity {
@@ -18,7 +18,7 @@ export interface LibraryActivity {
   range_start: string;
   /** Last day of the window the grid spans */
   range_end: string;
-  /** Days with reading, oldest first */
+  /** Days with a session, oldest first */
   days: LibraryActivityDay[];
   /** Every book the days name, alphabetically by title */
   books: ActivityBook[];

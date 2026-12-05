@@ -13,6 +13,6 @@ export interface BookActivityDay {
   date: string;
   /** Standard pages of 1,500 characters read that day */
   value: number;
-  /** Shade of the square, 1-4; days with nothing are omitted */
+  /** Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted */
   level: number;
 }

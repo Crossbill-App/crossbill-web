@@ -1,5 +1,5 @@
 import { aBookDetails } from '@tests/fixtures/book';
-import { aBookStatistics, aReadingSession } from '@tests/fixtures/sessions';
+import { aBookActivity, aBookStatistics, aReadingSession } from '@tests/fixtures/sessions';
 import { renderApp } from '@tests/harness/renderApp';
 import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
@@ -133,11 +133,11 @@ test('a failed summary reports itself and leaves the sessions listed', async () 
 test('the activity grid draws the whole window, not only the days that were read', async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
-  await expect.element(screen.getByRole('img', { name: /pages on / }).first()).toBeVisible();
+  await expect.element(screen.getByRole('img', { name: / on / }).first()).toBeVisible();
 
   // The API sends three days and the window's two ends; every day between them
   // is the client's to fill, so a 365-day window must draw 365 squares.
-  expect(screen.getByRole('img', { name: /pages on / }).elements()).toHaveLength(365);
+  expect(screen.getByRole('img', { name: / on / }).elements()).toHaveLength(365);
 });
 
 test('every square says what its day came to, tooltip or not', async () => {
@@ -149,7 +149,23 @@ test('every square says what its day came to, tooltip or not', async () => {
   await expect.element(screen.getByRole('img', { name: /^60 pages on / })).toBeVisible();
   await expect.element(screen.getByRole('img', { name: /^10 pages on / })).toBeVisible();
   // A day nobody read is a square all the same, and says so.
-  expect(screen.getByRole('img', { name: /^0 pages on / }).elements()).toHaveLength(362);
+  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(362);
+});
+
+test('a day read under half a page says so rather than nothing read', async () => {
+  const activity = aBookActivity({
+    days: [
+      { date: '2026-09-01', value: 0, level: 1 },
+      { date: '2026-10-12', value: 60, level: 2 },
+    ],
+  });
+  const screen = await renderStatisticsTab({
+    ...oneSession,
+    statistics: aBookStatistics({ activity }),
+  });
+
+  await expect.element(screen.getByRole('img', { name: /^Under half a page on / })).toBeVisible();
+  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(363);
 });
 
 test('the grid says what its squares count and what darker means', async () => {

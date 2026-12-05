@@ -5598,7 +5598,7 @@
             },
             "type": "array",
             "title": "Days",
-            "description": "Days with reading, oldest first"
+            "description": "Days with a session, oldest first"
           }
         },
         "type": "object",
@@ -5608,7 +5608,7 @@
           "days"
         ],
         "title": "BookActivity",
-        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with something to show,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
+        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a session,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
       },
       "BookActivityDay": {
         "properties": {
@@ -5626,7 +5626,7 @@
           "level": {
             "type": "integer",
             "title": "Level",
-            "description": "Shade of the square, 1-4; days with nothing are omitted"
+            "description": "Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted"
           }
         },
         "type": "object",
@@ -9370,7 +9370,7 @@
             },
             "type": "array",
             "title": "Days",
-            "description": "Days with reading, oldest first"
+            "description": "Days with a session, oldest first"
           },
           "books": {
             "items": {
@@ -9389,7 +9389,7 @@
           "books"
         ],
         "title": "LibraryActivity",
-        "description": "Every book's reading laid out day by day, for the activity grid.\n\nSparse twice over: ``days`` carries only the days worth drawing, and each\ntitle is sent once in ``books`` for the days to reference by id."
+        "description": "Every book's reading laid out day by day, for the activity grid.\n\nSparse twice over: ``days`` carries only the days with a session, and each\ntitle is sent once in ``books`` for the days to reference by id."
       },
       "LibraryActivityDay": {
         "properties": {
@@ -9407,7 +9407,7 @@
           "level": {
             "type": "integer",
             "title": "Level",
-            "description": "Shade of the square, 1-4; days with nothing are omitted"
+            "description": "Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted"
           },
           "book_ids": {
             "items": {
