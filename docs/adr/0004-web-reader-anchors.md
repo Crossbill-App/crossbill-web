@@ -1421,3 +1421,9 @@ how the code worked then.
 Stored Locators are re-derived by a migration that runs the Readium backfill
 again, once the Web Reader check confirms that Readium draws a highlight from
 collapsed text.
+
+> **Since #1094** no migration derives a Locator. The worker's offsets recompute
+> derives a book's Locators again along with its offsets, and records the rule
+> only once both are stored, so a change of the counting rule brings the Locators
+> along. Migration 091 now marks every book for that recompute, and a Locator the
+> Web Reader wrote is left as the browser sent it.
