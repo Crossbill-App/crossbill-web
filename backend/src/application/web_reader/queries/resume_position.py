@@ -29,8 +29,8 @@ class ResumeSource(StrEnum):
 class BrowserPosition:
     """Where the browser last stored this reader, as it sent it.
 
-    The locator is the navigator's own document, so its href names this API's
-    resource URL rather than a path inside the container.
+    Its locator is the navigator's own document, whose href names this API's
+    resource URL; a ``DevicePosition``'s is in the EPUB's container paths.
     """
 
     locator: Mapping[str, Any]
@@ -59,26 +59,3 @@ class ResumePositionQueryProtocol(Protocol):
     async def resume_candidates(self, book_id: BookId, user_id: UserId) -> ResumeCandidates | None:
         """Return the book's stored places, or ``None`` if the user has no such book."""
         ...
-
-
-@dataclass(frozen=True)
-class ResumePosition:
-    """Where to open a book, and what that answer rests on.
-
-    No source at all means the book has been read nowhere and opens at the
-    beginning; a source comes with its locator, and the reader navigates there.
-
-    The two locator fields are two different things rather than one said twice.
-    ``browser_locator`` is the navigator's own stored document, in the coordinates
-    the manifest publishes. ``device_locator`` is in the EPUB's own container
-    paths, so something has to point it back at the serving URL.
-    """
-
-    source: ResumeSource | None = None
-    browser_locator: Mapping[str, Any] | None = None
-    device_locator: Locator | None = None
-    recorded_at: datetime | None = None
-
-
-NOWHERE = ResumePosition()
-"""The answer for a book nobody has read anywhere: open at the beginning."""

@@ -56,10 +56,10 @@ export interface ReaderLanding {
 
 // No locator is an ordinary book nobody has read, which is not worth a word. A
 // query that errored arrives here too.
-const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding =>
-  stored?.locator
-    ? { locator: fromBrowserLocator(stored.locator), chapter: null }
-    : { locator: null, chapter: null };
+const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding => ({
+  locator: stored?.locator ? fromBrowserLocator(stored.locator) : null,
+  chapter: null,
+});
 
 // A chapter has nothing to ask the server for: the book boots at the beginning
 // and the walk to the chapter's own place in the contents finishes the landing.

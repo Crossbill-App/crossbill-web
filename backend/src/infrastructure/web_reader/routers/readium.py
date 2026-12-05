@@ -32,7 +32,11 @@ from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
 from src.application.web_reader.queries.publication_positions import PublicationPosition
-from src.application.web_reader.queries.resume_position import ResumePosition
+from src.application.web_reader.queries.resume_position import (
+    BrowserPosition,
+    DevicePosition,
+    ResumeSource,
+)
 from src.config import get_settings
 from src.core import container
 from src.domain.common.exceptions import AuthenticationError
@@ -271,25 +275,29 @@ async def get_reading_position(
     return _resume_position(resume)
 
 
-def _resume_position(resume: ResumePosition) -> ResumePositionResponse:
+def _resume_position(resume: BrowserPosition | DevicePosition | None) -> ResumePositionResponse:
     """Render where to open a book, in the coordinates a navigator speaks.
 
     The browser's own locator already speaks them and goes back as
     ``BrowserLocatorSchema`` models it; a session's href is pointed at the serving URL.
     """
-    locator: BrowserLocatorSchema | None = None
-    if resume.browser_locator is not None:
-        locator = BrowserLocatorSchema.model_validate(resume.browser_locator)
-    elif resume.device_locator is not None:
-        stored = resume.device_locator
-        locator = BrowserLocatorSchema.model_validate(
-            stored.to_dict() | {"href": served_href(stored.href)}
-        )
-    return ResumePositionResponse(
-        locator=locator,
-        source=resume.source,
-        recorded_at=resume.recorded_at,
-    )
+    match resume:
+        case None:
+            return ResumePositionResponse(locator=None, source=None, recorded_at=None)
+        case BrowserPosition(locator, recorded_at):
+            return ResumePositionResponse(
+                locator=BrowserLocatorSchema.model_validate(locator),
+                source=ResumeSource.WEB,
+                recorded_at=recorded_at,
+            )
+        case DevicePosition(locator, ended_at):
+            return ResumePositionResponse(
+                locator=BrowserLocatorSchema.model_validate(
+                    locator.to_dict() | {"href": served_href(locator.href)}
+                ),
+                source=ResumeSource.KOREADER,
+                recorded_at=ended_at,
+            )
 
 
 @router.put(

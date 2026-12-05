@@ -173,22 +173,19 @@ class RecomputeBookOffsetsUseCase:
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
                 )
-        for session_id, xpoint in rows.sessions.items():
-            if session_id not in update.sessions:
-                logger.error(
-                    "session_not_placed",
-                    book_id=book_id.value,
-                    session_id=session_id.value,
-                    xpoint=xpoint.to_string(),
-                )
-        for position_id, xpoint in rows.positions.items():
-            if position_id not in update.positions:
-                logger.error(
-                    "position_not_placed",
-                    book_id=book_id.value,
-                    position_id=position_id.value,
-                    xpoint=xpoint.to_string(),
-                )
+        points = (
+            ("session", rows.sessions, update.sessions),
+            ("position", rows.positions, update.positions),
+        )
+        for kind, stored, placed in points:
+            for row_id, xpoint in stored.items():
+                if row_id not in placed:
+                    logger.error(
+                        f"{kind}_not_placed",
+                        book_id=book_id.value,
+                        **{f"{kind}_id": row_id.value},
+                        xpoint=xpoint.to_string(),
+                    )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]
             logger.warning(
