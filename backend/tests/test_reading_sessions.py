@@ -129,15 +129,15 @@ CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 SCREEN = page_view(CH1_P1, PLACEABLE_END)
 
 
-def sitting(start_time: str, end_time: str, **fields: object) -> dict[str, object]:
+def upload(start_time: str, end_time: str, **fields: object) -> dict[str, object]:
     """One session as the plugin sends it, showing ``SCREEN`` unless told otherwise."""
     return {"start_time": start_time, "end_time": end_time, "page_views": [SCREEN], **fields}
 
 
-async def sync_sittings(plugin_client: AsyncClient, *sittings: dict[str, object]) -> Response:
+async def sync_uploads(plugin_client: AsyncClient, *uploads: dict[str, object]) -> Response:
     return await plugin_client.post(
         "/api/v1/reading_sessions/sync",
-        json={"client_book_id": "test-client-book-id", "sessions": list(sittings)},
+        json={"client_book_id": "test-client-book-id", "sessions": list(uploads)},
     )
 
 
@@ -154,9 +154,9 @@ class TestUploadReadingSessions:
     async def test_a_session_is_stored_by_its_page_views_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting(
+            upload(
                 "2024-01-15T10:00:00Z",
                 "2024-01-15T11:00:00Z",
                 device_id="kindle-123",
@@ -189,9 +189,9 @@ class TestUploadReadingSessions:
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Where it stopped is its last Page View, behind every other one."""
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting(
+            upload(
                 "2024-01-15T10:00:00Z",
                 "2024-01-15T11:00:00Z",
                 page_views=[
@@ -217,12 +217,12 @@ class TestUploadReadingSessions:
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Every refusal is permanent, so the plugin is right to mark them synced."""
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
-            sitting("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
-            sitting("2024-01-17T10:00:00Z", "2024-01-17T10:00:01Z", device_id="too-short"),
-            sitting(
+            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
+            upload("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
+            upload("2024-01-17T10:00:00Z", "2024-01-17T10:00:01Z", device_id="too-short"),
+            upload(
                 "2024-01-18T10:00:00Z",
                 "2024-01-18T11:00:00Z",
                 device_id="off-the-book",
@@ -244,8 +244,8 @@ class TestUploadReadingSessions:
     async def test_upload_naive_timestamps_as_utc(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await sync_sittings(
-            plugin_client, sitting("2024-01-15T10:00:00", "2024-01-15T11:00:00")
+        response = await sync_uploads(
+            plugin_client, upload("2024-01-15T10:00:00", "2024-01-15T11:00:00")
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -256,8 +256,8 @@ class TestUploadReadingSessions:
     async def test_upload_offset_timestamps_normalized_to_utc(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await sync_sittings(
-            plugin_client, sitting("2024-01-15T10:00:00+02:00", "2024-01-15T11:00:00+02:00")
+        response = await sync_uploads(
+            plugin_client, upload("2024-01-15T10:00:00+02:00", "2024-01-15T11:00:00+02:00")
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -268,11 +268,11 @@ class TestUploadReadingSessions:
     async def test_upload_bulk_sessions_success(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
-            sitting("2024-01-16T10:00:00Z", "2024-01-16T11:00:00Z", device_id="device-1"),
-            sitting("2024-01-17T10:00:00Z", "2024-01-17T11:00:00Z", device_id="device-1"),
+            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
+            upload("2024-01-16T10:00:00Z", "2024-01-16T11:00:00Z", device_id="device-1"),
+            upload("2024-01-17T10:00:00Z", "2024-01-17T11:00:00Z", device_id="device-1"),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -285,10 +285,10 @@ class TestUploadReadingSessions:
     async def test_upload_duplicate_sessions_skipped(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        session = sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kindle-123")
+        session = upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kindle-123")
 
-        first = await sync_sittings(plugin_client, session)
-        second = await sync_sittings(plugin_client, session)
+        first = await sync_uploads(plugin_client, session)
+        second = await sync_uploads(plugin_client, session)
 
         assert (first.json()["created_count"], first.json()["skipped_duplicate_count"]) == (1, 0)
         assert (second.json()["created_count"], second.json()["skipped_duplicate_count"]) == (0, 1)
@@ -297,10 +297,10 @@ class TestUploadReadingSessions:
     async def test_upload_same_time_different_device_allowed(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
-            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-2"),
+            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
+            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-2"),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -311,10 +311,10 @@ class TestUploadReadingSessions:
         [
             [{"end_time": "2024-01-15T11:00:00Z", "page_views": [SCREEN]}],
             [{"start_time": "2024-01-15T10:00:00Z", "end_time": "2024-01-15T11:00:00Z"}],
-            [sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=[])],
-            [sitting("invalid-date", "2024-01-15T11:00:00Z")],
+            [upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=[])],
+            [upload("invalid-date", "2024-01-15T11:00:00Z")],
             [
-                sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"),
+                upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"),
                 {"start_time": "2024-01-16T10:00:00Z", "end_time": "2024-01-16T11:00:00Z"},
             ],
         ],
@@ -334,7 +334,7 @@ class TestUploadReadingSessions:
         sessions: list[dict[str, object]],
     ) -> None:
         """Test that invalid session payloads return 422 and nothing is saved."""
-        response = await sync_sittings(plugin_client, *sessions)
+        response = await sync_uploads(plugin_client, *sessions)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert await stored_sessions(db_session) == []
@@ -544,9 +544,9 @@ class TestLinkingHighlightsToSyncedSessions:
 
     async def sync_session(self, plugin_client: AsyncClient, start: str, end: str) -> None:
         """A session whose first Page View starts at ``start`` and whose last starts at ``end``."""
-        response = await sync_sittings(
+        response = await sync_uploads(
             plugin_client,
-            sitting(
+            upload(
                 "2024-01-15T10:00:00Z",
                 "2024-01-15T11:00:00Z",
                 page_views=[
