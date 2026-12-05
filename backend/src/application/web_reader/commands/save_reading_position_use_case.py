@@ -1,7 +1,6 @@
 """Record where a reader has got to in a book they are reading in the browser."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -14,6 +13,7 @@ from src.application.library.locations import (
 from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.reading.placement import Stop
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
@@ -29,7 +29,7 @@ from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import ReadingPlace
+from src.domain.reading.value_objects.reading_place import ReadingPlace
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
@@ -47,14 +47,6 @@ logger = structlog.get_logger(__name__)
 ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
 
 
-@dataclass(frozen=True)
-class _Reached:
-    """Where a write that moved the stored position, or opened the book, says the reader is."""
-
-    place: ReadingPlace
-    locator: Locator
-
-
 def _drop(book_id: BookId, page_views: list[PageView]) -> None:
     for page_view in page_views:
         logger.warning(
@@ -65,13 +57,12 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
         )
 
 
-def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
+def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: Stop) -> ReadingSession:
     return ReadingSession.create(
         user_id=user_id,
         book_id=book_id,
         start_time=now,
         end_time=now,
-        began_at=reached.place,
         stopped_at=reached.place,
         device_id=WEB_READER_DEVICE_ID,
     )
@@ -204,9 +195,7 @@ class SaveReadingPositionUseCase:
         # to a page another tab left an hour ago. An opening write says where its own
         # sitting begins, whichever tab is further on.
         reached = (
-            _Reached(ReadingPlace(xpoint, offset), locator)
-            if recorded.advanced or opening
-            else None
+            Stop(ReadingPlace(xpoint, offset), locator) if recorded.advanced or opening else None
         )
         session = await self._continue_session(
             book_id=book.id,
@@ -228,7 +217,7 @@ class SaveReadingPositionUseCase:
         user_id: UserId,
         was_open: ReadingSessionId | None,
         now: datetime,
-        reached: _Reached | None,
+        reached: Stop | None,
         page_views: list[PageView],
     ) -> ReadingSession | None:
         """The sitting this position belongs to, extended to it or begun at it.
@@ -279,7 +268,7 @@ class SaveReadingPositionUseCase:
         self,
         session: ReadingSession | None,
         closing: bool,
-        reached: _Reached | None,
+        reached: Stop | None,
     ) -> ReadingSessionId | None:
         """Save the sitting, or on the way out delete one not worth keeping.
 
@@ -291,12 +280,8 @@ class SaveReadingPositionUseCase:
         if closing and not await self._worth_keeping(session):
             await self.session_repository.delete(session.id, session.user_id)
             return None
-        stored = await self._save_if_still_there(session)
-        if stored is None:
-            return None
-        if reached is not None:
-            await self.session_repository.record_locator(stored.id, reached.locator)
-        return stored.id
+        stored = await self._save_if_still_there(session, reached)
+        return stored.id if stored else None
 
     async def _worth_keeping(self, session: ReadingSession) -> bool:
         stored_page_views = await self.session_repository.has_page_views(session.id)
@@ -304,14 +289,16 @@ class SaveReadingPositionUseCase:
             session.refusal(self.minimum_duration, has_stored_page_views=stored_page_views) is None
         )
 
-    async def _save_if_still_there(self, session: ReadingSession) -> ReadingSession | None:
+    async def _save_if_still_there(
+        self, session: ReadingSession, reached: Stop | None
+    ) -> ReadingSession | None:
         """Save the session, or ``None`` if another tab's closing write deleted it meanwhile.
 
         The id comes back from the save rather than being written onto what was passed
         in, so an insert saved twice would be two rows.
         """
         try:
-            return await self.session_repository.save(session)
+            return await self.session_repository.save(session, reached.locator if reached else None)
         except ReadingSessionNotFoundError:
             return None
 

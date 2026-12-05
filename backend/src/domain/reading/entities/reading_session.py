@@ -16,7 +16,7 @@ from src.domain.common.value_objects import (
     UserId,
 )
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import ReadingPlace
+from src.domain.reading.value_objects.reading_place import ReadingPlace
 
 
 class Refusal(StrEnum):
@@ -32,7 +32,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     """
     Reading session aggregate root.
 
-    Represents a continuous reading session recorded by an e-reader.
+    Represents one sitting of reading: its Page Views and where the reader stopped.
 
     Business Rules:
     - Start time must be before end time
@@ -49,14 +49,11 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     start_time: datetime
     end_time: datetime
 
+    stopped_at: ReadingPlace
+    device_id: str
+
     content_hash: ContentHash = field(init=False)
 
-    # Only the Web Reader records where a session began.
-    began_at: ReadingPlace | None = None
-    stopped_at: ReadingPlace | None = None
-
-    # Metadata
-    device_id: str | None = None
     created_at: datetime | None = None
 
     # Only the Page Views recorded since loading; the stored ones are never loaded
@@ -69,7 +66,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if as_aware(self.end_time) < as_aware(self.start_time):
             raise DomainError("End time must be after start time")
 
-        hash_input = f"{self.book_id}|{self.user_id}|{self.start_time}|{self.device_id or ''}"
+        hash_input = f"{self.book_id}|{self.user_id}|{self.start_time}|{self.device_id}"
         self.content_hash = ContentHash.compute(hash_input)
 
     @classmethod
@@ -79,9 +76,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         book_id: BookId,
         start_time: datetime,
         end_time: datetime,
-        began_at: ReadingPlace | None = None,
-        stopped_at: ReadingPlace | None = None,
-        device_id: str | None = None,
+        stopped_at: ReadingPlace,
+        device_id: str,
     ) -> "ReadingSession":
         """
         Factory method for creating a new reading session.
@@ -91,9 +87,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             book_id: Book that was read
             start_time: Session start time
             end_time: Session end time
-            began_at: Where the reader began, which only the Web Reader records
             stopped_at: Where the reader stopped
-            device_id: Optional device identifier
+            device_id: The device that recorded the session
 
         Returns:
             New ReadingSession instance
@@ -105,7 +100,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            began_at=began_at,
             stopped_at=stopped_at,
             device_id=device_id,
         )

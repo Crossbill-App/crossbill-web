@@ -49,7 +49,7 @@ class ReadingSessionUploadData:
     start_time: datetime
     end_time: datetime
     page_views: list[PageViewUploadData]
-    device_id: str | None = None
+    device_id: str
 
 
 @dataclass
@@ -162,7 +162,7 @@ class ReadingSessionUploadUseCase:
         user_id: UserId,
         book_id: BookId,
         book_locations: BookLocations,
-    ) -> list[tuple[ReadingSession, Locator | None]]:
+    ) -> list[tuple[ReadingSession, Locator]]:
         """The sessions to store, each with the Locator of where it stopped."""
         placed = (self._kept(item, user_id, book_id, book_locations) for item in uploaded)
         return [kept for kept in placed if kept is not None]
@@ -173,17 +173,20 @@ class ReadingSessionUploadUseCase:
         user_id: UserId,
         book_id: BookId,
         book_locations: BookLocations,
-    ) -> tuple[ReadingSession, Locator | None] | None:
+    ) -> tuple[ReadingSession, Locator] | None:
         """The uploaded session to store, or ``None`` when it is refused."""
         page_views = self._placed_page_views(uploaded, book_locations)
         stop = stopping_place(book_locations, page_views)
+        if stop is None:
+            self._log_refused(uploaded, Refusal.NO_PAGE_VIEW)
+            return None
         try:
             session = ReadingSession.create(
                 user_id=user_id,
                 book_id=book_id,
                 start_time=uploaded.start_time,
                 end_time=uploaded.end_time,
-                stopped_at=stop.place if stop else None,
+                stopped_at=stop.place,
                 device_id=uploaded.device_id,
             )
         except DomainError:
@@ -194,7 +197,7 @@ class ReadingSessionUploadUseCase:
         if refusal is not None:
             self._log_refused(uploaded, refusal)
             return None
-        return session, stop.locator if stop else None
+        return session, stop.locator
 
     def _placed_page_views(
         self, uploaded: ReadingSessionUploadData, book_locations: BookLocations

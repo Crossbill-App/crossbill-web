@@ -61,7 +61,7 @@ CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
 
 def offsets(
-    row: models.Highlight | models.ReadingSession | models.PageView | models.Chapter,
+    row: models.Highlight | models.PageView | models.Chapter,
 ) -> tuple[CharacterOffset | None, CharacterOffset | None]:
     return row.start_offset, row.end_offset
 
@@ -233,7 +233,7 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     assert row.locator is None
 
 
-async def test_where_a_synced_session_stopped_is_placed_and_it_has_no_start(
+async def test_where_a_synced_session_stopped_is_placed(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -254,29 +254,10 @@ async def test_where_a_synced_session_stopped_is_placed_and_it_has_no_start(
 
     assert response.status_code == 200, response.text
     row = await stored_session(db_session, "kobo-1")
-    assert row.start_locator is None
-    assert row.end_locator is not None
     assert row.end_locator["href"] == "OEBPS/chapter2.xhtml"
     assert row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert 0.0 < row.end_locator["locations"]["progression"] < 1.0
     assert row.end_locator["text"]["highlight"] == ""
-
-
-async def test_a_stopping_place_whose_locator_raises_is_stored_without_one(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-    broken_locators: ObservedBookLocations,
-) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
-
-    assert response.status_code == 200, response.text
-    assert response.json()["created_count"] == 1
-    row = await stored_session(db_session, "kobo-1")
-    assert (row.end_xpoint, row.end_offset) == (SESSION_START, CharacterOffset(11))
-    assert row.end_locator is None
 
 
 async def test_a_sync_parses_the_book_once_for_where_every_session_stopped(

@@ -114,7 +114,6 @@ async def test_progress_is_measured_from_the_latest_sessions_end_offset(
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 1, 20, tzinfo=UTC),
-        start_offset=0,
         end_offset=200,
     )
     await create_test_reading_session(
@@ -122,7 +121,6 @@ async def test_progress_is_measured_from_the_latest_sessions_end_offset(
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 2, 20, tzinfo=UTC),
-        start_offset=0,
         end_offset=1500,
     )
 

@@ -9,7 +9,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
-from sqlalchemy import and_, delete, func, insert, literal, select, update
+from sqlalchemy import and_, delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,7 +49,7 @@ class ReadingSessionRepository:
     async def bulk_create(
         self,
         user_id: UserId,
-        sessions: Sequence[tuple[ReadingSession, Locator | None]],
+        sessions: Sequence[tuple[ReadingSession, Locator]],
     ) -> BulkCreateResult:
         """
         Bulk create reading sessions with deduplication, and the new Page Views of those created.
@@ -60,7 +60,7 @@ class ReadingSessionRepository:
 
         Args:
             user_id: User ID value object
-            sessions: Each session with the Locator of where it stopped, if one was derived
+            sessions: Each session with the Locator of where it stopped
 
         Returns:
             BulkCreateResult with the created count and the sessions passed in that were
@@ -70,7 +70,7 @@ class ReadingSessionRepository:
             return BulkCreateResult(created_count=0, created_sessions=[])
 
         # First wins, as the insert keeps the first row of a hash.
-        stop_by_hash: dict[str, tuple[ReadingSession, Locator | None]] = {}
+        stop_by_hash: dict[str, tuple[ReadingSession, Locator]] = {}
         for session, end_locator in sessions:
             stop_by_hash.setdefault(session.content_hash.value, (session, end_locator))
         session_by_hash = {key: session for key, (session, _) in stop_by_hash.items()}
@@ -79,7 +79,7 @@ class ReadingSessionRepository:
             {
                 "user_id": user_id.value,
                 **self.mapper.row_values(session),
-                "end_locator": end_locator.to_dict() if end_locator else None,
+                "end_locator": end_locator.to_dict(),
             }
             for session, end_locator in stop_by_hash.values()
         ]
@@ -196,7 +196,9 @@ class ReadingSessionRepository:
         orm = (await self.db.execute(stmt)).scalar_one_or_none()
         return self.mapper.to_domain(orm) if orm else None
 
-    async def save(self, session: ReadingSession) -> ReadingSession:
+    async def save(
+        self, session: ReadingSession, stopped_locator: Locator | None
+    ) -> ReadingSession:
         """Insert a session, or update the one it already is, returning it with its real id."""
         if session.id.value == 0:
             orm = self.mapper.to_orm(session)
@@ -211,6 +213,8 @@ class ReadingSessionRepository:
             # recomputes the hash from a `start_time` whose zone the store may have
             # dropped -- and a rewritten one no longer de-duplicates against anything.
             orm.content_hash = identity
+        if stopped_locator is not None:
+            orm.end_locator = stopped_locator.to_dict()
 
         if session.new_page_views:
             await self.db.flush()
@@ -280,9 +284,9 @@ class ReadingSessionRepository:
 
     async def bulk_update_locators(
         self,
-        locators: Mapping[ReadingSessionId, tuple[Locator | None, Locator | None]],
+        locators: Mapping[ReadingSessionId, Locator],
     ) -> None:
-        """Write both endpoints' derived Locators onto stored sessions.
+        """Write the derived Locator of where each session stopped onto stored sessions.
 
         Rolled back before it is re-raised: the caller carries on after a failure,
         and an uncleared failed statement would abort the write that follows it.
@@ -294,30 +298,11 @@ class ReadingSessionRepository:
             await self.db.execute(
                 update(ReadingSessionORM),
                 [
-                    {
-                        "id": session_id.value,
-                        "start_locator": start.to_dict() if start else None,
-                        "end_locator": end.to_dict() if end else None,
-                    }
-                    for session_id, (start, end) in locators.items()
+                    {"id": session_id.value, "end_locator": locator.to_dict()}
+                    for session_id, locator in locators.items()
                 ],
             )
             await self.db.commit()
         except Exception:
             await self.db.rollback()
             raise
-
-    async def record_locator(self, session_id: ReadingSessionId, locator: Locator) -> None:
-        """Write where a session has reached, seeding its start the first time."""
-        # Typed from the column: inside `coalesce` there is nothing for the driver to
-        # infer a JSON bind from, and a bare dict reaches SQLite as an unsupported type.
-        reached = literal(locator.to_dict(), ReadingSessionORM.start_locator.type)
-        await self.db.execute(
-            update(ReadingSessionORM)
-            .where(ReadingSessionORM.id == session_id.value)
-            .values(
-                start_locator=func.coalesce(ReadingSessionORM.start_locator, reached),
-                end_locator=reached,
-            )
-        )
-        await self.db.commit()

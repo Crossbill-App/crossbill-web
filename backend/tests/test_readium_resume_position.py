@@ -20,6 +20,7 @@ from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.services import epub_publication_parser
+from tests.conftest import create_test_reading_session
 from tests.readium_helpers import (
     another_users_indexed_book,
     hold_publication_cookie,
@@ -29,6 +30,7 @@ from tests.readium_helpers import (
 MEDIA_TYPE = "application/xhtml+xml"
 CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]"
 CH2_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]"
+CH1_OFFSET = 136
 CH2_OFFSET = CharacterOffset(193)
 
 NOON = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
@@ -102,24 +104,21 @@ async def store_session(
     book: models.Book,
     user_id: int,
     end_time: datetime,
-    locator: Locator | None = DEVICE_LOCATOR,
-    device_id: str | None = "kobo-clara",
-    end_xpoint: str | None = CH1_XPOINT,
+    locator: Locator = DEVICE_LOCATOR,
+    device_id: str = "kobo-clara",
 ) -> None:
-    """Put a synced reading session in place, with the locator columns R4.2 writes."""
-    session = models.ReadingSession(
-        user_id=user_id,
-        book_id=book.id,
+    """Put a synced reading session in place, stopped in chapter one at ``locator``."""
+    await create_test_reading_session(
+        db_session,
+        book,
+        user_id,
         start_time=end_time - timedelta(minutes=20),
-        end_time=end_time,
-        start_xpoint=end_xpoint,
-        end_xpoint=end_xpoint,
-        end_locator=locator.to_dict() if locator else None,
+        minutes=20,
+        end_xpoint=CH1_XPOINT,
+        end_offset=CH1_OFFSET,
+        end_locator=locator.to_dict(),
         device_id=device_id,
-        content_hash=f"hash-{end_time.isoformat()}-{device_id}-{book.id}",
     )
-    db_session.add(session)
-    await db_session.commit()
 
 
 async def resume(client: AsyncClient, book: models.Book) -> dict[str, Any]:
@@ -224,13 +223,13 @@ async def test_the_latest_of_several_device_sessions_is_the_one_answered(
         indexed_book,
         test_user.id,
         NOON,
-        locator=None,
+        locator=OTHER_DEVICE_LOCATOR,
         device_id="kindle",
     )
 
     answer = await resume(client, indexed_book)
 
-    assert answer["unresolved"] is False
+    assert answer["locator"]["href"] == "resources/OEBPS/chapter1.xhtml"
     assert moment(answer) == NOON + timedelta(hours=1)
 
 
@@ -272,22 +271,6 @@ async def test_a_tie_goes_to_the_browsers_own_locator(
     assert answer["locator"] == BROWSER_LOCATOR
 
 
-async def test_a_session_whose_locator_was_never_stored_says_the_place_was_lost(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    await store_session(db_session, indexed_book, test_user.id, NOON, locator=None)
-
-    answer = await resume(client, indexed_book)
-
-    assert answer["source"] == "koreader"
-    assert answer["unresolved"] is True
-    assert "locator" not in answer
-    assert moment(answer) == NOON
-
-
 async def test_a_session_the_web_reader_wrote_is_no_device_candidate(
     client: AsyncClient,
     db_session: AsyncSession,
@@ -309,52 +292,6 @@ async def test_a_session_the_web_reader_wrote_is_no_device_candidate(
     assert answer["source"] == "web"
     assert answer["locator"] == BROWSER_LOCATOR
     assert moment(answer) == NOON
-
-
-async def test_a_session_that_named_no_device_is_still_a_candidate(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    """A sync may omit the device, and a nameless one is not the web reader."""
-    await store_browser_position(db_session, indexed_book, test_user.id, NOON)
-    await store_session(
-        db_session,
-        indexed_book,
-        test_user.id,
-        NOON + timedelta(minutes=1),
-        device_id=None,
-    )
-
-    answer = await resume(client, indexed_book)
-
-    assert answer["source"] == "koreader"
-    assert answer["locator"]["href"] == "resources/OEBPS/chapter1.xhtml"
-    assert moment(answer) == NOON + timedelta(minutes=1)
-
-
-async def test_a_session_with_no_end_xpointer_is_no_candidate_however_recent(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    """It never said where the reader got to, which is not the same as losing the place."""
-    await store_browser_position(db_session, indexed_book, test_user.id, NOON)
-    await store_session(
-        db_session,
-        indexed_book,
-        test_user.id,
-        NOON + timedelta(hours=1),
-        locator=None,
-        end_xpoint=None,
-    )
-
-    answer = await resume(client, indexed_book)
-
-    assert answer["source"] == "web"
-    assert answer["locator"] == BROWSER_LOCATOR
 
 
 async def test_another_users_position_on_this_book_is_not_answered(

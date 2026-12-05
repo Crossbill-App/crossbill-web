@@ -39,13 +39,9 @@ class BrowserPosition:
 
 @dataclass(frozen=True)
 class DevicePosition:
-    """Where the latest reading session another device wrote ended.
+    """Where the latest reading session another device wrote stopped."""
 
-    ``locator`` is ``None`` where nothing was ever derived for that end -- the
-    session still says the reader was somewhere, which is why it is a candidate.
-    """
-
-    locator: Locator | None
+    locator: Locator
     ended_at: datetime
 
 

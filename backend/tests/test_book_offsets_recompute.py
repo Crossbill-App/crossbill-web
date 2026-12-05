@@ -59,8 +59,6 @@ from tests.test_locator_ingest import (
     PLACEABLE_TEXT,
     SESSION_END,
     SESSION_END_SELECTOR,
-    SESSION_START,
-    SESSION_START_SELECTOR,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
@@ -167,20 +165,17 @@ async def highlight(
 
 
 async def session(
-    db_session: AsyncSession, of: models.Book, device_id: str, start: str | None, end: str
+    db_session: AsyncSession, of: models.Book, device_id: str, stopped_at: str
 ) -> models.ReadingSession:
-    """A session from ``start`` to ``end``, or one that stores only where it stopped."""
-    row = await create_test_reading_session(
+    return await create_test_reading_session(
         db_session=db_session,
         book=of,
         user_id=of.user_id,
         start_time=datetime(2024, 1, 15, 10, tzinfo=UTC),
-        start_xpoint=start,
-        end_xpoint=end,
+        end_xpoint=stopped_at,
+        end_offset=STALE[0].value,
+        end_locator=OLD_LOCATOR,
         device_id=device_id,
-    )
-    return await plant(
-        db_session, row, start_offset=STALE[1] if start else None, end_offset=STALE[0]
     )
 
 
@@ -246,9 +241,8 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    forwards = await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END)
-    backwards = await session(db_session, minimal_book, "kobo-2", CH1_P4, CH1_P1)
-    screen = await page_view(db_session, forwards, CH1_P1, PLACEABLE_END)
+    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    screen = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
     await recompute_outdated(db_session)
@@ -259,8 +253,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert offsets(await stored(db_session, first_chapter)) == at(0, 182)
     assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
-    assert offsets(await stored(db_session, forwards)) == at(11, 193)
-    assert offsets(await stored(db_session, backwards)) == at(136, 11)
+    assert (await stored(db_session, sitting)).end_offset == CharacterOffset(193)
     assert offsets(await stored(db_session, screen)) == at(11, 135)
     assert (await stored(db_session, reached)).offset == CharacterOffset(136)
 
@@ -296,16 +289,28 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
     assert (await stored(db_session, in_chapter_one)).chapter_id is None
 
 
-async def test_each_end_of_a_session_is_placed_on_its_own(
-    db_session: AsyncSession, minimal_book: models.Book
+@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
+async def test_a_session_whose_stop_the_book_cannot_place_keeps_its_offset_and_locator(
+    db_session: AsyncSession, minimal_book: models.Book, xpoint: str
 ) -> None:
-    stopped = await session(db_session, minimal_book, "kobo-1", None, CH1_P4)
-    half_lost = await session(db_session, minimal_book, "kobo-2", SESSION_START, UNPLACEABLE_START)
+    lost = await session(db_session, minimal_book, "kobo-1", xpoint)
+    placed = await session(db_session, minimal_book, "kobo-2", CH1_P4)
+    lost_id = lost.id
 
-    await recompute_outdated(db_session)
+    with capture_logs() as logs:
+        await recompute_outdated(db_session)
 
-    assert offsets(await stored(db_session, stopped)) == (None, CharacterOffset(136))
-    assert offsets(await stored(db_session, half_lost)) == (CharacterOffset(11), None)
+    lost_row = await stored(db_session, lost)
+    assert (lost_row.end_offset, lost_row.end_locator) == (STALE[0], OLD_LOCATOR)
+    placed_row = await stored(db_session, placed)
+    assert placed_row.end_offset == CharacterOffset(136)
+    assert placed_row.end_locator != OLD_LOCATOR
+    assert [
+        (entry["log_level"], entry["session_id"])
+        for entry in logs
+        if entry["event"] == "session_not_placed"
+    ] == [("error", lost_id)]
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
@@ -377,14 +382,14 @@ async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(
 async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END)
+    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
     kept = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
     await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)
 
     await recompute_outdated(db_session)
 
     assert await page_view_ids(db_session) == [kept.id]
-    assert offsets(await stored(db_session, sitting)) == at(11, 193)
+    assert (await stored(db_session, sitting)).end_offset == CharacterOffset(193)
 
 
 async def test_the_books_of_every_user_are_recomputed(
@@ -442,17 +447,7 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
         await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
         locator=OLD_LOCATOR,
     )
-    sitting = await plant(
-        db_session,
-        await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END),
-        start_locator=OLD_LOCATOR,
-        end_locator=OLD_LOCATOR,
-    )
-    stopped = await plant(
-        db_session,
-        await session(db_session, minimal_book, "kobo-2", None, SESSION_END),
-        end_locator=OLD_LOCATOR,
-    )
+    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
 
     await recompute_outdated(db_session)
 
@@ -463,15 +458,8 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert highlight_row.locator["locations"]["progression"] != 0.5
     assert highlight_row.locator["text"]["highlight"] == PLACEABLE_TEXT
     session_row = await stored(db_session, sitting)
-    assert offsets(session_row) == at(11, 193)
-    assert session_row.start_locator is not None
-    assert session_row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
-    assert session_row.end_locator is not None
+    assert session_row.end_offset == CharacterOffset(193)
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
-    stopped_row = await stored(db_session, stopped)
-    assert stopped_row.start_locator is None
-    assert stopped_row.end_locator is not None
-    assert stopped_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
@@ -533,12 +521,7 @@ async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_th
         origin_device_id=WEB_READER_DEVICE_ID,
         locator=OLD_LOCATOR,
     )
-    browsed = await plant(
-        db_session,
-        await session(db_session, minimal_book, WEB_READER_DEVICE_ID, SESSION_START, SESSION_END),
-        start_locator=OLD_LOCATOR,
-        end_locator=OLD_LOCATOR,
-    )
+    browsed = await session(db_session, minimal_book, WEB_READER_DEVICE_ID, SESSION_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
     await recompute_outdated(db_session)
@@ -547,7 +530,7 @@ async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_th
     assert offsets(highlight_row) == at(103, 135)
     assert highlight_row.locator == OLD_LOCATOR
     session_row = await stored(db_session, browsed)
-    assert (session_row.start_locator, session_row.end_locator) == (OLD_LOCATOR, OLD_LOCATOR)
+    assert session_row.end_locator == OLD_LOCATOR
     assert (await stored(db_session, reached)).locator == OLD_LOCATOR
 
 

@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.library.locations import Locator, LocatorLocations
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
@@ -20,7 +21,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
-from src.domain.reading.value_objects.session_offsets import ReadingPlace
+from src.domain.reading.value_objects.reading_place import ReadingPlace
 from src.infrastructure.reading.orm.reading_session_model import (
     ReadingSession as ReadingSessionORM,
 )
@@ -41,6 +42,14 @@ def reaching(paragraph: int) -> ReadingPlace:
     )
 
 
+def locator_at(paragraph: int) -> Locator:
+    return Locator(
+        href="OEBPS/chapter1.xhtml",
+        type="application/xhtml+xml",
+        locations=LocatorLocations(progression=paragraph / 100),
+    )
+
+
 @pytest.fixture
 def sessions(db_session: AsyncSession) -> ReadingSessionRepository:
     return ReadingSessionRepository(db_session)
@@ -52,9 +61,17 @@ def a_session(book: Book, reader: UserId = READER) -> ReadingSession:
         book_id=BookId(book.id),
         start_time=STARTED,
         end_time=STARTED,
-        began_at=reaching(3),
         stopped_at=reaching(3),
+        device_id="crossbill-web-reader",
     )
+
+
+async def stored_locator(db_session: AsyncSession, session_id: ReadingSessionId) -> Locator:
+    stored = await db_session.scalar(
+        select(ReadingSessionORM.end_locator).where(ReadingSessionORM.id == session_id.value)
+    )
+    assert stored is not None
+    return Locator.from_dict(stored)
 
 
 async def row_count(db_session: AsyncSession) -> int:
@@ -65,21 +82,22 @@ class TestSavingASession:
     async def test_a_session_with_no_id_yet_is_inserted(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
-        saved = await sessions.save(a_session(test_book))
+        saved = await sessions.save(a_session(test_book), locator_at(3))
 
         assert saved.id.value > 0
         assert saved.book_id == BookId(test_book.id)
         assert saved.stopped_at == reaching(3)
         assert await row_count(db_session) == 1
+        assert await stored_locator(db_session, saved.id) == locator_at(3)
 
     async def test_saving_an_extended_session_rewrites_its_own_row(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
         """The web reader writes one session as the reading goes on, not one per write."""
-        opened = await sessions.save(a_session(test_book))
+        opened = await sessions.save(a_session(test_book), locator_at(3))
 
         opened.extend_to(STARTED + timedelta(minutes=20), place=reaching(12))
-        saved = await sessions.save(opened)
+        saved = await sessions.save(opened, locator_at(12))
 
         assert saved.id == opened.id
         assert await row_count(db_session) == 1
@@ -89,7 +107,18 @@ class TestSavingASession:
         stored = await sessions.find_by_id(opened.id, READER)
         assert stored is not None
         assert as_aware(stored.end_time) == STARTED + timedelta(minutes=20)
-        assert (stored.began_at, stored.stopped_at) == (reaching(3), reaching(12))
+        assert stored.stopped_at == reaching(12)
+        assert await stored_locator(db_session, opened.id) == locator_at(12)
+
+    async def test_saving_a_session_without_a_locator_keeps_the_stored_one(
+        self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
+    ) -> None:
+        opened = await sessions.save(a_session(test_book), locator_at(3))
+
+        opened.extend_to(STARTED + timedelta(minutes=20))
+        await sessions.save(opened, None)
+
+        assert await stored_locator(db_session, opened.id) == locator_at(3)
 
     async def test_extending_a_session_leaves_the_identity_it_deduplicates_on(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
@@ -99,7 +128,7 @@ class TestSavingASession:
         Reloaded first, the way a later write finds the session it is continuing: that is
         the path where the store has dropped the zone the hash was first built from.
         """
-        opened = await sessions.save(a_session(test_book))
+        opened = await sessions.save(a_session(test_book), locator_at(3))
         original = (
             await db_session.execute(
                 select(ReadingSessionORM.content_hash).where(
@@ -112,7 +141,7 @@ class TestSavingASession:
         reloaded = await sessions.find_by_id(opened.id, READER)
         assert reloaded is not None
         reloaded.extend_to(STARTED + timedelta(minutes=20))
-        await sessions.save(reloaded)
+        await sessions.save(reloaded, None)
 
         rewritten = (
             await db_session.execute(
@@ -131,27 +160,27 @@ class TestSavingASession:
         vanished.id = ReadingSessionId(4242)
 
         with pytest.raises(ReadingSessionNotFoundError):
-            await sessions.save(vanished)
+            await sessions.save(vanished, None)
 
 
 class TestFindingASessionById:
     async def test_the_readers_own_session_is_returned(
         self, sessions: ReadingSessionRepository, test_book: Book
     ) -> None:
-        saved = await sessions.save(a_session(test_book))
+        saved = await sessions.save(a_session(test_book), locator_at(3))
 
         found = await sessions.find_by_id(saved.id, READER)
 
         assert found is not None
         assert found.id == saved.id
-        assert found.began_at == reaching(3)
+        assert found.stopped_at == reaching(3)
 
     async def test_another_readers_session_reads_as_absent(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
         db_session.add(User(id=OTHER_READER.value, email="other@test.com"))
         await db_session.commit()
-        theirs = await sessions.save(a_session(test_book, reader=OTHER_READER))
+        theirs = await sessions.save(a_session(test_book, reader=OTHER_READER), locator_at(3))
 
         assert await sessions.find_by_id(theirs.id, READER) is None
 

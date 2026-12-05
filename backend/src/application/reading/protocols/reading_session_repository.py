@@ -23,7 +23,7 @@ class ReadingSessionRepositoryProtocol(Protocol):
     async def bulk_create(
         self,
         user_id: UserId,
-        sessions: Sequence[tuple[ReadingSession, Locator | None]],
+        sessions: Sequence[tuple[ReadingSession, Locator]],
     ) -> BulkCreateResult:
         """Insert the sessions whose content hash is new, each with its Page Views and the
         Locator of where it stopped, in one commit. Of one hash, the first is stored."""
@@ -39,10 +39,13 @@ class ReadingSessionRepositoryProtocol(Protocol):
         """Return one of the user's sessions, or ``None`` if they have no such session."""
         ...
 
-    async def save(self, session: ReadingSession) -> ReadingSession:
+    async def save(
+        self, session: ReadingSession, stopped_locator: Locator | None
+    ) -> ReadingSession:
         """Insert a session, or update the one it already is.
 
-        Inserts its new Page Views in the same commit. Returns the session with its
+        ``stopped_locator`` is the Locator of where it stopped; ``None`` keeps the stored
+        one, so an insert needs it. Inserts its new Page Views in the same commit. Returns the session with its
         real id, which the caller must use: the one passed in keeps the placeholder
         and its Page Views, and saving that again inserts both a second time.
 
@@ -65,17 +68,7 @@ class ReadingSessionRepositoryProtocol(Protocol):
 
     async def bulk_update_locators(
         self,
-        locators: Mapping[ReadingSessionId, tuple[Locator | None, Locator | None]],
+        locators: Mapping[ReadingSessionId, Locator],
     ) -> None:
-        """Write both endpoints' derived Locators onto stored sessions, as (start, end)."""
-        ...
-
-    async def record_locator(self, session_id: ReadingSessionId, locator: Locator) -> None:
-        """Write where a session has reached, as the reader that is in it said it.
-
-        For a reader that reports its own Locators, so nothing is derived back
-        from the xpointer it was converted to. ``start_locator`` is filled only
-        while it is still empty: a session keeps the place it opened at while its
-        end follows the reader.
-        """
+        """Write the derived Locator of where each session stopped onto stored sessions."""
         ...

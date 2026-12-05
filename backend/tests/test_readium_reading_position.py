@@ -32,7 +32,7 @@ from src.main import app
 from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, at, offsets
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -193,11 +193,9 @@ async def stored_sessions(
     return list(rows.scalars().all())
 
 
-async def session_offsets(
-    db_session: AsyncSession, book: models.Book
-) -> tuple[CharacterOffset | None, CharacterOffset | None]:
+async def stopped_offset(db_session: AsyncSession, book: models.Book) -> CharacterOffset:
     [session] = await stored_sessions(db_session, book)
-    return offsets(session)
+    return session.end_offset
 
 
 async def read_into_chapter_two(client: AsyncClient, book: models.Book, clock: Clock) -> None:
@@ -245,8 +243,7 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     assert len(sessions) == 1
     session = sessions[0]
     assert session.device_id == WEB_READER_DEVICE_ID
-    assert session.start_xpoint == CH1_XPOINT
-    assert session.end_offset == CharacterOffset(136)
+    assert (session.end_xpoint, session.end_offset) == (CH1_XPOINT, CharacterOffset(136))
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == session.id
@@ -262,10 +259,7 @@ async def test_a_write_stores_the_character_offset_of_the_position_and_its_sessi
     assert row is not None
     assert row.offset == CharacterOffset(136)
     [session] = await stored_sessions(db_session, readable_book)
-    assert (session.start_offset, session.end_offset) == (
-        CharacterOffset(136),
-        CharacterOffset(136),
-    )
+    assert session.end_offset == CharacterOffset(136)
 
 
 async def test_an_extended_session_stops_where_the_reader_is_whichever_way_they_moved(
@@ -274,30 +268,14 @@ async def test_an_extended_session_stops_where_the_reader_is_whichever_way_they_
     await read_into_chapter_two(client, readable_book, clock)
 
     # Chapter two's first paragraph starts at 193, its heading at 182.
-    assert await session_offsets(db_session, readable_book) == at(136, 193)
+    assert await stopped_offset(db_session, readable_book) == CharacterOffset(193)
 
     await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote="Chapter Two"))
 
-    assert await session_offsets(db_session, readable_book) == at(136, 182)
+    assert await stopped_offset(db_session, readable_book) == CharacterOffset(182)
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.offset == CharacterOffset(182)
-
-
-async def test_a_session_whose_offsets_the_book_lost_stops_where_it_is_extended_to(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    """A recompute that cannot place a stored xpoint leaves it without an offset."""
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    [session] = await stored_sessions(db_session, readable_book)
-    session.start_offset = session.end_offset = None
-    await db_session.commit()
-
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-
-    [extended] = await stored_sessions(db_session, readable_book)
-    assert (extended.start_xpoint, extended.start_offset) == (CH1_XPOINT, None)
-    assert (extended.end_xpoint, extended.end_offset) == (CH2_XPOINT, CharacterOffset(193))
 
 
 async def test_a_session_carries_the_locators_the_browser_sent(
@@ -306,11 +284,7 @@ async def test_a_session_carries_the_locators_the_browser_sent(
     await read_into_chapter_two(client, readable_book, clock)
 
     session = (await stored_sessions(db_session, readable_book))[0]
-    # Stored in the EPUB's own coordinates, as R4.2's derived locators are: the start
-    # keeps where the sitting opened while the end follows the reader.
-    assert session.start_locator is not None
-    assert session.start_locator["href"] == "OEBPS/chapter1.xhtml"
-    assert session.end_locator is not None
+    # Stored in the EPUB's own coordinates, as derived Locators are.
     assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
 
 
@@ -341,7 +315,7 @@ async def test_a_write_after_the_idle_window_starts_a_new_session(
     sessions = await stored_sessions(db_session, readable_book)
     assert len(sessions) == 2
     assert as_aware(sessions[0].end_time) == START
-    assert sessions[1].start_xpoint == CH2_XPOINT
+    assert sessions[1].end_xpoint == CH2_XPOINT
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == sessions[1].id
@@ -364,7 +338,7 @@ async def test_opening_the_book_starts_a_session_though_the_reader_has_not_moved
     sessions = await stored_sessions(db_session, readable_book)
     assert len(sessions) == 2
     assert as_aware(sessions[1].start_time) == clock.now
-    assert sessions[1].start_xpoint == CH1_XPOINT
+    assert sessions[1].end_xpoint == CH1_XPOINT
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.reading_session_id == sessions[1].id
@@ -382,7 +356,7 @@ async def test_opening_starts_a_session_where_the_book_opened_though_another_tab
 
     sessions = await stored_sessions(db_session, readable_book)
     assert len(sessions) == 2
-    assert sessions[1].start_xpoint == CH1_XPOINT
+    assert sessions[1].end_xpoint == CH1_XPOINT
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.xpoint == CH2_XPOINT
@@ -447,7 +421,7 @@ async def test_closing_a_session_that_passes_the_filters_keeps_it(
     assert sessions[0].end_xpoint == CH2_XPOINT
 
 
-async def test_closing_keeps_a_session_that_ends_where_it_began_when_it_has_a_page_view(
+async def test_closing_keeps_a_session_that_never_moved_when_it_has_a_page_view(
     client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
 ) -> None:
     await send(
@@ -460,7 +434,7 @@ async def test_closing_keeps_a_session_that_ends_where_it_began_when_it_has_a_pa
     )
 
     [session] = await stored_sessions(db_session, the_minimum_in)
-    assert (session.start_xpoint, session.end_xpoint) == (CH1_XPOINT, CH1_XPOINT)
+    assert session.end_xpoint == CH1_XPOINT
 
 
 async def test_closing_keeps_a_session_whose_page_views_an_earlier_write_stored(
@@ -586,8 +560,7 @@ async def test_a_jump_from_the_last_chapter_to_the_first_stays_one_session_stopp
 
     [session] = await stored_sessions(db_session, readable_book)
     assert as_aware(session.end_time) == clock.now
-    assert (session.start_offset, session.end_offset) == at(193, 0)
-    assert session.end_locator is not None
+    assert session.end_offset == CharacterOffset(0)
     assert session.end_locator["href"] == "OEBPS/chapter1.xhtml"
     assert [p.reading_session_id for p in await stored_page_views(db_session)] == [session.id]
     details = (await client.get(f"/api/v1/books/{readable_book.id}")).json()

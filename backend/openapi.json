@@ -10465,14 +10465,7 @@
             "title": "Book Id"
           },
           "device_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Device Id"
           },
           "content_hash": {
@@ -10606,15 +10599,9 @@
             "deprecated": true
           },
           "device_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Device Id",
             "description": "Device identifier"
           },
@@ -10632,6 +10619,7 @@
         "required": [
           "start_time",
           "end_time",
+          "device_id",
           "page_views"
         ],
         "title": "ReadingSessionSyncItem",

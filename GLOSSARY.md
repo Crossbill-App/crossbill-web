@@ -55,7 +55,9 @@ _Avoid_: pin, favourite, star, progress marker
 
 **Reading Session**:
 A continuous stretch of reading that the e-reader or the Web Reader recorded —
-when it started and ended, and how far through the book it ran.
+when it started and ended, its Page Views, and where the reader stopped. The
+pages can lie anywhere in the book and in any order, so a session has no range
+from start to end.
 _Avoid_: session (bare — see AI Chat Session), sitting
 
 **Reading Position**:

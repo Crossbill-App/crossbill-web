@@ -106,8 +106,7 @@ async def test_a_synced_session_stores_where_it_stopped_and_nothing_of_where_it_
 
     assert response.status_code == status.HTTP_200_OK, response.text
     row = await stored_session(db_session, "kobo-1")
-    assert (row.start_xpoint, row.end_xpoint) == (None, CH1_P4)
-    assert offsets(row) == (None, CharacterOffset(136))
+    assert (row.end_xpoint, row.end_offset) == (CH1_P4, CharacterOffset(136))
 
 
 async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
@@ -126,5 +125,4 @@ async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_o
 
     assert response.status_code == status.HTTP_200_OK, response.text
     row = await stored_session(db_session, "kobo-1")
-    assert row.end_xpoint == CH1_P1
-    assert offsets(row) == (None, CharacterOffset(11))
+    assert (row.end_xpoint, row.end_offset) == (CH1_P1, CharacterOffset(11))

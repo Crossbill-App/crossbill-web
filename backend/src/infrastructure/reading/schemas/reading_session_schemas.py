@@ -24,7 +24,7 @@ class ReadingSessionBase(BaseModel):
     """Base schema for ReadingSession."""
 
     book_id: int
-    device_id: str | None
+    device_id: str
     content_hash: str
     start_time: dt = Field(..., description="Session start timestamp")
     end_time: dt = Field(..., description="Session end timestamp")
@@ -82,7 +82,7 @@ class ReadingSessionSyncItem(BaseModel):
     end_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
     start_page: int | None = Field(None, deprecated=True, description="Ignored")
     end_page: int | None = Field(None, deprecated=True, description="Ignored")
-    device_id: str | None = Field(None, max_length=100, description="Device identifier")
+    device_id: str = Field(..., min_length=1, max_length=100, description="Device identifier")
     page_views: list[PageViewSyncItem] = Field(
         ...,
         min_length=1,

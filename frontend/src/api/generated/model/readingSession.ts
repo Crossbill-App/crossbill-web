@@ -12,7 +12,7 @@ import type { StandardPageRange } from './standardPageRange.ts';
  */
 export interface ReadingSession {
   book_id: number;
-  device_id: string | null;
+  device_id: string;
   content_hash: string;
   /** Session start timestamp */
   start_time: string;

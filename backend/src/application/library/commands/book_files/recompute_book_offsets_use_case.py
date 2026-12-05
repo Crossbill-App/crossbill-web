@@ -15,7 +15,6 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsUpdate,
     BookXPoints,
     PlacedHighlight,
-    SessionEnds,
 )
 from src.application.library.protocols.file_repository import (
     FileRepositoryProtocol,
@@ -57,6 +56,15 @@ def _offset(book_locations: BookLocations, xpoint: XPoint | None) -> CharacterOf
     return book_locations.offset_of(xpoint) if xpoint is not None else None
 
 
+def _points[K](book_locations: BookLocations, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
+    """The offset of each row's xpoint; a row the book cannot place is left out."""
+    return {
+        key: offset
+        for key, xpoint in rows.items()
+        if (offset := book_locations.offset_of(xpoint)) is not None
+    }
+
+
 def _chapter_ranges(
     book_locations: BookLocations, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
 ) -> dict[ChapterId, CharacterRange]:
@@ -85,17 +93,8 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             highlight_id: PlacedHighlight(span, chapter_at(chapters, span.start))
             for highlight_id, span in highlights.items()
         },
-        sessions={
-            session_id: SessionEnds(
-                _offset(book_locations, ends.start), _offset(book_locations, ends.end)
-            )
-            for session_id, ends in rows.sessions.items()
-        },
-        positions={
-            position_id: offset
-            for position_id, xpoint in rows.positions.items()
-            if (offset := book_locations.offset_of(xpoint)) is not None
-        },
+        sessions=_points(book_locations, rows.sessions),
+        positions=_points(book_locations, rows.positions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
         unplaced_page_views=unplaced_page_views,
@@ -154,9 +153,9 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter or web reading position whose xpoint names no place in the EPUB is a
-        fault, since either is only ever placed in that EPUB: it is logged and keeps the
-        offsets it has.
+        A chapter, reading session or web reading position whose xpoint names no place in
+        the EPUB is a fault, since each is only ever placed in that EPUB: it is logged and
+        keeps the offsets it has.
 
         The rule is recorded only once the Locators are stored too; a book whose
         Locators fail to store keeps its new offsets and is recomputed by the next run.
@@ -173,6 +172,14 @@ class RecomputeBookOffsetsUseCase:
                     book_id=book_id.value,
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
+                )
+        for session_id, xpoint in rows.sessions.items():
+            if session_id not in update.sessions:
+                logger.error(
+                    "session_not_placed",
+                    book_id=book_id.value,
+                    session_id=session_id.value,
+                    xpoint=xpoint.to_string(),
                 )
         for position_id, xpoint in rows.positions.items():
             if position_id not in update.positions:
