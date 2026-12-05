@@ -39,15 +39,20 @@ class ReadingSessionRepositoryProtocol(Protocol):
         """Return one of the user's sessions, or ``None`` if they have no such session."""
         ...
 
-    async def save(
-        self, session: ReadingSession, stopped_locator: Locator | None
-    ) -> ReadingSession:
-        """Insert a session, or update the one it already is.
+    async def add(self, session: ReadingSession, stopped_locator: Locator) -> ReadingSession:
+        """Insert a new session, with the Locator of where it stopped and its new Page
+        Views, in one commit.
 
-        ``stopped_locator`` is the Locator of where it stopped; ``None`` keeps the stored
-        one, so an insert needs it. Inserts its new Page Views in the same commit. Returns the session with its
-        real id, which the caller must use: the one passed in keeps the placeholder
-        and its Page Views, and saving that again inserts both a second time.
+        Returns the session with its real id, which the caller must use: the one passed
+        in keeps the placeholder and its Page Views.
+        """
+        ...
+
+    async def save(self, session: ReadingSession, stopped_locator: Locator | None) -> None:
+        """Update the stored session it is, and insert its new Page Views, in one commit.
+
+        ``stopped_locator`` is the Locator of where it now stops, ``None`` when its stop
+        did not move.
 
         Raises:
             ReadingSessionNotFoundError: If the session names a row that is gone.

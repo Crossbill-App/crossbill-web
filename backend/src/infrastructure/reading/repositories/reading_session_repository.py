@@ -196,26 +196,31 @@ class ReadingSessionRepository:
         orm = (await self.db.execute(stmt)).scalar_one_or_none()
         return self.mapper.to_domain(orm) if orm else None
 
-    async def save(
-        self, session: ReadingSession, stopped_locator: Locator | None
-    ) -> ReadingSession:
-        """Insert a session, or update the one it already is, returning it with its real id."""
-        if session.id.value == 0:
-            orm = self.mapper.to_orm(session)
-            self.db.add(orm)
-        else:
-            stored = await self.db.get(ReadingSessionORM, session.id.value)
-            if stored is None:
-                raise ReadingSessionNotFoundError(session.id.value)
-            identity = stored.content_hash
-            orm = self.mapper.to_orm(session, stored)
-            # None of what identifies a session changes as it is extended, but the entity
-            # recomputes the hash from a `start_time` whose zone the store may have
-            # dropped -- and a rewritten one no longer de-duplicates against anything.
-            orm.content_hash = identity
+    async def add(self, session: ReadingSession, stopped_locator: Locator) -> ReadingSession:
+        """Insert a new session, returning it with its real id."""
+        orm = self.mapper.to_orm(session)
+        orm.end_locator = stopped_locator.to_dict()
+        self.db.add(orm)
+        return await self._commit_with_page_views(orm, session)
+
+    async def save(self, session: ReadingSession, stopped_locator: Locator | None) -> None:
+        """Update the stored session it is."""
+        stored = await self.db.get(ReadingSessionORM, session.id.value)
+        if stored is None:
+            raise ReadingSessionNotFoundError(session.id.value)
+        identity = stored.content_hash
+        orm = self.mapper.to_orm(session, stored)
+        # None of what identifies a session changes as it is extended, but the entity
+        # recomputes the hash from a `start_time` whose zone the store may have
+        # dropped -- and a rewritten one no longer de-duplicates against anything.
+        orm.content_hash = identity
         if stopped_locator is not None:
             orm.end_locator = stopped_locator.to_dict()
+        await self._commit_with_page_views(orm, session)
 
+    async def _commit_with_page_views(
+        self, orm: ReadingSessionORM, session: ReadingSession
+    ) -> ReadingSession:
         if session.new_page_views:
             await self.db.flush()
             await self._insert_page_views(orm.id, session)

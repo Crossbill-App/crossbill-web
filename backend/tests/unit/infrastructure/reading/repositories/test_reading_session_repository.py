@@ -79,10 +79,10 @@ async def row_count(db_session: AsyncSession) -> int:
 
 
 class TestSavingASession:
-    async def test_a_session_with_no_id_yet_is_inserted(
+    async def test_a_new_session_is_inserted_with_its_locator(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
-        saved = await sessions.save(a_session(test_book), locator_at(3))
+        saved = await sessions.add(a_session(test_book), locator_at(3))
 
         assert saved.id.value > 0
         assert saved.book_id == BookId(test_book.id)
@@ -94,12 +94,11 @@ class TestSavingASession:
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
         """The web reader writes one session as the reading goes on, not one per write."""
-        opened = await sessions.save(a_session(test_book), locator_at(3))
+        opened = await sessions.add(a_session(test_book), locator_at(3))
 
         opened.extend_to(STARTED + timedelta(minutes=20), place=reaching(12))
-        saved = await sessions.save(opened, locator_at(12))
+        await sessions.save(opened, locator_at(12))
 
-        assert saved.id == opened.id
         assert await row_count(db_session) == 1
         # Reads the row rather than the instance `save` just mutated, which the session
         # would otherwise hand back from its identity map.
@@ -113,7 +112,7 @@ class TestSavingASession:
     async def test_saving_a_session_without_a_locator_keeps_the_stored_one(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
     ) -> None:
-        opened = await sessions.save(a_session(test_book), locator_at(3))
+        opened = await sessions.add(a_session(test_book), locator_at(3))
 
         opened.extend_to(STARTED + timedelta(minutes=20))
         await sessions.save(opened, None)
@@ -128,7 +127,7 @@ class TestSavingASession:
         Reloaded first, the way a later write finds the session it is continuing: that is
         the path where the store has dropped the zone the hash was first built from.
         """
-        opened = await sessions.save(a_session(test_book), locator_at(3))
+        opened = await sessions.add(a_session(test_book), locator_at(3))
         original = (
             await db_session.execute(
                 select(ReadingSessionORM.content_hash).where(
@@ -167,7 +166,7 @@ class TestFindingASessionById:
     async def test_the_readers_own_session_is_returned(
         self, sessions: ReadingSessionRepository, test_book: Book
     ) -> None:
-        saved = await sessions.save(a_session(test_book), locator_at(3))
+        saved = await sessions.add(a_session(test_book), locator_at(3))
 
         found = await sessions.find_by_id(saved.id, READER)
 
@@ -180,7 +179,7 @@ class TestFindingASessionById:
     ) -> None:
         db_session.add(User(id=OTHER_READER.value, email="other@test.com"))
         await db_session.commit()
-        theirs = await sessions.save(a_session(test_book, reader=OTHER_READER), locator_at(3))
+        theirs = await sessions.add(a_session(test_book, reader=OTHER_READER), locator_at(3))
 
         assert await sessions.find_by_id(theirs.id, READER) is None
 

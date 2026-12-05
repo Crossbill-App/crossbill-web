@@ -294,7 +294,7 @@ async def test_a_session_whose_stop_the_book_cannot_place_keeps_its_offset_and_l
     db_session: AsyncSession, minimal_book: models.Book, xpoint: str
 ) -> None:
     lost = await session(db_session, minimal_book, "kobo-1", xpoint)
-    placed = await session(db_session, minimal_book, "kobo-2", CH1_P4)
+    placed = await session(db_session, minimal_book, "kobo-2", SESSION_END)
     lost_id = lost.id
 
     with capture_logs() as logs:
@@ -303,8 +303,8 @@ async def test_a_session_whose_stop_the_book_cannot_place_keeps_its_offset_and_l
     lost_row = await stored(db_session, lost)
     assert (lost_row.end_offset, lost_row.end_locator) == (STALE[0], OLD_LOCATOR)
     placed_row = await stored(db_session, placed)
-    assert placed_row.end_offset == CharacterOffset(136)
-    assert placed_row.end_locator != OLD_LOCATOR
+    assert placed_row.end_offset == CharacterOffset(193)
+    assert placed_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert [
         (entry["log_level"], entry["session_id"])
         for entry in logs
