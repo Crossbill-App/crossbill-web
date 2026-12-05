@@ -5,15 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Book, User
 from tests.conftest import book_row
-from tests.migrations import load_migration
+from tests.migrations import load_migration, run_on
 
 migration = load_migration("089_drop_position_columns.py")
 
 
 async def check_offsets_counted(db_session: AsyncSession) -> None:
-    await db_session.run_sync(
-        lambda session: migration._require_counted_offsets(session.connection())
-    )
+    await run_on(db_session, migration._require_counted_offsets)
 
 
 async def epub_book(db_session: AsyncSession, user: User, offsets_version: int | None) -> Book:

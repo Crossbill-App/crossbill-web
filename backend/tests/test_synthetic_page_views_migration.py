@@ -10,7 +10,7 @@ from src.domain.common.value_objects import CharacterOffset
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.models import Book, PageView, ReadingSession
 from tests.conftest import create_test_reading_session
-from tests.migrations import load_migration
+from tests.migrations import load_migration, run_on
 
 migration = load_migration("097_synthesize_page_views.py")
 
@@ -44,9 +44,7 @@ async def session_from(
 
 
 async def migrate(db_session: AsyncSession) -> None:
-    await db_session.run_sync(
-        lambda session: migration._synthesize_page_views(session.connection())
-    )
+    await run_on(db_session, migration._synthesize_page_views)
 
 
 async def page_views_of(db_session: AsyncSession, session: ReadingSession) -> list[PageView]:
@@ -70,7 +68,7 @@ async def test_a_session_without_page_views_gets_one_spanning_its_range_for_its_
     [view] = await page_views_of(db_session, session)
     assert ends_of(view) == (EARLIER, LATER)
     assert view.shown_at == session.start_time
-    assert view.duration_ms == 25 * 60 * 1000
+    assert view.duration_ms == 25 * 60_000
 
 
 async def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_in_book_order(

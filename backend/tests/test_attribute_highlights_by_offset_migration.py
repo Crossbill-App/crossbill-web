@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.models import Book, Chapter, Highlight, User
 from tests.conftest import create_test_book, create_test_chapter, create_test_highlight
-from tests.migrations import load_migration
+from tests.migrations import load_migration, run_on
 
 migration = load_migration("092_attribute_highlights_by_offset.py")
 
@@ -19,7 +19,7 @@ BEFORE_THE_FIRST_CHAPTER = CharacterRange(CharacterOffset(0), CharacterOffset(10
 
 
 async def chapter_after_migrating(db_session: AsyncSession, highlight: Highlight) -> int | None:
-    await db_session.run_sync(lambda session: migration._attribute_by_offset(session.connection()))
+    await run_on(db_session, migration._attribute_by_offset)
     await db_session.refresh(highlight)
     return highlight.chapter_id
 
