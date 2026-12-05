@@ -1,4 +1,4 @@
-"""Tests for recomputing every stored Character Offset of a book from its EPUB.
+"""Tests for recomputing every stored Character Offset and Locator of a book from its EPUB.
 
 The worker recomputes the books an older counting rule left behind; it has no
 endpoint, so its use case is driven directly with the real store and library, and
@@ -23,11 +23,20 @@ from src import models
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
     RecomputeBookOffsetsUseCase,
 )
+from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.web_reader.commands.backfill_book_locators_use_case import (
+    BackfillBookLocatorsUseCase,
+)
 from src.database import Base
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.devices import WEB_READER_DEVICE_ID
+from src.domain.common.value_objects import BookId, CharacterOffset, UserId
 from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
+)
+from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
+from src.infrastructure.reading.repositories.reading_session_repository import (
+    ReadingSessionRepository,
 )
 from tests.conftest import (
     MINIMAL_EPUB,
@@ -38,16 +47,19 @@ from tests.conftest import (
     create_test_reading_session,
     upload_epub,
 )
-from tests.fakes import EpubsByName
+from tests.fakes import EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
+    PLACEABLE_SELECTOR,
     PLACEABLE_START,
     PLACEABLE_TEXT,
     SESSION_END,
+    SESSION_END_SELECTOR,
     SESSION_START,
+    SESSION_START_SELECTOR,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
@@ -68,6 +80,9 @@ SHOWN_AT = datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
 
 # Offsets no rule would count for the rows they are planted on.
 STALE = CharacterOffset(1), CharacterOffset(2)
+# A Locator no rule would derive, standing for one an older rule derived -- or, on a
+# row the Web Reader wrote, for the one the browser sent.
+OLD_LOCATOR = {"href": "OEBPS/chapter1.xhtml", "locations": {"progression": 0.5}}
 
 
 async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
@@ -77,11 +92,35 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
     return row
 
 
-async def recompute_outdated(db_session: AsyncSession) -> None:
+class LocatorsRaisingFor(BackfillBookLocatorsUseCase):
+    """The real backfill, raising for one book as a row it cannot map would."""
+
+    def __init__(self, db_session: AsyncSession, book_id: int) -> None:
+        super().__init__(HighlightRepository(db_session), ReadingSessionRepository(db_session))
+        self._book_id = book_id
+
+    async def backfill_book_locators(
+        self, book_id: BookId, user_id: UserId, book_locations: BookLocations
+    ) -> bool:
+        if book_id.value == self._book_id:
+            raise ValueError("a row this book cannot map")
+        return await super().backfill_book_locators(book_id, user_id, book_locations)
+
+
+async def recompute_outdated(
+    db_session: AsyncSession,
+    book_locations_service: CrossbillLocationBookLocationsService | None = None,
+    backfill_book_locators_use_case: BackfillBookLocatorsUseCase | None = None,
+) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
         file_repository=EPUBS,
-        book_locations_service=CrossbillLocationBookLocationsService(),
+        book_locations_service=book_locations_service or CrossbillLocationBookLocationsService(),
+        backfill_book_locators_use_case=backfill_book_locators_use_case
+        or BackfillBookLocatorsUseCase(
+            highlight_repository=HighlightRepository(db_session),
+            session_repository=ReadingSessionRepository(db_session),
+        ),
     ).recompute_outdated()
 
 
@@ -165,7 +204,7 @@ async def position(
     row = models.WebReadingPosition(
         user_id=of.user_id,
         book_id=of.id,
-        locator={"href": "OEBPS/chapter1.xhtml"},
+        locator=OLD_LOCATOR,
         xpoint=xpoint,
         offset=STALE[0],
         updated_at=SHOWN_AT,
@@ -370,18 +409,113 @@ async def test_a_book_the_current_rule_recomputed_is_not_recomputed_again(
     assert offsets(await stored(db_session, planted)) == STALE
 
 
-async def test_a_book_an_older_rule_recomputed_is_recomputed_again(
+async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
     await plant(db_session, minimal_book, offsets_version=RULE_VERSION - 1)
-    placed = await highlight(
-        db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
+    placed = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        locator=OLD_LOCATOR,
+    )
+    sitting = await plant(
+        db_session,
+        await session(db_session, minimal_book, "kobo-1", SESSION_START, SESSION_END),
+        start_locator=OLD_LOCATOR,
+        end_locator=OLD_LOCATOR,
     )
 
     await recompute_outdated(db_session)
 
-    assert offsets(await stored(db_session, placed)) == at(103, 135)
+    highlight_row = await stored(db_session, placed)
+    assert offsets(highlight_row) == at(103, 135)
+    assert highlight_row.locator is not None
+    assert highlight_row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
+    assert highlight_row.locator["locations"]["progression"] != 0.5
+    assert highlight_row.locator["text"]["highlight"] == PLACEABLE_TEXT
+    session_row = await stored(db_session, sitting)
+    assert offsets(session_row) == at(11, 193)
+    assert session_row.start_locator is not None
+    assert session_row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
+    assert session_row.end_locator is not None
+    assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+
+
+async def test_a_recompute_is_not_an_edit_of_the_highlights_it_rewrites(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    placed = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        updated_at=SHOWN_AT,
+    )
+
+    await recompute_outdated(db_session)
+
+    row = await stored(db_session, placed)
+    assert row.locator is not None
+    assert row.updated_at.replace(tzinfo=UTC) == SHOWN_AT
+
+
+async def test_a_book_whose_locators_fail_to_store_is_left_for_the_next_run(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    placed = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        locator=OLD_LOCATOR,
+    )
+
+    await recompute_outdated(db_session, ObservedBookLocations(failing=True))
+
+    row = await stored(db_session, placed)
+    assert offsets(row) == at(103, 135)
+    assert row.locator == OLD_LOCATOR
+    assert (await stored(db_session, minimal_book)).offsets_version is None
+
+
+async def test_a_book_whose_locator_step_raises_does_not_stop_the_run(
+    db_session: AsyncSession, minimal_book: models.Book, test_user: models.User
+) -> None:
+    """The failing book comes first, so a run that stopped at it would skip the other."""
+    later = await book(db_session, test_user.id, EPUB_FILE)
+    placed = await highlight(db_session, later, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+
+    await recompute_outdated(
+        db_session, backfill_book_locators_use_case=LocatorsRaisingFor(db_session, minimal_book.id)
+    )
+
+    assert (await stored(db_session, minimal_book)).offsets_version is None
+    assert (await stored(db_session, placed)).locator is not None
+    assert (await stored(db_session, later)).offsets_version == RULE_VERSION
+
+
+async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_them(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    selected = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        origin_device_id=WEB_READER_DEVICE_ID,
+        locator=OLD_LOCATOR,
+    )
+    browsed = await plant(
+        db_session,
+        await session(db_session, minimal_book, WEB_READER_DEVICE_ID, SESSION_START, SESSION_END),
+        start_locator=OLD_LOCATOR,
+        end_locator=OLD_LOCATOR,
+    )
+    reached = await position(db_session, minimal_book, CH1_P4)
+
+    await recompute_outdated(db_session)
+
+    highlight_row = await stored(db_session, selected)
+    assert offsets(highlight_row) == at(103, 135)
+    assert highlight_row.locator == OLD_LOCATOR
+    session_row = await stored(db_session, browsed)
+    assert (session_row.start_locator, session_row.end_locator) == (OLD_LOCATOR, OLD_LOCATOR)
+    assert (await stored(db_session, reached)).locator == OLD_LOCATOR
 
 
 async def test_a_book_waiting_for_its_epub_is_not_attempted(

@@ -34,17 +34,6 @@ async def fetch_stored_epub(
     return content
 
 
-async def open_book_locations(
-    book_locations_service: BookLocationsServiceProtocol, content: bytes
-) -> BookLocations:
-    """Open the EPUB off the event loop: it parses every document of the book.
-
-    Raises:
-        UnreadableEpubError: If the EPUB's text cannot be read.
-    """
-    return await asyncio.to_thread(book_locations_service.open, content)
-
-
 async def read_stored_epub(
     book: BookWithEpubFile,
     file_repository: FileRepositoryProtocol,
@@ -57,4 +46,5 @@ async def read_stored_epub(
         UnreadableEpubError: If the EPUB's text cannot be read.
     """
     content = await fetch_stored_epub(book, file_repository)
-    return await open_book_locations(book_locations_service, content)
+    # Off the event loop: opening parses every document of the book.
+    return await asyncio.to_thread(book_locations_service.open, content)

@@ -15,6 +15,7 @@ from src.domain.common.value_objects import (
     CharacterRange,
     HighlightId,
     ReadingSessionId,
+    UserId,
     WebReadingPositionId,
     XPoint,
     XPointRange,
@@ -32,6 +33,7 @@ class PageViewId(EntityId):
 @dataclass(frozen=True)
 class BookFile:
     id: BookId
+    user_id: UserId
     ebook_file: str
 
 
@@ -84,10 +86,14 @@ class BookOffsetsStoreProtocol(Protocol):
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...
 
-    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
-        """Write the offsets and each highlight's chapter, delete the unplaced rows and
-        record the rule, in one commit.
+    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
+        """Write the offsets and each highlight's chapter and delete the unplaced rows,
+        in one commit.
 
         Leaves every row's ``updated_at`` alone: a recomputation is not an edit.
         """
+        ...
+
+    async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:
+        """Record that the rule has recomputed everything derived from the book's EPUB."""
         ...

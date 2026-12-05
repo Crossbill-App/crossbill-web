@@ -88,7 +88,8 @@ class AttachEpubUseCase:
         await self._store_publication(book.id, epub_filename, derived.publication)
         await self.chapter_repository.sync_chapters_from_toc(book.id, user_id, derived.toc_chapters)
         # The file is what a locator was derived against, so a new one restates
-        # every locator of the book -- whether or not the publication index took.
+        # every derived locator of the book -- whether or not the publication index
+        # took. A Web Reader row's is the browser's, though none exists before a file.
         await self._backfill_book_locators_use_case.backfill_book_locators(
             book.id, user_id, derived.locations
         )

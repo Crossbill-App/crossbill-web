@@ -3,7 +3,7 @@
 import structlog
 
 from src.application.common.ownership import require_book
-from src.application.reading.protocols.book_repository import BookRepositoryProtocol
+from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,

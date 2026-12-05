@@ -214,11 +214,20 @@ async def recompute_book_offsets(ctx: Context) -> None:
     from src.application.library.commands.book_files.recompute_book_offsets_use_case import (  # noqa: PLC0415
         RecomputeBookOffsetsUseCase,
     )
+    from src.application.web_reader.commands.backfill_book_locators_use_case import (  # noqa: PLC0415
+        BackfillBookLocatorsUseCase,
+    )
     from src.infrastructure.library.repositories.book_offsets_store import (  # noqa: PLC0415
         BookOffsetsStore,
     )
     from src.infrastructure.library.services.crossbill_location_book_locations_service import (  # noqa: PLC0415
         CrossbillLocationBookLocationsService,
+    )
+    from src.infrastructure.reading.repositories.highlight_repository import (  # noqa: PLC0415
+        HighlightRepository,
+    )
+    from src.infrastructure.reading.repositories.reading_session_repository import (  # noqa: PLC0415
+        ReadingSessionRepository,
     )
 
     async with _session_factory() as db:
@@ -226,6 +235,10 @@ async def recompute_book_offsets(ctx: Context) -> None:
             store=BookOffsetsStore(db=db),
             file_repository=build_file_repository(_get_app_settings()),
             book_locations_service=CrossbillLocationBookLocationsService(),
+            backfill_book_locators_use_case=BackfillBookLocatorsUseCase(
+                highlight_repository=HighlightRepository(db=db),
+                session_repository=ReadingSessionRepository(db=db),
+            ),
         ).recompute_outdated()
 
 

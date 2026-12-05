@@ -3,9 +3,6 @@ from dependency_injector import containers, providers
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
-from src.application.web_reader.commands.backfill_readium_rows_use_case import (
-    BackfillReadiumRowsUseCase,
-)
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
     CreateHighlightFromLocatorUseCase,
 )
@@ -53,22 +50,12 @@ class WebReaderContainer(containers.DeclarativeContainer):
     highlight_style_repository = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
 
-    # Ingest rather than a read: driven by the library module's EPUB upload and by #841's backfill
+    # Ingest rather than a read: driven by the library module's EPUB upload, and by
+    # the worker's offsets recompute, which wires its own
     backfill_book_locators_use_case = providers.Factory(
         BackfillBookLocatorsUseCase,
         highlight_repository=highlight_repository,
         session_repository=reading_session_repository,
-    )
-    # No request reaches this one: migration 076 runs it through its own
-    # composition root. Declared here so the composition is stated in one place.
-    backfill_readium_rows_use_case = providers.Factory(
-        BackfillReadiumRowsUseCase,
-        book_repository=book_repository,
-        file_repository=file_repository,
-        publication_parser=publication_parser,
-        publication_repository=publication_repository,
-        backfill_book_locators_use_case=backfill_book_locators_use_case,
-        book_locations_service=book_locations_service,
     )
 
     # Commands

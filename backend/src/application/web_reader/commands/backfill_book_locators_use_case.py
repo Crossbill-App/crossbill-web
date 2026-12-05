@@ -9,6 +9,7 @@ from src.application.web_reader.locator_derivation import (
     store_highlight_locators,
     store_session_locators,
 )
+from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import BookId, UserId
 
 # The session repository pages rather than listing, and a whole book is what has
@@ -17,7 +18,12 @@ EVERY_SESSION = 10000
 
 
 class BackfillBookLocatorsUseCase:
-    """Place every stored highlight and reading session of one book against an EPUB."""
+    """Place every stored highlight and reading session of one book against an EPUB.
+
+    A row the Web Reader wrote is left alone: its Locator is the one the browser
+    produced, the input its xpointers were resolved from rather than something
+    derived from them (ADR-0004, *Amendment 6*).
+    """
 
     def __init__(
         self,
@@ -29,17 +35,28 @@ class BackfillBookLocatorsUseCase:
 
     async def backfill_book_locators(
         self, book_id: BookId, user_id: UserId, book_locations: BookLocations
-    ) -> None:
+    ) -> bool:
         """Derive and store a Locator for each of this book's xpointed rows, against the
-        EPUB the caller has already opened."""
+        EPUB the caller has already opened; ``False`` if the highlights' or the sessions'
+        could not be stored."""
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-        await store_highlight_locators(
+        highlights_stored = await store_highlight_locators(
             self.highlight_repository,
             book_locations,
-            {highlight.id: highlight.xpoints for highlight in highlights},
+            {
+                highlight.id: highlight.xpoints
+                for highlight in highlights
+                if highlight.origin_device_id != WEB_READER_DEVICE_ID
+            },
             book_id,
         )
         sessions = await self.session_repository.find_by_book_id(
             book_id, user_id, limit=EVERY_SESSION, offset=0
         )
-        await store_session_locators(self.session_repository, book_locations, sessions, book_id)
+        sessions_stored = await store_session_locators(
+            self.session_repository,
+            book_locations,
+            [session for session in sessions if session.device_id != WEB_READER_DEVICE_ID],
+            book_id,
+        )
+        return highlights_stored and sessions_stored
