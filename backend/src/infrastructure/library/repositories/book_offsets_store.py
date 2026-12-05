@@ -35,6 +35,7 @@ from src.domain.common.value_objects import (
     CharacterOffset,
     HighlightId,
     ReadingSessionId,
+    UserId,
     WebReadingPositionId,
     XPoint,
     XPointRange,
@@ -57,6 +58,7 @@ def _new_offset(name: str) -> BindParameter[CharacterOffset]:
 _books = table(
     "books",
     column("id"),
+    column("user_id"),
     column("ebook_file"),
     _offset("total_characters"),
     column("offsets_version"),
@@ -114,12 +116,12 @@ class BookOffsetsStore:
 
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
         rows = await self.db.execute(
-            select(_books.c.id, _books.c.ebook_file)
+            select(_books.c.id, _books.c.user_id, _books.c.ebook_file)
             .where(_books.c.ebook_file.is_not(None))
             .where(_books.c.offsets_version.is_distinct_from(rule_version))
             .order_by(_books.c.id)
         )
-        return [BookFile(BookId(row.id), row.ebook_file) for row in rows]
+        return [BookFile(BookId(row.id), UserId(row.user_id), row.ebook_file) for row in rows]
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints:
         page_views = await self.db.execute(
@@ -152,7 +154,7 @@ class BookOffsetsStore:
             },
         )
 
-    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate, rule_version: int) -> None:
+    async def save(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
         await self._write_pairs(_chapters, offsets.chapters)
         await self._write_single(_positions, "offset", offsets.positions)
         await self._write_pairs(
@@ -170,7 +172,13 @@ class BookOffsetsStore:
         await self.db.execute(
             update(_books)
             .where(_books.c.id == book_id.value)
-            .values(total_characters=offsets.length, offsets_version=rule_version)
+            .values(total_characters=offsets.length)
+        )
+        await self.db.commit()
+
+    async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:
+        await self.db.execute(
+            update(_books).where(_books.c.id == book_id.value).values(offsets_version=rule_version)
         )
         await self.db.commit()
 

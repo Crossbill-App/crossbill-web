@@ -1,4 +1,4 @@
-"""Recompute every stored Character Offset of a book from its EPUB."""
+"""Recompute every stored Character Offset and Locator of a book from its EPUB."""
 
 from collections.abc import Mapping, Sequence
 
@@ -17,10 +17,14 @@ from src.application.library.protocols.book_offsets_store import (
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.placement import place_session
+from src.application.web_reader.commands.backfill_book_locators_use_case import (
+    BackfillBookLocatorsUseCase,
+)
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
     CharacterRange,
+    UserId,
     XPoint,
     XPointRange,
 )
@@ -91,13 +95,17 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
 
 
 class RecomputeBookOffsetsUseCase:
-    """Rewrite every stored Character Offset of a book from its EPUB, and record the rule.
+    """Rewrite every stored Character Offset and Locator of a book from its EPUB, and
+    record the rule.
 
     Offsets of different counting rules share the same columns, so each book records
     the rule that last recomputed all of its rows. Readers never look at it: an offset
     another rule counted differs from this rule's by little, and the app recomputes
-    those books in the background soon after it starts. Each book commits on its own,
-    so a run that stops part-way resumes where it left off.
+    those books in the background soon after it starts. A derived Locator's
+    ``progression`` counts characters by the same rule, so the book's Locators are
+    derived again in the same run, and the rule is recorded only once both are stored.
+    Each book commits on its own, so a run that stops part-way resumes where it left
+    off.
     """
 
     def __init__(
@@ -105,10 +113,12 @@ class RecomputeBookOffsetsUseCase:
         store: BookOffsetsStoreProtocol,
         file_repository: FileRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
+        backfill_book_locators_use_case: BackfillBookLocatorsUseCase,
     ) -> None:
         self._store = store
         self._file_repository = file_repository
         self._book_locations_service = book_locations_service
+        self._backfill_book_locators_use_case = backfill_book_locators_use_case
 
     async def recompute_outdated(self) -> None:
         """Recompute every book whose offsets another rule, or no rule, last recomputed.
@@ -125,10 +135,13 @@ class RecomputeBookOffsetsUseCase:
             except (EbookFileNotFoundError, UnreadableEpubError):
                 logger.exception("book_offsets_not_recomputed", book_id=book.id.value)
                 continue
-            await self.recompute(book.id, book_locations)
+            await self.recompute(book.id, book.user_id, book_locations)
 
-    async def recompute(self, book_id: BookId, book_locations: BookLocations) -> None:
-        """Recompute the book's offsets from its EPUB, already opened as ``book_locations``.
+    async def recompute(
+        self, book_id: BookId, user_id: UserId, book_locations: BookLocations
+    ) -> None:
+        """Recompute the book's offsets and Locators from its EPUB, already opened as
+        ``book_locations``.
 
         A highlight or Page View whose xpoints name no place in the EPUB is deleted:
         every one of them has offsets, and xpoints the book cannot place are wrong for
@@ -157,7 +170,12 @@ class RecomputeBookOffsetsUseCase:
                 start_xpoint=xpoints.start.to_string(),
                 end_xpoint=xpoints.end.to_string(),
             )
-        await self._store.save(book_id, update, self._book_locations_service.rule_version)
+        await self._store.save(book_id, update)
+        # After the offsets, so the highlights deleted above get no Locator.
+        await self._backfill_book_locators_use_case.backfill_book_locators(
+            book_id, user_id, book_locations
+        )
+        await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
         logger.info(
             "book_offsets_recomputed",
             book_id=book_id.value,
