@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import 'react-activity-calendar/tooltips.css';
 
 /** What the grid needs of an activity response, and no more. */
-export interface ActivityGridData {
+interface ActivityGridData {
   range_start: string;
   range_end: string;
   days: { date: string; value: number; level: number }[];
