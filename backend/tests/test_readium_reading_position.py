@@ -317,6 +317,21 @@ async def test_paging_back_into_an_earlier_chapter_keeps_the_offsets_of_the_stor
     )
 
 
+async def test_a_session_whose_offsets_the_book_lost_keeps_its_xpoints_as_it_is_extended(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    """A recompute that cannot place a stored xpoint leaves it without an offset."""
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+    [session] = await stored_sessions(db_session, readable_book)
+    session.start_offset = session.end_offset = None
+    await db_session.commit()
+
+    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
+
+    [extended] = await stored_sessions(db_session, readable_book)
+    assert (extended.start_xpoint, extended.end_xpoint) == (CH1_XPOINT, CH1_XPOINT)
+
+
 async def test_a_session_carries_the_locators_the_browser_sent(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:

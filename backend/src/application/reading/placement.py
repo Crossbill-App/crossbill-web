@@ -1,12 +1,27 @@
 """Placing what a reader reports in a book, shared by every reader that reports it."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
+import structlog
+
+from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import XPointRange
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace
+
+logger = structlog.get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class Stop:
+    """Where a reader stopped, with the caret Locator there when one can be written."""
+
+    place: ReadingPlace
+    locator: Locator | None
 
 
 def place_page_view(
@@ -27,12 +42,23 @@ def place_page_view(
         return None
 
 
-def place_session(book_locations: BookLocations, xpoints: XPointRange) -> SessionOffsets | None:
-    """Place a session's two ends, or ``None`` if either names no place in the book.
+def stopping_place(book_locations: BookLocations, page_views: Sequence[PageView]) -> Stop | None:
+    """The start of the Page View shown last, or ``None`` when there is no Page View.
 
-    Each end is resolved on its own, because a session can end behind where it began.
+    The last shown rather than the furthest in the book: a reader can stop behind where
+    they began. A Locator that will not derive leaves the Stop without one, never a
+    failed sync.
     """
-    start, end = book_locations.offset_of(xpoints.start), book_locations.offset_of(xpoints.end)
-    if start is None or end is None:
+    if not page_views:
         return None
-    return SessionOffsets(start=start, end=end)
+    last = max(page_views, key=lambda page_view: page_view.shown_at)
+    xpoint = last.xpoints.start
+    try:
+        caret = book_locations.caret_at(xpoint)
+    except Exception:
+        logger.exception("stopping_place_derivation_failed", xpoint=xpoint.to_string())
+        caret = None
+    if caret is None:
+        # The Page View's start offset comes from the resolve that placed it.
+        return Stop(ReadingPlace(xpoint, last.offsets.start), None)
+    return Stop(ReadingPlace(xpoint, caret.offset), caret.locator)

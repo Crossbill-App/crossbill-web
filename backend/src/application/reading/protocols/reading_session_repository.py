@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -12,13 +12,20 @@ class BulkCreateResult:
     """Result of bulk create operation for reading sessions."""
 
     created_count: int
+    # The sessions passed in that were created, carrying their stored ids.
     created_sessions: list[ReadingSession]
 
 
 class ReadingSessionRepositoryProtocol(Protocol):
     async def bulk_create(
-        self, user_id: UserId, sessions: list[ReadingSession]
-    ) -> BulkCreateResult: ...
+        self,
+        user_id: UserId,
+        sessions: Sequence[tuple[ReadingSession, Locator | None]],
+    ) -> BulkCreateResult:
+        """Insert the sessions whose content hash is new, each with its Page Views and the
+        Locator of where it stopped, in one commit. Of one hash, the first is stored."""
+        ...
+
     async def find_by_book_id(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> list[ReadingSession]: ...

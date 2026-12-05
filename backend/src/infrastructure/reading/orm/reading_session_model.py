@@ -4,7 +4,6 @@ from datetime import datetime as dt
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
-    CheckConstraint,
     DateTime,
     ForeignKey,
     String,
@@ -47,8 +46,7 @@ class ReadingSession(Base):
     end_page: Mapped[int | None] = mapped_column(nullable=True)
     start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
     end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    # Nothing reads `start_locator`. It is stored so a session's Locators cover the
-    # same two endpoints its xpointers and offsets do.
+    # Nothing reads `start_locator`.
     start_locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
@@ -73,10 +71,6 @@ class ReadingSession(Base):
     # Unique constraint for deduplication: same content hash for same user
     __table_args__ = (
         UniqueConstraint("user_id", "content_hash", name="uq_reading_session_content_hash"),
-        CheckConstraint(
-            "(start_offset IS NULL) = (end_offset IS NULL)",
-            name="ck_reading_sessions_offsets_paired",
-        ),
     )
 
     def __repr__(self) -> str:

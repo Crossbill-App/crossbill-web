@@ -1,10 +1,12 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
-from dataclasses import dataclass, field
+import asyncio
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import structlog
 
+from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import (
     BookLocations,
     BookLocationsServiceProtocol,
@@ -12,25 +14,24 @@ from src.application.library.protocols.book_locations_service import (
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.placement import place_page_view, place_session
+from src.application.reading.placement import place_page_view, stopping_place
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
-from src.application.web_reader.locator_derivation import store_session_locators
 from src.config import get_settings
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
-    ReadingSessionId,
     UserId,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.session_offsets import SessionOffsets
 
 logger = structlog.get_logger(__name__)
 
@@ -51,12 +52,8 @@ class ReadingSessionUploadData:
 
     start_time: datetime
     end_time: datetime
-    start_xpoint: str | None = None
-    end_xpoint: str | None = None
-    start_page: int | None = None
-    end_page: int | None = None
+    page_views: list[PageViewUploadData]
     device_id: str | None = None
-    page_views: list[PageViewUploadData] = field(default_factory=list)
 
 
 @dataclass
@@ -66,7 +63,16 @@ class ReadingSessionUploadResult:
     book_id: BookId
     created_count: int
     skipped_duplicate_count: int
+    refused_count: int
     linked_highlights_count: int
+
+
+def _linking_span(session: ReadingSession) -> SessionOffsets | None:
+    """From where the session's first Page View starts to where it stopped."""
+    if session.stopped_at is None or not session.new_page_views:
+        return None
+    first = min(session.new_page_views, key=lambda page_view: page_view.shown_at)
+    return SessionOffsets(first.offsets.start, session.stopped_at.offset)
 
 
 class ReadingSessionUploadUseCase:
@@ -100,12 +106,12 @@ class ReadingSessionUploadUseCase:
 
         This method:
         1. Looks up the book by client_book_id and opens its EPUB
-        2. Creates ReadingSession entities, hashed by book_id + user_id + start_time + device_id
-        3. Keeps those worth keeping (minimum duration, moved somewhere), recording
-           the Page Views that resolve
-        4. Bulk creates the new sessions and their Page Views in one transaction
+        2. Places each session's Page Views, dropping those the book cannot place
+        3. Refuses the sessions not worth keeping, and gives the rest where the reader
+           stopped: the start of the Page View shown last
+        4. Bulk creates the new sessions, with the Locator of where each stopped, and
+           their Page Views in one transaction
         5. Links highlights to created sessions
-        6. Derives and stores a Readium Locator for both endpoints of each session
 
         Args:
             client_book_id: Client-provided book identifier
@@ -125,7 +131,6 @@ class ReadingSessionUploadUseCase:
             client_book_id=client_book_id,
         )
 
-        # Get book by client_book_id
         user_id_vo = UserId(user_id)
         book = await self.book_repository.find_by_client_book_id(client_book_id, user_id_vo)
 
@@ -140,46 +145,16 @@ class ReadingSessionUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        domain_sessions: list[ReadingSession] = []
-        for session in sessions:
-            domain_session = self._session_worth_keeping(
-                session, user_id_vo, book.id, book_locations
-            )
-            if domain_session is None:
-                continue
-            self._record_page_views(domain_session, session.page_views, book_locations)
-            domain_sessions.append(domain_session)
-
-        logger.debug(
-            "calling_bulk_create",
-            sessions_to_save=len(domain_sessions),
+        kept = await asyncio.to_thread(
+            self._kept_sessions, sessions, user_id_vo, book.id, book_locations
         )
-
-        result = await self.session_repository.bulk_create(user_id_vo, domain_sessions)
+        result = await self.session_repository.bulk_create(user_id_vo, kept)
         created_count = result.created_count
-        skipped_duplicate_count = len(domain_sessions) - created_count
+        skipped_duplicate_count = len(kept) - created_count
+        refused_count = len(sessions) - len(kept)
 
-        logger.debug(
-            "bulk_create_result",
-            created_count=created_count,
-            skipped_duplicate_count=skipped_duplicate_count,
-        )
-
-        # Link highlights to created reading sessions
-        linked_count = 0
-        if result.created_sessions:
-            linked_count = await self._link_highlights_to_sessions(
-                book.id, user_id_vo, result.created_sessions
-            )
-            logger.info(
-                "linked_highlights_to_sessions",
-                linked_count=linked_count,
-                session_count=len(result.created_sessions),
-            )
-
-        # Both endpoints of every session, against the EPUB opened above
-        await store_session_locators(
-            self.session_repository, book_locations, result.created_sessions, book.id
+        linked_count = await self._link_highlights_to_sessions(
+            book.id, user_id_vo, result.created_sessions
         )
 
         # Last, so the stamp says the push landed rather than that it was attempted
@@ -190,6 +165,7 @@ class ReadingSessionUploadUseCase:
             "reading_session_upload_complete",
             created=created_count,
             skipped_duplicate=skipped_duplicate_count,
+            refused=refused_count,
             linked_highlights=linked_count,
         )
 
@@ -197,60 +173,56 @@ class ReadingSessionUploadUseCase:
             book_id=book.id,
             created_count=created_count,
             skipped_duplicate_count=skipped_duplicate_count,
+            refused_count=refused_count,
             linked_highlights_count=linked_count,
         )
 
-    def _session_worth_keeping(
+    def _kept_sessions(
         self,
-        session: ReadingSessionUploadData,
+        uploaded: list[ReadingSessionUploadData],
         user_id: UserId,
         book_id: BookId,
         book_locations: BookLocations,
-    ) -> ReadingSession | None:
-        """The uploaded session as an entity, or ``None`` if it is invalid or not worth keeping."""
-        xpoint_range = None
-        if session.start_xpoint and session.end_xpoint:
-            xpoint_range = XPointRange.parse(session.start_xpoint, session.end_xpoint)
+    ) -> list[tuple[ReadingSession, Locator | None]]:
+        """The sessions to store, each with the Locator of where it stopped."""
+        placed = (self._kept(item, user_id, book_id, book_locations) for item in uploaded)
+        return [kept for kept in placed if kept is not None]
 
+    def _kept(
+        self,
+        uploaded: ReadingSessionUploadData,
+        user_id: UserId,
+        book_id: BookId,
+        book_locations: BookLocations,
+    ) -> tuple[ReadingSession, Locator | None] | None:
+        """The uploaded session to store, or ``None`` when it is refused."""
+        page_views = self._placed_page_views(uploaded, book_locations)
+        stop = stopping_place(book_locations, page_views)
         try:
-            domain_session = ReadingSession(
-                id=ReadingSessionId.generate(),
+            session = ReadingSession.create(
                 user_id=user_id,
                 book_id=book_id,
-                start_time=session.start_time,
-                end_time=session.end_time,
-                xpoints=xpoint_range,
-                offsets=place_session(book_locations, xpoint_range) if xpoint_range else None,
-                start_page=session.start_page,
-                end_page=session.end_page,
-                device_id=session.device_id,
+                start_time=uploaded.start_time,
+                end_time=uploaded.end_time,
+                stopped_at=stop.place if stop else None,
+                device_id=uploaded.device_id,
             )
         except DomainError:
-            logger.warning(
-                "skipping_invalid_session",
-                start_time=session.start_time,
-                end_time=session.end_time,
-                start_page=session.start_page,
-                end_page=session.end_page,
-            )
+            self._log_refused(uploaded, Refusal.END_BEFORE_START)
             return None
-        if not domain_session.is_worth_keeping(self.minimum_duration):
-            logger.debug("skipping_session_not_worth_keeping", start_time=session.start_time)
+        session.record_page_views(page_views)
+        refusal = session.refusal(self.minimum_duration)
+        if refusal is not None:
+            self._log_refused(uploaded, refusal)
             return None
-        return domain_session
+        return session, stop.locator if stop else None
 
-    def _record_page_views(
-        self,
-        session: ReadingSession,
-        uploaded: list[PageViewUploadData],
-        book_locations: BookLocations,
-    ) -> None:
-        """Record the uploaded Page Views on their session, dropping the ones that cannot be placed.
-
-        Contained like the locators: a Page View is never worth failing a sync over.
-        """
-        page_views: list[PageView] = []
-        for item in uploaded:
+    def _placed_page_views(
+        self, uploaded: ReadingSessionUploadData, book_locations: BookLocations
+    ) -> list[PageView]:
+        """The uploaded Page Views the book places; each of the others is logged and dropped."""
+        placed: list[PageView] = []
+        for item in uploaded.page_views:
             page_view = place_page_view(
                 book_locations,
                 XPointRange.parse(item.start_xpoint, item.end_xpoint),
@@ -260,13 +232,22 @@ class ReadingSessionUploadUseCase:
             if page_view is None:
                 logger.warning(
                     "dropping_invalid_page_view",
-                    session_start=session.start_time,
+                    session_start=uploaded.start_time,
                     start_xpoint=item.start_xpoint,
                     end_xpoint=item.end_xpoint,
                 )
             else:
-                page_views.append(page_view)
-        session.record_page_views(page_views)
+                placed.append(page_view)
+        return placed
+
+    def _log_refused(self, uploaded: ReadingSessionUploadData, reason: Refusal) -> None:
+        logger.info(
+            "refusing_reading_session",
+            reason=reason,
+            start_time=uploaded.start_time,
+            end_time=uploaded.end_time,
+            device_id=uploaded.device_id,
+        )
 
     async def _link_highlights_to_sessions(
         self,
@@ -274,14 +255,18 @@ class ReadingSessionUploadUseCase:
         user_id: UserId,
         sessions: list[ReadingSession],
     ) -> int:
-        """Link each new session to the book's highlights it contains, returning the link count."""
+        """Link each new session to the book's highlights its span contains, returning the
+        link count."""
+        if not sessions:
+            return 0
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
+        spans = {session.id: _linking_span(session) for session in sessions}
         pairs = [
-            (session.id, highlight.id)
-            for session in sessions
-            if session.offsets is not None
+            (session_id, highlight.id)
+            for session_id, span in spans.items()
+            if span is not None
             for highlight in highlights
-            if session.offsets.contains(highlight.offsets.start)
+            if span.contains(highlight.offsets.start)
         ]
         if not pairs:
             return 0

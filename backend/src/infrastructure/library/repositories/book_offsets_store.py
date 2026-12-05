@@ -27,6 +27,7 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsUpdate,
     BookXPoints,
     PageViewId,
+    SessionEnds,
 )
 from src.domain.common.entity import EntityId
 from src.domain.common.value_objects import (
@@ -43,7 +44,6 @@ from src.domain.common.value_objects import (
 from src.infrastructure.common.character_offset_type import (
     CharacterOffsetType,
     OffsetPair,
-    offset_columns,
 )
 
 
@@ -99,15 +99,12 @@ def _xpoint(stored: str | None) -> XPoint | None:
     return None if stored is None else XPoint.parse(stored)
 
 
-def _xpoints(row: Row[Any]) -> XPointRange | None:
-    if row.start_xpoint is None or row.end_xpoint is None:
-        return None
-    return XPointRange.parse(row.start_xpoint, row.end_xpoint)
+def _session_ends(row: Row[Any]) -> SessionEnds[XPoint]:
+    return SessionEnds(_xpoint(row.start_xpoint), _xpoint(row.end_xpoint))
 
 
-def _pair_values(key: EntityId, pair: OffsetPair | None) -> dict[str, Any]:
-    start, end = offset_columns(pair)
-    return {"row_id": key.value, "new_start": start, "new_end": end}
+def _pair_values(key: EntityId, pair: SessionEnds[CharacterOffset] | OffsetPair) -> dict[str, Any]:
+    return {"row_id": key.value, "new_start": pair.start, "new_end": pair.end}
 
 
 class BookOffsetsStore:
@@ -143,7 +140,7 @@ class BookOffsetsStore:
                 HighlightId,
                 lambda row: XPointRange.parse(row.start_xpoint, row.end_xpoint),
             ),
-            sessions=await self._of_book(_sessions, book_id, ReadingSessionId, _xpoints),
+            sessions=await self._of_book(_sessions, book_id, ReadingSessionId, _session_ends),
             positions=await self._of_book(
                 _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
             ),
@@ -213,7 +210,7 @@ class BookOffsetsStore:
     async def _write_pairs[K: EntityId](
         self,
         rows_of: TableClause,
-        offsets: Mapping[K, OffsetPair | None],
+        offsets: Mapping[K, SessionEnds[CharacterOffset] | OffsetPair],
         **more_columns: Mapping[K, Any],
     ) -> None:
         """Write each row's offsets, and its value of every other column given."""

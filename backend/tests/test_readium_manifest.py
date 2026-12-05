@@ -435,7 +435,9 @@ async def test_manifest_hrefs_match_derived_locators(
     """
     await store_fixture(db_session, test_book, "nested_toc")
     book = CrossbillLocationBookLocationsService().open(fixture_bytes("nested_toc"))
-    locator = book.caret_locator_of(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
+    caret = book.caret_at(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
+    assert caret is not None
+    locator = caret.locator
     assert locator is not None
 
     response = await client.get(manifest_url(test_book.id))

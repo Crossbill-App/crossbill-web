@@ -19,8 +19,11 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
     CH1_P1,
     NOT_WELL_FORMED_EPUB,
+    SESSION_START_SELECTOR,
     UNPLACEABLE_START,
+    page_view,
     reading_session,
+    stored_session,
     sync_sessions,
 )
 
@@ -28,21 +31,6 @@ CH1_P3_END = "/body/DocFragment[1]/body/div/p[3]/text().32"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().10"
 CH2_P1 = "/body/DocFragment[2]/body/div/p[1]/text().5"
 DAY_SECONDS = 24 * 60 * 60
-
-
-def page_view(
-    start_xpoint: str, end_xpoint: str, shown_at: str, duration_seconds: int
-) -> dict[str, Any]:
-    return {
-        "start_xpoint": start_xpoint,
-        "end_xpoint": end_xpoint,
-        "shown_at": f"2024-01-15T{shown_at}Z",
-        "duration_seconds": duration_seconds,
-    }
-
-
-def session_with(device_id: str, *page_views: dict[str, Any]) -> dict[str, Any]:
-    return {**reading_session(device_id), "page_views": list(page_views)}
 
 
 async def stored_page_views(db_session: AsyncSession) -> list[models.PageView]:
@@ -62,7 +50,7 @@ async def test_a_synced_page_view_is_stored_with_its_character_offsets(
 ) -> None:
     response = await sync_sessions(
         plugin_client,
-        [session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))],
+        [reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))],
     )
 
     assert response.status_code == 200, response.text
@@ -75,21 +63,23 @@ async def test_a_synced_page_view_is_stored_with_its_character_offsets(
     assert stored.duration_ms == 42_000
 
 
-async def test_a_sync_without_page_views_stores_the_session_alone(
-    plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
+@pytest.mark.parametrize("page_views", [None, []], ids=["missing", "empty"])
+async def test_a_session_without_page_views_is_unprocessable_and_nothing_is_stored(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    uploaded_book_id: int,
+    page_views: list[Any] | None,
 ) -> None:
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
-
-    assert response.status_code == 200, response.text
-    assert response.json() == {
-        "success": True,
-        "message": "Created 1 session.",
-        "book_id": uploaded_book_id,
-        "created_count": 1,
-        "skipped_duplicate_count": 0,
+    pageless = {
+        key: value for key, value in reading_session("kobo-1").items() if key != "page_views"
     }
-    await session_id_of(db_session, "kobo-1")
-    assert await stored_page_views(db_session) == []
+    if page_views is not None:
+        pageless["page_views"] = page_views
+
+    response = await sync_sessions(plugin_client, [reading_session("kobo-2"), pageless])
+
+    assert response.status_code == 422, response.text
+    assert await db_session.scalar(select(models.ReadingSession.id)) is None
 
 
 async def test_page_views_reaching_past_the_sessions_ends_are_kept(
@@ -98,7 +88,7 @@ async def test_page_views_reaching_past_the_sessions_ends_are_kept(
     response = await sync_sessions(
         plugin_client,
         [
-            session_with(
+            reading_session(
                 "kobo-1",
                 page_view(CH1_P1, CH1_P3_END, "09:59:00", 30),
                 page_view(CH1_P4, CH2_P1, "10:59:30", 60),
@@ -119,7 +109,7 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_dropped_and_the
     response = await sync_sessions(
         plugin_client,
         [
-            session_with(
+            reading_session(
                 "kobo-1",
                 page_view(UNPLACEABLE_START, CH1_P4, "10:30:00", 30),
                 page_view(CH1_P4, CH1_P1, "10:40:00", 30),
@@ -139,19 +129,24 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_dropped_and_the
     ] == [("10:42:00", DAY_SECONDS * 1000)]
 
 
-async def test_a_session_sent_twice_in_one_sync_keeps_the_first_ones_page_views(
+async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await sync_sessions(
         plugin_client,
         [
-            session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42)),
-            session_with("kobo-1", page_view(CH1_P3_END, CH1_P4, "10:06:00", 20)),
+            reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42)),
+            reading_session("kobo-1", page_view(CH1_P3_END, CH1_P4, "10:06:00", 20)),
         ],
     )
 
     assert response.status_code == 200, response.text
+    assert (response.json()["created_count"], response.json()["skipped_duplicate_count"]) == (1, 1)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [42_000]
+    stored = await stored_session(db_session, "kobo-1")
+    assert stored.end_xpoint == CH1_P1
+    assert stored.end_locator is not None
+    assert stored.end_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
 
 
 async def test_a_session_too_short_to_store_takes_its_page_views_with_it(
@@ -160,14 +155,14 @@ async def test_a_session_too_short_to_store_takes_its_page_views_with_it(
     start = datetime(2024, 1, 15, 10, tzinfo=UTC)
     too_short = timedelta(seconds=get_settings().MINIMUM_READING_SESSION_DURATION - 1)
     short = {
-        **session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:00:00", 1)),
+        **reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:00:00", 1)),
         "end_time": (start + too_short).isoformat(),
     }
 
     response = await sync_sessions(plugin_client, [short])
 
     assert response.status_code == 200, response.text
-    assert response.json()["created_count"] == 0
+    assert (response.json()["created_count"], response.json()["refused_count"]) == (0, 1)
     assert await stored_page_views(db_session) == []
 
 
@@ -175,13 +170,13 @@ async def test_a_resynced_session_adds_no_page_views(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     first = page_view(CH1_P1, CH1_P3_END, "10:05:00", 42)
-    await sync_sessions(plugin_client, [session_with("kobo-1", first)])
+    await sync_sessions(plugin_client, [reading_session("kobo-1", first)])
 
     response = await sync_sessions(
         plugin_client,
         [
-            session_with("kobo-1", first, page_view(CH1_P3_END, CH1_P4, "10:06:00", 20)),
-            session_with("kobo-2", page_view(CH1_P4, CH2_P1, "10:07:00", 25)),
+            reading_session("kobo-1", first, page_view(CH1_P3_END, CH1_P4, "10:06:00", 20)),
+            reading_session("kobo-2", page_view(CH1_P4, CH2_P1, "10:07:00", 25)),
         ],
     )
 
@@ -197,7 +192,7 @@ async def test_deleting_the_book_removes_its_page_views(
     plugin_client: AsyncClient, client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     await sync_sessions(
-        plugin_client, [session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))]
+        plugin_client, [reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))]
     )
     assert len(await stored_page_views(db_session)) == 1
 
@@ -216,7 +211,7 @@ async def test_a_sync_for_a_book_whose_stored_epub_cannot_be_read_fails_and_stor
 
     response = await sync_sessions(
         plugin_client,
-        [session_with("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))],
+        [reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 42))],
     )
 
     assert response.status_code == 500

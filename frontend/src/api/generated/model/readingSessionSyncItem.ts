@@ -14,16 +14,31 @@ export interface ReadingSessionSyncItem {
   start_time: string;
   /** Session end timestamp */
   end_time: string;
-  /** Start position (xpoint string) */
+  /**
+   * Ignored
+   * @deprecated
+   */
   start_xpoint?: string | null;
-  /** End position (xpoint string) */
+  /**
+   * Ignored
+   * @deprecated
+   */
   end_xpoint?: string | null;
-  /** Start page number */
+  /**
+   * Ignored
+   * @deprecated
+   */
   start_page?: number | null;
-  /** End page number */
+  /**
+   * Ignored
+   * @deprecated
+   */
   end_page?: number | null;
   /** Device identifier */
   device_id?: string | null;
-  /** Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is dropped. */
-  page_views?: PageViewSyncItem[];
+  /**
+   * Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is dropped; a session left with none is refused. The session stopped at the start of the one shown last.
+   * @minItems 1
+   */
+  page_views: PageViewSyncItem[];
 }

@@ -167,8 +167,9 @@ async def highlight(
 
 
 async def session(
-    db_session: AsyncSession, of: models.Book, device_id: str, start: str, end: str
+    db_session: AsyncSession, of: models.Book, device_id: str, start: str | None, end: str
 ) -> models.ReadingSession:
+    """A session from ``start`` to ``end``, or one that stores only where it stopped."""
     row = await create_test_reading_session(
         db_session=db_session,
         book=of,
@@ -178,7 +179,9 @@ async def session(
         end_xpoint=end,
         device_id=device_id,
     )
-    return await plant(db_session, row, start_offset=STALE[1], end_offset=STALE[0])
+    return await plant(
+        db_session, row, start_offset=STALE[1] if start else None, end_offset=STALE[0]
+    )
 
 
 async def page_view(
@@ -293,14 +296,16 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
     assert (await stored(db_session, in_chapter_one)).chapter_id is None
 
 
-async def test_a_session_xpoint_that_names_no_place_in_the_book_leaves_it_without_offsets(
+async def test_each_end_of_a_session_is_placed_on_its_own(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
+    stopped = await session(db_session, minimal_book, "kobo-1", None, CH1_P4)
+    half_lost = await session(db_session, minimal_book, "kobo-2", SESSION_START, UNPLACEABLE_START)
 
     await recompute_outdated(db_session)
 
-    assert offsets(await stored(db_session, half_lost)) == (None, None)
+    assert offsets(await stored(db_session, stopped)) == (None, CharacterOffset(136))
+    assert offsets(await stored(db_session, half_lost)) == (CharacterOffset(11), None)
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
@@ -443,6 +448,11 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
         start_locator=OLD_LOCATOR,
         end_locator=OLD_LOCATOR,
     )
+    stopped = await plant(
+        db_session,
+        await session(db_session, minimal_book, "kobo-2", None, SESSION_END),
+        end_locator=OLD_LOCATOR,
+    )
 
     await recompute_outdated(db_session)
 
@@ -458,6 +468,10 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert session_row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
     assert session_row.end_locator is not None
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    stopped_row = await stored(db_session, stopped)
+    assert stopped_row.start_locator is None
+    assert stopped_row.end_locator is not None
+    assert stopped_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 

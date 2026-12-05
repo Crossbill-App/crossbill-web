@@ -121,10 +121,6 @@ async def sync_reading_sessions(
         ReadingSessionUploadData(
             start_time=s.start_time,
             end_time=s.end_time,
-            start_xpoint=s.start_xpoint,
-            end_xpoint=s.end_xpoint,
-            start_page=s.start_page,
-            end_page=s.end_page,
             device_id=s.device_id,
             page_views=[
                 PageViewUploadData(
@@ -154,6 +150,8 @@ async def sync_reading_sessions(
         )
     if result.skipped_duplicate_count > 0:
         message_parts.append(f"{result.skipped_duplicate_count} skipped (duplicate)")
+    if result.refused_count > 0:
+        message_parts.append(f"{result.refused_count} refused")
 
     message = ". ".join(message_parts) + "." if message_parts else "No sessions to process"
 
@@ -163,6 +161,7 @@ async def sync_reading_sessions(
         book_id=result.book_id.value,  # Extract .value from BookId
         created_count=result.created_count,
         skipped_duplicate_count=result.skipped_duplicate_count,
+        refused_count=result.refused_count,
     )
 
 

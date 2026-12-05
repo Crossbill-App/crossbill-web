@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.application.library.locations import (
+    Caret,
     LinkTarget,
     Locator,
     LocatorNotFoundError,
@@ -121,7 +122,7 @@ class TextOnlyBook:
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
         return None
 
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
+    def caret_at(self, xpoint: XPoint) -> Caret | None:
         return None
 
     def text_of(self, characters: CharacterRange) -> str:
@@ -201,8 +202,8 @@ class ObservedBook:
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
         return self._derived(lambda: self._book.locator_of(xpoints))
 
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        return self._derived(lambda: self._book.caret_locator_of(xpoint))
+    def caret_at(self, xpoint: XPoint) -> Caret | None:
+        return self._derived(lambda: self._book.caret_at(xpoint))
 
     def text_of(self, characters: CharacterRange) -> str:
         return self._book.text_of(characters)
@@ -213,7 +214,7 @@ class ObservedBook:
     def target_of(self, href: str) -> LinkTarget | None:
         return self._book.target_of(href)
 
-    def _derived(self, derive: Callable[[], Locator | None]) -> Locator | None:
+    def _derived[T](self, derive: Callable[[], T]) -> T:
         self.locator_calls += 1
         if self._failing:
             raise RuntimeError("the derivation broke")

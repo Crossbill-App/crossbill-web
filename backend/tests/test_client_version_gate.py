@@ -26,7 +26,7 @@ from tests.conftest import create_test_book
 
 CLIENT_HEADER = "X-Crossbill-Client"
 PLUGIN = "koreader-plugin"
-MIN_VERSION = "0.16.0"
+MIN_VERSION = "0.17.0"
 UPGRADE_REQUIRED_CODE = "client_upgrade_required"
 UPDATE_URL = "https://github.com/Crossbill-App/koreader-plugin"
 
@@ -75,6 +75,14 @@ SESSION_SYNC = {
             "start_time": "2026-01-15T10:00:00Z",
             "end_time": "2026-01-15T11:00:00Z",
             "device_id": "kobo-1",
+            "page_views": [
+                {
+                    "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
+                    "end_xpoint": "/body/DocFragment[1]/body/p[1]/text().10",
+                    "shown_at": "2026-01-15T10:05:00Z",
+                    "duration_seconds": 30,
+                }
+            ],
         }
     ],
 }
@@ -180,7 +188,8 @@ async def test_an_outdated_plugin_is_turned_away_before_it_authenticates(
 @pytest.mark.parametrize(
     "version",
     [
-        "0.15.0",
+        # The last plugin to send sessions without Page Views.
+        "0.16.0",
         # Below the minimum numerically, above it lexicographically.
         "0.9.0",
     ],
@@ -201,10 +210,10 @@ async def test_version_below_the_minimum_is_rejected(
     "version",
     [
         "banana",
-        "v0.16.0",
+        "v0.17.0",
         # A lenient parse would read two parts as newer than the minimum.
         "1.2",
-        "0.16.0-beta.1",
+        "0.17.0-beta.1",
         "",
     ],
 )
@@ -248,7 +257,7 @@ async def test_a_header_that_names_no_client_is_rejected(
     assert response.json() == expected_body(received_version=None)
 
 
-@pytest.mark.parametrize("version", [MIN_VERSION, "0.16.1", "1.0.0"])
+@pytest.mark.parametrize("version", [MIN_VERSION, "0.17.1", "1.0.0"])
 async def test_version_at_or_above_the_minimum_is_served(
     client: AsyncClient, gated_book: models.Book, version: str
 ) -> None:

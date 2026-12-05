@@ -6,7 +6,8 @@ Uses ReadingSessionMapper internally for conversions.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from sqlalchemy import delete, func, insert, literal, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -14,10 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.locations import Locator
 from src.application.reading.protocols.reading_session_repository import BulkCreateResult
-from src.domain.common.value_objects import BookId, HighlightId, ReadingSessionId, UserId
+from src.domain.common.value_objects import (
+    BookId,
+    HighlightId,
+    ReadingSessionId,
+    UserId,
+)
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
-from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
@@ -40,7 +45,9 @@ class ReadingSessionRepository:
         self.mapper = ReadingSessionMapper()
 
     async def bulk_create(
-        self, user_id: UserId, sessions: list[ReadingSession]
+        self,
+        user_id: UserId,
+        sessions: Sequence[tuple[ReadingSession, Locator | None]],
     ) -> BulkCreateResult:
         """
         Bulk create reading sessions with deduplication, and the new Page Views of those created.
@@ -51,34 +58,28 @@ class ReadingSessionRepository:
 
         Args:
             user_id: User ID value object
-            sessions: List of ReadingSession domain entities
+            sessions: Each session with the Locator of where it stopped, if one was derived
 
         Returns:
-            BulkCreateResult with created count and created domain entities
+            BulkCreateResult with the created count and the sessions passed in that were
+            created, carrying their stored ids
         """
         if not sessions:
             return BulkCreateResult(created_count=0, created_sessions=[])
 
         # First wins, as the insert keeps the first row of a hash.
-        session_by_hash: dict[str, ReadingSession] = {}
-        for session in sessions:
-            session_by_hash.setdefault(session.content_hash.value, session)
+        stop_by_hash: dict[str, tuple[ReadingSession, Locator | None]] = {}
+        for session, end_locator in sessions:
+            stop_by_hash.setdefault(session.content_hash.value, (session, end_locator))
+        session_by_hash = {key: session for key, (session, _) in stop_by_hash.items()}
 
         values = [
             {
-                "book_id": s.book_id.value,
                 "user_id": user_id.value,
-                "content_hash": s.content_hash.value,
-                "start_time": s.start_time,
-                "end_time": s.end_time,
-                "start_xpoint": s.xpoints.start.to_string() if s.xpoints else None,
-                "end_xpoint": s.xpoints.end.to_string() if s.xpoints else None,
-                "start_page": s.start_page,
-                "end_page": s.end_page,
-                **offset_columns(s.offsets)._asdict(),
-                "device_id": s.device_id,
+                **self.mapper.row_values(session),
+                "end_locator": end_locator.to_dict() if end_locator else None,
             }
-            for s in session_by_hash.values()
+            for session, end_locator in stop_by_hash.values()
         ]
 
         if self.db.bind.dialect.name == "postgresql":
@@ -139,7 +140,10 @@ class ReadingSessionRepository:
         await self.db.commit()
         return BulkCreateResult(
             created_count=len(created_orms),
-            created_sessions=[self.mapper.to_domain(orm) for orm in created_orms],
+            created_sessions=[
+                replace(session_by_hash[orm.content_hash], id=ReadingSessionId(orm.id))
+                for orm in created_orms
+            ],
         )
 
     async def find_by_book_id(

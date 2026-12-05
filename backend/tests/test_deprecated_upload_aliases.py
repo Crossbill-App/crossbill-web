@@ -11,6 +11,7 @@ from starlette import status
 
 from src import models
 from tests.conftest import CreateBookFunc
+from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
 CLIENT_BOOK_ID = "alias-book"
 
@@ -60,8 +61,7 @@ async def test_reading_sessions_upload_alias_stores_sessions(
                     "start_time": "2026-01-15T10:00:00Z",
                     "end_time": "2026-01-15T11:00:00Z",
                     "device_id": "kobo-1",
-                    "start_page": 10,
-                    "end_page": 15,
+                    "page_views": [page_view(CH1_P1, PLACEABLE_END)],
                 }
             ],
         },

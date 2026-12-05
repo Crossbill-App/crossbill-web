@@ -20,13 +20,12 @@ _END = "end"
 
 
 def endpoint_xpoints(sessions: Iterable[ReadingSession]) -> dict[SessionEndpoint, XPoint]:
-    """Both endpoints of every session that has them, keyed so one pass covers all."""
+    """Each endpoint every session has, keyed so one pass covers all."""
     points: dict[SessionEndpoint, XPoint] = {}
     for session in sessions:
-        if not session.xpoints:
-            continue
-        points[(session.id, _START)] = session.xpoints.start
-        points[(session.id, _END)] = session.xpoints.end
+        for end, place in ((_START, session.began_at), (_END, session.stopped_at)):
+            if place is not None:
+                points[(session.id, end)] = place.xpoint
     return points
 
 

@@ -46,16 +46,18 @@ UNPLACEABLE_END = "/body/DocFragment[9]/body/div/p[1]/text().5"
 
 PAGELESS_TEXT = "Nothing else in the house moved"
 
-# A session's two endpoints are carets rather than a selection: where the reader
-# started and where they stopped, one chapter apart.
+# The starts of chapter one's and chapter two's first paragraphs. Where a session
+# stopped is a caret at one of them rather than a selection.
 SESSION_START = "/body/DocFragment[1]/body/div/p[1]/text().0"
 SESSION_START_SELECTOR = "#intro > p:nth-child(2)"
 SESSION_END = "/body/DocFragment[2]/body/div/p[1]/text().0"
 SESSION_END_SELECTOR = "#second > p:nth-child(2)"
+CH2_P1_END = "/body/DocFragment[2]/body/div/p[1]/text().32"
 
 # The starts of chapter one's first and fourth paragraphs, at offsets 11 and 136.
 CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
+CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
 
 def offsets(
@@ -68,30 +70,17 @@ def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
     return CharacterOffset(start), CharacterOffset(end)
 
 
-# Three sessions that no two of share an endpoint, so a write that crossed one
+# Three sessions that no two of stop at the same place, so a write that crossed one
 # session's key with another's would land a selector these assertions reject.
-THREE_SPANS = [
-    (
-        "kobo-1",
-        SESSION_START,
-        "/body/DocFragment[1]/body/div/p[3]/text().0",
-        SESSION_START_SELECTOR,
-        "#intro > p:nth-child(4)",
-    ),
+THREE_STOPS = [
+    ("kobo-1", PLACEABLE_START, PLACEABLE_END, "#intro > p:nth-child(4)"),
     (
         "kobo-2",
-        "/body/DocFragment[1]/body/div/p[3]/text().0",
-        "/body/DocFragment[1]/body/div/p[4]/text().0",
-        "#intro > p:nth-child(4)",
+        CH1_P4,
+        CH1_P4_END,
         "#intro > p:nth-child(5)",
     ),
-    (
-        "kobo-3",
-        "/body/DocFragment[2]/body/div/h1/text().0",
-        SESSION_END,
-        "#second > h1:nth-child(1)",
-        SESSION_END_SELECTOR,
-    ),
+    ("kobo-3", SESSION_END, CH2_P1_END, SESSION_END_SELECTOR),
 ]
 
 # Four ranges spread over both chapters, which one parse of the book covers.
@@ -99,8 +88,8 @@ FOUR_PLACEABLE = [
     (PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
     (
         PAGELESS_TEXT,
-        "/body/DocFragment[1]/body/div/p[4]/text().0",
-        "/body/DocFragment[1]/body/div/p[4]/text().31",
+        CH1_P4,
+        CH1_P4_END,
     ),
     (
         "Morning arrived without ceremony",
@@ -146,27 +135,31 @@ async def stored(db_session: AsyncSession, text: str) -> models.Highlight:
     return result.scalar_one()
 
 
-def reading_session(
-    device_id: str,
-    start_xpoint: str | None = SESSION_START,
-    end_xpoint: str | None = SESSION_END,
+def page_view(
+    start_xpoint: str, end_xpoint: str, shown_at: str = "10:05:00", duration_seconds: int = 30
 ) -> dict[str, Any]:
-    """One session as the plugin sends it, an hour long so the duration filter keeps it.
+    """One Page View as the plugin sends it, shown at ``shown_at`` on 2024-01-15."""
+    return {
+        "start_xpoint": start_xpoint,
+        "end_xpoint": end_xpoint,
+        "shown_at": f"2024-01-15T{shown_at}Z",
+        "duration_seconds": duration_seconds,
+    }
 
-    The pages are what keep an xpointless session: with nothing to resolve, the
-    same-start-and-end filter falls back to comparing the raw pages.
-    """
-    payload: dict[str, Any] = {
+
+# Chapter one's first paragraph to chapter two's; a session of it alone stops at offset 11.
+ACROSS_CHAPTERS = page_view(SESSION_START, SESSION_END)
+
+
+def reading_session(device_id: str, *page_views: dict[str, Any]) -> dict[str, Any]:
+    """One session as the plugin sends it, an hour long so the duration filter keeps it,
+    showing ``ACROSS_CHAPTERS`` when no Page View is given."""
+    return {
         "start_time": "2024-01-15T10:00:00Z",
         "end_time": "2024-01-15T11:00:00Z",
-        "start_page": 1,
-        "end_page": 5,
         "device_id": device_id,
+        "page_views": list(page_views or [ACROSS_CHAPTERS]),
     }
-    if start_xpoint and end_xpoint:
-        payload["start_xpoint"] = start_xpoint
-        payload["end_xpoint"] = end_xpoint
-    return payload
 
 
 async def sync_sessions(plugin_client: AsyncClient, sessions: list[dict[str, Any]]) -> Response:
@@ -240,22 +233,28 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     assert row.locator is None
 
 
-async def test_both_endpoints_of_a_synced_session_are_placed(
+async def test_where_a_synced_session_stopped_is_placed_and_it_has_no_start(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
 ) -> None:
+    """The stop is the start of the Page View shown last, not of the one sent last."""
     await upload_epub(plugin_client)
 
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
+    response = await sync_sessions(
+        plugin_client,
+        [
+            reading_session(
+                "kobo-1",
+                page_view(SESSION_END, CH2_P1_END, shown_at="10:40:00"),
+                page_view(SESSION_START, PLACEABLE_END, shown_at="10:10:00"),
+            )
+        ],
+    )
 
     assert response.status_code == 200, response.text
     row = await stored_session(db_session, "kobo-1")
-    assert row.start_locator is not None
-    assert row.start_locator["href"] == "OEBPS/chapter1.xhtml"
-    assert row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
-    assert 0.0 < row.start_locator["locations"]["progression"] < 1.0
-    assert row.start_locator["text"]["highlight"] == ""
+    assert row.start_locator is None
     assert row.end_locator is not None
     assert row.end_locator["href"] == "OEBPS/chapter2.xhtml"
     assert row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
@@ -263,7 +262,7 @@ async def test_both_endpoints_of_a_synced_session_are_placed(
     assert row.end_locator["text"]["highlight"] == ""
 
 
-async def test_a_session_derivation_that_raises_does_not_fail_the_sync(
+async def test_a_stopping_place_whose_locator_raises_is_stored_without_one(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -276,11 +275,11 @@ async def test_a_session_derivation_that_raises_does_not_fail_the_sync(
     assert response.status_code == 200, response.text
     assert response.json()["created_count"] == 1
     row = await stored_session(db_session, "kobo-1")
-    assert row.start_locator is None
+    assert (row.end_xpoint, row.end_offset) == (SESSION_START, CharacterOffset(11))
     assert row.end_locator is None
 
 
-async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
+async def test_a_sync_parses_the_book_once_for_where_every_session_stopped(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -291,21 +290,19 @@ async def test_a_sync_parses_the_book_once_for_every_sessions_endpoints(
 
     response = await sync_sessions(
         plugin_client,
-        [reading_session(device, start, end) for device, start, end, _, _ in THREE_SPANS],
+        [reading_session(device, page_view(start, end)) for device, start, end, _ in THREE_STOPS],
     )
 
     assert response.status_code == 200, response.text
     assert response.json()["created_count"] == 3
     assert observed_book_locations.opens == 1
-    for device, _, _, start_selector, end_selector in THREE_SPANS:
+    for device, _, _, selector in THREE_STOPS:
         row = await stored_session(db_session, device)
-        assert row.start_locator is not None
-        assert row.start_locator["locations"]["cssSelector"] == start_selector
         assert row.end_locator is not None
-        assert row.end_locator["locations"]["cssSelector"] == end_selector
+        assert row.end_locator["locations"]["cssSelector"] == selector
 
 
-async def test_a_session_with_no_xpoints_syncs_unplaced_beside_one_that_is_placed(
+async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_beside_one_that_is(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -314,30 +311,14 @@ async def test_a_session_with_no_xpoints_syncs_unplaced_beside_one_that_is_place
 
     response = await sync_sessions(
         plugin_client,
-        [reading_session("kobo-1"), reading_session("kobo-2", start_xpoint=None, end_xpoint=None)],
+        [
+            reading_session("kobo-1"),
+            reading_session("kobo-2", page_view(UNPLACEABLE_START, UNPLACEABLE_END)),
+        ],
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["created_count"] == 2
+    assert (response.json()["created_count"], response.json()["refused_count"]) == (1, 1)
     assert (await stored_session(db_session, "kobo-1")).end_locator is not None
-    unplaced = await stored_session(db_session, "kobo-2")
-    assert unplaced.start_locator is None
-    assert unplaced.end_locator is None
-
-
-async def test_an_endpoint_the_epub_cannot_place_is_stored_null_beside_one_that_is(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync_sessions(
-        plugin_client, [reading_session("kobo-1", end_xpoint=UNPLACEABLE_START)]
-    )
-
-    assert response.status_code == 200, response.text
-    row = await stored_session(db_session, "kobo-1")
-    assert row.start_locator is not None
-    assert row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
-    assert row.end_locator is None
+    devices = (await db_session.scalars(select(models.ReadingSession.device_id))).all()
+    assert devices == ["kobo-1"]
