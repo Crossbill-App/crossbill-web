@@ -28,12 +28,7 @@ from src.application.learning.protocols.flashcard_repository import FlashcardRep
 from src.application.learning.queries.book_flashcards import BookFlashcardQueryProtocol
 from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_offsets_store import BookOffsetsStoreProtocol
-from src.application.library.protocols.book_repository import (
-    BookRepositoryProtocol as LibraryBookRepositoryProtocol,
-)
-from src.application.library.protocols.book_repository import (
-    BookRepositoryProtocol as ReadingBookRepositoryProtocol,
-)
+from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -149,8 +144,7 @@ def repositories_satisfy_their_protocols(
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
     _epub_parser: EpubParserProtocol = epub_publication_parser
     _book_locations: BookLocationsServiceProtocol = CrossbillLocationBookLocationsService()
-    _book_library: LibraryBookRepositoryProtocol = BookRepository(db)
-    _book_reading: ReadingBookRepositoryProtocol = BookRepository(db)
+    _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
     _bookmark: BookmarkRepositoryProtocol = BookmarkRepository(db)
