@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from sqlalchemy import Row, Select, and_, or_, select
+from sqlalchemy import Row, Select, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.locations import Locator
@@ -45,7 +45,7 @@ class ResumePositionQuery:
         if row is None:
             return None
         return DevicePosition(
-            locator=Locator.from_dict(row.end_locator) if row.end_locator else None,
+            locator=Locator.from_dict(row.end_locator),
             ended_at=row.end_time,
         )
 
@@ -81,10 +81,6 @@ def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
 
 
 def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
-    # A session with no end xpointer never said where the reader got to, so it is
-    # no candidate however recent; one that said where but carries no usable
-    # locator is a candidate, and answers that the place cannot be placed.
-    #
     # Sessions the web reader itself wrote are left out: one describes the same
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
@@ -93,11 +89,7 @@ def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
         .where(
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,
-            ReadingSessionORM.end_xpoint.is_not(None),
-            or_(
-                ReadingSessionORM.device_id.is_(None),
-                ReadingSessionORM.device_id != WEB_READER_DEVICE_ID,
-            ),
+            ReadingSessionORM.device_id != WEB_READER_DEVICE_ID,
         )
         .order_by(ReadingSessionORM.end_time.desc(), ReadingSessionORM.id.desc())
         .limit(1)

@@ -1,129 +1,156 @@
-"""Migration 097 gives every Reading Session without Page Views one covering its stored range."""
+"""Migration 097 gives every Reading Session without Page Views one covering its stored range.
 
-from datetime import UTC, datetime
+The migration runs on tables of the shape it finds, since the current schema stores no
+range for a session.
+"""
+
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+import sqlalchemy as sa
 
-from src.domain.common.value_objects import CharacterOffset
-from src.models import Book, PageView, ReadingSession
-from tests.conftest import create_test_reading_session
-from tests.migrations import load_migration, run_on
+from tests.migrations import connection_to, load_migration
 
 migration = load_migration("097_synthesize_page_views.py")
 
-type Place = tuple[str, CharacterOffset]
+type Place = tuple[str, int]
+
+metadata = sa.MetaData()
+reading_sessions = sa.Table(
+    "reading_sessions",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("start_time", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("end_time", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("start_xpoint", sa.Text),
+    sa.Column("end_xpoint", sa.Text),
+    sa.Column("start_offset", sa.Integer),
+    sa.Column("end_offset", sa.Integer),
+)
+page_views = sa.Table(
+    "page_views",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("reading_session_id", sa.ForeignKey("reading_sessions.id"), nullable=False),
+    sa.Column("start_xpoint", sa.Text, nullable=False),
+    sa.Column("end_xpoint", sa.Text, nullable=False),
+    sa.Column("start_offset", sa.Integer, nullable=False),
+    sa.Column("end_offset", sa.Integer, nullable=False),
+    sa.Column("shown_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("duration_ms", sa.BigInteger, nullable=False),
+)
 
 STARTED = datetime(2025, 3, 4, 9, 30, tzinfo=UTC)
-EARLIER: Place = ("/body/DocFragment[3]/body/p[2]/text().0", CharacterOffset(1200))
-LATER: Place = ("/body/DocFragment[5]/body/p[7]/text().14", CharacterOffset(5400))
-FURTHER: Place = ("/body/DocFragment[6]/body/p[1]/text().0", CharacterOffset(7100))
+EARLIER: Place = ("/body/DocFragment[3]/body/p[2]/text().0", 1200)
+LATER: Place = ("/body/DocFragment[5]/body/p[7]/text().14", 5400)
+FURTHER: Place = ("/body/DocFragment[6]/body/p[1]/text().0", 7100)
 
 
-async def session_from(
-    db_session: AsyncSession,
-    book: Book,
-    start: Place,
-    end: Place,
-    minutes: int = 25,
-    device_id: str | None = None,
-) -> ReadingSession:
-    return await create_test_reading_session(
-        db_session,
-        book,
-        book.user_id,
-        start_time=STARTED,
-        minutes=minutes,
-        device_id=device_id,
-        start_xpoint=start[0],
-        end_xpoint=end[0],
-        start_offset=start[1].value,
-        end_offset=end[1].value,
+@pytest.fixture
+def connection() -> Iterator[sa.Connection]:
+    with connection_to(reading_sessions) as connection:
+        yield connection
+
+
+def session_from(
+    connection: sa.Connection, id: int, start: Place | None, end: Place | None, minutes: int = 25
+) -> int:
+    """A session from ``start`` to ``end``, or one without that stored end when ``None``."""
+    connection.execute(
+        reading_sessions.insert().values(
+            id=id,
+            start_time=STARTED,
+            end_time=STARTED + timedelta(minutes=minutes),
+            start_xpoint=start[0] if start else None,
+            start_offset=start[1] if start else None,
+            end_xpoint=end[0] if end else None,
+            end_offset=end[1] if end else None,
+        )
+    )
+    return id
+
+
+def page_views_of(connection: sa.Connection, session_id: int) -> list[sa.Row[tuple[object, ...]]]:
+    return list(
+        connection.execute(
+            sa.select(page_views)
+            .where(page_views.c.reading_session_id == session_id)
+            .order_by(page_views.c.id)
+        )
     )
 
 
-async def migrate(db_session: AsyncSession) -> None:
-    await run_on(db_session, migration._synthesize_page_views)
-
-
-async def page_views_of(db_session: AsyncSession, session: ReadingSession) -> list[PageView]:
-    result = await db_session.execute(
-        select(PageView).where(PageView.reading_session_id == session.id).order_by(PageView.id)
-    )
-    return list(result.scalars())
-
-
-def ends_of(view: PageView) -> tuple[Place, Place]:
+def ends_of(view: sa.Row[tuple[object, ...]]) -> tuple[Place, Place]:
     return (view.start_xpoint, view.start_offset), (view.end_xpoint, view.end_offset)
 
 
-async def test_a_session_without_page_views_gets_one_spanning_its_range_for_its_whole_duration(
-    db_session: AsyncSession, test_book: Book
+def test_a_session_without_page_views_gets_one_spanning_its_range_for_its_whole_duration(
+    connection: sa.Connection,
 ) -> None:
-    session = await session_from(db_session, test_book, EARLIER, LATER, minutes=25)
+    session = session_from(connection, 1, EARLIER, LATER, minutes=25)
 
-    await migrate(db_session)
+    migration._synthesize_page_views(connection)
 
-    [view] = await page_views_of(db_session, session)
+    [view] = page_views_of(connection, session)
     assert ends_of(view) == (EARLIER, LATER)
-    assert view.shown_at == session.start_time
+    # SQLite hands a stored moment back without its zone.
+    assert view.shown_at.replace(tzinfo=UTC) == STARTED
     assert view.duration_ms == 25 * 60_000
 
 
-async def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_in_book_order(
-    db_session: AsyncSession, test_book: Book
+def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_in_book_order(
+    connection: sa.Connection,
 ) -> None:
-    backward = await session_from(db_session, test_book, LATER, EARLIER, minutes=40)
-    forward = await session_from(db_session, test_book, LATER, FURTHER, device_id="other")
+    backward = session_from(connection, 1, LATER, EARLIER, minutes=40)
+    forward = session_from(connection, 2, LATER, FURTHER)
 
-    await migrate(db_session)
+    migration._synthesize_page_views(connection)
 
-    [backward_view] = await page_views_of(db_session, backward)
-    [forward_view] = await page_views_of(db_session, forward)
+    [backward_view] = page_views_of(connection, backward)
+    [forward_view] = page_views_of(connection, forward)
     assert (ends_of(backward_view), backward_view.duration_ms) == ((EARLIER, LATER), 40 * 60_000)
     assert (ends_of(forward_view), forward_view.duration_ms) == ((LATER, FURTHER), 25 * 60_000)
 
 
-async def test_a_session_that_already_has_page_views_is_left_as_it_is(
-    db_session: AsyncSession, test_book: Book
+def test_a_session_that_already_has_page_views_is_left_as_it_is(
+    connection: sa.Connection,
 ) -> None:
-    session = await session_from(db_session, test_book, EARLIER, LATER)
-    recorded = PageView(
-        reading_session_id=session.id,
-        start_xpoint=LATER[0],
-        end_xpoint=LATER[0],
-        start_offset=LATER[1],
-        end_offset=LATER[1],
-        shown_at=STARTED,
-        duration_ms=4000,
-    )
-    db_session.add(recorded)
-    await db_session.commit()
-
-    await migrate(db_session)
-
-    assert [view.id for view in await page_views_of(db_session, session)] == [recorded.id]
-
-
-async def test_a_session_without_page_views_or_a_stored_range_stops_the_migration(
-    db_session: AsyncSession, test_book: Book
-) -> None:
-    placed = await session_from(db_session, test_book, EARLIER, LATER)
-    unplaced = await create_test_reading_session(
-        db_session, test_book, test_book.user_id, start_time=STARTED, device_id="other"
+    session = session_from(connection, 1, EARLIER, LATER)
+    connection.execute(
+        page_views.insert().values(
+            id=7,
+            reading_session_id=session,
+            start_xpoint=LATER[0],
+            end_xpoint=LATER[0],
+            start_offset=LATER[1],
+            end_offset=LATER[1],
+            shown_at=STARTED,
+            duration_ms=4000,
+        )
     )
 
-    with pytest.raises(RuntimeError, match=rf"ids {unplaced.id}\."):
-        await migrate(db_session)
-    assert await page_views_of(db_session, placed) == []
+    migration._synthesize_page_views(connection)
+
+    assert [view.id for view in page_views_of(connection, session)] == [7]
 
 
-async def test_a_session_without_page_views_lasting_longer_than_a_day_stops_the_migration(
-    db_session: AsyncSession, test_book: Book
+def test_a_session_without_page_views_or_a_stored_range_stops_the_migration(
+    connection: sa.Connection,
 ) -> None:
-    left_open = await session_from(db_session, test_book, EARLIER, LATER, minutes=24 * 60 + 1)
+    placed = session_from(connection, 1, EARLIER, LATER)
+    session_from(connection, 2, None, None)
 
-    with pytest.raises(RuntimeError, match=rf"ids {left_open.id}\."):
-        await migrate(db_session)
-    assert await page_views_of(db_session, left_open) == []
+    with pytest.raises(RuntimeError, match=r"ids 2\."):
+        migration._synthesize_page_views(connection)
+    assert page_views_of(connection, placed) == []
+
+
+def test_a_session_without_page_views_lasting_longer_than_a_day_stops_the_migration(
+    connection: sa.Connection,
+) -> None:
+    left_open = session_from(connection, 1, EARLIER, LATER, minutes=24 * 60 + 1)
+
+    with pytest.raises(RuntimeError, match=r"ids 1\."):
+        migration._synthesize_page_views(connection)
+    assert page_views_of(connection, left_open) == []

@@ -148,7 +148,6 @@ def derived(book: BookLocations, xpoints: XPointRange) -> Locator:
 def caret(book: BookLocations, xpoint: XPoint) -> Locator:
     placed = book.caret_at(xpoint)
     assert placed is not None
-    assert placed.locator is not None
     return placed.locator
 
 

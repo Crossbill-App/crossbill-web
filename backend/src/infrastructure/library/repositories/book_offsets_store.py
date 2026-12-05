@@ -27,7 +27,6 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsUpdate,
     BookXPoints,
     PageViewId,
-    SessionEnds,
 )
 from src.domain.common.entity import EntityId
 from src.domain.common.value_objects import (
@@ -91,7 +90,9 @@ def _spanning(name: str, owner: str, *more: ColumnClause[Any]) -> TableClause:
 
 
 _highlights = _spanning("highlights", "book_id", column("chapter_id"))
-_sessions = _spanning("reading_sessions", "book_id")
+_sessions = table(
+    "reading_sessions", column("id"), column("book_id"), column("end_xpoint"), _offset("end_offset")
+)
 _page_views = _spanning("page_views", "reading_session_id")
 
 
@@ -99,11 +100,7 @@ def _xpoint(stored: str | None) -> XPoint | None:
     return None if stored is None else XPoint.parse(stored)
 
 
-def _session_ends(row: Row[Any]) -> SessionEnds[XPoint]:
-    return SessionEnds(_xpoint(row.start_xpoint), _xpoint(row.end_xpoint))
-
-
-def _pair_values(key: EntityId, pair: SessionEnds[CharacterOffset] | OffsetPair) -> dict[str, Any]:
+def _pair_values(key: EntityId, pair: OffsetPair) -> dict[str, Any]:
     return {"row_id": key.value, "new_start": pair.start, "new_end": pair.end}
 
 
@@ -140,7 +137,9 @@ class BookOffsetsStore:
                 HighlightId,
                 lambda row: XPointRange.parse(row.start_xpoint, row.end_xpoint),
             ),
-            sessions=await self._of_book(_sessions, book_id, ReadingSessionId, _session_ends),
+            sessions=await self._of_book(
+                _sessions, book_id, ReadingSessionId, lambda row: XPoint.parse(row.end_xpoint)
+            ),
             positions=await self._of_book(
                 _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
             ),
@@ -161,7 +160,7 @@ class BookOffsetsStore:
                 for highlight_id, placed in offsets.highlights.items()
             },
         )
-        await self._write_pairs(_sessions, offsets.sessions)
+        await self._write_single(_sessions, "end_offset", offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
         await self._delete(_highlights, offsets.unplaced_highlights)
         await self._delete(_page_views, offsets.unplaced_page_views)
@@ -210,7 +209,7 @@ class BookOffsetsStore:
     async def _write_pairs[K: EntityId](
         self,
         rows_of: TableClause,
-        offsets: Mapping[K, SessionEnds[CharacterOffset] | OffsetPair],
+        offsets: Mapping[K, OffsetPair],
         **more_columns: Mapping[K, Any],
     ) -> None:
         """Write each row's offsets, and its value of every other column given."""

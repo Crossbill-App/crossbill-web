@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 
 class ReadingSession(Base):
-    """ReadingSession model for tracking reading sessions from KOReader."""
+    """ReadingSession model for tracking reading sessions from both readers."""
 
     __tablename__ = "reading_sessions"
 
@@ -40,20 +40,14 @@ class ReadingSession(Base):
     )
     start_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
     end_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
-    start_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-    end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-    start_page: Mapped[int | None] = mapped_column(nullable=True)
-    end_page: Mapped[int | None] = mapped_column(nullable=True)
-    start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    # Nothing reads `start_locator`.
-    start_locator: Mapped[dict[str, Any] | None] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
+    # Where the reader stopped.
+    end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
+    end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
+    end_locator: Mapped[dict[str, Any]] = mapped_column(
+        JSON(none_as_null=True).with_variant(PG_JSONB(none_as_null=True), "postgresql"),
+        nullable=False,
     )
-    end_locator: Mapped[dict[str, Any] | None] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
-    )
-    device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    device_id: Mapped[str] = mapped_column(String(100), nullable=False)
     content_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, index=True
     )  # SHA-256 hash for deduplication

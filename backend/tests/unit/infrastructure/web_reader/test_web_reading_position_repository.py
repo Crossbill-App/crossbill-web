@@ -30,7 +30,7 @@ from src.infrastructure.web_reader.repositories.web_reading_position_repository 
     WebReadingPositionRepository,
 )
 from src.models import Book, User
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, create_test_reading_session
 
 FIRST = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 READER = UserId(1)
@@ -81,15 +81,9 @@ def a_position(
 
 async def a_session(db_session: AsyncSession, book: Book, tag: str) -> ReadingSessionId:
     """A real reading session row, because the pointer is a foreign key."""
-    session = ReadingSessionORM(
-        user_id=1,
-        book_id=book.id,
-        start_time=FIRST,
-        end_time=FIRST,
-        content_hash=f"hash-{tag}",
+    session = await create_test_reading_session(
+        db_session, book, 1, FIRST, minutes=0, device_id=f"device-{tag}"
     )
-    db_session.add(session)
-    await db_session.commit()
     return ReadingSessionId(session.id)
 
 

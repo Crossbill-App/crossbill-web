@@ -1,7 +1,6 @@
 """Tests for reading sessions API endpoints."""
 
-import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -18,6 +17,7 @@ from tests.conftest import (
     create_test_book,
     create_test_highlight,
     create_test_page_view,
+    create_test_reading_session,
 )
 from tests.test_locator_ingest import (
     CH1_P1,
@@ -71,8 +71,6 @@ async def test_reading_session(
         start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
         end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
         device_id="test-device-1",
-        start_xpoint="/body/div[1]/p[1]",
-        end_xpoint="/body/div[1]/p[50]",
     )
 
 
@@ -104,25 +102,17 @@ async def create_reading_session(
     user_id: int,
     start_time: datetime,
     end_time: datetime,
-    device_id: str | None = None,
-    start_xpoint: str | None = None,
-    end_xpoint: str | None = None,
+    device_id: str,
 ) -> models.ReadingSession:
     """Helper function to create a reading session."""
-    session = models.ReadingSession(
-        user_id=user_id,
-        book_id=book.id,
-        start_time=start_time,
-        end_time=end_time,
-        start_xpoint=start_xpoint,
-        end_xpoint=end_xpoint,
+    return await create_test_reading_session(
+        db_session,
+        book,
+        user_id,
+        start_time,
+        minutes=(end_time - start_time) // timedelta(minutes=1),
         device_id=device_id,
-        content_hash=str(uuid.uuid4()),
     )
-    db_session.add(session)
-    await db_session.commit()
-    await db_session.refresh(session)
-    return session
 
 
 # Chapter one's first paragraph to its third; a session of it alone stops at offset 11.
@@ -130,8 +120,15 @@ SCREEN = page_view(CH1_P1, PLACEABLE_END)
 
 
 def upload(start_time: str, end_time: str, **fields: object) -> dict[str, object]:
-    """One session as the plugin sends it, showing ``SCREEN`` unless told otherwise."""
-    return {"start_time": start_time, "end_time": end_time, "page_views": [SCREEN], **fields}
+    """One session as the plugin sends it, showing ``SCREEN`` on ``kobo-1`` unless told
+    otherwise."""
+    return {
+        "start_time": start_time,
+        "end_time": end_time,
+        "device_id": "kobo-1",
+        "page_views": [SCREEN],
+        **fields,
+    }
 
 
 async def sync_uploads(plugin_client: AsyncClient, *uploads: dict[str, object]) -> Response:
@@ -151,7 +148,7 @@ async def stored_sessions(db_session: AsyncSession) -> list[models.ReadingSessio
 class TestUploadReadingSessions:
     """Test suite for POST /reading_sessions/sync endpoint."""
 
-    async def test_a_session_is_stored_by_its_page_views_and_its_range_and_pages_are_ignored(
+    async def test_a_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         response = await sync_uploads(
@@ -182,8 +179,6 @@ class TestUploadReadingSessions:
         assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, tzinfo=UTC)
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, tzinfo=UTC)
         assert (session.end_xpoint, session.end_offset) == (CH1_P1, CharacterOffset(11))
-        assert (session.start_xpoint, session.start_offset) == (None, None)
-        assert (session.start_page, session.end_page) == (None, None)
 
     async def test_a_session_whose_page_views_run_backward_is_stored_with_all_of_them(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
@@ -314,6 +309,14 @@ class TestUploadReadingSessions:
             [upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=[])],
             [upload("invalid-date", "2024-01-15T11:00:00Z")],
             [
+                {
+                    key: value
+                    for key, value in upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z").items()
+                    if key != "device_id"
+                }
+            ],
+            [upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="")],
+            [
                 upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"),
                 {"start_time": "2024-01-16T10:00:00Z", "end_time": "2024-01-16T11:00:00Z"},
             ],
@@ -323,6 +326,8 @@ class TestUploadReadingSessions:
             "missing_page_views",
             "empty_page_views",
             "invalid_datetime",
+            "missing_device_id",
+            "empty_device_id",
             "mixed_valid_invalid",
         ],
     )

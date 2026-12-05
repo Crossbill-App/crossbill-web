@@ -39,7 +39,7 @@ class ReadingSessionView:
 
     id: int
     book_id: int
-    device_id: str | None
+    device_id: str
     content_hash: str
     start_time: dt
     end_time: dt

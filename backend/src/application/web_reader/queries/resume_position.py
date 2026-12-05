@@ -4,8 +4,8 @@ Not the same question as "what did the browser last store". Somebody who read
 three chapters on their e-reader last night has no browser position for those
 chapters at all, so both stored places are weighed and the later one wins.
 
-Nothing is derived here. R4.2 stores a locator beside every reading session, so
-this read serves a stored one or says the place could not be placed.
+Nothing is derived here: every reading session stores the Locator of where it
+stopped, and this read serves it.
 """
 
 from collections.abc import Mapping
@@ -29,8 +29,8 @@ class ResumeSource(StrEnum):
 class BrowserPosition:
     """Where the browser last stored this reader, as it sent it.
 
-    The locator is the navigator's own document, so its href names this API's
-    resource URL rather than a path inside the container.
+    Its locator is the navigator's own document, whose href names this API's
+    resource URL; a ``DevicePosition``'s is in the EPUB's container paths.
     """
 
     locator: Mapping[str, Any]
@@ -39,13 +39,9 @@ class BrowserPosition:
 
 @dataclass(frozen=True)
 class DevicePosition:
-    """Where the latest reading session another device wrote ended.
+    """Where the latest reading session another device wrote stopped."""
 
-    ``locator`` is ``None`` where nothing was ever derived for that end -- the
-    session still says the reader was somewhere, which is why it is a candidate.
-    """
-
-    locator: Locator | None
+    locator: Locator
     ended_at: datetime
 
 
@@ -63,39 +59,3 @@ class ResumePositionQueryProtocol(Protocol):
     async def resume_candidates(self, book_id: BookId, user_id: UserId) -> ResumeCandidates | None:
         """Return the book's stored places, or ``None`` if the user has no such book."""
         ...
-
-
-@dataclass(frozen=True)
-class ResumePosition:
-    """Where to open a book, and what that answer rests on.
-
-    Three states, and the reader treats each differently: no source at all means
-    the book has been read nowhere and opens at the beginning silently; a source
-    with a locator means navigate there; a source without one means a place was
-    recorded and cannot be placed in the EPUB, so the book opens at
-    the beginning *and says so*.
-
-    The two locator fields are two different things rather than one said twice.
-    ``browser_locator`` is the navigator's own stored document, in the coordinates
-    the manifest publishes. ``device_locator`` is in the EPUB's own container
-    paths, so something has to point it back at the serving URL.
-    """
-
-    source: ResumeSource | None = None
-    browser_locator: Mapping[str, Any] | None = None
-    device_locator: Locator | None = None
-    recorded_at: datetime | None = None
-
-    @property
-    def unresolved(self) -> bool:
-        """Whether the place is a device session whose end has no Locator.
-
-        A browser position always carries its Locator.
-        """
-        return (
-            self.source is not None and self.browser_locator is None and self.device_locator is None
-        )
-
-
-NOWHERE = ResumePosition()
-"""The answer for a book nobody has read anywhere: open at the beginning."""

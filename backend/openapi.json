@@ -4711,7 +4711,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. Both\nplaces were stored when they were reached, so nothing is derived to answer\nthis and no EPUB is read.\n\nAlways an object, never 404 and never null: a book nobody has opened is an\nordinary state, and the reader has to be able to tell it apart from a place\nthat could not be placed in the EPUB.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one (#792).",
+        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. Both\nplaces were stored when they were reached, so nothing is derived to answer\nthis and no EPUB is read.\n\nAlways an object, never 404 and never null: a book nobody has opened is an\nordinary state.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one (#792).",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -10465,14 +10465,7 @@
             "title": "Book Id"
           },
           "device_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Device Id"
           },
           "content_hash": {
@@ -10606,15 +10599,9 @@
             "deprecated": true
           },
           "device_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Device Id",
             "description": "Device identifier"
           },
@@ -10632,6 +10619,7 @@
         "required": [
           "start_time",
           "end_time",
+          "device_id",
           "page_views"
         ],
         "title": "ReadingSessionSyncItem",
@@ -11066,12 +11054,6 @@
             ],
             "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session synced from an e-reader. Null when the book has been read nowhere."
           },
-          "unresolved": {
-            "type": "boolean",
-            "title": "Unresolved",
-            "description": "Whether a place was recorded that cannot be placed in the EPUB: an e-reader session whose end has no locator. The book opens at the beginning and the reader is told their place was lost.",
-            "default": false
-          },
           "recorded_at": {
             "anyOf": [
               {
@@ -11088,7 +11070,7 @@
         },
         "type": "object",
         "title": "ResumePositionResponse",
-        "description": "Where the web reader should open a book, whichever device was there last.\n\nRead it as: navigate to ``locator`` if there is one; otherwise start at the\nbeginning, and say so if ``unresolved``."
+        "description": "Where the web reader should open a book, whichever device was there last.\n\nRead it as: navigate to ``locator`` if there is one; otherwise start at the\nbeginning."
       },
       "ResumeSource": {
         "type": "string",

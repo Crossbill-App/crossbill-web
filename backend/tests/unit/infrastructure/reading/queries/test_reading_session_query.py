@@ -9,11 +9,9 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.reading.queries.reading_session_query import ReadingSessionQuery
 from src.models import Book, Highlight, ReadingSession, User
-from tests.conftest import create_test_book, create_test_highlight
+from tests.conftest import create_test_book, create_test_highlight, create_test_reading_session
 
 DEFAULT_USER_ID = 1
-START_XPOINT = "/body/DocFragment[1]/body/div/p[1]/text().0"
-END_XPOINT = "/body/DocFragment[1]/body/div/p[9]/text().10"
 
 
 @pytest.fixture
@@ -35,19 +33,7 @@ async def add_session(
     start_time: datetime,
 ) -> ReadingSession:
     """Record a reading session for a book."""
-    session = ReadingSession(
-        user_id=user_id,
-        book_id=book.id,
-        start_time=start_time,
-        end_time=start_time + timedelta(minutes=20),
-        start_xpoint=START_XPOINT,
-        end_xpoint=END_XPOINT,
-        content_hash=f"hash-{start_time.isoformat()}-{book.id}",
-    )
-    db_session.add(session)
-    await db_session.commit()
-    await db_session.refresh(session)
-    return session
+    return await create_test_reading_session(db_session, book, user_id, start_time)
 
 
 async def link(db_session: AsyncSession, session: ReadingSession, highlight: Highlight) -> None:

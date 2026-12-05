@@ -11,7 +11,8 @@
   the Locator source hashes; 2026-12-03 — *Amendment 14* moves the conversion to
   `crossbill-location`; 2026-12-05 — *Amendment 15* revises the session rules of
   *Amendments 3, 10 and 12*; 2026-12-05 — *Amendment 16* links a Reading Session
-  to the highlights on its Page Views
+  to the highlights on its Page Views; 2026-12-05 — *Amendment 17* gives a Reading
+  Session one required stopping place
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -1510,3 +1511,32 @@ the start-to-end rule of *Amendment 12*.
   for old sessions are not needed.
 - **Not by time.** `highlights.datetime` is device-local time without a zone,
   so it cannot be placed inside a session's time span.
+
+## Amendment 17: a Reading Session stores one required stopping place
+
+**Date:** 2026-12-05. **Decided in:** #1116, part of #1063.
+
+Migration 100 drops `start_xpoint`, `start_offset`, `start_locator`,
+`start_page` and `end_page` from `reading_sessions`, and makes `end_xpoint`,
+`end_offset`, `end_locator` and `device_id` required. It refuses to run, naming
+the rows, while a session lacks any of the four; a Locator stored as the JSON
+value null counts as lacking. This drops the `start_locator` that *Amendment 13*
+kept, and ends *Amendment 6*'s "Null is a real answer" for where a session
+stopped.
+
+- **The stop's Locator cannot fail to derive.** A KOReader session stops at the
+  start of the Page View shown last. The resolve that placed that Page View
+  resolves the same xpoint, and a caret lies in one spine document, so
+  `crossbill-location` always writes its Locator: `Caret.locator` is required.
+  The Web Reader stores the Locator the browser sent, in the same write as the
+  session row. An exception from the derivation now fails the sync instead of
+  storing a session without a Locator.
+- **The recompute keeps a stop it cannot place.** A session whose stopping
+  xpoint the EPUB does not place is a fault, as for a web reading position: it
+  is logged as `session_not_placed` and keeps its offset and Locator.
+- **Every session names its device.** The sync's `device_id` is required. Every
+  plugin at the 0.17.0 minimum sends one, so the minimum stays.
+- **Resume weighs every session but the Web Reader's own**, and each carries a
+  Locator. The resume response loses `unresolved`: no stored place lacks its
+  Locator, so the reader is told their place was lost only when the navigator
+  cannot place it.

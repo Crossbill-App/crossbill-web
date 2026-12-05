@@ -50,19 +50,16 @@ const LANDING_QUERY = {
 export interface ReaderLanding {
   /** Where to open the book, or `null` to start at the beginning. */
   locator: EbookLocation | null;
-  /** Whether a place exists that the server could not place in this EPUB. */
-  lost: boolean;
   /** For a jump, the chapter to fall back to where the passage cannot be reached. */
   chapter: ChapterHint | null;
 }
 
-// No locator is either a place the server could not put anywhere in the EPUB,
-// or an ordinary book nobody has read, which is not worth a word. A query that
-// errored arrives here too, as neither.
-const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding =>
-  stored?.locator
-    ? { locator: fromBrowserLocator(stored.locator), lost: false, chapter: null }
-    : { locator: null, lost: stored?.unresolved === true, chapter: null };
+// No locator is an ordinary book nobody has read, which is not worth a word. A
+// query that errored arrives here too.
+const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding => ({
+  locator: stored?.locator ? fromBrowserLocator(stored.locator) : null,
+  chapter: null,
+});
 
 // A chapter has nothing to ask the server for: the book boots at the beginning
 // and the walk to the chapter's own place in the contents finishes the landing.
@@ -72,10 +69,9 @@ const jumpFrom = (
   placed: HighlightLocatorResponse | undefined
 ): ReaderLanding =>
   target.kind === 'chapter'
-    ? { locator: null, lost: false, chapter: chapterHintForChapter(chapters, target.id) }
+    ? { locator: null, chapter: chapterHintForChapter(chapters, target.id) }
     : {
         locator: placed?.locator ? fromLocatorSchema(placed.locator) : null,
-        lost: false,
         chapter: chapterHintForHighlight(chapters, target.id),
       };
 

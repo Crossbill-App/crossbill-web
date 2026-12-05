@@ -34,8 +34,12 @@ export interface ReadingSessionSyncItem {
    * @deprecated
    */
   end_page?: number | null;
-  /** Device identifier */
-  device_id?: string | null;
+  /**
+   * Device identifier
+   * @minLength 1
+   * @maxLength 100
+   */
+  device_id: string;
   /**
    * Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is dropped; a session left with none is refused. The session stopped at the start of the one shown last.
    * @minItems 1

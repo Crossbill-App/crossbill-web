@@ -718,7 +718,6 @@ class TestGetBookDetails:
                 book,
                 DEFAULT_USER_ID,
                 datetime(2024, 1, day, 14, tzinfo=UTC),
-                start_offset=1000,
                 end_offset=end,
             )
 
@@ -1179,6 +1178,7 @@ class TestBookLastSynced:
                     {
                         "start_time": "2024-01-15T10:00:00Z",
                         "end_time": "2024-01-15T11:00:00Z",
+                        "device_id": "kobo-1",
                         "page_views": [page_view(CH1_P1, PLACEABLE_END)],
                     }
                 ],
@@ -1207,6 +1207,7 @@ class TestBookLastSynced:
                     {
                         "start_time": "2011-03-01T10:00:00Z",
                         "end_time": "2011-03-01T11:00:00Z",
+                        "device_id": "kobo-1",
                         "page_views": [page_view(CH1_P1, PLACEABLE_END)],
                     }
                 ],

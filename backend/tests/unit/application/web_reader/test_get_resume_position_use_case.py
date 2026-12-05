@@ -16,7 +16,6 @@ from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
     DevicePosition,
     ResumeCandidates,
-    ResumeSource,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 
@@ -50,21 +49,21 @@ def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> Resu
     )
 
 
-async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> ResumeSource | None:
+async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> type:
     use_case = GetResumePositionUseCase(
         StoredCandidates(candidates(device_ended_at, browser_recorded_at))
     )
     resume = await use_case.get_resume_position(BookId(1), UserId(1))
-    return resume.source
+    return type(resume)
 
 
 async def test_a_zoneless_session_a_minute_later_still_beats_the_browser() -> None:
     later = (NOON + timedelta(minutes=1)).replace(tzinfo=None)
 
-    assert await answer(device_ended_at=later, browser_recorded_at=NOON) == ResumeSource.KOREADER
+    assert await answer(device_ended_at=later, browser_recorded_at=NOON) == DevicePosition
 
 
 async def test_a_zoneless_session_a_minute_earlier_still_loses_to_the_browser() -> None:
     earlier = (NOON - timedelta(minutes=1)).replace(tzinfo=None)
 
-    assert await answer(device_ended_at=earlier, browser_recorded_at=NOON) == ResumeSource.WEB
+    assert await answer(device_ended_at=earlier, browser_recorded_at=NOON) == BrowserPosition

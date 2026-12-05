@@ -19,7 +19,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import ReadingPlace
+from src.domain.reading.value_objects.reading_place import ReadingPlace
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 LATER = STARTED + timedelta(minutes=10)
@@ -37,17 +37,15 @@ def reaching(number: int) -> ReadingPlace:
     return ReadingPlace(a_page(number), offset=offset_of(number))
 
 
-def a_session(
-    began_at: ReadingPlace | None = None,
-    stopped_at: ReadingPlace | None = None,
-) -> ReadingSession:
+def a_session(stopped_at: int = 1) -> ReadingSession:
+    """A session begun at ``STARTED`` and stopped at the page ``stopped_at``."""
     return ReadingSession.create(
         user_id=UserId(1),
         book_id=BookId(2),
         start_time=STARTED,
         end_time=STARTED,
-        began_at=began_at,
-        stopped_at=stopped_at,
+        stopped_at=reaching(stopped_at),
+        device_id="kobo-1",
     )
 
 
@@ -82,23 +80,16 @@ class TestTheEndTime:
         assert session.end_time == LATER
 
 
-def ranged(start: int, end: int) -> ReadingSession:
-    """A session from one page to another, each page 100 characters into the book."""
-    return a_session(began_at=reaching(start), stopped_at=reaching(end))
-
-
 class TestWhereTheReaderStopped:
-    def test_a_reader_paging_back_past_where_the_session_began_moves_the_stop_back(
-        self,
-    ) -> None:
-        session = ranged(4, 9)
+    def test_a_reader_paging_back_moves_the_stop_back(self) -> None:
+        session = a_session(stopped_at=9)
 
         session.extend_to(LATER, place=reaching(2))
 
-        assert (session.began_at, session.stopped_at) == (reaching(4), reaching(2))
+        assert session.stopped_at == reaching(2)
 
     def test_a_write_without_a_place_leaves_the_stop(self) -> None:
-        session = ranged(1, 9)
+        session = a_session(stopped_at=9)
 
         session.extend_to(LATER)
 
@@ -128,13 +119,6 @@ class TestWorthKeeping:
 
         assert session.refusal(MINIMUM, has_stored_page_views=False) is None
 
-    def test_where_it_began_and_stopped_does_not_matter(self) -> None:
-        session = a_session(began_at=reaching(2), stopped_at=reaching(2))
-        session.extend_to(LATER)
-        session.record_page_views([shown(5), shown(1)])
-
-        assert session.refusal(MINIMUM, has_stored_page_views=False) is None
-
     def test_a_session_shorter_than_the_minimum_is_refused_whatever_it_showed(self) -> None:
         session = a_session()
         session.extend_to(STARTED + MINIMUM - timedelta(seconds=1))
@@ -143,7 +127,7 @@ class TestWorthKeeping:
         assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.TOO_SHORT
 
     def test_a_session_without_a_page_view_is_refused(self) -> None:
-        session = a_session(began_at=reaching(1), stopped_at=reaching(9))
+        session = a_session(stopped_at=9)
         session.extend_to(LATER)
 
         assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.NO_PAGE_VIEW

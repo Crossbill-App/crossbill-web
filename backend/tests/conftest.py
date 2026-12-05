@@ -231,6 +231,12 @@ async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int
 
 BOOK_START_XPOINT = "/body/DocFragment[1]/body"
 NO_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(0))
+# A caret Locator at the start of the minimal EPUB.
+STOPPED_AT_BOOK_START: dict[str, Any] = {
+    "href": "OEBPS/chapter1.xhtml",
+    "type": "application/xhtml+xml",
+    "locations": {"progression": 0.0},
+}
 
 
 def chapter_row(**columns: Any) -> Chapter:  # noqa: ANN401
@@ -401,13 +407,13 @@ async def create_test_reading_session(
     user_id: int,
     start_time: dt,
     minutes: int = 20,
-    start_xpoint: str | None = None,
-    end_xpoint: str | None = None,
-    device_id: str | None = None,
-    start_offset: int | None = None,
-    end_offset: int | None = None,
+    end_xpoint: str = BOOK_START_XPOINT,
+    device_id: str = "test-device",
+    end_offset: int = 0,
+    end_locator: dict[str, Any] = STOPPED_AT_BOOK_START,
 ) -> ReadingSession:
-    """Record a reading session that ran ``minutes`` from ``start_time``.
+    """Record a reading session that ran ``minutes`` from ``start_time`` and stopped at
+    ``end_xpoint``, which is the book's start unless told otherwise.
 
     The content hash only has to be unique per user, so it is derived from what
     already distinguishes one test session from another.
@@ -417,12 +423,11 @@ async def create_test_reading_session(
         book_id=book.id,
         start_time=start_time,
         end_time=start_time + timedelta(minutes=minutes),
-        start_xpoint=start_xpoint,
         end_xpoint=end_xpoint,
+        end_offset=CharacterOffset(end_offset),
+        end_locator=end_locator,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
-        start_offset=None if start_offset is None else CharacterOffset(start_offset),
-        end_offset=None if end_offset is None else CharacterOffset(end_offset),
     )
     db_session.add(session)
     await db_session.commit()

@@ -1,10 +1,11 @@
 """Read use case behind the reading-position read: where does this book open?"""
 
+from dataclasses import replace
+
 from src.application.web_reader.queries.resume_position import (
-    NOWHERE,
-    ResumePosition,
+    BrowserPosition,
+    DevicePosition,
     ResumePositionQueryProtocol,
-    ResumeSource,
 )
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects.ids import BookId, UserId
@@ -17,8 +18,10 @@ class GetResumePositionUseCase:
     def __init__(self, resume_position_query: ResumePositionQueryProtocol) -> None:
         self.resume_position_query = resume_position_query
 
-    async def get_resume_position(self, book_id: BookId, user_id: UserId) -> ResumePosition:
-        """Return where to open this book, or :data:`NOWHERE` if it has been read nowhere.
+    async def get_resume_position(
+        self, book_id: BookId, user_id: UserId
+    ) -> BrowserPosition | DevicePosition | None:
+        """Return where to open this book, or ``None`` if it has been read nowhere.
 
         Raises:
             BookNotFoundError: If the user has no such book.
@@ -34,15 +37,7 @@ class GetResumePositionUseCase:
         if device is not None and (
             browser is None or as_aware(device.ended_at) > as_aware(browser.recorded_at)
         ):
-            return ResumePosition(
-                source=ResumeSource.KOREADER,
-                device_locator=device.locator,
-                recorded_at=as_aware(device.ended_at),
-            )
+            return replace(device, ended_at=as_aware(device.ended_at))
         if browser is None:
-            return NOWHERE
-        return ResumePosition(
-            source=ResumeSource.WEB,
-            browser_locator=browser.locator,
-            recorded_at=as_aware(browser.recorded_at),
-        )
+            return None
+        return replace(browser, recorded_at=as_aware(browser.recorded_at))

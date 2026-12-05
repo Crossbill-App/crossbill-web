@@ -84,7 +84,6 @@ class TestGetBookStatistics:
             DEFAULT_USER_ID,
             datetime(2024, 3, 4, 20, tzinfo=UTC),
             minutes=50,
-            start_offset=1000,
             end_offset=3000,
         )
 

@@ -69,11 +69,10 @@ export const aPositionList = (overrides: Partial<PositionList> = {}): PositionLi
   ...overrides,
 });
 
-/** The answer for a book nobody has opened anywhere, which is not a lost place. */
+/** The answer for a book nobody has opened anywhere. */
 export const nowhereToResume = (): ResumePositionResponse => ({
   locator: null,
   source: null,
-  unresolved: false,
   recorded_at: null,
 });
 
@@ -92,7 +91,6 @@ export const aResumePosition = (
     locations: { progression: 0.5, totalProgression: 0.75 },
   },
   source: 'web',
-  unresolved: false,
   recorded_at: '2026-09-01T19:30:00Z',
   ...overrides,
 });
