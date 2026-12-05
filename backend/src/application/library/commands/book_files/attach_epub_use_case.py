@@ -100,8 +100,6 @@ class AttachEpubUseCase:
         return book
 
     def _derive(self, content: bytes, book_id: BookId, *, extract_cover: bool) -> _DerivedEpub:
-        if not self.epub_parser.validate_epub(content):
-            raise InvalidEbookError("EPUB structure validation failed", ebook_type="EPUB")
         try:
             book_locations = self.book_locations_service.open(content)
         except UnreadableEpubError as exc:

@@ -21,30 +21,6 @@ class EpubParserService:
     """Infrastructure service for parsing EPUB files."""
 
     @trims_memory
-    def validate_epub(self, content: bytes) -> bool:
-        """
-        Validate epub file using ebooklib.
-
-        Args:
-            content: The file content as bytes
-
-        Returns:
-            True if valid epub, False otherwise
-        """
-        try:
-            epub_file = BytesIO(content)
-            book = epub.read_epub(epub_file)
-
-            if not book.get_metadata("DC", "title"):
-                logger.warning("EPUB missing title metadata")
-
-            return True
-
-        except Exception as e:
-            logger.error(f"EPUB validation failed: {e!s}")
-            return False
-
-    @trims_memory
     def parse_publication(self, epub_content: bytes) -> ParsedPublication:
         """Resolve an EPUB into its reading order, resources, TOC and metadata."""
         return read_publication(epub_content)
