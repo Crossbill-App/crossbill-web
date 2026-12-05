@@ -20,7 +20,6 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 
 
 @dataclass(frozen=True)
@@ -28,6 +27,14 @@ class PageViewId(EntityId):
     """The row id of a stored Page View, which the domain holds only as a value."""
 
     value: int
+
+
+@dataclass(frozen=True)
+class SessionEnds[T]:
+    """Where a session began and where it stopped, either of which it can lack."""
+
+    start: T | None
+    end: T | None
 
 
 @dataclass(frozen=True)
@@ -43,7 +50,7 @@ class BookXPoints:
 
     chapters_in_toc_order: list[tuple[ChapterId, XPoint | None]]
     highlights: dict[HighlightId, XPointRange]
-    sessions: dict[ReadingSessionId, XPointRange | None]
+    sessions: dict[ReadingSessionId, SessionEnds[XPoint]]
     positions: dict[WebReadingPositionId, XPoint]
     page_views: dict[PageViewId, XPointRange]
 
@@ -69,7 +76,7 @@ class BookOffsetsUpdate:
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterRange]
     highlights: dict[HighlightId, PlacedHighlight]
-    sessions: dict[ReadingSessionId, SessionOffsets | None]
+    sessions: dict[ReadingSessionId, SessionEnds[CharacterOffset]]
     positions: dict[WebReadingPositionId, CharacterOffset]
     page_views: dict[PageViewId, CharacterRange]
     unplaced_highlights: list[HighlightId]

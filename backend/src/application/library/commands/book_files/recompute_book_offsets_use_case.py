@@ -15,18 +15,19 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsUpdate,
     BookXPoints,
     PlacedHighlight,
+    SessionEnds,
 )
 from src.application.library.protocols.file_repository import (
     FileRepositoryProtocol,
     StoredEpubMissingError,
 )
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.placement import place_session
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
 from src.domain.common.value_objects import (
     ChapterId,
+    CharacterOffset,
     CharacterRange,
     XPoint,
     XPointRange,
@@ -50,6 +51,10 @@ def _spans[K](
         else:
             placed[key] = span
     return placed, unplaced
+
+
+def _offset(book_locations: BookLocations, xpoint: XPoint | None) -> CharacterOffset | None:
+    return book_locations.offset_of(xpoint) if xpoint is not None else None
 
 
 def _chapter_ranges(
@@ -84,8 +89,10 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             for highlight_id, span in highlights.items()
         },
         sessions={
-            session_id: place_session(book_locations, xpoints) if xpoints is not None else None
-            for session_id, xpoints in rows.sessions.items()
+            session_id: SessionEnds(
+                _offset(book_locations, ends.start), _offset(book_locations, ends.end)
+            )
+            for session_id, ends in rows.sessions.items()
         },
         positions={
             position_id: offset
