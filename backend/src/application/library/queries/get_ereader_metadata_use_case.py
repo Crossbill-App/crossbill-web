@@ -16,7 +16,6 @@ class EreaderMetadata:
     author: str | None
     cover_file: str | None
     cover_blurhash: str | None
-    has_ebook: bool
 
 
 class GetEreaderMetadataUseCase:
@@ -37,7 +36,7 @@ class GetEreaderMetadataUseCase:
             user_id: ID of the user
 
         Returns:
-            EreaderMetadata with book info and file availability flags
+            EreaderMetadata with the book's id, title, author and cover
 
         Raises:
             BookNotFoundError: If book is not found for the given client_book_id
@@ -46,14 +45,10 @@ class GetEreaderMetadataUseCase:
 
         book = await require_book_by_client_id(self.book_repository, client_book_id, user_id_vo)
 
-        cover_file = book.cover_file
-        has_ebook = book.ebook_file is not None
-
         return EreaderMetadata(
             book_id=book.id.value,
             title=book.title,
             author=book.author,
-            cover_file=cover_file,
+            cover_file=book.cover_file,
             cover_blurhash=book.cover_blurhash,
-            has_ebook=has_ebook,
         )

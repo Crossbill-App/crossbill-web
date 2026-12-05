@@ -12,7 +12,7 @@ from src.application.semantic.content_type import ContentType
 from src.infrastructure.semantic.routers.limits import MAX_SEARCH_ITEMS_PER_TYPE
 from src.infrastructure.semantic.routers.search import MAX_QUERY_LENGTH
 from src.models import Book, Chapter, Highlight, User
-from tests.conftest import chapter_row, create_test_book, create_test_highlight
+from tests.conftest import book_row, chapter_row, create_test_book, create_test_highlight
 from tests.fakes import FakeEmbeddingClient
 from tests.semantic_helpers import (
     embeddings_disabled,
@@ -236,7 +236,7 @@ class TestRenderableFields:
         test_book: Book,
     ) -> None:
         """The old ``text`` field concatenated title and body; a list row needs them apart."""
-        second = Book(user_id=test_book.user_id, title="Second Book")
+        second = book_row(user_id=test_book.user_id, title="Second Book")
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
@@ -322,7 +322,9 @@ class TestRenderableFields:
         test_book: Book,
     ) -> None:
         """A book with no cover is normal, so both fields must be nullable end to end."""
-        second = Book(user_id=test_book.user_id, title="Second Book", cover_file="cover-two.jpg")
+        second = book_row(
+            user_id=test_book.user_id, title="Second Book", cover_file="cover-two.jpg"
+        )
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
@@ -464,7 +466,7 @@ class TestBookScoping:
         test_book: Book,
     ) -> None:
         """The embedding's scope is NULL for such a note, so this used to find nothing."""
-        second = Book(user_id=test_book.user_id, title="Second Book")
+        second = book_row(user_id=test_book.user_id, title="Second Book")
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
@@ -487,7 +489,7 @@ class TestBookScoping:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        other = Book(user_id=test_book.user_id, title="Other Book")
+        other = book_row(user_id=test_book.user_id, title="Other Book")
         db_session.add(other)
         await db_session.commit()
         await db_session.refresh(other)
@@ -507,7 +509,7 @@ class TestBookScoping:
         test_book: Book,
     ) -> None:
         mine = await plant_indexed_highlight(db_session, test_book, "here", vector=[1.0, 0.0])
-        other = Book(user_id=test_book.user_id, title="Other Book")
+        other = book_row(user_id=test_book.user_id, title="Other Book")
         db_session.add(other)
         await db_session.commit()
         await db_session.refresh(other)
@@ -532,7 +534,7 @@ class TestBookScoping:
         db_session.add(other_user)
         await db_session.commit()
         await db_session.refresh(other_user)
-        other_book = Book(user_id=other_user.id, title="Not Yours")
+        other_book = book_row(user_id=other_user.id, title="Not Yours")
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)
@@ -686,7 +688,7 @@ class TestResultPaging:
         db_session.add(other_user)
         await db_session.commit()
         await db_session.refresh(other_user)
-        other_book = Book(user_id=other_user.id, title="Someone else's")
+        other_book = book_row(user_id=other_user.id, title="Someone else's")
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)
@@ -775,7 +777,7 @@ async def _plant_two_book_neighbourhood(
     for index in range(same_book):
         await plant_indexed_highlight(db_session, anchor_book, f"same {index}", vector=[1.0, 0.0])
 
-    other_book = Book(user_id=anchor_book.user_id, title="The Other Book")
+    other_book = book_row(user_id=anchor_book.user_id, title="The Other Book")
     db_session.add(other_book)
     await db_session.commit()
     await db_session.refresh(other_book)

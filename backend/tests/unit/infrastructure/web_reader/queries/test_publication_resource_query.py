@@ -15,7 +15,7 @@ from src.application.web_reader.publications import (
     PublicationResource,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.library.exceptions import EbookFileNotFoundError, InvalidEbookError
+from src.domain.library.exceptions import InvalidEbookError
 from src.domain.web_reader.exceptions import PublicationResourceNotFoundError
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.web_reader.queries.publication_resource_query import (
@@ -240,23 +240,6 @@ async def test_stored_file_that_is_not_an_archive_is_an_invalid_ebook(
     write_epub(storage_dir, b"not a zip at all")
 
     with pytest.raises(InvalidEbookError):
-        await query.get_publication_resource(
-            BookId(test_book.id),
-            UserId(DEFAULT_USER_ID),
-            "EPUB/text/chapter 1.xhtml",
-            known_versions=frozenset(),
-        )
-
-
-async def test_index_whose_epub_is_not_stored_raises(
-    query: PublicationResourceQuery,
-    db_session: AsyncSession,
-    test_book: Book,
-    storage_dir: Path,
-) -> None:
-    await store_publication(db_session, test_book, parse_fixture("nested_toc"), FILE_NAME)
-
-    with pytest.raises(EbookFileNotFoundError):
         await query.get_publication_resource(
             BookId(test_book.id),
             UserId(DEFAULT_USER_ID),

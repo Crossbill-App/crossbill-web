@@ -25,7 +25,7 @@ class SessionOffsets:
 
 @dataclass(frozen=True)
 class ReadingPlace:
-    """Where a reader is, with ``offset`` ``None`` when the xpoint names no place in the book."""
+    """Where a reader is: the xpoint and the Character Offset the book places it at."""
 
     xpoint: XPoint
-    offset: CharacterOffset | None
+    offset: CharacterOffset

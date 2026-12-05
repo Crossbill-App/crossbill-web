@@ -178,9 +178,6 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   if (sessionStatus === 'error') {
     return <ReaderMessage onClose={onClose}>{t('reader.shell.sessionFailed')}</ReaderMessage>;
   }
-  if (book.status === 'missing') {
-    return <ReaderMessage onClose={onClose}>{t('reader.shell.noEpubFile')}</ReaderMessage>;
-  }
   if (book.status === 'error') {
     return (
       <ReaderMessage onClose={onClose} onRetry={book.retry}>

@@ -17,7 +17,7 @@ from src import models
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import Book
 from src.infrastructure.library.repositories.book_repository import BookRepository
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, stored_files
 
 # md5(b"Uploaded Book|"), the id the plugin would compute from the fixture EPUB.
 FILE_CLIENT_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
@@ -64,11 +64,9 @@ class TestEreaderBookUpload:
         assert response.status_code == status.HTTP_200_OK, response.text
         body = response.json()
         assert body["bookname"] == "Uploaded Book"
-        assert body["has_ebook"] is True
 
         stored = await plugin_client.get(f"/api/v1/ereader/books/{FILE_CLIENT_BOOK_ID}")
         assert stored.json()["book_id"] == body["book_id"]
-        assert stored.json()["has_ebook"] is True
 
     async def test_a_repeated_upload_answers_the_existing_book(
         self,
@@ -83,7 +81,6 @@ class TestEreaderBookUpload:
 
         assert second.status_code == status.HTTP_200_OK, second.text
         assert second.json()["book_id"] == first.json()["book_id"]
-        assert second.json()["has_ebook"] is True
         assert await book_count(db_session) == 1
 
     async def test_the_devices_id_wins_over_the_files(
@@ -134,8 +131,6 @@ class TestEreaderBookUpload:
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] != theirs_id
-        await db_session.refresh(theirs)
-        assert theirs.ebook_file is None
 
     async def test_an_upload_that_loses_a_create_race_answers_the_winners_book(
         self,
@@ -156,6 +151,7 @@ class TestEreaderBookUpload:
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] == winner_id
         assert await book_count(db_session) == 1
+        assert stored_files(storage_dir) == []
 
 
 class TestRejectedEreaderUploads:

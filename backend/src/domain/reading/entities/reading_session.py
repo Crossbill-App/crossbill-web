@@ -133,8 +133,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         offer an earlier moment, and taking it would shorten a session that really
         did run that long. The range ends at the place only when its offset is at or
         after the session's end offset, so ``offsets`` stay those of the stored
-        xpoints; without an offset on either side the range is left as it is. Only a
-        session that began with a range is given a new end.
+        xpoints; a session without offsets keeps its range as it is. Only a session
+        that began with a range is given a new end.
         """
         if as_aware(moment) < as_aware(self.start_time):
             raise DomainError("A reading session cannot be extended to before it started")
@@ -153,7 +153,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         # Compared with the end rather than the start, so the refusal that leaves the
         # range alone is "behind where the reader has already been" rather than the
         # far weaker "behind where the sitting opened".
-        if self.offsets is None or place.offset is None or place.offset < self.offsets.end:
+        if self.offsets is None or place.offset < self.offsets.end:
             return
         self.xpoints = XPointRange(start=xpoints.start, end=place.xpoint)
         self.offsets = SessionOffsets(start=self.offsets.start, end=place.offset)

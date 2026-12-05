@@ -3,6 +3,7 @@
 import asyncio
 import logging
 
+from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.config import BOOK_COVERS_DIR, EPUBS_DIR  # type: ignore[attr-defined]
 
 logger = logging.getLogger(__name__)
@@ -35,18 +36,16 @@ class FileRepository:
         logger.info(f"Saved cover file: {file_path}")
         return file_path.name
 
-    async def delete_epub(self, filename: str | None) -> bool:
+    async def delete_epub(self, filename: str) -> bool:
         """
         Delete an EPUB file by filename.
 
         Args:
-            filename: Name of the file to delete, or None
+            filename: Name of the file to delete
 
         Returns:
-            True if file was deleted, False if not found or filename is None
+            True if file was deleted, False if not found
         """
-        if filename is None:
-            return False
         _validate_filename(filename)
         file_path = EPUBS_DIR / filename
         if not await asyncio.to_thread(file_path.exists):
@@ -87,23 +86,19 @@ class FileRepository:
             logger.error(f"Failed to delete cover file {file_path}: {e!s}")
             return False
 
-    async def get_epub(self, filename: str | None) -> bytes | None:
+    async def get_epub(self, filename: str) -> bytes:
         """
         Get EPUB file content by filename.
 
-        Args:
-            filename: Name of the file to read
-
-        Returns:
-            EPUB file content as bytes, or None if not found
+        Raises:
+            StoredEpubMissingError: If no EPUB file has that name.
         """
-        if filename is None:
-            return None
         _validate_filename(filename)
         file_path = EPUBS_DIR / filename
-        if not await asyncio.to_thread(file_path.exists):
-            return None
-        return await asyncio.to_thread(file_path.read_bytes)
+        try:
+            return await asyncio.to_thread(file_path.read_bytes)
+        except FileNotFoundError as e:
+            raise StoredEpubMissingError(filename) from e
 
     async def get_cover(self, filename: str | None) -> bytes | None:
         """

@@ -41,9 +41,9 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     book_id: BookId
     locator: Mapping[str, Any]
     xpoint: XPoint
+    offset: CharacterOffset
     updated_at: datetime
     recorded_at: datetime
-    offset: CharacterOffset | None = None
     reading_session_id: ReadingSessionId | None = None
 
     def __post_init__(self) -> None:
@@ -58,9 +58,9 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
         book_id: BookId,
         locator: Mapping[str, Any],
         xpoint: XPoint,
+        offset: CharacterOffset,
         written_at: datetime,
         recorded_at: datetime,
-        offset: CharacterOffset | None = None,
     ) -> "WebReadingPosition":
         """Describe where a reader is now, for the store to write if it is the latest.
 
@@ -75,7 +75,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
             book_id=book_id,
             locator=locator,
             xpoint=xpoint,
+            offset=offset,
             updated_at=written_at,
             recorded_at=recorded_at,
-            offset=offset,
         )

@@ -569,16 +569,6 @@ async def test_a_book_whose_file_cannot_be_read_is_answered_apart_from_a_bad_sel
     assert await stored_highlights(db_session, book) == []
 
 
-async def test_a_book_with_no_epub_is_not_found(
-    client: AsyncClient, db_session: AsyncSession, test_book: models.Book
-) -> None:
-    response = await post(client, test_book)
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert response.json()["error"] == "not_found"
-    assert await stored_highlights(db_session, test_book) == []
-
-
 async def test_another_users_book_is_not_found(
     client: AsyncClient, db_session: AsyncSession, storage_dir: Path
 ) -> None:

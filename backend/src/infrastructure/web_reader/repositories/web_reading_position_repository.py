@@ -156,8 +156,8 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
         book_id=BookId(row["book_id"]),
         locator=row["locator"],
         xpoint=XPoint.parse(row["xpoint"]),
+        offset=row["offset"],
         updated_at=as_aware(row["updated_at"]),
         recorded_at=as_aware(row["recorded_at"]),
-        offset=row["offset"],
         reading_session_id=ReadingSessionId(session_id) if session_id else None,
     )

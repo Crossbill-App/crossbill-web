@@ -40,6 +40,7 @@ from src.infrastructure.reading.repositories.reading_session_repository import (
 )
 from tests.conftest import (
     MINIMAL_EPUB,
+    RULE_VERSION,
     chapter_row,
     create_test_book,
     create_test_flashcard,
@@ -69,9 +70,8 @@ from tests.test_locator_ingest import (
 
 EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
-MISSING_FILE = "missing.epub"
+LOST_FILE = "lost.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
-RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
 
 CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
@@ -124,7 +124,7 @@ async def recompute_outdated(
     ).recompute_outdated()
 
 
-async def book(db_session: AsyncSession, user_id: int, ebook_file: str | None) -> models.Book:
+async def book(db_session: AsyncSession, user_id: int, ebook_file: str) -> models.Book:
     return await plant(
         db_session,
         await create_test_book(
@@ -293,16 +293,33 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
     assert (await stored(db_session, in_chapter_one)).chapter_id is None
 
 
-async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
+async def test_a_session_xpoint_that_names_no_place_in_the_book_leaves_it_without_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
-    reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
     await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, half_lost)) == (None, None)
-    assert (await stored(db_session, reached)).offset is None
+
+
+@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
+async def test_a_position_the_book_cannot_place_keeps_its_offset_and_is_reported_once(
+    db_session: AsyncSession, minimal_book: models.Book, xpoint: str
+) -> None:
+    lost = await position(db_session, minimal_book, xpoint)
+    lost_id = lost.id
+
+    with capture_logs() as logs:
+        await recompute_outdated(db_session)
+
+    assert (await stored(db_session, lost)).offset == STALE[0]
+    assert [
+        (entry["log_level"], entry["position_id"])
+        for entry in logs
+        if entry["event"] == "position_not_placed"
+    ] == [("error", lost_id)]
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
@@ -379,18 +396,20 @@ async def test_the_books_of_every_user_are_recomputed(
     assert (await stored(db_session, their_book)).total_characters == CharacterOffset(272)
 
 
-@pytest.mark.parametrize("ebook_file", [BROKEN_FILE, MISSING_FILE])
-async def test_a_book_whose_epub_cannot_be_read_is_left_for_the_next_run(
+@pytest.mark.parametrize(
+    "ebook_file", [BROKEN_FILE, LOST_FILE], ids=["unreadable", "lost-from-storage"]
+)
+async def test_a_book_whose_epub_is_unreadable_or_lost_is_left_for_the_next_run(
     db_session: AsyncSession, test_user: models.User, ebook_file: str
 ) -> None:
-    """The unreadable book comes first, so a run that stopped at it would skip the other."""
-    unreadable = await book(db_session, test_user.id, ebook_file)
-    stale = await highlight(db_session, unreadable, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+    """The skipped book comes first, so a run that stopped at it would skip the other."""
+    skipped = await book(db_session, test_user.id, ebook_file)
+    stale = await highlight(db_session, skipped, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
     readable = await book(db_session, test_user.id, EPUB_FILE)
 
     await recompute_outdated(db_session)
 
-    left = await stored(db_session, unreadable)
+    left = await stored(db_session, skipped)
     assert (left.total_characters, left.offsets_version) == (CharacterOffset(9999), None)
     assert offsets(await stored(db_session, stale)) == STALE
     assert (await stored(db_session, readable)).offsets_version == RULE_VERSION
@@ -516,16 +535,6 @@ async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_th
     session_row = await stored(db_session, browsed)
     assert (session_row.start_locator, session_row.end_locator) == (OLD_LOCATOR, OLD_LOCATOR)
     assert (await stored(db_session, reached)).locator == OLD_LOCATOR
-
-
-async def test_a_book_waiting_for_its_epub_is_not_attempted(
-    db_session: AsyncSession, ereader_book: models.Book
-) -> None:
-    with capture_logs() as logs:
-        await recompute_outdated(db_session)
-
-    assert logs == []
-    assert (await stored(db_session, ereader_book)).offsets_version is None
 
 
 async def test_an_uploaded_book_is_counted_by_the_current_rule(

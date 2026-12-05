@@ -27,7 +27,6 @@ import {
   CHAPTER_TWO_SECOND_HALF,
   LINK_INTO_THE_BOOK,
   LINK_OUT_OF_THE_BOOK,
-  noPublication,
   readiumApi,
 } from '@tests/msw/readiumApi';
 import { worker } from '@tests/msw/worker';
@@ -1038,23 +1037,11 @@ test('the manifest and the resources are asked for without a bearer token', asyn
   expect(requests.filter((request) => request.headers.has('authorization'))).toEqual([]);
 });
 
-test('a book with no publication is reported as missing, an unreadable one as an error', async () => {
-  worker.use(...noPublication);
-
-  const missing = await openTheBook().catch((error: unknown) => error);
-
-  expect(missing).toBeInstanceOf(PublicationUnavailableError);
-  expect((missing as PublicationUnavailableError).reason).toBe('missing');
-  expect(host.children).toHaveLength(0);
-
+test('a manifest that fails or is not a manifest leaves the publication unavailable', async () => {
   worker.use(http.get(MANIFEST_PATH, () => new HttpResponse(null, { status: 500 })));
-  const broken = new ReadiumReader(host);
-  const failed = await broken
-    .open(MANIFEST_URL, { appearance: AN_APPEARANCE })
-    .catch((error: unknown) => error);
+  const failed = await openTheBook().catch((error: unknown) => error);
 
   expect(failed).toBeInstanceOf(PublicationUnavailableError);
-  expect((failed as PublicationUnavailableError).reason).toBe('error');
   expect(host.children).toHaveLength(0);
 
   worker.use(http.get(MANIFEST_PATH, () => HttpResponse.html('<!doctype html>')));
@@ -1064,7 +1051,6 @@ test('a book with no publication is reported as missing, an unreadable one as an
     .catch((error: unknown) => error);
 
   expect(garbled).toBeInstanceOf(PublicationUnavailableError);
-  expect((garbled as PublicationUnavailableError).reason).toBe('error');
   expect(host.children).toHaveLength(0);
 });
 

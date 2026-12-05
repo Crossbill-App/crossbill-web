@@ -1,7 +1,7 @@
 """Tests for creating a book from an EPUB uploaded in the browser."""
 
 import zipfile
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from contextlib import AbstractContextManager
 from io import BytesIO
 from pathlib import Path
@@ -15,21 +15,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.application.web_reader.publications import ParsedPublication
+from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
+from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.routers import epub_upload
 from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.web_reader.repositories import publication_repository
 from src.main import app
 from tests.conftest import (
+    RULE_VERSION,
     build_test_epub,
     create_test_book,
-    create_test_highlight,
+    stored_files,
 )
 from tests.epub_builders import NAV_ITEM, UPLOADABLE_CONTAINER, build_epub, nav_document
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
 UPLOADED_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
+UPLOADED_BOOK_LENGTH = CharacterOffset(44)
 NESTED_TOC_EPUB = (Path(__file__).parent / "fixtures" / "nested_toc.epub").read_bytes()
 CHAPTER_ITEM = '<item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>'
 CHAPTER_SPINE = '<itemref idref="ch1"/>'
@@ -56,10 +60,6 @@ def hand_built_epub(title: str | None = "Hand Built", extra_metadata: str = "") 
     )
 
 
-def stored_files(directory: Path) -> list[Path]:
-    return list(directory.iterdir()) if directory.exists() else []
-
-
 async def stored_epub(db_session: AsyncSession, storage_dir: Path, book_id: int) -> bytes:
     row = await db_session.get(models.Book, book_id)
     assert row is not None
@@ -83,14 +83,17 @@ async def library_total(client: AsyncClient) -> int:
 
 
 @pytest.fixture
-def break_chapter_storage() -> Iterator[pytest.MonkeyPatch]:
-    """Fail the chapter INSERT on its foreign key, inside the repository's commit.
+def break_chapter_storage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail the chapter INSERT on its foreign key, inside the repository's commit."""
+    monkeypatch.setattr(ChapterRepository, "_resolve_parent_id", staticmethod(lambda *_: 10**9))
 
-    Yields its own MonkeyPatch, so a test can undo the failure and upload again.
-    """
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(ChapterRepository, "_resolve_parent_id", staticmethod(lambda *_: 10**9))
-        yield patch
+
+@pytest.fixture
+def break_cover_storage(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def unwritable(self: FileRepository, filename: str, content: bytes) -> str:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(FileRepository, "save_cover", unwritable)
 
 
 @pytest.fixture
@@ -150,6 +153,7 @@ class TestCreateBookFromEpub:
         row = await db_session.get(models.Book, book["id"])
         assert row is not None
         assert publication.scalar_one().file_name == row.ebook_file
+        assert (row.total_characters, row.offsets_version) == (UPLOADED_BOOK_LENGTH, RULE_VERSION)
 
     async def test_an_upload_opens_the_archive_once_for_all_it_reads_from_the_package(
         self,
@@ -189,7 +193,6 @@ class TestCreateBookFromEpub:
         )
 
         assert synced.json()["book_id"] == uploaded["id"]
-        assert synced.json()["has_ebook"] is True
         assert await library_total(client) == 1
 
     async def test_creators_are_hashed_the_way_the_plugin_hashes_them(
@@ -247,92 +250,37 @@ class TestCreateBookFromEpub:
 
 
 class TestExistingBooks:
-    async def test_uploading_the_same_epub_twice_is_a_conflict(
-        self, client: AsyncClient, epub_bytes: bytes, storage_dir: Path
+    async def test_uploading_the_same_epub_twice_is_a_conflict_that_stores_nothing_more(
+        self, client: AsyncClient, covered_epub_bytes: bytes, storage_dir: Path
     ) -> None:
-        first = await upload(client, epub_bytes)
+        first = await upload(client, covered_epub_bytes)
         assert first.status_code == status.HTTP_201_CREATED
 
-        second = await upload(client, epub_bytes)
+        second = await upload(client, covered_epub_bytes)
 
         assert second.status_code == status.HTTP_409_CONFLICT
         assert second.json()["error"] == "conflict"
         assert await library_total(client) == 1
         assert len(stored_files(storage_dir)) == 1
+        assert len(stored_files(storage_dir.parent / "covers")) == 1
 
-    async def test_an_epub_is_attached_to_a_book_that_has_none(
-        self,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        test_user: models.User,
-        epub_bytes: bytes,
-        storage_dir: Path,
-    ) -> None:
-        synced = await create_test_book(
-            db_session, user_id=test_user.id, title="Synced", client_book_id=UPLOADED_BOOK_ID
-        )
-        await create_test_highlight(
-            db_session,
-            book=synced,
-            user_id=test_user.id,
-            text="Kept highlight",
-            datetime_str="2024-01-15 14:30:22",
-            # "Some content." in the uploaded EPUB, which the upload must place.
-            start_xpoint="/body/DocFragment[2]/body/p[1]/text().0",
-            end_xpoint="/body/DocFragment[2]/body/p[1]/text().13",
-        )
-        book_id = synced.id
-
-        response = await upload(client, epub_bytes)
-
-        assert response.status_code == status.HTTP_201_CREATED, response.text
-        assert response.json()["id"] == book_id
-        assert response.json()["title"] == "Synced"
-        details = (await client.get(f"/api/v1/books/{book_id}")).json()
-        assert details["highlight_count"] == 1
-        assert await library_total(client) == 1
-        assert await stored_epub(db_session, storage_dir, book_id) == epub_bytes
-
-    async def test_a_book_that_has_a_cover_keeps_it_when_an_epub_is_attached(
-        self,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        test_user: models.User,
-        covered_epub_bytes: bytes,
-        storage_dir: Path,
-    ) -> None:
-        synced = await create_test_book(
-            db_session, user_id=test_user.id, title="Synced", client_book_id=UPLOADED_BOOK_ID
-        )
-        synced.cover_file = "theirs.jpg"
-        await db_session.commit()
-        book_id = synced.id
-
-        response = await upload(client, covered_epub_bytes)
-
-        assert response.status_code == status.HTTP_201_CREATED, response.text
-        row = await db_session.get(models.Book, book_id, populate_existing=True)
-        assert row is not None
-        assert row.cover_file == "theirs.jpg"
-        assert stored_files(storage_dir.parent / "covers") == []
-
-    @pytest.mark.parametrize("theirs_has_a_file", [False, True])
     async def test_another_users_copy_of_the_book_is_left_alone(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         epub_bytes: bytes,
         storage_dir: Path,
-        theirs_has_a_file: bool,
     ) -> None:
         stranger = models.User(email="stranger@test.com")
         db_session.add(stranger)
         await db_session.commit()
         theirs = await create_test_book(
-            db_session, user_id=stranger.id, title="Theirs", client_book_id=UPLOADED_BOOK_ID
+            db_session,
+            user_id=stranger.id,
+            title="Theirs",
+            client_book_id=UPLOADED_BOOK_ID,
+            ebook_file="theirs.epub",
         )
-        theirs.ebook_file = "theirs.epub" if theirs_has_a_file else None
-        await db_session.commit()
         theirs_id = theirs.id
 
         response = await upload(client, epub_bytes)
@@ -343,38 +291,7 @@ class TestExistingBooks:
         # The details route only finds the caller's own books.
         assert (await client.get(f"/api/v1/books/{mine['id']}")).status_code == 200
         await db_session.refresh(theirs)
-        assert theirs.ebook_file == ("theirs.epub" if theirs_has_a_file else None)
-
-    async def test_a_failed_ingestion_leaves_a_synced_book_without_a_file(
-        self,
-        failing_client: AsyncClient,
-        db_session: AsyncSession,
-        test_user: models.User,
-        covered_epub_bytes: bytes,
-        storage_dir: Path,
-        break_chapter_storage: pytest.MonkeyPatch,
-    ) -> None:
-        synced = await create_test_book(
-            db_session, user_id=test_user.id, title="Synced", client_book_id=UPLOADED_BOOK_ID
-        )
-        book_id = synced.id
-
-        response = await upload(failing_client, covered_epub_bytes)
-
-        assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
-        details = await failing_client.get(f"/api/v1/books/{book_id}")
-        assert details.status_code == status.HTTP_200_OK
-        row = await db_session.execute(
-            select(models.Book.ebook_file, models.Book.cover_file).filter_by(id=book_id)
-        )
-        assert row.one() == (None, None)
-        assert stored_files(storage_dir) == []
-        assert stored_files(storage_dir.parent / "covers") == []
-
-        break_chapter_storage.undo()
-        retry = await upload(failing_client, covered_epub_bytes)
-        assert retry.status_code == status.HTTP_201_CREATED, retry.text
-        assert retry.json()["id"] == book_id
+        assert theirs.ebook_file == "theirs.epub"
 
 
 class TestUploadDerivesPublication:
@@ -481,7 +398,7 @@ class TestRejectedUploads:
         failing_client: AsyncClient,
         covered_epub_bytes: bytes,
         storage_dir: Path,
-        break_chapter_storage: pytest.MonkeyPatch,
+        break_chapter_storage: None,
     ) -> None:
         response = await upload(failing_client, covered_epub_bytes)
 
@@ -489,3 +406,16 @@ class TestRejectedUploads:
         assert await library_total(failing_client) == 0
         assert stored_files(storage_dir) == []
         assert stored_files(storage_dir.parent / "covers") == []
+
+    async def test_a_cover_that_cannot_be_stored_leaves_no_book_and_no_epub_behind(
+        self,
+        failing_client: AsyncClient,
+        covered_epub_bytes: bytes,
+        storage_dir: Path,
+        break_cover_storage: None,
+    ) -> None:
+        response = await upload(failing_client, covered_epub_bytes)
+
+        assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+        assert await library_total(failing_client) == 0
+        assert stored_files(storage_dir) == []

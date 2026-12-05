@@ -268,7 +268,7 @@ export function useGetBooksSuspense<
  * Create a book from an uploaded EPUB and store the file, in one call.
  *
  * The book gets the id the KOReader plugin computes, so the plugin's later sync
- * lands on it; an EPUB whose book already has a file answers 409.
+ * lands on it; an EPUB whose book is already in the library answers 409.
  * @summary Create Book From Epub
  */
 export const createBookFromEpub = (

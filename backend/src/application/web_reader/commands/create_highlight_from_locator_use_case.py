@@ -138,7 +138,6 @@ class CreateHighlightFromLocatorUseCase:
             ValidationError: If the locator quotes no text, so there is nothing to
                 highlight.
             HighlightStyleNotFoundError: If the label is not one of this book's.
-            EbookFileNotFoundError: If the book has no EPUB to place a selection in.
             UnresolvablePositionError: If the EPUB does not hold the selected text,
                 or holds it in too many places to say which was meant.
             BookFileUnreadableError: If the stored EPUB cannot be read at all.

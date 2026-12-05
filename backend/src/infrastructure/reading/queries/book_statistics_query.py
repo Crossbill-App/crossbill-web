@@ -25,7 +25,7 @@ from src.infrastructure.reading.orm.reading_session_model import ReadingSession 
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 
 SessionRow = tuple[dt, dt, int | None, int | None]
-BookRow = tuple[int, CharacterOffset | None, CharacterOffset | None]
+BookRow = tuple[CharacterOffset, CharacterOffset | None]
 
 
 class BookStatisticsQuery:
@@ -44,7 +44,7 @@ class BookStatisticsQuery:
         book = await self._fetch_book(book_id, user_id)
         if book is None:
             return None
-        _, total_characters, reading_offset = book
+        total_characters, reading_offset = book
 
         sessions = await self._fetch_sessions(book_id, user_id)
         stretches = [
@@ -66,13 +66,8 @@ class BookStatisticsQuery:
         )
 
     async def _fetch_book(self, book_id: BookId, user_id: UserId) -> BookRow | None:
-        """Load the book's length, and with it the proof that the user has the book.
-
-        A book whose ``total_characters`` is null is not a missing book: the first
-        leaves progress unknown, the second is a 404.
-        """
+        """Load the book's length, and with it the proof that the user has the book."""
         stmt = select(
-            BookORM.id,
             BookORM.total_characters,
             latest_reading_offset(book_id.value, user_id.value),
         ).where(

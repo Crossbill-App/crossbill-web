@@ -115,7 +115,6 @@ class RootContainer(containers.DeclarativeContainer):
         publication_repository=shared.publication_repository,
         book_details_query=shared.book_details_query,
         book_list_query=shared.book_list_query,
-        backfill_book_locators_use_case=web_reader.backfill_book_locators_use_case,
     )
 
     learning = providers.Container(

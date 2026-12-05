@@ -597,21 +597,6 @@ async def test_a_step_back_of_less_than_a_quarter_of_the_book_stays_in_one_sessi
     assert as_aware(session.end_time) == stepped_at
 
 
-async def test_a_jump_back_in_a_book_whose_length_is_not_counted_yet_stays_in_one_session(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    readable_book.total_characters = None
-    await db_session.commit()
-    await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-
-    jumped_at = await moved_on(
-        clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_HEADING)
-    )
-
-    [session] = await stored_sessions(db_session, readable_book)
-    assert as_aware(session.end_time) == jumped_at
-
-
 async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
@@ -711,18 +696,6 @@ async def test_a_book_whose_text_cannot_be_read_stores_nothing(
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, response.text
     assert await stored_position(db_session, book) is None
     assert await stored_sessions(db_session, book) == []
-
-
-async def test_a_book_with_no_epub_is_not_found(
-    client: AsyncClient, db_session: AsyncSession, test_book: models.Book, clock: Clock
-) -> None:
-    # The same answer the manifest gives such a book: there is nothing to read, and
-    # nothing the reader can do about it that knowing more would help with.
-    response = await write(client, test_book, locator(CH1_HREF, quote=CH1_QUOTE))
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert response.json()["error"] == "not_found"
-    assert await stored_position(db_session, test_book) is None
 
 
 async def test_another_users_book_is_not_found(

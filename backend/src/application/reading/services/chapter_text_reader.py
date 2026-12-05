@@ -40,7 +40,6 @@ class ChapterTextReader:
         Raises:
             ChapterNotFoundError: If the user has no such chapter.
             BookNotFoundError: If the user has no such book.
-            EbookFileNotFoundError: If the book has no stored EPUB.
             UnreadableEpubError: If the stored EPUB's text cannot be read.
         """
         chapter = await self.chapter_repo.find_by_id(chapter_id, user_id)

@@ -2,6 +2,7 @@
 
 import logging
 import os
+import uuid
 
 # Settings are constructed at import time in src.main, so env vars that feed
 # the Settings validator must be set before any src.* imports below.
@@ -58,6 +59,9 @@ from src.infrastructure.identity.dependencies import (
 from src.infrastructure.identity.services.token_service import ACCESS_TOKEN_EXPIRE_MINUTES
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.repositories import file_repository
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
+)
 from src.infrastructure.reading.orm.span_columns import span_values
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
 from src.infrastructure.reading.schemas.ereader_highlight_schemas import (
@@ -124,6 +128,11 @@ def epub_bytes(tmp_path: Path) -> bytes:
 
 MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
 MINIMAL_EPUB_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(272))
+RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
+
+
+def stored_files(directory: Path) -> list[Path]:
+    return list(directory.iterdir()) if directory.exists() else []
 
 
 @pytest.fixture
@@ -133,6 +142,18 @@ def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(file_repository, "EPUBS_DIR", epubs_dir)
     monkeypatch.setattr(file_repository, "BOOK_COVERS_DIR", tmp_path / "covers")
     return epubs_dir
+
+
+TEST_BOOK_LENGTH = CharacterOffset(10_000)
+
+
+def book_row(ebook_file: str | None = None, **columns: Any) -> Book:  # noqa: ANN401
+    """A book row ``TEST_BOOK_LENGTH`` characters long, naming an EPUB file of its own,
+    unless the arguments say otherwise. Storage holds no such file: see ``store_epub``."""
+    return Book(
+        ebook_file=ebook_file or f"{uuid.uuid4()}.epub",
+        **({"total_characters": TEST_BOOK_LENGTH} | columns),
+    )
 
 
 async def create_test_book(
@@ -147,11 +168,8 @@ async def create_test_book(
     client_book_id: str | None = None,
     ebook_file: str | None = None,
 ) -> Book:
-    """Create a test book with properly computed content_hash.
-
-    This helper ensures all test books have valid content_hash values.
-    """
-    book = Book(
+    """Save a ``book_row``."""
+    book = book_row(
         user_id=user_id,
         title=title,
         author=author,
@@ -179,7 +197,6 @@ async def store_epub(
     storage_dir.mkdir(parents=True, exist_ok=True)
     (storage_dir / filename).write_bytes(content)
     book.ebook_file = filename
-    book.file_type = "epub"
     await db_session.commit()
 
 
@@ -201,17 +218,6 @@ async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB)
     )
     assert response.status_code == HTTP_200_OK, response.text
     return response.json()["book_id"]
-
-
-@pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
-    """A book the e-reader knows, whose EPUB has not been uploaded."""
-    return await create_test_book(
-        db_session=db_session,
-        user_id=test_user.id,
-        title="Placeable Book",
-        client_book_id=EREADER_CLIENT_BOOK_ID,
-    )
 
 
 @pytest.fixture
@@ -744,8 +750,6 @@ def ai_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
     """A chapter of an EPUB book, carrying the Character Offsets its text is read from."""
-    test_book.ebook_file = "/path/to/test.epub"
-    test_book.file_type = "epub"
     return await create_test_chapter(
         db_session,
         test_book,

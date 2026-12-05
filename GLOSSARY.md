@@ -10,7 +10,7 @@ four analytical questions this domain borrows directly.
 ### Library
 
 **Book**:
-A book in a user's library. Metadata plus, optionally, the EPUB file itself.
+A book in a user's library: its EPUB file, which every book has, and its metadata.
 _Avoid_: title, publication, document, work
 
 **Chapter**:
@@ -192,8 +192,8 @@ software)
 **Web Reader**:
 The reader built into Crossbill that shows a book's EPUB in the browser. Like
 the e-reader, it records reading sessions and makes highlights, which reach the
-e-reader on its next sync. It needs the book's EPUB, which the e-reader
-uploads or the user uploads in the browser, on the library page. Internally,
+e-reader on its next sync. A book arrives with its EPUB: the e-reader uploads
+it, or the user does in the browser, on the library page. Internally,
 the EPUB as the Web Reader serves it is a _publication_ — Readium's term; say
 Book everywhere else.
 _Avoid_: e-reader, viewer, browser reader

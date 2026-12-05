@@ -20,7 +20,6 @@ class GetPublicationPositionsUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            EbookFileNotFoundError: If the book has no stored EPUB to derive from.
             InvalidEbookError: If that EPUB cannot be parsed, or declares more
                 positions than a publication may hold.
         """

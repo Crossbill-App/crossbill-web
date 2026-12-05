@@ -9,7 +9,7 @@ from starlette import status
 from src.domain.jobs.entities.job_batch import JobBatchStatus, JobBatchType
 from src.infrastructure.jobs.orm.job_batch_model import JobBatchModel
 from src.models import Book, Chapter, ChapterDigest, User
-from tests.conftest import chapter_row
+from tests.conftest import book_row, chapter_row
 from tests.fakes import FakeJobQueue
 
 DEFAULT_USER_ID = 1
@@ -145,7 +145,7 @@ class TestEnqueueBookDigest:
     ) -> None:
         db_session.add(User(id=OTHER_USER_ID, email="other@test.com"))
         await db_session.commit()
-        other_book = Book(user_id=OTHER_USER_ID, title="Private Book")
+        other_book = book_row(user_id=OTHER_USER_ID, title="Private Book")
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)

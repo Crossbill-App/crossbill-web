@@ -12,7 +12,7 @@ from src.application.semantic.protocols.embedding_repository import EmbeddingWri
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from src.models import Book, ChapterDigest, Highlight, Note
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, chapter_row, device_datetime
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, book_row, chapter_row, device_datetime
 
 VECTOR = [0.1, 0.2, 0.3]
 OTHER_VECTOR = [0.9, 0.8, 0.7]
@@ -48,8 +48,8 @@ async def _referenced_content(db_session: AsyncSession) -> None:  # pyright: ign
     """
     db_session.add_all(
         [
-            Book(id=1, user_id=1, title="Book one"),
-            Book(id=7, user_id=1, title="Book seven"),
+            book_row(id=1, user_id=1, title="Book one"),
+            book_row(id=7, user_id=1, title="Book seven"),
             Note(id=11, user_id=1, title="Note eleven", body="b"),
             Note(id=42, user_id=1, title="Note forty-two", body="b"),
             Highlight(

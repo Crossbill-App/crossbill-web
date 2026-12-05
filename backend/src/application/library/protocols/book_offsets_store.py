@@ -1,7 +1,7 @@
 """The rows a book's Character Offsets are recomputed from and written to.
 
-A chapter, session or position xpoint that does not parse arrives as ``None``, the same
-as one that is absent. A highlight and a Page View always have both of their xpoints.
+A chapter or session xpoint that is absent arrives as ``None``. A highlight, a Page
+View and a position always have their xpoints.
 """
 
 from dataclasses import dataclass
@@ -44,7 +44,7 @@ class BookXPoints:
     chapters_in_toc_order: list[tuple[ChapterId, XPoint | None]]
     highlights: dict[HighlightId, XPointRange]
     sessions: dict[ReadingSessionId, XPointRange | None]
-    positions: dict[WebReadingPositionId, XPoint | None]
+    positions: dict[WebReadingPositionId, XPoint]
     page_views: dict[PageViewId, XPointRange]
 
 
@@ -62,15 +62,15 @@ class BookOffsetsUpdate:
     ``None`` storing ``NULL``.
 
     A highlight or Page View the book cannot place has no offsets to store, and is
-    deleted instead. A chapter the book cannot place is absent from ``chapters`` and
-    keeps the offsets it has.
+    deleted instead. A chapter or position the book cannot place is absent from
+    ``chapters`` or ``positions`` and keeps the offsets it has.
     """
 
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterRange]
     highlights: dict[HighlightId, PlacedHighlight]
     sessions: dict[ReadingSessionId, SessionOffsets | None]
-    positions: dict[WebReadingPositionId, CharacterOffset | None]
+    positions: dict[WebReadingPositionId, CharacterOffset]
     page_views: dict[PageViewId, CharacterRange]
     unplaced_highlights: list[HighlightId]
     unplaced_page_views: list[PageViewId]
@@ -78,10 +78,7 @@ class BookOffsetsUpdate:
 
 class BookOffsetsStoreProtocol(Protocol):
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
-        """Every book with an EPUB whose offsets another rule, or no rule, last recomputed.
-
-        A book still waiting for its EPUB has no offsets to recompute.
-        """
+        """Every book whose offsets another rule, or no rule, last recomputed."""
         ...
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...

@@ -321,13 +321,3 @@ export const aHeldFirstChapter = () => {
   });
   return { handler, release, isRequested: () => isRequested };
 };
-
-/** A book with no EPUB: the manifest 404s, which is how the app learns there is none. */
-export const noPublication = [
-  http.post(SESSION_PATH, () => HttpResponse.json({ expires_in: 900 })),
-  http.get(MANIFEST_PATH, () => new HttpResponse(null, { status: 404 })),
-  // The shell asks where to resume, and where the highlights are, before it learns
-  // there is nothing to open.
-  ...readingPositionApi().handlers,
-  ...highlightLocatorsApi(),
-];

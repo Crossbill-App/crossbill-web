@@ -54,7 +54,6 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
         author=metadata.author,
         cover_file=metadata.cover_file,
         cover_blurhash=metadata.cover_blurhash,
-        has_ebook=metadata.has_ebook,
     )
 
 
@@ -77,8 +76,8 @@ async def upload_book(
 ) -> EreaderBookMetadata:
     """Create a book from its EPUB under the device's client_book_id, in one call.
 
-    Title, author and language come from the file. A book that already has its
-    file is left as it is, and its metadata is returned all the same.
+    Title, author and language come from the file. A book already in the library
+    is left as it is, and its metadata is returned all the same.
     """
     content = read_epub_upload(epub)
     with suppress(BookAlreadyExistsError):
@@ -111,15 +110,12 @@ async def get_book_metadata(
     """
     Get basic book metadata by client_book_id for ereader operations.
 
-    This endpoint returns lightweight book information that KOReader uses to
-    decide whether it needs to upload cover images, epub files, etc.
-
     Args:
         client_book_id: The client-provided stable book identifier
         current_user: Authenticated user
 
     Returns:
-        EreaderBookMetadata with book_id, bookname, author, coverFile, hasEpub
+        EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
 
     Raises:
         HTTPException: 404 if book is not found

@@ -8,30 +8,11 @@ from src.application.library.protocols.book_locations_service import (
     BookLocationsServiceProtocol,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.domain.common.value_objects import BookId
-from src.domain.library.exceptions import EbookFileNotFoundError
 
 
 class BookWithEpubFile(Protocol):
     @property
-    def id(self) -> BookId: ...
-
-    @property
-    def ebook_file(self) -> str | None: ...
-
-
-async def fetch_stored_epub(
-    book: BookWithEpubFile, file_repository: FileRepositoryProtocol
-) -> bytes:
-    """The book's EPUB.
-
-    Raises:
-        EbookFileNotFoundError: If the book has no stored EPUB.
-    """
-    content = await file_repository.get_epub(book.ebook_file)
-    if not content:
-        raise EbookFileNotFoundError(book.id.value)
-    return content
+    def ebook_file(self) -> str: ...
 
 
 async def read_stored_epub(
@@ -42,9 +23,9 @@ async def read_stored_epub(
     """Fetch and open the book's EPUB.
 
     Raises:
-        EbookFileNotFoundError: If the book has no stored EPUB.
+        StoredEpubMissingError: If storage has lost the EPUB.
         UnreadableEpubError: If the EPUB's text cannot be read.
     """
-    content = await fetch_stored_epub(book, file_repository)
+    content = await file_repository.get_epub(book.ebook_file)
     # Off the event loop: opening parses every document of the book.
     return await asyncio.to_thread(book_locations_service.open, content)

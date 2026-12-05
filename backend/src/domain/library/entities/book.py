@@ -43,6 +43,8 @@ class Book(Entity[BookId]):
 
     # Essential metadata
     title: str
+    ebook_file: str
+    total_characters: CharacterOffset
 
     # Timestamps
     created_at: datetime
@@ -55,14 +57,12 @@ class Book(Entity[BookId]):
     description: str | None = None
     language: str | None = None
     page_count: int | None = None
-    ebook_file: str | None = None
-    file_type: str | None = None
     cover_file: str | None = None
     cover_blurhash: str | None = None
     last_viewed: datetime | None = None
     last_synced: datetime | None = None
-    total_characters: CharacterOffset | None = None
-    # The counting rule every Character Offset of the book was last computed by.
+    # The counting rule every Character Offset of the book was last computed by;
+    # None means the book awaits an offsets recompute.
     offsets_version: int | None = None
     reading_stage: ReadingStage | None = None
     review_at_session_start: bool = False
@@ -94,51 +94,6 @@ class Book(Entity[BookId]):
         """
         self.last_synced = datetime.now(UTC)
 
-    def update_total_characters(self, total_characters: CharacterOffset, rule_version: int) -> None:
-        """Update the number of characters in the book's text and the rule that counted it."""
-        self.total_characters = total_characters
-        self.offsets_version = rule_version
-
-    def set_file(self, file_type: str) -> str:
-        """Set ebook file reference, generating a UUID filename on first upload.
-
-        Returns the filename (existing or newly generated).
-        """
-        if file_type != "epub":
-            raise DomainError(f"Invalid file type: {file_type}")
-        if self.ebook_file is not None:
-            self.file_type = file_type
-            return self.ebook_file
-        self.ebook_file = f"{uuid.uuid4()}.{file_type}"
-        self.file_type = file_type
-        return self.ebook_file
-
-    def detach_file(self) -> None:
-        """Forget the ebook file and the length derived from it."""
-        self.ebook_file = None
-        self.file_type = None
-        self.total_characters = None
-        self.offsets_version = None
-
-    def set_cover_file(self) -> str:
-        """Set cover file reference, generating a UUID filename on first upload.
-
-        Returns the filename (existing or newly generated).
-        """
-        if self.cover_file is not None:
-            return self.cover_file
-        self.cover_file = f"{uuid.uuid4()}.jpg"
-        return self.cover_file
-
-    def set_cover_blurhash(self, blurhash: str) -> None:
-        """Set the blurhash string for the cover image."""
-        self.cover_blurhash = blurhash
-
-    def clear_cover(self) -> None:
-        """Forget the cover image and its blurhash."""
-        self.cover_file = None
-        self.cover_blurhash = None
-
     def set_reading_stage(self, reading_stage: ReadingStage | None) -> None:
         """Set the manual reading stage."""
         self.reading_stage = reading_stage
@@ -160,19 +115,18 @@ class Book(Entity[BookId]):
         cls,
         user_id: UserId,
         title: str,
+        total_characters: CharacterOffset,
+        offsets_version: int,
         client_book_id: str | None = None,
         author: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
         page_count: int | None = None,
-        ebook_file: str | None = None,
-        file_type: str | None = None,
-        cover_file: str | None = None,
         cover_blurhash: str | None = None,
         reading_stage: ReadingStage | None = None,
     ) -> "Book":
-        """Factory for creating new book."""
+        """Factory for a new book, naming its EPUB file and, given a blurhash, its cover file."""
         now = datetime.now(UTC)
         return cls(
             id=BookId.generate(),
@@ -184,14 +138,15 @@ class Book(Entity[BookId]):
             description=description[:MAX_DESCRIPTION_LENGTH] if description else None,
             language=language,
             page_count=page_count,
-            ebook_file=ebook_file,
-            file_type=file_type,
-            cover_file=cover_file,
+            ebook_file=f"{uuid.uuid4()}.epub",
+            cover_file=f"{uuid.uuid4()}.jpg" if cover_blurhash else None,
             cover_blurhash=cover_blurhash,
             created_at=now,
             updated_at=now,
             last_viewed=None,
             last_synced=None,
+            total_characters=total_characters,
+            offsets_version=offsets_version,
             reading_stage=reading_stage,
         )
 
@@ -203,19 +158,18 @@ class Book(Entity[BookId]):
         title: str,
         created_at: datetime,
         updated_at: datetime,
+        ebook_file: str,
+        total_characters: CharacterOffset,
         client_book_id: str | None = None,
         author: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
         page_count: int | None = None,
-        ebook_file: str | None = None,
-        file_type: str | None = None,
         cover_file: str | None = None,
         cover_blurhash: str | None = None,
         last_viewed: datetime | None = None,
         last_synced: datetime | None = None,
-        total_characters: CharacterOffset | None = None,
         offsets_version: int | None = None,
         reading_stage: ReadingStage | None = None,
         review_at_session_start: bool = False,
@@ -232,7 +186,6 @@ class Book(Entity[BookId]):
             language=language,
             page_count=page_count,
             ebook_file=ebook_file,
-            file_type=file_type,
             cover_file=cover_file,
             cover_blurhash=cover_blurhash,
             created_at=created_at,

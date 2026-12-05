@@ -17,6 +17,7 @@ from starlette import status
 from src import models
 from src.application.library.locations import Locator, LocatorLocations, LocatorText
 from src.domain.common.devices import WEB_READER_DEVICE_ID
+from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.services import epub_publication_parser
 from tests.readium_helpers import (
@@ -28,6 +29,7 @@ from tests.readium_helpers import (
 MEDIA_TYPE = "application/xhtml+xml"
 CH1_XPOINT = "/body/DocFragment[1]/body/div[1]/p[4]"
 CH2_XPOINT = "/body/DocFragment[2]/body/div[1]/p[1]"
+CH2_OFFSET = CharacterOffset(193)
 
 NOON = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 NOON_ON_THE_WIRE = "2026-05-01T12:00:00Z"
@@ -88,6 +90,7 @@ async def store_browser_position(
             book_id=book.id,
             locator=locator if locator is not None else BROWSER_LOCATOR,
             xpoint=CH2_XPOINT,
+            offset=CH2_OFFSET,
             updated_at=recorded_at,
             recorded_at=recorded_at,
         )

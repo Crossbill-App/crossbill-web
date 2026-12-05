@@ -5,7 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
-from src.models import Book
 from tests.conftest import CreateBookFunc, create_test_chapter
 
 # The heading and first paragraph of minimal.epub's first chapter.
@@ -38,18 +37,4 @@ class TestGetChapterContent:
     ) -> None:
         """Should return 404 for non-existent chapter."""
         response = await client.get("/api/v1/chapters/99999/content")
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-
-    async def test_get_chapter_content_no_epub(
-        self,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        test_book: Book,
-    ) -> None:
-        """Should return 404 when book has no EPUB file."""
-        chapter = await create_test_chapter(
-            db_session, test_book, "Chapter 1", chapter_number=1, offsets=CHAPTER_ONE_OPENING
-        )
-
-        response = await client.get(f"/api/v1/chapters/{chapter.id}/content")
         assert response.status_code == status.HTTP_404_NOT_FOUND

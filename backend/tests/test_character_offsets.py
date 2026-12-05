@@ -13,15 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from tests.conftest import EREADER_CLIENT_BOOK_ID, create_test_highlight
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
-    PAGELESS_TEXT,
     PLACEABLE_END,
     PLACEABLE_START,
     PLACEABLE_TEXT,
-    SESSION_END,
     SESSION_START,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
@@ -121,48 +118,3 @@ async def test_a_session_with_an_end_the_book_lacks_is_stored_without_offsets(
     row = await stored_session(db_session, "kobo-1")
     assert row.end_xpoint == UNPLACEABLE_START
     assert offsets(row) == (None, None)
-
-
-async def test_a_highlight_sync_for_a_book_with_no_epub_is_refused_and_changes_nothing(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    ereader_book: models.Book,
-) -> None:
-    kept_id = (
-        await create_test_highlight(
-            db_session=db_session,
-            book=ereader_book,
-            user_id=test_user.id,
-            text=PAGELESS_TEXT,
-            datetime_str="2024-01-15 14:30:22",
-        )
-    ).id
-
-    response = await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={
-            "client_book_id": EREADER_CLIENT_BOOK_ID,
-            "highlights": [
-                {**highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END), "color": "red"}
-            ],
-            "removed_ids": [kept_id],
-        },
-    )
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    db_session.expire_all()
-    assert (await db_session.scalars(select(models.Highlight.text))).all() == [PAGELESS_TEXT]
-    assert (await db_session.get_one(models.Highlight, kept_id)).removed_from_devices_at is None
-    assert (await db_session.scalars(select(models.HighlightStyle.id))).all() == []
-
-
-async def test_a_session_sync_for_a_book_with_no_epub_is_refused_and_stores_nothing(
-    plugin_client: AsyncClient, db_session: AsyncSession, ereader_book: models.Book
-) -> None:
-    response = await sync_sessions(
-        plugin_client, [reading_session("kobo-1", SESSION_START, SESSION_END)]
-    )
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert (await db_session.scalars(select(models.ReadingSession.id))).all() == []

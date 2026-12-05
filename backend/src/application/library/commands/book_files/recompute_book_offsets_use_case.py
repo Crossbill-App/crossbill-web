@@ -16,7 +16,10 @@ from src.application.library.protocols.book_offsets_store import (
     BookXPoints,
     PlacedHighlight,
 )
-from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.protocols.file_repository import (
+    FileRepositoryProtocol,
+    StoredEpubMissingError,
+)
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.placement import place_session
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
@@ -28,7 +31,7 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.library.exceptions import EbookFileNotFoundError, UnreadableEpubError
+from src.domain.library.exceptions import UnreadableEpubError
 from src.domain.library.services.chapter_offsets import chapter_at, chapter_offsets
 
 logger = structlog.get_logger(__name__)
@@ -85,8 +88,9 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             for session_id, xpoints in rows.sessions.items()
         },
         positions={
-            position_id: book_locations.offset_of(xpoint) if xpoint is not None else None
+            position_id: offset
             for position_id, xpoint in rows.positions.items()
+            if (offset := book_locations.offset_of(xpoint)) is not None
         },
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
@@ -123,8 +127,8 @@ class RecomputeBookOffsetsUseCase:
     async def recompute_outdated(self) -> None:
         """Recompute every book whose offsets another rule, or no rule, last recomputed.
 
-        A book whose EPUB is missing or unreadable is logged and left as it is, so the
-        next run tries it again.
+        A book whose EPUB is lost from storage or unreadable is logged and left as it
+        is, so the next run tries it again.
         """
         rule_version = self._book_locations_service.rule_version
         for book in await self._store.books_not_counted_by(rule_version):
@@ -132,7 +136,7 @@ class RecomputeBookOffsetsUseCase:
                 book_locations = await read_stored_epub(
                     book, self._file_repository, self._book_locations_service
                 )
-            except (EbookFileNotFoundError, UnreadableEpubError):
+            except (StoredEpubMissingError, UnreadableEpubError):
                 logger.exception("book_offsets_not_recomputed", book_id=book.id.value)
                 continue
             await self.recompute(book, book_locations)
@@ -146,8 +150,9 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter whose xpoint names no place in the EPUB is a fault, since a chapter
-        is only ever read from that EPUB: it is logged and keeps the offsets it has.
+        A chapter or web reading position whose xpoint names no place in the EPUB is a
+        fault, since either is only ever placed in that EPUB: it is logged and keeps the
+        offsets it has.
 
         The rule is recorded only once the Locators are stored too; a book whose
         Locators fail to store keeps its new offsets and is recomputed by the next run.
@@ -164,6 +169,14 @@ class RecomputeBookOffsetsUseCase:
                     book_id=book_id.value,
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
+                )
+        for position_id, xpoint in rows.positions.items():
+            if position_id not in update.positions:
+                logger.error(
+                    "position_not_placed",
+                    book_id=book_id.value,
+                    position_id=position_id.value,
+                    xpoint=xpoint.to_string(),
                 )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]

@@ -135,22 +135,3 @@ async def test_progress_is_measured_from_the_latest_sessions_end_offset(
 
     assert statistics is not None
     assert statistics.progress_percent == 75
-
-
-async def test_progress_is_unknown_while_the_book_has_no_length(
-    query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book
-) -> None:
-    await create_test_reading_session(
-        db_session,
-        test_book,
-        DEFAULT_USER_ID,
-        datetime(2024, 1, 1, 20, tzinfo=UTC),
-        offsets=ending_at(200),
-    )
-
-    statistics = await query.get_statistics(
-        BookId(test_book.id), UserId(DEFAULT_USER_ID), TODAY, UTC
-    )
-
-    assert statistics is not None
-    assert statistics.progress_percent is None

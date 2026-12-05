@@ -1320,16 +1320,15 @@ canonical.
   one element sort in document order.
 - **Progress** is `round(reading offset / books.total_characters * 100)`,
   capped at 100. The reading offset is the end offset of the book's latest
-  Reading Session. Progress is unknown when either value is missing or the book
-  has no text. It follows the amount of text read, not the number of elements.
+  Reading Session. Progress is unknown when there is no reading offset or the
+  book has no text. It follows the amount of text read, not the number of elements.
 - **No backfill on a position write.** A reading-position write no longer
   measures the book's length on the way past, as *Amendment 3* had it. The
-  length is `books.total_characters`, counted when the EPUB is attached and
+  length is `books.total_characters`, counted when the book is created and
   recounted by the offsets job.
 - **The jump back** that starts a new Reading Session is measured in Character
   Offsets: from the session's end offset back to the place written, as a share
-  of `books.total_characters`. A book whose length is not yet counted never
-  starts one this way.
+  of `books.total_characters`.
 - **A highlight belongs to a session** when its start offset lies between the
   session's start and end offsets, both included. A session that ends behind
   where it began links nothing.
@@ -1375,8 +1374,8 @@ comparisons and `highlights.locator_confidence` are dropped.
   served resources.
 
 Supporting replacement later means deriving every Locator of the book again
-when the file changes, which `BackfillBookLocatorsUseCase` already does for an
-attached EPUB.
+when the file changes, which `BackfillBookLocatorsUseCase` already does in the
+offsets recompute.
 
 ## Amendment 14: the conversion moves to crossbill-location
 

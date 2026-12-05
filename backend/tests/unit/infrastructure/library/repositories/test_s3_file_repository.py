@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.infrastructure.library.repositories.s3_file_repository import S3FileRepository
 
 
@@ -79,14 +80,15 @@ async def test_get_epub_returns_bytes_when_found(
 
 
 @pytest.mark.asyncio
-async def test_get_epub_returns_none_when_not_found(
+async def test_get_epub_raises_stored_epub_missing_when_not_found(
     repo: S3FileRepository, s3_client: MagicMock
 ) -> None:
     s3_client.get_object.side_effect = s3_client.exceptions.NoSuchKey("not found")
 
-    result = await repo.get_epub("Missing_42.epub")
+    with pytest.raises(StoredEpubMissingError) as raised:
+        await repo.get_epub("Missing_42.epub")
 
-    assert result is None
+    assert raised.value.filename == "Missing_42.epub"
 
 
 # ---------------------------------------------------------------------------

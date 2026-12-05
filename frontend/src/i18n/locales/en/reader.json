@@ -6,7 +6,6 @@
   "shell": {
     "oneChapterOnly": "A highlight has to stay inside one chapter.",
     "sessionFailed": "The reader could not start a session for this book. Please try again later.",
-    "noEpubFile": "This book has no EPUB file, so there is nothing to read here yet. Upload one to read it in the browser.",
     "openFailed": "The book could not be opened. Please try again later.",
     "openTimedOut": "This book could not be opened in the reader."
   },
