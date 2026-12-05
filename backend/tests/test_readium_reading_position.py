@@ -425,36 +425,40 @@ async def test_closing_a_session_without_a_page_view_deletes_it_though_the_reade
     assert await stored_sessions(db_session, readable_book) == []
 
 
-async def test_closing_a_session_that_passes_the_filters_keeps_it(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
+@pytest.fixture
+async def the_minimum_in(
+    client: AsyncClient, readable_book: models.Book, clock: Clock
+) -> models.Book:
+    """The book opened at chapter one, and read since for the minimum session duration."""
     await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
     clock.advance(MINIMUM_SESSION_SECONDS)
+    return readable_book
 
-    await send(client, readable_book, clock, [page_view(30_000, 20_000)], closing=True)
 
-    sessions = await stored_sessions(db_session, readable_book)
+async def test_closing_a_session_that_passes_the_filters_keeps_it(
+    client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
+) -> None:
+    await send(client, the_minimum_in, clock, [page_view(30_000, 20_000)], closing=True)
+
+    sessions = await stored_sessions(db_session, the_minimum_in)
     assert len(sessions) == 1
     assert as_aware(sessions[0].end_time) == clock.now
     assert sessions[0].end_xpoint == CH2_XPOINT
 
 
 async def test_closing_keeps_a_session_that_ends_where_it_began_when_it_has_a_page_view(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+    client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
 ) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
-    clock.advance(MINIMUM_SESSION_SECONDS)
-
     await send(
         client,
-        readable_book,
+        the_minimum_in,
         clock,
         [page_view(30_000, 20_000)],
         body=locator(CH1_HREF, quote=CH1_QUOTE),
         closing=True,
     )
 
-    [session] = await stored_sessions(db_session, readable_book)
+    [session] = await stored_sessions(db_session, the_minimum_in)
     assert (session.start_xpoint, session.end_xpoint) == (CH1_XPOINT, CH1_XPOINT)
 
 
