@@ -31,14 +31,11 @@
     },
     "totalCount": {
       "pages": "{{period}} · pages read",
-      "minutes": "{{period}} · minutes read",
       "empty": "{{period}} · nothing read yet"
     },
     "dayLabel": {
       "pages_one": "{{count}} page on {{date}}",
       "pages_other": "{{count}} pages on {{date}}",
-      "minutes_one": "{{count}} minute on {{date}}",
-      "minutes_other": "{{count}} minutes on {{date}}",
       "empty": "Nothing read on {{date}}",
       "withNote": "{{reading}} — {{note}}"
     }

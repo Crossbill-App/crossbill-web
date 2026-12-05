@@ -5,7 +5,6 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BookActivityDay } from './bookActivityDay.ts';
-import type { BookActivityUnit } from './bookActivityUnit.ts';
 
 /**
  * A book's reading laid out day by day, for the activity grid.
@@ -15,8 +14,6 @@ import type { BookActivityUnit } from './bookActivityUnit.ts';
  * ``range_end`` regardless. The client fills the gaps.
  */
 export interface BookActivity {
-  /** What each day's value counts. Pages when every session of the book recorded them, minutes otherwise */
-  unit: BookActivityUnit;
   /** First day of the window the grid spans */
   range_start: string;
   /** Last day of the window the grid spans */

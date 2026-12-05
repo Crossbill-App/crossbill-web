@@ -10,7 +10,13 @@ from starlette import status
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_reading_session, readers_today
+from tests.conftest import (
+    create_paged_reading_session,
+    create_test_book,
+    create_test_page_view,
+    create_test_reading_session,
+    readers_today,
+)
 
 DEFAULT_USER_ID = 1
 OTHER_USER_ID = 2
@@ -18,14 +24,9 @@ OTHER_USER_ID = 2
 
 async def add_three_days_of_paged_reading(db_session: AsyncSession, book: Book) -> None:
     """10, 30 and 60 pages on consecutive days -- a median of 30, so cuts at 15 and 45."""
-    for day, (start_page, end_page) in enumerate([(0, 10), (10, 40), (40, 100)], start=1):
-        await create_test_reading_session(
-            db_session,
-            book,
-            DEFAULT_USER_ID,
-            datetime(2024, 3, day, 20, tzinfo=UTC),
-            start_page=start_page,
-            end_page=end_page,
+    for day, pages in enumerate([10, 30, 60], start=1):
+        await create_paged_reading_session(
+            db_session, book, DEFAULT_USER_ID, datetime(2024, 3, day, 20, tzinfo=UTC), pages
         )
 
 
@@ -54,13 +55,9 @@ async def assert_not_found(client: AsyncClient, book_id: int) -> None:
 
 
 async def add_sessions_either_side_of_utc_midnight(db_session: AsyncSession, book: Book) -> None:
-    """Two sessions at 00:15 and 07:00 on 16 March in Helsinki -- 15 and 16 March in UTC."""
-    await create_test_reading_session(
-        db_session, book, DEFAULT_USER_ID, datetime(2024, 3, 15, 22, 15, tzinfo=UTC)
-    )
-    await create_test_reading_session(
-        db_session, book, DEFAULT_USER_ID, datetime(2024, 3, 16, 5, 0, tzinfo=UTC)
-    )
+    """Two 20-page sessions at 00:15 and 07:00 on 16 March in Helsinki -- 15 and 16 March in UTC."""
+    for start in [datetime(2024, 3, 15, 22, 15, tzinfo=UTC), datetime(2024, 3, 16, 5, tzinfo=UTC)]:
+        await create_paged_reading_session(db_session, book, DEFAULT_USER_ID, start, 20)
 
 
 class TestGetBookStatistics:
@@ -162,7 +159,6 @@ class TestBookActivityGrid:
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["unit"] == "pages"
         assert activity["days"] == [
             {"date": "2024-03-01", "value": 10, "level": 1},
             {"date": "2024-03-02", "value": 30, "level": 2},
@@ -197,19 +193,35 @@ class TestBookActivityGrid:
             "2024-03-03",
         ]
 
-    async def test_a_book_without_page_numbers_is_measured_in_minutes(
+    async def test_pages_paged_back_over_in_one_session_count_once(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        """One session synced by xpoint alone puts the whole book on minutes."""
-        await add_three_days_of_paged_reading(db_session, test_book)
-        await create_test_reading_session(
-            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 4, 20, tzinfo=UTC), minutes=45
+        session = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 1, 20, tzinfo=UTC)
         )
+        for start, end in [(0, 15_000), (7_500, 15_000), (15_000, 30_000)]:
+            await create_test_page_view(db_session, session, start, end)
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["unit"] == "minutes"
-        assert [day["value"] for day in activity["days"]] == [20, 20, 20, 45]
+        assert activity["days"] == [{"date": "2024-03-01", "value": 20, "level": 2}]
+
+    async def test_a_page_flicked_past_adds_no_pages(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: Book
+    ) -> None:
+        await add_three_days_of_paged_reading(db_session, test_book)
+        flicked = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 4, 20, tzinfo=UTC)
+        )
+        await create_test_page_view(db_session, flicked, 150_000, 151_500, seconds=1)
+
+        activity = (await get_statistics(client, test_book.id))["activity"]
+
+        assert [day["date"] for day in activity["days"]] == [
+            "2024-03-01",
+            "2024-03-02",
+            "2024-03-03",
+        ]
 
     async def test_days_are_bucketed_in_the_requested_timezone(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book

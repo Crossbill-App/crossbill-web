@@ -5,7 +5,6 @@ import type { LibraryActivity, LibraryStats } from '@/api/generated/model';
  * year ending on the last day anything was read, as the backend's is.
  */
 export const aReadingActivity = (overrides: Partial<LibraryActivity> = {}): LibraryActivity => ({
-  unit: 'pages',
   range_start: '2025-09-01',
   range_end: '2026-09-01',
   days: [],

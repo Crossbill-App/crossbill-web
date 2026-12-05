@@ -1,7 +1,6 @@
 """Pydantic schemas for the library-wide reading-activity API response."""
 
 from datetime import date as calendar_date
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -34,13 +33,6 @@ class LibraryActivity(BaseModel):
     title is sent once in ``books`` for the days to reference by id.
     """
 
-    unit: Literal["pages", "minutes"] = Field(
-        ...,
-        description=(
-            "What each day's value counts. Pages as long as any session on the grid "
-            "recorded them, minutes only when none did"
-        ),
-    )
     range_start: calendar_date = Field(..., description="First day of the window the grid spans")
     range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
     days: list[LibraryActivityDay] = Field(..., description="Days with reading, oldest first")

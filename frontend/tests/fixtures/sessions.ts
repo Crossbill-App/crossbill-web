@@ -21,7 +21,6 @@ export const aReadingSession = (overrides: Partial<ReadingSession> = {}): Readin
  * with reading are listed.
  */
 export const aBookActivity = (overrides: Partial<BookActivity> = {}): BookActivity => ({
-  unit: 'pages',
   range_start: '2025-10-13',
   range_end: '2026-10-12',
   days: [

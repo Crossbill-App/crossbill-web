@@ -24,7 +24,9 @@ def calculator() -> ReadingStatisticsCalculator:
 
 def stretch(start: datetime, minutes: int) -> ReadingStretch:
     """A stretch of reading that ran for ``minutes`` from ``start``."""
-    return ReadingStretch(start_time=start, end_time=start + timedelta(minutes=minutes))
+    return ReadingStretch(
+        start_time=start, end_time=start + timedelta(minutes=minutes), characters_read=0
+    )
 
 
 def test_the_reading_ends_when_the_last_session_ends_not_when_the_last_one_starts(
@@ -47,6 +49,7 @@ def test_a_session_ending_before_it_started_contributes_no_time(
     backwards = ReadingStretch(
         start_time=datetime(2024, 1, 1, 21, 0, tzinfo=UTC),
         end_time=datetime(2024, 1, 1, 20, 0, tzinfo=UTC),
+        characters_read=0,
     )
 
     statistics = calculator.calculate(

@@ -1,7 +1,7 @@
 """Query adapter for a book's aggregated reading statistics.
 
-The adapter gathers what the numbers are computed from -- the book's length
-and the timespan of every session -- and hands them to
+The adapter gathers what the numbers are computed from -- the book's length,
+the timespan of every session and the Page Views it read -- and hands them to
 ``ReadingStatisticsCalculator``, which owns what they mean. Nothing here decides
 how far through a book an offset is, or how a span of days is counted.
 """
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.reading.services.read_text import ReadText
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatistics,
     ReadingStatisticsCalculator,
@@ -22,9 +23,10 @@ from src.domain.reading.services.reading_statistics_calculator import (
 from src.domain.reading.services.reading_stretch import ReadingStretch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 
-SessionRow = tuple[dt, dt, int | None, int | None]
+SessionRow = tuple[int, dt, dt]
 BookRow = tuple[CharacterOffset, CharacterOffset | None]
 
 
@@ -47,14 +49,18 @@ class BookStatisticsQuery:
         total_characters, reading_offset = book
 
         sessions = await self._fetch_sessions(book_id, user_id)
+        read = await fetch_read_text(
+            self.db,
+            ReadingSessionORM.book_id == book_id.value,
+            ReadingSessionORM.user_id == user_id.value,
+        )
         stretches = [
             ReadingStretch(
                 start_time=start_time,
                 end_time=end_time,
-                start_page=start_page,
-                end_page=end_page,
+                characters_read=read.get(session_id, ReadText(())).characters,
             )
-            for start_time, end_time, start_page, end_page in sessions
+            for session_id, start_time, end_time in sessions
         ]
 
         return self.statistics_calculator.calculate(
@@ -77,17 +83,16 @@ class BookStatisticsQuery:
         return (await self.db.execute(stmt)).tuples().first()
 
     async def _fetch_sessions(self, book_id: BookId, user_id: UserId) -> Sequence[SessionRow]:
-        """Load every session's timespan and page range, oldest first.
+        """Load every session's id and timespan, oldest first.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
         is ``lazy="selectin"`` and the statistics render none of them.
         """
         stmt = (
             select(
+                ReadingSessionORM.id,
                 ReadingSessionORM.start_time,
                 ReadingSessionORM.end_time,
-                ReadingSessionORM.start_page,
-                ReadingSessionORM.end_page,
             )
             .where(
                 ReadingSessionORM.book_id == book_id.value,

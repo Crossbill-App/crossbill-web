@@ -5580,15 +5580,6 @@
       },
       "BookActivity": {
         "properties": {
-          "unit": {
-            "type": "string",
-            "enum": [
-              "pages",
-              "minutes"
-            ],
-            "title": "Unit",
-            "description": "What each day's value counts. Pages when every session of the book recorded them, minutes otherwise"
-          },
           "range_start": {
             "type": "string",
             "format": "date",
@@ -5612,7 +5603,6 @@
         },
         "type": "object",
         "required": [
-          "unit",
           "range_start",
           "range_end",
           "days"
@@ -5631,7 +5621,7 @@
           "value": {
             "type": "integer",
             "title": "Value",
-            "description": "Pages read, or minutes read, per the grid's unit"
+            "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
             "type": "integer",
@@ -9362,15 +9352,6 @@
       },
       "LibraryActivity": {
         "properties": {
-          "unit": {
-            "type": "string",
-            "enum": [
-              "pages",
-              "minutes"
-            ],
-            "title": "Unit",
-            "description": "What each day's value counts. Pages as long as any session on the grid recorded them, minutes only when none did"
-          },
           "range_start": {
             "type": "string",
             "format": "date",
@@ -9402,7 +9383,6 @@
         },
         "type": "object",
         "required": [
-          "unit",
           "range_start",
           "range_end",
           "days",
@@ -9422,7 +9402,7 @@
           "value": {
             "type": "integer",
             "title": "Value",
-            "description": "Pages read, or minutes read, per the grid's unit"
+            "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
             "type": "integer",

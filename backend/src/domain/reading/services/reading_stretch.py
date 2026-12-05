@@ -28,35 +28,16 @@ def day_in(moment: datetime, zone: tzinfo) -> date:
 
 @dataclass(frozen=True)
 class ReadingStretch:
-    """What one reading session contributes: when it ran, and how far it got.
+    """What one reading session contributes: when it ran, and how much text it read.
 
-    Carries no identity, device or reading position -- only the timespan and,
-    where KOReader reported them, the pages the session covered. A session sent
-    as xpoints alone has neither page, which is why ``has_pages`` exists rather
-    than a default of zero.
+    Carries no identity, device or reading position. ``characters_read`` is the
+    session's ``ReadText`` in characters, kept unrounded so a day sums before
+    it is counted in pages.
     """
 
     start_time: datetime
     end_time: datetime
-    start_page: int | None = None
-    end_page: int | None = None
-
-    @property
-    def has_pages(self) -> bool:
-        """Whether this session recorded where in the book's pages it ran."""
-        return self.start_page is not None and self.end_page is not None
-
-    @property
-    def pages_read(self) -> int:
-        """Pages the session covered, or zero when it recorded none.
-
-        Never negative: the write side rejects a session that ends on an
-        earlier page than it starts, and a legacy row that slipped through
-        should cost the reader one pale square rather than a broken scale.
-        """
-        if self.start_page is None or self.end_page is None:
-            return 0
-        return max(0, self.end_page - self.start_page)
+    characters_read: int
 
     @property
     def duration_seconds(self) -> int:

@@ -11,7 +11,7 @@
 export interface LibraryActivityDay {
   /** The calendar day, in the requested timezone */
   date: string;
-  /** Pages read, or minutes read, per the grid's unit */
+  /** Standard pages of 1,500 characters read that day */
   value: number;
   /** Shade of the square, 1-4; days with nothing are omitted */
   level: number;

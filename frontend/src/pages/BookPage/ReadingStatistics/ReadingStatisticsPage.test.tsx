@@ -1,5 +1,5 @@
 import { aBookDetails } from '@tests/fixtures/book';
-import { aBookActivity, aBookStatistics, aReadingSession } from '@tests/fixtures/sessions';
+import { aBookStatistics, aReadingSession } from '@tests/fixtures/sessions';
 import { renderApp } from '@tests/harness/renderApp';
 import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
@@ -152,19 +152,10 @@ test('the grid says what its squares count and what darker means', async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
   // The window's months are rendered in the browser's own locale, so only the
-  // unit that follows them is asserted here.
+  // count that follows them is asserted here.
   await expect.element(screen.getByText(/· pages read$/)).toBeVisible();
   await expect.element(screen.getByText('Less')).toBeVisible();
   await expect.element(screen.getByText('More')).toBeVisible();
-});
-
-test('a book synced without page numbers has its grid measured in minutes', async () => {
-  const screen = await renderStatisticsTab({
-    ...oneSession,
-    statistics: aBookStatistics({ activity: aBookActivity({ unit: 'minutes' }) }),
-  });
-
-  await expect.element(screen.getByText(/· minutes read$/)).toBeVisible();
 });
 
 test('a book with nothing to plot draws the year empty', async () => {

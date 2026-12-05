@@ -6,7 +6,6 @@
  */
 import type { ActivityBook } from './activityBook.ts';
 import type { LibraryActivityDay } from './libraryActivityDay.ts';
-import type { LibraryActivityUnit } from './libraryActivityUnit.ts';
 
 /**
  * Every book's reading laid out day by day, for the activity grid.
@@ -15,8 +14,6 @@ import type { LibraryActivityUnit } from './libraryActivityUnit.ts';
  * title is sent once in ``books`` for the days to reference by id.
  */
 export interface LibraryActivity {
-  /** What each day's value counts. Pages as long as any session on the grid recorded them, minutes only when none did */
-  unit: LibraryActivityUnit;
   /** First day of the window the grid spans */
   range_start: string;
   /** Last day of the window the grid spans */

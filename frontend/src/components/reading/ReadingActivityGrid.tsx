@@ -1,4 +1,3 @@
-import type { BookActivityUnit } from '@/api/generated/model';
 import { browserLocale, formatDate } from '@/utils/date.ts';
 import { Box, useTheme } from '@mui/material';
 import type { TFunction } from 'i18next';
@@ -11,7 +10,6 @@ import 'react-activity-calendar/tooltips.css';
 
 /** What the grid needs of an activity response, and no more. */
 export interface ActivityGridData {
-  unit: BookActivityUnit;
   range_start: string;
   range_end: string;
   days: { date: string; value: number; level: number }[];
@@ -101,7 +99,7 @@ const dayLabel = (
     return t('components.readingActivityGrid.dayLabel.empty', { date });
   }
 
-  const reading = t(`components.readingActivityGrid.dayLabel.${activity.unit}`, {
+  const reading = t('components.readingActivityGrid.dayLabel.pages', {
     count: day.count,
     date,
   });
@@ -182,7 +180,7 @@ export const ReadingActivityGrid = ({
             more: t('components.readingActivityGrid.legend.more'),
           },
           totalCount: activity
-            ? t(`components.readingActivityGrid.totalCount.${activity.unit}`, { period })
+            ? t('components.readingActivityGrid.totalCount.pages', { period })
             : t('components.readingActivityGrid.totalCount.empty', { period }),
         }}
         renderBlock={(block, day) =>
