@@ -9,15 +9,15 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
-from sqlalchemy import delete, func, insert, literal, select, update
+from sqlalchemy import and_, delete, func, insert, literal, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.locations import Locator
 from src.application.reading.protocols.reading_session_repository import BulkCreateResult
 from src.domain.common.value_objects import (
     BookId,
-    HighlightId,
     ReadingSessionId,
     UserId,
 )
@@ -26,6 +26,7 @@ from src.domain.reading.exceptions import ReadingSessionNotFoundError
 from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
+from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
@@ -135,6 +136,7 @@ class ReadingSessionRepository:
         ]
         if page_view_rows:
             await self.db.execute(insert(PageViewORM), page_view_rows)
+            await self._link_highlights_on_page_views([orm.id for orm in created_orms])
 
         # One commit for the sessions and their Page Views: a session stored without
         # them is skipped by its content_hash on the re-send, and they would be lost.
@@ -213,6 +215,7 @@ class ReadingSessionRepository:
         if session.new_page_views:
             await self.db.flush()
             await self._insert_page_views(orm.id, session)
+            await self._link_highlights_on_page_views([orm.id])
         await self.db.commit()
         return self.mapper.to_domain(orm)
 
@@ -220,6 +223,7 @@ class ReadingSessionRepository:
         """Insert the session's new Page Views, leaving the stored session row as it is."""
         if session.new_page_views:
             await self._insert_page_views(session.id.value, session)
+            await self._link_highlights_on_page_views([session.id.value])
             await self.db.commit()
 
     async def _insert_page_views(self, reading_session_id: int, session: ReadingSession) -> None:
@@ -238,6 +242,31 @@ class ReadingSessionRepository:
             .limit(1)
         )
         return stored is not None
+
+    async def _link_highlights_on_page_views(self, reading_session_ids: Sequence[int]) -> None:
+        """Link each session to its book's highlights whose start lies inside one of its
+        Page Views, read or not: a highlight is made on the screen that is showing."""
+        starts = HighlightORM.start_offset
+        shown = (
+            select(PageViewORM.reading_session_id, HighlightORM.id)
+            .join(ReadingSessionORM, ReadingSessionORM.id == PageViewORM.reading_session_id)
+            .join(
+                HighlightORM,
+                and_(
+                    HighlightORM.book_id == ReadingSessionORM.book_id,
+                    HighlightORM.user_id == ReadingSessionORM.user_id,
+                    starts >= PageViewORM.start_offset,
+                    starts < PageViewORM.end_offset,
+                ),
+            )
+            .where(PageViewORM.reading_session_id.in_(reading_session_ids))
+        )
+        insert_links = pg_insert if is_postgres(self.db) else sqlite_insert
+        await self.db.execute(
+            insert_links(reading_session_highlights)
+            .from_select(["reading_session_id", "highlight_id"], shown)
+            .on_conflict_do_nothing()
+        )
 
     async def delete(self, session_id: ReadingSessionId, user_id: UserId) -> None:
         """Delete one of the user's sessions; its Page Views go with it by cascade."""
@@ -292,34 +321,3 @@ class ReadingSessionRepository:
             )
         )
         await self.db.commit()
-
-    async def link_highlights_to_sessions(
-        self,
-        session_highlight_pairs: list[tuple[ReadingSessionId, HighlightId]],
-    ) -> int:
-        """
-        Bulk link highlights to reading sessions via join table.
-
-        Args:
-            session_highlight_pairs: List of (session_id, highlight_id) tuples to link
-
-        Returns:
-            Number of links created
-        """
-        if not session_highlight_pairs:
-            return 0
-
-        # Build list of dicts for bulk insert
-        links_to_insert = [
-            {
-                "reading_session_id": session_id.value,
-                "highlight_id": highlight_id.value,
-            }
-            for session_id, highlight_id in session_highlight_pairs
-        ]
-
-        # Bulk insert into join table
-        await self.db.execute(reading_session_highlights.insert(), links_to_insert)
-        await self.db.commit()
-
-        return len(links_to_insert)

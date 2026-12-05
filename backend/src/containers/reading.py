@@ -199,7 +199,6 @@ class ReadingContainer(containers.DeclarativeContainer):
         ReadingSessionUploadUseCase,
         session_repository=reading_session_repository,
         book_repository=book_repository,
-        highlight_repository=highlight_repository,
         book_locations_service=book_locations_service,
         file_repository=file_repository,
     )

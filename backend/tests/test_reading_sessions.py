@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import pytest
 from httpx import AsyncClient, Response
@@ -519,77 +519,134 @@ class TestReadingSessionCascadeDelete:
         assert deleted_session is None
 
 
-# Where minimal.epub's places sit, as Character Offsets.
-CH1_SECOND_PARAGRAPH = "/body/DocFragment[1]/body/div[1]/p[2]"  # 44
-CH1_FOURTH_PARAGRAPH = "/body/DocFragment[1]/body/div[1]/p[4]"  # 136
-CH2_FIRST_PARAGRAPH = "/body/DocFragment[2]/body/div[1]/p[1]"  # 193
+async def highlights_starting_at(db_session: AsyncSession, book: models.Book, *starts: int) -> None:
+    """A highlight five characters long at each start, its text naming the start."""
+    for start in starts:
+        await create_test_highlight(
+            db_session,
+            book,
+            book.user_id,
+            text=f"Starts at {start}",
+            datetime_str="2024-01-15 10:30:00",
+            offsets=CharacterRange(CharacterOffset(start), CharacterOffset(start + 5)),
+        )
+
+
+async def session_highlights(client: AsyncClient, book: models.Book) -> dict[int, list[str]]:
+    """The texts of the highlights linked to each of the book's sessions, by session id."""
+    response = await client.get(f"/api/v1/books/{book.id}/reading_sessions")
+    assert response.status_code == status.HTTP_200_OK, response.text
+    return {
+        session["id"]: [highlight["text"] for highlight in session["highlights"]]
+        for session in response.json()["items"]
+    }
+
+
+# Screens of minimal.epub, as [start, end) Character Offsets.
+CH1_P1_SCREEN = (CH1_P1, "/body/DocFragment[1]/body/div/p[2]/text().0")  # [11, 44)
+CH1_P2_SCREEN = ("/body/DocFragment[1]/body/div/p[2]/text().0", PLACEABLE_START)  # [44, 103)
+CH2_P1_SCREEN = ("/body/DocFragment[2]/body/div/p[1]/text().0", CH2_P1_END)  # [193, 225)
 
 
 class TestLinkingHighlightsToSyncedSessions:
-    """A synced session takes the highlights whose start lies between where its first
-    Page View starts and where it stopped."""
+    """A synced session takes the highlights whose start lies on one of its Page Views."""
 
-    async def highlights_starting_at(
-        self, db_session: AsyncSession, book: models.Book, *starts: int
-    ) -> None:
-        for start in starts:
-            await create_test_highlight(
-                db_session,
-                book,
-                book.user_id,
-                text=f"Starts at {start}",
-                datetime_str="2024-01-15 10:30:00",
-                offsets=CharacterRange(CharacterOffset(start), CharacterOffset(start + 5)),
-            )
-
-    async def sync_session(self, plugin_client: AsyncClient, start: str, end: str) -> None:
-        """A session whose first Page View starts at ``start`` and whose last starts at ``end``."""
+    async def sync_session(self, plugin_client: AsyncClient, *page_views: dict[str, Any]) -> None:
         response = await sync_uploads(
             plugin_client,
-            upload(
-                "2024-01-15T10:00:00Z",
-                "2024-01-15T11:00:00Z",
-                page_views=[
-                    page_view(end, CH2_P1_END, shown_at="10:40:00"),
-                    page_view(start, CH2_P1_END, shown_at="10:05:00"),
-                ],
-            ),
+            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=list(page_views)),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["created_count"] == 1
 
     async def linked(self, client: AsyncClient, book: models.Book) -> list[str]:
-        response = await client.get(f"/api/v1/books/{book.id}/reading_sessions")
-        assert response.status_code == status.HTTP_200_OK
-        (session,) = response.json()["items"]
-        return [highlight["text"] for highlight in session["highlights"]]
+        [highlights] = (await session_highlights(client, book)).values()
+        return highlights
 
-    async def test_both_ends_of_the_session_are_inside_it(
+    async def test_a_session_that_flips_back_links_only_the_screens_it_showed(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: models.Book,
     ) -> None:
-        await self.highlights_starting_at(db_session, test_book, 43, 44, 120, 193, 194)
+        await highlights_starting_at(db_session, test_book, 20, 60, 120, 150, 200)
 
-        await self.sync_session(plugin_client, CH1_SECOND_PARAGRAPH, CH2_FIRST_PARAGRAPH)
+        await self.sync_session(
+            plugin_client,
+            page_view(*CH2_P1_SCREEN, shown_at="10:05:00"),
+            page_view(*CH1_P1_SCREEN, shown_at="10:40:00"),
+        )
 
-        assert await self.linked(client, test_book) == [
-            "Starts at 44",
-            "Starts at 120",
-            "Starts at 193",
-        ]
+        assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
 
-    async def test_a_session_ending_behind_where_it_began_links_nothing(
+    async def test_a_screen_holds_the_highlight_starting_at_its_start_not_at_its_end(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: models.Book,
     ) -> None:
-        await self.highlights_starting_at(db_session, test_book, 44, 120, 136)
+        await highlights_starting_at(db_session, test_book, 43, 44, 102, 103)
 
-        await self.sync_session(plugin_client, CH1_FOURTH_PARAGRAPH, CH1_SECOND_PARAGRAPH)
+        await self.sync_session(plugin_client, page_view(*CH1_P2_SCREEN))
 
+        assert await self.linked(client, test_book) == ["Starts at 44", "Starts at 102"]
+
+    async def test_a_screen_flicked_past_still_links_its_highlights(
+        self,
+        plugin_client: AsyncClient,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+    ) -> None:
+        await highlights_starting_at(db_session, test_book, 20, 200)
+
+        await self.sync_session(
+            plugin_client,
+            page_view(*CH1_P1_SCREEN, shown_at="10:05:00", duration_seconds=600),
+            page_view(*CH2_P1_SCREEN, shown_at="10:20:00", duration_seconds=0),
+        )
+
+        assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
+
+    async def test_a_highlight_deleted_when_the_session_synced_shows_on_it_once_restored(
+        self,
+        plugin_client: AsyncClient,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+    ) -> None:
+        deleted = await create_test_highlight(
+            db_session,
+            test_book,
+            test_book.user_id,
+            text="Restored",
+            datetime_str="2024-01-15 10:30:00",
+            deleted_at=datetime(2024, 1, 15, 10, 45, tzinfo=UTC),
+            offsets=CharacterRange(CharacterOffset(20), CharacterOffset(25)),
+        )
+        await self.sync_session(plugin_client, page_view(*CH1_P1_SCREEN))
         assert await self.linked(client, test_book) == []
+
+        deleted.deleted_at = None
+        await db_session.commit()
+
+        assert await self.linked(client, test_book) == ["Restored"]
+
+    async def test_highlights_of_another_book_are_not_linked(
+        self,
+        plugin_client: AsyncClient,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+    ) -> None:
+        other_book = await create_test_book(
+            db_session, user_id=DEFAULT_USER_ID, title="Other", client_book_id="other-book"
+        )
+        await highlights_starting_at(db_session, other_book, 20)
+        await highlights_starting_at(db_session, test_book, 30)
+
+        await self.sync_session(plugin_client, page_view(*CH1_P1_SCREEN))
+
+        assert await self.linked(client, test_book) == ["Starts at 30"]
