@@ -6,15 +6,14 @@ and stayed for the whole session. It carries no marker: it counts toward Chapter
 Coverage like any other.
 
 Refuses to run, changing nothing, while a session without Page Views lacks an
-xpoint or an offset.
-
-Downgrade is a no-op: nothing tells these Page Views from recorded ones.
+xpoint or an offset, or lasts longer than a Page View may.
 
 Revision ID: 097
 Revises: 096
 """
 
 from collections.abc import Sequence
+from datetime import timedelta
 from typing import Any
 
 import sqlalchemy as sa
@@ -25,6 +24,8 @@ revision: str = "097"
 down_revision: str | Sequence[str] | None = "096"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
+
+LONGEST_PAGE_VIEW = timedelta(days=1)
 
 reading_sessions = sa.table(
     "reading_sessions",
@@ -50,13 +51,9 @@ page_views = sa.table(
 
 SESSIONS_WITHOUT_PAGE_VIEWS = (
     sa.select(reading_sessions)
-    .where(
-        ~sa.exists().where(page_views.c.reading_session_id == reading_sessions.c.id),
-    )
+    .where(~sa.exists().where(page_views.c.reading_session_id == reading_sessions.c.id))
     .order_by(reading_sessions.c.id)
 )
-
-RANGE_COLUMNS = ("start_xpoint", "end_xpoint", "start_offset", "end_offset")
 
 
 def upgrade() -> None:
@@ -69,34 +66,29 @@ def downgrade() -> None:
 
 def _synthesize_page_views(connection: sa.Connection) -> None:
     sessions = connection.execute(SESSIONS_WITHOUT_PAGE_VIEWS).all()
-    _require_ranges(sessions)
-    if sessions:
-        connection.execute(page_views.insert(), [_page_view(session) for session in sessions])
-
-
-def _require_ranges(sessions: Sequence[sa.Row[Any]]) -> None:
-    unplaced = [
-        session.id
-        for session in sessions
-        if any(getattr(session, column) is None for column in RANGE_COLUMNS)
-    ]
-    if unplaced:
+    synthesized = {session.id: _page_view(session) for session in sessions}
+    views = [view for view in synthesized.values() if view is not None]
+    refused = [id for id, view in synthesized.items() if view is None]
+    if refused:
         raise RuntimeError(
             "Cannot give every reading session a Page View:"
-            f" {len(unplaced)} session(s) without Page Views lack an xpoint or an offset:"
-            f" ids {', '.join(map(str, unplaced))}. Delete those sessions or fill in"
-            " their range, then deploy this release again."
+            f" {len(refused)} session(s) without Page Views lack an xpoint or an offset,"
+            f" or last longer than {LONGEST_PAGE_VIEW}: ids {', '.join(map(str, refused))}."
+            " Delete those sessions or correct them, then deploy this release again."
         )
+    if views:
+        connection.execute(page_views.insert(), views)
 
 
-def _page_view(session: sa.Row[Any]) -> dict[str, object]:
-    (start_offset, start_xpoint), (end_offset, end_xpoint) = sorted(
-        [
-            (session.start_offset, session.start_xpoint),
-            (session.end_offset, session.end_xpoint),
-        ],
-        key=lambda end: end[0],
-    )
+def _page_view(session: sa.Row[Any]) -> dict[str, object] | None:
+    """The one Page View the session gets, ``None`` when it cannot have one."""
+    duration = session.end_time - session.start_time
+    ends = [(session.start_offset, session.start_xpoint), (session.end_offset, session.end_xpoint)]
+    if None in (value for end in ends for value in end):
+        return None
+    if not timedelta(0) <= duration <= LONGEST_PAGE_VIEW:
+        return None
+    (start_offset, start_xpoint), (end_offset, end_xpoint) = sorted(ends, key=lambda end: end[0])
     return {
         "reading_session_id": session.id,
         "start_xpoint": start_xpoint,
@@ -104,5 +96,5 @@ def _page_view(session: sa.Row[Any]) -> dict[str, object]:
         "start_offset": start_offset,
         "end_offset": end_offset,
         "shown_at": session.start_time,
-        "duration_ms": round((session.end_time - session.start_time).total_seconds() * 1000),
+        "duration_ms": duration // timedelta(milliseconds=1),
     }
