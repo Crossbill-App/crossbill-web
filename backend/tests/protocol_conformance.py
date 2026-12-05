@@ -31,6 +31,9 @@ from src.application.library.protocols.book_offsets_store import BookOffsetsStor
 from src.application.library.protocols.book_repository import (
     BookRepositoryProtocol as LibraryBookRepositoryProtocol,
 )
+from src.application.library.protocols.book_repository import (
+    BookRepositoryProtocol as ReadingBookRepositoryProtocol,
+)
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -39,9 +42,6 @@ from src.application.library.queries.book_list import BookListQueryProtocol
 from src.application.notes.protocols.note_repository import NoteRepositoryProtocol
 from src.application.notes.queries.note_with_links import NoteQueryProtocol
 from src.application.reading.protocols.ai_digest_service import AIDigestServiceProtocol
-from src.application.reading.protocols.book_repository import (
-    BookRepositoryProtocol as ReadingBookRepositoryProtocol,
-)
 from src.application.reading.protocols.bookmark_repository import BookmarkRepositoryProtocol
 from src.application.reading.protocols.chapter_digest_repository import (
     ChapterDigestRepositoryProtocol,
