@@ -8,8 +8,9 @@ Uses HighlightMapper internally for conversions.
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from typing import cast
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import Table, bindparam, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
@@ -319,6 +320,8 @@ class HighlightRepository:
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
         """Write the derived Locator onto stored highlights.
 
+        Leaves ``updated_at`` alone: a derived Locator is not an edit.
+
         Alone among this class's writes, a failure here is rolled back before it
         is re-raised: the caller carries on after one, and an uncleared failed
         statement would fail its next one instead.
@@ -326,13 +329,16 @@ class HighlightRepository:
         if not locators:
             return
 
+        highlights = cast(Table, HighlightORM.__table__)
         try:
             await self.db.execute(
-                update(HighlightORM),
+                update(highlights)
+                .where(highlights.c.id == bindparam("row_id"))
+                .values(locator=bindparam("new_locator"), updated_at=highlights.c.updated_at),
                 [
                     {
-                        "id": highlight_id.value,
-                        "locator": locator.to_dict() if locator else None,
+                        "row_id": highlight_id.value,
+                        "new_locator": locator.to_dict() if locator else None,
                     }
                     for highlight_id, locator in locators.items()
                 ],

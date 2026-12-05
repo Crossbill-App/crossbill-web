@@ -424,6 +424,22 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
+async def test_a_recompute_is_not_an_edit_of_the_highlights_it_rewrites(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    placed = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        updated_at=SHOWN_AT,
+    )
+
+    await recompute_outdated(db_session)
+
+    row = await stored(db_session, placed)
+    assert row.locator is not None
+    assert row.updated_at.replace(tzinfo=UTC) == SHOWN_AT
+
+
 async def test_a_book_whose_locators_fail_to_store_is_left_for_the_next_run(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
