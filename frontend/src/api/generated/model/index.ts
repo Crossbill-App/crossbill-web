@@ -168,6 +168,7 @@ export * from './searchBookRef.ts';
 export * from './selectionHighlightCreate.ts';
 export * from './sendChatMessageRequest.ts';
 export * from './sendChatMessageResponse.ts';
+export * from './standardPageRange.ts';
 export * from './successResponse.ts';
 export * from './tag.ts';
 export * from './tagAssociationRequest.ts';

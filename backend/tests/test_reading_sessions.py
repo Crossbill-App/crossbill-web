@@ -13,7 +13,12 @@ from starlette import status
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
-from tests.conftest import attach_minimal_epub, create_test_book, create_test_highlight
+from tests.conftest import (
+    attach_minimal_epub,
+    create_test_book,
+    create_test_highlight,
+    create_test_page_view,
+)
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -549,6 +554,61 @@ class TestGetBookReadingSessions:
         assert sessions[0]["device_id"] == "device-newer"
         assert sessions[1]["id"] == older_session.id
         assert sessions[1]["device_id"] == "device-older"
+
+    async def test_a_session_shows_the_pages_it_read_once_each(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_reading_session: models.ReadingSession,
+    ) -> None:
+        """Paging back gives one range, a jump to the notes a second: 105-107 and 141."""
+        for start, end in [
+            (157_500, 159_000),
+            (156_000, 157_500),
+            (157_500, 159_000),
+            (159_000, 160_500),
+            (210_000, 211_500),
+        ]:
+            await create_test_page_view(db_session, test_reading_session, start, end)
+
+        response = await client.get(
+            f"/api/v1/books/{test_reading_session.book_id}/reading_sessions"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        (session,) = response.json()["items"]
+        assert session["pages_read"] == 4
+        assert session["read_ranges"] == [{"first": 105, "last": 107}, {"first": 141, "last": 141}]
+        assert "start_page" not in session
+        assert "end_page" not in session
+
+    async def test_a_session_whose_only_page_was_shown_too_briefly_read_no_pages(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_reading_session: models.ReadingSession,
+    ) -> None:
+        await create_test_page_view(db_session, test_reading_session, 0, 1500, seconds=2)
+
+        response = await client.get(
+            f"/api/v1/books/{test_reading_session.book_id}/reading_sessions"
+        )
+
+        (session,) = response.json()["items"]
+        assert session["pages_read"] == 0
+        assert session["read_ranges"] == []
+
+    async def test_each_session_counts_only_its_own_page_views(
+        self, client: AsyncClient, db_session: AsyncSession, book_with_sessions: BookWithSessions
+    ) -> None:
+        book, (first, second) = book_with_sessions
+        await create_test_page_view(db_session, first, 0, 3000)
+        await create_test_page_view(db_session, second, 3000, 12_000)
+
+        response = await client.get(f"/api/v1/books/{book.id}/reading_sessions")
+
+        pages = {item["id"]: item["pages_read"] for item in response.json()["items"]}
+        assert pages == {first.id: 2, second.id: 6}
 
     async def test_get_sessions_empty(self, client: AsyncClient, test_book: models.Book) -> None:
         """Test getting sessions when book has none."""

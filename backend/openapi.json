@@ -10503,35 +10503,23 @@
             "title": "End Time",
             "description": "Session end timestamp"
           },
-          "start_page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Page",
-            "description": "Start page number"
-          },
-          "end_page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Page",
-            "description": "End page number"
-          },
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "pages_read": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pages Read",
+            "description": "Standard pages of 1,500 characters the session had on screen long enough to read, each counted once"
+          },
+          "read_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/StandardPageRange"
+            },
+            "type": "array",
+            "title": "Read Ranges",
+            "description": "The standard pages read, as ranges in book order"
           },
           "created_at": {
             "type": "string",
@@ -10555,6 +10543,8 @@
           "start_time",
           "end_time",
           "id",
+          "pages_read",
+          "read_ranges",
           "created_at",
           "highlights"
         ],
@@ -11253,6 +11243,29 @@
           "message"
         ],
         "title": "SendChatMessageResponse"
+      },
+      "StandardPageRange": {
+        "properties": {
+          "first": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "First",
+            "description": "First page, included"
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Last",
+            "description": "Last page, included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last"
+        ],
+        "title": "StandardPageRange",
+        "description": "Standard pages of 1,500 characters, numbered from 1."
       },
       "SuccessResponse": {
         "properties": {

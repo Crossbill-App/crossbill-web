@@ -1,8 +1,8 @@
 """Query adapter for a book's reading-session list.
 
-Every column the view renders comes from Postgres, so the adapter reaches for
-``LabelResolutionService`` -- to reuse the label rule rather than re-encode it
-in SQL -- and nothing else.
+Every column the view renders comes from Postgres. The adapter reaches for
+``LabelResolutionService`` and ``ReadText`` to reuse the label rule and the
+pages-read rule rather than re-encode them in SQL.
 """
 
 from collections import defaultdict
@@ -20,12 +20,14 @@ from src.application.reading.queries.reading_sessions import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.domain.reading.services.read_text import ReadText
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
 
 
 class ReadingSessionQuery:
@@ -49,8 +51,12 @@ class ReadingSessionQuery:
         sessions = await self._fetch_sessions(book_id, user_id, limit, offset)
         total = await self._count_sessions(book_id, user_id)
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
-        highlights = await self._fetch_highlights_by_session(
-            [row.id for row in sessions], user_id, labels
+        session_ids = [row.id for row in sessions]
+        highlights = await self._fetch_highlights_by_session(session_ids, user_id, labels)
+        read = await fetch_read_text(
+            self.db,
+            ReadingSessionORM.id.in_(session_ids),
+            ReadingSessionORM.user_id == user_id.value,
         )
 
         return ReadingSessionPageView(
@@ -62,8 +68,8 @@ class ReadingSessionQuery:
                     content_hash=row.content_hash,
                     start_time=row.start_time,
                     end_time=row.end_time,
-                    start_page=row.start_page,
-                    end_page=row.end_page,
+                    pages_read=read.get(row.id, ReadText(())).pages,
+                    read_ranges=read.get(row.id, ReadText(())).page_ranges,
                     created_at=row.created_at,
                     highlights=highlights.get(row.id, ()),
                 )

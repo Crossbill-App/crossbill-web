@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { Highlight } from './highlight.ts';
+import type { StandardPageRange } from './standardPageRange.ts';
 
 /**
  * Schema for ReadingSession response.
@@ -17,11 +18,14 @@ export interface ReadingSession {
   start_time: string;
   /** Session end timestamp */
   end_time: string;
-  /** Start page number */
-  start_page?: number | null;
-  /** End page number */
-  end_page?: number | null;
   id: number;
+  /**
+   * Standard pages of 1,500 characters the session had on screen long enough to read, each counted once
+   * @minimum 0
+   */
+  pages_read: number;
+  /** The standard pages read, as ranges in book order */
+  read_ranges: StandardPageRange[];
   created_at: string;
   /** Highlights that appear within this reading session */
   highlights: Highlight[];

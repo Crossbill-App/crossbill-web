@@ -1,6 +1,7 @@
-import type { ReadingSession } from '@/api/generated/model';
+import type { ReadingSession, StandardPageRange } from '@/api/generated/model';
 import { formatDate, formatDuration, formatTime } from '@/utils/date.ts';
 import { Box, Typography } from '@mui/material';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 interface SessionCardProps {
@@ -9,16 +10,26 @@ interface SessionCardProps {
 
 /**
  * One reading session in the sessions list: when it happened, which pages it
- * covered and how long it ran.
+ * read and how long it ran.
  *
  * Padded like the other list cards so the rows line up. Nothing here is clickable yet, so the card is a plain `Box` rather than the
  * hoverable action area: a button that opens nothing would promise a detail
  * view the tab does not have.
  */
+const pagesLine = (t: TFunction, session: ReadingSession) => {
+  const pagesRead = t('book.statistics.sessionCard.pagesRead', { count: session.pages_read });
+  if (session.read_ranges.length === 0) {
+    return pagesRead;
+  }
+  const ranges = session.read_ranges.map((pages) => pageRange(t, pages)).join(', ');
+  return t('book.statistics.sessionCard.pagesReadIn', { pagesRead, ranges });
+};
+
+const pageRange = (t: TFunction, { first, last }: StandardPageRange) =>
+  first === last ? String(first) : t('book.statistics.sessionCard.pageRange', { first, last });
+
 export const SessionCard = ({ session }: SessionCardProps) => {
   const { t } = useTranslation();
-  const { start_page: startPage, end_page: endPage } = session;
-  const hasPageRange = startPage != null && endPage != null;
 
   return (
     <Box sx={{ px: 2.5, py: 1 }}>
@@ -29,11 +40,9 @@ export const SessionCard = ({ session }: SessionCardProps) => {
         })}
       </Typography>
 
-      {hasPageRange && (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {t('book.statistics.sessionCard.pages', { start: startPage, end: endPage })}
-        </Typography>
-      )}
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {pagesLine(t, session)}
+      </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {t('book.statistics.sessionCard.duration', {
           duration: formatDuration(session.start_time, session.end_time),

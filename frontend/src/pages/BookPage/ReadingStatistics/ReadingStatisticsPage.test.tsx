@@ -40,17 +40,19 @@ test('a session card headlines the session and lists its pages and duration', as
   // The headline's date and time are rendered in the browser's own locale, so
   // only its shape is asserted here; the two facts below are locale-free.
   await expect.element(screen.getByRole('heading', { name: /^Session / })).toBeVisible();
-  await expect.element(screen.getByText('Pages 102 – 115')).toBeVisible();
+  await expect
+    .element(screen.getByText('15 pages read · 102 – 115, 140', { exact: true }))
+    .toBeVisible();
   await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
 });
 
-test('a session without a page range still shows its duration', async () => {
+test('a session that read no page long enough says it read none', async () => {
   const screen = await renderStatisticsTab({
-    sessions: [aReadingSession({ id: 200, start_page: null, end_page: null })],
+    sessions: [aReadingSession({ id: 200, pages_read: 0, read_ranges: [] })],
   });
 
+  await expect.element(screen.getByText('0 pages read', { exact: true })).toBeVisible();
   await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
-  expect(screen.getByText(/^Pages /).elements()).toHaveLength(0);
 });
 
 test('the sessions tab reports having no sessions', async () => {
@@ -122,7 +124,9 @@ test('a failed summary reports itself and leaves the sessions listed', async () 
   await expect
     .element(screen.getByRole('alert').filter({ hasText: 'Failed to load reading statistics.' }))
     .toBeVisible();
-  await expect.element(screen.getByText('Pages 102 – 115')).toBeVisible();
+  await expect
+    .element(screen.getByText('15 pages read · 102 – 115, 140', { exact: true }))
+    .toBeVisible();
   expect(screen.getByText('Time read').elements()).toHaveLength(0);
 });
 

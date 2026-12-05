@@ -28,8 +28,13 @@ class ReadingSessionBase(BaseModel):
     content_hash: str
     start_time: dt = Field(..., description="Session start timestamp")
     end_time: dt = Field(..., description="Session end timestamp")
-    start_page: int | None = Field(None, ge=0, description="Start page number")
-    end_page: int | None = Field(None, ge=0, description="End page number")
+
+
+class StandardPageRange(BaseModel):
+    """Standard pages of 1,500 characters, numbered from 1."""
+
+    first: int = Field(..., ge=1, description="First page, included")
+    last: int = Field(..., ge=1, description="Last page, included")
 
 
 # Import Highlight after ReadingSessionBase is defined to avoid circular import issues
@@ -40,6 +45,17 @@ class ReadingSession(ReadingSessionBase):
     """Schema for ReadingSession response."""
 
     id: int
+    pages_read: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Standard pages of 1,500 characters the session had on screen long enough "
+            "to read, each counted once"
+        ),
+    )
+    read_ranges: list[StandardPageRange] = Field(
+        ..., description="The standard pages read, as ranges in book order"
+    )
     created_at: dt
     highlights: list[Highlight] = Field(
         ..., description="Highlights that appear within this reading session"
