@@ -8,9 +8,8 @@ from src.application.web_reader.publications import ParsedPublication
 class PublicationParserProtocol(Protocol):
     """Turns EPUB bytes into the reading order, resources and TOC a manifest lists.
 
-    Distinct from the library's TOC parsing, which exists to attach chapters to
-    stored xpointers: this one keeps the publication's own file paths, because
-    the web reader has to fetch those files. One adapter implements both.
+    It keeps the publication's own file paths, because the web reader has to fetch
+    those files. An upload reads the book's chapters from the same TOC.
     """
 
     def parse_publication(self, epub_content: bytes) -> ParsedPublication:

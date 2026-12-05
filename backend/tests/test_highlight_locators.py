@@ -16,7 +16,7 @@ from starlette import status
 from src import models
 from src.application.library.locations import Locator, LocatorLocations, LocatorText
 from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.services.epub_parser_service import EpubParserService
+from src.infrastructure.library.services import epub_publication_parser
 from tests.conftest import create_test_highlight
 from tests.readium_helpers import (
     another_users_indexed_book,
@@ -230,7 +230,7 @@ async def test_the_route_reads_no_epub_and_runs_no_parse(
         pytest.fail("the highlight-locator route touched the book's EPUB")
 
     monkeypatch.setattr(FileRepository, "get_epub", refuse)
-    monkeypatch.setattr(EpubParserService, "parse_publication", refuse)
+    monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
 
     served = await items(client, indexed_book)
 

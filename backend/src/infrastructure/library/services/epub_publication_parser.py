@@ -1,4 +1,8 @@
-"""Read an EPUB into the index a Readium Web Publication Manifest is rendered from."""
+"""Read an EPUB's package: its metadata, its cover and the index a Readium Web
+Publication Manifest is rendered from.
+
+The module is the adapter: it is wired as the EPUB parser and the publication parser.
+"""
 
 # pyright: reportPrivateUsage=false
 
@@ -24,6 +28,7 @@ from src.application.web_reader.publications import (
 )
 from src.domain.library.entities.epub_metadata import EpubMetadata
 from src.domain.library.exceptions import InvalidEbookError
+from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.common.zip_members import read_member
 
 logger = logging.getLogger(__name__)
@@ -35,6 +40,7 @@ _DC_NS = "http://purl.org/dc/elements/1.1/"
 _NCX_NS = "http://www.daisy.org/z3986/2005/ncx/"
 
 _NAV_PROPERTY = "nav"
+_COVER_PROPERTY = "cover-image"
 
 _NAMES_TOC = "contains(concat(' ', normalize-space(.), ' '), ' toc ')"
 # Read as HTML, ``epub:type`` keeps its prefix rather than resolving to a
@@ -85,7 +91,8 @@ class _NavigationSource(NamedTuple):
     parse: Callable[[bytes, str], tuple[TocEntry, ...]]
 
 
-def read_publication(epub_content: bytes) -> ParsedPublication:
+@trims_memory
+def parse_publication(epub_content: bytes) -> ParsedPublication:
     """Resolve an EPUB into its reading order, resources, table of contents and metadata.
 
     Raises:
@@ -133,7 +140,8 @@ def read_publication(epub_content: bytes) -> ParsedPublication:
     )
 
 
-def read_epub_metadata(epub_content: bytes) -> EpubMetadata:
+@trims_memory
+def extract_metadata(epub_content: bytes) -> EpubMetadata:
     """Read the title, creators and language an EPUB's package document states."""
     with _epub_archive(epub_content) as archive:
         package, _ = _read_package(archive)
@@ -148,6 +156,45 @@ def read_epub_metadata(epub_content: bytes) -> EpubMetadata:
         ),
         language=_first_metadata(values, "language"),
     )
+
+
+@trims_memory
+def extract_cover(epub_content: bytes) -> bytes | None:
+    """The cover image an EPUB's package document names, or ``None`` when it names none
+    or the archive does not hold the one it names.
+
+    EPUB 3 marks the manifest item with the ``cover-image`` property; EPUB 2 names
+    the item's id in ``<meta name="cover">``.
+
+    Raises:
+        InvalidEbookError: If the bytes are not a readable EPUB or the image
+            cannot be read from the archive.
+    """
+    with _epub_archive(epub_content) as archive:
+        package, opf_path = _read_package(archive)
+        item = _cover_item(package)
+        path = _container_path(posixpath.dirname(opf_path), item.file_name) if item else None
+        if path is None or path not in archive.namelist():
+            return None
+        return read_member(archive, archive.getinfo(path))
+
+
+def _cover_item(package: etree._Element) -> _ManifestItem | None:
+    items = _manifest_items(package)
+    marked = next((item for item in items if _COVER_PROPERTY in item.properties), None)
+    if marked is not None:
+        return marked
+    # Matched by local name: publishers write this EPUB 2 meta with and without
+    # the package namespace.
+    cover_id = next(
+        (
+            meta.get("content")
+            for meta in _children(package.find(f"{{{_OPF_NS}}}metadata"), "{*}meta")
+            if meta.get("name") == "cover"
+        ),
+        None,
+    )
+    return next((item for item in items if cover_id and item.item_id == cover_id), None)
 
 
 @contextmanager

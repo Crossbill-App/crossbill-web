@@ -16,7 +16,7 @@ from src.application.web_reader.publications import ParsedPublication
 from src.domain.library.exceptions import InvalidEbookError
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.routers import epub_upload
-from src.infrastructure.library.services.epub_parser_service import EpubParserService
+from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.web_reader.repositories import publication_repository
 from src.main import app
 from tests.conftest import (
@@ -91,23 +91,14 @@ def break_chapter_storage() -> Iterator[pytest.MonkeyPatch]:
         yield patch
 
 
-class _UnparseablePublication(EpubParserService):
-    """An EPUB parser whose publication pass fails and whose other passes do not."""
+@pytest.fixture
+def break_publication_parsing(monkeypatch: pytest.MonkeyPatch) -> Callable[[], None]:
+    """The switch that makes ``parse_publication`` -- and only it -- start failing."""
 
-    def parse_publication(self, epub_content: bytes) -> ParsedPublication:
+    def unparseable(epub_content: bytes) -> ParsedPublication:
         raise InvalidEbookError("package document unreadable", ebook_type="EPUB")
 
-
-@pytest.fixture
-def break_publication_parsing() -> Iterator[Callable[[], None]]:
-    """Yields the switch that makes ``parse_publication`` -- and only it -- start failing."""
-    from src.core import container  # noqa: PLC0415
-
-    def start_failing() -> None:
-        container.shared.epub_parser_service.override(_UnparseablePublication())
-
-    yield start_failing
-    container.shared.epub_parser_service.reset_override()
+    return lambda: monkeypatch.setattr(epub_publication_parser, "parse_publication", unparseable)
 
 
 @pytest.fixture

@@ -36,10 +36,10 @@ from src.application.web_reader.publications import (
 )
 from src.config import get_settings
 from src.domain.common.value_objects import BookId, UserId, XPoint
+from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
-from src.infrastructure.library.services.epub_parser_service import EpubParserService
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.schemas.locator_builders import RESOURCE_PATH_PREFIX
 from tests.conftest import store_epub
@@ -307,13 +307,13 @@ class TestManifestAccess:
 def spy_on_parsing(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
     """Record every EPUB handed to the parser, so a repeated parse is visible."""
     parsed: list[bytes] = []
-    original = EpubParserService.parse_publication
+    original = epub_publication_parser.parse_publication
 
-    def spy(self: EpubParserService, epub_content: bytes) -> ParsedPublication:
+    def spy(epub_content: bytes) -> ParsedPublication:
         parsed.append(epub_content)
-        return original(self, epub_content)
+        return original(epub_content)
 
-    monkeypatch.setattr(EpubParserService, "parse_publication", spy)
+    monkeypatch.setattr(epub_publication_parser, "parse_publication", spy)
     return parsed
 
 

@@ -25,7 +25,7 @@ from starlette import status
 
 from src import models
 from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.services.epub_publication_parser import read_publication
+from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.main import settings as main_settings
 from tests.conftest import store_epub
@@ -62,7 +62,7 @@ async def store_indexed_epub(
     of the two is a book in mid-upload rather than one ready to be read.
     """
     await store_epub(db_session, book, storage_dir, content, filename)
-    await store_publication(db_session, book, read_publication(content), filename)
+    await store_publication(db_session, book, parse_publication(content), filename)
 
 
 async def serve_every_manifest_href(
