@@ -206,7 +206,7 @@ class TestBookActivityGrid:
 
         assert activity["days"] == [{"date": "2024-03-01", "value": 20, "level": 2}]
 
-    async def test_a_page_flicked_past_adds_no_pages(
+    async def test_a_day_that_only_flicked_past_a_page_gets_the_lightest_square(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         await add_three_days_of_paged_reading(db_session, test_book)
@@ -217,10 +217,11 @@ class TestBookActivityGrid:
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert [day["date"] for day in activity["days"]] == [
-            "2024-03-01",
-            "2024-03-02",
-            "2024-03-03",
+        assert activity["days"] == [
+            {"date": "2024-03-01", "value": 10, "level": 1},
+            {"date": "2024-03-02", "value": 30, "level": 2},
+            {"date": "2024-03-03", "value": 60, "level": 4},
+            {"date": "2024-03-04", "value": 0, "level": 1},
         ]
 
     async def test_days_are_bucketed_in_the_requested_timezone(

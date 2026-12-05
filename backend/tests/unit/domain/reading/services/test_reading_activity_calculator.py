@@ -153,27 +153,51 @@ def test_a_book_read_on_one_day_alone_comes_out_mid_scale(
     assert list(levels.values()) == [2]
 
 
-def test_a_day_that_turned_no_pages_gets_no_square(
+def test_a_day_read_under_half_a_page_still_gets_the_lightest_square(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Level 0 means nothing to show, so a page-less day is simply omitted."""
+    """A day with a session is a day read, so the grid agrees with the streak."""
     stretches = [
         paged(date(2024, 3, 1), pages=20),
-        paged(date(2024, 3, 2), pages=0, minutes=55),
+        read_at(datetime(2024, 3, 2, 20, 0, tzinfo=UTC), pages=0.3, minutes=55),
     ]
 
     activity = calculator.calculate(stretches, RECENTLY, UTC)
 
     assert activity is not None
-    assert [day.day for day in activity.days] == [date(2024, 3, 1)]
+    assert [(day.day, day.value, day.level) for day in activity.days] == [
+        (date(2024, 3, 1), 20, 2),
+        (date(2024, 3, 2), 0, 1),
+    ]
 
 
-def test_a_book_whose_every_day_turned_no_pages_has_no_grid(
+def test_days_of_no_pages_leave_the_shades_to_the_days_that_read_some(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    activity = calculator.calculate([paged(date(2024, 3, 1), pages=0)], RECENTLY, UTC)
+    """10 and 30 pages: a median of 20, so cuts at 10, 20 and 30, whatever the empty days."""
+    stretches = [
+        *[paged(date(2024, 3, day), pages=0) for day in (1, 2, 3, 4, 5)],
+        paged(date(2024, 3, 6), pages=10),
+        paged(date(2024, 3, 7), pages=30),
+    ]
 
-    assert activity is None
+    levels = levels_by_day(calculator, stretches)
+
+    assert list(levels.values()) == [1, 1, 1, 1, 1, 1, 3]
+
+
+def test_a_book_whose_every_day_read_no_pages_still_draws_its_days(
+    calculator: ReadingActivityCalculator,
+) -> None:
+    activity = calculator.calculate(
+        [paged(date(2024, 3, 1), pages=0), paged(date(2024, 3, 3), pages=0)], RECENTLY, UTC
+    )
+
+    assert activity is not None
+    assert [(day.day, day.value, day.level) for day in activity.days] == [
+        (date(2024, 3, 1), 0, 1),
+        (date(2024, 3, 3), 0, 1),
+    ]
 
 
 def test_the_window_ends_today_for_a_book_read_within_the_year(

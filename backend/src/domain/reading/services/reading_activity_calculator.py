@@ -1,6 +1,7 @@
 """Domain service turning reading sessions into a year of daily activity.
 
-The calendar grid the reader sees is coloured by how much was read each day.
+The calendar grid the reader sees has a square for each day with a session,
+coloured by how much was read on it.
 Every rule that decides a square's colour lives here: which 365 days the grid
 covers, and where the four shades divide. A day's number is the standard pages
 read on it.
@@ -34,7 +35,7 @@ class ActivityDay:
 class ReadingActivity:
     """The reading, day by day, over the window the grid shows.
 
-    ``days`` carries only the days with something to show, oldest first. The
+    ``days`` carries only the days with a session, oldest first. The
     window is ``range_start``..``range_end`` regardless, so the grid spans a
     full year whether there was reading on three days or three hundred.
     """
@@ -65,9 +66,8 @@ class ReadingActivityCalculator:
         than read from the clock, so the window a test asserts on is the window
         it asked for.
 
-        Returns ``None`` when there is no square to colour: a book with no
-        sessions, none inside the window, or none there that nets a positive
-        day.
+        Every day with a session in the window gets a square, however few
+        pages it read. Returns ``None`` when there is no session in the window.
         """
         if not stretches:
             return None
@@ -85,14 +85,12 @@ class ReadingActivityCalculator:
         if not drawn:
             return None
 
-        active = {day: value for day, value in self._daily_pages(drawn, zone).items() if value > 0}
-        if not active:
-            return None
-
-        typical = median(active.values())
+        pages_by_day = self._daily_pages(drawn, zone)
+        days_with_pages = [pages for pages in pages_by_day.values() if pages > 0]
+        typical = median(days_with_pages) if days_with_pages else None
         days = tuple(
-            ActivityDay(day=day, value=active[day], level=self._level(active[day], typical))
-            for day in sorted(active)
+            ActivityDay(day=day, value=pages, level=self._level(pages, typical))
+            for day, pages in sorted(pages_by_day.items())
         )
         return ReadingActivity(
             range_start=range_start,
@@ -129,15 +127,16 @@ class ReadingActivityCalculator:
             characters[day] = characters.get(day, 0) + stretch.characters_read
         return {day: standard_pages(total) for day, total in characters.items()}
 
-    def _level(self, value: int, typical: float) -> int:
+    def _level(self, value: int, typical: float | None) -> int:
         """Which of the four shades a day earns, against this book's typical day.
 
         The yardstick is the median rather than the mean so that one all-day
         binge cannot flatten a year of ordinary reading into a single shade,
         and so that a book read on one day alone comes out mid-scale rather
-        than at either extreme.
+        than at either extreme. It is taken over the days that read any pages,
+        so ``None`` when none did; a day of no pages still earns the lightest.
         """
-        if value <= 0.5 * typical:
+        if typical is None or value <= 0.5 * typical:
             return 1
         if value <= typical:
             return 2
