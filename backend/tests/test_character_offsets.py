@@ -13,25 +13,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
+from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
     PLACEABLE_END,
     PLACEABLE_START,
     PLACEABLE_TEXT,
-    SESSION_START,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
     at,
     highlight,
     offsets,
+    page_view,
     reading_session,
     stored,
     stored_session,
     sync,
     sync_sessions,
 )
+
+CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
 
 async def test_a_synced_highlight_stores_the_characters_it_spans(
@@ -88,33 +91,41 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     assert stored_texts == [PLACEABLE_TEXT]
 
 
-async def test_a_synced_session_stores_where_it_began_and_where_it_ended(
-    plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
-) -> None:
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
-
-    assert response.status_code == status.HTTP_200_OK, response.text
-    # Chapter one's first paragraph to chapter two's.
-    assert offsets(await stored_session(db_session, "kobo-1")) == at(11, 193)
-
-
-async def test_a_session_that_ended_behind_where_it_began_keeps_both_ends(
-    plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
-) -> None:
-    response = await sync_sessions(plugin_client, [reading_session("kobo-1", CH1_P4, CH1_P1)])
-
-    assert response.status_code == status.HTTP_200_OK, response.text
-    assert offsets(await stored_session(db_session, "kobo-1")) == at(136, 11)
-
-
-async def test_a_session_with_an_end_the_book_lacks_is_stored_without_offsets(
+async def test_a_synced_session_stores_where_it_stopped_and_nothing_of_where_it_began(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await sync_sessions(
-        plugin_client, [reading_session("kobo-1", SESSION_START, UNPLACEABLE_START)]
+        plugin_client,
+        [
+            reading_session(
+                "kobo-1",
+                page_view(CH1_P1, PLACEABLE_END, shown_at="10:05:00"),
+                page_view(CH1_P4, CH1_P4_END, shown_at="10:30:00"),
+            )
+        ],
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
     row = await stored_session(db_session, "kobo-1")
-    assert row.end_xpoint == UNPLACEABLE_START
-    assert offsets(row) == (None, None)
+    assert (row.start_xpoint, row.end_xpoint) == (None, CH1_P4)
+    assert offsets(row) == (None, CharacterOffset(136))
+
+
+async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
+    plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
+) -> None:
+    response = await sync_sessions(
+        plugin_client,
+        [
+            reading_session(
+                "kobo-1",
+                page_view(CH1_P1, PLACEABLE_END, shown_at="10:05:00"),
+                page_view(UNPLACEABLE_START, UNPLACEABLE_END, shown_at="10:30:00"),
+            )
+        ],
+    )
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    row = await stored_session(db_session, "kobo-1")
+    assert row.end_xpoint == CH1_P1
+    assert offsets(row) == (None, CharacterOffset(11))

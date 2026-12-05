@@ -2,9 +2,9 @@
 
 from datetime import UTC
 from datetime import datetime as dt
-from typing import TYPE_CHECKING, Annotated, Self
+from typing import TYPE_CHECKING, Annotated
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field
 
 if TYPE_CHECKING:
     # Import at runtime is handled below to avoid circular imports
@@ -78,31 +78,20 @@ class ReadingSessionSyncItem(BaseModel):
 
     start_time: _SyncDatetime = Field(..., description="Session start timestamp")
     end_time: _SyncDatetime = Field(..., description="Session end timestamp")
-    start_xpoint: str | None = Field(None, description="Start position (xpoint string)")
-    end_xpoint: str | None = Field(None, description="End position (xpoint string)")
-    start_page: int | None = Field(None, ge=0, description="Start page number")
-    end_page: int | None = Field(None, ge=0, description="End page number")
+    start_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
+    end_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
+    start_page: int | None = Field(None, deprecated=True, description="Ignored")
+    end_page: int | None = Field(None, deprecated=True, description="Ignored")
     device_id: str | None = Field(None, max_length=100, description="Device identifier")
     page_views: list[PageViewSyncItem] = Field(
-        default_factory=list,
+        ...,
+        min_length=1,
         description=(
             "Pages on screen during the session. One that does not resolve in the "
-            "book, or lasts longer than a day, is dropped."
+            "book, or lasts longer than a day, is dropped; a session left with none "
+            "is refused. The session stopped at the start of the one shown last."
         ),
     )
-
-    @model_validator(mode="after")
-    def check_position_fields(self) -> Self:
-        """Validate that at least one position type is provided."""
-        has_xpoint = self.start_xpoint is not None and self.end_xpoint is not None
-        has_page = self.start_page is not None and self.end_page is not None
-
-        if not has_xpoint and not has_page:
-            raise ValueError(
-                "You must define at least either (start_xpoint & end_xpoint) "
-                "or (start_page & end_page)."
-            )
-        return self
 
 
 class ReadingSessionSyncRequest(BaseModel):
@@ -131,3 +120,10 @@ class ReadingSessionSyncResponse(BaseModel):
     book_id: int = Field(..., description="ID of the book for these sessions")
     created_count: int = Field(0, description="Number of sessions created")
     skipped_duplicate_count: int = Field(0, description="Sessions skipped because already synced")
+    refused_count: int = Field(
+        0,
+        description=(
+            "Sessions not stored: ending before they start, too short, or without a Page "
+            "View the book can place. Sending them again changes nothing."
+        ),
+    )

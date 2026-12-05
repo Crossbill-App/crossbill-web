@@ -12,6 +12,7 @@ class BulkCreateResult:
     """Result of bulk create operation for reading sessions."""
 
     created_count: int
+    # The sessions passed in that were created, carrying their stored ids.
     created_sessions: list[ReadingSession]
 
 

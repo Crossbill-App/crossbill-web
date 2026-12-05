@@ -448,6 +448,11 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
         start_locator=OLD_LOCATOR,
         end_locator=OLD_LOCATOR,
     )
+    stopped = await plant(
+        db_session,
+        await session(db_session, minimal_book, "kobo-2", None, SESSION_END),
+        end_locator=OLD_LOCATOR,
+    )
 
     await recompute_outdated(db_session)
 
@@ -463,6 +468,10 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert session_row.start_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
     assert session_row.end_locator is not None
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    stopped_row = await stored(db_session, stopped)
+    assert stopped_row.start_locator is None
+    assert stopped_row.end_locator is not None
+    assert stopped_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 

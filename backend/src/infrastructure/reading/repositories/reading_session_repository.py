@@ -7,6 +7,7 @@ Uses ReadingSessionMapper internally for conversions.
 
 import logging
 from collections.abc import Mapping
+from dataclasses import replace
 
 from sqlalchemy import delete, func, insert, literal, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -17,7 +18,6 @@ from src.application.reading.protocols.reading_session_repository import BulkCre
 from src.domain.common.value_objects import BookId, HighlightId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
-from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
@@ -54,7 +54,8 @@ class ReadingSessionRepository:
             sessions: List of ReadingSession domain entities
 
         Returns:
-            BulkCreateResult with created count and created domain entities
+            BulkCreateResult with the created count and the sessions passed in that were
+            created, carrying their stored ids
         """
         if not sessions:
             return BulkCreateResult(created_count=0, created_sessions=[])
@@ -66,17 +67,8 @@ class ReadingSessionRepository:
 
         values = [
             {
-                "book_id": s.book_id.value,
                 "user_id": user_id.value,
-                "content_hash": s.content_hash.value,
-                "start_time": s.start_time,
-                "end_time": s.end_time,
-                "start_xpoint": s.xpoints.start.to_string() if s.xpoints else None,
-                "end_xpoint": s.xpoints.end.to_string() if s.xpoints else None,
-                "start_page": s.start_page,
-                "end_page": s.end_page,
-                **offset_columns(s.offsets)._asdict(),
-                "device_id": s.device_id,
+                **self.mapper.row_values(s),
             }
             for s in session_by_hash.values()
         ]
@@ -139,7 +131,10 @@ class ReadingSessionRepository:
         await self.db.commit()
         return BulkCreateResult(
             created_count=len(created_orms),
-            created_sessions=[self.mapper.to_domain(orm) for orm in created_orms],
+            created_sessions=[
+                replace(session_by_hash[orm.content_hash], id=ReadingSessionId(orm.id))
+                for orm in created_orms
+            ],
         )
 
     async def find_by_book_id(

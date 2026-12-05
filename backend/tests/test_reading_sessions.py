@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
@@ -18,6 +18,16 @@ from tests.conftest import (
     create_test_book,
     create_test_highlight,
     create_test_page_view,
+)
+from tests.test_locator_ingest import (
+    CH1_P1,
+    CH1_P4,
+    CH2_P1_END,
+    PLACEABLE_END,
+    PLACEABLE_START,
+    UNPLACEABLE_END,
+    UNPLACEABLE_START,
+    page_view,
 )
 
 # Default user ID used by services (matches conftest default user)
@@ -114,356 +124,204 @@ async def create_reading_session(
     return session
 
 
+CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
+# Chapter one's first paragraph to its third; a session of it alone stops at offset 11.
+SCREEN = page_view(CH1_P1, PLACEABLE_END)
+
+
+def sitting(start_time: str, end_time: str, **fields: object) -> dict[str, object]:
+    """One session as the plugin sends it, showing ``SCREEN`` unless told otherwise."""
+    return {"start_time": start_time, "end_time": end_time, "page_views": [SCREEN], **fields}
+
+
+async def sync_sittings(plugin_client: AsyncClient, *sittings: dict[str, object]) -> Response:
+    return await plugin_client.post(
+        "/api/v1/reading_sessions/sync",
+        json={"client_book_id": "test-client-book-id", "sessions": list(sittings)},
+    )
+
+
+async def stored_sessions(db_session: AsyncSession) -> list[models.ReadingSession]:
+    result = await db_session.execute(
+        select(models.ReadingSession).order_by(models.ReadingSession.start_time)
+    )
+    return list(result.scalars().all())
+
+
 class TestUploadReadingSessions:
     """Test suite for POST /reading_sessions/sync endpoint."""
 
-    async def test_upload_single_session_success(
+    async def test_a_session_is_stored_by_its_page_views_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Test successful upload of a single reading session."""
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_xpoint": "/body/div[1]/p[1]",
-                        "end_xpoint": "/body/div[1]/p[50]",
-                        "device_id": "kindle-123",
-                    }
-                ],
-            },
+        response = await sync_sittings(
+            plugin_client,
+            sitting(
+                "2024-01-15T10:00:00Z",
+                "2024-01-15T11:00:00Z",
+                device_id="kindle-123",
+                start_xpoint=CH1_P1,
+                end_xpoint=CH1_P4,
+                start_page=10,
+                end_page=50,
+            ),
         )
 
-        assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["success"] is True
-        assert data["created_count"] == 1
-        assert data["skipped_duplicate_count"] == 0
-
-        # Verify session was created in database with correct values
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one_or_none()
-        assert session is not None
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json() == {
+            "success": True,
+            "message": "Created 1 session.",
+            "book_id": test_book.id,
+            "created_count": 1,
+            "skipped_duplicate_count": 0,
+            "refused_count": 0,
+        }
+        [session] = await stored_sessions(db_session)
         assert session.book_id == test_book.id
         assert session.device_id == "kindle-123"
-        # Compare with timezone-aware datetimes (use replace to normalize for SQLite)
-        assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC)
-        assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC)
-        assert session.start_xpoint == "/body/div[1]/p[1]"
-        assert session.end_xpoint == "/body/div[1]/p[50]"
+        assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, tzinfo=UTC)
+        assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, tzinfo=UTC)
+        assert (session.end_xpoint, session.end_offset) == (CH1_P1, CharacterOffset(11))
+        assert (session.start_xpoint, session.start_offset) == (None, None)
+        assert (session.start_page, session.end_page) == (None, None)
+
+    async def test_a_session_whose_page_views_run_backward_is_stored_with_all_of_them(
+        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        """Where it stopped is its last Page View, behind every other one."""
+        response = await sync_sittings(
+            plugin_client,
+            sitting(
+                "2024-01-15T10:00:00Z",
+                "2024-01-15T11:00:00Z",
+                page_views=[
+                    page_view(CH1_P4, CH1_P4_END, shown_at="10:05:00"),
+                    page_view(PLACEABLE_START, PLACEABLE_END, shown_at="10:20:00"),
+                    page_view(CH1_P1, PLACEABLE_START, shown_at="10:40:00"),
+                ],
+            ),
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()["created_count"] == 1
+        [session] = await stored_sessions(db_session)
+        assert (session.end_xpoint, session.end_offset) == (CH1_P1, CharacterOffset(11))
+        page_view_starts = await db_session.scalars(
+            select(models.PageView.start_offset)
+            .filter_by(reading_session_id=session.id)
+            .order_by(models.PageView.shown_at)
+        )
+        assert list(page_view_starts) == [CharacterOffset(n) for n in (136, 103, 11)]
+
+    async def test_sessions_that_cannot_be_kept_are_refused_counted_and_answered_with_200(
+        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        """Every refusal is permanent, so the plugin is right to mark them synced."""
+        response = await sync_sittings(
+            plugin_client,
+            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
+            sitting("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
+            sitting("2024-01-17T10:00:00Z", "2024-01-17T10:00:01Z", device_id="too-short"),
+            sitting(
+                "2024-01-18T10:00:00Z",
+                "2024-01-18T11:00:00Z",
+                device_id="off-the-book",
+                page_views=[page_view(UNPLACEABLE_START, UNPLACEABLE_END)],
+            ),
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json() == {
+            "success": True,
+            "message": "Created 1 session. 3 refused.",
+            "book_id": test_book.id,
+            "created_count": 1,
+            "skipped_duplicate_count": 0,
+            "refused_count": 3,
+        }
+        assert [session.device_id for session in await stored_sessions(db_session)] == ["kept"]
 
     async def test_upload_naive_timestamps_as_utc(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00",
-                        "end_time": "2024-01-15T11:00:00",
-                        "start_page": 10,
-                        "end_page": 25,
-                    }
-                ],
-            },
+        response = await sync_sittings(
+            plugin_client, sitting("2024-01-15T10:00:00", "2024-01-15T11:00:00")
         )
 
         assert response.status_code == status.HTTP_200_OK
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one()
+        [session] = await stored_sessions(db_session)
         assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, tzinfo=UTC)
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, tzinfo=UTC)
 
     async def test_upload_offset_timestamps_normalized_to_utc(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00+02:00",
-                        "end_time": "2024-01-15T11:00:00+02:00",
-                        "start_page": 10,
-                        "end_page": 25,
-                    }
-                ],
-            },
+        response = await sync_sittings(
+            plugin_client, sitting("2024-01-15T10:00:00+02:00", "2024-01-15T11:00:00+02:00")
         )
 
         assert response.status_code == status.HTTP_200_OK
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one()
+        [session] = await stored_sessions(db_session)
         assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 8, tzinfo=UTC)
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 9, tzinfo=UTC)
 
     async def test_upload_bulk_sessions_success(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Test successful bulk upload of multiple sessions for a single book."""
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "device_id": "device-1",
-                        "start_page": 10,
-                        "end_page": 15,
-                    },
-                    {
-                        "start_time": "2024-01-16T10:00:00Z",
-                        "end_time": "2024-01-16T11:00:00Z",
-                        "device_id": "device-1",
-                        "start_page": 16,
-                        "end_page": 20,
-                    },
-                    {
-                        "start_time": "2024-01-17T10:00:00Z",
-                        "end_time": "2024-01-17T11:00:00Z",
-                        "device_id": "device-1",
-                        "start_page": 21,
-                        "end_page": 25,
-                    },
-                ],
-            },
+        response = await sync_sittings(
+            plugin_client,
+            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
+            sitting("2024-01-16T10:00:00Z", "2024-01-16T11:00:00Z", device_id="device-1"),
+            sitting("2024-01-17T10:00:00Z", "2024-01-17T11:00:00Z", device_id="device-1"),
         )
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["success"] is True
-        assert data["created_count"] == 3
-
-        # Verify all sessions were created for the same book
-        result = await db_session.execute(
-            select(models.ReadingSession).filter_by(book_id=test_book.id)
-        )
-        sessions = result.scalars().all()
-        assert len(sessions) == 3
-
-        # Verify session details
-        assert sessions[0].device_id == "device-1"
-        assert sessions[0].start_page == 10
-        assert sessions[2].end_page == 25
+        assert response.json()["created_count"] == 3
+        assert [
+            session.start_time.replace(tzinfo=UTC).day
+            for session in await stored_sessions(db_session)
+        ] == [15, 16, 17]
 
     async def test_upload_duplicate_sessions_skipped(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Test that duplicate sessions are skipped and reported in count."""
-        session_data = {
-            "client_book_id": "test-client-book-id",
-            "sessions": [
-                {
-                    "start_time": "2024-01-15T10:00:00Z",
-                    "end_time": "2024-01-15T11:00:00Z",
-                    "device_id": "kindle-123",
-                    "start_page": 10,
-                    "end_page": 15,
-                }
-            ],
-        }
+        session = sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kindle-123")
 
-        # First upload
-        response1 = await plugin_client.post("/api/v1/reading_sessions/sync", json=session_data)
-        assert response1.status_code == status.HTTP_200_OK
-        data1 = response1.json()
-        assert data1["created_count"] == 1
-        assert data1["skipped_duplicate_count"] == 0
+        first = await sync_sittings(plugin_client, session)
+        second = await sync_sittings(plugin_client, session)
 
-        # Second upload (duplicate)
-        response2 = await plugin_client.post("/api/v1/reading_sessions/sync", json=session_data)
-        assert response2.status_code == status.HTTP_200_OK
-        data2 = response2.json()
-        assert data2["created_count"] == 0
-        assert data2["skipped_duplicate_count"] == 1
-
-        # Verify only one session exists
-        result = await db_session.execute(select(models.ReadingSession))
-        sessions = result.scalars().all()
-        assert len(sessions) == 1
+        assert (first.json()["created_count"], first.json()["skipped_duplicate_count"]) == (1, 0)
+        assert (second.json()["created_count"], second.json()["skipped_duplicate_count"]) == (0, 1)
+        assert len(await stored_sessions(db_session)) == 1
 
     async def test_upload_same_time_different_device_allowed(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Test that same start time from different devices is allowed."""
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "device_id": "device-1",
-                        "start_page": 10,
-                        "end_page": 15,
-                    },
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "device_id": "device-2",
-                        "start_page": 10,
-                        "end_page": 15,
-                    },
-                ],
-            },
+        response = await sync_sittings(
+            plugin_client,
+            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-1"),
+            sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="device-2"),
         )
 
         assert response.status_code == status.HTTP_200_OK
-
-        # Verify both sessions were created with different device IDs
-        result = await db_session.execute(select(models.ReadingSession))
-        sessions = result.scalars().all()
-        assert len(sessions) == 2
-        device_ids = {s.device_id for s in sessions}
-        assert device_ids == {"device-1", "device-2"}
-
-    async def test_upload_session_with_page_positions(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
-    ) -> None:
-        """Test uploading a session with page positions."""
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_page": 10,
-                        "end_page": 25,
-                    }
-                ],
-            },
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-
-        # Verify session was created with correct page positions
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one_or_none()
-        assert session is not None
-        assert session.book_id == test_book.id
-        assert session.start_page == 10
-        assert session.end_page == 25
-        assert session.start_xpoint is None
-        assert session.end_xpoint is None
-
-    async def test_filter_sessions_with_same_pages_for_start_and_end(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
-    ) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_page": 10,
-                        "end_page": 10,
-                    }
-                ],
-            },
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-
-        # Verify session was created with correct page positions
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one_or_none()
-        assert session is None
-
-    async def test_filter_sessions_with_same_xpoints_for_start_and_end(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
-    ) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_xpoint": "/body/div[1]/p[1]",
-                        "end_xpoint": "/body/div[1]/p[1]",
-                    }
-                ],
-            },
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-
-        # Verify session was created with correct page positions
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one_or_none()
-        assert session is None
-
-    async def test_not_filter_sessions_with_same_pages_for_start_and_end_but_different_points(
-        self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
-    ) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_xpoint": "/body/div[1]/p[1]",
-                        "end_xpoint": "/body/div[5]/p[1]",
-                        "start_page": 10,
-                        "end_page": 10,
-                    }
-                ],
-            },
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-
-        # Verify session was created with correct page positions
-        result = await db_session.execute(select(models.ReadingSession))
-        session = result.scalar_one_or_none()
-        assert session is not None
+        assert {s.device_id for s in await stored_sessions(db_session)} == {"device-1", "device-2"}
 
     @pytest.mark.parametrize(
         "sessions",
         [
-            # Missing required start_time
-            [{"end_time": "2024-01-15T11:00:00Z", "start_page": 10, "end_page": 25}],
-            # Missing both position types
+            [{"end_time": "2024-01-15T11:00:00Z", "page_views": [SCREEN]}],
             [{"start_time": "2024-01-15T10:00:00Z", "end_time": "2024-01-15T11:00:00Z"}],
-            # Invalid datetime format
+            [sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=[])],
+            [sitting("invalid-date", "2024-01-15T11:00:00Z")],
             [
-                {
-                    "start_time": "invalid-date",
-                    "end_time": "2024-01-15T11:00:00Z",
-                    "start_page": 10,
-                    "end_page": 25,
-                }
-            ],
-            # Mix of valid and invalid sessions (all-or-nothing)
-            [
-                {
-                    "start_time": "2024-01-15T10:00:00Z",
-                    "end_time": "2024-01-15T11:00:00Z",
-                    "start_page": 10,
-                    "end_page": 25,
-                },
+                sitting("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"),
                 {"start_time": "2024-01-16T10:00:00Z", "end_time": "2024-01-16T11:00:00Z"},
             ],
         ],
         ids=[
             "missing_required_field",
-            "missing_positions",
+            "missing_page_views",
+            "empty_page_views",
             "invalid_datetime",
             "mixed_valid_invalid",
         ],
@@ -476,16 +334,10 @@ class TestUploadReadingSessions:
         sessions: list[dict[str, object]],
     ) -> None:
         """Test that invalid session payloads return 422 and nothing is saved."""
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={"client_book_id": "test-client-book-id", "sessions": sessions},
-        )
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        response = await sync_sittings(plugin_client, *sessions)
 
-        # Verify nothing was saved to database
-        result = await db_session.execute(select(models.ReadingSession))
-        sessions_in_db = result.scalars().all()
-        assert len(sessions_in_db) == 0
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert await stored_sessions(db_session) == []
 
 
 class TestGetBookReadingSessions:
@@ -674,7 +526,8 @@ CH2_FIRST_PARAGRAPH = "/body/DocFragment[2]/body/div[1]/p[1]"  # 193
 
 
 class TestLinkingHighlightsToSyncedSessions:
-    """A synced session takes the highlights whose start lies between its two ends."""
+    """A synced session takes the highlights whose start lies between where its first
+    Page View starts and where it stopped."""
 
     async def highlights_starting_at(
         self, db_session: AsyncSession, book: models.Book, *starts: int
@@ -690,19 +543,17 @@ class TestLinkingHighlightsToSyncedSessions:
             )
 
     async def sync_session(self, plugin_client: AsyncClient, start: str, end: str) -> None:
-        response = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
-            json={
-                "client_book_id": "test-client-book-id",
-                "sessions": [
-                    {
-                        "start_time": "2024-01-15T10:00:00Z",
-                        "end_time": "2024-01-15T11:00:00Z",
-                        "start_xpoint": start,
-                        "end_xpoint": end,
-                    }
+        """A session whose first Page View starts at ``start`` and whose last starts at ``end``."""
+        response = await sync_sittings(
+            plugin_client,
+            sitting(
+                "2024-01-15T10:00:00Z",
+                "2024-01-15T11:00:00Z",
+                page_views=[
+                    page_view(end, CH2_P1_END, shown_at="10:40:00"),
+                    page_view(start, CH2_P1_END, shown_at="10:05:00"),
                 ],
-            },
+            ),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["created_count"] == 1

@@ -51,8 +51,8 @@ async def store_session_locators(
     sessions: Iterable[ReadingSession],
     book_id: BookId,
 ) -> bool:
-    """Derive a caret Locator for both endpoints of every xpointed session and store them;
-    ``False`` if that failed."""
+    """Derive a caret Locator for each endpoint every session has and store them; ``False``
+    if that failed."""
     points = endpoint_xpoints(sessions)
     if not points:
         return True

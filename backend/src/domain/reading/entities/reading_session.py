@@ -4,6 +4,7 @@ ReadingSession aggregate root.
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from enum import StrEnum
 
 from src.domain.common.aggregate_root import AggregateRoot
 from src.domain.common.exceptions import DomainError
@@ -13,10 +14,16 @@ from src.domain.common.value_objects import (
     ContentHash,
     ReadingSessionId,
     UserId,
-    XPointRange,
 )
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace
+
+
+class Refusal(StrEnum):
+    """Why a session is not worth keeping. Each is permanent: no later send changes it."""
+
+    TOO_SHORT = "too_short"
+    NO_PAGE_VIEW = "no_page_view"
 
 
 @dataclass
@@ -29,7 +36,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     Business Rules:
     - Start time must be before end time
     - Duration is computed from start/end times
-    - Start page must be <= end page
     - Content hash prevents duplicate sessions
     """
 
@@ -44,9 +50,9 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     content_hash: ContentHash = field(init=False)
 
-    # Place in the book (optional)
-    xpoints: XPointRange | None = None
-    offsets: SessionOffsets | None = None
+    # Only the Web Reader records where a session began.
+    began_at: ReadingPlace | None = None
+    stopped_at: ReadingPlace | None = None
     start_page: int | None = None
     end_page: int | None = None
 
@@ -67,12 +73,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if as_aware(self.end_time) < as_aware(self.start_time):
             raise DomainError("End time must be after start time")
 
-        if self.start_page is not None and self.end_page is not None:
-            if self.end_page < self.start_page:
-                raise DomainError("End page must be >= start page")
-            if self.start_page < 0 or self.end_page < 0:
-                raise DomainError("Page numbers cannot be negative")
-
         hash_input = f"{self.book_id}|{self.user_id}|{self.start_time}|{self.device_id or ''}"
         self.content_hash = ContentHash.compute(hash_input)
 
@@ -85,8 +85,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         end_time: datetime,
         start_page: int | None = None,
         end_page: int | None = None,
-        xpoints: XPointRange | None = None,
-        offsets: SessionOffsets | None = None,
+        began_at: ReadingPlace | None = None,
+        stopped_at: ReadingPlace | None = None,
         device_id: str | None = None,
     ) -> "ReadingSession":
         """
@@ -99,8 +99,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time: Session end time
             start_page: Optional starting page
             end_page: Optional ending page
-            xpoints: Optional XPoint range
-            offsets: Optional Character Offsets of where it began and where it ended
+            began_at: Where the reader began, which only the Web Reader records
+            stopped_at: Where the reader stopped
             device_id: Optional device identifier
 
         Returns:
@@ -115,8 +115,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time=end_time,
             start_page=start_page,
             end_page=end_page,
-            xpoints=xpoints,
-            offsets=offsets,
+            began_at=began_at,
+            stopped_at=stopped_at,
             device_id=device_id,
             _highlight_ids=[],
         )
@@ -131,10 +131,9 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
         The end time only ever moves forward: a write that overtook another can
         offer an earlier moment, and taking it would shorten a session that really
-        did run that long. The range ends at the place only when its offset is at or
-        after the session's end offset, so ``offsets`` stay those of the stored
-        xpoints; a session without offsets keeps its range as it is. Only a session
-        that began with a range is given a new end.
+        did run that long. Where the reader stopped moves to the place only when the
+        place is at or after it, and only a session that has a stopping place gets a
+        new one.
         """
         if as_aware(moment) < as_aware(self.start_time):
             raise DomainError("A reading session cannot be extended to before it started")
@@ -146,31 +145,30 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
                 self.start_page = page
             self.end_page = page if self.end_page is None else max(self.end_page, page)
 
-        if place is not None and self.xpoints is not None:
-            self._end_at(self.xpoints, place)
+        # Compared with the stop rather than the start, so the refusal is "behind where
+        # the reader has already been" rather than the far weaker "behind where the
+        # sitting opened".
+        if (
+            place is not None
+            and self.stopped_at is not None
+            and place.offset >= self.stopped_at.offset
+        ):
+            self.stopped_at = place
 
-    def _end_at(self, xpoints: XPointRange, place: ReadingPlace) -> None:
-        # Compared with the end rather than the start, so the refusal that leaves the
-        # range alone is "behind where the reader has already been" rather than the
-        # far weaker "behind where the sitting opened".
-        if self.offsets is None or place.offset < self.offsets.end:
-            return
-        self.xpoints = XPointRange(start=xpoints.start, end=place.xpoint)
-        self.offsets = SessionOffsets(start=self.offsets.start, end=place.offset)
+    def lasted(self, minimum_duration: timedelta) -> bool:
+        return as_aware(self.end_time) - as_aware(self.start_time) >= minimum_duration
 
-    def is_worth_keeping(self, minimum_duration: timedelta) -> bool:
-        """Whether the session lasted ``minimum_duration`` and went anywhere.
+    def refusal(self, minimum_duration: timedelta) -> Refusal | None:
+        """Why the session is not worth keeping, or ``None`` when it is.
 
-        The filters the KOReader sync applies before storing a session, so a book
-        opened and closed again records nothing from either reader. Offsets decide
-        when the session has them; otherwise its xpoint range or its pages do.
+        Judged on the Page Views recorded on it, so asked of a session before it is
+        stored, while those are all of them.
         """
-        if as_aware(self.end_time) - as_aware(self.start_time) < minimum_duration:
-            return False
-        if self.offsets is not None:
-            return self.offsets.start != self.offsets.end
-        xpoints_moved = self.xpoints is not None and self.xpoints.start != self.xpoints.end
-        return xpoints_moved or self.start_page != self.end_page
+        if not self.lasted(minimum_duration):
+            return Refusal.TOO_SHORT
+        if not self._new_page_views:
+            return Refusal.NO_PAGE_VIEW
+        return None
 
     @property
     def new_page_views(self) -> list[PageView]:

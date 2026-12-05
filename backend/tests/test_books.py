@@ -25,6 +25,7 @@ from tests.conftest import (
 )
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
 from tests.test_book_import import upload
+from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -1178,8 +1179,7 @@ class TestBookLastSynced:
                     {
                         "start_time": "2024-01-15T10:00:00Z",
                         "end_time": "2024-01-15T11:00:00Z",
-                        "start_page": 1,
-                        "end_page": 20,
+                        "page_views": [page_view(CH1_P1, PLACEABLE_END)],
                     }
                 ],
             },
@@ -1207,8 +1207,7 @@ class TestBookLastSynced:
                     {
                         "start_time": "2011-03-01T10:00:00Z",
                         "end_time": "2011-03-01T11:00:00Z",
-                        "start_page": 1,
-                        "end_page": 20,
+                        "page_views": [page_view(CH1_P1, PLACEABLE_END)],
                     }
                 ],
             },

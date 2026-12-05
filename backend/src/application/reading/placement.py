@@ -1,12 +1,23 @@
 """Placing what a reader reports in a book, shared by every reader that reports it."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
+from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import XPointRange
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace
+
+
+@dataclass(frozen=True)
+class Stop:
+    """Where a reader stopped, with the caret Locator there when one can be written."""
+
+    place: ReadingPlace
+    locator: Locator | None
 
 
 def place_page_view(
@@ -27,12 +38,17 @@ def place_page_view(
         return None
 
 
-def place_session(book_locations: BookLocations, xpoints: XPointRange) -> SessionOffsets | None:
-    """Place a session's two ends, or ``None`` if either names no place in the book.
+def stopping_place(book_locations: BookLocations, page_views: Sequence[PageView]) -> Stop | None:
+    """The start of the Page View shown last, or ``None`` when there is no Page View or the
+    book cannot place that start.
 
-    Each end is resolved on its own, because a session can end behind where it began.
+    The last shown rather than the furthest in the book: a reader can stop behind where
+    they began.
     """
-    start, end = book_locations.offset_of(xpoints.start), book_locations.offset_of(xpoints.end)
-    if start is None or end is None:
+    if not page_views:
         return None
-    return SessionOffsets(start=start, end=end)
+    xpoint = max(page_views, key=lambda page_view: page_view.shown_at).xpoints.start
+    caret = book_locations.caret_at(xpoint)
+    if caret is None:
+        return None
+    return Stop(ReadingPlace(xpoint, caret.offset), caret.locator)

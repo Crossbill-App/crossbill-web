@@ -30,13 +30,12 @@ from src.domain.common.value_objects import (
     CharacterOffset,
     ReadingSessionId,
     UserId,
-    XPointRange,
 )
 from src.domain.library.entities.book import Book
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.session_offsets import ReadingPlace, SessionOffsets
+from src.domain.reading.value_objects.session_offsets import ReadingPlace
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
@@ -88,11 +87,21 @@ def _has_restarted(
     session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset
 ) -> bool:
     """Whether this place is too far behind the session to belong to it, as a share of the
-    book's length; ``False`` when there is no place or the session has no offsets."""
-    if place is None or session.offsets is None:
+    book's length; ``False`` when there is no place or the session has no stopping place."""
+    if place is None or session.stopped_at is None:
         return False
-    jumped_back = session.offsets.end.value - place.offset.value
+    jumped_back = session.stopped_at.offset.value - place.offset.value
     return jumped_back > total_characters.value * SAME_SITTING_BACKWARD_FRACTION
+
+
+def _worth_keeping(session: ReadingSession, minimum_duration: timedelta) -> bool:
+    """Whether the sitting lasted ``minimum_duration`` and moved: the stored Page Views are
+    never loaded, so it is judged on where it began and stopped, or else its pages."""
+    if not session.lasted(minimum_duration):
+        return False
+    if session.began_at is not None and session.stopped_at is not None:
+        return session.began_at.offset != session.stopped_at.offset
+    return session.start_page != session.end_page
 
 
 def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
@@ -101,10 +110,10 @@ def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached
         book_id=book_id,
         start_time=now,
         end_time=now,
-        # Seeded here or never: a session that opened without a range can never be
-        # given one.
-        xpoints=XPointRange(start=reached.place.xpoint, end=reached.place.xpoint),
-        offsets=SessionOffsets.at(reached.place.offset),
+        # Seeded here or never: a session that opened without a stopping place can never
+        # be given one.
+        began_at=reached.place,
+        stopped_at=reached.place,
         start_page=reached.page,
         end_page=reached.page,
         device_id=WEB_READER_DEVICE_ID,
@@ -334,7 +343,7 @@ class SaveReadingPositionUseCase:
         """
         if session is None:
             return None
-        if closing and not session.is_worth_keeping(self.minimum_duration):
+        if closing and not _worth_keeping(session, self.minimum_duration):
             if session.id.value != 0:
                 await self.session_repository.delete(session.id, session.user_id)
             return None
