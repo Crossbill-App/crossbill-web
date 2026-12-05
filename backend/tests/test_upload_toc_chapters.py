@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
+import pytest
 from fastapi import status
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,31 +20,38 @@ from tests.epub_builders import (
 # Part one counts 21 characters and part two 27, so part two starts at offset 21.
 PART_ONE = '<h1>Part I</h1><p>aaaa</p><h2 id="s1">Summary</h2><p>bbbb</p>'
 PART_TWO = '<h1>Part II</h1><p>cccc</p><h2 id="s2">Summary</h2><p>dd</p><p id="end">The end</p>'
+LOOSE = '<li><a href="loose.xhtml">Loose</a></li>'
 TOC = (
     '<li><a href="part1.xhtml">Part I</a><ol>'
     '<li><a href="part1.xhtml#s1">Summary</a></li>'
     '<li><a href="part1.xhtml#gone">Lost anchor</a></li>'
     "</ol></li>"
-    "<li><span>Appendix</span><ol>"
-    '<li><a href="loose.xhtml">Loose</a></li>'
-    "</ol></li>"
+    f"<li><span>Appendix</span><ol>{LOOSE}</ol></li>"
+    "<li><span>Second half</span><ol>"
+    f"{LOOSE}"
     '<li><a href="part2.xhtml">Part II</a><ol>'
     '<li><a href="part2.xhtml#s2">Summary</a></li>'
     "</ol></li>"
+    '<li><a href="part2.xhtml#end">Coda</a></li>'
+    "</ol></li>"
+    '<li><a href="missing.xhtml">Missing</a><ol>'
     '<li><span> </span><ol><li><a href="part2.xhtml#end">Epilogue</a></li></ol></li>'
+    "</ol></li>"
 )
 FIRST, SECOND = "/body/DocFragment[1]/body", "/body/DocFragment[2]/body"
 
 
-def epub_with_toc(toc: str = TOC) -> bytes:
+def epub_with_toc(toc: str | None = TOC) -> bytes:
+    """The two-part book with ``toc`` as its nav list, or with no nav document at all."""
     return build_epub(
-        NAV_ITEM + '<item id="p1" href="part1.xhtml" media-type="application/xhtml+xml"/>'
+        (NAV_ITEM if toc is not None else "")
+        + '<item id="p1" href="part1.xhtml" media-type="application/xhtml+xml"/>'
         '<item id="p2" href="part2.xhtml" media-type="application/xhtml+xml"/>'
         '<item id="loose" href="loose.xhtml" media-type="application/xhtml+xml"/>',
         '<itemref idref="p1"/><itemref idref="p2"/>',
         container=UPLOADABLE_CONTAINER,
         documents={
-            "nav.xhtml": nav_document(toc),
+            **({"nav.xhtml": nav_document(toc)} if toc is not None else {}),
             "part1.xhtml": xhtml_document(PART_ONE),
             "part2.xhtml": xhtml_document(PART_TWO),
             "loose.xhtml": xhtml_document("<p>Not in the reading order</p>"),
@@ -51,15 +59,19 @@ def epub_with_toc(toc: str = TOC) -> bytes:
     )
 
 
-async def uploaded_book_id(client: AsyncClient, content: bytes) -> int:
-    response = await client.post(
+async def upload(client: AsyncClient, content: bytes) -> Response:
+    return await client.post(
         "/api/v1/books/", files={"epub": ("book.epub", content, "application/epub+zip")}
     )
+
+
+async def uploaded_book_id(client: AsyncClient, content: bytes) -> int:
+    response = await upload(client, content)
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return response.json()["id"]
 
 
-async def test_each_titled_entry_becomes_a_chapter_under_the_entry_above_it(
+async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
     client: AsyncClient, storage_dir: Path
 ) -> None:
     book_id = await uploaded_book_id(client, epub_with_toc())
@@ -67,6 +79,9 @@ async def test_each_titled_entry_becomes_a_chapter_under_the_entry_above_it(
     details = await client.get(f"/api/v1/books/{book_id}")
     chapters = details.json()["chapters"]
     names = {chapter["id"]: chapter["name"] for chapter in chapters}
+    # "Appendix" heads nothing the book can place, "Loose" and "Missing" link outside
+    # the reading order and one heading has no title: none of them is a chapter, and
+    # "Epilogue" hangs off no chapter because none of those above it is one.
     assert [
         (chapter["chapter_number"], chapter["name"], names.get(chapter["parent_id"]))
         for chapter in chapters
@@ -74,13 +89,13 @@ async def test_each_titled_entry_becomes_a_chapter_under_the_entry_above_it(
         (1, "Part I", None),
         (2, "Summary", "Part I"),
         (3, "Lost anchor", "Part I"),
-        (4, "Appendix", None),
-        (5, "Loose", "Appendix"),
-        (6, "Part II", None),
-        (7, "Summary", "Part II"),
+        (4, "Second half", None),
+        (5, "Part II", "Second half"),
+        (6, "Summary", "Part II"),
+        (7, "Coda", "Second half"),
         (8, "Epilogue", None),
     ]
-    assert [chapter["start_offset"] for chapter in chapters] == [0, 10, 0, None, None, 21, 32, 41]
+    assert [chapter["start_offset"] for chapter in chapters] == [0, 10, 0, 21, 21, 32, 41, 41]
 
 
 async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_the_next_starts(
@@ -91,6 +106,8 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_the_next
     rows = await db_session.execute(
         select(models.Chapter).filter_by(book_id=book_id).order_by(models.Chapter.chapter_number)
     )
+    # A fragment the document lacks leads to the document's start, and a heading
+    # without a link starts where the first chapter under it does.
     assert [
         (
             row.name,
@@ -104,18 +121,27 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_the_next
         ("Part I", FIRST, f"{FIRST}/h2", 0, 0),
         ("Summary", f"{FIRST}/h2", FIRST, 10, 21),
         ("Lost anchor", FIRST, SECOND, 0, 10),
-        ("Appendix", None, SECOND, None, None),
-        ("Loose", None, SECOND, None, None),
+        ("Second half", SECOND, SECOND, 21, 21),
         ("Part II", SECOND, f"{SECOND}/h2", 21, 32),
         ("Summary", f"{SECOND}/h2", f"{SECOND}/p[3]", 32, 41),
+        ("Coda", f"{SECOND}/p[3]", f"{SECOND}/p[3]", 41, 41),
         ("Epilogue", f"{SECOND}/p[3]", None, 41, 48),
     ]
 
 
-async def test_a_book_without_a_table_of_contents_has_no_chapters(
-    client: AsyncClient, storage_dir: Path
+@pytest.mark.parametrize(
+    "toc",
+    [
+        pytest.param(None, id="no table of contents"),
+        pytest.param("", id="a table of contents without entries"),
+        pytest.param(LOOSE, id="no entry the book can place"),
+    ],
+)
+async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_refused(
+    client: AsyncClient, storage_dir: Path, toc: str | None
 ) -> None:
-    book_id = await uploaded_book_id(client, epub_with_toc(toc=""))
+    response = await upload(client, epub_with_toc(toc))
 
-    details = await client.get(f"/api/v1/books/{book_id}")
-    assert details.json()["chapters"] == []
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert (await client.get("/api/v1/books/")).json()["total"] == 0
+    assert not storage_dir.exists() or list(storage_dir.iterdir()) == []

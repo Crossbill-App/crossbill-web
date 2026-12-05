@@ -165,12 +165,18 @@ class _LibraryBookLocations:
         )
 
     def target_of(self, href: str) -> LinkTarget | None:
-        try:
-            point = link.resolve(self._book, href).value
-            written = format_element(point)
-        except (UnresolvedError, UnformattableError):
-            return None
-        return LinkTarget(XPoint.parse(str(written)), CharacterOffset(point.offset))
+        # The element a fragment names, or else the start of its document when an
+        # xpointer cannot name that element.
+        for candidate in dict.fromkeys((href, href.partition("#")[0])):
+            try:
+                point = link.resolve(self._book, candidate).value
+                written = format_element(point)
+            except UnresolvedError:
+                return None
+            except UnformattableError:
+                continue
+            return LinkTarget(XPoint.parse(str(written)), CharacterOffset(point.offset))
+        return None
 
 
 class CrossbillLocationBookLocationsService:

@@ -51,9 +51,10 @@ class BookLocations(Protocol):
 
     def target_of(self, href: str) -> LinkTarget | None:
         """Where a link leads: ``href`` is a document's path in the EPUB container, as
-        a Locator's is, with an optional fragment. A fragment the document lacks leads
-        to the document's start. ``None`` when the href names no document of the
-        reading order, or the place has no xpoint."""
+        a Locator's is, with an optional fragment. A fragment that the document lacks,
+        or that names an element no xpoint can name, leads to the document's start.
+        ``None`` when the href names no document of the reading order, or the
+        document's start has no xpoint either."""
         ...
 
 

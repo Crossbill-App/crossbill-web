@@ -86,10 +86,7 @@ class AttachEpubUseCase:
         book = await self.book_repository.save(book)
 
         await self._store_publication(book.id, epub_filename, derived.publication)
-        if derived.toc_chapters:
-            await self.chapter_repository.sync_chapters_from_toc(
-                book.id, user_id, derived.toc_chapters
-            )
+        await self.chapter_repository.sync_chapters_from_toc(book.id, user_id, derived.toc_chapters)
         # The file is what a locator was derived against, so a new one restates
         # every locator of the book -- whether or not the publication index took.
         await self._backfill_book_locators_use_case.backfill_book_locators(
@@ -115,6 +112,10 @@ class AttachEpubUseCase:
                 logger.exception("Failed to derive a cover for book %s", book_id.value)
 
         toc_chapters = chapters_from_toc(parsed.publication.toc, book_locations)
+        if not toc_chapters:
+            raise InvalidEbookError(
+                "its table of contents names no chapter in the book", ebook_type="EPUB"
+            )
         return _DerivedEpub(cover, book_locations, toc_chapters, parsed.publication)
 
     async def _store_publication(

@@ -25,7 +25,7 @@ from tests.conftest import (
     create_test_book,
     create_test_highlight,
 )
-from tests.epub_builders import UPLOADABLE_CONTAINER, build_epub
+from tests.epub_builders import NAV_ITEM, UPLOADABLE_CONTAINER, build_epub, nav_document
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
@@ -46,12 +46,13 @@ async def upload(
 
 def hand_built_epub(title: str | None = "Hand Built", extra_metadata: str = "") -> bytes:
     return build_epub(
-        CHAPTER_ITEM,
+        CHAPTER_ITEM + NAV_ITEM,
         CHAPTER_SPINE,
         files=("chapter1.xhtml",),
         title=title,
         extra_metadata=extra_metadata,
         container=UPLOADABLE_CONTAINER,
+        documents={"nav.xhtml": nav_document('<li><a href="chapter1.xhtml">Chapter 1</a></li>')},
     )
 
 
