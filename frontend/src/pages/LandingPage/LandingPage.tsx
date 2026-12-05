@@ -2,11 +2,8 @@ import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { ReviewDialog } from '@/components/features/flashcards/review/ReviewDialog.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
-import { PageTitle } from '@/components/typography/PageTitle.tsx';
-import { Box, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { DashboardRow } from './components/DashboardRow.tsx';
 import { DueForReview } from './components/DueForReview.tsx';
 import {
@@ -30,7 +27,6 @@ import { RecentCaptures } from './components/RecentCaptures';
  * The spinner waits out a fast load, so it only shows when the wait is felt.
  */
 export const LandingPage = () => {
-  const { t } = useTranslation();
   const due = useDueFlashcards();
   const loading = [useRecentBooks(), useReadingActivity(), useRecentCaptures(), due].some(
     (query) => query.isLoading
@@ -49,19 +45,6 @@ export const LandingPage = () => {
         </motion.div>
       ) : (
         <FadeInOut ekey="landing">
-          <Box sx={{ mt: { xs: 6, md: 8 }, mb: 6, textAlign: 'center' }}>
-            <PageTitle text={t('landing.page.title')} component="h1" />
-            <Typography
-              variant="body1"
-              sx={{
-                color: 'text.secondary',
-                fontSize: '1.1rem',
-              }}
-            >
-              {t('landing.page.subtitle')}
-            </Typography>
-          </Box>
-
           <RecentBooks />
 
           {due.data?.items.length ? (
