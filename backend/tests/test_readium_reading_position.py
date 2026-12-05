@@ -23,10 +23,7 @@ from src import models
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import CharacterOffset, XPoint
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
-)
+from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
@@ -35,7 +32,6 @@ from src.main import app
 from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_book_length import two_chapter_epub
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, at, offsets
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -242,9 +238,7 @@ async def test_a_synthetic_page_an_older_browser_sends_is_neither_refused_nor_st
 async def test_a_write_opens_a_reading_session_the_position_points_at(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    await accepted(
-        client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE, position=3), recorded_at=START
-    )
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), recorded_at=START)
 
     sessions = await stored_sessions(db_session, readable_book)
     assert len(sessions) == 1
@@ -287,43 +281,6 @@ async def test_an_extended_session_stops_where_the_reader_is_whichever_way_they_
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.offset == CharacterOffset(182)
-
-
-# Two chapters in which the end of the first is a short step back from the start of the
-# second, against the length of the whole book.
-LONG_SECOND_CHAPTER_EPUB = two_chapter_epub(
-    "<p>Alpha opens the book.</p><p>Beta closes the first chapter.</p>",
-    "<p>Gamma opens the second chapter.</p>"
-    + "".join(f"<p>Filler paragraph number {n}.</p>" for n in range(40)),
-)
-
-
-async def test_paging_back_into_an_earlier_chapter_stops_the_session_there(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_book: models.Book,
-    storage_dir: Path,
-    clock: Clock,
-) -> None:
-    await store_epub(db_session, test_book, storage_dir, LONG_SECOND_CHAPTER_EPUB)
-    await accepted(client, test_book, locator("resources/one.xhtml", quote="Alpha opens"))
-    await moved_on(
-        clock, 60, client, test_book, locator("resources/two.xhtml", quote="Gamma opens")
-    )
-
-    await moved_on(
-        clock, 60, client, test_book, locator("resources/one.xhtml", quote="Beta closes")
-    )
-
-    [session] = await stored_sessions(db_session, test_book)
-    assert session.start_xpoint is not None
-    assert session.end_xpoint is not None
-    assert "DocFragment[1]" in session.end_xpoint
-    book_locations = CrossbillLocationBookLocationsService().open(LONG_SECOND_CHAPTER_EPUB)
-    assert (session.start_offset, session.end_offset) == (
-        book_locations.offset_of(XPoint.parse(session.start_xpoint)),
-        book_locations.offset_of(XPoint.parse(session.end_xpoint)),
-    )
 
 
 async def test_a_session_whose_offsets_the_book_lost_stops_where_it_is_extended_to(

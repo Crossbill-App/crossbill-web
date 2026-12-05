@@ -130,19 +130,18 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if place is not None:
             self.stopped_at = place
 
-    def lasted(self, minimum_duration: timedelta) -> bool:
-        return as_aware(self.end_time) - as_aware(self.start_time) >= minimum_duration
-
-    def refusal(self, minimum_duration: timedelta) -> Refusal | None:
+    def refusal(
+        self, minimum_duration: timedelta, *, has_stored_page_views: bool
+    ) -> Refusal | None:
         """Why the session is not worth keeping, or ``None`` when it is. Never
         ``END_BEFORE_START``: such a session cannot be built.
 
-        Judged on the Page Views recorded since loading, so a caller holding a stored
-        session must also count the ones already stored.
+        ``has_stored_page_views`` says whether the store holds Page Views of the session
+        beyond those recorded since loading, which are all the entity sees.
         """
-        if not self.lasted(minimum_duration):
+        if as_aware(self.end_time) - as_aware(self.start_time) < minimum_duration:
             return Refusal.TOO_SHORT
-        if not self._new_page_views:
+        if not (has_stored_page_views or self._new_page_views):
             return Refusal.NO_PAGE_VIEW
         return None
 

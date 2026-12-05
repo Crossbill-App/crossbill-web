@@ -26,7 +26,7 @@ from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
-from src.domain.reading.entities.reading_session import ReadingSession, Refusal
+from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.session_offsets import ReadingPlace
@@ -63,10 +63,6 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
             reason="no_session",
             shown_at=page_view.shown_at,
         )
-
-
-def _is_stored(session: ReadingSession) -> bool:
-    return session.id.value != 0
 
 
 def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
@@ -293,8 +289,7 @@ class SaveReadingPositionUseCase:
         if session is None:
             return None
         if closing and not await self._worth_keeping(session):
-            if _is_stored(session):
-                await self.session_repository.delete(session.id, session.user_id)
+            await self.session_repository.delete(session.id, session.user_id)
             return None
         stored = await self._save_if_still_there(session)
         if stored is None:
@@ -304,11 +299,10 @@ class SaveReadingPositionUseCase:
         return stored.id
 
     async def _worth_keeping(self, session: ReadingSession) -> bool:
-        """The KOReader sync's rule, counting the Page Views stored by earlier writes too."""
-        refusal = session.refusal(self.minimum_duration)
-        if refusal is Refusal.NO_PAGE_VIEW and _is_stored(session):
-            return await self.session_repository.has_page_views(session.id)
-        return refusal is None
+        stored_page_views = await self.session_repository.has_page_views(session.id)
+        return (
+            session.refusal(self.minimum_duration, has_stored_page_views=stored_page_views) is None
+        )
 
     async def _save_if_still_there(self, session: ReadingSession) -> ReadingSession | None:
         """Save the session, or ``None`` if another tab's closing write deleted it meanwhile.

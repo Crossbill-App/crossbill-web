@@ -211,7 +211,7 @@ class ReadingSessionUploadUseCase:
             self._log_refused(uploaded, Refusal.END_BEFORE_START)
             return None
         session.record_page_views(page_views)
-        refusal = session.refusal(self.minimum_duration)
+        refusal = session.refusal(self.minimum_duration, has_stored_page_views=False)
         if refusal is not None:
             self._log_refused(uploaded, refusal)
             return None

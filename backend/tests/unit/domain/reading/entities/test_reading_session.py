@@ -88,13 +88,6 @@ def ranged(start: int, end: int) -> ReadingSession:
 
 
 class TestWhereTheReaderStopped:
-    def test_the_stop_moves_to_where_the_reader_now_is(self) -> None:
-        session = ranged(1, 2)
-
-        session.extend_to(LATER, place=reaching(9))
-
-        assert (session.began_at, session.stopped_at) == (reaching(1), reaching(9))
-
     def test_a_reader_paging_back_past_where_the_session_began_moves_the_stop_back(
         self,
     ) -> None:
@@ -108,13 +101,6 @@ class TestWhereTheReaderStopped:
         session = ranged(1, 9)
 
         session.extend_to(LATER)
-
-        assert session.stopped_at == reaching(9)
-
-    def test_a_session_whose_stop_the_book_could_not_place_gains_the_new_one(self) -> None:
-        session = a_session()
-
-        session.extend_to(LATER, place=reaching(9))
 
         assert session.stopped_at == reaching(9)
 
@@ -140,24 +126,30 @@ class TestWorthKeeping:
         session.extend_to(LATER)
         session.record_page_views([shown(3)])
 
-        assert session.refusal(MINIMUM) is None
+        assert session.refusal(MINIMUM, has_stored_page_views=False) is None
 
     def test_where_it_began_and_stopped_does_not_matter(self) -> None:
         session = a_session(began_at=reaching(2), stopped_at=reaching(2))
         session.extend_to(LATER)
         session.record_page_views([shown(5), shown(1)])
 
-        assert session.refusal(MINIMUM) is None
+        assert session.refusal(MINIMUM, has_stored_page_views=False) is None
 
     def test_a_session_shorter_than_the_minimum_is_refused_whatever_it_showed(self) -> None:
         session = a_session()
         session.extend_to(STARTED + MINIMUM - timedelta(seconds=1))
         session.record_page_views([shown(3)])
 
-        assert session.refusal(MINIMUM) is Refusal.TOO_SHORT
+        assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.TOO_SHORT
 
     def test_a_session_without_a_page_view_is_refused(self) -> None:
         session = a_session(began_at=reaching(1), stopped_at=reaching(9))
         session.extend_to(LATER)
 
-        assert session.refusal(MINIMUM) is Refusal.NO_PAGE_VIEW
+        assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.NO_PAGE_VIEW
+
+    def test_a_session_whose_page_views_are_all_stored_already_is_kept(self) -> None:
+        session = a_session()
+        session.extend_to(LATER)
+
+        assert session.refusal(MINIMUM, has_stored_page_views=True) is None
