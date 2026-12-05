@@ -61,6 +61,6 @@ class BookReadingStatistics(BaseModel):
     activity: BookActivity | None = Field(
         None,
         description=(
-            "Daily reading activity for the grid, or null when there is no day worth colouring"
+            "Daily reading activity for the grid, or null when no session falls inside the window"
         ),
     )

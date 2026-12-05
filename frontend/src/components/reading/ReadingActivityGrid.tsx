@@ -26,7 +26,7 @@ interface ReadingActivityGridProps {
   blockSize?: number;
 }
 
-/** The window a grid spans, and whichever of its days are worth colouring. */
+/** The window a grid spans, and the days in it with a session. */
 type ActivityWindow = Pick<ActivityGridData, 'range_start' | 'range_end' | 'days'>;
 
 const DEFAULT_BLOCK_SIZE = 12;
@@ -43,7 +43,7 @@ const SCROLL_CONTAINER = 'react-activity-calendar__scroll-container';
 const FOOTER_CAPTION = 'react-activity-calendar__count';
 
 /**
- * The backend sends only the days worth drawing, so the window's own bounds go
+ * The backend sends only the days with a session, so the window's own bounds go
  * in as empty days; the library fills every gap between its first and last.
  */
 const withWindowBounds = (activity: ActivityWindow): Activity[] => {

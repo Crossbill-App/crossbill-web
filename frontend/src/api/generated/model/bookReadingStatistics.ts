@@ -28,6 +28,6 @@ export interface BookReadingStatistics {
   span_days?: number | null;
   /** How far through the book the reader has got, 0-100 */
   progress_percent?: number | null;
-  /** Daily reading activity for the grid, or null when there is no day worth colouring */
+  /** Daily reading activity for the grid, or null when no session falls inside the window */
   activity?: BookActivity | null;
 }

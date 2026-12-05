@@ -198,7 +198,7 @@ class TestGetLibraryReadingActivity:
         assert titles_by_day(in_utc) == {"2024-03-15": ["Test Book"], "2024-03-16": ["Emma"]}
         assert titles_by_day(in_helsinki) == {"2024-03-16": ["Test Book", "Emma"]}
 
-    async def test_a_book_that_read_no_pages_is_named_on_a_day_that_counted(
+    async def test_a_book_that_read_no_pages_is_named_beside_the_book_that_did(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         other_book = await emma(db_session)

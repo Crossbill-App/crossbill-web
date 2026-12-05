@@ -6009,7 +6009,7 @@
                 "type": "null"
               }
             ],
-            "description": "Daily reading activity for the grid, or null when there is no day worth colouring"
+            "description": "Daily reading activity for the grid, or null when no session falls inside the window"
           }
         },
         "type": "object",
@@ -9439,7 +9439,7 @@
                 "type": "null"
               }
             ],
-            "description": "The reader's daily activity, or null when there is no day worth colouring"
+            "description": "The reader's daily activity, or null when no session falls inside the window"
           },
           "stats": {
             "anyOf": [
@@ -9501,7 +9501,7 @@
           "books_read"
         ],
         "title": "LibraryStats",
-        "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, but from the sessions:\na day that got through no pages is a day read with no square to show for it."
+        "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, and over the same days."
       },
       "LocatorLocationsSchema": {
         "properties": {
