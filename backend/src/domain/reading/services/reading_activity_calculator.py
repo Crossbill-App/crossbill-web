@@ -1,17 +1,18 @@
 """Domain service turning reading sessions into a year of daily activity.
 
-The calendar grid the reader sees is coloured by how much was read each day.
-Every rule that decides a square's colour lives here: what "how much" means
-when a session has no page numbers, which 365 days the grid covers, and where
-the four shades divide.
+The calendar grid the reader sees has a square for each day with a session,
+coloured by how much was read on it.
+Every rule that decides a square's colour lives here: which 365 days the grid
+covers, and where the four shades divide. A day's number is the standard pages
+read on it.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta, tzinfo
-from enum import StrEnum
 from statistics import median
 
+from src.domain.reading.services.read_text import standard_pages
 from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
 
 WINDOW_DAYS = 365
@@ -21,32 +22,9 @@ MAX_LEVEL = 4
 """Shades a day can be coloured, above the uncoloured level 0."""
 
 
-class ActivityUnit(StrEnum):
-    """What a day's number counts.
-
-    A grid is measured in pages when the sessions it draws recorded them, and
-    in minutes otherwise -- see ``ReadingActivityCalculator._unit``.
-    """
-
-    PAGES = "pages"
-    MINUTES = "minutes"
-
-
-class ActivityUnitRule(StrEnum):
-    """How much of the reading must have page numbers for the grid to count pages.
-
-    One book is all-or-nothing: a softer rule would blank the page-less days of
-    a part-paged book. A library cannot afford that rule, where one page-less
-    book would demote every other book's year to minutes.
-    """
-
-    EVERY_SESSION_PAGED = "every_session_paged"
-    ANY_SESSION_PAGED = "any_session_paged"
-
-
 @dataclass(frozen=True)
 class ActivityDay:
-    """One coloured square: a day, what it counts, and how dark it is."""
+    """One coloured square: a day, the standard pages read on it, and how dark it is."""
 
     day: date
     value: int
@@ -57,12 +35,11 @@ class ActivityDay:
 class ReadingActivity:
     """The reading, day by day, over the window the grid shows.
 
-    ``days`` carries only the days with something to show, oldest first. The
+    ``days`` carries only the days with a session, oldest first. The
     window is ``range_start``..``range_end`` regardless, so the grid spans a
     full year whether there was reading on three days or three hundred.
     """
 
-    unit: ActivityUnit
     range_start: date
     range_end: date
     days: tuple[ActivityDay, ...]
@@ -82,19 +59,15 @@ class ReadingActivityCalculator:
         stretches: Sequence[ReadingStretch],
         today: date,
         zone: tzinfo,
-        unit_rule: ActivityUnitRule = ActivityUnitRule.EVERY_SESSION_PAGED,
     ) -> ReadingActivity | None:
         """Lay the reading out over the window ending at the anchor day.
 
         ``today`` is the reader's own today, in ``zone`` -- passed in rather
         than read from the clock, so the window a test asserts on is the window
-        it asked for. ``unit_rule`` is how much of the drawn reading must carry
-        page numbers for the grid to count pages; it defaults to the rule one
-        book is held to.
+        it asked for.
 
-        Returns ``None`` when there is no square to colour: a book with no
-        sessions, none inside the window, or none there that nets a positive
-        day.
+        Every day with a session in the window gets a square, however few
+        pages it read. Returns ``None`` when there is no session in the window.
         """
         if not stretches:
             return None
@@ -102,8 +75,8 @@ class ReadingActivityCalculator:
         range_end = self._anchor(stretches, today, zone)
         range_start = range_end - timedelta(days=WINDOW_DAYS - 1)
 
-        # Narrowed before anything is measured, so that both the unit and the
-        # shades are decided by the days the reader will actually see.
+        # Narrowed before anything is measured, so that the shades are decided
+        # by the days the reader will actually see.
         drawn = [
             stretch
             for stretch in stretches
@@ -112,37 +85,18 @@ class ReadingActivityCalculator:
         if not drawn:
             return None
 
-        unit = self._unit(drawn, unit_rule)
-        active = {
-            day: value for day, value in self._daily_totals(drawn, unit, zone).items() if value > 0
-        }
-        if not active:
-            return None
-
-        typical = median(active.values())
+        pages_by_day = self._daily_pages(drawn, zone)
+        days_with_pages = [pages for pages in pages_by_day.values() if pages > 0]
+        typical = median(days_with_pages or [0])
         days = tuple(
-            ActivityDay(day=day, value=active[day], level=self._level(active[day], typical))
-            for day in sorted(active)
+            ActivityDay(day=day, value=pages, level=self._level(pages, typical))
+            for day, pages in sorted(pages_by_day.items())
         )
         return ReadingActivity(
-            unit=unit,
             range_start=range_start,
             range_end=range_end,
             days=days,
         )
-
-    def _unit(self, drawn: Sequence[ReadingStretch], rule: ActivityUnitRule) -> ActivityUnit:
-        """Pages when the drawn sessions recorded them, per ``rule``; minutes otherwise.
-
-        Only the drawn sessions get a say: a page-less session from two years
-        ago would otherwise label a grid by something nobody can see on it.
-        """
-        paged = (
-            all(stretch.has_pages for stretch in drawn)
-            if rule is ActivityUnitRule.EVERY_SESSION_PAGED
-            else any(stretch.has_pages for stretch in drawn)
-        )
-        return ActivityUnit.PAGES if paged else ActivityUnit.MINUTES
 
     def _anchor(self, stretches: Sequence[ReadingStretch], today: date, zone: tzinfo) -> date:
         """The last day of the window.
@@ -161,32 +115,17 @@ class ReadingActivityCalculator:
         last_day = max(day_in(stretch.start_time, zone) for stretch in stretches)
         return last_day if last_day < today - timedelta(days=WINDOW_DAYS - 1) else today
 
-    def _daily_totals(
-        self, stretches: Sequence[ReadingStretch], unit: ActivityUnit, zone: tzinfo
-    ) -> dict[date, int]:
-        """Add each session up onto the day it began.
+    def _daily_pages(self, stretches: Sequence[ReadingStretch], zone: tzinfo) -> dict[date, int]:
+        """Add each session up onto the day it began, in characters, then count pages.
 
         A session that runs past midnight counts wholly towards the day the
         reader sat down, which is the day they would say they read on.
         """
-        if unit is ActivityUnit.PAGES:
-            return self._totals_by_day(stretches, zone, lambda s: s.pages_read)
-
-        seconds = self._totals_by_day(stretches, zone, lambda s: s.duration_seconds)
-        return {day: round(total / 60) for day, total in seconds.items()}
-
-    def _totals_by_day(
-        self,
-        stretches: Sequence[ReadingStretch],
-        zone: tzinfo,
-        amount: Callable[[ReadingStretch], int],
-    ) -> dict[date, int]:
-        """Sum ``amount`` per calendar day."""
-        totals: dict[date, int] = {}
+        characters: dict[date, int] = {}
         for stretch in stretches:
             day = day_in(stretch.start_time, zone)
-            totals[day] = totals.get(day, 0) + amount(stretch)
-        return totals
+            characters[day] = characters.get(day, 0) + stretch.characters_read
+        return {day: standard_pages(total) for day, total in characters.items()}
 
     def _level(self, value: int, typical: float) -> int:
         """Which of the four shades a day earns, against this book's typical day.
@@ -194,7 +133,8 @@ class ReadingActivityCalculator:
         The yardstick is the median rather than the mean so that one all-day
         binge cannot flatten a year of ordinary reading into a single shade,
         and so that a book read on one day alone comes out mid-scale rather
-        than at either extreme.
+        than at either extreme. It is taken over the days that read any pages;
+        a day of no pages still earns the lightest shade.
         """
         if value <= 0.5 * typical:
             return 1

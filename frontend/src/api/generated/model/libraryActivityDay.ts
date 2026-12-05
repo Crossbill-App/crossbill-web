@@ -11,9 +11,9 @@
 export interface LibraryActivityDay {
   /** The calendar day, in the requested timezone */
   date: string;
-  /** Pages read, or minutes read, per the grid's unit */
+  /** Standard pages of 1,500 characters read that day */
   value: number;
-  /** Shade of the square, 1-4; days with nothing are omitted */
+  /** Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted */
   level: number;
   /** Books read that day, in the order the reader opened them. A book that got through nothing that day is listed all the same */
   book_ids: number[];

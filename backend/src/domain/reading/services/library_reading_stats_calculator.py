@@ -1,8 +1,7 @@
 """Domain service turning a library's year of reading into the numbers beside its grid.
 
-Counted over the window the grid spans, but from the reading itself rather than
-from the squares: a day whose sessions got through no pages is a day read, and
-the grid has no square for it.
+Counted over the window the grid spans. The days read are the grid's own days,
+so the streak and the squares always agree.
 """
 
 from collections.abc import Mapping, Sequence
@@ -48,7 +47,7 @@ class LibraryReadingStatsCalculator:
         window here so the numbers cover the year the grid was drawn over.
         """
         read = self._within_window(stretches_by_book, activity, zone)
-        read_on = {day_in(stretch.start_time, zone) for stretch in self._all(read)}
+        read_on = {day.day for day in activity.days}
 
         return LibraryReadingStats(
             last_read_day=max(read_on),
@@ -60,7 +59,7 @@ class LibraryReadingStatsCalculator:
             total_seconds=sum(stretch.duration_seconds for stretch in self._all(read)),
             streak_days=self._streak(read_on, today),
             days_read=len(read_on),
-            books_read=len(read),
+            books_read=len({book_id for day in activity.days for book_id in day.book_ids}),
         )
 
     def _within_window(

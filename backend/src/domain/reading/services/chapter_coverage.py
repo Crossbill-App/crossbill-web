@@ -1,14 +1,13 @@
 """Chapter Coverage and Read Chapter, measured in characters of the book."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timedelta
 from enum import StrEnum
 
 from src.domain.common.value_objects.character_offset import CharacterRange
 from src.domain.common.value_objects.ids import ChapterId
+from src.domain.reading.services.read_text import ReadText
 
-READING_SPEED_CHARACTERS_PER_SECOND = 60
 READ_CHAPTER_COVERAGE = 0.8
 
 
@@ -16,19 +15,6 @@ class ChapterReadState(StrEnum):
     READ = "read"
     NOT_READ = "not_read"
     UNMEASURABLE = "unmeasurable"
-
-
-@dataclass(frozen=True)
-class PageViewSpan:
-    """The slice of a Page View that coverage needs: its characters and time on screen."""
-
-    characters: CharacterRange
-    duration: timedelta
-
-    @property
-    def stayed_long_enough_to_read(self) -> bool:
-        seconds_needed = self.characters.length / READING_SPEED_CHARACTERS_PER_SECOND
-        return self.duration.total_seconds() >= seconds_needed
 
 
 @dataclass(frozen=True)
@@ -56,28 +42,13 @@ class ChapterCoverage:
 
 
 def measure_chapter_coverage(
-    chapters_in_toc_order: Sequence[ChapterText], page_view_spans: Sequence[PageViewSpan]
+    chapters_in_toc_order: Sequence[ChapterText], read: ReadText
 ) -> tuple[ChapterCoverage, ...]:
-    """Measure every chapter's coverage from the Page Views of all its book's sessions."""
-    read_ranges = _union(
-        view.characters for view in page_view_spans if view.stayed_long_enough_to_read
-    )
+    """Measure every chapter's coverage from what all its book's sessions read."""
     return tuple(
-        ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read_ranges))
+        ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read.ranges))
         for chapter in chapters_in_toc_order
     )
-
-
-def _union(ranges: Iterable[CharacterRange]) -> list[CharacterRange]:
-    merged: list[CharacterRange] = []
-    for current in sorted(ranges, key=lambda r: r.start):
-        if current.length == 0:
-            continue
-        if merged and current.start <= merged[-1].end:
-            merged[-1] = CharacterRange(merged[-1].start, max(merged[-1].end, current.end))
-        else:
-            merged.append(current)
-    return merged
 
 
 def _coverage(own_text: CharacterRange, read_ranges: Sequence[CharacterRange]) -> float | None:

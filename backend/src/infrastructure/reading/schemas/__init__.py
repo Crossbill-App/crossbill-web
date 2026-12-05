@@ -41,6 +41,7 @@ from src.infrastructure.reading.schemas.reading_session_schemas import (
     ReadingSessionSyncItem,
     ReadingSessionSyncRequest,
     ReadingSessionSyncResponse,
+    StandardPageRange,
 )
 from src.infrastructure.reading.schemas.recent_capture_schemas import RecentCapture
 
@@ -78,4 +79,5 @@ __all__ = [
     "ReadingSessionSyncRequest",
     "ReadingSessionSyncResponse",
     "RecentCapture",
+    "StandardPageRange",
 ]

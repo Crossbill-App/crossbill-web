@@ -10,10 +10,8 @@ from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivity,
     LibraryReadingActivityCalculator,
 )
-from src.domain.reading.services.reading_activity_calculator import (
-    ActivityUnit,
-    ReadingActivityCalculator,
-)
+from src.domain.reading.services.read_text import STANDARD_PAGE_CHARACTERS
+from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_stretch import ReadingStretch
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
@@ -31,27 +29,24 @@ def calculator() -> LibraryReadingActivityCalculator:
     return LibraryReadingActivityCalculator(ReadingActivityCalculator())
 
 
-def paged(day: date, pages: int, at_page: int = 0, hour: int = 20) -> ReadingStretch:
-    """A session on ``day`` that got through ``pages`` pages."""
-    start = datetime(day.year, day.month, day.day, hour, 0, tzinfo=UTC)
+def paged(day: date, pages: int, hour: int = 20) -> ReadingStretch:
+    """A session on ``day`` that read ``pages`` standard pages."""
+    return read_at(datetime(day.year, day.month, day.day, hour, 0, tzinfo=UTC), pages)
+
+
+def read_at(start: datetime, pages: int) -> ReadingStretch:
     return ReadingStretch(
         start_time=start,
         end_time=start + timedelta(minutes=20),
-        start_page=at_page,
-        end_page=at_page + pages,
+        characters_read=pages * STANDARD_PAGE_CHARACTERS,
     )
-
-
-def timed(start: datetime, minutes: int = 30) -> ReadingStretch:
-    """A session with no page numbers, as KOReader sends for an xpoint-only book."""
-    return ReadingStretch(start_time=start, end_time=start + timedelta(minutes=minutes))
 
 
 def two_days_of_dune() -> list[ReadingStretch]:
     """10 pages on 1 March and 30 on the 2nd -- reading for another book to sit beside."""
     return [
         paged(date(2024, 3, 1), pages=10),
-        paged(date(2024, 3, 2), pages=30, at_page=10),
+        paged(date(2024, 3, 2), pages=30),
     ]
 
 
@@ -107,7 +102,7 @@ def test_a_book_read_twice_in_a_day_is_named_once(
         {
             DUNE: [
                 paged(date(2024, 3, 1), pages=10, hour=8),
-                paged(date(2024, 3, 1), pages=15, at_page=10, hour=22),
+                paged(date(2024, 3, 1), pages=15, hour=22),
             ]
         },
         RECENTLY,
@@ -118,21 +113,6 @@ def test_a_book_read_twice_in_a_day_is_named_once(
     assert [(day.value, day.book_ids) for day in activity.days] == [(25, (DUNE,))]
 
 
-def test_one_book_without_pages_does_not_put_the_library_on_minutes(
-    calculator: LibraryReadingActivityCalculator,
-) -> None:
-    """The page-less book costs its own days, not every other book's unit."""
-    activity = calculator.calculate(
-        {DUNE: two_days_of_dune(), EMMA: [timed(datetime(2024, 3, 3, 20, 0, tzinfo=UTC))]},
-        RECENTLY,
-        UTC,
-    )
-
-    assert activity is not None
-    assert activity.unit is ActivityUnit.PAGES
-    assert [day.day for day in activity.days] == [date(2024, 3, 1), date(2024, 3, 2)]
-
-
 def test_a_book_that_got_through_nothing_is_still_named_on_a_day_that_did(
     calculator: LibraryReadingActivityCalculator,
 ) -> None:
@@ -140,7 +120,7 @@ def test_a_book_that_got_through_nothing_is_still_named_on_a_day_that_did(
     activity = calculator.calculate(
         {
             DUNE: [paged(date(2024, 3, 1), pages=10, hour=20)],
-            EMMA: [timed(datetime(2024, 3, 1, 8, 0, tzinfo=UTC))],
+            EMMA: [paged(date(2024, 3, 1), pages=0, hour=8)],
         },
         RECENTLY,
         UTC,
@@ -157,22 +137,8 @@ def test_the_books_of_a_day_follow_the_readers_own_midnight(
     late_on_the_fifteenth = datetime(2024, 3, 15, 22, 15, tzinfo=UTC)
     on_the_sixteenth = datetime(2024, 3, 16, 5, 0, tzinfo=UTC)
     reading = {
-        DUNE: [
-            ReadingStretch(
-                start_time=late_on_the_fifteenth,
-                end_time=late_on_the_fifteenth + timedelta(minutes=20),
-                start_page=0,
-                end_page=10,
-            )
-        ],
-        EMMA: [
-            ReadingStretch(
-                start_time=on_the_sixteenth,
-                end_time=on_the_sixteenth + timedelta(minutes=20),
-                start_page=0,
-                end_page=20,
-            )
-        ],
+        DUNE: [read_at(late_on_the_fifteenth, pages=10)],
+        EMMA: [read_at(on_the_sixteenth, pages=20)],
     }
 
     in_utc = calculator.calculate(reading, RECENTLY, UTC)
@@ -205,7 +171,7 @@ def test_the_shades_divide_at_the_librarys_typical_day(
         {
             DUNE: [
                 paged(date(2024, 3, 1), pages=10),
-                paged(date(2024, 3, 3), pages=60, at_page=10),
+                paged(date(2024, 3, 3), pages=60),
             ],
             EMMA: [paged(date(2024, 3, 2), pages=30)],
         },

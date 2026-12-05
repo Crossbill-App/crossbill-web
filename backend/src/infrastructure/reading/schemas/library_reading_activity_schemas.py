@@ -1,7 +1,6 @@
 """Pydantic schemas for the library-wide reading-activity API response."""
 
 from datetime import date as calendar_date
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -30,20 +29,13 @@ class LibraryActivityDay(BookActivityDay):
 class LibraryActivity(BaseModel):
     """Every book's reading laid out day by day, for the activity grid.
 
-    Sparse twice over: ``days`` carries only the days worth drawing, and each
+    Sparse twice over: ``days`` carries only the days with a session, and each
     title is sent once in ``books`` for the days to reference by id.
     """
 
-    unit: Literal["pages", "minutes"] = Field(
-        ...,
-        description=(
-            "What each day's value counts. Pages as long as any session on the grid "
-            "recorded them, minutes only when none did"
-        ),
-    )
     range_start: calendar_date = Field(..., description="First day of the window the grid spans")
     range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
-    days: list[LibraryActivityDay] = Field(..., description="Days with reading, oldest first")
+    days: list[LibraryActivityDay] = Field(..., description="Days with a session, oldest first")
     books: list[ActivityBook] = Field(
         ..., description="Every book the days name, alphabetically by title"
     )
@@ -52,8 +44,7 @@ class LibraryActivity(BaseModel):
 class LibraryStats(BaseModel):
     """The year on the grid, said in numbers rather than squares.
 
-    Counted over the same window as ``LibraryActivity``, but from the sessions:
-    a day that got through no pages is a day read with no square to show for it.
+    Counted over the same window as ``LibraryActivity``, and over the same days.
     """
 
     last_read: calendar_date = Field(..., description="Most recent day with reading on the grid")
@@ -77,7 +68,7 @@ class LibraryReadingActivityResponse(BaseModel):
 
     activity: LibraryActivity | None = Field(
         None,
-        description=("The reader's daily activity, or null when there is no day worth colouring"),
+        description="The reader's daily activity, or null when no session falls inside the window",
     )
     stats: LibraryStats | None = Field(
         None,

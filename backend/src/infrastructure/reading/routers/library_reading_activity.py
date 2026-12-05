@@ -35,7 +35,6 @@ def _activity_schema(view: LibraryReadingActivityView | None) -> LibraryActivity
 
     activity = view.activity
     return LibraryActivity(
-        unit=activity.unit.value,
         range_start=activity.range_start,
         range_end=activity.range_end,
         days=[

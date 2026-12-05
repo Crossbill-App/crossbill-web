@@ -9,7 +9,7 @@ from collections.abc import Collection, Sequence
 from datetime import date, timedelta, tzinfo
 from datetime import datetime as dt
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.queries.library_reading_activity import (
@@ -27,15 +27,16 @@ from src.domain.reading.services.reading_activity_calculator import WINDOW_DAYS
 from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
 
-SessionRow = tuple[int, dt, dt, int | None, int | None]
+SessionRow = tuple[int, int, dt, dt]
 
 DATE_LINE_SLACK = timedelta(days=1)
 """A day either side of the bound, so no timezone can put a session outside it."""
 
 
 class LibraryReadingActivityQuery:
-    """Serves the library-wide activity grid from two targeted selects."""
+    """Serves the library-wide activity grid from four targeted selects."""
 
     def __init__(
         self,
@@ -55,16 +56,21 @@ class LibraryReadingActivityQuery:
         if last_read is None:
             return None
 
+        since = self._earliest_of_interest(day_in(last_read, zone), today)
+        session_filters = (
+            ReadingSessionORM.user_id == user_id.value,
+            ReadingSessionORM.start_time >= dt.combine(since, dt.min.time()),
+        )
+        read = await fetch_read_text_by_session(self.db, *session_filters)
         stretches_by_book: dict[BookId, list[ReadingStretch]] = {}
-        for book_id, start_time, end_time, start_page, end_page in await self._fetch_sessions(
-            user_id, self._earliest_of_interest(day_in(last_read, zone), today)
+        for session_id, book_id, start_time, end_time in await self._fetch_sessions(
+            session_filters
         ):
             stretches_by_book.setdefault(BookId(book_id), []).append(
                 ReadingStretch(
                     start_time=start_time,
                     end_time=end_time,
-                    start_page=start_page,
-                    end_page=end_page,
+                    characters_read=read[session_id].characters,
                 )
             )
 
@@ -97,24 +103,22 @@ class LibraryReadingActivityQuery:
         )
         return (await self.db.execute(stmt)).scalar_one_or_none()
 
-    async def _fetch_sessions(self, user_id: UserId, since: date) -> Sequence[SessionRow]:
-        """Load the reader's sessions from ``since`` on, with the book each belongs to.
+    async def _fetch_sessions(
+        self, session_filters: tuple[ColumnElement[bool], ...]
+    ) -> Sequence[SessionRow]:
+        """Load the sessions matching ``session_filters``, with the book each belongs to.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
         is ``lazy="selectin"`` and the grid renders none of them.
         """
         stmt = (
             select(
+                ReadingSessionORM.id,
                 ReadingSessionORM.book_id,
                 ReadingSessionORM.start_time,
                 ReadingSessionORM.end_time,
-                ReadingSessionORM.start_page,
-                ReadingSessionORM.end_page,
             )
-            .where(
-                ReadingSessionORM.user_id == user_id.value,
-                ReadingSessionORM.start_time >= dt.combine(since, dt.min.time()),
-            )
+            .where(*session_filters)
             .order_by(ReadingSessionORM.start_time)
         )
         return (await self.db.execute(stmt)).tuples().all()

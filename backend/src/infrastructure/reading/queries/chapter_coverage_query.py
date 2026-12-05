@@ -1,10 +1,8 @@
 """Query adapter for Chapter Coverage.
 
-The adapter selects the chapters' offsets and every Page View of the book;
+The adapter selects the chapters' offsets and what the book's Page Views read;
 ``measure_chapter_coverage`` decides what they add up to.
 """
-
-from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,13 +12,12 @@ from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.reading.services.chapter_coverage import (
     ChapterCoverage,
     ChapterText,
-    PageViewSpan,
     measure_chapter_coverage,
 )
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
-from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
 
 
 class ChapterCoverageQuery:
@@ -35,7 +32,11 @@ class ChapterCoverageQuery:
         """Return the coverage of every chapter of a user's book, in TOC order."""
         return measure_chapter_coverage(
             await self._fetch_chapter_texts(book_id, user_id),
-            await self._fetch_page_view_spans(book_id, user_id),
+            await fetch_read_text(
+                self.db,
+                ReadingSessionORM.book_id == book_id.value,
+                ReadingSessionORM.user_id == user_id.value,
+            ),
         )
 
     async def _fetch_chapter_texts(self, book_id: BookId, user_id: UserId) -> list[ChapterText]:
@@ -48,23 +49,5 @@ class ChapterCoverageQuery:
         rows = (await self.db.execute(stmt)).all()
         return [
             ChapterText(ChapterId(row.id), CharacterRange(row.start_offset, row.end_offset))
-            for row in rows
-        ]
-
-    async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
-        stmt = (
-            select(PageViewORM.start_offset, PageViewORM.end_offset, PageViewORM.duration_ms)
-            .join(ReadingSessionORM, ReadingSessionORM.id == PageViewORM.reading_session_id)
-            .where(
-                ReadingSessionORM.book_id == book_id.value,
-                ReadingSessionORM.user_id == user_id.value,
-            )
-        )
-        rows = (await self.db.execute(stmt)).all()
-        return [
-            PageViewSpan(
-                CharacterRange(row.start_offset, row.end_offset),
-                timedelta(milliseconds=row.duration_ms),
-            )
             for row in rows
         ]

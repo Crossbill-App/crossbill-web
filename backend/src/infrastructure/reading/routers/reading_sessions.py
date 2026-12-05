@@ -28,6 +28,7 @@ from src.infrastructure.reading.schemas import (
     ReadingSession,
     ReadingSessionSyncRequest,
     ReadingSessionSyncResponse,
+    StandardPageRange,
 )
 
 router = APIRouter(prefix="", tags=["reading_sessions"])
@@ -46,8 +47,10 @@ def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
         content_hash=view.content_hash,
         start_time=view.start_time,
         end_time=view.end_time,
-        start_page=view.start_page,
-        end_page=view.end_page,
+        pages_read=view.pages_read,
+        read_ranges=[
+            StandardPageRange(first=pages.first, last=pages.last) for pages in view.read_ranges
+        ],
         created_at=view.created_at,
         highlights=[
             Highlight(

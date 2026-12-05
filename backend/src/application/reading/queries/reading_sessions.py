@@ -10,6 +10,7 @@ from typing import Protocol
 
 from src.application.common.queries.highlight_row import HighlightLabelView
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.reading.services.read_text import StandardPageRange
 
 
 @dataclass(frozen=True)
@@ -42,8 +43,8 @@ class ReadingSessionView:
     content_hash: str
     start_time: dt
     end_time: dt
-    start_page: int | None
-    end_page: int | None
+    pages_read: int
+    read_ranges: tuple[StandardPageRange, ...]
     created_at: dt
     highlights: tuple[SessionHighlightView, ...]
 

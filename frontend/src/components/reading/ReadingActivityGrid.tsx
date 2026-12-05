@@ -1,4 +1,3 @@
-import type { BookActivityUnit } from '@/api/generated/model';
 import { browserLocale, formatDate } from '@/utils/date.ts';
 import { Box, useTheme } from '@mui/material';
 import type { TFunction } from 'i18next';
@@ -10,8 +9,7 @@ import { useTranslation } from 'react-i18next';
 import 'react-activity-calendar/tooltips.css';
 
 /** What the grid needs of an activity response, and no more. */
-export interface ActivityGridData {
-  unit: BookActivityUnit;
+interface ActivityGridData {
   range_start: string;
   range_end: string;
   days: { date: string; value: number; level: number }[];
@@ -28,7 +26,7 @@ interface ReadingActivityGridProps {
   blockSize?: number;
 }
 
-/** The window a grid spans, and whichever of its days are worth colouring. */
+/** The window a grid spans, and the days in it with a session. */
 type ActivityWindow = Pick<ActivityGridData, 'range_start' | 'range_end' | 'days'>;
 
 const DEFAULT_BLOCK_SIZE = 12;
@@ -45,7 +43,7 @@ const SCROLL_CONTAINER = 'react-activity-calendar__scroll-container';
 const FOOTER_CAPTION = 'react-activity-calendar__count';
 
 /**
- * The backend sends only the days worth drawing, so the window's own bounds go
+ * The backend sends only the days with a session, so the window's own bounds go
  * in as empty days; the library fills every gap between its first and last.
  */
 const withWindowBounds = (activity: ActivityWindow): Activity[] => {
@@ -90,21 +88,13 @@ const useCalendarLocale = () =>
  * Labels the square and fills its tooltip both, since a phone has no pointer to
  * hover with and the label is its only way to the number.
  */
-const dayLabel = (
-  t: TFunction,
-  activity: ActivityGridData | null,
-  day: Activity,
-  note?: string
-) => {
+const dayLabel = (t: TFunction, day: Activity, note?: string) => {
   const date = formatDate(day.date);
-  if (!activity) {
+  if (day.level === 0) {
     return t('components.readingActivityGrid.dayLabel.empty', { date });
   }
 
-  const reading = t(`components.readingActivityGrid.dayLabel.${activity.unit}`, {
-    count: day.count,
-    date,
-  });
+  const reading = t('components.readingActivityGrid.dayLabel.pages', { count: day.count, date });
   return note ? t('components.readingActivityGrid.dayLabel.withNote', { reading, note }) : reading;
 };
 
@@ -182,16 +172,16 @@ export const ReadingActivityGrid = ({
             more: t('components.readingActivityGrid.legend.more'),
           },
           totalCount: activity
-            ? t(`components.readingActivityGrid.totalCount.${activity.unit}`, { period })
+            ? t('components.readingActivityGrid.totalCount.pages', { period })
             : t('components.readingActivityGrid.totalCount.empty', { period }),
         }}
         renderBlock={(block, day) =>
           cloneElement(block, {
             role: 'img',
-            'aria-label': dayLabel(t, activity, day, dayNote?.(day.date)),
+            'aria-label': dayLabel(t, day, dayNote?.(day.date)),
           })
         }
-        tooltips={{ activity: { text: (day) => dayLabel(t, activity, day, dayNote?.(day.date)) } }}
+        tooltips={{ activity: { text: (day) => dayLabel(t, day, dayNote?.(day.date)) } }}
         weekStart={weekStart}
       />
     </Box>

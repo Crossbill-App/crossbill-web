@@ -85,6 +85,13 @@ all their Reading Sessions on every device. Quickly flicking past a page adds
 nothing to it, however often it is repeated.
 _Avoid_: chapter progress
 
+**Pages Read**:
+The characters a Reading Session had on screen long enough to read, each
+counted once however often its page was shown, in standard pages of 1,500
+characters. Shown with the standard pages the read text lies on. The same Page
+Views count towards Chapter Coverage.
+_Avoid_: pages turned, start page, end page
+
 **Read Chapter**:
 A Chapter whose Chapter Coverage has passed the threshold for counting as read.
 Inferred from Page Views, unlike the Reading Stage, which the user declares.

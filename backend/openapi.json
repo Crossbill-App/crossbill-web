@@ -5580,15 +5580,6 @@
       },
       "BookActivity": {
         "properties": {
-          "unit": {
-            "type": "string",
-            "enum": [
-              "pages",
-              "minutes"
-            ],
-            "title": "Unit",
-            "description": "What each day's value counts. Pages when every session of the book recorded them, minutes otherwise"
-          },
           "range_start": {
             "type": "string",
             "format": "date",
@@ -5607,18 +5598,17 @@
             },
             "type": "array",
             "title": "Days",
-            "description": "Days with reading, oldest first"
+            "description": "Days with a session, oldest first"
           }
         },
         "type": "object",
         "required": [
-          "unit",
           "range_start",
           "range_end",
           "days"
         ],
         "title": "BookActivity",
-        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with something to show,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
+        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a session,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
       },
       "BookActivityDay": {
         "properties": {
@@ -5631,12 +5621,12 @@
           "value": {
             "type": "integer",
             "title": "Value",
-            "description": "Pages read, or minutes read, per the grid's unit"
+            "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
             "type": "integer",
             "title": "Level",
-            "description": "Shade of the square, 1-4; days with nothing are omitted"
+            "description": "Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted"
           }
         },
         "type": "object",
@@ -6019,7 +6009,7 @@
                 "type": "null"
               }
             ],
-            "description": "Daily reading activity for the grid, or null when there is no day worth colouring"
+            "description": "Daily reading activity for the grid, or null when no session falls inside the window"
           }
         },
         "type": "object",
@@ -9362,15 +9352,6 @@
       },
       "LibraryActivity": {
         "properties": {
-          "unit": {
-            "type": "string",
-            "enum": [
-              "pages",
-              "minutes"
-            ],
-            "title": "Unit",
-            "description": "What each day's value counts. Pages as long as any session on the grid recorded them, minutes only when none did"
-          },
           "range_start": {
             "type": "string",
             "format": "date",
@@ -9389,7 +9370,7 @@
             },
             "type": "array",
             "title": "Days",
-            "description": "Days with reading, oldest first"
+            "description": "Days with a session, oldest first"
           },
           "books": {
             "items": {
@@ -9402,14 +9383,13 @@
         },
         "type": "object",
         "required": [
-          "unit",
           "range_start",
           "range_end",
           "days",
           "books"
         ],
         "title": "LibraryActivity",
-        "description": "Every book's reading laid out day by day, for the activity grid.\n\nSparse twice over: ``days`` carries only the days worth drawing, and each\ntitle is sent once in ``books`` for the days to reference by id."
+        "description": "Every book's reading laid out day by day, for the activity grid.\n\nSparse twice over: ``days`` carries only the days with a session, and each\ntitle is sent once in ``books`` for the days to reference by id."
       },
       "LibraryActivityDay": {
         "properties": {
@@ -9422,12 +9402,12 @@
           "value": {
             "type": "integer",
             "title": "Value",
-            "description": "Pages read, or minutes read, per the grid's unit"
+            "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
             "type": "integer",
             "title": "Level",
-            "description": "Shade of the square, 1-4; days with nothing are omitted"
+            "description": "Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a session are omitted"
           },
           "book_ids": {
             "items": {
@@ -9459,7 +9439,7 @@
                 "type": "null"
               }
             ],
-            "description": "The reader's daily activity, or null when there is no day worth colouring"
+            "description": "The reader's daily activity, or null when no session falls inside the window"
           },
           "stats": {
             "anyOf": [
@@ -9521,7 +9501,7 @@
           "books_read"
         ],
         "title": "LibraryStats",
-        "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, but from the sessions:\na day that got through no pages is a day read with no square to show for it."
+        "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, and over the same days."
       },
       "LocatorLocationsSchema": {
         "properties": {
@@ -10523,35 +10503,23 @@
             "title": "End Time",
             "description": "Session end timestamp"
           },
-          "start_page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Page",
-            "description": "Start page number"
-          },
-          "end_page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Page",
-            "description": "End page number"
-          },
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "pages_read": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pages Read",
+            "description": "Standard pages of 1,500 characters the session had on screen long enough to read, each counted once"
+          },
+          "read_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/StandardPageRange"
+            },
+            "type": "array",
+            "title": "Read Ranges",
+            "description": "The standard pages read, as ranges in book order"
           },
           "created_at": {
             "type": "string",
@@ -10575,6 +10543,8 @@
           "start_time",
           "end_time",
           "id",
+          "pages_read",
+          "read_ranges",
           "created_at",
           "highlights"
         ],
@@ -11273,6 +11243,29 @@
           "message"
         ],
         "title": "SendChatMessageResponse"
+      },
+      "StandardPageRange": {
+        "properties": {
+          "first": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "First",
+            "description": "First page, included"
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Last",
+            "description": "Last page, included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last"
+        ],
+        "title": "StandardPageRange",
+        "description": "Standard pages of 1,500 characters, numbered from 1."
       },
       "SuccessResponse": {
         "properties": {

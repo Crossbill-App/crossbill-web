@@ -40,17 +40,19 @@ test('a session card headlines the session and lists its pages and duration', as
   // The headline's date and time are rendered in the browser's own locale, so
   // only its shape is asserted here; the two facts below are locale-free.
   await expect.element(screen.getByRole('heading', { name: /^Session / })).toBeVisible();
-  await expect.element(screen.getByText('Pages 102 – 115')).toBeVisible();
+  await expect
+    .element(screen.getByText('15 pages read · 102 – 115, 140', { exact: true }))
+    .toBeVisible();
   await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
 });
 
-test('a session without a page range still shows its duration', async () => {
+test('a session that read no page long enough says it read none', async () => {
   const screen = await renderStatisticsTab({
-    sessions: [aReadingSession({ id: 200, start_page: null, end_page: null })],
+    sessions: [aReadingSession({ id: 200, pages_read: 0, read_ranges: [] })],
   });
 
+  await expect.element(screen.getByText('0 pages read', { exact: true })).toBeVisible();
   await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
-  expect(screen.getByText(/^Pages /).elements()).toHaveLength(0);
 });
 
 test('the sessions tab reports having no sessions', async () => {
@@ -122,18 +124,20 @@ test('a failed summary reports itself and leaves the sessions listed', async () 
   await expect
     .element(screen.getByRole('alert').filter({ hasText: 'Failed to load reading statistics.' }))
     .toBeVisible();
-  await expect.element(screen.getByText('Pages 102 – 115')).toBeVisible();
+  await expect
+    .element(screen.getByText('15 pages read · 102 – 115, 140', { exact: true }))
+    .toBeVisible();
   expect(screen.getByText('Time read').elements()).toHaveLength(0);
 });
 
 test('the activity grid draws the whole window, not only the days that were read', async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
-  await expect.element(screen.getByRole('img', { name: /pages on / }).first()).toBeVisible();
+  await expect.element(screen.getByRole('img', { name: / on / }).first()).toBeVisible();
 
   // The API sends three days and the window's two ends; every day between them
   // is the client's to fill, so a 365-day window must draw 365 squares.
-  expect(screen.getByRole('img', { name: /pages on / }).elements()).toHaveLength(365);
+  expect(screen.getByRole('img', { name: / on / }).elements()).toHaveLength(365);
 });
 
 test('every square says what its day came to, tooltip or not', async () => {
@@ -145,26 +149,33 @@ test('every square says what its day came to, tooltip or not', async () => {
   await expect.element(screen.getByRole('img', { name: /^60 pages on / })).toBeVisible();
   await expect.element(screen.getByRole('img', { name: /^10 pages on / })).toBeVisible();
   // A day nobody read is a square all the same, and says so.
-  expect(screen.getByRole('img', { name: /^0 pages on / }).elements()).toHaveLength(362);
+  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(362);
+});
+
+test('a day read under half a page says so rather than nothing read', async () => {
+  const activity = aBookActivity({
+    days: [
+      { date: '2026-09-01', value: 0, level: 1 },
+      { date: '2026-10-12', value: 60, level: 2 },
+    ],
+  });
+  const screen = await renderStatisticsTab({
+    ...oneSession,
+    statistics: aBookStatistics({ activity }),
+  });
+
+  await expect.element(screen.getByRole('img', { name: /^Under half a page on / })).toBeVisible();
+  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(363);
 });
 
 test('the grid says what its squares count and what darker means', async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
   // The window's months are rendered in the browser's own locale, so only the
-  // unit that follows them is asserted here.
+  // count that follows them is asserted here.
   await expect.element(screen.getByText(/· pages read$/)).toBeVisible();
   await expect.element(screen.getByText('Less')).toBeVisible();
   await expect.element(screen.getByText('More')).toBeVisible();
-});
-
-test('a book synced without page numbers has its grid measured in minutes', async () => {
-  const screen = await renderStatisticsTab({
-    ...oneSession,
-    statistics: aBookStatistics({ activity: aBookActivity({ unit: 'minutes' }) }),
-  });
-
-  await expect.element(screen.getByText(/· minutes read$/)).toBeVisible();
 });
 
 test('a book with nothing to plot draws the year empty', async () => {

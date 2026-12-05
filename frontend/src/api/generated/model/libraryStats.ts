@@ -8,8 +8,7 @@
 /**
  * The year on the grid, said in numbers rather than squares.
  *
- * Counted over the same window as ``LibraryActivity``, but from the sessions:
- * a day that got through no pages is a day read with no square to show for it.
+ * Counted over the same window as ``LibraryActivity``, and over the same days.
  */
 export interface LibraryStats {
   /** Most recent day with reading on the grid */

@@ -18,8 +18,8 @@ class ReadingStatistics:
 
     Every field is ``None`` when there is nothing to compute it from, rather
     than zero: a book nobody has opened has no average session, one with no
-    recorded reading offset is not at 0% -- it is unknown -- and a book with no day
-    worth colouring has no activity grid.
+    recorded reading offset is not at 0% -- it is unknown -- and a book with no
+    session inside the window has no activity grid.
     """
 
     session_count: int

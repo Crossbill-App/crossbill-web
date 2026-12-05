@@ -29,7 +29,6 @@ def _activity_schema(activity: ReadingActivity | None) -> BookActivity | None:
     if activity is None:
         return None
     return BookActivity(
-        unit=activity.unit.value,
         range_start=activity.range_start,
         range_end=activity.range_end,
         days=[

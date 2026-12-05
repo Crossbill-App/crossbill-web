@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_reading_session, readers_today
+from tests.conftest import create_paged_reading_session, create_test_book, readers_today
 
 DEFAULT_USER_ID = 1
 OTHER_USER_ID = 2
@@ -34,18 +34,11 @@ async def read(
     db_session: AsyncSession,
     book: Book,
     at: datetime,
-    pages: int | None = None,
+    pages: int = 0,
     user_id: int = DEFAULT_USER_ID,
 ) -> None:
-    """Record a session that got through ``pages``, or none for an xpoint-only book."""
-    await create_test_reading_session(
-        db_session,
-        book,
-        user_id,
-        at,
-        start_page=None if pages is None else 0,
-        end_page=pages,
-    )
+    """Record a 20-minute session that read ``pages`` standard pages."""
+    await create_paged_reading_session(db_session, book, user_id, at, pages)
 
 
 def titles_by_day(body: dict[str, Any]) -> dict[str, list[str]]:
@@ -71,7 +64,6 @@ class TestGetLibraryReadingActivity:
             body = await get_activity(client)
 
         activity = body["activity"]
-        assert activity["unit"] == "pages"
         assert activity["range_start"] == "2023-06-03"
         assert activity["range_end"] == "2024-06-01"
         assert activity["days"] == [
@@ -140,10 +132,9 @@ class TestGetLibraryReadingActivity:
             "books_read": 2,
         }
 
-    async def test_a_page_less_day_counts_even_where_no_square_is_drawn(
+    async def test_a_day_that_read_no_pages_is_on_the_grid_and_in_the_streak(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        """The numbers count a day the grid can draw no square for."""
         other_book = await emma(db_session)
         await read(db_session, test_book, datetime(2024, 5, 31, 20, tzinfo=UTC), pages=10)
         await read(db_session, other_book, datetime(2024, 6, 1, 9, tzinfo=UTC))
@@ -151,7 +142,11 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert titles_by_day(body) == {"2024-05-31": ["Test Book"]}
+        assert titles_by_day(body) == {"2024-05-31": ["Test Book"], "2024-06-01": ["Emma"]}
+        assert [(day["value"], day["level"]) for day in body["activity"]["days"]] == [
+            (10, 2),
+            (0, 1),
+        ]
         assert body["stats"] == {
             "last_read": "2024-06-01",
             "seconds_today": 20 * 60,
@@ -203,10 +198,9 @@ class TestGetLibraryReadingActivity:
         assert titles_by_day(in_utc) == {"2024-03-15": ["Test Book"], "2024-03-16": ["Emma"]}
         assert titles_by_day(in_helsinki) == {"2024-03-16": ["Test Book", "Emma"]}
 
-    async def test_a_book_read_without_page_numbers_is_named_on_a_day_that_counted(
+    async def test_a_book_that_read_no_pages_is_named_beside_the_book_that_did(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        """One xpoint-only book must not put the whole library's year in minutes."""
         other_book = await emma(db_session)
         await read(db_session, test_book, datetime(2024, 3, 1, 20, tzinfo=UTC), pages=10)
         await read(db_session, other_book, datetime(2024, 3, 1, 8, tzinfo=UTC))
@@ -214,6 +208,21 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body["activity"]["unit"] == "pages"
         assert body["activity"]["days"][0]["value"] == 10
         assert titles_by_day(body) == {"2024-03-01": ["Emma", "Test Book"]}
+
+    async def test_a_year_that_read_no_pages_still_draws_its_days(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: Book
+    ) -> None:
+        await read(db_session, test_book, datetime(2024, 5, 30, 20, tzinfo=UTC))
+        await read(db_session, test_book, datetime(2024, 5, 31, 20, tzinfo=UTC))
+
+        with readers_today(RECENTLY):
+            body = await get_activity(client)
+
+        assert [(day["date"], day["value"], day["level"]) for day in body["activity"]["days"]] == [
+            ("2024-05-30", 0, 1),
+            ("2024-05-31", 0, 1),
+        ]
+        assert body["stats"]["streak_days"] == 2
+        assert body["stats"]["days_read"] == 2

@@ -11,7 +11,7 @@ import type { LibraryStats } from './libraryStats.ts';
  * Schema for what every book of a reader's adds up to, day by day.
  */
 export interface LibraryReadingActivityResponse {
-  /** The reader's daily activity, or null when there is no day worth colouring */
+  /** The reader's daily activity, or null when no session falls inside the window */
   activity?: LibraryActivity | null;
   /** What that activity adds up to, or null whenever there is no activity */
   stats?: LibraryStats | null;

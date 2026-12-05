@@ -5,11 +5,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from src.domain.reading.services.reading_activity_calculator import (
-    ActivityUnit,
-    ActivityUnitRule,
-    ReadingActivityCalculator,
-)
+from src.domain.reading.services.read_text import STANDARD_PAGE_CHARACTERS
+from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_stretch import ReadingStretch
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
@@ -25,20 +22,17 @@ def calculator() -> ReadingActivityCalculator:
     return ReadingActivityCalculator()
 
 
-def paged(day: date, pages: int, at_page: int = 0, minutes: int = 20) -> ReadingStretch:
-    """A session on ``day`` that got through ``pages`` pages."""
-    start = datetime(day.year, day.month, day.day, 20, 0, tzinfo=UTC)
+def paged(day: date, pages: int, minutes: int = 20) -> ReadingStretch:
+    """A session on ``day`` that read ``pages`` standard pages."""
+    return read_at(datetime(day.year, day.month, day.day, 20, 0, tzinfo=UTC), pages, minutes)
+
+
+def read_at(start: datetime, pages: float, minutes: int = 20) -> ReadingStretch:
     return ReadingStretch(
         start_time=start,
         end_time=start + timedelta(minutes=minutes),
-        start_page=at_page,
-        end_page=at_page + pages,
+        characters_read=round(pages * STANDARD_PAGE_CHARACTERS),
     )
-
-
-def timed(start: datetime, seconds: int) -> ReadingStretch:
-    """A session with no page numbers, as KOReader sends for an xpoint-only book."""
-    return ReadingStretch(start_time=start, end_time=start + timedelta(seconds=seconds))
 
 
 def levels_by_day(
@@ -54,85 +48,22 @@ def test_a_book_with_no_sessions_has_no_grid(calculator: ReadingActivityCalculat
     assert calculator.calculate([], RECENTLY, UTC) is None
 
 
-def test_pages_are_counted_when_every_session_recorded_them(
+def test_a_day_counts_the_standard_pages_read_on_it(
     calculator: ReadingActivityCalculator,
 ) -> None:
     activity = calculator.calculate(
-        [paged(date(2024, 3, 1), pages=10), paged(date(2024, 3, 2), pages=30, at_page=10)],
+        [paged(date(2024, 3, 1), pages=10), paged(date(2024, 3, 2), pages=30)],
         RECENTLY,
         UTC,
     )
 
     assert activity is not None
-    assert activity.unit is ActivityUnit.PAGES
     assert [day.value for day in activity.days] == [10, 30]
 
 
-def test_one_session_without_pages_puts_the_whole_book_on_minutes(
-    calculator: ReadingActivityCalculator,
-) -> None:
-    """All-or-nothing: a mixed book must not render its page-less days blank."""
-    stretches = [
-        paged(date(2024, 3, 1), pages=10, minutes=30),
-        timed(datetime(2024, 3, 2, 20, 0, tzinfo=UTC), seconds=45 * 60),
-    ]
-
-    activity = calculator.calculate(stretches, RECENTLY, UTC)
-
-    assert activity is not None
-    assert activity.unit is ActivityUnit.MINUTES
-    assert [day.value for day in activity.days] == [30, 45]
-
-
-def test_one_paged_session_is_enough_to_count_pages_under_the_looser_rule(
-    calculator: ReadingActivityCalculator,
-) -> None:
-    """A library grid counts pages so that one page-less book cannot demote the rest.
-
-    The page-less day pays for it by netting nothing, which leaves it off the
-    grid entirely -- the cost the all-or-nothing rule exists to spare one book.
-    """
-    stretches = [
-        paged(date(2024, 3, 1), pages=10, minutes=30),
-        timed(datetime(2024, 3, 2, 20, 0, tzinfo=UTC), seconds=45 * 60),
-    ]
-
-    activity = calculator.calculate(stretches, RECENTLY, UTC, ActivityUnitRule.ANY_SESSION_PAGED)
-
-    assert activity is not None
-    assert activity.unit is ActivityUnit.PAGES
-    assert [(day.day, day.value) for day in activity.days] == [(date(2024, 3, 1), 10)]
-
-
-def test_reading_that_recorded_no_pages_at_all_is_measured_in_minutes(
-    calculator: ReadingActivityCalculator,
-) -> None:
-    """The looser rule still falls back: a library with no page numbers is not a blank year."""
-    stretches = [
-        timed(datetime(2024, 3, 1, 20, 0, tzinfo=UTC), seconds=30 * 60),
-        timed(datetime(2024, 3, 2, 20, 0, tzinfo=UTC), seconds=45 * 60),
-    ]
-
-    activity = calculator.calculate(stretches, RECENTLY, UTC, ActivityUnitRule.ANY_SESSION_PAGED)
-
-    assert activity is not None
-    assert activity.unit is ActivityUnit.MINUTES
-    assert [day.value for day in activity.days] == [30, 45]
-
-
 def test_sessions_on_one_day_are_added_together(calculator: ReadingActivityCalculator) -> None:
-    morning = ReadingStretch(
-        start_time=datetime(2024, 3, 1, 8, 0, tzinfo=UTC),
-        end_time=datetime(2024, 3, 1, 8, 30, tzinfo=UTC),
-        start_page=0,
-        end_page=12,
-    )
-    evening = ReadingStretch(
-        start_time=datetime(2024, 3, 1, 20, 0, tzinfo=UTC),
-        end_time=datetime(2024, 3, 1, 20, 30, tzinfo=UTC),
-        start_page=12,
-        end_page=20,
-    )
+    morning = read_at(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), pages=12)
+    evening = read_at(datetime(2024, 3, 1, 20, 0, tzinfo=UTC), pages=8)
 
     activity = calculator.calculate([morning, evening], RECENTLY, UTC)
 
@@ -143,8 +74,8 @@ def test_sessions_on_one_day_are_added_together(calculator: ReadingActivityCalcu
 def test_a_day_is_the_readers_own_day(calculator: ReadingActivityCalculator) -> None:
     """00:15 and 07:00 on 16 March in Helsinki are 15 and 16 March in UTC."""
     stretches = [
-        timed(datetime(2024, 3, 15, 22, 15, tzinfo=UTC), seconds=20 * 60),
-        timed(datetime(2024, 3, 16, 5, 0, tzinfo=UTC), seconds=20 * 60),
+        read_at(datetime(2024, 3, 15, 22, 15, tzinfo=UTC), pages=20),
+        read_at(datetime(2024, 3, 16, 5, 0, tzinfo=UTC), pages=20),
     ]
 
     in_utc = calculator.calculate(stretches, RECENTLY, UTC)
@@ -162,12 +93,7 @@ def test_a_day_is_the_readers_own_day(calculator: ReadingActivityCalculator) -> 
 def test_a_session_running_past_midnight_counts_on_the_day_it_began(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    late = ReadingStretch(
-        start_time=datetime(2024, 3, 1, 23, 30, tzinfo=UTC),
-        end_time=datetime(2024, 3, 2, 1, 0, tzinfo=UTC),
-        start_page=0,
-        end_page=25,
-    )
+    late = read_at(datetime(2024, 3, 1, 23, 30, tzinfo=UTC), pages=25, minutes=90)
 
     activity = calculator.calculate([late], RECENTLY, UTC)
 
@@ -175,13 +101,13 @@ def test_a_session_running_past_midnight_counts_on_the_day_it_began(
     assert [day.day for day in activity.days] == [date(2024, 3, 1)]
 
 
-def test_minutes_are_summed_before_they_are_rounded(
+def test_characters_are_summed_before_they_are_rounded_to_pages(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Two glances at the book make a minute between them, not nothing twice over."""
+    """Two short sittings make a page between them, not nothing twice over."""
     stretches = [
-        timed(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), seconds=20),
-        timed(datetime(2024, 3, 1, 9, 0, tzinfo=UTC), seconds=20),
+        read_at(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), pages=0.4),
+        read_at(datetime(2024, 3, 1, 9, 0, tzinfo=UTC), pages=0.4),
     ]
 
     activity = calculator.calculate(stretches, RECENTLY, UTC)
@@ -227,27 +153,51 @@ def test_a_book_read_on_one_day_alone_comes_out_mid_scale(
     assert list(levels.values()) == [2]
 
 
-def test_a_day_that_turned_no_pages_gets_no_square(
+def test_a_day_read_under_half_a_page_still_gets_the_lightest_square(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Level 0 means nothing to show, so a page-less day is simply omitted."""
+    """A day with a session is a day read, so the grid agrees with the streak."""
     stretches = [
         paged(date(2024, 3, 1), pages=20),
-        paged(date(2024, 3, 2), pages=0, at_page=20, minutes=55),
+        read_at(datetime(2024, 3, 2, 20, 0, tzinfo=UTC), pages=0.3, minutes=55),
     ]
 
     activity = calculator.calculate(stretches, RECENTLY, UTC)
 
     assert activity is not None
-    assert [day.day for day in activity.days] == [date(2024, 3, 1)]
+    assert [(day.day, day.value, day.level) for day in activity.days] == [
+        (date(2024, 3, 1), 20, 2),
+        (date(2024, 3, 2), 0, 1),
+    ]
 
 
-def test_a_book_whose_every_day_turned_no_pages_has_no_grid(
+def test_days_of_no_pages_leave_the_shades_to_the_days_that_read_some(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    activity = calculator.calculate([paged(date(2024, 3, 1), pages=0)], RECENTLY, UTC)
+    """10 and 30 pages: a median of 20, so cuts at 10, 20 and 30, whatever the empty days."""
+    stretches = [
+        *[paged(date(2024, 3, day), pages=0) for day in (1, 2, 3, 4, 5)],
+        paged(date(2024, 3, 6), pages=10),
+        paged(date(2024, 3, 7), pages=30),
+    ]
 
-    assert activity is None
+    levels = levels_by_day(calculator, stretches)
+
+    assert list(levels.values()) == [1, 1, 1, 1, 1, 1, 3]
+
+
+def test_a_book_whose_every_day_read_no_pages_still_draws_its_days(
+    calculator: ReadingActivityCalculator,
+) -> None:
+    activity = calculator.calculate(
+        [paged(date(2024, 3, 1), pages=0), paged(date(2024, 3, 3), pages=0)], RECENTLY, UTC
+    )
+
+    assert activity is not None
+    assert [(day.day, day.value, day.level) for day in activity.days] == [
+        (date(2024, 3, 1), 0, 1),
+        (date(2024, 3, 3), 0, 1),
+    ]
 
 
 def test_the_window_ends_today_for_a_book_read_within_the_year(
@@ -281,8 +231,8 @@ def test_a_session_dated_in_the_future_does_not_move_the_window(
     every real reading day outside it -- the reader would lose the whole grid
     to one bad timestamp.
     """
-    real = [paged(date(2024, 5, d), pages=20, at_page=d * 20) for d in range(1, 6)]
-    skewed = paged(date(2027, 1, 1), pages=5, at_page=900)
+    real = [paged(date(2024, 5, d), pages=20) for d in range(1, 6)]
+    skewed = paged(date(2027, 1, 1), pages=5)
 
     activity = calculator.calculate([*real, skewed], RECENTLY, UTC)
 
@@ -298,27 +248,13 @@ def test_a_book_read_only_in_the_future_has_no_grid(
     assert calculator.calculate([paged(date(2027, 1, 1), pages=20)], RECENTLY, UTC) is None
 
 
-def test_the_unit_follows_the_sessions_the_grid_actually_draws(
-    calculator: ReadingActivityCalculator,
-) -> None:
-    """A page-less session from before the window must not label this year in minutes."""
-    long_ago = timed(datetime(2022, 3, 1, 20, 0, tzinfo=UTC), seconds=60 * 60)
-    this_year = [paged(date(2024, 5, d), pages=20, at_page=d * 20) for d in range(1, 4)]
-
-    activity = calculator.calculate([long_ago, *this_year], RECENTLY, UTC)
-
-    assert activity is not None
-    assert activity.unit is ActivityUnit.PAGES
-    assert [day.value for day in activity.days] == [20, 20, 20]
-
-
 def test_reading_older_than_the_window_is_left_off_the_grid(
     calculator: ReadingActivityCalculator,
 ) -> None:
     stretches = [
         paged(date(2022, 3, 1), pages=500),
         paged(date(2024, 3, 1), pages=20),
-        paged(date(2024, 3, 2), pages=30, at_page=20),
+        paged(date(2024, 3, 2), pages=30),
     ]
 
     activity = calculator.calculate(stretches, RECENTLY, UTC)

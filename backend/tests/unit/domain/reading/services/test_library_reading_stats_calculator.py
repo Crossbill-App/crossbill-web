@@ -13,6 +13,7 @@ from src.domain.reading.services.library_reading_stats_calculator import (
     LibraryReadingStats,
     LibraryReadingStatsCalculator,
 )
+from src.domain.reading.services.read_text import STANDARD_PAGE_CHARACTERS
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_stretch import ReadingStretch
 
@@ -27,14 +28,13 @@ def calculator() -> LibraryReadingStatsCalculator:
     return LibraryReadingStatsCalculator()
 
 
-def session(day: date, minutes: int = 30, pages: int | None = 10, hour: int = 20) -> ReadingStretch:
-    """A session on ``day``; ``pages=None`` is one KOReader synced by xpoint alone."""
+def session(day: date, minutes: int = 30, pages: int = 10, hour: int = 20) -> ReadingStretch:
+    """A session on ``day`` that read ``pages`` standard pages."""
     start = datetime(day.year, day.month, day.day, hour, 0, tzinfo=UTC)
     return ReadingStretch(
         start_time=start,
         end_time=start + timedelta(minutes=minutes),
-        start_page=None if pages is None else 0,
-        end_page=pages,
+        characters_read=pages * STANDARD_PAGE_CHARACTERS,
     )
 
 
