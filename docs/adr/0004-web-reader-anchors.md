@@ -1506,7 +1506,7 @@ the start-to-end rule of *Amendment 12*.
   linked to that session. The plugin syncs a book's highlights before its
   sessions, and the Web Reader sends a Page View only once its screen has ended,
   by which time a highlight made on that screen is normally saved.
-- **Existing links are deleted** by migration 100 and not rebuilt: exact links
+- **Existing links are deleted** by migration 099 and not rebuilt: exact links
   for old sessions are not needed.
 - **Not by time.** `highlights.datetime` is device-local time without a zone,
   so it cannot be placed inside a session's time span.
