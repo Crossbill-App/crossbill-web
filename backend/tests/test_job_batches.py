@@ -9,6 +9,7 @@ from starlette import status
 from src.domain.jobs.entities.job_batch import JobBatchStatus, JobBatchType
 from src.infrastructure.jobs.orm.job_batch_model import JobBatchModel
 from src.models import Book, Chapter, ChapterDigest, User
+from tests.conftest import chapter_row
 from tests.fakes import FakeJobQueue
 
 DEFAULT_USER_ID = 1
@@ -45,7 +46,7 @@ async def _add_batch(
 async def _add_digestible_chapter(
     db_session: AsyncSession, book: Book, name: str, chapter_number: int
 ) -> Chapter:
-    chapter = Chapter(
+    chapter = chapter_row(
         book_id=book.id,
         name=name,
         chapter_number=chapter_number,
@@ -119,8 +120,6 @@ class TestEnqueueBookDigest:
         job_queue: FakeJobQueue,
     ) -> None:
         existing, missing = await _seed_book_with_existing_and_missing(db_session, test_book)
-        db_session.add(Chapter(book_id=test_book.id, name="No EPUB position"))
-        await db_session.commit()
 
         response = await client.post(
             f"/api/v1/jobs/books/{test_book.id}/digest",
@@ -170,8 +169,6 @@ class TestEnqueueBookDigest:
     ) -> None:
         digested = await _add_digestible_chapter(db_session, test_book, "Digested", 1)
         await _add_digest(db_session, digested)
-        db_session.add(Chapter(book_id=test_book.id, name="No EPUB position"))
-        await db_session.commit()
 
         response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digest")
 

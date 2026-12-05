@@ -220,21 +220,37 @@ async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int
     return await upload_epub(plugin_client)
 
 
+BOOK_START_XPOINT = "/body/DocFragment[1]/body"
+NO_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(0))
+
+
+def chapter_row(**columns: Any) -> Chapter:  # noqa: ANN401
+    """A chapter row placed at the start of its book, with no text of its own, unless
+    the columns say otherwise."""
+    place = {
+        "start_xpoint": BOOK_START_XPOINT,
+        "start_offset": NO_TEXT.start,
+        "end_offset": NO_TEXT.end,
+    }
+    return Chapter(**(place | columns))
+
+
 async def create_test_chapter(
     db_session: AsyncSession,
     book: Book,
     name: str,
     chapter_number: int | None = None,
     parent_id: int | None = None,
-    offsets: CharacterRange | None = None,
+    offsets: CharacterRange = NO_TEXT,
 ) -> Chapter:
     """Attach a chapter to a book."""
-    chapter = Chapter(
+    chapter = chapter_row(
         book_id=book.id,
         name=name,
         chapter_number=chapter_number,
         parent_id=parent_id,
-        **offset_columns(offsets)._asdict(),
+        start_offset=offsets.start,
+        end_offset=offsets.end,
     )
     db_session.add(chapter)
     await db_session.commit()
@@ -649,10 +665,7 @@ async def test_book(db_session: AsyncSession, test_user: User) -> Book:
 @pytest.fixture
 async def test_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
     """Create a standard test chapter attached to test_book."""
-    chapter = Chapter(
-        book_id=test_book.id,
-        name="Test Chapter",
-    )
+    chapter = chapter_row(book_id=test_book.id, name="Test Chapter")
     db_session.add(chapter)
     await db_session.commit()
     await db_session.refresh(chapter)

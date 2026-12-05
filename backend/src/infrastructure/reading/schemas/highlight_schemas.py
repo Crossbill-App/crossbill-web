@@ -239,9 +239,8 @@ class ChapterWithHighlights(BaseModel):
 class ChapterInBook(ChapterWithHighlights):
     """A chapter on the book-details page, with whether it has been read."""
 
-    start_offset: int | None = Field(
-        None,
-        description="Character Offset where the chapter's own text starts, or null when unplaced",
+    start_offset: int = Field(
+        ..., description="Character Offset where the chapter's own text starts"
     )
     read_state: Literal["read", "not_read", "unmeasurable"] = Field(
         ...,

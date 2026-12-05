@@ -32,10 +32,10 @@ class Chapter(Base):
     )
     name: Mapped[str] = mapped_column(String(500), nullable=False)
     chapter_number: Mapped[int | None] = mapped_column(nullable=True, index=True)
-    start_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
-    start_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
-    end_offset: Mapped[CharacterOffset | None] = mapped_column(CharacterOffsetType, nullable=True)
+    start_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
+    end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

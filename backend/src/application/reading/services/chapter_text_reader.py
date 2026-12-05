@@ -10,7 +10,6 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter
 from src.domain.reading.exceptions import BookNotFoundError, ChapterNotFoundError
@@ -40,7 +39,6 @@ class ChapterTextReader:
 
         Raises:
             ChapterNotFoundError: If the user has no such chapter.
-            ValidationError: If the chapter has no Character Offsets.
             BookNotFoundError: If the user has no such book.
             EbookFileNotFoundError: If the book has no stored EPUB.
             UnreadableEpubError: If the stored EPUB's text cannot be read.
@@ -51,9 +49,6 @@ class ChapterTextReader:
         return ChapterText(chapter=chapter, text=await self._text(chapter, user_id))
 
     async def _text(self, chapter: Chapter, user_id: UserId) -> str:
-        if chapter.offsets is None:
-            raise ValidationError("Chapter has no position in its book's EPUB.")
-
         book = await self.book_repo.find_by_id(chapter.book_id, user_id)
         if not book:
             raise BookNotFoundError(chapter.book_id.value)

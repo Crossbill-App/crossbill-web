@@ -35,8 +35,7 @@ const currentChapterIdsAlongReadingPath = (
   const ids = new Set<number>();
   if (readingOffset == null) return ids;
 
-  const startsAtOrBeforeOffset = (chapter: ChapterInBook) =>
-    chapter.start_offset != null && readingOffset >= chapter.start_offset;
+  const startsAtOrBeforeOffset = (chapter: ChapterInBook) => readingOffset >= chapter.start_offset;
 
   let parentId: number | null = null;
   for (;;) {
@@ -69,15 +68,7 @@ export const StructurePage = () => {
     return map;
   }, [bookDigest]);
 
-  const eligibleChapterIds = useMemo(
-    () =>
-      new Set(book.chapters.filter((chapter) => chapter.start_offset != null).map(({ id }) => id)),
-    [book.chapters]
-  );
-
-  const existingSummaryCount = bookDigest
-    ? bookDigest.items.filter((digest) => eligibleChapterIds.has(digest.chapter_id)).length
-    : undefined;
+  const existingSummaryCount = bookDigest?.items.length;
 
   const { data: gistNotes } = useGetNotesForBook(book.id, {
     kind: 'gist',
@@ -204,7 +195,7 @@ export const StructurePage = () => {
         action={
           <BatchDigestToolbar
             bookId={book.id}
-            eligibleChapterCount={eligibleChapterIds.size}
+            eligibleChapterCount={book.chapters.length}
             existingSummaryCount={existingSummaryCount}
           />
         }

@@ -21,8 +21,8 @@ export interface ChapterInBook {
   highlights: Highlight[];
   created_at: string;
   updated_at: string;
-  /** Character Offset where the chapter's own text starts, or null when unplaced */
-  start_offset?: number | null;
+  /** Character Offset where the chapter's own text starts */
+  start_offset: number;
   /** Read Chapter state; unmeasurable when the chapter has no text of its own */
   read_state: ChapterInBookReadState;
 }

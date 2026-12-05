@@ -17,7 +17,6 @@ from src.domain.reading.services.chapter_coverage import (
     PageViewSpan,
     measure_chapter_coverage,
 )
-from src.infrastructure.common.character_offset_type import paired_offsets
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
@@ -48,10 +47,7 @@ class ChapterCoverageQuery:
         )
         rows = (await self.db.execute(stmt)).all()
         return [
-            ChapterText(
-                ChapterId(row.id),
-                paired_offsets(CharacterRange, row.start_offset, row.end_offset),
-            )
+            ChapterText(ChapterId(row.id), CharacterRange(row.start_offset, row.end_offset))
             for row in rows
         ]
 

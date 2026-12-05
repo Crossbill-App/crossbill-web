@@ -19,6 +19,7 @@ from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
+    chapter_row,
     create_test_book,
     create_test_highlight,
     create_test_highlight_style,
@@ -152,14 +153,14 @@ async def chaptered_book(db_session: AsyncSession, readable_book: models.Book) -
     """The same book with its two chapters placed, so selections can be attributed."""
     db_session.add_all(
         [
-            models.Chapter(
+            chapter_row(
                 book_id=readable_book.id,
                 name="One",
                 chapter_number=1,
                 start_offset=CharacterOffset(0),
                 end_offset=CHAPTER_TWO_STARTS_AT,
             ),
-            models.Chapter(
+            chapter_row(
                 book_id=readable_book.id,
                 name="Two",
                 chapter_number=2,
@@ -262,10 +263,10 @@ async def test_a_selection_is_attributed_to_the_chapter_whose_range_holds_it(
     assert second["chapter_id"] == chapters["Two"]
 
 
-async def test_a_book_whose_chapters_are_unplaced_attributes_nothing(
+async def test_a_chapter_without_text_of_its_own_holds_no_highlight(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    db_session.add(models.Chapter(book_id=readable_book.id, name="Unplaced", chapter_number=1))
+    db_session.add(chapter_row(book_id=readable_book.id, name="Plate", chapter_number=1))
     await db_session.commit()
 
     assert (await created(client, readable_book))["chapter_id"] is None

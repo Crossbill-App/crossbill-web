@@ -11,12 +11,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from tests.conftest import (
     CreateBookFunc,
     attach_minimal_epub,
+    chapter_row,
     create_test_book,
     create_test_chapter,
     create_test_highlight,
@@ -64,7 +65,7 @@ async def book_with_chapter(db_session: AsyncSession) -> BookWithChapter:
         title="Test Book",
         author="Test Author",
     )
-    chapter = models.Chapter(book_id=book.id, name="Chapter 1")
+    chapter = chapter_row(book_id=book.id, name="Chapter 1")
     db_session.add(chapter)
     await db_session.commit()
     await db_session.refresh(chapter)
@@ -107,7 +108,7 @@ async def book_with_chapter_and_highlight(db_session: AsyncSession) -> BookWithC
         author="Test Author",
         isbn="1234567890",
     )
-    chapter = models.Chapter(book_id=book.id, name="Chapter 1")
+    chapter = chapter_row(book_id=book.id, name="Chapter 1")
     db_session.add(chapter)
     await db_session.commit()
     await db_session.refresh(chapter)
@@ -755,13 +756,14 @@ class TestGetBookDetails:
         chapter.start_offset = CharacterOffset(250)
         chapter.end_offset = CharacterOffset(900)
         await db_session.commit()
-        await create_test_chapter(db_session, book, "Unplaced", chapter_number=2)
+        later = CharacterRange(CharacterOffset(900), CharacterOffset(950))
+        await create_test_chapter(db_session, book, "Later", chapter_number=2, offsets=later)
 
         response = await client.get(f"/api/v1/books/{book.id}")
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert [c["start_offset"] for c in data["chapters"]] == [250, None]
+        assert [c["start_offset"] for c in data["chapters"]] == [250, 900]
 
 
 class TestGetBooksWithFlashcardFilter:

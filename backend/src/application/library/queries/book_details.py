@@ -32,7 +32,7 @@ class ChapterWithHighlightsView:
     name: str
     chapter_number: int | None
     parent_id: int | None
-    start_offset: CharacterOffset | None
+    start_offset: CharacterOffset
     read_state: ChapterReadState
     highlights: tuple[HighlightRow, ...]
     created_at: dt

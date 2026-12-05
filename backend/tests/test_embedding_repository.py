@@ -11,8 +11,8 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_repository import EmbeddingWrite
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
-from src.models import Book, Chapter, ChapterDigest, Highlight, Note
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, device_datetime
+from src.models import Book, ChapterDigest, Highlight, Note
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, chapter_row, device_datetime
 
 VECTOR = [0.1, 0.2, 0.3]
 OTHER_VECTOR = [0.9, 0.8, 0.7]
@@ -61,7 +61,7 @@ async def _referenced_content(db_session: AsyncSession) -> None:  # pyright: ign
                 content_hash="f" * 64,
                 **FIRST_TEN_CHARACTERS_SPAN,
             ),
-            Chapter(id=3, book_id=7, name="Chapter three"),
+            chapter_row(id=3, book_id=7, name="Chapter three"),
         ]
     )
     await db_session.commit()

@@ -48,7 +48,7 @@ class EnqueueBookDigestsUseCase:
             existing = await self._digest_repo.find_all_by_book_id(book_id)
             already_generated = {digest.chapter_id for digest in existing}
 
-        eligible = [ch for ch in chapters if ch.start_xpoint and ch.id not in already_generated]
+        eligible = [ch for ch in chapters if ch.id not in already_generated]
 
         if not eligible:
             raise DomainError("No eligible chapters found for digest generation")

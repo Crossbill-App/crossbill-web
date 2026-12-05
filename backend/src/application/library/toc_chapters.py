@@ -44,7 +44,7 @@ def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list
             chapter_number=index + 1,
             parent_name=chapters[parent][0].title if parent is not None else None,
             start_xpoint=entry.target.xpoint.to_string(),
-            end_xpoint=xpoint_at.get(offsets.end) if offsets else None,
+            end_xpoint=xpoint_at.get(offsets.end),
             parent_index=parent,
             offsets=offsets,
         )
