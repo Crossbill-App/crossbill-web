@@ -19,6 +19,6 @@ export interface ReadingPositionUpdate {
   recorded_at: string;
   /** Whether the book has just been opened at this position. Starts a new reading session even though the reader has not moved. */
   opening?: boolean;
-  /** Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or ended where it started. */
+  /** Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or has no Page View. */
   closing?: boolean;
 }

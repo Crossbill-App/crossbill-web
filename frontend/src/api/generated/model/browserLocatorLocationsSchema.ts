@@ -9,14 +9,11 @@
  * A Locator's ``locations``: the same place said in several ways.
  *
  * Every field is optional, because a navigator fills in only what its current view
- * can supply. The two numeric ones are bounded here rather than defended downstream,
- * because both feed arithmetic: ``position`` indexes a list this API served, so past
- * its ceiling it indexes no list that could exist and would credit a sitting with
- * billions of pages; a progression is multiplied by a resource's length.
+ * can supply. The progression is bounded here rather than defended downstream,
+ * because it is multiplied by a resource's length. The navigator's synthetic page,
+ * ``position``, is not read: a reader is placed by the text, not by a page number.
  */
 export interface BrowserLocatorLocationsSchema {
-  /** 1-based index into this publication's position list -- the synthetic page the reader is shown */
-  position?: number | null;
   /** How far into this resource the position sits, 0..1 */
   progression?: number | null;
   /** How far into the whole publication the position sits, 0..1 */

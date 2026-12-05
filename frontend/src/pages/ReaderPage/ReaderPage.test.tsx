@@ -865,7 +865,7 @@ test('a place in a chapter the book no longer has costs a bookmark, not the book
       locator: {
         href: 'resources/OEBPS/chapter9.xhtml',
         type: 'application/xhtml+xml',
-        locations: { position: 9, progression: 0.5 },
+        locations: { progression: 0.5 },
       },
     })
   );

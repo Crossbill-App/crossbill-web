@@ -89,7 +89,7 @@ export const aResumePosition = (
   locator: {
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',
-    locations: { position: 2, progression: 0.5, totalProgression: 0.75 },
+    locations: { progression: 0.5, totalProgression: 0.75 },
   },
   source: 'web',
   unresolved: false,

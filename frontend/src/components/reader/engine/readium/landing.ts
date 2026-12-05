@@ -6,9 +6,8 @@ import { findLast } from 'lodash';
  * it names a resource the publication has not got.
  *
  * The navigator resolves an initial position by looking `locations.position` up
- * in the list it was built with and throws when it finds no match — and neither
- * a position number another browser wrote nor the absent one a KOReader-derived
- * locator carries can be trusted to index the list this publication has today.
+ * in the list it was built with and throws when it finds no match, and a stored
+ * locator carries no position: the server keeps only the text-based fields.
  */
 export const landingFor = (target: Locator, positions: Locator[]): Locator | null => {
   const inResource = positions.filter((entry) => entry.href === target.href);
