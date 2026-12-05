@@ -29,6 +29,9 @@ def _place_columns(place: ReadingPlace | None) -> tuple[str | None, CharacterOff
     return place.xpoint.to_string(), place.offset
 
 
+_PLACE_COLUMNS = frozenset({"start_xpoint", "start_offset", "end_xpoint", "end_offset"})
+
+
 class ReadingSessionMapper:
     """Mapper for ReadingSession ORM ↔ Domain conversion."""
 
@@ -82,7 +85,9 @@ class ReadingSessionMapper:
             orm_model = ReadingSessionORM(id=orm_id(domain_entity.id))
         orm_model.user_id = domain_entity.user_id.value
         for column, value in self.row_values(domain_entity).items():
-            setattr(orm_model, column, value)
+            # A missing place can be an xpoint stored without an offset; it stays stored.
+            if value is not None or column not in _PLACE_COLUMNS:
+                setattr(orm_model, column, value)
         return orm_model
 
     def page_view_values(self, reading_session_id: int, page_view: PageView) -> dict[str, Any]:
