@@ -40,16 +40,6 @@ class TestGetChapterContent:
         response = await client.get("/api/v1/chapters/99999/content")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    async def test_a_chapter_without_offsets_has_no_content(
-        self, client: AsyncClient, db_session: AsyncSession, create_book: CreateBookFunc
-    ) -> None:
-        book = await create_book({"title": "Minimal"})
-        chapter = await create_test_chapter(db_session, book, "Chapter One", chapter_number=1)
-
-        response = await client.get(f"/api/v1/chapters/{chapter.id}/content")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
     async def test_get_chapter_content_no_epub(
         self,
         client: AsyncClient,

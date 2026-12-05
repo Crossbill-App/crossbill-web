@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from tests.conftest import (
     CreateBookFunc,
+    chapter_row,
     create_test_book,
     create_test_highlight,
     create_test_highlight_style,
@@ -180,7 +181,7 @@ class TestHighlightUploadCreatesStyles:
         assert book is not None
 
         # Create a chapter so the highlight shows up in book details
-        chapter = models.Chapter(book_id=book.id, name="Uncategorized")
+        chapter = chapter_row(book_id=book.id, name="Uncategorized")
         db_session.add(chapter)
         await db_session.commit()
         await db_session.refresh(chapter)

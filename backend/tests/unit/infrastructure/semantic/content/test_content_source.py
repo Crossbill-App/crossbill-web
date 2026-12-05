@@ -11,8 +11,8 @@ from src.infrastructure.semantic.content.content_source import (
     MAX_EMBEDDABLE_CHARS,
     ContentSource,
 )
-from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, device_datetime
+from src.models import Book, ChapterDigest, Embedding, Highlight, Note
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, chapter_row, device_datetime
 
 USER_ID = 1
 
@@ -63,7 +63,7 @@ async def _add_digest(
 ) -> ChapterDigest:
     from datetime import UTC, datetime  # noqa: PLC0415
 
-    chapter = Chapter(book_id=book.id, name="Chapter 1")
+    chapter = chapter_row(book_id=book.id, name="Chapter 1")
     db.add(chapter)
     await db.commit()
     await db.refresh(chapter)

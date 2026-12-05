@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import create_test_book, create_test_highlight
+from tests.conftest import chapter_row, create_test_book, create_test_highlight
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -44,7 +44,7 @@ async def test_bookmark(
 @pytest.fixture
 async def test_chapter(db_session: AsyncSession, test_book: models.Book) -> models.Chapter:
     """Create a test chapter for the test book."""
-    chapter = models.Chapter(book_id=test_book.id, name="Chapter 1")
+    chapter = chapter_row(book_id=test_book.id, name="Chapter 1")
     db_session.add(chapter)
     await db_session.commit()
     await db_session.refresh(chapter)

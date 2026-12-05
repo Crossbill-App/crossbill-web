@@ -6757,16 +6757,9 @@
             "title": "Updated At"
           },
           "start_offset": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Start Offset",
-            "description": "Character Offset where the chapter's own text starts, or null when unplaced"
+            "description": "Character Offset where the chapter's own text starts"
           },
           "read_state": {
             "type": "string",
@@ -6786,6 +6779,7 @@
           "highlights",
           "created_at",
           "updated_at",
+          "start_offset",
           "read_state"
         ],
         "title": "ChapterInBook",

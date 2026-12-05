@@ -31,6 +31,7 @@ from src.infrastructure.library.services.crossbill_location_book_locations_servi
 )
 from tests.conftest import (
     MINIMAL_EPUB,
+    chapter_row,
     create_test_book,
     create_test_flashcard,
     create_test_highlight,
@@ -95,9 +96,9 @@ async def book(db_session: AsyncSession, user_id: int, ebook_file: str | None) -
 
 
 async def chapter(
-    db_session: AsyncSession, of: models.Book, xpoint: str | None, number: int | None = None
+    db_session: AsyncSession, of: models.Book, xpoint: str, number: int | None = None
 ) -> models.Chapter:
-    row = models.Chapter(
+    row = chapter_row(
         book_id=of.id,
         name=f"Chapter {number}",
         chapter_number=number,
@@ -265,9 +266,9 @@ async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_
     assert (await stored(db_session, reached)).offset is None
 
 
-@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT, None])
+@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
 async def test_a_chapter_the_book_cannot_place_keeps_its_offsets_and_is_reported(
-    db_session: AsyncSession, minimal_book: models.Book, xpoint: str | None
+    db_session: AsyncSession, minimal_book: models.Book, xpoint: str
 ) -> None:
     lost_chapter = await chapter(db_session, minimal_book, xpoint, number=1)
     placed_chapter = await chapter(db_session, minimal_book, CH2_START, number=2)

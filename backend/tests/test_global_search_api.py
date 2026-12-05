@@ -12,7 +12,7 @@ from src.application.semantic.content_type import ContentType
 from src.infrastructure.semantic.routers.limits import MAX_SEARCH_ITEMS_PER_TYPE
 from src.infrastructure.semantic.routers.search import MAX_QUERY_LENGTH
 from src.models import Book, Chapter, Highlight, User
-from tests.conftest import create_test_book, create_test_highlight
+from tests.conftest import chapter_row, create_test_book, create_test_highlight
 from tests.fakes import FakeEmbeddingClient
 from tests.semantic_helpers import (
     embeddings_disabled,
@@ -271,7 +271,7 @@ class TestRenderableFields:
         # digest.id: both tables' autoincrement starts at 1 in a fresh test
         # database, and the test wants to prove the item carries two
         # genuinely distinct ids.
-        db_session.add(Chapter(book_id=test_book.id, name="Spacer"))
+        db_session.add(chapter_row(book_id=test_book.id, name="Spacer"))
         await db_session.commit()
 
         chapter, digest = await plant_indexed_digest(

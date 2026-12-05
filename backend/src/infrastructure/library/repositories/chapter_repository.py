@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
-from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.sql import commit_or_rollback
 from src.infrastructure.library.mappers.chapter_mapper import ChapterMapper
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -47,19 +46,6 @@ class _ChapterTracker:
         """Register a newly created chapter for subsequent parent lookups."""
         self._by_name[chapter.name] = chapter
         self._by_key[(chapter.name, chapter.parent_id)] = chapter
-
-    def rekey_legacy(
-        self,
-        chapter: ChapterORM,
-        old_key: tuple[str, int | None],
-        new_key: tuple[str, int | None],
-    ) -> None:
-        """Move a legacy chapter from old_key to new_key after migration."""
-        del self._by_key[old_key]
-        self._db_keys.discard(old_key)
-        self._by_key[new_key] = chapter
-        self._db_keys.add(new_key)
-        self._by_name[chapter.name] = chapter
 
 
 def _book_chapters(book_id: BookId, user_id: UserId) -> Select[tuple[ChapterORM]]:
@@ -120,30 +106,13 @@ class ChapterRepository:
             ("parent_id", parent_id),
             ("start_xpoint", toc.start_xpoint),
             ("end_xpoint", toc.end_xpoint),
-            *offset_columns(toc.offsets)._asdict().items(),
+            ("start_offset", toc.offsets.start),
+            ("end_offset", toc.offsets.end),
         ]:
             if getattr(orm, attr) != new_val:
                 setattr(orm, attr, new_val)
                 changed = True
         return changed
-
-    def _match_legacy_flat_chapter(self, name: str, tracker: _ChapterTracker) -> ChapterORM | None:
-        """Match a TOC chapter to a legacy flat chapter (parent_id=None) by name.
-
-        Before hierarchical TOC support was added, chapters were stored without
-        parent associations. When an EPUB is uploaded for a book with such legacy
-        chapters, we need to match them by name alone to avoid creating duplicates
-        and to preserve existing highlight foreign key references.
-
-        This is migration-era logic that can be removed once no production book has
-        legacy flat chapters.
-        """
-        legacy_key = (name, None)
-        chapter = tracker.find_by_key(legacy_key)
-        # If chapter does not have start point, it has to be legacy
-        if chapter is not None and tracker.is_from_db(legacy_key) and chapter.start_xpoint is None:
-            return chapter
-        return None
 
     @staticmethod
     def _resolve_parent_id(
@@ -178,7 +147,8 @@ class ChapterRepository:
             parent_id=parent_id,
             start_xpoint=ch.start_xpoint,
             end_xpoint=ch.end_xpoint,
-            **offset_columns(ch.offsets)._asdict(),
+            start_offset=ch.offsets.start,
+            end_offset=ch.offsets.end,
         )
         self.db.add(chapter)
         await commit_or_rollback(self.db)
@@ -242,18 +212,7 @@ class ChapterRepository:
                     updated.append(existing_chapter)
                 continue
 
-            # Case 2: Legacy flat chapter migration
-            legacy = (
-                self._match_legacy_flat_chapter(ch.name, tracker) if parent_id is not None else None
-            )
-            if legacy is not None:
-                self._apply_field_updates(legacy, ch, parent_id)
-                updated.append(legacy)
-                tracker.rekey_legacy(legacy, old_key=(ch.name, None), new_key=key)
-                resolved[index] = legacy
-                continue
-
-            # Case 3: Truly new chapter
+            # Case 2: New chapter
             resolved[index] = await self._create_chapter_orm(book_id, ch, parent_id, tracker)
             created_count += 1
 

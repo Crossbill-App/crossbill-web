@@ -17,14 +17,12 @@ from tests.conftest import create_test_chapter, create_test_reading_session
 FIRST_SESSION = datetime(2024, 1, 15, 10, tzinfo=UTC)
 
 
-def text(span: tuple[int, int] | None) -> CharacterRange | None:
-    if span is None:
-        return None
+def text(span: tuple[int, int]) -> CharacterRange:
     return CharacterRange(CharacterOffset(span[0]), CharacterOffset(span[1]))
 
 
 async def lay_out_book(
-    db_session: AsyncSession, book: Book, **chapters: tuple[int, int] | None
+    db_session: AsyncSession, book: Book, **chapters: tuple[int, int]
 ) -> dict[str, Chapter]:
     return {
         name: await create_test_chapter(
@@ -162,12 +160,11 @@ async def test_a_page_view_across_two_chapters_counts_towards_both(
 async def test_a_chapter_with_no_text_of_its_own_is_unmeasurable(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
-    await lay_out_book(db_session, test_book, Plate=(0, 0), Unplaced=None, Text=(0, 600))
+    await lay_out_book(db_session, test_book, Plate=(0, 0), Text=(0, 600))
     await view(db_session, session, 0, 600, seconds=10)
 
     assert await read_states(client, test_book) == {
         "Plate": "unmeasurable",
-        "Unplaced": "unmeasurable",
         "Text": "read",
     }
 

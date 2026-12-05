@@ -33,15 +33,15 @@ class PageViewSpan:
 
 @dataclass(frozen=True)
 class ChapterText:
-    """The characters of a chapter's own text, ``None`` when it has no place in the book."""
+    """The characters of a chapter's own text."""
 
     chapter_id: ChapterId
-    offsets: CharacterRange | None
+    offsets: CharacterRange
 
 
 @dataclass(frozen=True)
 class ChapterCoverage:
-    """The share of a chapter's own text that was read, ``None`` when unmeasurable."""
+    """The share of a chapter's own text that was read, ``None`` when it has no text."""
 
     chapter_id: ChapterId
     coverage: float | None
@@ -80,10 +80,8 @@ def _union(ranges: Iterable[CharacterRange]) -> list[CharacterRange]:
     return merged
 
 
-def _coverage(
-    own_text: CharacterRange | None, read_ranges: Sequence[CharacterRange]
-) -> float | None:
-    if own_text is None or own_text.length == 0:
+def _coverage(own_text: CharacterRange, read_ranges: Sequence[CharacterRange]) -> float | None:
+    if own_text.length == 0:
         return None
     characters_read = sum(own_text.overlap_length(span) for span in read_ranges)
     return characters_read / own_text.length

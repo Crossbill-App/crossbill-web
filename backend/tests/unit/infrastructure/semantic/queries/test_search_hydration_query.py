@@ -16,7 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.queries.semantic_search import SemanticSearchHit
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
-from src.models import Book, Chapter, ChapterDigest, Note, User
+from src.models import Book, ChapterDigest, Note, User
+from tests.conftest import chapter_row
 
 USER_ID = 1
 OTHER_USER_ID = 2
@@ -41,7 +42,7 @@ def query(db_session: AsyncSession) -> SearchHydrationQuery:
 
 
 async def _add_digest(db: AsyncSession, book: Book) -> ChapterDigest:
-    chapter = Chapter(book_id=book.id, name="Chapter One", chapter_number=1)
+    chapter = chapter_row(book_id=book.id, name="Chapter One", chapter_number=1)
     db.add(chapter)
     await db.commit()
     await db.refresh(chapter)

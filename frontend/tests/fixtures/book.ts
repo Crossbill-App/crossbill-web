@@ -76,7 +76,7 @@ export const aChapter = (overrides: Partial<ChapterInBook> = {}): ChapterInBook 
   name: 'Chapter One',
   chapter_number: 1,
   parent_id: null,
-  start_offset: null,
+  start_offset: 0,
   read_state: 'not_read',
   highlights: [],
   created_at: '2026-01-01T00:00:00Z',

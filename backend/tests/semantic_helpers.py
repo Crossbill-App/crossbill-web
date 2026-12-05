@@ -22,7 +22,7 @@ from src.application.semantic.content_type import ContentType
 from src.config import get_settings
 from src.infrastructure.notes.orm.associations import note_books
 from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
-from tests.conftest import create_test_highlight
+from tests.conftest import chapter_row, create_test_highlight
 from tests.fakes import EnqueuedJob, FakeJobQueue
 
 #: Patch targets for the feature flag, one per module that imported the name:
@@ -210,7 +210,7 @@ async def plant_indexed_digest(
     """Create a chapter with a digest and index the digest."""
     settings = get_settings()
     points = keypoints if keypoints is not None else ["one", "two"]
-    chapter = Chapter(book_id=book.id, name=chapter_name, chapter_number=chapter_number)
+    chapter = chapter_row(book_id=book.id, name=chapter_name, chapter_number=chapter_number)
     db.add(chapter)
     await db.commit()
     await db.refresh(chapter)

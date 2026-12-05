@@ -519,7 +519,7 @@ test('summary actions are disabled when they have nothing to do', async () => {
     settingsWithAi(true),
     ...bookApi({
       book: aBookDetails({
-        chapters: [aChapter({ id: 10, start_offset: 0 }), aChapter({ id: 20, start_offset: null })],
+        chapters: [aChapter({ id: 10, start_offset: 0 })],
       }),
       digests: [aChapterDigest({ chapter_id: 10 })],
     }).handlers

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
@@ -20,10 +20,10 @@ class TocChapter:
     name: str
     chapter_number: int
     parent_name: str | None
-    start_xpoint: str | None
+    start_xpoint: str
     end_xpoint: str | None
+    offsets: CharacterRange
     parent_index: int | None = None
-    offsets: CharacterRange | None = None
 
 
 @dataclass
@@ -42,15 +42,17 @@ class Chapter(Entity[ChapterId]):
     # Content
     name: str
 
+    # Place in the book's text
+    start_xpoint: str
+    offsets: CharacterRange
+
     # Timestamps
     created_at: datetime
 
     # Optional fields
     parent_id: ChapterId | None = None
     chapter_number: int | None = None
-    start_xpoint: str | None = None
     end_xpoint: str | None = None
-    offsets: CharacterRange | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -60,43 +62,18 @@ class Chapter(Entity[ChapterId]):
         if self.chapter_number is not None and self.chapter_number < 0:
             raise DomainError("Chapter number cannot be negative")
 
-    # Factory methods
-    @classmethod
-    def create(
-        cls,
-        book_id: BookId,
-        name: str,
-        chapter_number: int | None = None,
-        parent_id: ChapterId | None = None,
-        start_xpoint: str | None = None,
-        end_xpoint: str | None = None,
-        offsets: CharacterRange | None = None,
-    ) -> "Chapter":
-        """Factory for creating new chapter."""
-        return cls(
-            id=ChapterId.generate(),
-            book_id=book_id,
-            parent_id=parent_id,
-            name=name.strip(),
-            chapter_number=chapter_number,
-            start_xpoint=start_xpoint,
-            end_xpoint=end_xpoint,
-            offsets=offsets,
-            created_at=datetime.now(UTC),
-        )
-
     @classmethod
     def create_with_id(
         cls,
         id: ChapterId,
         book_id: BookId,
         name: str,
+        start_xpoint: str,
+        offsets: CharacterRange,
         created_at: datetime,
         chapter_number: int | None = None,
         parent_id: ChapterId | None = None,
-        start_xpoint: str | None = None,
         end_xpoint: str | None = None,
-        offsets: CharacterRange | None = None,
     ) -> "Chapter":
         """Factory for reconstituting chapter from persistence."""
         return cls(

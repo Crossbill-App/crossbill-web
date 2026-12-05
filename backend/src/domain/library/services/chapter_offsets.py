@@ -2,13 +2,26 @@
 chapter a place in the book falls in."""
 
 from collections.abc import Mapping, Sequence
+from typing import overload
 
 from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 
 
+@overload
+def chapter_offsets(
+    starts_in_toc_order: Sequence[CharacterOffset], book_length: CharacterOffset
+) -> Sequence[CharacterRange]: ...
+
+
+@overload
 def chapter_offsets(
     starts_in_toc_order: Sequence[CharacterOffset | None], book_length: CharacterOffset
-) -> list[CharacterRange | None]:
+) -> Sequence[CharacterRange | None]: ...
+
+
+def chapter_offsets(
+    starts_in_toc_order: Sequence[CharacterOffset | None], book_length: CharacterOffset
+) -> Sequence[CharacterRange | None]:
     """Each chapter's own text, in the order given, ``None`` for a chapter without a start.
 
     A chapter's text runs to the next start in the book, the last one's to the book's
