@@ -47,7 +47,8 @@ def _spans[K](
 
 def _chapter_ranges(
     book_locations: BookLocations, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
-) -> dict[ChapterId, CharacterRange | None]:
+) -> dict[ChapterId, CharacterRange]:
+    """The text of each chapter the book can place; one it cannot place is left out."""
     ranges = chapter_offsets(
         [
             book_locations.offset_of(xpoint) if xpoint is not None else None
@@ -58,6 +59,7 @@ def _chapter_ranges(
     return {
         chapter_id: chapter_range
         for (chapter_id, _), chapter_range in zip(chapters_in_toc_order, ranges, strict=True)
+        if chapter_range is not None
     }
 
 
@@ -132,9 +134,20 @@ class RecomputeBookOffsetsUseCase:
         every one of them has offsets, and xpoints the book cannot place are wrong for
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
+
+        A chapter whose xpoint names no place in the EPUB is a fault, since a chapter
+        is only ever read from that EPUB: it is logged and keeps the offsets it has.
         """
         rows = await self._store.xpoints_of(book_id)
         update = _recomputed(book_locations, rows)
+        for chapter_id, xpoint in rows.chapters_in_toc_order:
+            if chapter_id not in update.chapters:
+                logger.error(
+                    "chapter_not_placed",
+                    book_id=book_id.value,
+                    chapter_id=chapter_id.value,
+                    start_xpoint=xpoint.to_string() if xpoint is not None else None,
+                )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]
             logger.warning(
