@@ -6,7 +6,7 @@ pages-read rule rather than re-encode them in SQL.
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,14 +20,14 @@ from src.application.reading.queries.reading_sessions import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
-from src.domain.reading.services.read_text import NOTHING_READ, ReadText
+from src.domain.reading.services.read_text import ReadText
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
 
 
 class ReadingSessionQuery:
@@ -57,18 +57,17 @@ class ReadingSessionQuery:
 
         return ReadingSessionPageView(
             sessions=tuple(
-                _session_view(row, read.get(row.id, NOTHING_READ), highlights.get(row.id, ()))
-                for row in sessions
+                _session_view(row, read[row.id], highlights.get(row.id, ())) for row in sessions
             ),
             total=total,
         )
 
     async def _fetch_read_text(
         self, session_ids: list[int], user_id: UserId
-    ) -> dict[int, ReadText]:
+    ) -> Mapping[int, ReadText]:
         if not session_ids:
             return {}
-        return await fetch_read_text(
+        return await fetch_read_text_by_session(
             self.db,
             ReadingSessionORM.id.in_(session_ids),
             ReadingSessionORM.user_id == user_id.value,

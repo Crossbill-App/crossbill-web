@@ -135,8 +135,7 @@
     },
     "sessionCard": {
       "title": "Session {{date}} {{time}}",
-      "pagesRead_one": "{{count}} page read",
-      "pagesRead_other": "{{count}} pages read",
+      "pagesRead": "{{pages}} read",
       "pagesReadIn": "{{pagesRead}} · {{ranges}}",
       "pageRange": "{{first}} – {{last}}",
       "duration": "Duration {{duration}}"

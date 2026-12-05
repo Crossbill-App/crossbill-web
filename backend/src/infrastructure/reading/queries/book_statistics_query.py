@@ -10,12 +10,11 @@ from collections.abc import Sequence
 from datetime import date, tzinfo
 from datetime import datetime as dt
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.services.read_text import NOTHING_READ
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatistics,
     ReadingStatisticsCalculator,
@@ -23,7 +22,7 @@ from src.domain.reading.services.reading_statistics_calculator import (
 from src.domain.reading.services.reading_stretch import ReadingStretch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 
 SessionRow = tuple[int, dt, dt]
@@ -48,17 +47,17 @@ class BookStatisticsQuery:
             return None
         total_characters, reading_offset = book
 
-        sessions = await self._fetch_sessions(book_id, user_id)
-        read = await fetch_read_text(
-            self.db,
+        session_filters = (
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,
         )
+        sessions = await self._fetch_sessions(session_filters)
+        read = await fetch_read_text_by_session(self.db, *session_filters)
         stretches = [
             ReadingStretch(
                 start_time=start_time,
                 end_time=end_time,
-                characters_read=read.get(session_id, NOTHING_READ).characters,
+                characters_read=read[session_id].characters,
             )
             for session_id, start_time, end_time in sessions
         ]
@@ -82,7 +81,9 @@ class BookStatisticsQuery:
         )
         return (await self.db.execute(stmt)).tuples().first()
 
-    async def _fetch_sessions(self, book_id: BookId, user_id: UserId) -> Sequence[SessionRow]:
+    async def _fetch_sessions(
+        self, session_filters: tuple[ColumnElement[bool], ...]
+    ) -> Sequence[SessionRow]:
         """Load every session's id and timespan, oldest first.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
@@ -94,10 +95,7 @@ class BookStatisticsQuery:
                 ReadingSessionORM.start_time,
                 ReadingSessionORM.end_time,
             )
-            .where(
-                ReadingSessionORM.book_id == book_id.value,
-                ReadingSessionORM.user_id == user_id.value,
-            )
+            .where(*session_filters)
             .order_by(ReadingSessionORM.start_time)
         )
         return (await self.db.execute(stmt)).tuples().all()

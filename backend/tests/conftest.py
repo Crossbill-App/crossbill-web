@@ -403,8 +403,6 @@ async def create_test_reading_session(
     user_id: int,
     start_time: dt,
     minutes: int = 20,
-    start_page: int | None = None,
-    end_page: int | None = None,
     start_xpoint: str | None = None,
     end_xpoint: str | None = None,
     device_id: str | None = None,
@@ -413,8 +411,7 @@ async def create_test_reading_session(
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
     The content hash only has to be unique per user, so it is derived from what
-    already distinguishes one test session from another. Pages default to none,
-    as they are for a book KOReader syncs by xpoint alone.
+    already distinguishes one test session from another.
     """
     session = ReadingSession(
         user_id=user_id,
@@ -423,8 +420,6 @@ async def create_test_reading_session(
         end_time=start_time + timedelta(minutes=minutes),
         start_xpoint=start_xpoint,
         end_xpoint=end_xpoint,
-        start_page=start_page,
-        end_page=end_page,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
         **offset_columns(offsets)._asdict(),

@@ -75,8 +75,6 @@ async def book_with_sessions(db_session: AsyncSession, test_book: models.Book) -
         start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
         end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
         device_id="device-1",
-        start_page=10,
-        end_page=15,
     )
     session2 = await create_reading_session(
         db_session=db_session,
@@ -85,8 +83,6 @@ async def book_with_sessions(db_session: AsyncSession, test_book: models.Book) -
         start_time=datetime(2024, 1, 16, 10, 0, 0, tzinfo=UTC),
         end_time=datetime(2024, 1, 16, 11, 0, 0, tzinfo=UTC),
         device_id="device-1",
-        start_page=16,
-        end_page=25,
     )
     return BookWithSessions(book=test_book, sessions=[session1, session2])
 
@@ -100,8 +96,6 @@ async def create_reading_session(
     device_id: str | None = None,
     start_xpoint: str | None = None,
     end_xpoint: str | None = None,
-    start_page: int | None = None,
-    end_page: int | None = None,
 ) -> models.ReadingSession:
     """Helper function to create a reading session."""
     session = models.ReadingSession(
@@ -111,8 +105,6 @@ async def create_reading_session(
         end_time=end_time,
         start_xpoint=start_xpoint,
         end_xpoint=end_xpoint,
-        start_page=start_page,
-        end_page=end_page,
         device_id=device_id,
         content_hash=str(uuid.uuid4()),
     )
@@ -529,8 +521,6 @@ class TestGetBookReadingSessions:
             start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
             end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
             device_id="device-older",
-            start_page=10,
-            end_page=15,
         )
         newer_session = await create_reading_session(
             db_session=db_session,
@@ -539,8 +529,6 @@ class TestGetBookReadingSessions:
             start_time=datetime(2024, 1, 17, 10, 0, 0, tzinfo=UTC),
             end_time=datetime(2024, 1, 17, 11, 0, 0, tzinfo=UTC),
             device_id="device-newer",
-            start_page=16,
-            end_page=25,
         )
 
         response = await client.get(f"/api/v1/books/{test_book.id}/reading_sessions")
@@ -637,8 +625,6 @@ class TestGetBookReadingSessions:
                 start_time=datetime(2024, 1, 15 + i, 10, 0, 0, tzinfo=UTC),
                 end_time=datetime(2024, 1, 15 + i, 11, 0, 0, tzinfo=UTC),
                 device_id=f"device-{i}",
-                start_page=10,
-                end_page=15,
             )
 
         # Get first 2

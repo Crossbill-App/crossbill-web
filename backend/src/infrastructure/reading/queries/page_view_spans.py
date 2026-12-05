@@ -1,6 +1,7 @@
 """Loads the Page Views of the reading sessions a query adapter selects."""
 
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from datetime import timedelta
 from itertools import groupby
 from operator import attrgetter
@@ -15,27 +16,28 @@ from src.infrastructure.reading.orm.page_view_model import PageView as PageViewO
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
 
-async def fetch_page_view_spans(
+async def fetch_read_text(db: AsyncSession, *session_filters: ColumnElement[bool]) -> ReadText:
+    """What the sessions matching ``session_filters`` read, taken together."""
+    return ReadText.of(_span(row) for row in await db.execute(_select(session_filters)))
+
+
+async def fetch_read_text_by_session(
     db: AsyncSession, *session_filters: ColumnElement[bool]
-) -> list[PageViewSpan]:
-    """The Page Views of every session matching ``session_filters``."""
-    return [_span(row) for row in await db.execute(_select(session_filters))]
+) -> Mapping[int, ReadText]:
+    """What each session matching ``session_filters`` read, by session id.
 
-
-async def fetch_read_text(
-    db: AsyncSession, *session_filters: ColumnElement[bool]
-) -> dict[int, ReadText]:
-    """What every session matching ``session_filters`` read, by session id.
-
-    A session without a Page View is missing from the result.
+    A session without a Page View read nothing.
     """
     # Spans are built and freed one session at a time: a year of them alive at
     # once sets off the garbage collector's full passes.
     rows = await db.execute(_select(session_filters).order_by(PageViewORM.reading_session_id))
-    return {
-        session_id: ReadText.of(_span(row) for row in session_rows)
-        for session_id, session_rows in groupby(rows, key=attrgetter("reading_session_id"))
-    }
+    return defaultdict(
+        lambda: ReadText(()),
+        {
+            session_id: ReadText.of(_span(row) for row in session_rows)
+            for session_id, session_rows in groupby(rows, key=attrgetter("reading_session_id"))
+        },
+    )
 
 
 def _select(session_filters: Sequence[ColumnElement[bool]]) -> Select[Any]:

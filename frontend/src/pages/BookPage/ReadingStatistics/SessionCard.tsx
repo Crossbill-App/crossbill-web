@@ -1,4 +1,5 @@
 import type { ReadingSession, StandardPageRange } from '@/api/generated/model';
+import { countLabel } from '@/utils/counts.ts';
 import { formatDate, formatDuration, formatTime } from '@/utils/date.ts';
 import { Box, Typography } from '@mui/material';
 import type { TFunction } from 'i18next';
@@ -9,7 +10,9 @@ interface SessionCardProps {
 }
 
 const pagesLine = (t: TFunction, session: ReadingSession) => {
-  const pagesRead = t('book.statistics.sessionCard.pagesRead', { count: session.pages_read });
+  const pagesRead = t('book.statistics.sessionCard.pagesRead', {
+    pages: countLabel(session.pages_read, 'pages'),
+  });
   if (session.read_ranges.length === 0) {
     return pagesRead;
   }

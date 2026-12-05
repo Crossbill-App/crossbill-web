@@ -1,6 +1,6 @@
 """Query adapter for Chapter Coverage.
 
-The adapter selects the chapters' offsets and every Page View of the book;
+The adapter selects the chapters' offsets and what the book's Page Views read;
 ``measure_chapter_coverage`` decides what they add up to.
 """
 
@@ -14,11 +14,10 @@ from src.domain.reading.services.chapter_coverage import (
     ChapterText,
     measure_chapter_coverage,
 )
-from src.domain.reading.services.read_text import PageViewSpan
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_spans
+from src.infrastructure.reading.queries.page_view_spans import fetch_read_text
 
 
 class ChapterCoverageQuery:
@@ -33,7 +32,11 @@ class ChapterCoverageQuery:
         """Return the coverage of every chapter of a user's book, in TOC order."""
         return measure_chapter_coverage(
             await self._fetch_chapter_texts(book_id, user_id),
-            await self._fetch_page_view_spans(book_id, user_id),
+            await fetch_read_text(
+                self.db,
+                ReadingSessionORM.book_id == book_id.value,
+                ReadingSessionORM.user_id == user_id.value,
+            ),
         )
 
     async def _fetch_chapter_texts(self, book_id: BookId, user_id: UserId) -> list[ChapterText]:
@@ -48,10 +51,3 @@ class ChapterCoverageQuery:
             ChapterText(ChapterId(row.id), CharacterRange(row.start_offset, row.end_offset))
             for row in rows
         ]
-
-    async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
-        return await fetch_page_view_spans(
-            self.db,
-            ReadingSessionORM.book_id == book_id.value,
-            ReadingSessionORM.user_id == user_id.value,
-        )

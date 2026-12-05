@@ -84,6 +84,3 @@ class ReadText:
             else:
                 joined.append(StandardPageRange(first, last))
         return tuple(joined)
-
-
-NOTHING_READ = ReadText(())

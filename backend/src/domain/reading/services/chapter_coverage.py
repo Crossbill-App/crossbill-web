@@ -6,7 +6,7 @@ from enum import StrEnum
 
 from src.domain.common.value_objects.character_offset import CharacterRange
 from src.domain.common.value_objects.ids import ChapterId
-from src.domain.reading.services.read_text import PageViewSpan, ReadText
+from src.domain.reading.services.read_text import ReadText
 
 READ_CHAPTER_COVERAGE = 0.8
 
@@ -42,12 +42,11 @@ class ChapterCoverage:
 
 
 def measure_chapter_coverage(
-    chapters_in_toc_order: Sequence[ChapterText], page_view_spans: Sequence[PageViewSpan]
+    chapters_in_toc_order: Sequence[ChapterText], read: ReadText
 ) -> tuple[ChapterCoverage, ...]:
-    """Measure every chapter's coverage from the Page Views of all its book's sessions."""
-    read_ranges = ReadText.of(page_view_spans).ranges
+    """Measure every chapter's coverage from what all its book's sessions read."""
     return tuple(
-        ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read_ranges))
+        ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read.ranges))
         for chapter in chapters_in_toc_order
     )
 
