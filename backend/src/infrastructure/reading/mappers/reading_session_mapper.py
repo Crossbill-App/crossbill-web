@@ -49,8 +49,6 @@ class ReadingSessionMapper:
             end_time=orm_model.end_time,
             began_at=_place(orm_model.start_xpoint, orm_model.start_offset),
             stopped_at=_place(orm_model.end_xpoint, orm_model.end_offset),
-            start_page=orm_model.start_page,
-            end_page=orm_model.end_page,
             device_id=orm_model.device_id,
             created_at=orm_model.created_at,
         )
@@ -68,8 +66,6 @@ class ReadingSessionMapper:
             "end_xpoint": end_xpoint,
             "start_offset": start_offset,
             "end_offset": end_offset,
-            "start_page": domain_entity.start_page,
-            "end_page": domain_entity.end_page,
             "device_id": domain_entity.device_id,
         }
 

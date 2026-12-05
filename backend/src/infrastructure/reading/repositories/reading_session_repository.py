@@ -230,6 +230,14 @@ class ReadingSessionRepository:
             ],
         )
 
+    async def has_page_views(self, session_id: ReadingSessionId) -> bool:
+        stored = await self.db.scalar(
+            select(PageViewORM.id)
+            .where(PageViewORM.reading_session_id == session_id.value)
+            .limit(1)
+        )
+        return stored is not None
+
     async def delete(self, session_id: ReadingSessionId, user_id: UserId) -> None:
         """Delete one of the user's sessions; its Page Views go with it by cascade."""
         await self.db.execute(
