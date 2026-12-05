@@ -12,7 +12,7 @@ from src.infrastructure.semantic.content.content_source import (
     ContentSource,
 )
 from src.models import Book, ChapterDigest, Embedding, Highlight, Note
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, chapter_row, device_datetime
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, book_row, chapter_row, device_datetime
 
 USER_ID = 1
 
@@ -22,7 +22,7 @@ def _expected_hash(text: str) -> str:
 
 
 async def _add_book(db: AsyncSession, title: str = "Book") -> Book:
-    book = Book(user_id=USER_ID, title=title)
+    book = book_row(user_id=USER_ID, title=title)
     db.add(book)
     await db.commit()
     await db.refresh(book)

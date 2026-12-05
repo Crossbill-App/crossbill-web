@@ -17,7 +17,7 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.queries.semantic_search import SemanticSearchHit
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.models import Book, ChapterDigest, Note, User
-from tests.conftest import chapter_row
+from tests.conftest import book_row, chapter_row
 
 USER_ID = 1
 OTHER_USER_ID = 2
@@ -79,7 +79,7 @@ class TestOwnership:
         self, query: SearchHydrationQuery, db_session: AsyncSession, users: None
     ) -> None:
         """A digest has no user_id of its own; ownership rides on the book."""
-        their_book = Book(user_id=OTHER_USER_ID, title="Theirs")
+        their_book = book_row(user_id=OTHER_USER_ID, title="Theirs")
         db_session.add(their_book)
         await db_session.commit()
         await db_session.refresh(their_book)

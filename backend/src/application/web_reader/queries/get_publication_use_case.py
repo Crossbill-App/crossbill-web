@@ -66,10 +66,6 @@ class GetPublicationUseCase:
         return replace(publication, metadata=replace(publication.metadata, title=book.title))
 
     async def _derive(self, book: Book) -> ParsedPublication:
-        # Raises what the next guard would anyway -- `get_epub(None)` answers
-        # None -- but narrows the file name to `str` for the store below.
-        if book.ebook_file is None:
-            raise EbookFileNotFoundError(book.id.value)
         content = await self.file_repository.get_epub(book.ebook_file)
         if content is None:
             raise EbookFileNotFoundError(book.id.value)

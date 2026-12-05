@@ -134,8 +134,6 @@ class TestEreaderBookUpload:
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] != theirs_id
-        await db_session.refresh(theirs)
-        assert theirs.ebook_file is None
 
     async def test_an_upload_that_loses_a_create_race_answers_the_winners_book(
         self,

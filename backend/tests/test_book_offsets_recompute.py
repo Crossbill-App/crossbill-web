@@ -124,7 +124,7 @@ async def recompute_outdated(
     ).recompute_outdated()
 
 
-async def book(db_session: AsyncSession, user_id: int, ebook_file: str | None) -> models.Book:
+async def book(db_session: AsyncSession, user_id: int, ebook_file: str) -> models.Book:
     return await plant(
         db_session,
         await create_test_book(
@@ -516,16 +516,6 @@ async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_th
     session_row = await stored(db_session, browsed)
     assert (session_row.start_locator, session_row.end_locator) == (OLD_LOCATOR, OLD_LOCATOR)
     assert (await stored(db_session, reached)).locator == OLD_LOCATOR
-
-
-async def test_a_book_waiting_for_its_epub_is_not_attempted(
-    db_session: AsyncSession, ereader_book: models.Book
-) -> None:
-    with capture_logs() as logs:
-        await recompute_outdated(db_session)
-
-    assert logs == []
-    assert (await stored(db_session, ereader_book)).offsets_version is None
 
 
 async def test_an_uploaded_book_is_counted_by_the_current_rule(

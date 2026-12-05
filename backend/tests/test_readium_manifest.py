@@ -366,14 +366,6 @@ class TestLazyDerivation:
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert await stored_publication(db_session, their_book) is None
 
-    async def test_a_book_with_no_ebook_file_is_not_found(
-        self, client: AsyncClient, test_book: models.Book
-    ) -> None:
-        """Should answer 404 when the book names no EPUB to derive from."""
-        response = await client.get(manifest_url(test_book.id))
-
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-
     async def test_an_ebook_file_missing_from_storage_is_not_found(
         self,
         client: AsyncClient,

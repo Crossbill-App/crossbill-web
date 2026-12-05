@@ -44,8 +44,7 @@ class Book(Base):
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     author: Mapped[str | None] = mapped_column(String(500), nullable=True)
     isbn: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    ebook_file: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    file_type: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    ebook_file: Mapped[str] = mapped_column(String(500), nullable=False)
     cover_file: Mapped[str | None] = mapped_column(String(500), nullable=True)
     cover_blurhash: Mapped[str | None] = mapped_column(String(40), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -69,11 +68,9 @@ class Book(Base):
     last_synced: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    total_characters: Mapped[CharacterOffset | None] = mapped_column(
-        CharacterOffsetType, nullable=True
-    )
+    total_characters: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     # The counting rule that last recomputed every offset of the book; see
-    # RecomputeBookOffsetsUseCase.
+    # RecomputeBookOffsetsUseCase. NULL requests a recompute.
     offsets_version: Mapped[int | None] = mapped_column(nullable=True)
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
     review_at_session_start: Mapped[bool] = mapped_column(server_default=false())

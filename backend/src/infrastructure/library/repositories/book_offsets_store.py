@@ -117,7 +117,6 @@ class BookOffsetsStore:
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
         rows = await self.db.execute(
             select(_books.c.id, _books.c.user_id, _books.c.ebook_file)
-            .where(_books.c.ebook_file.is_not(None))
             .where(_books.c.offsets_version.is_distinct_from(rule_version))
             .order_by(_books.c.id)
         )

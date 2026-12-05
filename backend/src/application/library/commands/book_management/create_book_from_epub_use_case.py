@@ -125,7 +125,6 @@ class CreateBookFromEpubUseCase:
             await self.book_repository.delete(book)
             await self._delete_files(book)
             raise
-        assert book.ebook_file is not None
         await self._store_publication(book.id, book.ebook_file, parsed.publication)
         return book
 
@@ -152,7 +151,6 @@ class CreateBookFromEpubUseCase:
         return _DerivedEpub(cover, book_locations, toc_chapters)
 
     async def _store_files(self, book: Book, content: bytes, derived: _DerivedEpub) -> None:
-        assert book.ebook_file is not None
         await self.file_repository.save_epub(book.ebook_file, content)
         if book.cover_file is not None and derived.cover is not None:
             await self.file_repository.save_cover(book.cover_file, derived.cover.image)

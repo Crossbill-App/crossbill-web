@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import plant_note
+from tests.conftest import book_row, plant_note
 
 
 class TestCreateFlashcardForHighlight:
@@ -196,7 +196,7 @@ class TestCreateFlashcardForNote:
     ) -> None:
         """Test that a book_id not linked to the note is rejected."""
         note_id = await self._create_note(client, test_book.id)
-        other_book = models.Book(user_id=test_user.id, title="Other book")
+        other_book = book_row(user_id=test_user.id, title="Other book")
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)

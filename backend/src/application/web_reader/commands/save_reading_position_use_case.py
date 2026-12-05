@@ -85,11 +85,11 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
 
 
 def _has_restarted(
-    session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset | None
+    session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset
 ) -> bool:
     """Whether this place is too far behind the session to belong to it, as a share of the
-    book's length; ``False`` when the length or either end is unknown."""
-    if place is None or place.offset is None or session.offsets is None or total_characters is None:
+    book's length; ``False`` when either end is unknown."""
+    if place is None or place.offset is None or session.offsets is None:
         return False
     jumped_back = session.offsets.end.value - place.offset.value
     return jumped_back > total_characters.value * SAME_SITTING_BACKWARD_FRACTION

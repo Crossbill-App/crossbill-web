@@ -78,10 +78,7 @@ class BookOffsetsUpdate:
 
 class BookOffsetsStoreProtocol(Protocol):
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
-        """Every book with an EPUB whose offsets another rule, or no rule, last recomputed.
-
-        A book still waiting for its EPUB has no offsets to recompute.
-        """
+        """Every book whose offsets another rule, or no rule, last recomputed."""
         ...
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...

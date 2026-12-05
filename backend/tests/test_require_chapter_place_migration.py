@@ -10,7 +10,7 @@ from collections.abc import Iterator
 import pytest
 import sqlalchemy as sa
 
-from tests.migrations import load_migration
+from tests.migrations import connection_to, load_migration
 
 migration = load_migration("093_require_chapter_place.py")
 
@@ -30,9 +30,7 @@ chapters = sa.Table(
 
 @pytest.fixture
 def connection() -> Iterator[sa.Connection]:
-    engine = sa.create_engine("sqlite://")
-    chapters.metadata.create_all(engine)
-    with engine.connect() as connection:
+    with connection_to(chapters) as connection:
         yield connection
 
 

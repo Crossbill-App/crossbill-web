@@ -323,11 +323,9 @@ async def digest_chapter(
 ) -> Chapter:
     """A chapter that ``POST /chapters/{id}/digest/generate`` can actually digest.
 
-    Needs an EPUB-backed book and chapter offsets; the model and the
-    chapter's text are faked so the endpoint is exercised without either.
+    Needs chapter offsets; the model and the chapter's text are faked so the
+    endpoint is exercised without either.
     """
-    test_book.file_type = "epub"
-    test_book.ebook_file = "book.epub"
     chapter = await create_test_chapter(
         db_session,
         test_book,

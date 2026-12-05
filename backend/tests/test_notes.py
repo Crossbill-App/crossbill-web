@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import chapter_row
+from tests.conftest import book_row, chapter_row
 
 
 class TestCreateNote:
@@ -99,7 +99,7 @@ class TestCreateNote:
         test_book: models.Book,
         test_user: models.User,
     ) -> None:
-        other_book = models.Book(user_id=test_user.id, title="Other book")
+        other_book = book_row(user_id=test_user.id, title="Other book")
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)

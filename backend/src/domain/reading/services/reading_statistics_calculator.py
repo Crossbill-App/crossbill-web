@@ -33,14 +33,15 @@ class ReadingStatistics:
 
 
 def progress_percent(
-    reading_offset: CharacterOffset | None, total_characters: CharacterOffset | None
+    reading_offset: CharacterOffset | None, total_characters: CharacterOffset
 ) -> int | None:
-    """How far through the book's text the reader has got, or ``None`` when unknowable.
+    """How far through the book's text the reader has got, or ``None`` when unknowable:
+    no reading offset recorded, or a book of no text.
 
     Capped at 100: a reader who reached the end has finished the book,
     whatever the arithmetic says.
     """
-    if reading_offset is None or total_characters is None or total_characters.value == 0:
+    if reading_offset is None or total_characters.value == 0:
         return None
     return min(100, round(reading_offset.value / total_characters.value * 100))
 
@@ -62,7 +63,7 @@ class ReadingStatisticsCalculator:
         self,
         stretches: Sequence[ReadingStretch],
         reading_offset: CharacterOffset | None,
-        total_characters: CharacterOffset | None,
+        total_characters: CharacterOffset,
         today: date,
         zone: tzinfo,
     ) -> ReadingStatistics:

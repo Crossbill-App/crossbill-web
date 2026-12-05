@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.application.semantic.content_type import ContentType
 from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
-from src.models import Book, Embedding, Highlight, Note, User
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, device_datetime
+from src.models import Embedding, Highlight, Note, User
+from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, book_row, device_datetime
 
 USER_ID = 1
 OTHER_USER_ID = 2
@@ -37,7 +37,7 @@ async def _add_source(
         for book_id in linked_book_ids:
             await db.execute(note_books.insert().values(note_id=content_id, book_id=book_id))
     else:
-        book = Book(user_id=user_id, title=f"book for highlight {content_id}")
+        book = book_row(user_id=user_id, title=f"book for highlight {content_id}")
         db.add(book)
         await db.flush()
         db.add(
@@ -140,8 +140,8 @@ class TestNearest:
         # embeddings.book_id is a real FK, so the books have to exist.
         db_session.add_all(
             [
-                Book(id=10, user_id=USER_ID, title="Scoped"),
-                Book(id=20, user_id=USER_ID, title="Other"),
+                book_row(id=10, user_id=USER_ID, title="Scoped"),
+                book_row(id=20, user_id=USER_ID, title="Other"),
             ]
         )
         await db_session.commit()
@@ -205,8 +205,8 @@ class TestNearest:
         answer. Filtering on that column would make this note unfindable by
         ``?book_id=``, which is the bug this scoping fixes.
         """
-        wanted = Book(user_id=USER_ID, title="Wanted")
-        other = Book(user_id=USER_ID, title="Other")
+        wanted = book_row(user_id=USER_ID, title="Wanted")
+        other = book_row(user_id=USER_ID, title="Other")
         db_session.add_all([wanted, other])
         await db_session.commit()
         await db_session.refresh(wanted)
@@ -244,7 +244,7 @@ class TestGetAnchor:
     async def test_round_trips_the_stored_vector_and_book(
         self, query: SemanticSearchQuery, db_session: AsyncSession
     ) -> None:
-        book = Book(user_id=USER_ID, title="Anchor's book")
+        book = book_row(user_id=USER_ID, title="Anchor's book")
         db_session.add(book)
         await db_session.flush()
         await _add_embedding(

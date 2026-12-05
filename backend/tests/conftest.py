@@ -2,6 +2,7 @@
 
 import logging
 import os
+import uuid
 
 # Settings are constructed at import time in src.main, so env vars that feed
 # the Settings validator must be set before any src.* imports below.
@@ -143,6 +144,18 @@ def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return epubs_dir
 
 
+TEST_BOOK_LENGTH = CharacterOffset(10_000)
+
+
+def book_row(ebook_file: str | None = None, **columns: Any) -> Book:  # noqa: ANN401
+    """A book row naming an EPUB file of its own, which storage does not hold, and
+    ``TEST_BOOK_LENGTH`` characters long, unless the arguments say otherwise."""
+    return Book(
+        ebook_file=ebook_file or f"{uuid.uuid4()}.epub",
+        **({"total_characters": TEST_BOOK_LENGTH} | columns),
+    )
+
+
 async def create_test_book(
     db_session: AsyncSession,
     user_id: int,
@@ -155,11 +168,8 @@ async def create_test_book(
     client_book_id: str | None = None,
     ebook_file: str | None = None,
 ) -> Book:
-    """Create a test book with properly computed content_hash.
-
-    This helper ensures all test books have valid content_hash values.
-    """
-    book = Book(
+    """Save a ``book_row``."""
+    book = book_row(
         user_id=user_id,
         title=title,
         author=author,
@@ -187,7 +197,6 @@ async def store_epub(
     storage_dir.mkdir(parents=True, exist_ok=True)
     (storage_dir / filename).write_bytes(content)
     book.ebook_file = filename
-    book.file_type = "epub"
     await db_session.commit()
 
 
@@ -213,7 +222,7 @@ async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB)
 
 @pytest.fixture
 async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
-    """A book the e-reader knows, whose EPUB has not been uploaded."""
+    """A book the e-reader knows, whose EPUB file storage does not hold."""
     return await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
@@ -752,8 +761,6 @@ def ai_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
     """A chapter of an EPUB book, carrying the Character Offsets its text is read from."""
-    test_book.ebook_file = "/path/to/test.epub"
-    test_book.file_type = "epub"
     return await create_test_chapter(
         db_session,
         test_book,

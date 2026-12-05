@@ -597,21 +597,6 @@ async def test_a_step_back_of_less_than_a_quarter_of_the_book_stays_in_one_sessi
     assert as_aware(session.end_time) == stepped_at
 
 
-async def test_a_jump_back_in_a_book_whose_length_is_not_counted_yet_stays_in_one_session(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    readable_book.total_characters = None
-    await db_session.commit()
-    await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-
-    jumped_at = await moved_on(
-        clock, 60, client, readable_book, locator(CH1_HREF, quote=CH1_HEADING)
-    )
-
-    [session] = await stored_sessions(db_session, readable_book)
-    assert as_aware(session.end_time) == jumped_at
-
-
 async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:

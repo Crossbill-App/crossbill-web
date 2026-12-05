@@ -14,6 +14,7 @@ from src.domain.reading.services.reading_stretch import ReadingStretch
 # Well after every fixture's reading, so the activity grid these tests ignore
 # never changes what the numbers they do assert on come out as.
 TODAY = date(2024, 6, 1)
+BOOK_LENGTH = CharacterOffset(2000)
 
 
 @pytest.fixture
@@ -33,7 +34,7 @@ def test_the_reading_ends_when_the_last_session_ends_not_when_the_last_one_start
     long_one = stretch(datetime(2024, 1, 1, 20, 0, tzinfo=UTC), minutes=120)
     short_one = stretch(datetime(2024, 1, 1, 21, 0, tzinfo=UTC), minutes=10)
 
-    statistics = calculator.calculate([long_one, short_one], None, None, TODAY, UTC)
+    statistics = calculator.calculate([long_one, short_one], None, BOOK_LENGTH, TODAY, UTC)
 
     assert statistics.first_session_start == datetime(2024, 1, 1, 20, 0, tzinfo=UTC)
     assert statistics.last_session_end == datetime(2024, 1, 1, 22, 0, tzinfo=UTC)
@@ -51,7 +52,7 @@ def test_a_session_ending_before_it_started_contributes_no_time(
     statistics = calculator.calculate(
         [stretch(datetime(2024, 1, 1, 8, 0, tzinfo=UTC), minutes=20), backwards],
         None,
-        None,
+        BOOK_LENGTH,
         TODAY,
         UTC,
     )
@@ -84,15 +85,14 @@ def test_progress_is_the_share_of_the_books_text_read(
 @pytest.mark.parametrize(
     ("reading_offset", "total_characters"),
     [
-        (None, CharacterOffset(2000)),
-        (CharacterOffset(500), None),
+        (None, BOOK_LENGTH),
         (CharacterOffset(0), CharacterOffset(0)),
     ],
 )
-def test_progress_is_unknown_without_both_ends_of_the_measurement(
+def test_progress_is_unknown_without_a_reading_offset_or_in_a_book_of_no_text(
     calculator: ReadingStatisticsCalculator,
     reading_offset: CharacterOffset | None,
-    total_characters: CharacterOffset | None,
+    total_characters: CharacterOffset,
 ) -> None:
     statistics = calculator.calculate([], reading_offset, total_characters, TODAY, UTC)
 

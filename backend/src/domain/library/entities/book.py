@@ -43,6 +43,8 @@ class Book(Entity[BookId]):
 
     # Essential metadata
     title: str
+    ebook_file: str
+    total_characters: CharacterOffset
 
     # Timestamps
     created_at: datetime
@@ -55,14 +57,12 @@ class Book(Entity[BookId]):
     description: str | None = None
     language: str | None = None
     page_count: int | None = None
-    ebook_file: str | None = None
-    file_type: str | None = None
     cover_file: str | None = None
     cover_blurhash: str | None = None
     last_viewed: datetime | None = None
     last_synced: datetime | None = None
-    total_characters: CharacterOffset | None = None
-    # The counting rule every Character Offset of the book was last computed by.
+    # The counting rule every Character Offset of the book was last computed by;
+    # None means the book awaits an offsets recompute.
     offsets_version: int | None = None
     reading_stage: ReadingStage | None = None
     review_at_session_start: bool = False
@@ -139,7 +139,6 @@ class Book(Entity[BookId]):
             language=language,
             page_count=page_count,
             ebook_file=f"{uuid.uuid4()}.epub",
-            file_type="epub",
             cover_file=f"{uuid.uuid4()}.jpg" if cover_blurhash else None,
             cover_blurhash=cover_blurhash,
             created_at=now,
@@ -159,19 +158,18 @@ class Book(Entity[BookId]):
         title: str,
         created_at: datetime,
         updated_at: datetime,
+        ebook_file: str,
+        total_characters: CharacterOffset,
         client_book_id: str | None = None,
         author: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
         page_count: int | None = None,
-        ebook_file: str | None = None,
-        file_type: str | None = None,
         cover_file: str | None = None,
         cover_blurhash: str | None = None,
         last_viewed: datetime | None = None,
         last_synced: datetime | None = None,
-        total_characters: CharacterOffset | None = None,
         offsets_version: int | None = None,
         reading_stage: ReadingStage | None = None,
         review_at_session_start: bool = False,
@@ -188,7 +186,6 @@ class Book(Entity[BookId]):
             language=language,
             page_count=page_count,
             ebook_file=ebook_file,
-            file_type=file_type,
             cover_file=cover_file,
             cover_blurhash=cover_blurhash,
             created_at=created_at,
