@@ -22,6 +22,7 @@ from tests.conftest import (
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
+    CH1_P4_END,
     CH2_P1_END,
     PLACEABLE_END,
     PLACEABLE_START,
@@ -124,7 +125,6 @@ async def create_reading_session(
     return session
 
 
-CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 # Chapter one's first paragraph to its third; a session of it alone stops at offset 11.
 SCREEN = page_view(CH1_P1, PLACEABLE_END)
 

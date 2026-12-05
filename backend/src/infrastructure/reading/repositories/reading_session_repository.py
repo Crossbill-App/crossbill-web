@@ -6,7 +6,7 @@ Uses ReadingSessionMapper internally for conversions.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from sqlalchemy import delete, func, insert, literal, select, update
@@ -17,7 +17,6 @@ from src.application.library.locations import Locator
 from src.application.reading.protocols.reading_session_repository import BulkCreateResult
 from src.domain.common.value_objects import (
     BookId,
-    ContentHash,
     HighlightId,
     ReadingSessionId,
     UserId,
@@ -48,8 +47,7 @@ class ReadingSessionRepository:
     async def bulk_create(
         self,
         user_id: UserId,
-        sessions: list[ReadingSession],
-        end_locators: Mapping[ContentHash, Locator],
+        sessions: Sequence[tuple[ReadingSession, Locator | None]],
     ) -> BulkCreateResult:
         """
         Bulk create reading sessions with deduplication, and the new Page Views of those created.
@@ -60,7 +58,7 @@ class ReadingSessionRepository:
 
         Args:
             user_id: User ID value object
-            sessions: List of ReadingSession domain entities
+            sessions: Each session with the Locator of where it stopped, if one was derived
 
         Returns:
             BulkCreateResult with the created count and the sessions passed in that were
@@ -70,19 +68,18 @@ class ReadingSessionRepository:
             return BulkCreateResult(created_count=0, created_sessions=[])
 
         # First wins, as the insert keeps the first row of a hash.
-        session_by_hash: dict[str, ReadingSession] = {}
-        for session in sessions:
-            session_by_hash.setdefault(session.content_hash.value, session)
+        stop_by_hash: dict[str, tuple[ReadingSession, Locator | None]] = {}
+        for session, end_locator in sessions:
+            stop_by_hash.setdefault(session.content_hash.value, (session, end_locator))
+        session_by_hash = {key: session for key, (session, _) in stop_by_hash.items()}
 
         values = [
             {
                 "user_id": user_id.value,
-                **self.mapper.row_values(s),
-                "end_locator": locator.to_dict()
-                if (locator := end_locators.get(s.content_hash))
-                else None,
+                **self.mapper.row_values(session),
+                "end_locator": end_locator.to_dict() if end_locator else None,
             }
-            for s in session_by_hash.values()
+            for session, end_locator in stop_by_hash.values()
         ]
 
         if self.db.bind.dialect.name == "postgresql":

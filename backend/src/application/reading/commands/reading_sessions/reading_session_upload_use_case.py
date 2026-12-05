@@ -1,5 +1,6 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -24,7 +25,6 @@ from src.config import get_settings
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
-    ContentHash,
     UserId,
     XPointRange,
 )
@@ -67,15 +67,12 @@ class ReadingSessionUploadResult:
     linked_highlights_count: int
 
 
-@dataclass(frozen=True)
-class _Kept:
-    """A session worth storing, with what is stored beside it rather than on it."""
-
-    session: ReadingSession
-    end_locator: Locator | None
-    # From where its first Page View starts to where it stopped: the span highlights
-    # are linked by.
-    linking_span: SessionOffsets | None
+def _linking_span(session: ReadingSession) -> SessionOffsets | None:
+    """From where the session's first Page View starts to where it stopped."""
+    if session.stopped_at is None or not session.new_page_views:
+        return None
+    first = min(session.new_page_views, key=lambda page_view: page_view.shown_at)
+    return SessionOffsets(first.offsets.start, session.stopped_at.offset)
 
 
 class ReadingSessionUploadUseCase:
@@ -148,32 +145,17 @@ class ReadingSessionUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        kept_by_hash: dict[ContentHash, _Kept] = {}
-        kept_count = 0
-        for session in sessions:
-            kept = self._kept(session, user_id_vo, book.id, book_locations)
-            if kept is not None:
-                kept_count += 1
-                # First wins, as the repository stores the first session of a hash.
-                kept_by_hash.setdefault(kept.session.content_hash, kept)
-
-        result = await self.session_repository.bulk_create(
-            user_id_vo,
-            [kept.session for kept in kept_by_hash.values()],
-            end_locators={
-                content_hash: kept.end_locator
-                for content_hash, kept in kept_by_hash.items()
-                if kept.end_locator is not None
-            },
+        kept = await asyncio.to_thread(
+            self._kept_sessions, sessions, user_id_vo, book.id, book_locations
         )
-        created = [
-            (session, kept_by_hash[session.content_hash]) for session in result.created_sessions
-        ]
+        result = await self.session_repository.bulk_create(user_id_vo, kept)
         created_count = result.created_count
-        skipped_duplicate_count = kept_count - created_count
-        refused_count = len(sessions) - kept_count
+        skipped_duplicate_count = len(kept) - created_count
+        refused_count = len(sessions) - len(kept)
 
-        linked_count = await self._link_highlights_to_sessions(book.id, user_id_vo, created)
+        linked_count = await self._link_highlights_to_sessions(
+            book.id, user_id_vo, result.created_sessions
+        )
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
@@ -195,14 +177,25 @@ class ReadingSessionUploadUseCase:
             linked_highlights_count=linked_count,
         )
 
+    def _kept_sessions(
+        self,
+        uploaded: list[ReadingSessionUploadData],
+        user_id: UserId,
+        book_id: BookId,
+        book_locations: BookLocations,
+    ) -> list[tuple[ReadingSession, Locator | None]]:
+        """The sessions to store, each with the Locator of where it stopped."""
+        placed = (self._kept(item, user_id, book_id, book_locations) for item in uploaded)
+        return [kept for kept in placed if kept is not None]
+
     def _kept(
         self,
         uploaded: ReadingSessionUploadData,
         user_id: UserId,
         book_id: BookId,
         book_locations: BookLocations,
-    ) -> _Kept | None:
-        """The uploaded session as one to store, or ``None`` when it is refused."""
+    ) -> tuple[ReadingSession, Locator | None] | None:
+        """The uploaded session to store, or ``None`` when it is refused."""
         page_views = self._placed_page_views(uploaded, book_locations)
         stop = stopping_place(book_locations, page_views)
         try:
@@ -222,12 +215,7 @@ class ReadingSessionUploadUseCase:
         if refusal is not None:
             self._log_refused(uploaded, refusal)
             return None
-        first = min(page_views, key=lambda page_view: page_view.shown_at)
-        return _Kept(
-            session=session,
-            end_locator=stop.locator if stop else None,
-            linking_span=SessionOffsets(first.offsets.start, stop.place.offset) if stop else None,
-        )
+        return session, stop.locator if stop else None
 
     def _placed_page_views(
         self, uploaded: ReadingSessionUploadData, book_locations: BookLocations
@@ -265,19 +253,20 @@ class ReadingSessionUploadUseCase:
         self,
         book_id: BookId,
         user_id: UserId,
-        created: list[tuple[ReadingSession, _Kept]],
+        sessions: list[ReadingSession],
     ) -> int:
         """Link each new session to the book's highlights its span contains, returning the
         link count."""
-        if not created:
+        if not sessions:
             return 0
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
+        spans = {session.id: _linking_span(session) for session in sessions}
         pairs = [
-            (session.id, highlight.id)
-            for session, kept in created
-            if kept.linking_span is not None
+            (session_id, highlight.id)
+            for session_id, span in spans.items()
+            if span is not None
             for highlight in highlights
-            if kept.linking_span.contains(highlight.offsets.start)
+            if span.contains(highlight.offsets.start)
         ]
         if not pairs:
             return 0

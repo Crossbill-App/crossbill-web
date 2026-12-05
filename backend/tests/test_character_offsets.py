@@ -17,6 +17,7 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
+    CH1_P4_END,
     PLACEABLE_END,
     PLACEABLE_START,
     PLACEABLE_TEXT,
@@ -33,8 +34,6 @@ from tests.test_locator_ingest import (
     sync,
     sync_sessions,
 )
-
-CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
 
 async def test_a_synced_highlight_stores_the_characters_it_spans(

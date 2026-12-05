@@ -62,10 +62,7 @@ def _chapter_ranges(
 ) -> dict[ChapterId, CharacterRange]:
     """The text of each chapter the book can place; one it cannot place is left out."""
     ranges = chapter_offsets(
-        [
-            book_locations.offset_of(xpoint) if xpoint is not None else None
-            for _, xpoint in chapters_in_toc_order
-        ],
+        [_offset(book_locations, xpoint) for _, xpoint in chapters_in_toc_order],
         book_locations.length,
     )
     return {

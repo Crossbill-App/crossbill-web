@@ -23,6 +23,7 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_START,
     page_view,
     reading_session,
+    stored_session,
     sync_sessions,
 )
 
@@ -142,8 +143,7 @@ async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
     assert response.status_code == 200, response.text
     assert (response.json()["created_count"], response.json()["skipped_duplicate_count"]) == (1, 1)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [42_000]
-    stored = await db_session.scalar(select(models.ReadingSession).filter_by(device_id="kobo-1"))
-    assert stored is not None
+    stored = await stored_session(db_session, "kobo-1")
     assert stored.end_xpoint == CH1_P1
     assert stored.end_locator is not None
     assert stored.end_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR

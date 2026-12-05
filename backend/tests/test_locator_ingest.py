@@ -57,6 +57,7 @@ CH2_P1_END = "/body/DocFragment[2]/body/div/p[1]/text().32"
 # The starts of chapter one's first and fourth paragraphs, at offsets 11 and 136.
 CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
+CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
 
 def offsets(
@@ -75,8 +76,8 @@ THREE_STOPS = [
     ("kobo-1", PLACEABLE_START, PLACEABLE_END, "#intro > p:nth-child(4)"),
     (
         "kobo-2",
-        "/body/DocFragment[1]/body/div/p[4]/text().0",
-        "/body/DocFragment[1]/body/div/p[4]/text().31",
+        CH1_P4,
+        CH1_P4_END,
         "#intro > p:nth-child(5)",
     ),
     ("kobo-3", SESSION_END, CH2_P1_END, SESSION_END_SELECTOR),
@@ -87,8 +88,8 @@ FOUR_PLACEABLE = [
     (PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
     (
         PAGELESS_TEXT,
-        "/body/DocFragment[1]/body/div/p[4]/text().0",
-        "/body/DocFragment[1]/body/div/p[4]/text().31",
+        CH1_P4,
+        CH1_P4_END,
     ),
     (
         "Morning arrived without ceremony",
