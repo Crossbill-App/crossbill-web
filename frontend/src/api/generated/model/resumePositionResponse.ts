@@ -11,15 +11,13 @@ import type { ResumeSource } from './resumeSource.ts';
  * Where the web reader should open a book, whichever device was there last.
  *
  * Read it as: navigate to ``locator`` if there is one; otherwise start at the
- * beginning, and say so if ``unresolved``.
+ * beginning.
  */
 export interface ResumePositionResponse {
   /** Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to */
   locator?: BrowserLocatorSchema | null;
   /** Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session synced from an e-reader. Null when the book has been read nowhere. */
   source?: ResumeSource | null;
-  /** Whether a place was recorded that cannot be placed in the EPUB: an e-reader session whose end has no locator. The book opens at the beginning and the reader is told their place was lost. */
-  unresolved?: boolean;
   /** When the reader was at this position, by their own device's clock */
   recorded_at?: string | null;
 }

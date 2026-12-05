@@ -39,10 +39,10 @@ export const useLandingApology = (
     if (apologised.current || book.status !== 'open' || !landing) return;
     // Null only before a book is open, which the status guard already excludes.
     if (book.landedAt === null) return;
-    // `'start'` with a place still on offer covers both remaining failures: a
-    // locator the navigator cannot place, and one it refused outright
-    // and which the retry therefore stopped offering.
-    const lost = landing.lost || (landing.locator !== null && book.landedAt === 'start');
+    // `'start'` with a place still on offer covers both failures: a locator the
+    // navigator cannot place, and one it refused outright and which the retry
+    // therefore stopped offering.
+    const lost = landing.locator !== null && book.landedAt === 'start';
     const missed =
       target === null
         ? null

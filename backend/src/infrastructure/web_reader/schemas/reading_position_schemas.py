@@ -142,7 +142,7 @@ class ResumePositionResponse(BaseModel):
     """Where the web reader should open a book, whichever device was there last.
 
     Read it as: navigate to ``locator`` if there is one; otherwise start at the
-    beginning, and say so if ``unresolved``.
+    beginning.
     """
 
     locator: BrowserLocatorSchema | None = Field(
@@ -158,14 +158,6 @@ class ResumePositionResponse(BaseModel):
             "Which reader the position came from -- 'web' for this browser's own "
             "stored place, 'koreader' for the end of a session synced from an "
             "e-reader. Null when the book has been read nowhere."
-        ),
-    )
-    unresolved: bool = Field(
-        False,
-        description=(
-            "Whether a place was recorded that cannot be placed in the EPUB: an "
-            "e-reader session whose end has no locator. The book opens at the "
-            "beginning and the reader is told their place was lost."
         ),
     )
     recorded_at: dt | None = Field(

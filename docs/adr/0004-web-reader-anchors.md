@@ -1537,4 +1537,6 @@ stopped.
 - **Every session names its device.** The sync's `device_id` is required. Every
   plugin at the 0.17.0 minimum sends one, so the minimum stays.
 - **Resume weighs every session but the Web Reader's own**, and each carries a
-  Locator.
+  Locator. The resume response loses `unresolved`: no stored place lacks its
+  Locator, so the reader is told their place was lost only when the navigator
+  cannot place it.

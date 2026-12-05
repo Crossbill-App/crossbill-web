@@ -135,7 +135,7 @@ async def test_a_book_read_nowhere_answers_a_position_of_none_rather_than_404(
     client: AsyncClient, indexed_book: models.Book
 ) -> None:
     """Never opened is an ordinary state of an ordinary book."""
-    assert await resume(client, indexed_book) == {"unresolved": False}
+    assert await resume(client, indexed_book) == {}
 
 
 async def test_a_browser_position_is_answered_with_the_locator_the_navigator_sent(
@@ -149,7 +149,6 @@ async def test_a_browser_position_is_answered_with_the_locator_the_navigator_sen
     answer = await resume(client, indexed_book)
 
     assert answer["source"] == "web"
-    assert answer["unresolved"] is False
     assert answer["locator"] == BROWSER_LOCATOR
     # Without the zone marker a browser reads the moment as local time, so a
     # reader two hours east of UTC would be told they read two hours ago.
@@ -167,7 +166,6 @@ async def test_a_device_session_is_answered_with_its_href_pointed_at_the_serving
     answer = await resume(client, indexed_book)
 
     assert answer["source"] == "koreader"
-    assert answer["unresolved"] is False
     assert answer["locator"] == {
         "href": "resources/OEBPS/chapter1.xhtml",
         "type": MEDIA_TYPE,

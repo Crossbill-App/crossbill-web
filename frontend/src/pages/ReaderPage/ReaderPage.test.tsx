@@ -852,13 +852,6 @@ test('a restored position is written back only as the opening, and reading on is
   expect(writes[0].closing).toBe(false);
 });
 
-test('a place that could not be found says so, and the book still opens', async () => {
-  const { screen } = await aBookResumingAt({ ...nowhereToResume(), unresolved: true });
-
-  await expectProgress(screen, '0%');
-  await expectTheApology(screen);
-});
-
 test('a place in a chapter the book no longer has costs a bookmark, not the book', async () => {
   const { screen } = await aBookResumingAt(
     aResumePosition({
