@@ -60,11 +60,12 @@ class BookOffsetsUpdate:
     ``None`` storing ``NULL``.
 
     A highlight or Page View the book cannot place has no offsets to store, and is
-    deleted instead.
+    deleted instead. A chapter the book cannot place is absent from ``chapters`` and
+    keeps the offsets it has.
     """
 
     length: CharacterOffset
-    chapters: dict[ChapterId, CharacterRange | None]
+    chapters: dict[ChapterId, CharacterRange]
     highlights: dict[HighlightId, PlacedHighlight]
     sessions: dict[ReadingSessionId, SessionOffsets | None]
     positions: dict[WebReadingPositionId, CharacterOffset | None]

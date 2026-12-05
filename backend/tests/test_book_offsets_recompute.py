@@ -200,7 +200,6 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
 ) -> None:
     first_chapter = await chapter(db_session, minimal_book, CH1_START, number=1)
     second_chapter = await chapter(db_session, minimal_book, CH2_START, number=2)
-    untitled_chapter = await chapter(db_session, minimal_book, None, number=3)
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
@@ -216,7 +215,6 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert recomputed.offsets_version == RULE_VERSION
     assert offsets(await stored(db_session, first_chapter)) == at(0, 182)
     assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
-    assert offsets(await stored(db_session, untitled_chapter)) == (None, None)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert offsets(await stored(db_session, forwards)) == at(11, 193)
     assert offsets(await stored(db_session, backwards)) == at(136, 11)
@@ -258,17 +256,33 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
 async def test_an_xpoint_that_names_no_place_in_the_book_leaves_its_row_without_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    lost_chapter = await chapter(db_session, minimal_book, UNPLACEABLE_START, number=1)
-    garbled_chapter = await chapter(db_session, minimal_book, NOT_AN_XPOINT, number=2)
     half_lost = await session(db_session, minimal_book, "kobo-1", SESSION_START, UNPLACEABLE_START)
     reached = await position(db_session, minimal_book, NOT_AN_XPOINT)
 
     await recompute_outdated(db_session)
 
-    assert offsets(await stored(db_session, lost_chapter)) == (None, None)
-    assert offsets(await stored(db_session, garbled_chapter)) == (None, None)
     assert offsets(await stored(db_session, half_lost)) == (None, None)
     assert (await stored(db_session, reached)).offset is None
+
+
+@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT, None])
+async def test_a_chapter_the_book_cannot_place_keeps_its_offsets_and_is_reported(
+    db_session: AsyncSession, minimal_book: models.Book, xpoint: str | None
+) -> None:
+    lost_chapter = await chapter(db_session, minimal_book, xpoint, number=1)
+    placed_chapter = await chapter(db_session, minimal_book, CH2_START, number=2)
+    lost_id = lost_chapter.id
+
+    with capture_logs() as logs:
+        await recompute_outdated(db_session)
+
+    assert offsets(await stored(db_session, lost_chapter)) == STALE
+    assert offsets(await stored(db_session, placed_chapter)) == at(182, 272)
+    assert [
+        (entry["log_level"], entry["chapter_id"])
+        for entry in logs
+        if entry["event"] == "chapter_not_placed"
+    ] == [("error", lost_id)]
 
 
 async def test_of_chapters_sharing_a_start_the_last_in_toc_order_owns_the_text(

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from src.application.library.locations import LinkTarget
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.web_reader.publications import TocEntry
+from src.domain.common.value_objects import CharacterOffset
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.services.chapter_offsets import chapter_offsets
 
@@ -26,19 +27,24 @@ def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list
     An entry that links somewhere is placed there. A heading that links nowhere takes
     the place of the first chapter under it. An entry without a title, one whose link
     the book cannot place and a heading with no chapter under it are no chapters, and
-    the chapters under them hang off the chapter above. A chapter ends at the xpoint
-    the next chapter starts at; the last one has no end xpoint.
+    the chapters under them hang off the chapter above.
+
+    A chapter's end xpoint names the place its text ends at: the start xpoint of the
+    first chapter in reading order that starts there. A chapter whose text runs to the
+    end of the book has none.
     """
     chapters = _flatten(_placed(toc, locations), None, [])
     ranges = chapter_offsets([entry.target.offset for entry, _ in chapters], locations.length)
-    starts = [entry.target.xpoint.to_string() for entry, _ in chapters]
+    xpoint_at: dict[CharacterOffset, str] = {}
+    for entry, _ in chapters:
+        xpoint_at.setdefault(entry.target.offset, entry.target.xpoint.to_string())
     return [
         TocChapter(
             name=entry.title,
             chapter_number=index + 1,
             parent_name=chapters[parent][0].title if parent is not None else None,
-            start_xpoint=starts[index],
-            end_xpoint=starts[index + 1] if index + 1 < len(starts) else None,
+            start_xpoint=entry.target.xpoint.to_string(),
+            end_xpoint=xpoint_at.get(offsets.end) if offsets else None,
             parent_index=parent,
             offsets=offsets,
         )
