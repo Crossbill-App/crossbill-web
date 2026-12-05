@@ -5,6 +5,7 @@ import asyncio
 import structlog
 
 from src.application.library.commands.book_files.attach_epub_use_case import AttachEpubUseCase
+from src.application.library.parsed_epub import ParsedEpub
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -44,7 +45,8 @@ class CreateBookFromEpubUseCase:
         page_count: int | None = None,
     ) -> Book:
         """Store the EPUB on its book, creating the book unless one is waiting for a file."""
-        metadata = await asyncio.to_thread(self.epub_parser.extract_metadata, content)
+        parsed = await asyncio.to_thread(self.epub_parser.parse_epub, content)
+        metadata = parsed.metadata
         title = book_title_for(metadata.title, file_name)
         client_book_id = self._resolve_client_book_id(
             client_book_id, koreader_client_book_id(title, metadata.authors)
@@ -54,7 +56,7 @@ class CreateBookFromEpubUseCase:
         if existing is not None:
             if existing.ebook_file is not None:
                 raise BookAlreadyExistsError(client_book_id)
-            return await self._attach_to_existing(existing, content, user_id)
+            return await self._attach_to_existing(existing, content, parsed, user_id)
 
         language = metadata.language
         book = Book.create(
@@ -67,7 +69,7 @@ class CreateBookFromEpubUseCase:
         )
         book = await self.book_repository.save(book)
         try:
-            return await self.attach_epub_use_case.attach_epub(book, content, user_id)
+            return await self.attach_epub_use_case.attach_epub(book, content, parsed, user_id)
         except Exception:
             # Saves commit at once, with no unit of work: this is compensation, not rollback.
             # Row first, so a failed delete leaves a whole book, not a row naming a lost file.
@@ -87,10 +89,12 @@ class CreateBookFromEpubUseCase:
             )
         return device_id
 
-    async def _attach_to_existing(self, book: Book, content: bytes, user_id: UserId) -> Book:
+    async def _attach_to_existing(
+        self, book: Book, content: bytes, parsed: ParsedEpub, user_id: UserId
+    ) -> Book:
         had_cover = book.cover_file is not None
         try:
-            return await self.attach_epub_use_case.attach_epub(book, content, user_id)
+            return await self.attach_epub_use_case.attach_epub(book, content, parsed, user_id)
         except Exception:
             ebook_file = book.ebook_file
             cover_file = None if had_cover else book.cover_file

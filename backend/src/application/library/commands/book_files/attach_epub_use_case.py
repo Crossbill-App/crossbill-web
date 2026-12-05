@@ -4,6 +4,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 
+from src.application.library.parsed_epub import ParsedEpub
 from src.application.library.protocols.book_locations_service import (
     BookLocations,
     BookLocationsServiceProtocol,
@@ -11,13 +12,11 @@ from src.application.library.protocols.book_locations_service import (
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.cover_image_service import CoverImageServiceProtocol
-from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.toc_chapters import chapters_from_toc
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
     BackfillBookLocatorsUseCase,
 )
-from src.application.web_reader.protocols.publication_parser import PublicationParserProtocol
 from src.application.web_reader.protocols.publication_repository import (
     PublicationRepositoryProtocol,
 )
@@ -46,25 +45,24 @@ class AttachEpubUseCase:
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         file_repository: FileRepositoryProtocol,
-        epub_parser: EpubParserProtocol,
         cover_image_service: CoverImageServiceProtocol,
         book_locations_service: BookLocationsServiceProtocol,
-        publication_parser: PublicationParserProtocol,
         publication_repository: PublicationRepositoryProtocol,
         backfill_book_locators_use_case: BackfillBookLocatorsUseCase,
     ) -> None:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
         self.file_repository = file_repository
-        self.epub_parser = epub_parser
         self.cover_image_service = cover_image_service
         self.book_locations_service = book_locations_service
-        self.publication_parser = publication_parser
         self.publication_repository = publication_repository
         self._backfill_book_locators_use_case = backfill_book_locators_use_case
 
-    async def attach_epub(self, book: Book, content: bytes, user_id: UserId) -> Book:
-        """Attach the EPUB to the book and return the saved book.
+    async def attach_epub(
+        self, book: Book, content: bytes, parsed: ParsedEpub, user_id: UserId
+    ) -> Book:
+        """Attach the EPUB to the book and return the saved book. ``parsed`` is what the
+        EPUB parser read from ``content``.
 
         Every parse the upload depends on runs before the first write, so an EPUB
         that fails one leaves nothing stored.
@@ -72,7 +70,7 @@ class AttachEpubUseCase:
         # Off the event loop: the parses drive zipfile and lxml over the whole
         # book several times, and one thread hop covers them all.
         derived = await asyncio.to_thread(
-            self._derive, content, book.id, extract_cover=book.cover_file is None
+            self._derive, content, parsed, book.id, wants_cover=book.cover_file is None
         )
 
         epub_filename = book.set_file("epub")
@@ -99,27 +97,25 @@ class AttachEpubUseCase:
         )
         return book
 
-    def _derive(self, content: bytes, book_id: BookId, *, extract_cover: bool) -> _DerivedEpub:
+    def _derive(
+        self, content: bytes, parsed: ParsedEpub, book_id: BookId, *, wants_cover: bool
+    ) -> _DerivedEpub:
         try:
             book_locations = self.book_locations_service.open(content)
         except UnreadableEpubError as exc:
             raise InvalidEbookError(exc.reason, ebook_type="EPUB") from exc
 
         cover = None
-        if extract_cover:
+        if wants_cover and parsed.cover:
             # A cover is decoration and the EPUB is the book: a corrupt cover image
             # (as in nested_toc.epub) would otherwise fail the whole upload in Pillow.
             try:
-                cover_bytes = self.epub_parser.extract_cover(content)
-                if cover_bytes:
-                    cover = self.cover_image_service.process_cover(cover_bytes)
+                cover = self.cover_image_service.process_cover(parsed.cover)
             except Exception:
                 logger.exception("Failed to derive a cover for book %s", book_id.value)
 
-        # Its failure fails the upload: the chapters are read from it.
-        publication = self.publication_parser.parse_publication(content)
-        toc_chapters = chapters_from_toc(publication.toc, book_locations)
-        return _DerivedEpub(cover, book_locations, toc_chapters, publication)
+        toc_chapters = chapters_from_toc(parsed.publication.toc, book_locations)
+        return _DerivedEpub(cover, book_locations, toc_chapters, parsed.publication)
 
     async def _store_publication(
         self, book_id: BookId, file_name: str, publication: ParsedPublication

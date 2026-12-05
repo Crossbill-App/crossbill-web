@@ -1,6 +1,8 @@
 """Tests for creating a book from an EPUB uploaded in the browser."""
 
-from collections.abc import AsyncIterator, Callable, Iterator
+import zipfile
+from collections.abc import AsyncIterator, Iterator
+from contextlib import AbstractContextManager
 from io import BytesIO
 from pathlib import Path
 
@@ -13,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.application.web_reader.publications import ParsedPublication
-from src.domain.library.exceptions import InvalidEbookError
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.routers import epub_upload
 from src.infrastructure.library.services import epub_publication_parser
@@ -92,16 +93,6 @@ def break_chapter_storage() -> Iterator[pytest.MonkeyPatch]:
 
 
 @pytest.fixture
-def break_publication_parsing(monkeypatch: pytest.MonkeyPatch) -> Callable[[], None]:
-    """The switch that makes ``parse_publication`` -- and only it -- start failing."""
-
-    def unparseable(epub_content: bytes) -> ParsedPublication:
-        raise InvalidEbookError("package document unreadable", ebook_type="EPUB")
-
-    return lambda: monkeypatch.setattr(epub_publication_parser, "parse_publication", unparseable)
-
-
-@pytest.fixture
 def break_publication_storage(monkeypatch: pytest.MonkeyPatch) -> None:
     """Makes the real repository fail where it hurts: inside its commit.
 
@@ -158,6 +149,28 @@ class TestCreateBookFromEpub:
         row = await db_session.get(models.Book, book["id"])
         assert row is not None
         assert publication.scalar_one().file_name == row.ebook_file
+
+    async def test_an_upload_opens_the_archive_once_for_all_it_reads_from_the_package(
+        self,
+        client: AsyncClient,
+        covered_epub_bytes: bytes,
+        storage_dir: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        opened: list[bytes] = []
+        open_archive = epub_publication_parser._epub_archive  # pyright: ignore[reportPrivateUsage]
+
+        def counting(epub_content: bytes) -> AbstractContextManager[zipfile.ZipFile]:
+            opened.append(epub_content)
+            return open_archive(epub_content)
+
+        monkeypatch.setattr(epub_publication_parser, "_epub_archive", counting)
+
+        response = await upload(client, covered_epub_bytes)
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        assert len(stored_files(storage_dir.parent / "covers")) == 1
+        assert opened == [covered_epub_bytes]
 
     async def test_the_plugin_finds_the_uploaded_book_instead_of_creating_one(
         self,
@@ -279,6 +292,29 @@ class TestExistingBooks:
         assert await library_total(client) == 1
         assert await stored_epub(db_session, storage_dir, book_id) == epub_bytes
 
+    async def test_a_book_that_has_a_cover_keeps_it_when_an_epub_is_attached(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        covered_epub_bytes: bytes,
+        storage_dir: Path,
+    ) -> None:
+        synced = await create_test_book(
+            db_session, user_id=test_user.id, title="Synced", client_book_id=UPLOADED_BOOK_ID
+        )
+        synced.cover_file = "theirs.jpg"
+        await db_session.commit()
+        book_id = synced.id
+
+        response = await upload(client, covered_epub_bytes)
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        row = await db_session.get(models.Book, book_id, populate_existing=True)
+        assert row is not None
+        assert row.cover_file == "theirs.jpg"
+        assert stored_files(storage_dir.parent / "covers") == []
+
     @pytest.mark.parametrize("theirs_has_a_file", [False, True])
     async def test_another_users_copy_of_the_book_is_left_alone(
         self,
@@ -341,16 +377,12 @@ class TestExistingBooks:
 
 
 class TestUploadDerivesPublication:
-    async def test_an_epub_whose_publication_cannot_be_parsed_is_rejected(
-        self,
-        client: AsyncClient,
-        epub_bytes: bytes,
-        storage_dir: Path,
-        break_publication_parsing: Callable[[], None],
+    async def test_an_epub_whose_reading_order_names_no_file_is_rejected(
+        self, client: AsyncClient, storage_dir: Path
     ) -> None:
-        break_publication_parsing()
+        unreadable = build_epub(CHAPTER_ITEM, CHAPTER_SPINE, container=UPLOADABLE_CONTAINER)
 
-        response = await upload(client, epub_bytes)
+        response = await upload(client, unreadable)
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert await library_total(client) == 0
