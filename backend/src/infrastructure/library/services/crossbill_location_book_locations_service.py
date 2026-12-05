@@ -137,14 +137,6 @@ class _LibraryBookLocations:
             )
             return None
 
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        try:
-            point = self._point(xpoint)
-            return _to_locator(readium.format(point))
-        except _UNPLACEABLE as exc:
-            logger.info("underivable_locator", xpoint=xpoint.to_string(), reason=str(exc))
-            return None
-
     def caret_at(self, xpoint: XPoint) -> Caret | None:
         try:
             point = self._point(xpoint)

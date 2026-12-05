@@ -146,9 +146,10 @@ def derived(book: BookLocations, xpoints: XPointRange) -> Locator:
 
 
 def caret(book: BookLocations, xpoint: XPoint) -> Locator:
-    locator = book.caret_locator_of(xpoint)
-    assert locator is not None
-    return locator
+    placed = book.caret_at(xpoint)
+    assert placed is not None
+    assert placed.locator is not None
+    return placed.locator
 
 
 class TestXPointToLocator:
@@ -266,10 +267,10 @@ class TestXPointToLocatorFailure:
     def test_a_point_that_does_not_resolve_is_none(self, book: BookLocations) -> None:
         nowhere = XPoint.parse("/body/DocFragment[1]/body/div/p[99]/text().0")
 
-        assert book.caret_locator_of(nowhere) is None
+        assert book.caret_at(nowhere) is None
 
     def test_an_xpointer_into_an_older_dom_is_none(self, book: BookLocations) -> None:
-        assert book.caret_locator_of(BOXED_POINT) is None
+        assert book.caret_at(BOXED_POINT) is None
 
 
 class TestUnreadableEpub:

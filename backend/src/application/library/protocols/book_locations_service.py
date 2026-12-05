@@ -27,11 +27,6 @@ class BookLocations(Protocol):
         this book or one Locator cannot name it (its ends lie in two documents)."""
         ...
 
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        """A Locator with an empty quote at the xpoint, or ``None`` when the xpoint names
-        no place in this book."""
-        ...
-
     def caret_at(self, xpoint: XPoint) -> Caret | None:
         """The xpoint's offset and caret Locator from one resolve, or ``None`` when the
         xpoint names no place in this book."""

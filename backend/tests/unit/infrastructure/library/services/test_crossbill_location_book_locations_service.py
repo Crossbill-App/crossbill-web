@@ -69,7 +69,7 @@ def test_an_xpoint_the_library_cannot_read_names_no_place(
     assert book.offset_of(unreadable) is None
     assert book.range_of(XPointRange(readable, unreadable)) is None
     assert book.locator_of(XPointRange(unreadable, readable)) is None
-    assert book.caret_locator_of(unreadable) is None
+    assert book.caret_at(unreadable) is None
 
 
 def test_a_range_that_ends_before_it_starts_has_no_offsets(book: BookLocations) -> None:

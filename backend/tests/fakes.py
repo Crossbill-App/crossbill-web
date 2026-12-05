@@ -122,9 +122,6 @@ class TextOnlyBook:
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
         return None
 
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        return None
-
     def caret_at(self, xpoint: XPoint) -> Caret | None:
         return None
 
@@ -204,9 +201,6 @@ class ObservedBook:
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
         return self._derived(lambda: self._book.locator_of(xpoints))
-
-    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        return self._derived(lambda: self._book.caret_locator_of(xpoint))
 
     def caret_at(self, xpoint: XPoint) -> Caret | None:
         return self._derived(lambda: self._book.caret_at(xpoint))

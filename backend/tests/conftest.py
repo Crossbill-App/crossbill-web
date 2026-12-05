@@ -48,7 +48,6 @@ from src.domain.reading.services.read_text import (
     STANDARD_PAGE_CHARACTERS,
 )
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
-from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.client_version import (
     CLIENT_VERSION_HEADER,
     CLIENT_VERSION_REQUIREMENTS,
@@ -422,7 +421,8 @@ async def create_test_reading_session(
         end_xpoint=end_xpoint,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
-        **offset_columns(offsets)._asdict(),
+        start_offset=offsets.start if offsets else None,
+        end_offset=offsets.end if offsets else None,
     )
     db_session.add(session)
     await db_session.commit()

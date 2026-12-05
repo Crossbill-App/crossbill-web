@@ -1,22 +1,17 @@
-"""The Character Offsets of the two ends of a Reading Session's stored xpoint range."""
+"""Places in a book a Reading Session records."""
 
 from dataclasses import dataclass
-from typing import Self
 
 from src.domain.common.value_objects import CharacterOffset, XPoint
 
 
 @dataclass(frozen=True)
 class SessionOffsets:
-    """``end`` can come before ``start``: a reader can finish a sitting behind where it began."""
+    """Where a session began and where it stopped. ``end`` can come before ``start``: a
+    reader can stop behind where they began."""
 
     start: CharacterOffset
     end: CharacterOffset
-
-    @classmethod
-    def at(cls, offset: CharacterOffset) -> Self:
-        """A session that begins at one place and has not moved from it."""
-        return cls(start=offset, end=offset)
 
     def contains(self, offset: CharacterOffset) -> bool:
         """Both ends included; a session that ends behind where it began contains nothing."""

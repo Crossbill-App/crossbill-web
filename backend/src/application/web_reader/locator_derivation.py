@@ -12,13 +12,14 @@ from collections.abc import Iterable, Mapping
 import structlog
 
 from src.application.common.threads import each_in_thread
+from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
 from src.application.web_reader.session_endpoints import endpoint_xpoints, paired_by_session
-from src.domain.common.value_objects import BookId, HighlightId, XPointRange
+from src.domain.common.value_objects import BookId, HighlightId, XPoint, XPointRange
 from src.domain.reading.entities.reading_session import ReadingSession
 
 logger = structlog.get_logger(__name__)
@@ -56,14 +57,19 @@ async def store_session_locators(
     points = endpoint_xpoints(sessions)
     if not points:
         return True
+
+    def caret_locator(xpoint: XPoint) -> Locator | None:
+        caret = book_locations.caret_at(xpoint)
+        return caret.locator if caret else None
+
     try:
-        locators = await each_in_thread(points, book_locations.caret_locator_of)
+        locators = await each_in_thread(points, caret_locator)
         await session_repository.bulk_update_locators(paired_by_session(points, locators))
     except Exception:
         logger.exception(
             "reading_session_locator_derivation_failed",
             book_id=book_id.value,
-            count=len(points) // 2,
+            count=len({session_id for session_id, _ in points}),
         )
         return False
     return True
