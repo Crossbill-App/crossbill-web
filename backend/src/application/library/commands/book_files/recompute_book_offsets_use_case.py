@@ -1,5 +1,6 @@
 """Recompute every stored Character Offset and Locator of a book from its EPUB."""
 
+import asyncio
 from collections.abc import Mapping, Sequence
 
 import structlog
@@ -9,6 +10,7 @@ from src.application.library.protocols.book_locations_service import (
     BookLocationsServiceProtocol,
 )
 from src.application.library.protocols.book_offsets_store import (
+    BookFile,
     BookOffsetsStoreProtocol,
     BookOffsetsUpdate,
     BookXPoints,
@@ -21,10 +23,8 @@ from src.application.web_reader.commands.backfill_book_locators_use_case import 
     BackfillBookLocatorsUseCase,
 )
 from src.domain.common.value_objects import (
-    BookId,
     ChapterId,
     CharacterRange,
-    UserId,
     XPoint,
     XPointRange,
 )
@@ -135,11 +135,9 @@ class RecomputeBookOffsetsUseCase:
             except (EbookFileNotFoundError, UnreadableEpubError):
                 logger.exception("book_offsets_not_recomputed", book_id=book.id.value)
                 continue
-            await self.recompute(book.id, book.user_id, book_locations)
+            await self.recompute(book, book_locations)
 
-    async def recompute(
-        self, book_id: BookId, user_id: UserId, book_locations: BookLocations
-    ) -> None:
+    async def recompute(self, book: BookFile, book_locations: BookLocations) -> None:
         """Recompute the book's offsets and Locators from its EPUB, already opened as
         ``book_locations``.
 
@@ -151,8 +149,11 @@ class RecomputeBookOffsetsUseCase:
         A chapter whose xpoint names no place in the EPUB is a fault, since a chapter
         is only ever read from that EPUB: it is logged and keeps the offsets it has.
         """
+        book_id = book.id
         rows = await self._store.xpoints_of(book_id)
-        update = _recomputed(book_locations, rows)
+        # Off the event loop, which an embedded worker shares with the app: placing
+        # every row of a book resolves each of its xpoints against the EPUB.
+        update = await asyncio.to_thread(_recomputed, book_locations, rows)
         for chapter_id, xpoint in rows.chapters_in_toc_order:
             if chapter_id not in update.chapters:
                 logger.error(
@@ -173,7 +174,7 @@ class RecomputeBookOffsetsUseCase:
         await self._store.save(book_id, update)
         # After the offsets, so the highlights deleted above get no Locator.
         await self._backfill_book_locators_use_case.backfill_book_locators(
-            book_id, user_id, book_locations
+            book_id, book.user_id, book_locations
         )
         await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
         logger.info(
