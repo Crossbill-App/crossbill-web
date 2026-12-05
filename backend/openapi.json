@@ -105,7 +105,7 @@
           "books"
         ],
         "summary": "Create Book From Epub",
-        "description": "Create a book from an uploaded EPUB and store the file, in one call.\n\nThe book gets the id the KOReader plugin computes, so the plugin's later sync\nlands on it; an EPUB whose book already has a file answers 409.",
+        "description": "Create a book from an uploaded EPUB and store the file, in one call.\n\nThe book gets the id the KOReader plugin computes, so the plugin's later sync\nlands on it; an EPUB whose book is already in the library answers 409.",
         "operationId": "create_book_from_epub",
         "security": [
           {
@@ -392,7 +392,7 @@
           "ereader"
         ],
         "summary": "Upload Book",
-        "description": "Create a book from its EPUB under the device's client_book_id, in one call.\n\nTitle, author and language come from the file. A book that already has its\nfile is left as it is, and its metadata is returned all the same.",
+        "description": "Create a book from its EPUB under the device's client_book_id, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
         "operationId": "upload_book",
         "security": [
           {

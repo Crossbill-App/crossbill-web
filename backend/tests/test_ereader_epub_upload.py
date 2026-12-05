@@ -17,7 +17,7 @@ from src import models
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import Book
 from src.infrastructure.library.repositories.book_repository import BookRepository
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, stored_files
 
 # md5(b"Uploaded Book|"), the id the plugin would compute from the fixture EPUB.
 FILE_CLIENT_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
@@ -156,6 +156,7 @@ class TestEreaderBookUpload:
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] == winner_id
         assert await book_count(db_session) == 1
+        assert stored_files(storage_dir) == []
 
 
 class TestRejectedEreaderUploads:

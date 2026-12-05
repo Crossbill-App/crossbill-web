@@ -58,6 +58,9 @@ from src.infrastructure.identity.dependencies import (
 from src.infrastructure.identity.services.token_service import ACCESS_TOKEN_EXPIRE_MINUTES
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.repositories import file_repository
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
+)
 from src.infrastructure.reading.orm.span_columns import span_values
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
 from src.infrastructure.reading.schemas.ereader_highlight_schemas import (
@@ -124,6 +127,11 @@ def epub_bytes(tmp_path: Path) -> bytes:
 
 MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
 MINIMAL_EPUB_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(272))
+RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
+
+
+def stored_files(directory: Path) -> list[Path]:
+    return list(directory.iterdir()) if directory.exists() else []
 
 
 @pytest.fixture

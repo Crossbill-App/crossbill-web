@@ -40,6 +40,7 @@ from src.infrastructure.reading.repositories.reading_session_repository import (
 )
 from tests.conftest import (
     MINIMAL_EPUB,
+    RULE_VERSION,
     chapter_row,
     create_test_book,
     create_test_flashcard,
@@ -71,7 +72,6 @@ EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
 MISSING_FILE = "missing.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
-RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
 
 CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
 CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"

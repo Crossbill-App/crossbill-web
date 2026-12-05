@@ -1,6 +1,5 @@
 from dependency_injector import containers, providers
 
-from src.application.library.commands.book_files.attach_epub_use_case import AttachEpubUseCase
 from src.application.library.commands.book_files.ebook_deletion_use_case import (
     EbookDeletionUseCase,
 )
@@ -42,7 +41,6 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_locations_service = providers.Dependency()
     cover_image_service = providers.Dependency()
     publication_repository = providers.Dependency()
-    backfill_book_locators_use_case = providers.Dependency()
 
     # Read models: the query adapters (port implementations) plus the read use
     # cases that routers call, mirroring how commands are exposed.
@@ -50,16 +48,6 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_list_query = providers.Dependency()
 
     # Book files
-    attach_epub_use_case = providers.Factory(
-        AttachEpubUseCase,
-        book_repository=book_repository,
-        chapter_repository=chapter_repository,
-        file_repository=file_repository,
-        cover_image_service=cover_image_service,
-        book_locations_service=book_locations_service,
-        publication_repository=publication_repository,
-        backfill_book_locators_use_case=backfill_book_locators_use_case,
-    )
     ebook_deletion_use_case = providers.Factory(
         EbookDeletionUseCase,
         file_repository=file_repository,
@@ -69,9 +57,12 @@ class LibraryContainer(containers.DeclarativeContainer):
     create_book_from_epub_use_case = providers.Factory(
         CreateBookFromEpubUseCase,
         book_repository=book_repository,
+        chapter_repository=chapter_repository,
         epub_parser=epub_parser,
         file_repository=file_repository,
-        attach_epub_use_case=attach_epub_use_case,
+        cover_image_service=cover_image_service,
+        book_locations_service=book_locations_service,
+        publication_repository=publication_repository,
     )
     mark_book_viewed_use_case = providers.Factory(
         MarkBookViewedUseCase,

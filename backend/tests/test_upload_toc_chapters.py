@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from tests.conftest import stored_files
 from tests.epub_builders import (
     NAV_ITEM,
     UPLOADABLE_CONTAINER,
@@ -152,4 +153,4 @@ async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_refused(
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert (await client.get("/api/v1/books/")).json()["total"] == 0
-    assert not storage_dir.exists() or list(storage_dir.iterdir()) == []
+    assert stored_files(storage_dir) == []

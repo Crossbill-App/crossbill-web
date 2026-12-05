@@ -58,8 +58,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Create a book from its EPUB under the device's client_book_id, in one call.
  *
- * Title, author and language come from the file. A book that already has its
- * file is left as it is, and its metadata is returned all the same.
+ * Title, author and language come from the file. A book already in the library
+ * is left as it is, and its metadata is returned all the same.
  * @summary Upload Book
  */
 export const uploadBook = (bodyUploadBook: BodyUploadBook, signal?: AbortSignal) => {

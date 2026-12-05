@@ -77,8 +77,8 @@ async def upload_book(
 ) -> EreaderBookMetadata:
     """Create a book from its EPUB under the device's client_book_id, in one call.
 
-    Title, author and language come from the file. A book that already has its
-    file is left as it is, and its metadata is returned all the same.
+    Title, author and language come from the file. A book already in the library
+    is left as it is, and its metadata is returned all the same.
     """
     content = read_epub_upload(epub)
     with suppress(BookAlreadyExistsError):

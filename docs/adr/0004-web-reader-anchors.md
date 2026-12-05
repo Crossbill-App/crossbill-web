@@ -1375,8 +1375,8 @@ comparisons and `highlights.locator_confidence` are dropped.
   served resources.
 
 Supporting replacement later means deriving every Locator of the book again
-when the file changes, which `BackfillBookLocatorsUseCase` already does for an
-attached EPUB.
+when the file changes, which `BackfillBookLocatorsUseCase` already does in the
+offsets recompute.
 
 ## Amendment 14: the conversion moves to crossbill-location
 
