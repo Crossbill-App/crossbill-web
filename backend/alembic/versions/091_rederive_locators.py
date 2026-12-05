@@ -8,56 +8,32 @@ rewrites the older ones, so that how a highlight draws does not depend on when
 its row was written. A Locator is derived from the stored xpointers and the EPUB
 and is never the authority on a position, so nothing is lost.
 
-``web_reading_positions.locator`` is left as the browser sent it.
+It marks every book with an EPUB for the offsets recompute the worker runs after
+the app starts, which derives the book's Locators again along with its offsets
+(#1094). Until a book's turn comes, its rows keep their older Locators, which
+still resolve. A Locator the Web Reader wrote is left as the browser sent it.
 
-It runs the same backfill as migration 076, which also stores every book's
-publication index again; that is the same derivation of the same file. The
-failure policy, the late import and the ``autocommit_block`` are 076's, for the
-reasons its docstring gives: a row this misses keeps its older Locator, which
-still resolves, until its book's next KOReader sync.
+Until #1094 this revision ran the Readium backfill itself, so a database already
+past it had its Locators rewritten then.
 
 Revision ID: 091
 Revises: 090
 """
 
-import asyncio
-import logging
 from collections.abc import Sequence
 
-from alembic import context, op
+from alembic import op
 
 revision: str = "091"
 down_revision: str | Sequence[str] | None = "090"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-logger = logging.getLogger("alembic.readium_backfill")
-
 
 def upgrade() -> None:
-    """Rewrite the Locator of every highlight and reading session of a book with an EPUB."""
-    if context.is_offline_mode():
-        return
-    with op.get_context().autocommit_block():
-        _run()
+    """Mark every book with an EPUB for the recompute, which derives its Locators."""
+    op.execute("UPDATE books SET offsets_version = NULL WHERE ebook_file IS NOT NULL")
 
 
 def downgrade() -> None:
     """No-op: the older Locators cannot be made again, and the newer ones resolve."""
-
-
-def _run() -> None:
-    try:
-        from src.infrastructure.web_reader.readium_backfill import (  # noqa: PLC0415
-            run_readium_backfill,
-        )
-
-        report = asyncio.run(run_readium_backfill())
-    except Exception:
-        logger.exception(
-            "Locator re-derivation skipped: highlights and reading sessions keep the "
-            "Locators they have until their book's next KOReader sync"
-        )
-        return
-
-    logger.info("Locator re-derivation finished: %s", report)
