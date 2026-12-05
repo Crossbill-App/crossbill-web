@@ -7,7 +7,7 @@ backlog by running the Readium backfill, a use case of its own.
 
 It now does nothing, and nothing is lost. A book with no publication index opens
 in the web reader with one derived on the spot. Every book with an EPUB is
-marked for the worker's offsets recompute by revision 091, and that recompute
+marked for the worker's offsets recompute by revision 094, and that recompute
 derives the book's Locators along with its offsets.
 
 Revision ID: 076
@@ -23,7 +23,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """No-op: revision 091 has the worker derive what this used to."""
+    """No-op: revision 094 has the worker derive what this used to."""
 
 
 def downgrade() -> None:

@@ -1425,5 +1425,5 @@ collapsed text.
 > **Since #1094** no migration derives a Locator. The worker's offsets recompute
 > derives a book's Locators again along with its offsets, and records the rule
 > only once both are stored, so a change of the counting rule brings the Locators
-> along. Migration 091 now marks every book for that recompute, and a Locator the
-> Web Reader wrote is left as the browser sent it.
+> along. Migration 094 marks every book for that recompute in place of 091's
+> backfill, and a Locator the Web Reader wrote is left as the browser sent it.
