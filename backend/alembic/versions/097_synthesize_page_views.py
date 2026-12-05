@@ -83,9 +83,9 @@ def _synthesize_page_views(connection: sa.Connection) -> None:
 
 def _page_view(session: sa.Row[Any]) -> dict[str, object] | None:
     """The one Page View the session gets, ``None`` when it cannot have one."""
-    duration = session.end_time - session.start_time
     if None in (session.start_xpoint, session.end_xpoint, session.start_offset, session.end_offset):
         return None
+    duration = session.end_time - session.start_time
     if not timedelta(0) <= duration <= LONGEST_PAGE_VIEW:
         return None
     (start_offset, start_xpoint), (end_offset, end_xpoint) = sorted(
