@@ -50,9 +50,8 @@ class ChapterCoverageQuery:
         ]
 
     async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
-        by_session = await fetch_page_view_spans(
+        return await fetch_page_view_spans(
             self.db,
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,
         )
-        return [span for spans in by_session.values() for span in spans]
