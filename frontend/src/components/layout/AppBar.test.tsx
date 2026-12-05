@@ -33,7 +33,7 @@ const aDashboard = async () => {
   worker.use(...libraryApi([aBookCard({ title: BOOK_TITLE })]));
 
   const screen = await renderApp({ path: '/' });
-  await expect.element(screen.getByText('Your reading companion')).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'Recent books' })).toBeVisible();
 
   return screen;
 };
