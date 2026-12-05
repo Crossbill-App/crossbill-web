@@ -59,9 +59,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     device_id: str | None = None
     created_at: datetime | None = None
 
-    # Related highlights (IDs only - don't load full entities)
-    _highlight_ids: list[int] = field(default_factory=list, repr=False)
-
     # Only the Page Views recorded since loading; the stored ones are never loaded
     _new_page_views: list[PageView] = field(default_factory=list, repr=False)
 
@@ -111,7 +108,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             began_at=began_at,
             stopped_at=stopped_at,
             device_id=device_id,
-            _highlight_ids=[],
         )
 
     def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
