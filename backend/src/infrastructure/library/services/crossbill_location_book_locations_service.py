@@ -142,12 +142,8 @@ class _LibraryBookLocations:
             point = self._point(xpoint)
         except (ParseError, UnresolvedError):
             return None
-        try:
-            locator = _to_locator(readium.format(point))
-        except _UNPLACEABLE as exc:
-            logger.info("underivable_locator", xpoint=xpoint.to_string(), reason=str(exc))
-            locator = None
-        return Caret(CharacterOffset(point.offset), locator)
+        # A caret lies in one spine document, so the library always writes its Locator.
+        return Caret(CharacterOffset(point.offset), _to_locator(readium.format(point)))
 
     def text_of(self, characters: CharacterRange) -> str:
         start = self._book.point_at(Offset(characters.start.value))

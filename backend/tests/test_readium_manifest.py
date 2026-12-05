@@ -438,7 +438,6 @@ async def test_manifest_hrefs_match_derived_locators(
     caret = book.caret_at(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
     assert caret is not None
     locator = caret.locator
-    assert locator is not None
 
     response = await client.get(manifest_url(test_book.id))
 
