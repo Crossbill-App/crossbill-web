@@ -11,8 +11,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
-from src.models import Book, Chapter, PageView, ReadingSession, User
-from tests.conftest import create_test_chapter, create_test_reading_session
+from src.models import Book, Chapter, ReadingSession, User
+from tests.conftest import (
+    create_test_chapter,
+    create_test_page_view,
+    create_test_reading_session,
+)
 
 FIRST_SESSION = datetime(2024, 1, 15, 10, tzinfo=UTC)
 
@@ -44,23 +48,6 @@ async def start_session(
     )
 
 
-async def view(
-    db_session: AsyncSession, session: ReadingSession, start: int, end: int, seconds: float
-) -> None:
-    db_session.add(
-        PageView(
-            reading_session_id=session.id,
-            start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
-            end_xpoint="/body/DocFragment[1]/body/p[2]/text().0",
-            start_offset=CharacterOffset(start),
-            end_offset=CharacterOffset(end),
-            shown_at=session.start_time,
-            duration_ms=round(seconds * 1000),
-        )
-    )
-    await db_session.commit()
-
-
 async def read_states(client: AsyncClient, book: Book) -> dict[str, str]:
     response = await client.get(f"/api/v1/books/{book.id}")
     assert response.status_code == 200, response.text
@@ -83,8 +70,8 @@ async def test_chapters_skipped_by_a_jump_ahead_stay_not_read(
         Three=(1200, 1800),
         Four=(1800, 2400),
     )
-    await view(db_session, session, 0, 600, seconds=10)
-    await view(db_session, session, 1800, 2400, seconds=10)
+    await create_test_page_view(db_session, session, 0, 600, seconds=10)
+    await create_test_page_view(db_session, session, 1800, 2400, seconds=10)
 
     assert await read_states(client, test_book) == {
         "One": "read",
@@ -99,7 +86,7 @@ async def test_quick_flicking_through_the_same_text_never_adds_up(
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600))
     for _ in range(20):
-        await view(db_session, session, 0, 600, seconds=9.9)
+        await create_test_page_view(db_session, session, 0, 600, seconds=9.9)
 
     assert await read_states(client, test_book) == {"One": "not_read"}
 
@@ -108,10 +95,10 @@ async def test_a_short_revisit_keeps_a_read_chapter_read(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600), Two=(600, 1200))
-    await view(db_session, session, 0, 600, seconds=10)
-    await view(db_session, session, 600, 1200, seconds=10)
+    await create_test_page_view(db_session, session, 0, 600, seconds=10)
+    await create_test_page_view(db_session, session, 600, 1200, seconds=10)
     revisit = await start_session(db_session, test_book, hours_later=1)
-    await view(db_session, revisit, 0, 600, seconds=1)
+    await create_test_page_view(db_session, revisit, 0, 600, seconds=1)
 
     assert await read_states(client, test_book) == {"One": "read", "Two": "read"}
 
@@ -120,8 +107,8 @@ async def test_a_chapter_is_read_once_80_percent_of_its_text_was_read(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, Short=(0, 600), Enough=(600, 1200))
-    await view(db_session, session, 0, 479, seconds=10)
-    await view(db_session, session, 600, 1080, seconds=10)
+    await create_test_page_view(db_session, session, 0, 479, seconds=10)
+    await create_test_page_view(db_session, session, 600, 1080, seconds=10)
 
     assert await read_states(client, test_book) == {"Short": "not_read", "Enough": "read"}
 
@@ -131,8 +118,8 @@ async def test_coverage_is_the_union_of_sessions_on_every_device(
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600))
     other_device = await start_session(db_session, test_book, hours_later=1)
-    await view(db_session, session, 0, 400, seconds=7)
-    await view(db_session, other_device, 300, 600, seconds=5)
+    await create_test_page_view(db_session, session, 0, 400, seconds=7)
+    await create_test_page_view(db_session, other_device, 300, 600, seconds=5)
 
     assert await read_states(client, test_book) == {"One": "read"}
 
@@ -141,8 +128,8 @@ async def test_reading_the_same_pages_twice_counts_them_once(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600))
-    await view(db_session, session, 0, 300, seconds=5)
-    await view(db_session, session, 0, 300, seconds=5)
+    await create_test_page_view(db_session, session, 0, 300, seconds=5)
+    await create_test_page_view(db_session, session, 0, 300, seconds=5)
 
     assert await read_states(client, test_book) == {"One": "not_read"}
 
@@ -151,8 +138,8 @@ async def test_a_page_view_across_two_chapters_counts_towards_both(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600), Two=(600, 1200))
-    await view(db_session, session, 0, 450, seconds=8)
-    await view(db_session, session, 500, 1100, seconds=10)
+    await create_test_page_view(db_session, session, 0, 450, seconds=8)
+    await create_test_page_view(db_session, session, 500, 1100, seconds=10)
 
     assert await read_states(client, test_book) == {"One": "read", "Two": "read"}
 
@@ -161,7 +148,7 @@ async def test_a_chapter_with_no_text_of_its_own_is_unmeasurable(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, Plate=(0, 0), Text=(0, 600))
-    await view(db_session, session, 0, 600, seconds=10)
+    await create_test_page_view(db_session, session, 0, 600, seconds=10)
 
     assert await read_states(client, test_book) == {
         "Plate": "unmeasurable",
@@ -182,6 +169,6 @@ async def test_another_users_page_views_do_not_read_the_book(
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600))
     theirs = await start_session(db_session, test_book, user_id=other_user.id)
-    await view(db_session, theirs, 0, 600, seconds=10)
+    await create_test_page_view(db_session, theirs, 0, 600, seconds=10)
 
     assert await read_states(client, test_book) == {"One": "not_read"}

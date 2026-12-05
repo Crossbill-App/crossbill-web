@@ -4,8 +4,6 @@ The adapter selects the chapters' offsets and every Page View of the book;
 ``measure_chapter_coverage`` decides what they add up to.
 """
 
-from datetime import timedelta
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,13 +12,13 @@ from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.reading.services.chapter_coverage import (
     ChapterCoverage,
     ChapterText,
-    PageViewSpan,
     measure_chapter_coverage,
 )
+from src.domain.reading.services.read_text import PageViewSpan
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
-from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
+from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_spans
 
 
 class ChapterCoverageQuery:
@@ -52,19 +50,9 @@ class ChapterCoverageQuery:
         ]
 
     async def _fetch_page_view_spans(self, book_id: BookId, user_id: UserId) -> list[PageViewSpan]:
-        stmt = (
-            select(PageViewORM.start_offset, PageViewORM.end_offset, PageViewORM.duration_ms)
-            .join(ReadingSessionORM, ReadingSessionORM.id == PageViewORM.reading_session_id)
-            .where(
-                ReadingSessionORM.book_id == book_id.value,
-                ReadingSessionORM.user_id == user_id.value,
-            )
+        by_session = await fetch_page_view_spans(
+            self.db,
+            ReadingSessionORM.book_id == book_id.value,
+            ReadingSessionORM.user_id == user_id.value,
         )
-        rows = (await self.db.execute(stmt)).all()
-        return [
-            PageViewSpan(
-                CharacterRange(row.start_offset, row.end_offset),
-                timedelta(milliseconds=row.duration_ms),
-            )
-            for row in rows
-        ]
+        return [span for spans in by_session.values() for span in spans]

@@ -43,6 +43,10 @@ from src.domain.common.value_objects import (
 )
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
+from src.domain.reading.services.read_text import (
+    READING_SPEED_CHARACTERS_PER_SECOND,
+    STANDARD_PAGE_CHARACTERS,
+)
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.common.character_offset_type import offset_columns
 from src.infrastructure.common.client_version import (
@@ -75,6 +79,7 @@ from src.models import (
     Flashcard,
     Highlight,
     Note,
+    PageView,
     ReadingSession,
     Tag,
     TagGroup,
@@ -427,6 +432,43 @@ async def create_test_reading_session(
     db_session.add(session)
     await db_session.commit()
     await db_session.refresh(session)
+    return session
+
+
+async def create_test_page_view(
+    db_session: AsyncSession,
+    session: ReadingSession,
+    start: int,
+    end: int,
+    seconds: float | None = None,
+) -> None:
+    """Record a Page View of characters ``[start, end)``, on screen ``seconds``.
+
+    Without ``seconds`` it stays exactly long enough to read.
+    """
+    if seconds is None:
+        seconds = (end - start) / READING_SPEED_CHARACTERS_PER_SECOND
+    db_session.add(
+        PageView(
+            reading_session_id=session.id,
+            start_xpoint="/body/DocFragment[1]/body/p[1]/text().0",
+            end_xpoint="/body/DocFragment[1]/body/p[2]/text().0",
+            start_offset=CharacterOffset(start),
+            end_offset=CharacterOffset(end),
+            shown_at=session.start_time,
+            duration_ms=round(seconds * 1000),
+        )
+    )
+    await db_session.commit()
+
+
+async def create_paged_reading_session(
+    db_session: AsyncSession, book: Book, user_id: int, start_time: dt, pages: int
+) -> ReadingSession:
+    """Record a 20-minute session that read ``pages`` standard pages from the book's start."""
+    session = await create_test_reading_session(db_session, book, user_id, start_time)
+    if pages:
+        await create_test_page_view(db_session, session, 0, pages * STANDARD_PAGE_CHARACTERS)
     return session
 
 
