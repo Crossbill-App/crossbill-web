@@ -46,7 +46,7 @@ from tests.conftest import (
     create_test_reading_session,
     upload_epub,
 )
-from tests.fakes import EpubsByName
+from tests.fakes import EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
@@ -91,11 +91,14 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
     return row
 
 
-async def recompute_outdated(db_session: AsyncSession) -> None:
+async def recompute_outdated(
+    db_session: AsyncSession,
+    book_locations_service: CrossbillLocationBookLocationsService | None = None,
+) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
         file_repository=EPUBS,
-        book_locations_service=CrossbillLocationBookLocationsService(),
+        book_locations_service=book_locations_service or CrossbillLocationBookLocationsService(),
         backfill_book_locators_use_case=BackfillBookLocatorsUseCase(
             highlight_repository=HighlightRepository(db_session),
             session_repository=ReadingSessionRepository(db_session),
@@ -419,6 +422,23 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert session_row.end_locator is not None
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+
+
+async def test_a_book_whose_locators_fail_to_store_is_left_for_the_next_run(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    placed = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+        locator=OLD_LOCATOR,
+    )
+
+    await recompute_outdated(db_session, ObservedBookLocations(failing=True))
+
+    row = await stored(db_session, placed)
+    assert offsets(row) == at(103, 135)
+    assert row.locator == OLD_LOCATOR
+    assert (await stored(db_session, minimal_book)).offsets_version is None
 
 
 async def test_the_locators_the_web_reader_wrote_are_left_as_the_browser_sent_them(

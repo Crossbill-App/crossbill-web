@@ -148,6 +148,9 @@ class RecomputeBookOffsetsUseCase:
 
         A chapter whose xpoint names no place in the EPUB is a fault, since a chapter
         is only ever read from that EPUB: it is logged and keeps the offsets it has.
+
+        The rule is recorded only once the Locators are stored too; a book whose
+        Locators fail to store keeps its new offsets and is recomputed by the next run.
         """
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
@@ -173,9 +176,11 @@ class RecomputeBookOffsetsUseCase:
             )
         await self._store.save(book_id, update)
         # After the offsets, so the highlights deleted above get no Locator.
-        await self._backfill_book_locators_use_case.backfill_book_locators(
+        if not await self._backfill_book_locators_use_case.backfill_book_locators(
             book_id, book.user_id, book_locations
-        )
+        ):
+            # Left unmarked, so the next run tries the book again.
+            return
         await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
         logger.info(
             "book_offsets_recomputed",

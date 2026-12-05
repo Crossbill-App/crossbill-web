@@ -35,11 +35,12 @@ class BackfillBookLocatorsUseCase:
 
     async def backfill_book_locators(
         self, book_id: BookId, user_id: UserId, book_locations: BookLocations
-    ) -> None:
+    ) -> bool:
         """Derive and store a Locator for each of this book's xpointed rows, against the
-        EPUB the caller has already opened."""
+        EPUB the caller has already opened; ``False`` if the highlights' or the sessions'
+        could not be stored."""
         highlights = await self.highlight_repository.find_by_book_id(book_id, user_id)
-        await store_highlight_locators(
+        highlights_stored = await store_highlight_locators(
             self.highlight_repository,
             book_locations,
             {
@@ -52,9 +53,10 @@ class BackfillBookLocatorsUseCase:
         sessions = await self.session_repository.find_by_book_id(
             book_id, user_id, limit=EVERY_SESSION, offset=0
         )
-        await store_session_locators(
+        sessions_stored = await store_session_locators(
             self.session_repository,
             book_locations,
             [session for session in sessions if session.device_id != WEB_READER_DEVICE_ID],
             book_id,
         )
+        return highlights_stored and sessions_stored
