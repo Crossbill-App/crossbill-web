@@ -47,7 +47,6 @@ from src.domain.reading.services.read_text import (
     READING_SPEED_CHARACTERS_PER_SECOND,
     STANDARD_PAGE_CHARACTERS,
 )
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.common.client_version import (
     CLIENT_VERSION_HEADER,
     CLIENT_VERSION_REQUIREMENTS,
@@ -405,7 +404,8 @@ async def create_test_reading_session(
     start_xpoint: str | None = None,
     end_xpoint: str | None = None,
     device_id: str | None = None,
-    offsets: SessionOffsets | None = None,
+    start_offset: int | None = None,
+    end_offset: int | None = None,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time``.
 
@@ -421,8 +421,8 @@ async def create_test_reading_session(
         end_xpoint=end_xpoint,
         device_id=device_id,
         content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
-        start_offset=offsets.start if offsets else None,
-        end_offset=offsets.end if offsets else None,
+        start_offset=None if start_offset is None else CharacterOffset(start_offset),
+        end_offset=None if end_offset is None else CharacterOffset(end_offset),
     )
     db_session.add(session)
     await db_session.commit()

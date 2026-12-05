@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.domain.common.value_objects import CharacterOffset
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.models import Book, User
 from tests.conftest import (
     create_paged_reading_session,
@@ -85,7 +84,8 @@ class TestGetBookStatistics:
             DEFAULT_USER_ID,
             datetime(2024, 3, 4, 20, tzinfo=UTC),
             minutes=50,
-            offsets=SessionOffsets(start=CharacterOffset(1000), end=CharacterOffset(3000)),
+            start_offset=1000,
+            end_offset=3000,
         )
 
         body = await get_statistics(client, test_book.id)
