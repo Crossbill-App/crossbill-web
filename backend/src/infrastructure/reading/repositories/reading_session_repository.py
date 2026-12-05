@@ -23,6 +23,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
+from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
@@ -82,7 +83,7 @@ class ReadingSessionRepository:
             for session, end_locator in stop_by_hash.values()
         ]
 
-        if self.db.bind.dialect.name == "postgresql":
+        if is_postgres(self.db):
             result = await self.db.execute(
                 pg_insert(ReadingSessionORM)
                 .values(values)

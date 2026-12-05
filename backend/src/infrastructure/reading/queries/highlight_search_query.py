@@ -26,7 +26,7 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.infrastructure.common.queries.row_mappers import highlight_row
-from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern
+from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern, is_postgres
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
@@ -71,7 +71,7 @@ class HighlightSearchQuery:
         PostgreSQL ranks by its full-text index; SQLite has none, so tests and
         local runs fall back to a LIKE scan ranked by recency.
         """
-        is_postgresql = self.db.bind.dialect.name == "postgresql"
+        is_postgresql = is_postgres(self.db)
         matching = select(HighlightORM.id).where(
             HighlightORM.user_id == user_id.value,
             HighlightORM.book_id == book_id.value,
