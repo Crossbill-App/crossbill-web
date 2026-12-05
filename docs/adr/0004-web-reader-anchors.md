@@ -10,7 +10,8 @@
   Character Offset the derived ordering coordinate; 2026-12-02 — *Amendment 13* drops
   the Locator source hashes; 2026-12-03 — *Amendment 14* moves the conversion to
   `crossbill-location`; 2026-12-05 — *Amendment 15* revises the session rules of
-  *Amendments 3, 10 and 12*
+  *Amendments 3, 10 and 12*; 2026-12-05 — *Amendment 16* links a Reading Session
+  to the highlights on its Page Views
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -1345,7 +1346,7 @@ canonical.
   of `books.total_characters`. (*Amendment 15* removes the jump back.)
 - **A highlight belongs to a session** when its start offset lies between the
   session's start and end offsets, both included. A session that ends behind
-  where it began links nothing.
+  where it began links nothing. (*Amendment 16* replaces this rule.)
 - **A Web Reader highlight's chapter** is the chapter whose offset range holds
   the highlight's start offset.
 
@@ -1482,3 +1483,30 @@ jump back.
 
 The session still records where it began (`start_xpoint`, `start_offset`,
 `start_locator`). Nothing reads them, and #1116 drops them.
+
+## Amendment 16: a Reading Session links the highlights on its Page Views
+
+**Date:** 2026-12-05. **Decided in:** #1115, part of #1063.
+
+A Reading Session is the set of pages the reader had on screen, so the
+highlights that belong to it are the ones made on those screens. This replaces
+the start-to-end rule of *Amendment 12*.
+
+- **The rule.** A session is linked to the highlights of its book whose start
+  offset lies inside one of its Page Views, as a half-open range: a
+  highlight starting where a screen ends belongs to the next screen. Every
+  Page View counts, however short: a highlight is made on the screen that is
+  showing, whether or not it stayed long enough to read. A deleted highlight is
+  linked too and hidden on read, so one a later sync restores shows again.
+- **Linking happens where Page Views are stored**, in the same commit, so both
+  readers share it. The KOReader sync links each session it creates; the Web
+  Reader links on every write that stores Page Views on a sitting, and a page
+  shown again links nothing new.
+- **A highlight that reaches the server after its session's Page Views** is not
+  linked to that session. The plugin syncs a book's highlights before its
+  sessions, and the Web Reader sends a Page View only once its screen has ended,
+  by which time a highlight made on that screen is normally saved.
+- **Existing links are deleted** by migration 099 and not rebuilt: exact links
+  for old sessions are not needed.
+- **Not by time.** `highlights.datetime` is device-local time without a zone,
+  so it cannot be placed inside a session's time span.

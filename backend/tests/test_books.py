@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 from tests.conftest import (
     CreateBookFunc,
@@ -719,7 +718,8 @@ class TestGetBookDetails:
                 book,
                 DEFAULT_USER_ID,
                 datetime(2024, 1, day, 14, tzinfo=UTC),
-                offsets=SessionOffsets(start=CharacterOffset(1000), end=CharacterOffset(end)),
+                start_offset=1000,
+                end_offset=end,
             )
 
         response = await client.get(f"/api/v1/books/{book.id}")

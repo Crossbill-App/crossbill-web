@@ -33,6 +33,7 @@ from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, at, offsets
+from tests.test_reading_sessions import highlights_starting_at, session_highlights
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -979,3 +980,60 @@ async def test_page_views_shown_or_lasting_outside_a_day_are_dropped(
     )
 
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000, day_ms]
+
+
+# The default Page View shows chapter one's characters [44, 182).
+async def test_a_sitting_is_linked_to_the_highlights_on_its_page_views(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    await highlights_starting_at(db_session, a_minute_in, 20, 60, 181, 182, 200)
+
+    await send(client, a_minute_in, clock, [page_view(50_000, 40_000)])
+
+    [session] = await stored_sessions(db_session, a_minute_in)
+    assert await session_highlights(client, a_minute_in) == {
+        session.id: ["Starts at 60", "Starts at 181"]
+    }
+
+
+async def test_a_page_shown_again_links_its_highlights_once(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    await highlights_starting_at(db_session, a_minute_in, 60)
+
+    await send(client, a_minute_in, clock, [page_view(50_000, 1_000), page_view(20_000, 0)])
+    clock.advance(60)
+    await send(client, a_minute_in, clock, [page_view(30_000, 10_000)])
+
+    [session] = await stored_sessions(db_session, a_minute_in)
+    assert await session_highlights(client, a_minute_in) == {session.id: ["Starts at 60"]}
+
+
+async def test_page_views_given_to_the_sitting_that_went_idle_link_to_it(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    await highlights_starting_at(db_session, a_minute_in, 60)
+    clock.advance(IDLE_SECONDS + 1)
+
+    await send(client, a_minute_in, clock, [page_view(600_000, 60_000)])
+
+    old, new = await stored_sessions(db_session, a_minute_in)
+    assert await session_highlights(client, a_minute_in) == {old.id: ["Starts at 60"], new.id: []}
+
+
+async def test_page_views_of_an_overtaken_write_link_to_the_stored_positions_sitting(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    await highlights_starting_at(db_session, a_minute_in, 60)
+    await send(client, a_minute_in, clock, [])
+
+    await send(
+        client,
+        a_minute_in,
+        clock,
+        [page_view(30_000, 20_000)],
+        body=locator(CH1_HREF, quote=CH1_QUOTE),
+    )
+
+    [session] = await stored_sessions(db_session, a_minute_in)
+    assert await session_highlights(client, a_minute_in) == {session.id: ["Starts at 60"]}

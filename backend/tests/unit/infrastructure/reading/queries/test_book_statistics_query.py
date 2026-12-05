@@ -9,7 +9,6 @@ from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.infrastructure.reading.queries.book_statistics_query import BookStatisticsQuery
 from src.models import Book, User
 from tests.conftest import create_test_book, create_test_reading_session
@@ -36,10 +35,6 @@ async def set_length(db_session: AsyncSession, book: Book, total_characters: int
     """Give the book the length progress is measured against."""
     book.total_characters = CharacterOffset(total_characters)
     await db_session.commit()
-
-
-def ending_at(offset: int) -> SessionOffsets:
-    return SessionOffsets(start=CharacterOffset(0), end=CharacterOffset(offset))
 
 
 async def test_missing_book_is_distinguished_from_a_book_without_sessions(
@@ -119,14 +114,16 @@ async def test_progress_is_measured_from_the_latest_sessions_end_offset(
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 1, 20, tzinfo=UTC),
-        offsets=ending_at(200),
+        start_offset=0,
+        end_offset=200,
     )
     await create_test_reading_session(
         db_session,
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 2, 20, tzinfo=UTC),
-        offsets=ending_at(1500),
+        start_offset=0,
+        end_offset=1500,
     )
 
     statistics = await query.get_statistics(

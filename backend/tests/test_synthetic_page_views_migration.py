@@ -7,7 +7,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset
-from src.domain.reading.value_objects.session_offsets import SessionOffsets
 from src.models import Book, PageView, ReadingSession
 from tests.conftest import create_test_reading_session
 from tests.migrations import load_migration, run_on
@@ -39,7 +38,8 @@ async def session_from(
         device_id=device_id,
         start_xpoint=start[0],
         end_xpoint=end[0],
-        offsets=SessionOffsets(start[1], end[1]),
+        start_offset=start[1].value,
+        end_offset=end[1].value,
     )
 
 

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.library.locations import Locator
-from src.domain.common.value_objects.ids import BookId, HighlightId, ReadingSessionId, UserId
+from src.domain.common.value_objects.ids import BookId, ReadingSessionId, UserId
 from src.domain.reading import ReadingSession
 
 
@@ -17,6 +17,9 @@ class BulkCreateResult:
 
 
 class ReadingSessionRepositoryProtocol(Protocol):
+    """Every write that stores Page Views links their session, in the same commit, to its
+    book's highlights whose start lies inside one of them."""
+
     async def bulk_create(
         self,
         user_id: UserId,
@@ -76,8 +79,3 @@ class ReadingSessionRepositoryProtocol(Protocol):
         end follows the reader.
         """
         ...
-
-    async def link_highlights_to_sessions(
-        self,
-        session_highlight_pairs: list[tuple[ReadingSessionId, HighlightId]],
-    ) -> int: ...
