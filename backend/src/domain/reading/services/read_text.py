@@ -3,8 +3,10 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
+from itertools import pairwise
 from typing import Self
 
+from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.character_offset import CharacterRange
 
 READING_SPEED_CHARACTERS_PER_SECOND = 60
@@ -33,8 +35,8 @@ class StandardPageRange:
 
 
 def standard_pages(characters: int) -> int:
-    """Characters as a whole number of standard pages."""
-    return round(characters / STANDARD_PAGE_CHARACTERS)
+    """Characters as a whole number of standard pages, an exact half rounding up."""
+    return (characters + STANDARD_PAGE_CHARACTERS // 2) // STANDARD_PAGE_CHARACTERS
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,12 @@ class ReadText:
     """Disjoint, non-empty character ranges in book order."""
 
     ranges: tuple[CharacterRange, ...]
+
+    def __post_init__(self) -> None:
+        if any(span.length == 0 for span in self.ranges):
+            raise DomainError("Read text cannot hold an empty range")
+        if any(later.start <= earlier.end for earlier, later in pairwise(self.ranges)):
+            raise DomainError("Read text ranges must be disjoint and in book order")
 
     @classmethod
     def of(cls, page_view_spans: Iterable[PageViewSpan]) -> Self:
@@ -76,3 +84,6 @@ class ReadText:
             else:
                 joined.append(StandardPageRange(first, last))
         return tuple(joined)
+
+
+NOTHING_READ = ReadText(())

@@ -88,8 +88,9 @@ _Avoid_: chapter progress
 **Pages Read**:
 The characters a Reading Session had on screen long enough to read, each
 counted once however often its page was shown, in standard pages of 1,500
-characters. The same Page Views count towards Chapter Coverage.
-_Avoid_: page range, pages turned
+characters. Shown with the standard pages the read text lies on. The same Page
+Views count towards Chapter Coverage.
+_Avoid_: pages turned, start page, end page
 
 **Read Chapter**:
 A Chapter whose Chapter Coverage has passed the threshold for counting as read.

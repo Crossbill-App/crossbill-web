@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.services.read_text import ReadText
+from src.domain.reading.services.read_text import NOTHING_READ
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatistics,
     ReadingStatisticsCalculator,
@@ -58,7 +58,7 @@ class BookStatisticsQuery:
             ReadingStretch(
                 start_time=start_time,
                 end_time=end_time,
-                characters_read=read.get(session_id, ReadText(())).characters,
+                characters_read=read.get(session_id, NOTHING_READ).characters,
             )
             for session_id, start_time, end_time in sessions
         ]

@@ -20,7 +20,7 @@ from src.application.reading.queries.reading_sessions import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
-from src.domain.reading.services.read_text import ReadText
+from src.domain.reading.services.read_text import NOTHING_READ, ReadText
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
@@ -53,29 +53,25 @@ class ReadingSessionQuery:
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
         session_ids = [row.id for row in sessions]
         highlights = await self._fetch_highlights_by_session(session_ids, user_id, labels)
-        read = await fetch_read_text(
-            self.db,
-            ReadingSessionORM.id.in_(session_ids),
-            ReadingSessionORM.user_id == user_id.value,
-        )
+        read = await self._fetch_read_text(session_ids, user_id)
 
         return ReadingSessionPageView(
             sessions=tuple(
-                ReadingSessionView(
-                    id=row.id,
-                    book_id=row.book_id,
-                    device_id=row.device_id,
-                    content_hash=row.content_hash,
-                    start_time=row.start_time,
-                    end_time=row.end_time,
-                    pages_read=read.get(row.id, ReadText(())).pages,
-                    read_ranges=read.get(row.id, ReadText(())).page_ranges,
-                    created_at=row.created_at,
-                    highlights=highlights.get(row.id, ()),
-                )
+                _session_view(row, read.get(row.id, NOTHING_READ), highlights.get(row.id, ()))
                 for row in sessions
             ),
             total=total,
+        )
+
+    async def _fetch_read_text(
+        self, session_ids: list[int], user_id: UserId
+    ) -> dict[int, ReadText]:
+        if not session_ids:
+            return {}
+        return await fetch_read_text(
+            self.db,
+            ReadingSessionORM.id.in_(session_ids),
+            ReadingSessionORM.user_id == user_id.value,
         )
 
     async def _book_exists(self, book_id: BookId, user_id: UserId) -> bool:
@@ -148,6 +144,23 @@ class ReadingSessionQuery:
             session_id: tuple(_highlight_view(row, labels) for row in highlights)
             for session_id, highlights in grouped.items()
         }
+
+
+def _session_view(
+    row: ReadingSessionORM, read: ReadText, highlights: tuple[SessionHighlightView, ...]
+) -> ReadingSessionView:
+    return ReadingSessionView(
+        id=row.id,
+        book_id=row.book_id,
+        device_id=row.device_id,
+        content_hash=row.content_hash,
+        start_time=row.start_time,
+        end_time=row.end_time,
+        pages_read=read.pages,
+        read_ranges=read.page_ranges,
+        created_at=row.created_at,
+        highlights=highlights,
+    )
 
 
 def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> SessionHighlightView:

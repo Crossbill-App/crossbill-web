@@ -8,14 +8,6 @@ interface SessionCardProps {
   session: ReadingSession;
 }
 
-/**
- * One reading session in the sessions list: when it happened, which pages it
- * read and how long it ran.
- *
- * Padded like the other list cards so the rows line up. Nothing here is clickable yet, so the card is a plain `Box` rather than the
- * hoverable action area: a button that opens nothing would promise a detail
- * view the tab does not have.
- */
 const pagesLine = (t: TFunction, session: ReadingSession) => {
   const pagesRead = t('book.statistics.sessionCard.pagesRead', { count: session.pages_read });
   if (session.read_ranges.length === 0) {
@@ -28,6 +20,14 @@ const pagesLine = (t: TFunction, session: ReadingSession) => {
 const pageRange = (t: TFunction, { first, last }: StandardPageRange) =>
   first === last ? String(first) : t('book.statistics.sessionCard.pageRange', { first, last });
 
+/**
+ * One reading session in the sessions list: when it happened, which pages it
+ * read and how long it ran.
+ *
+ * Padded like the other list cards so the rows line up. Nothing here is clickable yet, so the card is a plain `Box` rather than the
+ * hoverable action area: a button that opens nothing would promise a detail
+ * view the tab does not have.
+ */
 export const SessionCard = ({ session }: SessionCardProps) => {
   const { t } = useTranslation();
 

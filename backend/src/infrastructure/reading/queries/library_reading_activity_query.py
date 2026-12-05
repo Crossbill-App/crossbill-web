@@ -23,7 +23,7 @@ from src.domain.reading.services.library_reading_activity_calculator import (
 from src.domain.reading.services.library_reading_stats_calculator import (
     LibraryReadingStatsCalculator,
 )
-from src.domain.reading.services.read_text import ReadText
+from src.domain.reading.services.read_text import NOTHING_READ
 from src.domain.reading.services.reading_activity_calculator import WINDOW_DAYS
 from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -71,7 +71,7 @@ class LibraryReadingActivityQuery:
                 ReadingStretch(
                     start_time=start_time,
                     end_time=end_time,
-                    characters_read=read.get(session_id, ReadText(())).characters,
+                    characters_read=read.get(session_id, NOTHING_READ).characters,
                 )
             )
 
