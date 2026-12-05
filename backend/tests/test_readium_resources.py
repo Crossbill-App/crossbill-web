@@ -498,10 +498,10 @@ class TestConditionalRequests:
         the two from outside, so the spy is the assertion.
         """
         etag = (await client.get(resource_url(nested_toc_book.id, CHAPTER_1))).headers["etag"]
-        calls: list[str | None] = []
+        calls: list[str] = []
         original = FileRepository.get_epub
 
-        async def counting(self: FileRepository, filename: str | None) -> bytes | None:
+        async def counting(self: FileRepository, filename: str) -> bytes:
             calls.append(filename)
             return await original(self, filename)
 

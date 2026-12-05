@@ -4,6 +4,8 @@ import asyncio
 import logging
 from typing import Any
 
+from src.application.library.protocols.file_repository import StoredEpubMissingError
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,13 +26,10 @@ class S3FileRepository:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _get_object(self, key: str) -> bytes | None:
-        """Get an object from S3 by exact key. Returns None if not found."""
-        try:
-            response = self._client.get_object(Bucket=self._bucket, Key=key)
-            return response["Body"].read()  # type: ignore[no-any-return]
-        except self._client.exceptions.NoSuchKey:
-            return None
+    def _get_object(self, key: str) -> bytes:
+        """Get an object from S3 by exact key, raising the client's NoSuchKey if not found."""
+        response = self._client.get_object(Bucket=self._bucket, Key=key)
+        return response["Body"].read()  # type: ignore[no-any-return]
 
     def _delete_object(self, key: str) -> bool:
         """Delete an object from S3 by exact key. Returns True if deleted."""
@@ -75,18 +74,16 @@ class S3FileRepository:
         logger.info(f"Uploaded cover to S3: {key}")
         return filename
 
-    async def delete_epub(self, filename: str | None) -> bool:
+    async def delete_epub(self, filename: str) -> bool:
         """
         Delete an EPUB file from S3 by filename.
 
         Args:
-            filename: Name of the file to delete, or None
+            filename: Name of the file to delete
 
         Returns:
-            True if deleted, False if not found, error, or filename is None
+            True if deleted, False if not found or on error
         """
-        if filename is None:
-            return False
         _validate_filename(filename)
         return await asyncio.to_thread(self._delete_object, f"epubs/{filename}")
 
@@ -105,20 +102,18 @@ class S3FileRepository:
         _validate_filename(filename)
         return await asyncio.to_thread(self._delete_object, f"book-covers/{filename}")
 
-    async def get_epub(self, filename: str | None) -> bytes | None:
+    async def get_epub(self, filename: str) -> bytes:
         """
         Retrieve EPUB file content from S3 by filename.
 
-        Args:
-            filename: Name of the file to retrieve, or None
-
-        Returns:
-            EPUB bytes or None if not found or filename is None
+        Raises:
+            StoredEpubMissingError: If the bucket holds no EPUB by that name.
         """
-        if filename is None:
-            return None
         _validate_filename(filename)
-        return await asyncio.to_thread(self._get_object, f"epubs/{filename}")
+        try:
+            return await asyncio.to_thread(self._get_object, f"epubs/{filename}")
+        except self._client.exceptions.NoSuchKey as e:
+            raise StoredEpubMissingError(filename) from e
 
     async def get_cover(self, filename: str | None) -> bytes | None:
         """
@@ -133,4 +128,7 @@ class S3FileRepository:
         if filename is None:
             return None
         _validate_filename(filename)
-        return await asyncio.to_thread(self._get_object, f"book-covers/{filename}")
+        try:
+            return await asyncio.to_thread(self._get_object, f"book-covers/{filename}")
+        except self._client.exceptions.NoSuchKey:
+            return None

@@ -40,12 +40,11 @@ class PublicationResourceQueryProtocol(Protocol):
         caller is what separates them.
 
         Raises:
-            EbookFileNotFoundError: If the index is stored but its EPUB is not.
             InvalidEbookError: If the archive or the member cannot be read.
             PublicationResourceNotFoundError: If the index lists no such file,
                 or the archive holds no such member.
 
-        Neither the missing EPUB nor the missing member is reached once a
-        version matched, which is answered before the file store is read.
+        Neither a lost EPUB nor a missing member is reached once a version
+        matched, which is answered before the file store is read.
         """
         ...

@@ -11,7 +11,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.web_reader.publications import ParsedPublication
 from src.application.web_reader.queries.publication_resource import PublicationResourceView
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.library.exceptions import EbookFileNotFoundError, InvalidEbookError
+from src.domain.library.exceptions import InvalidEbookError
 from src.domain.web_reader.exceptions import PublicationResourceNotFoundError
 from src.infrastructure.common.zip_members import read_member
 from src.infrastructure.web_reader.mappers.publication_json import publication_from_json
@@ -48,8 +48,6 @@ class PublicationResourceQuery:
             return PublicationResourceView(media_type=media_type, content=None, version=version)
 
         content = await self.file_repository.get_epub(orm.file_name)
-        if content is None:
-            raise EbookFileNotFoundError(book_id.value)
 
         member = await asyncio.to_thread(_read_member, content, path)
         return PublicationResourceView(media_type=media_type, content=member, version=version)

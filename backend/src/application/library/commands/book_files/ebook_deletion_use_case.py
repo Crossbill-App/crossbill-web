@@ -16,24 +16,11 @@ class EbookDeletionUseCase:
         self.file_repository = file_repository
 
     async def delete_ebook(self, book: Book) -> bool:
-        """
-        Delete ebook file and cover from storage.
-
-        Attempts to delete the ebook file and cover. Returns True if an ebook was deleted.
-
-        Args:
-            book: The book domain entity
-
-        Returns:
-            True if at least one ebook file was deleted, False if no files existed
-        """
+        """Delete the book's EPUB and cover from storage; ``False`` if storage held no EPUB."""
         epub_deleted = await self.file_repository.delete_epub(book.ebook_file)
-
         await self.file_repository.delete_cover(book.cover_file)
-
         if epub_deleted:
-            logger.info(f"Deleted ebook file(s) for book {book.id.value}")
-            return True
-
-        logger.info(f"No ebook files found for book {book.id.value}")
-        return False
+            logger.info(f"Deleted the EPUB of book {book.id.value}")
+        else:
+            logger.info(f"Storage held no EPUB for book {book.id.value}")
+        return epub_deleted

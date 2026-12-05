@@ -18,7 +18,6 @@ from src.application.web_reader.protocols.publication_repository import (
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.library.entities.book import Book
-from src.domain.library.exceptions import EbookFileNotFoundError
 from src.domain.reading.exceptions import BookNotFoundError
 
 logger = logging.getLogger(__name__)
@@ -48,7 +47,6 @@ class GetPublicationUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            EbookFileNotFoundError: If the book has no stored EPUB to derive from.
             InvalidEbookError: If that EPUB cannot be parsed.
         """
         publication = await self.publication_repository.get(BookId(book_id), UserId(user_id))
@@ -67,8 +65,6 @@ class GetPublicationUseCase:
 
     async def _derive(self, book: Book) -> ParsedPublication:
         content = await self.file_repository.get_epub(book.ebook_file)
-        if content is None:
-            raise EbookFileNotFoundError(book.id.value)
         # Off the event loop: parsing drives zipfile and lxml over a whole book,
         # and this is the plain GET a reader issues on open, not a slow write.
         publication = await asyncio.to_thread(self.publication_parser.parse_publication, content)

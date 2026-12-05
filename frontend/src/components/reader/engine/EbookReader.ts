@@ -137,13 +137,10 @@ export interface EbookAppearance {
 /** Which way a page turn was asked to go. */
 export type PageTurnDirection = 'next' | 'previous';
 
-/** Whether the book has no publication at all, or one that could not be read. */
-export type PublicationUnavailableReason = 'missing' | 'error';
-
-/** There is nothing to open: the book has no publication, or fetching it failed. */
+/** There is nothing to open: fetching the publication failed, or what came back is not one. */
 export class PublicationUnavailableError extends Error {
-  constructor(readonly reason: PublicationUnavailableReason) {
-    super(`The publication is unavailable (${reason}).`);
+  constructor() {
+    super('The publication is unavailable.');
     this.name = 'PublicationUnavailableError';
   }
 }

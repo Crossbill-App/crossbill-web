@@ -20,7 +20,7 @@ const BOOT_TIMEOUT_MS = 15_000;
 const FINISH_LANDING_TIMEOUT_MS = 3_000;
 
 /** How an attempt at a book ended. */
-type EbookReaderOutcome = 'open' | 'missing' | 'error' | 'timeout';
+type EbookReaderOutcome = 'open' | 'error' | 'timeout';
 
 /** Whether the book is on screen, on its way there, or out of reach and why. */
 type EbookReaderStatus = 'idle' | 'opening' | EbookReaderOutcome;
@@ -88,7 +88,6 @@ export interface EbookReaderState {
 }
 
 const outcomeOfFailure = (error: unknown): EbookReaderOutcome => {
-  if (error instanceof PublicationUnavailableError) return error.reason;
   if (error instanceof DOMException && error.name === 'TimeoutError') return 'timeout';
   return 'error';
 };

@@ -39,7 +39,6 @@ import {
   highlightLocatorApi,
   highlightLocatorsApi,
   LINK_INTO_THE_BOOK,
-  noPublication,
   readingPositionApi,
   readiumApi,
 } from '@tests/msw/readiumApi';
@@ -248,17 +247,6 @@ test('an arrow key pressed before the book is on screen does not jam it', async 
   await expectProgress(screen, '0%');
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
-});
-
-test('a book with no EPUB explains there is nothing to read', async () => {
-  worker.use(...aReadableBook());
-  worker.use(...noPublication);
-
-  const screen = await renderApp({ path: '/book/1/read' });
-
-  await expect.element(screen.getByRole('alert')).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'Back to book' })).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
 });
 
 test('a book whose manifest cannot be read says so and offers a retry', async () => {

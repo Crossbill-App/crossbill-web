@@ -27,7 +27,6 @@ class GetPublicationResourceUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            EbookFileNotFoundError: If the book has no stored EPUB.
             InvalidEbookError: If the member cannot be read.
             PublicationIndexUnavailableError: If the book's index could not be stored.
             PublicationResourceNotFoundError: If the publication lists no such file.

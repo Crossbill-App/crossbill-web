@@ -423,14 +423,13 @@ export class ReadiumReader implements EbookReader {
 
   private async publicationFrom(manifestUrl: string, signal?: AbortSignal): Promise<Publication> {
     const response = await fetch(manifestUrl, { signal });
-    if (response.status === 404) throw new PublicationUnavailableError('missing');
-    if (!response.ok) throw new PublicationUnavailableError('error');
+    if (!response.ok) throw new PublicationUnavailableError();
 
     const manifest = await response
       .json()
       .then((payload: unknown) => Manifest.deserialize(payload))
       .catch(() => null);
-    if (!manifest) throw new PublicationUnavailableError('error');
+    if (!manifest) throw new PublicationUnavailableError();
 
     // The self link is the publication's base URL, which Readium injects as
     // `<base href>` into every chapter, so the book's own relative URLs are ours.

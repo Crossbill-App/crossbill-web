@@ -31,7 +31,6 @@ async def read_epub_locations(
     """Fetch and open the book's EPUB.
 
     Raises:
-        EbookFileNotFoundError: If the book has no stored EPUB.
         BookFileUnreadableError: If the EPUB's text cannot be read.
     """
     try:

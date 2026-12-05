@@ -144,7 +144,6 @@ class HighlightUploadUseCase:
 
         Raises:
             BookNotFoundError: If book doesn't exist
-            EbookFileNotFoundError: If the book has no stored EPUB
             UnreadableEpubError: If the stored EPUB's text cannot be read
         """
         logger.info(

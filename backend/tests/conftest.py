@@ -148,8 +148,8 @@ TEST_BOOK_LENGTH = CharacterOffset(10_000)
 
 
 def book_row(ebook_file: str | None = None, **columns: Any) -> Book:  # noqa: ANN401
-    """A book row naming an EPUB file of its own, which storage does not hold, and
-    ``TEST_BOOK_LENGTH`` characters long, unless the arguments say otherwise."""
+    """A book row ``TEST_BOOK_LENGTH`` characters long, naming an EPUB file of its own,
+    unless the arguments say otherwise. Storage holds no such file: see ``store_epub``."""
     return Book(
         ebook_file=ebook_file or f"{uuid.uuid4()}.epub",
         **({"total_characters": TEST_BOOK_LENGTH} | columns),
@@ -218,17 +218,6 @@ async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB)
     )
     assert response.status_code == HTTP_200_OK, response.text
     return response.json()["book_id"]
-
-
-@pytest.fixture
-async def ereader_book(db_session: AsyncSession, test_user: User) -> Book:
-    """A book the e-reader knows, whose EPUB file storage does not hold."""
-    return await create_test_book(
-        db_session=db_session,
-        user_id=test_user.id,
-        title="Placeable Book",
-        client_book_id=EREADER_CLIENT_BOOK_ID,
-    )
 
 
 @pytest.fixture

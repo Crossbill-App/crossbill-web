@@ -195,7 +195,6 @@ class SaveReadingPositionUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            EbookFileNotFoundError: If the book has no EPUB to place a position in.
             UnresolvablePositionError: If the EPUB does not hold the place the locator
                 names, or holds it too weakly.
             BookFileUnreadableError: If the stored EPUB cannot be read at all.

@@ -15,6 +15,7 @@ from src.application.library.locations import (
     Placement,
 )
 from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -153,13 +154,13 @@ class StubFileRepository:
     async def save_cover(self, filename: str, content: bytes) -> str:
         return filename
 
-    async def delete_epub(self, filename: str | None) -> bool:
+    async def delete_epub(self, filename: str) -> bool:
         return True
 
     async def delete_cover(self, filename: str | None) -> bool:
         return True
 
-    async def get_epub(self, filename: str | None) -> bytes | None:
+    async def get_epub(self, filename: str) -> bytes:
         return PLACEHOLDER_EPUB
 
     async def get_cover(self, filename: str | None) -> bytes | None:
@@ -167,13 +168,15 @@ class StubFileRepository:
 
 
 class EpubsByName(StubFileRepository):
-    """Serves the EPUBs it holds by file name, and nothing for any other name."""
+    """Serves the EPUBs it holds by file name, and has lost any other name."""
 
     def __init__(self, epubs: dict[str, bytes]) -> None:
         self._epubs = epubs
 
-    async def get_epub(self, filename: str | None) -> bytes | None:
-        return self._epubs.get(filename) if filename else None
+    async def get_epub(self, filename: str) -> bytes:
+        if filename not in self._epubs:
+            raise StoredEpubMissingError(filename)
+        return self._epubs[filename]
 
 
 class ObservedBook:

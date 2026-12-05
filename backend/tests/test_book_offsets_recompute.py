@@ -70,7 +70,7 @@ from tests.test_locator_ingest import (
 
 EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"
-MISSING_FILE = "missing.epub"
+LOST_FILE = "lost.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
 
 CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
@@ -396,18 +396,20 @@ async def test_the_books_of_every_user_are_recomputed(
     assert (await stored(db_session, their_book)).total_characters == CharacterOffset(272)
 
 
-@pytest.mark.parametrize("ebook_file", [BROKEN_FILE, MISSING_FILE])
-async def test_a_book_whose_epub_cannot_be_read_is_left_for_the_next_run(
+@pytest.mark.parametrize(
+    "ebook_file", [BROKEN_FILE, LOST_FILE], ids=["unreadable", "lost-from-storage"]
+)
+async def test_a_book_whose_epub_is_unreadable_or_lost_is_left_for_the_next_run(
     db_session: AsyncSession, test_user: models.User, ebook_file: str
 ) -> None:
-    """The unreadable book comes first, so a run that stopped at it would skip the other."""
-    unreadable = await book(db_session, test_user.id, ebook_file)
-    stale = await highlight(db_session, unreadable, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
+    """The skipped book comes first, so a run that stopped at it would skip the other."""
+    skipped = await book(db_session, test_user.id, ebook_file)
+    stale = await highlight(db_session, skipped, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
     readable = await book(db_session, test_user.id, EPUB_FILE)
 
     await recompute_outdated(db_session)
 
-    left = await stored(db_session, unreadable)
+    left = await stored(db_session, skipped)
     assert (left.total_characters, left.offsets_version) == (CharacterOffset(9999), None)
     assert offsets(await stored(db_session, stale)) == STALE
     assert (await stored(db_session, readable)).offsets_version == RULE_VERSION
