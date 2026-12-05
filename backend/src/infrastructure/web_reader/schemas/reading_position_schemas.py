@@ -12,7 +12,6 @@ from math import isfinite
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
-from src.application.web_reader.queries.publication_positions import MAX_PUBLICATION_POSITIONS
 from src.application.web_reader.queries.resume_position import ResumeSource
 
 
@@ -28,21 +27,13 @@ class BrowserLocatorLocationsSchema(BaseModel):
     """A Locator's ``locations``: the same place said in several ways.
 
     Every field is optional, because a navigator fills in only what its current view
-    can supply. The two numeric ones are bounded here rather than defended downstream,
-    because both feed arithmetic: ``position`` indexes a list this API served, so past
-    its ceiling it indexes no list that could exist and would credit a sitting with
-    billions of pages; a progression is multiplied by a resource's length.
+    can supply. The progression is bounded here rather than defended downstream,
+    because it is multiplied by a resource's length. Readium's ``position`` is not
+    declared: a browser that sends it is not refused, and the field is dropped.
     """
 
     model_config = ConfigDict(populate_by_name=True)
 
-    position: int | None = Field(
-        default=None,
-        description=(
-            "1-based index into this publication's position list -- the synthetic "
-            "page the reader is shown"
-        ),
-    )
     progression: float | None = Field(
         default=None,
         ge=0,
@@ -73,17 +64,6 @@ class BrowserLocatorLocationsSchema(BaseModel):
         serialised as JSON, so the 422 becomes a 500 and the caller learns nothing.
         """
         return None if isinstance(value, float) and not isfinite(value) else value
-
-    @field_validator("position", mode="before")
-    @classmethod
-    def drop_page_off_the_list(cls, value: object) -> object:
-        """Read a page outside this publication's position list as no page at all.
-
-        The page is what a sitting is *labelled* with, while the locator beside it is
-        the reading; refusing the write over a miscounted label would cost the reading.
-        """
-        off_list = isinstance(value, int) and not 1 <= value <= MAX_PUBLICATION_POSITIONS
-        return None if off_list else value
 
 
 class BrowserLocatorSchema(BaseModel):
@@ -145,7 +125,7 @@ class ReadingPositionUpdate(BaseModel):
             "Whether the reader is leaving the book. The position is stored either "
             "way; this ends the reading session rather than leaving it to be "
             "extended, and deletes it if it lasted under the minimum session "
-            "duration or ended where it started."
+            "duration or has no Page View."
         ),
     )
 

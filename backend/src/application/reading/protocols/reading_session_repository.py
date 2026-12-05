@@ -52,6 +52,10 @@ class ReadingSessionRepositoryProtocol(Protocol):
         """Insert the session's new Page Views, leaving the stored session row as it is."""
         ...
 
+    async def has_page_views(self, session_id: ReadingSessionId) -> bool:
+        """Whether any Page View is stored on the session."""
+        ...
+
     async def delete(self, session_id: ReadingSessionId, user_id: UserId) -> None:
         """Delete one of the user's sessions, with its Page Views; a missing one is no error."""
         ...

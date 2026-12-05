@@ -6466,18 +6466,6 @@
       },
       "BrowserLocatorLocationsSchema": {
         "properties": {
-          "position": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Position",
-            "description": "1-based index into this publication's position list -- the synthetic page the reader is shown"
-          },
           "progression": {
             "anyOf": [
               {
@@ -6533,7 +6521,7 @@
         },
         "type": "object",
         "title": "BrowserLocatorLocationsSchema",
-        "description": "A Locator's ``locations``: the same place said in several ways.\n\nEvery field is optional, because a navigator fills in only what its current view\ncan supply. The two numeric ones are bounded here rather than defended downstream,\nbecause both feed arithmetic: ``position`` indexes a list this API served, so past\nits ceiling it indexes no list that could exist and would credit a sitting with\nbillions of pages; a progression is multiplied by a resource's length."
+        "description": "A Locator's ``locations``: the same place said in several ways.\n\nEvery field is optional, because a navigator fills in only what its current view\ncan supply. The progression is bounded here rather than defended downstream,\nbecause it is multiplied by a resource's length. Readium's ``position`` is not\ndeclared: a browser that sends it is not refused, and the field is dropped."
       },
       "BrowserLocatorSchema": {
         "properties": {
@@ -10457,7 +10445,7 @@
           "closing": {
             "type": "boolean",
             "title": "Closing",
-            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or ended where it started.",
+            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or has no Page View.",
             "default": false
           }
         },

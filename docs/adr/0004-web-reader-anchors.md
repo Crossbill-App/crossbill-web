@@ -9,7 +9,8 @@
   requirement that a Page View fit its session; 2026-12-02 — *Amendment 12* makes the
   Character Offset the derived ordering coordinate; 2026-12-02 — *Amendment 13* drops
   the Locator source hashes; 2026-12-03 — *Amendment 14* moves the conversion to
-  `crossbill-location`
+  `crossbill-location`; 2026-12-05 — *Amendment 15* revises the session rules of
+  *Amendments 3, 10 and 12*
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -550,6 +551,9 @@ reports a position:
 > KOReader sync's filters. The reader also sends `closing` on `pagehide`, since
 > closing the tab or reloading unmounts nothing.
 
+> **Amended by *Amendment 15*.** A write moves where the session stopped to the
+> place written, backwards as well as forwards; nothing keeps the furthest extent.
+
 The session records `device_id = "crossbill-web-reader"`, a name three places
 share (`domain/common/devices.py`, since §6 keeps `reading` from depending on
 the web reader existing). It keeps browser reading distinguishable in the
@@ -564,9 +568,12 @@ and a value outside Readium's 1-based list is treated as absent, not refused.
 The range keeps the furthest the sitting reached, as the xpoint range does.
 
 Leaving them null was not merely a blank line on a card: the activity grid
-counts pages only when **every** session of a book has them
-(`ActivityUnitRule.EVERY_SESSION_PAGED`), so one page-less web session silently
-rewrote a KOReader-read book's whole year from pages into minutes.
+counted pages only when **every** session of a book had them, so one page-less
+web session silently rewrote a KOReader-read book's whole year from pages into
+minutes.
+
+> **Amended by *Amendment 15*.** A Web Reader session stores no pages, and the
+> request carries no `locations.position`.
 
 **A jump back across the book is a new sitting.** Somebody who finishes a novel
 and starts it again half an hour later would otherwise be one sitting reporting
@@ -576,6 +583,8 @@ sequence of page turns, and re-reading the previous chapter sits inside it.
 
 > **Amended by *Amendment 10*.** The sitting the jump ends is extended to the
 > jump's moment, though not to where it landed.
+
+> **Amended by *Amendment 15*.** A jump back no longer ends a sitting.
 
 ### The new table is a bookmark, not a second source of truth
 
@@ -1253,7 +1262,9 @@ this amendment replaces them.
   start.
 - **The `closing` write cleans up.** A session shorter than
   `MINIMUM_READING_SESSION_DURATION`, or whose start and end positions are equal,
-  is deleted on its `closing` write, with its Page Views by cascade. These are
+  is deleted on its `closing` write, with its Page Views by cascade.
+  (*Amendment 15* replaces "start and end positions are equal" with "has no Page
+  View".) These are
   the filters the KOReader sync applies, so opening a book and closing it again
   still leaves no row. A tab that dies without its `closing` write leaves the
   row behind. A session still ends by not being extended; only the cleanup runs.
@@ -1262,6 +1273,8 @@ this amendment replaces them.
   to `now` and takes the write's Page Views; the new session starts with none.
   An idle gap is unchanged: the old session is not extended, and Page Views that
   fit neither session are dropped.
+
+  > **Amended by *Amendment 15*.** A backward jump no longer ends the sitting.
 
   > **Amended by *Amendment 11*.** After an idle gap the old session takes the
   > write's Page Views, still unextended, and the new session starts with none.
@@ -1293,7 +1306,8 @@ batch, and the next sitting starts with none:
   extending it. A tab left in the background and closed later still has its
   last screen in the batch, and that screen belongs to the old sitting.
 - **Web Reader, backward jump:** the old session, extended to the jump, as
-  *Amendment 10* has it.
+  *Amendment 10* has it. (*Amendment 15*: there is no backward jump any more; the
+  write is an ordinary one.)
 - **Web Reader, overtaken write:** the session the stored position points at,
   without rewriting that session's row.
 
@@ -1328,7 +1342,7 @@ canonical.
   recounted by the offsets job.
 - **The jump back** that starts a new Reading Session is measured in Character
   Offsets: from the session's end offset back to the place written, as a share
-  of `books.total_characters`.
+  of `books.total_characters`. (*Amendment 15* removes the jump back.)
 - **A highlight belongs to a session** when its start offset lies between the
   session's start and end offsets, both included. A session that ends behind
   where it began links nothing.
@@ -1342,6 +1356,9 @@ earlier spine document than the range's end leaves the range as it is. A Web
 Reader user who pages back into an earlier spine document within one Reading
 Session keeps the later end offset until they read on into that later document,
 so progress and the jump-back check lag behind the reader. #1063 closes this.
+
+> **Closed by *Amendment 15*** for the Web Reader: every write sets where the
+> session stopped, in any spine document.
 
 ## Amendment 13: a stored Locator carries no source hash
 
@@ -1426,3 +1443,42 @@ collapsed text.
 > only once both are stored, so a change of the counting rule brings the Locators
 > along. Migration 094 marks every book for that recompute in place of 091's
 > backfill, and a Locator the Web Reader wrote is left as the browser sent it.
+
+## Amendment 15: a Web Reader session ends only by closing or going idle
+
+**Date:** 2026-12-05. **Decided in:** #1114, part of #1063.
+
+A Reading Session is the set of its Page Views, not a range from where it began
+to where it stopped (#1063). The Web Reader kept a session's range honest with
+three rules that only a range needed, and this amendment removes them. It
+revises *Amendment 3*'s "A jump back across the book is a new sitting" and its
+pages, *Amendment 10*'s cleanup filter and jump-back rule, and *Amendment 12*'s
+jump back.
+
+- **No jump-back split.** A Reading Session ends when the reader closes the
+  book or when no write arrives for `WEB_READING_SESSION_IDLE_SECONDS`. A
+  reader who jumps from the last chapter to the first stays in one session, and
+  its Page Views go to that session. Starting a finished book again without a
+  break is one session too; its Page Views say which text was read, so it
+  claims no pages it did not show.
+- **Where the session stopped follows the reader.** Each write that moved the
+  stored position, and each `opening` write, sets the session's stopping place
+  to the place written, backwards as well as forwards and in any spine
+  document. Progress and resume therefore show where the reader is, not the
+  furthest they reached. A write that moved no position still extends the
+  session and leaves the stopping place where it was: the position it carries
+  may be one another tab left long ago.
+- **No synthetic page.** The request no longer declares `locations.position`,
+  the browser does not send it, and a Web Reader session stores no
+  `start_page` or `end_page`. *Amendment 3* stored them because the activity
+  grid counted pages only when every session of a book had them. That rule
+  (`ActivityUnitRule`) is gone since #1061: pages read are counted from the
+  characters of a session's Page Views, in standard pages of 1,500 characters.
+- **The closing write keeps a session by the KOReader sync's rule.** A session
+  is deleted on its `closing` write when it lasted less than
+  `MINIMUM_READING_SESSION_DURATION` or has no Page View, counting the Page
+  Views earlier writes of the session stored. Where it began and stopped no
+  longer matters.
+
+The session still records where it began (`start_xpoint`, `start_offset`,
+`start_locator`). Nothing reads them, and #1116 drops them.

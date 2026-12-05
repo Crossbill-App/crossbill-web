@@ -11,9 +11,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
+from src.domain.common.value_objects import (
+    BookId,
+    CharacterOffset,
+    ReadingSessionId,
+    UserId,
+    XPoint,
+)
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
+from src.domain.reading.value_objects.session_offsets import ReadingPlace
 from src.infrastructure.reading.orm.reading_session_model import (
     ReadingSession as ReadingSessionORM,
 )
@@ -27,6 +34,13 @@ READER = UserId(1)
 OTHER_READER = UserId(2)
 
 
+def reaching(paragraph: int) -> ReadingPlace:
+    return ReadingPlace(
+        XPoint.parse(f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().0"),
+        CharacterOffset(paragraph * 100),
+    )
+
+
 @pytest.fixture
 def sessions(db_session: AsyncSession) -> ReadingSessionRepository:
     return ReadingSessionRepository(db_session)
@@ -38,8 +52,8 @@ def a_session(book: Book, reader: UserId = READER) -> ReadingSession:
         book_id=BookId(book.id),
         start_time=STARTED,
         end_time=STARTED,
-        start_page=3,
-        end_page=3,
+        began_at=reaching(3),
+        stopped_at=reaching(3),
     )
 
 
@@ -55,7 +69,7 @@ class TestSavingASession:
 
         assert saved.id.value > 0
         assert saved.book_id == BookId(test_book.id)
-        assert saved.end_page == 3
+        assert saved.stopped_at == reaching(3)
         assert await row_count(db_session) == 1
 
     async def test_saving_an_extended_session_rewrites_its_own_row(
@@ -64,7 +78,7 @@ class TestSavingASession:
         """The web reader writes one session as the reading goes on, not one per write."""
         opened = await sessions.save(a_session(test_book))
 
-        opened.extend_to(STARTED + timedelta(minutes=20), page=12)
+        opened.extend_to(STARTED + timedelta(minutes=20), place=reaching(12))
         saved = await sessions.save(opened)
 
         assert saved.id == opened.id
@@ -75,7 +89,7 @@ class TestSavingASession:
         stored = await sessions.find_by_id(opened.id, READER)
         assert stored is not None
         assert as_aware(stored.end_time) == STARTED + timedelta(minutes=20)
-        assert stored.end_page == 12
+        assert (stored.began_at, stored.stopped_at) == (reaching(3), reaching(12))
 
     async def test_extending_a_session_leaves_the_identity_it_deduplicates_on(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession
@@ -130,7 +144,7 @@ class TestFindingASessionById:
 
         assert found is not None
         assert found.id == saved.id
-        assert found.start_page == 3
+        assert found.began_at == reaching(3)
 
     async def test_another_readers_session_reads_as_absent(
         self, sessions: ReadingSessionRepository, test_book: Book, db_session: AsyncSession

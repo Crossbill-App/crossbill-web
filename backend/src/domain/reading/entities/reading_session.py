@@ -54,8 +54,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     # Only the Web Reader records where a session began.
     began_at: ReadingPlace | None = None
     stopped_at: ReadingPlace | None = None
-    start_page: int | None = None
-    end_page: int | None = None
 
     # Metadata
     device_id: str | None = None
@@ -84,8 +82,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         book_id: BookId,
         start_time: datetime,
         end_time: datetime,
-        start_page: int | None = None,
-        end_page: int | None = None,
         began_at: ReadingPlace | None = None,
         stopped_at: ReadingPlace | None = None,
         device_id: str | None = None,
@@ -98,8 +94,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             book_id: Book that was read
             start_time: Session start time
             end_time: Session end time
-            start_page: Optional starting page
-            end_page: Optional ending page
             began_at: Where the reader began, which only the Web Reader records
             stopped_at: Where the reader stopped
             device_id: Optional device identifier
@@ -114,60 +108,40 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            start_page=start_page,
-            end_page=end_page,
             began_at=began_at,
             stopped_at=stopped_at,
             device_id=device_id,
             _highlight_ids=[],
         )
 
-    def extend_to(
-        self,
-        moment: datetime,
-        place: ReadingPlace | None = None,
-        page: int | None = None,
-    ) -> None:
-        """Carry an ongoing session forward to where the reader now is.
+    def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
+        """Carry an ongoing session forward to ``moment``, stopped at ``place`` if given.
 
         The end time only ever moves forward: a write that overtook another can
         offer an earlier moment, and taking it would shorten a session that really
-        did run that long. Where the reader stopped moves to the place only when the
-        place is at or after it, and only a session that has a stopping place gets a
-        new one.
+        did run that long. Where the reader stopped follows them backwards as well as
+        forwards.
         """
         if as_aware(moment) < as_aware(self.start_time):
             raise DomainError("A reading session cannot be extended to before it started")
 
         self.end_time = max(as_aware(self.end_time), as_aware(moment))
 
-        if page is not None:
-            if self.start_page is None:
-                self.start_page = page
-            self.end_page = page if self.end_page is None else max(self.end_page, page)
-
-        # Against the stop, not the start: a place behind where the reader has been is
-        # refused, not merely one behind where the session opened.
-        if (
-            place is not None
-            and self.stopped_at is not None
-            and place.offset >= self.stopped_at.offset
-        ):
+        if place is not None:
             self.stopped_at = place
 
-    def lasted(self, minimum_duration: timedelta) -> bool:
-        return as_aware(self.end_time) - as_aware(self.start_time) >= minimum_duration
-
-    def refusal(self, minimum_duration: timedelta) -> Refusal | None:
+    def refusal(
+        self, minimum_duration: timedelta, *, has_stored_page_views: bool
+    ) -> Refusal | None:
         """Why the session is not worth keeping, or ``None`` when it is. Never
         ``END_BEFORE_START``: such a session cannot be built.
 
-        Judged on the Page Views recorded on it, so asked of a session before it is
-        stored, while those are all of them.
+        ``has_stored_page_views`` says whether the store holds Page Views of the session
+        beyond those recorded since loading, which are all the entity sees.
         """
-        if not self.lasted(minimum_duration):
+        if as_aware(self.end_time) - as_aware(self.start_time) < minimum_duration:
             return Refusal.TOO_SHORT
-        if not self._new_page_views:
+        if not (has_stored_page_views or self._new_page_views):
             return Refusal.NO_PAGE_VIEW
         return None
 

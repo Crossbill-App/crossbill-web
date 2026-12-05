@@ -34,13 +34,12 @@ CH2_OFFSET = CharacterOffset(193)
 NOON = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 NOON_ON_THE_WIRE = "2026-05-01T12:00:00Z"
 
-# The navigator's own document, including the two fields nothing server-side
-# derives. Every field here is one the schema declares, so it all comes back.
+# The navigator's own document, including `totalProgression`, which nothing
+# server-side derives. Every field here is one the schema declares, so it all comes back.
 BROWSER_LOCATOR: dict[str, Any] = {
     "href": "resources/OEBPS/chapter2.xhtml",
     "type": MEDIA_TYPE,
     "locations": {
-        "position": 12,
         "progression": 0.4,
         "totalProgression": 0.65,
         "cssSelector": "#second > p:nth-child(2)",

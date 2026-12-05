@@ -346,7 +346,6 @@ async def put_reading_position(
             )
             for page_view in update.page_views
         ],
-        page=update.locator.locations.position,
         opening=update.opening,
         closing=update.closing,
     )

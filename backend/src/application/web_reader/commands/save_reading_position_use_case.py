@@ -25,13 +25,7 @@ from src.application.web_reader.protocols.web_reading_position_repository import
 from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import (
-    BookId,
-    CharacterOffset,
-    ReadingSessionId,
-    UserId,
-)
-from src.domain.library.entities.book import Book
+from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import BookNotFoundError, ReadingSessionNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
@@ -52,17 +46,6 @@ logger = structlog.get_logger(__name__)
 # book cannot place at all is still refused.
 ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
 
-# How far back a reader may jump and still be in the same sitting, as a fraction of
-# the book.
-#
-# A sitting reports the ground it covered, while a write says where the reader is.
-# Those only agree while the reader is going forwards: somebody who starts a novel
-# again half an hour after finishing it would otherwise be one sitting that claims three
-# hundred pages, with the progress bar back on page one. Nobody pages back a quarter of a
-# book -- they follow a link or a bookmark -- and a quarter still leaves room to re-read
-# the longest chapter.
-SAME_SITTING_BACKWARD_FRACTION = 0.25
-
 
 @dataclass(frozen=True)
 class _Reached:
@@ -70,7 +53,6 @@ class _Reached:
 
     place: ReadingPlace
     locator: Locator
-    page: int | None
 
 
 def _drop(book_id: BookId, page_views: list[PageView]) -> None:
@@ -83,39 +65,14 @@ def _drop(book_id: BookId, page_views: list[PageView]) -> None:
         )
 
 
-def _has_restarted(
-    session: ReadingSession, place: ReadingPlace | None, total_characters: CharacterOffset
-) -> bool:
-    """Whether this place is too far behind the session to belong to it, as a share of the
-    book's length; ``False`` when there is no place or the session has no stopping place."""
-    if place is None or session.stopped_at is None:
-        return False
-    jumped_back = session.stopped_at.offset.value - place.offset.value
-    return jumped_back > total_characters.value * SAME_SITTING_BACKWARD_FRACTION
-
-
-def _worth_keeping(session: ReadingSession, minimum_duration: timedelta) -> bool:
-    """Whether the sitting lasted ``minimum_duration`` and moved: the stored Page Views are
-    never loaded, so it is judged on where it began and stopped, or else its pages."""
-    if not session.lasted(minimum_duration):
-        return False
-    if session.began_at is not None and session.stopped_at is not None:
-        return session.began_at.offset != session.stopped_at.offset
-    return session.start_page != session.end_page
-
-
 def _begun_at(book_id: BookId, user_id: UserId, now: datetime, reached: _Reached) -> ReadingSession:
     return ReadingSession.create(
         user_id=user_id,
         book_id=book_id,
         start_time=now,
         end_time=now,
-        # Seeded here or never: a session that opened without a stopping place can never
-        # be given one.
         began_at=reached.place,
         stopped_at=reached.place,
-        start_page=reached.page,
-        end_page=reached.page,
         device_id=WEB_READER_DEVICE_ID,
     )
 
@@ -129,8 +86,8 @@ class SaveReadingPositionUseCase:
 
     A real ``reading_sessions`` row is written too, which is what lets browser reading
     reach the progress bar and the reading statistics without either knowing the web
-    reader exists (ADR-0004, Amendments 3 and 10). Opening the book starts a sitting,
-    each write after that extends it, a gap longer than
+    reader exists (ADR-0004, Amendments 3, 10 and 15). Opening the book starts a sitting,
+    each write after that extends it wherever in the book it lands, a gap longer than
     ``WEB_READING_SESSION_IDLE_SECONDS`` starts a new one, and a reader who closes the
     book ends theirs by saying so -- which deletes it if it fails the filters a
     KOReader session must pass to be stored.
@@ -162,7 +119,6 @@ class SaveReadingPositionUseCase:
         recorded_at: datetime,
         now: datetime,
         page_views: list[PageViewReport],
-        page: int | None = None,
         opening: bool = False,
         closing: bool = False,
     ) -> WebReadingPosition:
@@ -194,13 +150,11 @@ class SaveReadingPositionUseCase:
                 the sitting this write continues or ends, or else to the one it
                 begins; one that cannot be placed, or that finds no sitting, is
                 dropped.
-            page: The synthetic page the reader is shown, if their navigator counts
-                one; what the sitting's page range is labelled with.
             opening: Whether the book has just been opened at this position. Starts a
                 new sitting whether or not the position moved.
             closing: Whether the reader is leaving the book. The position is stored and
                 the session extended either way; this ends the sitting, and deletes it
-                if it is too short or never moved.
+                if it is too short or has no Page View.
 
         Raises:
             BookNotFoundError: If the user has no such book.
@@ -250,12 +204,12 @@ class SaveReadingPositionUseCase:
         # to a page another tab left an hour ago. An opening write says where its own
         # sitting begins, whichever tab is further on.
         reached = (
-            _Reached(ReadingPlace(xpoint, offset), locator, page)
+            _Reached(ReadingPlace(xpoint, offset), locator)
             if recorded.advanced or opening
             else None
         )
         session = await self._continue_session(
-            book=book,
+            book_id=book.id,
             user_id=user,
             was_open=None if opening else recorded.position.reading_session_id,
             now=now,
@@ -270,7 +224,7 @@ class SaveReadingPositionUseCase:
 
     async def _continue_session(
         self,
-        book: Book,
+        book_id: BookId,
         user_id: UserId,
         was_open: ReadingSessionId | None,
         now: datetime,
@@ -279,33 +233,24 @@ class SaveReadingPositionUseCase:
     ) -> ReadingSession | None:
         """The sitting this position belongs to, extended to it or begun at it.
 
-        A write that ends a sitting gives that sitting its Page Views, and the next
-        begins with none: a jump back saves the sitting it leaves extended to the jump,
-        and after an idle gap the old sitting takes them unextended. ``None`` when there
-        is nothing to record: a write that moved no position and found no sitting open
-        is a tab closing on a page another tab has long since left, and a sitting of
-        its own would be a fiction.
+        After an idle gap the old sitting takes the write's Page Views unextended, and
+        the next begins with none. ``None`` when there is nothing to record: a write
+        that moved no position and found no sitting open is a tab closing on a page
+        another tab has long since left, and a sitting of its own would be a fiction.
         """
         last = await self._last_session(was_open, user_id)
-        if last is not None and self._has_gone_idle(last, now):
-            await self._add_to_stored(last, page_views)
-            page_views = []
-        elif last is not None:
-            place = reached.place if reached else None
-            if not _has_restarted(last, place, book.total_characters):
-                last.extend_to(now, place=place, page=reached.page if reached else None)
-                last.record_page_views(page_views)
-                return last
-            # The old sitting ran until the jump, but did not reach where it landed.
-            last.extend_to(now)
+        if last is not None and not self._has_gone_idle(last, now):
+            last.extend_to(now, place=reached.place if reached else None)
             last.record_page_views(page_views)
-            await self._save_if_still_there(last)
+            return last
+        if last is not None:
+            await self._add_to_stored(last, page_views)
             page_views = []
 
         if reached is None:
-            _drop(book.id, page_views)
+            _drop(book_id, page_views)
             return None
-        session = _begun_at(book.id, user_id, now, reached)
+        session = _begun_at(book_id, user_id, now, reached)
         session.record_page_views(page_views)
         return session
 
@@ -343,9 +288,8 @@ class SaveReadingPositionUseCase:
         """
         if session is None:
             return None
-        if closing and not _worth_keeping(session, self.minimum_duration):
-            if session.id.value != 0:
-                await self.session_repository.delete(session.id, session.user_id)
+        if closing and not await self._worth_keeping(session):
+            await self.session_repository.delete(session.id, session.user_id)
             return None
         stored = await self._save_if_still_there(session)
         if stored is None:
@@ -353,6 +297,12 @@ class SaveReadingPositionUseCase:
         if reached is not None:
             await self.session_repository.record_locator(stored.id, reached.locator)
         return stored.id
+
+    async def _worth_keeping(self, session: ReadingSession) -> bool:
+        stored_page_views = await self.session_repository.has_page_views(session.id)
+        return (
+            session.refusal(self.minimum_duration, has_stored_page_views=stored_page_views) is None
+        )
 
     async def _save_if_still_there(self, session: ReadingSession) -> ReadingSession | None:
         """Save the session, or ``None`` if another tab's closing write deleted it meanwhile.

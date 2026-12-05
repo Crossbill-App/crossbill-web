@@ -733,7 +733,7 @@ test('turning a page writes the new position, once the reader settles', async ()
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
   expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
-  expect(writes[0].locator.locations?.position).toBe(2);
+  expect(writes[0].locator.locations).not.toHaveProperty('position');
   expect(writes[0].closing).toBe(false);
 });
 
@@ -750,7 +750,7 @@ test('a run of page turns is written once, and only once it has stopped', async 
   readers[0].reportLocation(aFakeLocation(3));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.locations?.position).toBe(3);
+  expect(writes[0].locator.href).toBe(aFakeLocation(3).href);
 });
 
 test('a beat that writes a move still waiting leaves nothing waiting', async () => {
@@ -779,9 +779,9 @@ test('a beat that writes a move still waiting leaves nothing waiting', async () 
   await expect
     .poll(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
-      return writes.map((write) => write.locator.locations?.position);
+      return writes.map((write) => write.locator.href);
     })
-    .toEqual([2, 3]);
+    .toEqual([aFakeLocation(2).href, aFakeLocation(3).href]);
 });
 
 /** A write already waiting would fire in the jump and be the one the next turn is counted as. */
@@ -789,7 +789,7 @@ const expectNothingWrittenBeforeTheNextTurn = async (writes: ReadingPositionUpda
   await vi.advanceTimersByTimeAsync(10_000);
   readers[0].reportLocation(aFakeLocation(2));
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.locations?.position).toBe(2);
+  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
 };
 
 test('a reader who has not moved writes nothing at all', async () => {
@@ -807,7 +807,7 @@ test('the position the book opened at is written once, as the opening', async ()
   const { writes, openings } = await aBookRecordingPositions();
 
   await expect.poll(() => openings.length).toBe(1);
-  expect(openings[0].locator.locations?.position).toBe(1);
+  expect(openings[0].locator.href).toBe(aFakeLocation(1).href);
   expect(openings[0].closing).toBe(false);
   await expectNothingWrittenBeforeTheNextTurn(writes);
   expect(openings).toHaveLength(1);
@@ -824,7 +824,7 @@ test('a reader who stays on one page is still recorded', async () => {
       return writes.length;
     })
     .toBeGreaterThan(0);
-  expect(writes[0].locator.locations?.position).toBe(1);
+  expect(writes[0].locator.href).toBe(aFakeLocation(1).href);
   expect(writes[0].closing).toBe(false);
   // The observation's own moment rather than the beat's: the reader is still
   // here, not somewhere new.
@@ -838,7 +838,7 @@ test('a hidden tab writes what is pending and leaves the session open', async ()
   hideTheTab();
 
   await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].locator.locations?.position).toBe(2);
+  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
   expect(writes[0].closing).toBe(false);
 });
 
@@ -849,7 +849,7 @@ test('closing the reader writes the last position and ends the session', async (
   screen.unmount();
 
   await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].locator.locations?.position).toBe(2);
+  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
   expect(writes[0].closing).toBe(true);
 });
 
@@ -861,7 +861,7 @@ test('a book opened and closed again closes the session it opened', async () => 
 
   // The server keeps neither as reading, but it has to be told the sitting ended.
   expect(writes).toHaveLength(1);
-  expect(writes[0].locator.locations?.position).toBe(1);
+  expect(writes[0].locator.href).toBe(aFakeLocation(1).href);
   expect(writes[0].closing).toBe(true);
 });
 
@@ -1145,7 +1145,7 @@ test('the book is opened at the place the reader left off', async () => {
   expect(readers[0].openedWith[0].initialLocation).toEqual({
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',
-    locations: { position: 2, progression: 0.5, totalProgression: 0.75 },
+    locations: { progression: 0.5, totalProgression: 0.75 },
   });
 });
 

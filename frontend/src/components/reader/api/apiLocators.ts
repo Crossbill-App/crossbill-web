@@ -13,7 +13,6 @@ export const fromBrowserLocator = (stored: BrowserLocatorSchema): EbookLocation 
   type: stored.type,
   title: stored.title ?? undefined,
   locations: {
-    position: stored.locations?.position ?? undefined,
     progression: stored.locations?.progression ?? undefined,
     totalProgression: stored.locations?.totalProgression ?? undefined,
     fragments: stored.locations?.fragments ?? undefined,
@@ -47,7 +46,6 @@ export const toBrowserLocator = ({
   type,
   title,
   locations: {
-    position: locations.position,
     progression: locations.progression,
     totalProgression: locations.totalProgression,
     fragments: locations.fragments?.length ? locations.fragments : undefined,
