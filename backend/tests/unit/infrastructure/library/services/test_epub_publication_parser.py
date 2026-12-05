@@ -23,8 +23,7 @@ from src.domain.library.entities.epub_metadata import EpubMetadata
 from src.domain.library.exceptions import InvalidEbookError
 from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.library.services.epub_publication_parser import (
-    extract_cover,
-    extract_metadata,
+    parse_epub,
     parse_publication,
 )
 from tests.epub_builders import (
@@ -208,21 +207,21 @@ class TestTheMetadataReadsAsKOReaderReadsIt:
             "<dc:creator>Author Two</dc:creator>"
         )
 
-        metadata = extract_metadata(content)
+        metadata = parse_epub(content).metadata
 
         assert metadata == EpubMetadata(
             title="Hand Built", authors=("Author One", "Author Two"), language="en"
         )
 
     def test_a_book_with_no_creators_has_no_authors(self) -> None:
-        assert extract_metadata(self.epub()).authors == ()
+        assert parse_epub(self.epub()).metadata.authors == ()
 
     def test_a_book_with_no_title_has_none(self) -> None:
-        assert extract_metadata(self.epub(title=None)).title is None
+        assert parse_epub(self.epub(title=None)).metadata.title is None
 
     def test_bytes_that_are_not_an_archive_are_not_a_readable_epub(self) -> None:
         with pytest.raises(InvalidEbookError):
-            extract_metadata(b"not a zip")
+            parse_epub(b"not a zip")
 
 
 class TestAnHrefNamesTheFileTheArchiveHolds:
@@ -811,10 +810,10 @@ class TestCover:
     def test_reads_the_item_marked_as_the_cover_image(self) -> None:
         content = self.epub(COVER_ITEM.format(' properties="cover-image"'))
 
-        assert extract_cover(content) == COVER
+        assert parse_epub(content).cover == COVER
 
     def test_reads_the_item_an_epub_2_cover_meta_names(self) -> None:
-        assert extract_cover(self.epub(COVER_ITEM.format(""), EPUB_2_COVER_META)) == COVER
+        assert parse_epub(self.epub(COVER_ITEM.format(""), EPUB_2_COVER_META)).cover == COVER
 
     def test_the_marked_item_wins_over_the_one_a_cover_meta_names(self) -> None:
         other = '<item id="other" href="chapter1.xhtml" media-type="image/png"/>'
@@ -823,15 +822,25 @@ class TestCover:
             '<meta name="cover" content="other"/>',
         )
 
-        assert extract_cover(content) == COVER
+        assert parse_epub(content).cover == COVER
 
     def test_an_image_nothing_names_as_the_cover_is_no_cover(self) -> None:
-        assert extract_cover(self.epub(COVER_ITEM.format(""))) is None
+        assert parse_epub(self.epub(COVER_ITEM.format(""))).cover is None
 
     def test_a_cover_meta_naming_no_item_is_no_cover(self) -> None:
-        assert extract_cover(self.epub(metadata=EPUB_2_COVER_META)) is None
+        assert parse_epub(self.epub(metadata=EPUB_2_COVER_META)).cover is None
 
     def test_a_cover_the_archive_does_not_hold_is_no_cover(self) -> None:
         content = self.epub(COVER_ITEM.format(' properties="cover-image"'), stored=False)
 
-        assert extract_cover(content) is None
+        assert parse_epub(content).cover is None
+
+    def test_a_cover_that_cannot_be_read_is_no_cover_and_costs_nothing_else(self) -> None:
+        content = self.epub(COVER_ITEM.format(' properties="cover-image"'))
+        # Stored uncompressed, so changing a byte of it breaks the member's checksum.
+        damaged = content.replace(COVER, COVER[:-1] + b"?")
+
+        parsed = parse_epub(damaged)
+
+        assert parsed.cover is None
+        assert hrefs(parsed.publication.reading_order) == ["OEBPS/chapter1.xhtml"]

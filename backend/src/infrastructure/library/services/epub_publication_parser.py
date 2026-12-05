@@ -1,7 +1,8 @@
 """Read an EPUB's package: its metadata, its cover and the index a Readium Web
 Publication Manifest is rendered from.
 
-The module is the adapter: it is wired as the EPUB parser and the publication parser.
+The module is the adapter: it is wired as the EPUB parser of an upload and as the
+web reader's publication parser.
 """
 
 # pyright: reportPrivateUsage=false
@@ -18,6 +19,7 @@ from urllib.parse import quote, unquote
 
 from lxml import etree
 
+from src.application.library.parsed_epub import ParsedEpub
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationLayout,
@@ -92,6 +94,25 @@ class _NavigationSource(NamedTuple):
 
 
 @trims_memory
+def parse_epub(epub_content: bytes) -> ParsedEpub:
+    """Read what an upload takes from an EPUB, opening the archive once.
+
+    Raises:
+        InvalidEbookError: As :func:`parse_publication` raises it.
+    """
+    with _epub_archive(epub_content) as archive:
+        package, opf_path = _read_package(archive)
+        directory = posixpath.dirname(opf_path)
+        cover = _read_cover(archive, package, directory)
+        publication = _publication(
+            archive,
+            _parse_package_document(package, directory),
+            epub_content_hash(epub_content),
+        )
+    return ParsedEpub(_epub_metadata(package), cover, publication)
+
+
+@trims_memory
 def parse_publication(epub_content: bytes) -> ParsedPublication:
     """Resolve an EPUB into its reading order, resources, table of contents and metadata.
 
@@ -101,9 +122,16 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
             publication contains.
     """
     with _epub_archive(epub_content) as archive:
-        package = _read_package_document(archive)
-        toc = _read_navigation(archive, package)
-        sizes = {entry.filename: entry.file_size for entry in archive.infolist()}
+        return _publication(
+            archive, _read_package_document(archive), epub_content_hash(epub_content)
+        )
+
+
+def _publication(
+    archive: zipfile.ZipFile, package: _PackageDocument, content_hash: str
+) -> ParsedPublication:
+    toc = _read_navigation(archive, package)
+    sizes = {entry.filename: entry.file_size for entry in archive.infolist()}
 
     items_by_id = {item.item_id: item for item in package.items}
     spine_ids = [idref for idref in package.spine if idref in items_by_id]
@@ -136,16 +164,11 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
         reading_order=reading_order,
         resources=resources,
         toc=toc,
-        content_hash=epub_content_hash(epub_content),
+        content_hash=content_hash,
     )
 
 
-@trims_memory
-def extract_metadata(epub_content: bytes) -> EpubMetadata:
-    """Read the title, creators and language an EPUB's package document states."""
-    with _epub_archive(epub_content) as archive:
-        package, _ = _read_package(archive)
-
+def _epub_metadata(package: etree._Element) -> EpubMetadata:
     values = _dc_elements(package)
     return EpubMetadata(
         title=_first_metadata(values, "title"),
@@ -158,25 +181,23 @@ def extract_metadata(epub_content: bytes) -> EpubMetadata:
     )
 
 
-@trims_memory
-def extract_cover(epub_content: bytes) -> bytes | None:
-    """The cover image an EPUB's package document names, or ``None`` when it names none
-    or the archive does not hold the one it names.
+def _read_cover(archive: zipfile.ZipFile, package: etree._Element, directory: str) -> bytes | None:
+    """The cover image the package document names, or ``None`` when it names none or
+    the archive does not yield the one it names: a cover is decoration, and never
+    costs the book.
 
     EPUB 3 marks the manifest item with the ``cover-image`` property; EPUB 2 names
     the item's id in ``<meta name="cover">``.
-
-    Raises:
-        InvalidEbookError: If the bytes are not a readable EPUB or the image
-            cannot be read from the archive.
     """
-    with _epub_archive(epub_content) as archive:
-        package, opf_path = _read_package(archive)
-        item = _cover_item(package)
-        path = _container_path(posixpath.dirname(opf_path), item.file_name) if item else None
-        if path is None or path not in archive.namelist():
-            return None
+    item = _cover_item(package)
+    path = _container_path(directory, item.file_name) if item else None
+    if path is None or path not in archive.namelist():
+        return None
+    try:
         return read_member(archive, archive.getinfo(path))
+    except InvalidEbookError as e:
+        logger.warning(f"Cover {path!r} cannot be read: {e!s}")
+        return None
 
 
 def _cover_item(package: etree._Element) -> _ManifestItem | None:

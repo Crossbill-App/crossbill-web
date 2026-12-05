@@ -55,10 +55,8 @@ class LibraryContainer(containers.DeclarativeContainer):
         book_repository=book_repository,
         chapter_repository=chapter_repository,
         file_repository=file_repository,
-        epub_parser=epub_parser,
         cover_image_service=cover_image_service,
         book_locations_service=book_locations_service,
-        publication_parser=epub_parser,
         publication_repository=publication_repository,
         backfill_book_locators_use_case=backfill_book_locators_use_case,
     )
