@@ -6,10 +6,7 @@
  */
 
 /**
- * Schema for ereader book metadata response.
- *
- * This lightweight response is used by KOReader to get basic book information
- * for deciding whether to upload cover images, epub files, etc.
+ * Schema for the basic information KOReader gets about a book in the library.
  */
 export interface EreaderBookMetadata {
   /** Internal book ID */
@@ -22,6 +19,4 @@ export interface EreaderBookMetadata {
   cover_file?: string | null;
   /** Blurhash string for cover placeholder */
   cover_blurhash?: string | null;
-  /** Whether the book has an ebook file */
-  has_ebook: boolean;
 }

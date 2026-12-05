@@ -473,7 +473,7 @@
           "ereader"
         ],
         "summary": "Get Book Metadata",
-        "description": "Get basic book metadata by client_book_id for ereader operations.\n\nThis endpoint returns lightweight book information that KOReader uses to\ndecide whether it needs to upload cover images, epub files, etc.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    EreaderBookMetadata with book_id, bookname, author, coverFile, hasEpub\n\nRaises:\n    HTTPException: 404 if book is not found",
+        "description": "Get basic book metadata by client_book_id for ereader operations.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash\n\nRaises:\n    HTTPException: 404 if book is not found",
         "operationId": "get_book_metadata",
         "security": [
           {
@@ -7494,21 +7494,15 @@
             ],
             "title": "Cover Blurhash",
             "description": "Blurhash string for cover placeholder"
-          },
-          "has_ebook": {
-            "type": "boolean",
-            "title": "Has Ebook",
-            "description": "Whether the book has an ebook file"
           }
         },
         "type": "object",
         "required": [
           "book_id",
-          "bookname",
-          "has_ebook"
+          "bookname"
         ],
         "title": "EreaderBookMetadata",
-        "description": "Schema for ereader book metadata response.\n\nThis lightweight response is used by KOReader to get basic book information\nfor deciding whether to upload cover images, epub files, etc."
+        "description": "Schema for the basic information KOReader gets about a book in the library."
       },
       "EreaderChapterDigestItem": {
         "properties": {

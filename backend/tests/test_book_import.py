@@ -193,7 +193,6 @@ class TestCreateBookFromEpub:
         )
 
         assert synced.json()["book_id"] == uploaded["id"]
-        assert synced.json()["has_ebook"] is True
         assert await library_total(client) == 1
 
     async def test_creators_are_hashed_the_way_the_plugin_hashes_them(

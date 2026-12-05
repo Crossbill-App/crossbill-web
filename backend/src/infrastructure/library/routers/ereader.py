@@ -54,7 +54,6 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
         author=metadata.author,
         cover_file=metadata.cover_file,
         cover_blurhash=metadata.cover_blurhash,
-        has_ebook=metadata.has_ebook,
     )
 
 
@@ -111,15 +110,12 @@ async def get_book_metadata(
     """
     Get basic book metadata by client_book_id for ereader operations.
 
-    This endpoint returns lightweight book information that KOReader uses to
-    decide whether it needs to upload cover images, epub files, etc.
-
     Args:
         client_book_id: The client-provided stable book identifier
         current_user: Authenticated user
 
     Returns:
-        EreaderBookMetadata with book_id, bookname, author, coverFile, hasEpub
+        EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
 
     Raises:
         HTTPException: 404 if book is not found
