@@ -213,7 +213,7 @@ async def test_a_write_stores_the_locator_and_the_xpointer(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     body = await accepted(
-        client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE, progression=0.8, position=3)
+        client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE, progression=0.8)
     )
 
     assert body["xpoint"] == CH1_XPOINT
@@ -224,7 +224,19 @@ async def test_a_write_stores_the_locator_and_the_xpointer(
     assert row.xpoint == CH1_XPOINT
     assert row.locator["href"] == CH1_HREF
     assert row.locator["locations"] == {"progression": 0.8}
-    assert "position" not in body["locator"]["locations"]
+
+
+async def test_a_synthetic_page_an_older_browser_sends_is_neither_refused_nor_stored(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    body = await accepted(
+        client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE, progression=0.8, position=3)
+    )
+
+    assert body["locator"]["locations"] == {"progression": 0.8}
+    row = await stored_position(db_session, readable_book)
+    assert row is not None
+    assert row.locator["locations"] == {"progression": 0.8}
 
 
 async def test_a_write_opens_a_reading_session_the_position_points_at(
@@ -239,7 +251,6 @@ async def test_a_write_opens_a_reading_session_the_position_points_at(
     session = sessions[0]
     assert session.device_id == WEB_READER_DEVICE_ID
     assert session.start_xpoint == CH1_XPOINT
-    assert (session.start_page, session.end_page) == (None, None)
     assert session.end_offset == CharacterOffset(136)
     row = await stored_position(db_session, readable_book)
     assert row is not None

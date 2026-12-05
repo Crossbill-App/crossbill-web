@@ -28,8 +28,8 @@ class BrowserLocatorLocationsSchema(BaseModel):
 
     Every field is optional, because a navigator fills in only what its current view
     can supply. The progression is bounded here rather than defended downstream,
-    because it is multiplied by a resource's length. The navigator's synthetic page,
-    ``position``, is not read: a reader is placed by the text, not by a page number.
+    because it is multiplied by a resource's length. Readium's ``position`` is not
+    declared: a browser that sends it is not refused, and the field is dropped.
     """
 
     model_config = ConfigDict(populate_by_name=True)

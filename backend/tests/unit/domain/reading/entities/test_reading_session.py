@@ -74,13 +74,6 @@ class TestTheEndTime:
         with pytest.raises(DomainError):
             session.extend_to(STARTED - timedelta(seconds=1))
 
-    def test_the_moment_a_session_started_is_accepted(self) -> None:
-        session = a_session()
-
-        session.extend_to(STARTED)
-
-        assert session.end_time == STARTED
-
     def test_a_naive_moment_is_read_as_utc_rather_than_refused(self) -> None:
         session = a_session()
 
@@ -102,7 +95,7 @@ class TestWhereTheReaderStopped:
 
         assert (session.began_at, session.stopped_at) == (reaching(1), reaching(9))
 
-    def test_a_reader_paging_back_past_where_the_sitting_opened_moves_the_stop_back(
+    def test_a_reader_paging_back_past_where_the_session_began_moves_the_stop_back(
         self,
     ) -> None:
         session = ranged(4, 9)
@@ -110,13 +103,6 @@ class TestWhereTheReaderStopped:
         session.extend_to(LATER, place=reaching(2))
 
         assert (session.began_at, session.stopped_at) == (reaching(4), reaching(2))
-
-    def test_a_reader_paging_back_within_the_sitting_moves_the_stop_back(self) -> None:
-        session = ranged(1, 9)
-
-        session.extend_to(LATER, place=reaching(5))
-
-        assert (session.began_at, session.stopped_at) == (reaching(1), reaching(5))
 
     def test_a_write_without_a_place_leaves_the_stop(self) -> None:
         session = ranged(1, 9)

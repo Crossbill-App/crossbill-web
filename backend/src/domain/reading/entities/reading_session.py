@@ -137,8 +137,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         """Why the session is not worth keeping, or ``None`` when it is. Never
         ``END_BEFORE_START``: such a session cannot be built.
 
-        Judged on the Page Views recorded on it, so asked of a session before it is
-        stored, while those are all of them.
+        Judged on the Page Views recorded since loading, so a caller holding a stored
+        session must also count the ones already stored.
         """
         if not self.lasted(minimum_duration):
             return Refusal.TOO_SHORT

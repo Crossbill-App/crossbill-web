@@ -1444,7 +1444,7 @@ collapsed text.
 > along. Migration 094 marks every book for that recompute in place of 091's
 > backfill, and a Locator the Web Reader wrote is left as the browser sent it.
 
-## Amendment 15: a Web Reader sitting ends only by closing or going idle
+## Amendment 15: a Web Reader session ends only by closing or going idle
 
 **Date:** 2026-12-05. **Decided in:** #1114, part of #1063.
 
@@ -1455,18 +1455,18 @@ revises *Amendment 3*'s "A jump back across the book is a new sitting" and its
 pages, *Amendment 10*'s cleanup filter and jump-back rule, and *Amendment 12*'s
 jump back.
 
-- **No jump-back split.** A sitting ends when the reader closes the book or
-  when no write arrives for `WEB_READING_SESSION_IDLE_SECONDS`. A reader who
-  jumps from the last chapter to the first stays in one session, and its Page
-  Views go to that session. Re-reading a finished book half an hour later is
-  one sitting; its Page Views say which text was read, so it claims no pages it
-  did not show.
+- **No jump-back split.** A Reading Session ends when the reader closes the
+  book or when no write arrives for `WEB_READING_SESSION_IDLE_SECONDS`. A
+  reader who jumps from the last chapter to the first stays in one session, and
+  its Page Views go to that session. Starting a finished book again without a
+  break is one session too; its Page Views say which text was read, so it
+  claims no pages it did not show.
 - **Where the session stopped follows the reader.** Each write that moved the
   stored position, and each `opening` write, sets the session's stopping place
   to the place written, backwards as well as forwards and in any spine
   document. Progress and resume therefore show where the reader is, not the
   furthest they reached. A write that moved no position still extends the
-  sitting and leaves the stopping place where it was: the position it carries
+  session and leaves the stopping place where it was: the position it carries
   may be one another tab left long ago.
 - **No synthetic page.** The request no longer declares `locations.position`,
   the browser does not send it, and a Web Reader session stores no
@@ -1477,7 +1477,7 @@ jump back.
 - **The closing write keeps a session by the KOReader sync's rule.** A session
   is deleted on its `closing` write when it lasted less than
   `MINIMUM_READING_SESSION_DURATION` or has no Page View, counting the Page
-  Views earlier writes of the sitting stored. Where it began and stopped no
+  Views earlier writes of the session stored. Where it began and stopped no
   longer matters.
 
 The session still records where it began (`start_xpoint`, `start_offset`,
