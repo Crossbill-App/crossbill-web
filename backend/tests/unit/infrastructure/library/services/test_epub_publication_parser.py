@@ -21,10 +21,11 @@ from src.application.web_reader.publications import (
 )
 from src.domain.library.entities.epub_metadata import EpubMetadata
 from src.domain.library.exceptions import InvalidEbookError
-from src.infrastructure.library.services.epub_parser_service import EpubParserService
+from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.library.services.epub_publication_parser import (
-    read_epub_metadata,
-    read_publication,
+    extract_cover,
+    extract_metadata,
+    parse_publication,
 )
 from tests.epub_builders import (
     DOCUMENT,
@@ -34,7 +35,7 @@ from tests.epub_builders import (
     nav_document,
 )
 
-_: PublicationParserProtocol = EpubParserService()
+_: PublicationParserProtocol = epub_publication_parser
 
 FIXTURES = Path(__file__).parents[4] / "fixtures"
 MINIMAL_EPUB = FIXTURES / "minimal.epub"
@@ -98,7 +99,7 @@ class TestAnEpubBecomesAPublicationIndex:
         # states none: a conditional request's Content-Length is computed from them.
         content = MINIMAL_EPUB.read_bytes()
 
-        publication = EpubParserService().parse_publication(content)
+        publication = parse_publication(content)
 
         assert publication.metadata.title == "The Lantern Fixture"
         assert publication.metadata.language == "en"
@@ -119,19 +120,19 @@ class TestAnEpubBecomesAPublicationIndex:
 
     def test_bytes_that_are_not_an_archive_at_all_are_not_a_readable_epub(self) -> None:
         with pytest.raises(InvalidEbookError):
-            read_publication(b"not a zip")
+            parse_publication(b"not a zip")
 
     def test_an_archive_with_no_trailer_at_all_is_refused_by_the_archive_reader(self) -> None:
         content = archive_of_empty_members(3)
 
         with pytest.raises(InvalidEbookError, match="File is not a zip file"):
-            read_publication(content[: content.rfind(EOCD_SIGNATURE)])
+            parse_publication(content[: content.rfind(EOCD_SIGNATURE)])
 
     def test_a_trailer_cut_off_mid_record_is_refused_rather_than_crashing(self) -> None:
         content = archive_of_empty_members(3)
 
         with pytest.raises(InvalidEbookError):
-            read_publication(content[: content.rfind(EOCD_SIGNATURE) + 8])
+            parse_publication(content[: content.rfind(EOCD_SIGNATURE) + 8])
 
     def test_an_archive_without_a_container_is_refused_by_the_member_it_lacks(self) -> None:
         out = BytesIO()
@@ -139,7 +140,7 @@ class TestAnEpubBecomesAPublicationIndex:
             archive.writestr("content.opf", "<package/>")
 
         with pytest.raises(InvalidEbookError, match=r"META-INF/container\.xml"):
-            read_publication(out.getvalue())
+            parse_publication(out.getvalue())
 
     def test_a_container_naming_no_package_document_is_refused(self) -> None:
         content = build_epub(
@@ -150,7 +151,7 @@ class TestAnEpubBecomesAPublicationIndex:
         )
 
         with pytest.raises(InvalidEbookError, match="names no package document"):
-            read_publication(content)
+            parse_publication(content)
 
 
 class TestThePublishedIdentifierIsTheDesignatedOne:
@@ -171,7 +172,7 @@ class TestThePublishedIdentifierIsTheDesignatedOne:
             identifiers=self.IDENTIFIERS,
         )
 
-        assert read_publication(content).metadata.identifier == "urn:uuid:designated"
+        assert parse_publication(content).metadata.identifier == "urn:uuid:designated"
 
     def test_a_designation_naming_nothing_falls_back_to_the_first_identifier(self) -> None:
         # The identity a reader stores its state under must not change between
@@ -184,7 +185,7 @@ class TestThePublishedIdentifierIsTheDesignatedOne:
             identifiers=self.IDENTIFIERS,
         )
 
-        assert read_publication(content).metadata.identifier == "urn:isbn:9780000000001"
+        assert parse_publication(content).metadata.identifier == "urn:isbn:9780000000001"
 
 
 class TestTheMetadataReadsAsKOReaderReadsIt:
@@ -207,21 +208,21 @@ class TestTheMetadataReadsAsKOReaderReadsIt:
             "<dc:creator>Author Two</dc:creator>"
         )
 
-        metadata = EpubParserService().extract_metadata(content)
+        metadata = extract_metadata(content)
 
         assert metadata == EpubMetadata(
             title="Hand Built", authors=("Author One", "Author Two"), language="en"
         )
 
     def test_a_book_with_no_creators_has_no_authors(self) -> None:
-        assert EpubParserService().extract_metadata(self.epub()).authors == ()
+        assert extract_metadata(self.epub()).authors == ()
 
     def test_a_book_with_no_title_has_none(self) -> None:
-        assert EpubParserService().extract_metadata(self.epub(title=None)).title is None
+        assert extract_metadata(self.epub(title=None)).title is None
 
     def test_bytes_that_are_not_an_archive_are_not_a_readable_epub(self) -> None:
         with pytest.raises(InvalidEbookError):
-            read_epub_metadata(b"not a zip")
+            extract_metadata(b"not a zip")
 
 
 class TestAnHrefNamesTheFileTheArchiveHolds:
@@ -238,7 +239,7 @@ class TestAnHrefNamesTheFileTheArchiveHolds:
             files=("OEBPS/chapter one.xhtml",),
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["OEBPS/chapter%20one.xhtml"]
         assert publication.reading_order[0].size == len(DOCUMENT)
@@ -252,7 +253,7 @@ class TestAnHrefNamesTheFileTheArchiveHolds:
             files=("a%20b.xhtml",),
         )
 
-        assert hrefs(read_publication(content).reading_order) == ["a%2520b.xhtml"]
+        assert hrefs(parse_publication(content).reading_order) == ["a%2520b.xhtml"]
 
     def test_a_toc_entry_names_that_file_the_way_the_reading_order_does(self) -> None:
         # A navigation link arrives encoded and a manifest file name decoded, so
@@ -268,7 +269,7 @@ class TestAnHrefNamesTheFileTheArchiveHolds:
             },
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["a%2520b.xhtml"]
         assert publication.toc == (TocEntry("Luku Ääni", "a%2520b.xhtml#luku%20%C3%A4%C3%A4ni"),)
@@ -285,7 +286,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
             files=("chapter1.xhtml",),
         )
 
-        assert hrefs(read_publication(content).reading_order) == ["chapter1.xhtml"]
+        assert hrefs(parse_publication(content).reading_order) == ["chapter1.xhtml"]
 
     def test_an_item_naming_no_file_at_all_is_dropped(self) -> None:
         content = build_epub(
@@ -295,7 +296,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
             files=("chapter1.xhtml",),
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
         assert publication.resources == ()
@@ -310,7 +311,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
         )
 
         with caplog.at_level(logging.WARNING):
-            publication = read_publication(content)
+            publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
         assert "Dropped 2 spine items" in caplog.text
@@ -322,7 +323,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
         )
 
         with pytest.raises(InvalidEbookError):
-            read_publication(content)
+            parse_publication(content)
 
 
 class TestNoHrefLeavesTheContainer:
@@ -342,7 +343,7 @@ class TestNoHrefLeavesTheContainer:
             files=("chapter1.xhtml", "style.css", "../secrets.xhtml", "/secrets.xhtml"),
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
         assert hrefs(publication.resources) == ["style.css"]
@@ -356,7 +357,7 @@ class TestNoHrefLeavesTheContainer:
             opf_name="OEBPS/content.opf",
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["OEBPS/chapter1.xhtml"]
         assert hrefs(publication.resources) == ["style.css"]
@@ -372,7 +373,7 @@ class TestNoHrefLeavesTheContainer:
         at_the_root = build_epub(
             manifest, '<itemref idref="ch1"/>', files=("chapter1.xhtml", "style.css")
         )
-        assert hrefs(read_publication(at_the_root).reading_order) == ["chapter1.xhtml"]
+        assert hrefs(parse_publication(at_the_root).reading_order) == ["chapter1.xhtml"]
 
         protocol_relative = build_epub(
             manifest,
@@ -382,7 +383,7 @@ class TestNoHrefLeavesTheContainer:
         )
 
         with pytest.raises(InvalidEbookError, match="no readable spine items"):
-            read_publication(protocol_relative)
+            parse_publication(protocol_relative)
 
 
 class TestAResourceIsPublishedUnderAUsableMediaType:
@@ -398,7 +399,7 @@ class TestAResourceIsPublishedUnderAUsableMediaType:
             files=("chapter1.xhtml", "cover.jpg"),
         )
 
-        assert read_publication(content).resources[0].media_type == "image/jpeg"
+        assert parse_publication(content).resources[0].media_type == "image/jpeg"
 
     def test_an_item_declaring_no_media_type_is_guessed_from_its_extension(self) -> None:
         content = build_epub(
@@ -407,7 +408,7 @@ class TestAResourceIsPublishedUnderAUsableMediaType:
             files=("chapter1.xhtml", "style.css"),
         )
 
-        assert read_publication(content).resources[0].media_type == "text/css"
+        assert parse_publication(content).resources[0].media_type == "text/css"
 
 
 class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
@@ -420,7 +421,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
     SPINE = '<itemref idref="ch1"/><itemref idref="ch2"/>'
 
     def test_a_fixed_layout_book_publishes_the_layout_each_of_its_pages_ends_up_with(self) -> None:
-        publication = EpubParserService().parse_publication(FIXED_LAYOUT_EPUB.read_bytes())
+        publication = parse_publication(FIXED_LAYOUT_EPUB.read_bytes())
 
         assert publication.metadata.title == "The Fixed Fixture"
         assert hrefs(publication.reading_order) == ["page1.xhtml", "page2.xhtml"]
@@ -441,7 +442,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
             '<meta property="rendition:layout">reflowable</meta>',
         )
 
-        assert layouts(read_publication(content).reading_order) == [
+        assert layouts(parse_publication(content).reading_order) == [
             PublicationLayout.REFLOWABLE,
             PublicationLayout.FIXED,
         ]
@@ -449,7 +450,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
     def test_a_publication_stating_no_layout_leaves_every_item_without_one(self) -> None:
         content = self._two_page_epub(self.SPINE)
 
-        assert layouts(read_publication(content).reading_order) == [None, None]
+        assert layouts(parse_publication(content).reading_order) == [None, None]
 
     def test_a_layout_nobody_recognises_is_no_layout_rather_than_a_guess(self) -> None:
         content = self._two_page_epub(
@@ -457,7 +458,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
             extra_metadata='<meta property="rendition:layout">paginated</meta>',
         )
 
-        assert layouts(read_publication(content).reading_order) == [None, None]
+        assert layouts(parse_publication(content).reading_order) == [None, None]
 
     def test_a_layout_value_written_around_whitespace_is_still_read(self) -> None:
         content = self._two_page_epub(
@@ -465,7 +466,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
             extra_metadata='<meta property="rendition:layout">\n  pre-paginated\n</meta>',
         )
 
-        assert layouts(read_publication(content).reading_order) == [
+        assert layouts(parse_publication(content).reading_order) == [
             PublicationLayout.FIXED,
             PublicationLayout.FIXED,
         ]
@@ -481,7 +482,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
             ),
         )
 
-        assert layouts(read_publication(content).reading_order) == [
+        assert layouts(parse_publication(content).reading_order) == [
             PublicationLayout.REFLOWABLE,
             PublicationLayout.REFLOWABLE,
         ]
@@ -493,7 +494,7 @@ class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
             '<itemref idref="ch2" properties="page-spread-right"/>'
         )
 
-        assert layouts(read_publication(content).reading_order) == [PublicationLayout.FIXED, None]
+        assert layouts(parse_publication(content).reading_order) == [PublicationLayout.FIXED, None]
 
     @staticmethod
     def _two_page_epub(spine: str, extra_metadata: str = "") -> bytes:
@@ -510,7 +511,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
     """The navigation document, or the NCX behind it, read into nested entries."""
 
     def test_a_navigation_document_is_published_entry_for_entry(self) -> None:
-        publication = EpubParserService().parse_publication(NESTED_TOC_EPUB.read_bytes())
+        publication = parse_publication(NESTED_TOC_EPUB.read_bytes())
 
         assert publication.metadata.title == "Kirjan Ääni"
         assert publication.toc == (
@@ -537,7 +538,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             },
         )
 
-        assert read_publication(content).toc == (TocEntry("From the nav", "chapter1.xhtml"),)
+        assert parse_publication(content).toc == (TocEntry("From the nav", "chapter1.xhtml"),)
 
     def test_a_publication_stating_only_an_ncx_is_read_from_it(self) -> None:
         content = build_epub(
@@ -556,7 +557,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             },
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry(
                 "Part One",
                 "chapter1.xhtml",
@@ -567,7 +568,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
     def test_a_publication_stating_neither_carries_no_table_of_contents(self) -> None:
         content = build_epub(CHAPTER_ITEM, CHAPTER_SPINE, files=("chapter1.xhtml",))
 
-        assert read_publication(content).toc == ()
+        assert parse_publication(content).toc == ()
 
     def test_a_spine_naming_an_empty_ncx_matches_no_item_at_all(self) -> None:
         # An item declaring no id carries the empty string, so an empty ``toc``
@@ -580,7 +581,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             documents={"toc.ncx": ncx_document(nav_point("From the NCX", "chapter1.xhtml"))},
         )
 
-        assert read_publication(content).toc == ()
+        assert parse_publication(content).toc == ()
 
     def test_a_navigation_document_declaring_the_wrong_media_type_is_still_read(self) -> None:
         # ``properties="nav"`` names the navigation document by itself, and the
@@ -595,7 +596,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             },
         )
 
-        assert read_publication(content).toc == (TocEntry("Chapter One", "chapter1.xhtml"),)
+        assert parse_publication(content).toc == (TocEntry("Chapter One", "chapter1.xhtml"),)
 
     def test_an_ncx_point_missing_its_label_or_its_target_still_takes_its_place(self) -> None:
         content = build_epub(
@@ -611,7 +612,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             },
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("", "chapter1.xhtml"),
             TocEntry("Nowhere", None),
         )
@@ -631,7 +632,7 @@ class TestAPublicationCarriesTheTableOfContentsItStates:
             },
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("Chapter One", "OEBPS/text/chapter1.xhtml"),
         )
 
@@ -647,7 +648,7 @@ class TestANavigationEntryNamesSomethingThePublicationHolds:
             )
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("Outside", None, (TocEntry("Inside", "chapter1.xhtml"),)),
         )
 
@@ -659,7 +660,7 @@ class TestANavigationEntryNamesSomethingThePublicationHolds:
             )
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("Elsewhere", None, (TocEntry("Inside", "chapter1.xhtml"),)),
         )
 
@@ -671,7 +672,7 @@ class TestANavigationEntryNamesSomethingThePublicationHolds:
             )
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("Somewhere in here", None, (TocEntry("Inside", "chapter1.xhtml"),)),
         )
 
@@ -685,7 +686,7 @@ class TestANavigationEntryNamesSomethingThePublicationHolds:
             },
         )
 
-        assert read_publication(content).toc == (TocEntry("Chapter One", "text/a%3Ab.xhtml"),)
+        assert parse_publication(content).toc == (TocEntry("Chapter One", "text/a%3Ab.xhtml"),)
 
     def test_a_heading_over_other_entries_is_kept_and_a_line_naming_nothing_is_not(self) -> None:
         content = epub_with_nav(
@@ -696,7 +697,7 @@ class TestANavigationEntryNamesSomethingThePublicationHolds:
             )
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("Part One", None, (TocEntry("Chapter One", "chapter1.xhtml"),)),
         )
 
@@ -712,7 +713,7 @@ class TestTheMarkupAroundAnEntryDoesNotCostTheTableOfContents:
             )
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry(
                 "Part One",
                 "chapter1.xhtml",
@@ -725,7 +726,7 @@ class TestTheMarkupAroundAnEntryDoesNotCostTheTableOfContents:
             nav_document('<li><ol><li><a href="chapter1.xhtml">Chapter One</a></li></ol></li>')
         )
 
-        assert read_publication(content).toc == (
+        assert parse_publication(content).toc == (
             TocEntry("", None, (TocEntry("Chapter One", "chapter1.xhtml"),)),
         )
 
@@ -737,7 +738,7 @@ class TestTheMarkupAroundAnEntryDoesNotCostTheTableOfContents:
             )
         )
 
-        assert read_publication(content).toc == (TocEntry("Chapter One", "chapter1.xhtml"),)
+        assert parse_publication(content).toc == (TocEntry("Chapter One", "chapter1.xhtml"),)
 
     def test_another_nav_answering_to_toc_first_does_not_win_over_the_stated_one(self) -> None:
         content = epub_with_nav(
@@ -750,7 +751,7 @@ class TestTheMarkupAroundAnEntryDoesNotCostTheTableOfContents:
             )
         )
 
-        assert read_publication(content).toc == (TocEntry("From the toc nav", "chapter1.xhtml"),)
+        assert parse_publication(content).toc == (TocEntry("From the toc nav", "chapter1.xhtml"),)
 
 
 class TestNavigationThatCannotBeReadCostsTheTableOfContentsAlone:
@@ -759,7 +760,7 @@ class TestNavigationThatCannotBeReadCostsTheTableOfContentsAlone:
     def test_a_navigation_document_that_cannot_be_parsed_leaves_the_book_readable(self) -> None:
         content = epub_with_nav("")
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert publication.toc == ()
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
@@ -772,7 +773,7 @@ class TestNavigationThatCannotBeReadCostsTheTableOfContentsAlone:
             )
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert publication.toc == ()
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
@@ -784,8 +785,53 @@ class TestNavigationThatCannotBeReadCostsTheTableOfContentsAlone:
             f"{CHAPTER_ITEM}{NAV_ITEM}", CHAPTER_SPINE, files=("chapter1.xhtml",), documents={}
         )
 
-        publication = read_publication(content)
+        publication = parse_publication(content)
 
         assert publication.toc == ()
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
         assert hrefs(publication.resources) == []
+
+
+COVER = b"cover image bytes"
+COVER_ITEM = '<item id="cover-img" href="images/cover%20art.png" media-type="image/png"{}/>'
+EPUB_2_COVER_META = '<meta name="cover" content="cover-img"/>'
+
+
+class TestCover:
+    def epub(self, cover_item: str = "", metadata: str = "", *, stored: bool = True) -> bytes:
+        return build_epub(
+            CHAPTER_ITEM + cover_item,
+            CHAPTER_SPINE,
+            files=("OEBPS/chapter1.xhtml",),
+            extra_metadata=metadata,
+            opf_name="OEBPS/content.opf",
+            documents={"OEBPS/images/cover art.png": COVER.decode()} if stored else None,
+        )
+
+    def test_reads_the_item_marked_as_the_cover_image(self) -> None:
+        content = self.epub(COVER_ITEM.format(' properties="cover-image"'))
+
+        assert extract_cover(content) == COVER
+
+    def test_reads_the_item_an_epub_2_cover_meta_names(self) -> None:
+        assert extract_cover(self.epub(COVER_ITEM.format(""), EPUB_2_COVER_META)) == COVER
+
+    def test_the_marked_item_wins_over_the_one_a_cover_meta_names(self) -> None:
+        other = '<item id="other" href="chapter1.xhtml" media-type="image/png"/>'
+        content = self.epub(
+            COVER_ITEM.format(' properties="cover-image"') + other,
+            '<meta name="cover" content="other"/>',
+        )
+
+        assert extract_cover(content) == COVER
+
+    def test_an_image_nothing_names_as_the_cover_is_no_cover(self) -> None:
+        assert extract_cover(self.epub(COVER_ITEM.format(""))) is None
+
+    def test_a_cover_meta_naming_no_item_is_no_cover(self) -> None:
+        assert extract_cover(self.epub(metadata=EPUB_2_COVER_META)) is None
+
+    def test_a_cover_the_archive_does_not_hold_is_no_cover(self) -> None:
+        content = self.epub(COVER_ITEM.format(' properties="cover-image"'), stored=False)
+
+        assert extract_cover(content) is None

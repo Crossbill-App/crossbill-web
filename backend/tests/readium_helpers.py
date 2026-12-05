@@ -26,7 +26,7 @@ from src import models
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId
 from src.infrastructure.identity.services.token_service import create_access_token
-from src.infrastructure.library.services.epub_publication_parser import read_publication
+from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.services.publication_token_service import (
     PUBLICATION_COOKIE_NAME,
@@ -63,7 +63,7 @@ def fixture_bytes(name: str) -> bytes:
 
 
 def parse_fixture(name: str) -> ParsedPublication:
-    return read_publication(fixture_bytes(name))
+    return parse_publication(fixture_bytes(name))
 
 
 async def store_publication(

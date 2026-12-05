@@ -12,8 +12,8 @@ dependencies = [
   "alembic>=1.17.1,<2.0.0",
   "psycopg[binary]>=3.2.12,<4.0.0",
   "psycopg2-binary>=2.9.11,<3.0.0",
-  "ebooklib>=0.20,<1.0",
   "httpx>=0.28.1,<0.29.0",
+  "lxml>=6.2.1,<7.0.0",
   "Pillow>=11.0.0",
   "python-multipart>=0.0.31,<0.1.0",
   "structlog>=25.5.0,<27.0.0",
@@ -42,6 +42,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "ruff>=0.14.4",
+  "ebooklib>=0.20,<1.0",
   "pytest>=9.0.3",
   "pytest-asyncio>=1.2.0",
   "httpx>=0.28.1",

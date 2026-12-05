@@ -38,7 +38,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
     file_repository = providers.Dependency()
-    epub_parser_service = providers.Dependency()
+    epub_parser = providers.Dependency()
     book_locations_service = providers.Dependency()
     cover_image_service = providers.Dependency()
     publication_repository = providers.Dependency()
@@ -55,10 +55,10 @@ class LibraryContainer(containers.DeclarativeContainer):
         book_repository=book_repository,
         chapter_repository=chapter_repository,
         file_repository=file_repository,
-        epub_parser=epub_parser_service,
+        epub_parser=epub_parser,
         cover_image_service=cover_image_service,
         book_locations_service=book_locations_service,
-        publication_parser=epub_parser_service,
+        publication_parser=epub_parser,
         publication_repository=publication_repository,
         backfill_book_locators_use_case=backfill_book_locators_use_case,
     )
@@ -71,7 +71,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     create_book_from_epub_use_case = providers.Factory(
         CreateBookFromEpubUseCase,
         book_repository=book_repository,
-        epub_parser=epub_parser_service,
+        epub_parser=epub_parser,
         file_repository=file_repository,
         attach_epub_use_case=attach_epub_use_case,
     )

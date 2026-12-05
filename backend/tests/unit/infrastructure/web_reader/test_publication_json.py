@@ -14,14 +14,14 @@ from src.application.web_reader.publications import (
     PublicationResource,
     TocEntry,
 )
-from src.infrastructure.library.services.epub_publication_parser import read_publication
+from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.mappers.publication_json import publication_to_json
 
 FIXTURES = Path(__file__).parents[3] / "fixtures"
 
 
 def parse_fixture(name: str) -> ParsedPublication:
-    return read_publication((FIXTURES / f"{name}.epub").read_bytes())
+    return parse_publication((FIXTURES / f"{name}.epub").read_bytes())
 
 
 HAND_BUILT = ParsedPublication(

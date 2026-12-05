@@ -678,10 +678,10 @@ dependencies = [
     { name = "boto3" },
     { name = "crossbill-location" },
     { name = "dependency-injector" },
-    { name = "ebooklib" },
     { name = "fastapi" },
     { name = "fsrs" },
     { name = "httpx" },
+    { name = "lxml" },
     { name = "pgvector" },
     { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
@@ -704,6 +704,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "aiosqlite" },
+    { name = "ebooklib" },
     { name = "httpx" },
     { name = "import-linter" },
     { name = "lxml-stubs" },
@@ -721,10 +722,10 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.38.0,<2.0.0" },
     { name = "crossbill-location", git = "https://github.com/Crossbill-App/crossbill-location.git?tag=v1.4.0" },
     { name = "dependency-injector", specifier = ">=4.49.0,<5.0.0" },
-    { name = "ebooklib", specifier = ">=0.20,<1.0" },
     { name = "fastapi", specifier = ">=0.139.0,<0.163.0" },
     { name = "fsrs", specifier = ">=6.3,<7" },
     { name = "httpx", specifier = ">=0.28.1,<0.29.0" },
+    { name = "lxml", specifier = ">=6.2.1,<7.0.0" },
     { name = "pgvector", specifier = ">=0.5.0" },
     { name = "pillow", specifier = ">=11.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.12,<4.0.0" },
@@ -747,6 +748,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "aiosqlite", specifier = ">=0.22.1" },
+    { name = "ebooklib", specifier = ">=0.20,<1.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "import-linter", specifier = ">=2.11" },
     { name = "lxml-stubs", specifier = ">=0.5.1" },
