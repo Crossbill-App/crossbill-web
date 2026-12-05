@@ -261,6 +261,23 @@ async def test_where_a_synced_session_stopped_is_placed_and_it_has_no_start(
     assert row.end_locator["text"]["highlight"] == ""
 
 
+async def test_a_stopping_place_whose_locator_raises_is_stored_without_one(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    storage_dir: Path,
+    broken_locators: ObservedBookLocations,
+) -> None:
+    await upload_epub(plugin_client)
+
+    response = await sync_sessions(plugin_client, [reading_session("kobo-1")])
+
+    assert response.status_code == 200, response.text
+    assert response.json()["created_count"] == 1
+    row = await stored_session(db_session, "kobo-1")
+    assert (row.end_xpoint, row.end_offset) == (SESSION_START, CharacterOffset(11))
+    assert row.end_locator is None
+
+
 async def test_a_sync_parses_the_book_once_for_where_every_session_stopped(
     plugin_client: AsyncClient,
     db_session: AsyncSession,

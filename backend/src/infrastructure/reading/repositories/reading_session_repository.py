@@ -15,7 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.locations import Locator
 from src.application.reading.protocols.reading_session_repository import BulkCreateResult
-from src.domain.common.value_objects import BookId, HighlightId, ReadingSessionId, UserId
+from src.domain.common.value_objects import (
+    BookId,
+    ContentHash,
+    HighlightId,
+    ReadingSessionId,
+    UserId,
+)
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
@@ -40,7 +46,10 @@ class ReadingSessionRepository:
         self.mapper = ReadingSessionMapper()
 
     async def bulk_create(
-        self, user_id: UserId, sessions: list[ReadingSession]
+        self,
+        user_id: UserId,
+        sessions: list[ReadingSession],
+        end_locators: Mapping[ContentHash, Locator],
     ) -> BulkCreateResult:
         """
         Bulk create reading sessions with deduplication, and the new Page Views of those created.
@@ -69,6 +78,9 @@ class ReadingSessionRepository:
             {
                 "user_id": user_id.value,
                 **self.mapper.row_values(s),
+                "end_locator": locator.to_dict()
+                if (locator := end_locators.get(s.content_hash))
+                else None,
             }
             for s in session_by_hash.values()
         ]

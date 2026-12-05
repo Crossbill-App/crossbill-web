@@ -28,7 +28,7 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.session_offsets import SessionOffsets
@@ -112,9 +112,9 @@ class ReadingSessionUploadUseCase:
         2. Places each session's Page Views, dropping those the book cannot place
         3. Refuses the sessions not worth keeping, and gives the rest where the reader
            stopped: the start of the Page View shown last
-        4. Bulk creates the new sessions and their Page Views in one transaction
+        4. Bulk creates the new sessions, with the Locator of where each stopped, and
+           their Page Views in one transaction
         5. Links highlights to created sessions
-        6. Stores the Locator of where each created session stopped
 
         Args:
             client_book_id: Client-provided book identifier
@@ -158,7 +158,13 @@ class ReadingSessionUploadUseCase:
                 kept_by_hash.setdefault(kept.session.content_hash, kept)
 
         result = await self.session_repository.bulk_create(
-            user_id_vo, [kept.session for kept in kept_by_hash.values()]
+            user_id_vo,
+            [kept.session for kept in kept_by_hash.values()],
+            end_locators={
+                content_hash: kept.end_locator
+                for content_hash, kept in kept_by_hash.items()
+                if kept.end_locator is not None
+            },
         )
         created = [
             (session, kept_by_hash[session.content_hash]) for session in result.created_sessions
@@ -168,9 +174,6 @@ class ReadingSessionUploadUseCase:
         refused_count = len(sessions) - kept_count
 
         linked_count = await self._link_highlights_to_sessions(book.id, user_id_vo, created)
-        await self.session_repository.bulk_update_locators(
-            {session.id: (None, kept.end_locator) for session, kept in created}
-        )
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
@@ -212,7 +215,7 @@ class ReadingSessionUploadUseCase:
                 device_id=uploaded.device_id,
             )
         except DomainError:
-            self._log_refused(uploaded, "end_before_start")
+            self._log_refused(uploaded, Refusal.END_BEFORE_START)
             return None
         session.record_page_views(page_views)
         refusal = session.refusal(self.minimum_duration)
@@ -249,7 +252,7 @@ class ReadingSessionUploadUseCase:
                 placed.append(page_view)
         return placed
 
-    def _log_refused(self, uploaded: ReadingSessionUploadData, reason: str) -> None:
+    def _log_refused(self, uploaded: ReadingSessionUploadData, reason: Refusal) -> None:
         logger.info(
             "refusing_reading_session",
             reason=reason,

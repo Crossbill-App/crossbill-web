@@ -19,6 +19,7 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.test_locator_ingest import (
     CH1_P1,
     NOT_WELL_FORMED_EPUB,
+    SESSION_START_SELECTOR,
     UNPLACEABLE_START,
     page_view,
     reading_session,
@@ -127,7 +128,7 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_dropped_and_the
     ] == [("10:42:00", DAY_SECONDS * 1000)]
 
 
-async def test_a_session_sent_twice_in_one_sync_keeps_the_first_ones_page_views(
+async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await sync_sessions(
@@ -139,7 +140,13 @@ async def test_a_session_sent_twice_in_one_sync_keeps_the_first_ones_page_views(
     )
 
     assert response.status_code == 200, response.text
+    assert (response.json()["created_count"], response.json()["skipped_duplicate_count"]) == (1, 1)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [42_000]
+    stored = await db_session.scalar(select(models.ReadingSession).filter_by(device_id="kobo-1"))
+    assert stored is not None
+    assert stored.end_xpoint == CH1_P1
+    assert stored.end_locator is not None
+    assert stored.end_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
 
 
 async def test_a_session_too_short_to_store_takes_its_page_views_with_it(

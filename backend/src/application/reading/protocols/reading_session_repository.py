@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.library.locations import Locator
+from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import BookId, HighlightId, ReadingSessionId, UserId
 from src.domain.reading import ReadingSession
 
@@ -18,8 +19,15 @@ class BulkCreateResult:
 
 class ReadingSessionRepositoryProtocol(Protocol):
     async def bulk_create(
-        self, user_id: UserId, sessions: list[ReadingSession]
-    ) -> BulkCreateResult: ...
+        self,
+        user_id: UserId,
+        sessions: list[ReadingSession],
+        end_locators: Mapping[ContentHash, Locator],
+    ) -> BulkCreateResult:
+        """Insert the sessions whose content hash is new, each with its Page Views and the
+        Locator of where it stopped, if it has one, in one commit."""
+        ...
+
     async def find_by_book_id(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> list[ReadingSession]: ...

@@ -20,8 +20,9 @@ from src.domain.reading.value_objects.session_offsets import ReadingPlace
 
 
 class Refusal(StrEnum):
-    """Why a session is not worth keeping. Each is permanent: no later send changes it."""
+    """Why a session is not stored. Each is permanent: no later send changes it."""
 
+    END_BEFORE_START = "end_before_start"
     TOO_SHORT = "too_short"
     NO_PAGE_VIEW = "no_page_view"
 
@@ -145,9 +146,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
                 self.start_page = page
             self.end_page = page if self.end_page is None else max(self.end_page, page)
 
-        # Compared with the stop rather than the start, so the refusal is "behind where
-        # the reader has already been" rather than the far weaker "behind where the
-        # sitting opened".
+        # Against the stop, not the start: a place behind where the reader has been is
+        # refused, not merely one behind where the session opened.
         if (
             place is not None
             and self.stopped_at is not None
@@ -159,7 +159,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         return as_aware(self.end_time) - as_aware(self.start_time) >= minimum_duration
 
     def refusal(self, minimum_duration: timedelta) -> Refusal | None:
-        """Why the session is not worth keeping, or ``None`` when it is.
+        """Why the session is not worth keeping, or ``None`` when it is. Never
+        ``END_BEFORE_START``: such a session cannot be built.
 
         Judged on the Page Views recorded on it, so asked of a session before it is
         stored, while those are all of them.
