@@ -904,95 +904,13 @@
         }
       }
     },
-    "/api/v1/highlights/upload": {
-      "post": {
-        "tags": [
-          "highlights"
-        ],
-        "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nCreates or updates book record and adds highlights with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: Highlight sync request containing book metadata and highlights\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: If the sync fails due to server error",
-        "operationId": "upload_highlights",
-        "deprecated": true,
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-Crossbill-Client",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Crossbill-Client"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HighlightSyncRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HighlightSyncResponse"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "The caller is an outdated Crossbill client, or sent no X-Crossbill-Client header at all. The body names the minimum supported version and where to get it.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": {
-                    "code": "client_upgrade_required",
-                    "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
-                    "received_version": "0.15.0",
-                    "update_url": "https://github.com/Crossbill-App/koreader-plugin"
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/highlights/sync": {
       "post": {
         "tags": [
           "highlights"
         ],
         "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nCreates or updates book record and adds highlights with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: Highlight sync request containing book metadata and highlights\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: If the sync fails due to server error",
+        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: The book's client_book_id, its highlights and the removed ids\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: 404 if no book matches client_book_id",
         "operationId": "sync_highlights",
         "security": [
           {
@@ -1756,95 +1674,13 @@
         }
       }
     },
-    "/api/v1/reading_sessions/upload": {
-      "post": {
-        "tags": [
-          "reading_sessions"
-        ],
-        "summary": "Sync Reading Sessions",
-        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: Sync request containing book metadata and reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
-        "operationId": "upload_reading_sessions",
-        "deprecated": true,
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-Crossbill-Client",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Crossbill-Client"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReadingSessionSyncRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReadingSessionSyncResponse"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "The caller is an outdated Crossbill client, or sent no X-Crossbill-Client header at all. The body names the minimum supported version and where to get it.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": {
-                    "code": "client_upgrade_required",
-                    "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
-                    "received_version": "0.15.0",
-                    "update_url": "https://github.com/Crossbill-App/koreader-plugin"
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/reading_sessions/sync": {
       "post": {
         "tags": [
           "reading_sessions"
         ],
         "summary": "Sync Reading Sessions",
-        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: Sync request containing book metadata and reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
+        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: The book's client_book_id and its reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
         "operationId": "sync_reading_sessions",
         "security": [
           {
@@ -9230,21 +9066,6 @@
       },
       "HighlightSyncResponse": {
         "properties": {
-          "success": {
-            "type": "boolean",
-            "title": "Success",
-            "description": "Whether the sync was successful"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "Response message"
-          },
-          "book_id": {
-            "type": "integer",
-            "title": "Book Id",
-            "description": "ID of the book"
-          },
           "highlights_created": {
             "type": "integer",
             "minimum": 0.0,
@@ -9272,9 +9093,6 @@
         },
         "type": "object",
         "required": [
-          "success",
-          "message",
-          "book_id",
           "highlights_created",
           "highlights_skipped",
           "highlights_removed",
@@ -10546,58 +10364,6 @@
             "title": "End Time",
             "description": "Session end timestamp"
           },
-          "start_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Xpoint",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "end_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Xpoint",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "start_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Page",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "end_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Page",
-            "description": "Ignored",
-            "deprecated": true
-          },
           "device_id": {
             "type": "string",
             "maxLength": 100,
@@ -10654,11 +10420,6 @@
       },
       "ReadingSessionSyncResponse": {
         "properties": {
-          "success": {
-            "type": "boolean",
-            "title": "Success",
-            "description": "Whether the sync was successful (always True)"
-          },
           "message": {
             "type": "string",
             "title": "Message",
@@ -10690,12 +10451,11 @@
         },
         "type": "object",
         "required": [
-          "success",
           "message",
           "book_id"
         ],
         "title": "ReadingSessionSyncResponse",
-        "description": "Schema for reading session sync response.\n\nNote: If any session is invalid,\nthe entire request fails with 422 and this response is never returned."
+        "description": "Schema for reading session sync response.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
       },
       "ReadiumLink": {
         "properties": {

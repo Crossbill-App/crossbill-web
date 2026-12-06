@@ -78,10 +78,6 @@ class ReadingSessionSyncItem(BaseModel):
 
     start_time: _SyncDatetime = Field(..., description="Session start timestamp")
     end_time: _SyncDatetime = Field(..., description="Session end timestamp")
-    start_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
-    end_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
-    start_page: int | None = Field(None, deprecated=True, description="Ignored")
-    end_page: int | None = Field(None, deprecated=True, description="Ignored")
     device_id: str = Field(..., min_length=1, max_length=100, description="Device identifier")
     page_views: list[PageViewSyncItem] = Field(
         ...,
@@ -111,11 +107,9 @@ class ReadingSessionSyncRequest(BaseModel):
 class ReadingSessionSyncResponse(BaseModel):
     """Schema for reading session sync response.
 
-    Note: If any session is invalid,
-    the entire request fails with 422 and this response is never returned.
+    A body that fails validation is answered with 422 instead, and nothing is stored.
     """
 
-    success: bool = Field(..., description="Whether the sync was successful (always True)")
     message: str = Field(..., description="Response message")
     book_id: int = Field(..., description="ID of the book for these sessions")
     created_count: int = Field(0, description="Number of sessions created")

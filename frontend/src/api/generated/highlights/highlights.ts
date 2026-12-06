@@ -63,7 +63,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Sync highlights from KOReader.
  *
- * Creates or updates book record and adds highlights with automatic deduplication.
+ * Adds highlights to the book with ``client_book_id``, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
  * timestamps say when the device made and edited it, and take no part in
  * deciding whether it is the same highlight.
@@ -76,118 +76,13 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * re-highlight and brings that highlight back.
  *
  * Args:
- *     request: Highlight sync request containing book metadata and highlights
+ *     request: The book's client_book_id, its highlights and the removed ids
  *
  * Returns:
  *     HighlightSyncResponse with sync statistics
  *
  * Raises:
- *     HTTPException: If the sync fails due to server error
- * @deprecated
- * @summary Sync Highlights
- */
-export const uploadHighlights = (
-  highlightSyncRequest: HighlightSyncRequest,
-  signal?: AbortSignal
-) => {
-  return axiosInstance<HighlightSyncResponse>({
-    url: `/api/v1/highlights/upload`,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    data: highlightSyncRequest,
-    signal,
-  });
-};
-
-export const getUploadHighlightsMutationKey = () => ['uploadHighlights'] as const;
-
-export const getUploadHighlightsMutationOptions = <
-  TError = HTTPValidationError,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadHighlights>>,
-    TError,
-    UploadHighlightsMutationVariables,
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadHighlights>>,
-  TError,
-  UploadHighlightsMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUploadHighlightsMutationKey();
-  const { mutation: mutationOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadHighlights>>,
-    UploadHighlightsMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return uploadHighlights(data);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UploadHighlightsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof uploadHighlights>>
->;
-export type UploadHighlightsMutationBody = HighlightSyncRequest;
-export type UploadHighlightsMutationError = HTTPValidationError;
-export type UploadHighlightsMutationVariables = { data: HighlightSyncRequest };
-
-/**
- * @deprecated
- * @summary Sync Highlights
- */
-export const useUploadHighlights = <TError = HTTPValidationError, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof uploadHighlights>>,
-      TError,
-      UploadHighlightsMutationVariables,
-      TContext
-    >;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof uploadHighlights>>,
-  TError,
-  UploadHighlightsMutationVariables,
-  TContext
-> => {
-  return useMutation(getUploadHighlightsMutationOptions(options), queryClient);
-};
-/**
- * Sync highlights from KOReader.
- *
- * Creates or updates book record and adds highlights with automatic deduplication.
- * Duplicates are identified by book and highlighted text alone: a highlight's
- * timestamps say when the device made and edited it, and take no part in
- * deciding whether it is the same highlight.
- *
- * ``removed_ids`` carries the highlights the reader deleted on the device:
- * they are withheld from every device's pull and stay whole on the web.
- *
- * A highlight flagged ``is_new`` was created on the device after its last
- * pull, so a duplicate of a removed or deleted highlight is a deliberate
- * re-highlight and brings that highlight back.
- *
- * Args:
- *     request: Highlight sync request containing book metadata and highlights
- *
- * Returns:
- *     HighlightSyncResponse with sync statistics
- *
- * Raises:
- *     HTTPException: If the sync fails due to server error
+ *     HTTPException: 404 if no book matches client_book_id
  * @summary Sync Highlights
  */
 export const syncHighlights = (

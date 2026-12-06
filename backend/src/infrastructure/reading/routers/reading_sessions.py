@@ -88,16 +88,6 @@ def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
     dependencies=[Depends(require_koreader_plugin)],
     responses=UPGRADE_REQUIRED_RESPONSES,
 )
-# The path this endpoint was born under, kept until plugins calling it are gone.
-@router.post(
-    "/reading_sessions/upload",
-    operation_id="upload_reading_sessions",
-    response_model=ReadingSessionSyncResponse,
-    status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_koreader_plugin)],
-    responses=UPGRADE_REQUIRED_RESPONSES,
-    deprecated=True,
-)
 async def sync_reading_sessions(
     request: ReadingSessionSyncRequest,
     current_user: Annotated[User, Depends(get_current_user)],
@@ -111,12 +101,11 @@ async def sync_reading_sessions(
     All sessions in a request must be for the same book.
 
     Args:
-        request: Sync request containing book metadata and reading sessions
+        request: The book's client_book_id and its reading sessions
 
     Returns:
         ReadingSessionSyncResponse with sync statistics
     """
-    # Convert Pydantic schemas to DTOs
     session_data = [
         ReadingSessionUploadData(
             start_time=s.start_time,
@@ -135,14 +124,12 @@ async def sync_reading_sessions(
         for s in request.sessions
     ]
 
-    # Call use case
     result = await use_case.upload_reading_sessions(
         client_book_id=request.client_book_id,
         sessions=session_data,
         user_id=current_user.id.value,
     )
 
-    # Build Pydantic response
     message_parts = []
     if result.created_count > 0:
         message_parts.append(
@@ -156,9 +143,8 @@ async def sync_reading_sessions(
     message = ". ".join(message_parts) + "." if message_parts else "No sessions to process"
 
     return ReadingSessionSyncResponse(
-        success=True,
         message=message,
-        book_id=result.book_id.value,  # Extract .value from BookId
+        book_id=result.book_id.value,
         created_count=result.created_count,
         skipped_duplicate_count=result.skipped_duplicate_count,
         refused_count=result.refused_count,

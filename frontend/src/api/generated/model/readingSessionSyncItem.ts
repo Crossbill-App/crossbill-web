@@ -15,26 +15,6 @@ export interface ReadingSessionSyncItem {
   /** Session end timestamp */
   end_time: string;
   /**
-   * Ignored
-   * @deprecated
-   */
-  start_xpoint?: string | null;
-  /**
-   * Ignored
-   * @deprecated
-   */
-  end_xpoint?: string | null;
-  /**
-   * Ignored
-   * @deprecated
-   */
-  start_page?: number | null;
-  /**
-   * Ignored
-   * @deprecated
-   */
-  end_page?: number | null;
-  /**
    * Device identifier
    * @minLength 1
    * @maxLength 100

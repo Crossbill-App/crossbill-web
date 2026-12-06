@@ -158,12 +158,12 @@ class TestHighlightsUpload:
         response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["success"] is True
-        assert data["highlights_created"] == 2
-        assert data["highlights_skipped"] == 0
-        assert "book_id" in data
-        assert "Successfully synced highlights" in data["message"]
+        assert response.json() == {
+            "highlights_created": 2,
+            "highlights_skipped": 0,
+            "highlights_removed": 0,
+            "highlights_refused": 0,
+        }
 
         # Verify highlights were created
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
@@ -891,10 +891,12 @@ class TestHighlightsUpload:
         response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["success"] is True
-        assert data["highlights_created"] == 0
-        assert data["highlights_skipped"] == 0
+        assert response.json() == {
+            "highlights_created": 0,
+            "highlights_skipped": 0,
+            "highlights_removed": 0,
+            "highlights_refused": 0,
+        }
 
     async def test_upload_same_text_different_datetime_is_duplicate(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc

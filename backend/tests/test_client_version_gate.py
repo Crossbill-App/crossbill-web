@@ -44,9 +44,6 @@ GATED_ROUTES: list[tuple[str, str]] = [
     ("POST", "/api/v1/ereader/flashcard_reviews"),
     ("POST", "/api/v1/highlights/sync"),
     ("POST", "/api/v1/reading_sessions/sync"),
-    # The deprecated aliases of the two above, gated just as they are.
-    ("POST", "/api/v1/highlights/upload"),
-    ("POST", "/api/v1/reading_sessions/upload"),
 ]
 
 # The same surface as route templates, which is how the app describes itself.

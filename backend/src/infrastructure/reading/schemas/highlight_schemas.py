@@ -203,9 +203,6 @@ class HighlightSyncRequest(BaseModel):
 class HighlightSyncResponse(BaseModel):
     """Schema for highlight sync response."""
 
-    success: bool = Field(..., description="Whether the sync was successful")
-    message: str = Field(..., description="Response message")
-    book_id: int = Field(..., description="ID of the book")
     highlights_created: int = Field(..., ge=0, description="Number of highlights created")
     highlights_skipped: int = Field(
         ..., ge=0, description="Number of highlights skipped (duplicates)"
