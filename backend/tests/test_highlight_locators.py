@@ -73,6 +73,20 @@ async def add_highlight(
     return highlight
 
 
+@pytest.fixture
+async def epub_untouchable(
+    db_session: AsyncSession, test_book: models.Book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The book has its EPUB, and a read that opens or parses it fails the test."""
+    await store_fixture(db_session, test_book, "minimal")
+
+    def refuse(*_: object, **__: object) -> None:
+        pytest.fail("the highlight-locator route touched the book's EPUB")
+
+    monkeypatch.setattr(FileRepository, "get_epub", refuse)
+    monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
+
+
 async def items(client: AsyncClient, book: models.Book) -> list[dict[str, Any]]:
     response = await client.get(url(book.id))
     assert response.status_code == status.HTTP_200_OK, response.text
@@ -107,7 +121,8 @@ async def test_a_stored_locator_is_served_in_the_coordinates_the_manifest_publis
     assert served[1]["locator"]["text"]["highlight"] == SECOND_QUOTE
 
 
-async def test_a_highlight_the_ingest_could_not_place_is_served_without_a_locator(
+@pytest.mark.usefixtures("epub_untouchable")
+async def test_a_highlight_with_no_single_locator_is_served_without_one(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -192,21 +207,14 @@ async def test_the_publication_cookie_is_not_a_key_to_this_route(
     assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
 
 
+@pytest.mark.usefixtures("epub_untouchable")
 async def test_the_route_reads_no_epub_and_runs_no_parse(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
     test_book: models.Book,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    await store_fixture(db_session, test_book, "minimal")
     await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
-
-    def refuse(*_: object, **__: object) -> None:
-        pytest.fail("the highlight-locator route touched the book's EPUB")
-
-    monkeypatch.setattr(FileRepository, "get_epub", refuse)
-    monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
 
     served = await items(client, test_book)
 
@@ -234,7 +242,8 @@ async def test_one_highlights_locator_is_served_in_the_coordinates_the_manifest_
     assert answer["locator"]["text"]["highlight"] == SECOND_QUOTE
 
 
-async def test_a_highlight_the_ingest_could_not_place_is_answered_without_a_locator(
+@pytest.mark.usefixtures("epub_untouchable")
+async def test_a_highlight_with_no_single_locator_is_answered_without_one(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,

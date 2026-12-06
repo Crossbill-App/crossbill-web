@@ -60,6 +60,10 @@ CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
 CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
 
+# From chapter one's last paragraph into chapter two: offsets 136 to 225, and no
+# single Locator, since a Locator addresses one document.
+ACROSS_DOCUMENTS_TEXT = "Nothing else in the house moved until morning. Chapter Two Morning"
+
 
 def offsets(
     row: models.Highlight | models.PageView | models.Chapter,
@@ -234,6 +238,40 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
     assert response.json()["highlights_created"] == 1
     row = await stored(db_session, PLACEABLE_TEXT)
     assert row.locator is None
+
+
+async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_its_offsets_and_no_locator(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    storage_dir: Path,
+) -> None:
+    await upload_epub(plugin_client)
+
+    response = await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
+
+    assert response.status_code == 200, response.text
+    assert response.json()["highlights_created"] == 1
+    row = await stored(db_session, ACROSS_DOCUMENTS_TEXT)
+    assert offsets(row) == at(136, 225)
+    assert row.locator is None
+
+
+async def test_a_resynced_highlight_without_a_locator_is_not_derived_again(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    storage_dir: Path,
+    observed_book_locations: ObservedBookLocations,
+) -> None:
+    await upload_epub(plugin_client)
+    await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
+    observed_book_locations.opened.clear()
+
+    response = await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
+
+    assert response.status_code == 200, response.text
+    assert response.json()["highlights_skipped"] == 1
+    assert observed_book_locations.locator_calls == 0
+    assert (await stored(db_session, ACROSS_DOCUMENTS_TEXT)).locator is None
 
 
 async def test_where_a_synced_session_stopped_is_placed(

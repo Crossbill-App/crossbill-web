@@ -50,8 +50,10 @@ from tests.conftest import (
 )
 from tests.fakes import EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
+    ACROSS_DOCUMENTS_TEXT,
     CH1_P1,
     CH1_P4,
+    CH2_P1_END,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
     PLACEABLE_SELECTOR,
@@ -459,6 +461,23 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     session_row = await stored(db_session, sitting)
     assert session_row.end_offset == CharacterOffset(193)
     assert session_row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+
+
+async def test_a_highlight_whose_ends_lie_in_two_spine_documents_keeps_its_offsets_and_no_locator(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    across = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END),
+        locator=OLD_LOCATOR,
+    )
+
+    await recompute_outdated(db_session)
+
+    row = await stored(db_session, across)
+    assert offsets(row) == at(136, 225)
+    assert row.locator is None
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
