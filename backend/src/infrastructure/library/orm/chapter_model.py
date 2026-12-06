@@ -62,9 +62,6 @@ class Chapter(Base):
     __table_args__ = (
         UniqueConstraint("book_id", "chapter_number", name="uq_chapters_book_number"),
         CheckConstraint("chapter_number >= 1", name="ck_chapters_number_positive"),
-        CheckConstraint(
-            "(start_offset IS NULL) = (end_offset IS NULL)", name="ck_chapters_offsets_paired"
-        ),
         CheckConstraint("start_offset <= end_offset", name="ck_chapters_offsets_ordered"),
     )
 
