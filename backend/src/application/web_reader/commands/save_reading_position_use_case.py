@@ -117,7 +117,7 @@ class SaveReadingPositionUseCase:
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
         settings = get_settings()
-        self.idle_seconds = settings.WEB_READING_SESSION_IDLE_SECONDS
+        self.idle_gap = timedelta(seconds=settings.WEB_READING_SESSION_IDLE_SECONDS)
         self.minimum_reading_time = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
 
     async def save_reading_position(
@@ -158,8 +158,8 @@ class SaveReadingPositionUseCase:
                 on.
             page_views: The screens shown since the last accepted write. They go to
                 the sitting this write continues or ends, or else to the one it
-                begins; one that cannot be placed, or that finds no sitting, is
-                dropped.
+                begins. One that cannot be placed, that stayed on screen longer than
+                the idle gap, or that finds no Reading Session, is dropped.
             opening: Whether the book has just been opened at this position. Starts a
                 new sitting whether or not the position moved.
             closing: Whether the reader is leaving the book. The position is stored and
@@ -184,7 +184,7 @@ class SaveReadingPositionUseCase:
         # A reading position is a caret rather than a selection, so only the start of the
         # placement means anything.
         xpoint, offset = placement.xpoints.start, placement.offsets.start
-        placed = await placed_page_views(book_locations, book.id, now, page_views)
+        placed = await placed_page_views(book_locations, book.id, now, page_views, self.idle_gap)
 
         recorded = await self.position_repository.record(
             WebReadingPosition.create(
@@ -340,4 +340,4 @@ class SaveReadingPositionUseCase:
         Measured from the session's own end rather than from the stored position, so a
         session is judged on when it was really last extended.
         """
-        return (now - as_aware(session.end_time)).total_seconds() > self.idle_seconds
+        return now - as_aware(session.end_time) > self.idle_gap

@@ -868,6 +868,7 @@ async def test_after_an_idle_gap_the_page_views_go_to_the_sitting_that_went_idle
         clock,
         [
             page_view(since_start - 10_000, 20_000),
+            page_view(since_start - 60_000, IDLE_SECONDS * 1000 + 1),
             page_view(600_000, 60_000),
             page_view(1_000, 500),
         ],
@@ -961,7 +962,7 @@ async def test_a_closing_write_keeps_its_page_views_only_if_it_keeps_the_session
     assert len(await stored_page_views(db_session)) == kept
 
 
-async def test_page_views_shown_or_lasting_outside_a_day_are_dropped(
+async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_dropped(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     day_ms = 24 * 60 * 60 * 1000
@@ -974,14 +975,29 @@ async def test_page_views_shown_or_lasting_outside_a_day_are_dropped(
             page_view(day_ms + 1, 500),
             page_view(10**18, 500),
             page_view(30_000, -500),
-            page_view(30_000, day_ms + 1),
             page_view(30_000, 10**18),
             page_view(day_ms, 1_000),
-            page_view(30_000, day_ms),
         ],
     )
 
-    assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000, day_ms]
+    assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000]
+
+
+async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the_idle_gap(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    gap_ms = IDLE_SECONDS * 1000
+    await send(
+        client,
+        a_minute_in,
+        clock,
+        [page_view(gap_ms + 1, gap_ms + 1), page_view(gap_ms, gap_ms), page_view(50_000, 40_000)],
+    )
+
+    assert [p.duration_ms for p in await stored_page_views(db_session)] == [gap_ms, 40_000]
+    response = await client.get(f"/api/v1/books/{a_minute_in.id}/reading_sessions")
+    (session,) = response.json()["items"]
+    assert session["reading_seconds"] == IDLE_SECONDS + 40
 
 
 # The default Page View shows chapter one's characters [44, 182).

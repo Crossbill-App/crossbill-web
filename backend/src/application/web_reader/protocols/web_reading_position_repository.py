@@ -17,9 +17,9 @@ class RecordedPosition:
             -- the one this write may be continuing.
         advanced: Whether this write moved the stored position, or only proved
             the reader was still there. ``False`` when what was already stored
-            was observed later -- an idle tab's closing write, or a heartbeat
-            from a second tab. Such a write still extends and may close the
-            sitting; it just must not drag the position backwards.
+            was observed later -- an idle tab's closing write, or a second tab's
+            move made before the stored one. Such a write still extends and may
+            close the sitting; it just must not drag the position backwards.
     """
 
     position: WebReadingPosition

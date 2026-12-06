@@ -48,8 +48,13 @@ async def placed_page_views(
     book_id: BookId,
     now: datetime,
     reports: list[PageViewReport],
+    idle_gap: timedelta,
 ) -> list[PageView]:
-    """The reported Page Views placed in the book; one that cannot be placed is dropped and logged."""
+    """The reported Page Views placed in the book; one that cannot be placed is dropped and logged.
+
+    So is one on screen longer than ``idle_gap``: a page held past the gap between two
+    sessions is not being read.
+    """
     edges = [edge for report in reports for edge in (report.start, report.end)]
     placements = await each_in_thread(
         dict(enumerate(edges)), lambda locator: _placed(book_locations, locator)
@@ -58,7 +63,7 @@ async def placed_page_views(
     for n, report in enumerate(reports):
         try:
             start, end = placements[2 * n], placements[2 * n + 1]
-            placed.append(_page_view(report, start, end, now))
+            placed.append(_page_view(report, start, end, now, idle_gap))
         except _UnplaceableError as exc:
             logger.warning("dropping_page_view", book_id=book_id.value, reason=str(exc))
     return placed
@@ -84,12 +89,13 @@ def _page_view(
     start: Placement | None,
     end: Placement | None,
     now: datetime,
+    idle_gap: timedelta,
 ) -> PageView:
     first_words, last_words = _exactly_placed(start), _exactly_placed(end)
     if not 0 <= report.shown_ms_before_send <= MAX_SHOWN_MS_BEFORE_SEND:
         raise _UnplaceableError("shown_time_out_of_range")
     try:
-        return PageView(
+        page_view = PageView(
             xpoints=XPointRange(first_words.xpoints.start, last_words.xpoints.end),
             offsets=CharacterRange(first_words.offsets.start, last_words.offsets.end),
             shown_at=now - timedelta(milliseconds=report.shown_ms_before_send),
@@ -97,3 +103,6 @@ def _page_view(
         )
     except DomainError as exc:
         raise _UnplaceableError("unplaceable") from exc
+    if page_view.duration > idle_gap:
+        raise _UnplaceableError("longer_than_idle_gap")
+    return page_view

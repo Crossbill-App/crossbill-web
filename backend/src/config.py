@@ -167,8 +167,9 @@ class Settings(BaseSettings):
     MINIMUM_READING_SESSION_DURATION: int = 120
 
     # How long a browser session may go unheard from before the next write is a new
-    # one. Nothing closes a session in the background: it ends by not being extended,
-    # so a tab left open all night does not stretch its session.
+    # one, and the longest a browser Page View may stay on screen and still count.
+    # Nothing closes a session in the background: it ends by not being extended, so a
+    # tab left open all night does not stretch its session.
     WEB_READING_SESSION_IDLE_SECONDS: int = 1800
 
     # AI configuration
