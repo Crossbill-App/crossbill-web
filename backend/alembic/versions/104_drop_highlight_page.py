@@ -6,7 +6,7 @@ font. Character Offsets carry a highlight's place in the book.
 Downgrade restores the column as nullable and empty, with its index.
 
 Revision ID: 104
-Revises: 101
+Revises: 103
 """
 
 from collections.abc import Sequence
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "104"
-down_revision: str | Sequence[str] | None = "101"
+down_revision: str | Sequence[str] | None = "103"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
