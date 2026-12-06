@@ -57,9 +57,7 @@ class CreateBookmarkUseCase:
         require_belongs_to_book(highlight, book_id_vo, lambda: HighlightNotFoundError(highlight_id))
 
         # Check if bookmark already exists (idempotent)
-        existing = await self.bookmark_repository.find_by_book_and_highlight(
-            book_id_vo, highlight_id_vo
-        )
+        existing = await self.bookmark_repository.find_by_highlight(highlight_id_vo)
         if existing:
             logger.info(
                 "bookmark_already_exists",
@@ -70,7 +68,7 @@ class CreateBookmarkUseCase:
             return existing
 
         # Create new bookmark
-        bookmark = Bookmark.create(book_id=book_id_vo, highlight_id=highlight_id_vo)
+        bookmark = Bookmark.create(highlight_id=highlight_id_vo)
         bookmark = await self.bookmark_repository.save(bookmark)
 
         logger.info(

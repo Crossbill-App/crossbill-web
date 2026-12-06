@@ -56,7 +56,7 @@ async def create_bookmark(
 
     return Bookmark(
         id=bookmark.id.value,
-        book_id=bookmark.book_id.value,
+        book_id=book_id,
         highlight_id=bookmark.highlight_id.value,
         created_at=bookmark.created_at,
     )
