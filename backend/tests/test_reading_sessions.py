@@ -1,6 +1,6 @@
 """Tests for reading sessions API endpoints."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -64,53 +64,27 @@ async def test_reading_session(
     db_session: AsyncSession, test_book: models.Book
 ) -> models.ReadingSession:
     """Create a test reading session for the test book."""
-    return await create_reading_session(
-        db_session=db_session,
-        book=test_book,
-        user_id=DEFAULT_USER_ID,
-        start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
-        end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
-        device_id="test-device-1",
-    )
+    return await hour_of_reading(db_session, test_book, day=15, device_id="test-device-1")
 
 
 @pytest.fixture
 async def book_with_sessions(db_session: AsyncSession, test_book: models.Book) -> BookWithSessions:
     """Create a test book with multiple reading sessions."""
-    session1 = await create_reading_session(
-        db_session=db_session,
-        book=test_book,
-        user_id=DEFAULT_USER_ID,
-        start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
-        end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
-        device_id="device-1",
-    )
-    session2 = await create_reading_session(
-        db_session=db_session,
-        book=test_book,
-        user_id=DEFAULT_USER_ID,
-        start_time=datetime(2024, 1, 16, 10, 0, 0, tzinfo=UTC),
-        end_time=datetime(2024, 1, 16, 11, 0, 0, tzinfo=UTC),
-        device_id="device-1",
-    )
+    session1 = await hour_of_reading(db_session, test_book, day=15, device_id="device-1")
+    session2 = await hour_of_reading(db_session, test_book, day=16, device_id="device-1")
     return BookWithSessions(book=test_book, sessions=[session1, session2])
 
 
-async def create_reading_session(
-    db_session: AsyncSession,
-    book: models.Book,
-    user_id: int,
-    start_time: datetime,
-    end_time: datetime,
-    device_id: str,
+async def hour_of_reading(
+    db_session: AsyncSession, book: models.Book, day: int, device_id: str
 ) -> models.ReadingSession:
-    """Helper function to create a reading session."""
+    """A session from 10:00 to 11:00 UTC on the given day of January 2024."""
     return await create_test_reading_session(
         db_session,
         book,
-        user_id,
-        start_time,
-        minutes=(end_time - start_time) // timedelta(minutes=1),
+        DEFAULT_USER_ID,
+        datetime(2024, 1, day, 10, tzinfo=UTC),
+        minutes=60,
         device_id=device_id,
     )
 
@@ -151,7 +125,7 @@ class TestUploadReadingSessions:
     async def test_a_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Plugins up to 0.17 still send a range and pages the schema no longer declares."""
+        """Plugins up to 0.17 send a range and pages, which the schema drops."""
         response = await sync_uploads(
             plugin_client,
             upload(
@@ -370,21 +344,11 @@ class TestGetBookReadingSessions:
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Test that sessions are ordered by start_time descending (newest first)."""
-        older_session = await create_reading_session(
-            db_session=db_session,
-            book=test_book,
-            user_id=DEFAULT_USER_ID,
-            start_time=datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
-            end_time=datetime(2024, 1, 15, 11, 0, 0, tzinfo=UTC),
-            device_id="device-older",
+        older_session = await hour_of_reading(
+            db_session, test_book, day=15, device_id="device-older"
         )
-        newer_session = await create_reading_session(
-            db_session=db_session,
-            book=test_book,
-            user_id=DEFAULT_USER_ID,
-            start_time=datetime(2024, 1, 17, 10, 0, 0, tzinfo=UTC),
-            end_time=datetime(2024, 1, 17, 11, 0, 0, tzinfo=UTC),
-            device_id="device-newer",
+        newer_session = await hour_of_reading(
+            db_session, test_book, day=17, device_id="device-newer"
         )
 
         response = await client.get(f"/api/v1/books/{test_book.id}/reading_sessions")
@@ -474,14 +438,7 @@ class TestGetBookReadingSessions:
     ) -> None:
         """Test pagination of reading sessions."""
         for i in range(5):
-            await create_reading_session(
-                db_session=db_session,
-                book=test_book,
-                user_id=DEFAULT_USER_ID,
-                start_time=datetime(2024, 1, 15 + i, 10, 0, 0, tzinfo=UTC),
-                end_time=datetime(2024, 1, 15 + i, 11, 0, 0, tzinfo=UTC),
-                device_id=f"device-{i}",
-            )
+            await hour_of_reading(db_session, test_book, day=15 + i, device_id=f"device-{i}")
 
         # Get first 2
         response = await client.get(
