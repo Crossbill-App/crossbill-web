@@ -24,7 +24,7 @@ from src.application.reading.protocols.highlight_style_repository import (
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.locator_derivation import store_highlight_locators
+from src.application.web_reader.locator_derivation import with_locators
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,
@@ -128,8 +128,8 @@ class HighlightUploadUseCase:
         5. Deduplicates using domain service
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
-        8. Bulk saves unique highlights
-        9. Derives and stores a Readium Locator for every highlight it saved
+        8. Bulk saves unique highlights, each with the Readium Locator derived from
+           its xpointers
 
         Args:
             client_book_id: Book identifier from client
@@ -242,20 +242,17 @@ class HighlightUploadUseCase:
         )
         await self._sync_device_edits_of_duplicates(duplicates, stored_duplicates, book_id)
 
-        # Step 8: Bulk save unique highlights
-        placed: dict[HighlightId, XPointRange] = {}
+        # Step 8: Bulk save unique highlights, with Locators from the EPUB opened in step 1
         if unique:
-            saved = await self.highlight_repository.bulk_save(unique)
+            saved = await self.highlight_repository.bulk_save(
+                await with_locators(book_locations, unique, book_id)
+            )
             await self._embedding_enqueuer.enqueue_many(
                 ContentType.HIGHLIGHT,
                 [highlight.id.value for highlight in saved],
                 user_id,
                 reference_id=str(book_id.value),
             )
-            placed = {highlight.id: highlight.xpoints for highlight in saved}
-
-        # Step 9: Locators, against the EPUB opened in step 1
-        await store_highlight_locators(self.highlight_repository, book_locations, placed, book_id)
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()

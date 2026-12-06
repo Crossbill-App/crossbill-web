@@ -32,6 +32,17 @@ class DeviceEdit:
     koreader_updated_at: dt
 
 
+@dataclass(frozen=True)
+class NewHighlight:
+    """A highlight to insert, with the Readium Locator stored in the same write.
+
+    ``locator`` is ``None`` when the highlight's range has no single Locator.
+    """
+
+    highlight: Highlight
+    locator: Locator | None
+
+
 class HighlightRepositoryProtocol(Protocol):
     async def find_by_id(self, highlight_id: HighlightId, user_id: UserId) -> Highlight | None: ...
 
@@ -74,22 +85,18 @@ class HighlightRepositoryProtocol(Protocol):
 
     async def save(self, highlight: Highlight) -> Highlight: ...
 
-    async def bulk_save(self, highlights: list[Highlight]) -> list[Highlight]: ...
+    async def bulk_save(self, highlights: list[NewHighlight]) -> list[Highlight]:
+        """Insert new highlights, each with its Locator, in one commit."""
+        ...
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights."""
         ...
 
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the derived Locator onto stored highlights."""
-        ...
+        """Write the Locator derived again from each stored highlight's xpointers.
 
-    async def record_locator(self, highlight_id: HighlightId, locator: Locator) -> None:
-        """Write the Locator a browser reported.
-
-        For a highlight the browser made, where the Locator is the input and the
-        xpointer beside it is what was derived (ADR-0004, *Amendment 6*), so
-        nothing is derived back from that xpointer.
+        ``None`` records that the highlight's range has no single Locator.
         """
         ...
 

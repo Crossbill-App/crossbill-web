@@ -16,7 +16,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from src.application.library.locations import Locator
-from src.application.reading.protocols.highlight_repository import DeviceEdit
+from src.application.reading.protocols.highlight_repository import DeviceEdit, NewHighlight
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,
@@ -258,14 +258,14 @@ class HighlightRepository:
         result = await self.db.execute(stmt)
         return [self.mapper.to_domain(orm) for orm in result.scalars().all()]
 
-    async def bulk_save(self, highlights: list[Highlight]) -> list[Highlight]:
+    async def bulk_save(self, highlights: list[NewHighlight]) -> list[Highlight]:
         """
-        Bulk save highlights efficiently.
+        Bulk save highlights efficiently, each with its Locator, in one commit.
 
         All highlights must have placeholder IDs (new highlights).
 
         Args:
-            highlights: List of new Highlight domain entities
+            highlights: New Highlight domain entities with their Locators
 
         Returns:
             List of highlights with updated IDs from database
@@ -273,8 +273,7 @@ class HighlightRepository:
         if not highlights:
             return []
 
-        # Convert all to ORM models
-        orm_models = [self.mapper.to_orm(h) for h in highlights]
+        orm_models = [self._new_orm(new) for new in highlights]
 
         # Bulk insert
         self.db.add_all(orm_models)
@@ -287,6 +286,11 @@ class HighlightRepository:
 
         # Convert back to domain entities with real IDs
         return [self.mapper.to_domain(orm) for orm in orm_models]
+
+    def _new_orm(self, new: NewHighlight) -> HighlightORM:
+        orm_model = self.mapper.to_orm(new.highlight)
+        orm_model.locator = new.locator.to_dict() if new.locator else None
+        return orm_model
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights.
@@ -318,7 +322,8 @@ class HighlightRepository:
         return len(edits)
 
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the derived Locator onto stored highlights.
+        """Write the Locator derived again from each stored highlight's xpointers; ``None``
+        records that the highlight's range has no single Locator.
 
         Leaves ``updated_at`` alone: a derived Locator is not an edit.
 
@@ -347,15 +352,6 @@ class HighlightRepository:
         except Exception:
             await self.db.rollback()
             raise
-
-    async def record_locator(self, highlight_id: HighlightId, locator: Locator) -> None:
-        """Write the Locator a browser reported for one highlight."""
-        await self.db.execute(
-            update(HighlightORM)
-            .where(HighlightORM.id == highlight_id.value)
-            .values(locator=locator.to_dict())
-        )
-        await self.db.commit()
 
     async def mark_removed_from_devices(
         self,

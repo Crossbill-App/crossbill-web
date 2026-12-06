@@ -14,7 +14,10 @@ from src.application.library.protocols.book_locations_service import BookLocatio
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_repository import (
+    HighlightRepositoryProtocol,
+    NewHighlight,
+)
 from src.application.reading.protocols.highlight_style_repository import (
     HighlightStyleRepositoryProtocol,
 )
@@ -72,9 +75,9 @@ class CreateHighlightFromLocatorUseCase:
     the KOReader sync writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
-    The locator itself is kept beside the xpointers.
-    It is the *input* here rather than something derived (Amendment 6), so nothing
-    is derived back from the xpointers it produced.
+    The locator itself is stored beside the xpointers, in the same write. It is the
+    *input* here rather than something derived (Amendment 6), so nothing is derived
+    back from the xpointers it produced.
     """
 
     def __init__(
@@ -188,8 +191,7 @@ class CreateHighlightFromLocatorUseCase:
             koreader_note=note or None,
             origin_device_id=WEB_READER_DEVICE_ID,
         )
-        saved = await self.highlight_repository.save(highlight)
-        await self.highlight_repository.record_locator(saved.id, locator)
+        [saved] = await self.highlight_repository.bulk_save([NewHighlight(highlight, locator)])
         await self.embedding_enqueuer.enqueue_for(ContentType.HIGHLIGHT, saved.id.value, user_id)
 
         logger.info(
@@ -234,9 +236,9 @@ class CreateHighlightFromLocatorUseCase:
         content hash would refuse anyway. What a web delete cascaded away is gone for
         good, so the embedding deleted with it is enqueued again here.
 
-        The stored row's own coordinates are left alone. They are where the passage
-        was found before, and this selection is no evidence that they are wrong; a row
-        stored without any is the sync's gap to fill.
+        The stored row's own coordinates and Locator are left alone. They are where the
+        passage was found before, and this selection is no evidence that they are wrong;
+        a row stored without a Locator has a range no single Locator names.
         """
         if not (stored.is_deleted() or stored.is_removed_from_devices()):
             return stored
