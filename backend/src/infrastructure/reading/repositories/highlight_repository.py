@@ -126,27 +126,16 @@ class HighlightRepository:
 
     async def save(self, highlight: Highlight) -> Highlight:
         """
-        Persist highlight to database.
+        Write changes to a stored highlight; its Locator is left as it is.
 
-        If highlight has placeholder ID (0), creates new record and returns with real ID.
-        Otherwise updates existing record.
+        A new highlight is inserted by ``bulk_save``, with its Locator.
 
         Args:
-            highlight: Highlight domain entity to save
+            highlight: Stored Highlight domain entity
 
         Returns:
-            Highlight with updated ID from database
+            Highlight as stored
         """
-        if highlight.id.value == 0:
-            # Create new highlight
-            orm_model = self.mapper.to_orm(highlight)
-            self.db.add(orm_model)
-            await self.db.commit()
-            await self.db.refresh(orm_model)
-
-            # Return domain entity with real ID
-            return self.mapper.to_domain(orm_model)
-        # Update existing highlight
         stmt = select(HighlightORM).where(HighlightORM.id == highlight.id.value)
         result = await self.db.execute(stmt)
         existing_orm = result.scalar_one()

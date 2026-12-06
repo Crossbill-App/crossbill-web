@@ -83,7 +83,9 @@ class HighlightRepositoryProtocol(Protocol):
         """
         ...
 
-    async def save(self, highlight: Highlight) -> Highlight: ...
+    async def save(self, highlight: Highlight) -> Highlight:
+        """Write changes to a stored highlight; a new one goes through ``bulk_save``."""
+        ...
 
     async def bulk_save(self, highlights: list[NewHighlight]) -> list[Highlight]:
         """Insert new highlights, each with its Locator, in one commit."""
