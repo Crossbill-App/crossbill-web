@@ -1,5 +1,5 @@
 #!/bin/bash
-# Back up Railway production into a single zip archive on this machine. Read
+# Back up production into a single zip archive on this machine. Read
 # only: nothing in production is written to, and no local database is touched.
 #
 # The archive holds a custom-format pg_dump and the book files, so it restores
@@ -9,11 +9,9 @@
 # re-uploaded from their sources, while book covers are generated and small.
 # Pass --with-epubs for a complete copy.
 #
-# Production discovery, its requirements (RAILWAY_API_TOKEN,
-# RAILWAY_ENVIRONMENT_ID) and the overrides that bypass it live in
-# scripts/lib/railway-production.sh. `make backup-production` sources those from
-# the git-ignored root .env.deploy, the same file `make deploy` uses, so no extra
-# setup is needed. Needs pg_dump, psql, jq, curl, zip, and aws.
+# Production comes from the PRODUCTION_DATABASE_URL and PRODUCTION_S3_*
+# variables described in scripts/lib/production.sh. Needs pg_dump, psql, zip,
+# and aws.
 set -euo pipefail
 
 usage() {
@@ -64,10 +62,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# shellcheck source=lib/railway-production.sh
-. "$(cd "$(dirname "$0")" && pwd)/lib/railway-production.sh"
+# shellcheck source=lib/production.sh
+. "$(cd "$(dirname "$0")" && pwd)/lib/production.sh"
 
-require_tools jq curl zip pg_dump psql
+require_tools zip pg_dump psql
 [ "$BACKUP_FILES" = true ] && require_tools aws
 
 # --- Where the archive goes --------------------------------------------------
@@ -92,8 +90,8 @@ ARCHIVE="$(cd "$(dirname "$ARCHIVE")" && pwd)/$(basename "$ARCHIVE")"
 
 # --- Resolve the production side ---------------------------------------------
 
-resolve_production_database_url
-[ "$BACKUP_FILES" = true ] && resolve_production_s3 --no-files
+require_production_database_url
+[ "$BACKUP_FILES" = true ] && require_production_s3 --no-files
 
 require_pg_dump_at_least_server "$PRODUCTION_DATABASE_URL"
 
