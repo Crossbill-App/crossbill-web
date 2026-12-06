@@ -167,7 +167,6 @@ class TestUploadReadingSessions:
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json() == {
-            "success": True,
             "message": "Created 1 session.",
             "book_id": test_book.id,
             "created_count": 1,
@@ -228,7 +227,6 @@ class TestUploadReadingSessions:
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json() == {
-            "success": True,
             "message": "Created 1 session. 3 refused.",
             "book_id": test_book.id,
             "created_count": 1,

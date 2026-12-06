@@ -12,8 +12,6 @@
  * the entire request fails with 422 and this response is never returned.
  */
 export interface ReadingSessionSyncResponse {
-  /** Whether the sync was successful (always True) */
-  success: boolean;
   /** Response message */
   message: string;
   /** ID of the book for these sessions */

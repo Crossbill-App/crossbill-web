@@ -123,9 +123,6 @@ async def sync_highlights(
     )
 
     return HighlightSyncResponse(
-        success=True,
-        message="Successfully synced highlights",
-        book_id=0,  # TODO: Return actual book_id from service if needed
         highlights_created=result.created,
         highlights_skipped=result.skipped,
         highlights_removed=result.removed_from_devices,

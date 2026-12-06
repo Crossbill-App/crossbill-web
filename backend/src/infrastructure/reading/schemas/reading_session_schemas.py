@@ -111,7 +111,6 @@ class ReadingSessionSyncResponse(BaseModel):
     the entire request fails with 422 and this response is never returned.
     """
 
-    success: bool = Field(..., description="Whether the sync was successful (always True)")
     message: str = Field(..., description="Response message")
     book_id: int = Field(..., description="ID of the book for these sessions")
     created_count: int = Field(0, description="Number of sessions created")

@@ -146,7 +146,6 @@ async def sync_reading_sessions(
     message = ". ".join(message_parts) + "." if message_parts else "No sessions to process"
 
     return ReadingSessionSyncResponse(
-        success=True,
         message=message,
         book_id=result.book_id.value,  # Extract .value from BookId
         created_count=result.created_count,

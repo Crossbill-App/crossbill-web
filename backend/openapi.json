@@ -9066,21 +9066,6 @@
       },
       "HighlightSyncResponse": {
         "properties": {
-          "success": {
-            "type": "boolean",
-            "title": "Success",
-            "description": "Whether the sync was successful"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "Response message"
-          },
-          "book_id": {
-            "type": "integer",
-            "title": "Book Id",
-            "description": "ID of the book"
-          },
           "highlights_created": {
             "type": "integer",
             "minimum": 0.0,
@@ -9108,9 +9093,6 @@
         },
         "type": "object",
         "required": [
-          "success",
-          "message",
-          "book_id",
           "highlights_created",
           "highlights_skipped",
           "highlights_removed",
@@ -10438,11 +10420,6 @@
       },
       "ReadingSessionSyncResponse": {
         "properties": {
-          "success": {
-            "type": "boolean",
-            "title": "Success",
-            "description": "Whether the sync was successful (always True)"
-          },
           "message": {
             "type": "string",
             "title": "Message",
@@ -10474,7 +10451,6 @@
         },
         "type": "object",
         "required": [
-          "success",
           "message",
           "book_id"
         ],

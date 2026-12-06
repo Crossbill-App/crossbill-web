@@ -9,12 +9,6 @@
  * Schema for highlight sync response.
  */
 export interface HighlightSyncResponse {
-  /** Whether the sync was successful */
-  success: boolean;
-  /** Response message */
-  message: string;
-  /** ID of the book */
-  book_id: number;
   /**
    * Number of highlights created
    * @minimum 0
