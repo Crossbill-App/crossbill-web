@@ -7,20 +7,11 @@ import { UploadIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { Box, CircularProgress, Fab, Tooltip, Zoom } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
-import type { AxiosError } from 'axios';
 import { ChangeEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The server's own ceiling; checked here too so a doomed upload is never sent. */
 const MAX_EPUB_BYTES = 50 * 1024 * 1024;
-
-const REFUSAL_KEYS: Record<
-  number,
-  'library.uploadEpubFab.alreadyInLibrary' | 'library.uploadEpubFab.invalidEpub' | undefined
-> = {
-  409: 'library.uploadEpubFab.alreadyInLibrary',
-  400: 'library.uploadEpubFab.invalidEpub',
-};
 
 /** Picks an EPUB, adds it to the library as a new book, and opens that book. */
 export const UploadEpubFab = () => {
@@ -31,18 +22,17 @@ export const UploadEpubFab = () => {
   const { showSnackbar, isSnackbarOpen } = useSnackbar();
   const handleMutationError = useMutationErrorHandler();
 
-  const { mutate: upload, isPending } = useCreateBookFromEpub<AxiosError>({
+  const { mutate: upload, isPending } = useCreateBookFromEpub({
     mutation: {
       onSuccess: (book) => {
         cache.booksListChanged();
         showSnackbar(t('library.uploadEpubFab.added', { title: book.title }), 'success');
         void navigate({ to: '/book/$bookId', params: { bookId: String(book.id) } });
       },
-      onError: (error) => {
-        const messageKey = REFUSAL_KEYS[error.response?.status ?? 0];
-        if (messageKey) showSnackbar(t(messageKey), 'error');
-        else handleMutationError(t('library.uploadEpubFab.failed'))(error);
-      },
+      onError: handleMutationError(t('library.uploadEpubFab.failed'), {
+        409: t('library.uploadEpubFab.alreadyInLibrary'),
+        400: t('library.uploadEpubFab.invalidEpub'),
+      }),
     },
   });
 
