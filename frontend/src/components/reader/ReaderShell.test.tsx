@@ -713,9 +713,6 @@ test('Back from an entry something else pushed, as a dialog does, leaves the boo
  * so that reading in the browser reaches the reading statistics.
  */
 
-/** How long a reader stays quiet before a beat says they are still there. */
-const HEARTBEAT_MS = 10 * 60 * 1000;
-
 /** The shell open over position handlers that remember what the reader wrote. */
 const aBookRecordingPositions = async () => {
   worker.use(...readiumApi());
@@ -753,37 +750,6 @@ test('a run of page turns is written once, and only once it has stopped', async 
   expect(writes[0].locator.href).toBe(aFakeLocation(3).href);
 });
 
-test('a beat that writes a move still waiting leaves nothing waiting', async () => {
-  fakeTheClock();
-  worker.use(...readiumApi());
-  const positions = readingPositionApi();
-  worker.use(...positions.handlers);
-  const { writes } = positions;
-  const screen = await renderShell();
-  await expect.poll(() => readers.length).toBe(1);
-  await vi.advanceTimersByTimeAsync(1_000);
-  readers[0].resolveOpen();
-  await expect.element(screen.getByText('0%', { exact: true })).toBeVisible();
-
-  // The beat is checked every five minutes from mount, so with the book a second
-  // late the first beat comes at the third check, a few seconds after this move.
-  await vi.advanceTimersByTimeAsync(HEARTBEAT_MS * 1.5 - 4_000);
-  readers[0].reportLocation(aFakeLocation(2));
-  // Short of the debounce, so only the beat can have written it.
-  await vi.advanceTimersByTimeAsync(3_500);
-  await expect.poll(() => writes.length, { timeout: 500 }).toBe(1);
-  await vi.advanceTimersByTimeAsync(6_500);
-
-  // A move the beat left waiting would be written again here, before the next one.
-  readers[0].reportLocation(aFakeLocation(3));
-  await expect
-    .poll(async () => {
-      await vi.advanceTimersByTimeAsync(5_000);
-      return writes.map((write) => write.locator.href);
-    })
-    .toEqual([aFakeLocation(2).href, aFakeLocation(3).href]);
-});
-
 /** A write already waiting would fire in the jump and be the one the next turn is counted as. */
 const expectNothingWrittenBeforeTheNextTurn = async (writes: ReadingPositionUpdate[]) => {
   await vi.advanceTimersByTimeAsync(10_000);
@@ -813,22 +779,14 @@ test('the position the book opened at is written once, as the opening', async ()
   expect(openings).toHaveLength(1);
 });
 
-test('a reader who stays on one page is still recorded', async () => {
+test('a reader who stays on one visible page writes nothing while they stay', async () => {
   fakeTheClock();
   const { writes } = await aBookRecordingPositions();
-  const openedAt = Date.now();
 
-  await expect
-    .poll(async () => {
-      await vi.advanceTimersByTimeAsync(HEARTBEAT_MS / 2);
-      return writes.length;
-    })
-    .toBeGreaterThan(0);
-  expect(writes[0].locator.href).toBe(aFakeLocation(1).href);
-  expect(writes[0].closing).toBe(false);
-  // The observation's own moment rather than the beat's: the reader is still
-  // here, not somewhere new.
-  expect(Date.parse(writes[0].recorded_at)).toBeLessThanOrEqual(openedAt);
+  // Most of the server's 30-minute idle gap.
+  await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
+
+  await expectNothingWrittenBeforeTheNextTurn(writes);
 });
 
 test('a hidden tab writes what is pending and leaves the session open', async () => {
