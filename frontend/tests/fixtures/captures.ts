@@ -10,7 +10,6 @@ export const aCapturedHighlight = (overrides: Partial<RecentCapture> = {}): Rece
   title: null,
   text: 'The map is not the territory.',
   note_kind: null,
-  page: 42,
   label: null,
   captured_at: '2026-08-30T20:00:00',
   day: '2026-08-30',
@@ -27,6 +26,5 @@ export const aCapturedNote = (overrides: Partial<RecentCapture> = {}): RecentCap
   text: 'The first programmer.',
   note_kind: 'character',
   chapter_name: null,
-  page: null,
   ...overrides,
 });

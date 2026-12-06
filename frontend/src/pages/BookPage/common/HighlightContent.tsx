@@ -7,7 +7,6 @@ import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { formatDate } from '@/utils/date.ts';
 import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
 interface HighlightContentProps {
   highlight: Highlight;
@@ -63,43 +62,38 @@ export const HighlightContent = ({
   onLabelClick,
   labelRef,
   actions,
-}: HighlightContentProps) => {
-  const { t } = useTranslation();
+}: HighlightContentProps) => (
+  <Box
+    sx={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 2,
+      flex: 1,
+    }}
+  >
+    <HighlightQuote text={highlight.text} />
 
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        flex: 1,
-      }}
-    >
-      <HighlightQuote text={highlight.text} />
-
-      <DialogMetadataRow actions={actions}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', opacity: 0.8 }}>
-          <DateIcon
-            sx={{
-              fontSize: ICON_SIZE.inline,
-              color: 'text.secondary',
-            }}
-          />
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            {formatDate(highlight.datetime)}
-            {highlight.page && ` • ${t('common.labels.page', { page: highlight.page })}`}
-          </Typography>
-          <Box ref={labelRef} sx={{ display: 'flex', alignItems: 'center' }}>
-            <LabelIndicator label={highlight.label} onClick={onLabelClick} size="medium" />
-          </Box>
-          <NotOnDeviceChip removed={highlight.removed_from_devices} size="medium" />
+    <DialogMetadataRow actions={actions}>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', opacity: 0.8 }}>
+        <DateIcon
+          sx={{
+            fontSize: ICON_SIZE.inline,
+            color: 'text.secondary',
+          }}
+        />
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+          }}
+        >
+          {formatDate(highlight.datetime)}
+        </Typography>
+        <Box ref={labelRef} sx={{ display: 'flex', alignItems: 'center' }}>
+          <LabelIndicator label={highlight.label} onClick={onLabelClick} size="medium" />
         </Box>
-      </DialogMetadataRow>
-    </Box>
-  );
-};
+        <NotOnDeviceChip removed={highlight.removed_from_devices} size="medium" />
+      </Box>
+    </DialogMetadataRow>
+  </Box>
+);

@@ -71,7 +71,6 @@
     "days_other": "{{count}} days"
   },
   "labels": {
-    "page": "Page {{page}}",
     "lastRead": "Last read",
     "highlightColour": "Highlight colour"
   },

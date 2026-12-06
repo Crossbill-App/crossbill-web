@@ -116,33 +116,20 @@ export const BookmarkList = ({
                       },
                     }}
                   >
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontSize: '0.875rem',
-                          color: 'text.primary',
-                          lineHeight: 1.4,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {truncatedText}
-                      </Typography>
-                      {highlight.page && (
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: 'text.secondary',
-                            fontSize: '0.75rem',
-                            mt: 0.25,
-                            display: 'block',
-                          }}
-                        >
-                          {t('common.labels.page', { page: highlight.page })}
-                        </Typography>
-                      )}
-                    </Box>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        flex: 1,
+                        minWidth: 0,
+                        fontSize: '0.875rem',
+                        color: 'text.primary',
+                        lineHeight: 1.4,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {truncatedText}
+                    </Typography>
                   </Button>
                 </Box>
               );
