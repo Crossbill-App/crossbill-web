@@ -446,7 +446,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -526,7 +526,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -606,7 +606,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -686,7 +686,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -766,7 +766,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -847,7 +847,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -964,7 +964,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -1734,7 +1734,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.17.0",
+                    "min_supported_version": "0.18.1",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -7676,11 +7676,6 @@
               }
             ],
             "title": "Origin Device Id"
-          },
-          "placeable": {
-            "type": "boolean",
-            "title": "Placeable",
-            "description": "Always true: every highlight has both xpoints. Kept because the plugin skips any item that does not say it is placeable."
           }
         },
         "type": "object",
@@ -7697,8 +7692,7 @@
           "device_color",
           "device_style",
           "note",
-          "origin_device_id",
-          "placeable"
+          "origin_device_id"
         ],
         "title": "EreaderHighlightItem",
         "description": "A single highlight as the device receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on a device, null until it\nhas been."

@@ -80,6 +80,21 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert [i["text"] for i in items] == ["Never edited", "Edited on the device"]
 
     unedited, edited = items
+    assert set(edited) == {
+        "id",
+        "text",
+        "start_xpoint",
+        "end_xpoint",
+        "datetime",
+        "datetime_updated",
+        "page",
+        "chapter_number",
+        "chapter_name",
+        "device_color",
+        "device_style",
+        "note",
+        "origin_device_id",
+    }
     # The device's own spelling, which is how it recognises the highlight as its own
     assert edited["start_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
     assert edited["end_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42"
@@ -90,13 +105,11 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert edited["device_color"] == "yellow"
     assert edited["device_style"] == "lighten"
     assert edited["origin_device_id"] == "Kobo Clara"
-    assert edited["placeable"] is True
 
     assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/div/p[1]/text().0"
     assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
     assert unedited["datetime_updated"] is None
-    assert unedited["placeable"] is True
 
 
 async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
