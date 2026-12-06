@@ -24,14 +24,12 @@ class Chapter(Base):
     __tablename__ = "chapters"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    book_id: Mapped[int] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
-    )
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), index=True, nullable=True
     )
     name: Mapped[str] = mapped_column(String(500), nullable=False)
-    chapter_number: Mapped[int] = mapped_column(nullable=False, index=True)
+    chapter_number: Mapped[int] = mapped_column(nullable=False)
     start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
