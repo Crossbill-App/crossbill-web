@@ -26,7 +26,7 @@ Book_.
   is a note.
 
 **Flashcards** made from highlights, chapters and notes help you remember what
-you read. A **reading stage** on each book shows how far you are with it. You
+you read. Crossbill schedules them for review with spaced repetition. A **reading stage** on each book shows how far you are with it. You
 set the stage yourself.
 
 ## The components
