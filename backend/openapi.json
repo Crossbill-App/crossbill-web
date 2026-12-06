@@ -6529,14 +6529,7 @@
             "title": "Name"
           },
           "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Chapter Number",
             "description": "Chapter order number from TOC"
           },
@@ -6590,6 +6583,7 @@
         "required": [
           "id",
           "name",
+          "chapter_number",
           "highlights",
           "created_at",
           "updated_at",
@@ -6610,14 +6604,7 @@
             "title": "Name"
           },
           "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Chapter Number",
             "description": "Chapter order number from TOC"
           },
@@ -6656,6 +6643,7 @@
         "required": [
           "id",
           "name",
+          "chapter_number",
           "highlights",
           "created_at",
           "updated_at"
@@ -7032,14 +7020,7 @@
             "title": "Chapter Name"
           },
           "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Chapter Number"
           },
           "summary": {
@@ -7329,14 +7310,7 @@
             "title": "Chapter Name"
           },
           "chapter_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Chapter Number"
           },
           "parent_chapter_name": {

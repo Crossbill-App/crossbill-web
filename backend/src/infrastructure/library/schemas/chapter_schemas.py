@@ -17,7 +17,7 @@ class Chapter(ChapterBase):
     id: int
     book_id: int
     parent_id: int | None = Field(None, description="Parent chapter ID for hierarchical structure")
-    chapter_number: int | None = Field(None, description="Chapter order number from TOC")
+    chapter_number: int = Field(..., description="Chapter order number from TOC")
     created_at: datetime
     updated_at: datetime
 

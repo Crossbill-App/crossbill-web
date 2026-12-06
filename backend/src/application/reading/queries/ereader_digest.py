@@ -21,7 +21,7 @@ class EreaderChapterDigestView:
 
     chapter_id: int
     chapter_name: str
-    chapter_number: int | None
+    chapter_number: int
     parent_chapter_name: str | None
     summary: str
     keypoints: tuple[str, ...]

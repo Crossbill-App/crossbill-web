@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 export interface ChapterData {
   id: number;
   name: string;
-  chapterNumber?: number;
   highlights: Highlight[];
 }
 

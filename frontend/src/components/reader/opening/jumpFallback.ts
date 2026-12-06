@@ -32,8 +32,7 @@ interface JumpLanding {
 const comparableTitle = (title: string) => title.replace(/\s+/g, ' ').trim().toLowerCase();
 
 const byBookOrder = (a: ChapterWithHighlights, b: ChapterWithHighlights) =>
-  (a.chapter_number ?? Number.MAX_SAFE_INTEGER) - (b.chapter_number ?? Number.MAX_SAFE_INTEGER) ||
-  a.id - b.id;
+  a.chapter_number - b.chapter_number;
 
 // A locator with none of these still opens, at the top of its resource, which
 // looks exactly like arriving at the passage.

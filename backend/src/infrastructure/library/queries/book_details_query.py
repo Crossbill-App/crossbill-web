@@ -211,7 +211,7 @@ class BookDetailsQuery:
                 orphan_chapters[chapter_id] = highlight.chapter
 
         ordered = list(chapters) + sorted(
-            orphan_chapters.values(), key=lambda chapter: chapter.chapter_number or 0
+            orphan_chapters.values(), key=lambda chapter: chapter.chapter_number
         )
         return tuple(
             _chapter_view(

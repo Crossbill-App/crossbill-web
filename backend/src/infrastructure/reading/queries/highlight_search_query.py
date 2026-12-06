@@ -122,7 +122,7 @@ def _group_by_chapter(
         grouped[row.chapter.id].append(row)
         chapters[row.chapter.id] = row.chapter
 
-    ordered = sorted(chapters.values(), key=lambda chapter: chapter.chapter_number or 0)
+    ordered = sorted(chapters.values(), key=lambda chapter: chapter.chapter_number)
     return tuple(_chapter_view(chapter, grouped[chapter.id], labels) for chapter in ordered)
 
 
