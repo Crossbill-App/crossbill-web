@@ -12,7 +12,8 @@
   `crossbill-location`; 2026-12-05 — *Amendment 15* revises the session rules of
   *Amendments 3, 10 and 12*; 2026-12-05 — *Amendment 16* links a Reading Session
   to the highlights on its Page Views; 2026-12-05 — *Amendment 17* gives a Reading
-  Session one required stopping place
+  Session one required stopping place; 2026-12-06 — *Amendment 18* serves a
+  highlight's stored Locator without a reason
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -1381,6 +1382,9 @@ comparisons and `highlights.locator_confidence` are dropped.
   `no_ebook`. The resume read no longer looks at the publication row: a stored
   place is served whether or not the index exists, since the reader derives a
   missing index when it opens the book.
+
+  > **Amended by *Amendment 18*.** The highlight Locator reads no longer look at
+  > the publication row either, and no longer answer `no_ebook`.
 - **`locator_confidence` had no reader.** A browser selection that resolves
   below the floor is rejected (*Amendment 7*), so the stored grade only ever
   said that the write was accepted.
@@ -1540,3 +1544,23 @@ stopped.
   Locator. The resume response loses `unresolved`: no stored place lacks its
   Locator, so the reader is told their place was lost only when the navigator
   cannot place it.
+
+## Amendment 18: a highlight's stored Locator is served without a reason
+
+**Date:** 2026-12-06. **Decided in:** #1110.
+
+The highlight Locator reads (`GET /books/{book_id}/highlight-locators` and
+`GET /highlights/{highlight_id}/locator`) no longer look at the publication
+row, and no longer give a reason for a missing Locator. The `unavailable` field
+and both of its values, `no_ebook` and `unresolved`, are dropped. This brings
+them in line with the resume read under *Amendment 13*.
+
+- **A stored Locator is served whether or not the book has a publication row.**
+  The Locator is stored on the highlight at ingest, so serving it needs nothing
+  from the index, and the reader derives a missing index when it opens the
+  book. Every book has its EPUB, so `no_ebook` named a state that cannot occur;
+  what it reported was a missing cache row.
+- **An unplaceable highlight is answered by its id alone.** The `locator` is
+  absent when none could be derived. With one reason left, `unresolved` said
+  nothing that the missing Locator does not.
+- **An unknown book or highlight still answers 404.**

@@ -121,7 +121,6 @@ export * from './libraryStats.ts';
 export * from './locatorLocationsSchema.ts';
 export * from './locatorSchema.ts';
 export * from './locatorTextSchema.ts';
-export * from './locatorUnavailable.ts';
 export * from './logout200.ts';
 export * from './note.ts';
 export * from './noteCreateRequest.ts';

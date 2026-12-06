@@ -698,13 +698,12 @@ export const useChangeHighlightColor = <TError = HTTPValidationError, TContext =
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
- * One entry per highlight, in id order, each carrying either a locator or a
- * reason there is none -- so a reader can tell a highlight it must not draw
- * from one it was never told about. Deleted highlights are simply absent.
+ * One entry per highlight, in id order, with its locator unless none could be
+ * derived for it -- so a reader can tell a highlight it must not draw from one
+ * it was never told about. Deleted highlights are simply absent.
  *
  * A locator here was derived when the highlight or the book's EPUB was last
- * synced, and is withheld once the book's EPUB no longer matches the file it
- * came from. Nothing is derived to answer this request.
+ * synced. Nothing is derived to answer this request.
  *
  * A book that does not exist, or belongs to another user, answers 404.
  * @summary Get Book Highlight Locators
@@ -934,10 +933,9 @@ export function useGetBookHighlightLocatorsSuspense<
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
- * Either a locator or a reason there is none, on the same terms as the book's
- * whole list: the locator was derived when the highlight or the book's EPUB
- * was last synced, and is withheld once the book's EPUB no longer matches the
- * file it came from. Nothing is derived to answer this request.
+ * The locator is absent when none could be derived for the highlight. It was
+ * derived when the highlight or the book's EPUB was last synced; nothing is
+ * derived to answer this request.
  *
  * A highlight that does not exist, has been deleted, or belongs to another
  * user, answers 404.

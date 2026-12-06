@@ -151,6 +151,4 @@ export const aPassage = (highlightId: number): HighlightLocatorResponse => ({
 /** A highlight the server could not find anywhere in the EPUB. */
 export const anUnplacedHighlight = (highlightId: number): HighlightLocatorResponse => ({
   highlight_id: highlightId,
-  locator: null,
-  unavailable: 'unresolved',
 });

@@ -9,8 +9,6 @@ keeping the position list's contract exact.
 
 from pydantic import BaseModel, Field
 
-from src.application.web_reader.queries.highlight_locators import LocatorUnavailable
-
 
 class LocatorTextSchema(BaseModel):
     """A Locator's ``text``: the anchored text and what surrounds it."""
@@ -37,17 +35,13 @@ class LocatorSchema(BaseModel):
 
 
 class HighlightLocatorResponse(BaseModel):
-    """Where one highlight is in the book's EPUB, or why that cannot be said."""
+    """Where one highlight is in the book's EPUB."""
 
     highlight_id: int = Field(description="The highlight this answers for")
     locator: LocatorSchema | None = Field(
         default=None,
         description=(
             "The stored Readium locator, with hrefs in the same coordinates the "
-            "manifest publishes. Absent whenever `unavailable` is present."
+            "manifest publishes. Absent when no locator could be derived for the highlight."
         ),
-    )
-    unavailable: LocatorUnavailable | None = Field(
-        default=None,
-        description="Why there is no locator. Absent whenever `locator` is present.",
     )

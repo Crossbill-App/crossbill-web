@@ -3,14 +3,13 @@
 from src.application.web_reader.queries.highlight_locators import (
     HighlightLocatorQueryProtocol,
     HighlightLocatorView,
-    locator_view,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
 
 
 class GetBookHighlightLocatorsUseCase:
-    """Answer where every live highlight of one book is, or why it cannot be said."""
+    """Answer where every live highlight of one book is."""
 
     def __init__(self, highlight_locator_query: HighlightLocatorQueryProtocol) -> None:
         self.highlight_locator_query = highlight_locator_query
@@ -23,9 +22,7 @@ class GetBookHighlightLocatorsUseCase:
         Raises:
             BookNotFoundError: If the user has no such book.
         """
-        stored = await self.highlight_locator_query.locators_for_book(book_id, user_id)
-        if stored is None:
+        views = await self.highlight_locator_query.locators_for_book(book_id, user_id)
+        if views is None:
             raise BookNotFoundError(book_id.value)
-        return [
-            locator_view(row, has_publication=stored.has_publication) for row in stored.highlights
-        ]
+        return views

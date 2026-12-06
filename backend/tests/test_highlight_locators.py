@@ -2,7 +2,8 @@
 
 Everything it answers with was written by R4.2's ingest, so every fixture here
 puts the locator columns in the state an ingest would have left them in and the
-assertions are against the response. ``minimal.epub`` is the book's publication.
+assertions are against the response. ``test_book`` has no publication row, which
+these reads must not need.
 """
 
 from datetime import UTC, datetime
@@ -84,28 +85,18 @@ async def answer_for(client: AsyncClient, highlight: models.Highlight) -> dict[s
     return response.json()
 
 
-@pytest.fixture
-async def indexed_book(db_session: AsyncSession, test_book: models.Book) -> models.Book:
-    """The user's own book, with ``minimal.epub`` as its stored publication."""
-    await store_fixture(db_session, test_book, "minimal")
-    return test_book
-
-
 async def test_a_stored_locator_is_served_in_the_coordinates_the_manifest_publishes(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
-    first = await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
-    second = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR
-    )
+    first = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
+    second = await add_highlight(db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
-    served = await items(client, indexed_book)
+    served = await items(client, test_book)
 
     assert [item["highlight_id"] for item in served] == [first.id, second.id]
-    assert all("unavailable" not in item for item in served)
     assert served[0]["locator"]["href"] == "resources/OEBPS/chapter1.xhtml"
     assert served[0]["locator"]["type"] == "application/xhtml+xml"
     assert served[0]["locator"]["locations"]["cssSelector"] == "#intro > p:nth-child(4)"
@@ -116,76 +107,60 @@ async def test_a_stored_locator_is_served_in_the_coordinates_the_manifest_publis
     assert served[1]["locator"]["text"]["highlight"] == SECOND_QUOTE
 
 
-async def test_a_book_with_no_publication_answers_no_ebook_rather_than_404(
+async def test_a_highlight_the_ingest_could_not_place_is_served_without_a_locator(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
     test_book: models.Book,
 ) -> None:
-    await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE)
-    await add_highlight(db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
+    highlight = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE)
 
     served = await items(client, test_book)
 
-    assert [item["unavailable"] for item in served] == ["no_ebook", "no_ebook"]
-    assert all("locator" not in item for item in served)
-
-
-async def test_a_highlight_the_ingest_could_not_place_is_unresolved(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    indexed_book: models.Book,
-) -> None:
-    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE)
-
-    served = await items(client, indexed_book)
-
-    assert served[0]["unavailable"] == "unresolved"
-    assert "locator" not in served[0]
+    assert served == [{"highlight_id": highlight.id}]
 
 
 async def test_a_deleted_highlight_is_absent_while_its_live_sibling_is_listed(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
     await add_highlight(
         db_session,
-        indexed_book,
+        test_book,
         test_user.id,
         FIRST_QUOTE,
         FIRST_LOCATOR,
         deleted=True,
     )
-    live = await add_highlight(db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
+    live = await add_highlight(db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
-    served = await items(client, indexed_book)
+    served = await items(client, test_book)
 
     assert [item["highlight_id"] for item in served] == [live.id]
 
 
-async def test_a_book_with_a_publication_and_no_highlights_answers_an_empty_list(
-    client: AsyncClient, indexed_book: models.Book
+async def test_a_book_with_no_highlights_answers_an_empty_list(
+    client: AsyncClient, test_book: models.Book
 ) -> None:
-    assert await items(client, indexed_book) == []
+    assert await items(client, test_book) == []
 
 
 async def test_another_users_highlight_on_this_book_is_not_listed(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
     """A highlight carries its own user, and the book id alone would reach this one."""
     stranger = models.User(email="stranger-locators@test.com", hashed_password="x")
     db_session.add(stranger)
     await db_session.commit()
-    await add_highlight(db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
-    mine = await add_highlight(db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
+    await add_highlight(db_session, test_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
+    mine = await add_highlight(db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR)
 
-    served = await items(client, indexed_book)
+    served = await items(client, test_book)
 
     assert [item["highlight_id"] for item in served] == [mine.id]
 
@@ -221,10 +196,11 @@ async def test_the_route_reads_no_epub_and_runs_no_parse(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
+    await store_fixture(db_session, test_book, "minimal")
+    await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     def refuse(*_: object, **__: object) -> None:
         pytest.fail("the highlight-locator route touched the book's EPUB")
@@ -232,7 +208,7 @@ async def test_the_route_reads_no_epub_and_runs_no_parse(
     monkeypatch.setattr(FileRepository, "get_epub", refuse)
     monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
 
-    served = await items(client, indexed_book)
+    served = await items(client, test_book)
 
     assert served[0]["locator"]["href"] == "resources/OEBPS/chapter1.xhtml"
 
@@ -241,19 +217,16 @@ async def test_one_highlights_locator_is_served_in_the_coordinates_the_manifest_
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
-    await add_highlight(db_session, indexed_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
-    # The second highlight is the one read, so its id differs from its book's and
-    # a publication joined on the wrong one of the two finds nothing.
+    await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
     highlight = await add_highlight(
-        db_session, indexed_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR
+        db_session, test_book, test_user.id, SECOND_QUOTE, SECOND_LOCATOR
     )
 
     answer = await answer_for(client, highlight)
 
     assert answer["highlight_id"] == highlight.id
-    assert "unavailable" not in answer
     assert answer["locator"]["href"] == "resources/OEBPS/chapter2.xhtml"
     assert answer["locator"]["type"] == "application/xhtml+xml"
     assert answer["locator"]["locations"]["cssSelector"] == "#second > p:nth-child(2)"
@@ -261,29 +234,26 @@ async def test_one_highlights_locator_is_served_in_the_coordinates_the_manifest_
     assert answer["locator"]["text"]["highlight"] == SECOND_QUOTE
 
 
-async def test_a_highlight_in_a_book_with_no_publication_answers_no_ebook(
+async def test_a_highlight_the_ingest_could_not_place_is_answered_without_a_locator(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
     test_book: models.Book,
 ) -> None:
-    highlight = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE, FIRST_LOCATOR)
+    highlight = await add_highlight(db_session, test_book, test_user.id, FIRST_QUOTE)
 
-    answer = await answer_for(client, highlight)
-
-    assert answer["unavailable"] == "no_ebook"
-    assert "locator" not in answer
+    assert await answer_for(client, highlight) == {"highlight_id": highlight.id}
 
 
 async def test_a_deleted_highlight_is_not_found(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
     highlight = await add_highlight(
         db_session,
-        indexed_book,
+        test_book,
         test_user.id,
         FIRST_QUOTE,
         FIRST_LOCATOR,
@@ -299,13 +269,13 @@ async def test_a_deleted_highlight_is_not_found(
 async def test_another_users_highlight_on_this_book_is_not_found(
     client: AsyncClient,
     db_session: AsyncSession,
-    indexed_book: models.Book,
+    test_book: models.Book,
 ) -> None:
     """A highlight carries its own user, and the id alone would reach this one."""
     stranger = models.User(email="stranger-one-locator@test.com", hashed_password="x")
     db_session.add(stranger)
     await db_session.commit()
-    theirs = await add_highlight(db_session, indexed_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
+    theirs = await add_highlight(db_session, test_book, stranger.id, FIRST_QUOTE, FIRST_LOCATOR)
 
     response = await client.get(highlight_url(theirs.id))
 
