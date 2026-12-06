@@ -45,6 +45,14 @@ class ReadingSession(ReadingSessionBase):
     """Schema for ReadingSession response."""
 
     id: int
+    reading_seconds: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Reading Time in whole seconds: how long the session's Page Views were on "
+            "screen, summed, whether or not they stayed long enough to read"
+        ),
+    )
     pages_read: int = Field(
         ...,
         ge=0,
@@ -117,7 +125,8 @@ class ReadingSessionSyncResponse(BaseModel):
     refused_count: int = Field(
         0,
         description=(
-            "Sessions not stored: ending before they start, too short, or without a Page "
-            "View the book can place. Sending them again changes nothing."
+            "Sessions not stored: ending before they start, without a Page View the book "
+            "can place, or whose placed Page Views were on screen for less than the "
+            "minimum. Sending them again changes nothing."
         ),
     )

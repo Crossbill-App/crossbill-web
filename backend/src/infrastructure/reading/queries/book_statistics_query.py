@@ -1,7 +1,7 @@
 """Query adapter for a book's aggregated reading statistics.
 
 The adapter gathers what the numbers are computed from -- the book's length,
-the timespan of every session and the Page Views it read -- and hands them to
+the timespan of every session and what its Page Views add up to -- and hands them to
 ``ReadingStatisticsCalculator``, which owns what they mean. Nothing here decides
 how far through a book an offset is, or how a span of days is counted.
 """
@@ -22,7 +22,7 @@ from src.domain.reading.services.reading_statistics_calculator import (
 from src.domain.reading.services.reading_stretch import ReadingStretch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
+from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_totals_by_session
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 
 SessionRow = tuple[int, dt, dt]
@@ -52,12 +52,13 @@ class BookStatisticsQuery:
             ReadingSessionORM.user_id == user_id.value,
         )
         sessions = await self._fetch_sessions(session_filters)
-        read = await fetch_read_text_by_session(self.db, *session_filters)
+        totals = await fetch_page_view_totals_by_session(self.db, *session_filters)
         stretches = [
             ReadingStretch(
                 start_time=start_time,
                 end_time=end_time,
-                characters_read=read[session_id].characters,
+                reading_time=totals[session_id].reading_time,
+                characters_read=totals[session_id].read_text.characters,
             )
             for session_id, start_time, end_time in sessions
         ]

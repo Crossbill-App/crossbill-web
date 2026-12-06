@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from src.config import get_settings
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import CharacterOffset
@@ -29,7 +28,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
 )
 from src.main import app
-from tests.conftest import create_test_book, store_epub
+from tests.conftest import MINIMUM_SESSION_SECONDS, create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
@@ -54,7 +53,7 @@ CH1_HEADING = "Chapter One"
 MINIMAL_EPUB_LENGTH = CharacterOffset(272)
 
 IDLE_SECONDS = 1800
-MINIMUM_SESSION_SECONDS = get_settings().MINIMUM_READING_SESSION_DURATION
+MINIMUM_SESSION_MS = MINIMUM_SESSION_SECONDS * 1000
 START = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 
 
@@ -362,17 +361,18 @@ async def test_opening_starts_a_session_where_the_book_opened_though_another_tab
     assert row.xpoint == CH2_XPOINT
 
 
-async def test_closing_a_session_shorter_than_the_minimum_deletes_it(
+async def test_closing_deletes_a_session_whose_page_views_lasted_less_than_the_minimum(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
+    """However long ago the session began: time without a page on screen is not reading."""
     await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
+    clock.advance(MINIMUM_SESSION_SECONDS + 300)
 
-    await moved_on(
-        clock,
-        MINIMUM_SESSION_SECONDS - 1,
+    await send(
         client,
         readable_book,
-        locator(CH2_HREF, quote=CH2_QUOTE),
+        clock,
+        [page_view(MINIMUM_SESSION_MS, MINIMUM_SESSION_MS - 1)],
         closing=True,
     )
 
@@ -413,7 +413,7 @@ async def the_minimum_in(
 async def test_closing_a_session_that_passes_the_filters_keeps_it(
     client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
 ) -> None:
-    await send(client, the_minimum_in, clock, [page_view(30_000, 20_000)], closing=True)
+    await send(client, the_minimum_in, clock, [the_whole_minimum()], closing=True)
 
     sessions = await stored_sessions(db_session, the_minimum_in)
     assert len(sessions) == 1
@@ -428,7 +428,7 @@ async def test_closing_keeps_a_session_that_never_moved_when_it_has_a_page_view(
         client,
         the_minimum_in,
         clock,
-        [page_view(30_000, 20_000)],
+        [the_whole_minimum()],
         body=locator(CH1_HREF, quote=CH1_QUOTE),
         closing=True,
     )
@@ -440,7 +440,7 @@ async def test_closing_keeps_a_session_that_never_moved_when_it_has_a_page_view(
 async def test_closing_keeps_a_session_whose_page_views_an_earlier_write_stored(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
-    await send(client, a_minute_in, clock, [page_view(30_000, 20_000)])
+    await send(client, a_minute_in, clock, [page_view(60_000, MINIMUM_SESSION_MS)])
     clock.advance(MINIMUM_SESSION_SECONDS)
 
     await send(client, a_minute_in, clock, [], closing=True)
@@ -448,6 +448,28 @@ async def test_closing_keeps_a_session_whose_page_views_an_earlier_write_stored(
     [session] = await stored_sessions(db_session, a_minute_in)
     assert as_aware(session.end_time) == clock.now
     assert [p.reading_session_id for p in await stored_page_views(db_session)] == [session.id]
+
+
+@pytest.mark.parametrize(
+    ("closing_ms", "kept"),
+    [(MINIMUM_SESSION_MS // 2 - 1, 0), (MINIMUM_SESSION_MS // 2, 1)],
+    ids=["short-of-the-minimum", "the-minimum"],
+)
+async def test_closing_adds_the_page_views_an_earlier_write_stored_to_its_own(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    a_minute_in: models.Book,
+    clock: Clock,
+    closing_ms: int,
+    kept: int,
+) -> None:
+    half = MINIMUM_SESSION_MS // 2
+    await send(client, a_minute_in, clock, [page_view(half, half)])
+    clock.advance(MINIMUM_SESSION_SECONDS)
+
+    await send(client, a_minute_in, clock, [page_view(closing_ms, closing_ms)], closing=True)
+
+    assert len(await stored_sessions(db_session, a_minute_in)) == kept
 
 
 async def test_a_closing_write_after_the_idle_window_records_no_new_session(
@@ -477,7 +499,7 @@ async def test_closing_ends_the_session_so_the_next_write_starts_a_new_one(
 ) -> None:
     await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
     clock.advance(MINIMUM_SESSION_SECONDS)
-    await send(client, readable_book, clock, [page_view(30_000, 20_000)], closing=True)
+    await send(client, readable_book, clock, [the_whole_minimum()], closing=True)
 
     closed = await stored_position(db_session, readable_book)
     assert closed is not None
@@ -734,6 +756,11 @@ def page_view(
     }
 
 
+def the_whole_minimum() -> dict[str, Any]:
+    """A page on screen for the whole minimum session duration, up to the write."""
+    return page_view(MINIMUM_SESSION_MS, MINIMUM_SESSION_MS)
+
+
 async def send(
     client: AsyncClient,
     book: models.Book,
@@ -820,12 +847,12 @@ async def test_an_overtaken_write_drops_its_batch_when_no_session_is_open(
 ) -> None:
     await opened(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
     clock.advance(MINIMUM_SESSION_SECONDS)
-    await send(client, readable_book, clock, [page_view(30_000, 1_000)], closing=True)
+    await send(client, readable_book, clock, [the_whole_minimum()], closing=True)
 
     await send(client, readable_book, clock, [page_view(30_000, 2_000)])
 
     assert len(await stored_sessions(db_session, readable_book)) == 1
-    assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000]
+    assert [p.duration_ms for p in await stored_page_views(db_session)] == [MINIMUM_SESSION_MS]
 
 
 async def test_after_an_idle_gap_the_page_views_go_to_the_sitting_that_went_idle(
@@ -926,7 +953,9 @@ async def test_a_closing_write_keeps_its_page_views_only_if_it_keeps_the_session
     await opened(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
     clock.advance(lasted)
 
-    await send(client, readable_book, clock, [page_view(lasted * 1000, 1_000)], closing=True)
+    await send(
+        client, readable_book, clock, [page_view(lasted * 1000, lasted * 1000)], closing=True
+    )
 
     assert len(await stored_sessions(db_session, readable_book)) == kept
     assert len(await stored_page_views(db_session)) == kept

@@ -1,6 +1,6 @@
 import type { ReadingSession, StandardPageRange } from '@/api/generated/model';
 import { countLabel } from '@/utils/counts.ts';
-import { formatDate, formatDuration, formatTime } from '@/utils/date.ts';
+import { formatDate, formatSeconds, formatTime } from '@/utils/date.ts';
 import { Box, Typography } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,7 @@ const pageRange = (t: TFunction, { first, last }: StandardPageRange) =>
 
 /**
  * One reading session in the sessions list: when it happened, which pages it
- * read and how long it ran.
+ * read and how long its pages were on screen.
  *
  * Padded like the other list cards so the rows line up. Nothing here is clickable yet, so the card is a plain `Box` rather than the
  * hoverable action area: a button that opens nothing would promise a detail
@@ -48,7 +48,7 @@ export const SessionCard = ({ session }: SessionCardProps) => {
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {t('book.statistics.sessionCard.duration', {
-          duration: formatDuration(session.start_time, session.end_time),
+          duration: formatSeconds(session.reading_seconds),
         })}
       </Typography>
     </Box>

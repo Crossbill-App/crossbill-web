@@ -1,5 +1,6 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Protocol
 
 from src.application.library.locations import Locator
@@ -63,8 +64,8 @@ class ReadingSessionRepositoryProtocol(Protocol):
         """Insert the session's new Page Views, leaving the stored session row as it is."""
         ...
 
-    async def has_page_views(self, session_id: ReadingSessionId) -> bool:
-        """Whether any Page View is stored on the session."""
+    async def stored_reading_time(self, session_id: ReadingSessionId) -> timedelta:
+        """The summed duration of the Page Views stored on the session; zero for none."""
         ...
 
     async def delete(self, session_id: ReadingSessionId, user_id: UserId) -> None:

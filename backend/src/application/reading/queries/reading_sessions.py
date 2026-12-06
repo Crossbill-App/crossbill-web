@@ -6,6 +6,7 @@ never be fed back into a command. See ``docs/adr/0001-read-models-and-query-serv
 
 from dataclasses import dataclass
 from datetime import datetime as dt
+from datetime import timedelta
 from typing import Protocol
 
 from src.application.common.queries.highlight_row import HighlightLabelView
@@ -43,6 +44,7 @@ class ReadingSessionView:
     content_hash: str
     start_time: dt
     end_time: dt
+    reading_time: timedelta
     pages_read: int
     read_ranges: tuple[StandardPageRange, ...]
     created_at: dt

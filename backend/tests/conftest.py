@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
+from src.config import get_settings
 from src.database import Base, get_db
 from src.domain.common.value_objects import (
     CharacterOffset,
@@ -231,6 +232,7 @@ async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int
     return await upload_epub(plugin_client)
 
 
+MINIMUM_SESSION_SECONDS = get_settings().MINIMUM_READING_SESSION_DURATION
 BOOK_START_XPOINT = "/body/DocFragment[1]/body"
 NO_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(0))
 # A caret Locator at the start of the minimal EPUB.
@@ -472,10 +474,16 @@ async def create_test_page_view(
 async def create_paged_reading_session(
     db_session: AsyncSession, book: Book, user_id: int, start_time: dt, pages: int
 ) -> ReadingSession:
-    """Record a 20-minute session that read ``pages`` standard pages from the book's start."""
+    """Record a 20-minute session that read ``pages`` standard pages from the book's start,
+    and spent what is left of its 20 minutes on a page without text."""
     session = await create_test_reading_session(db_session, book, user_id, start_time)
+    characters = pages * STANDARD_PAGE_CHARACTERS
     if pages:
-        await create_test_page_view(db_session, session, 0, pages * STANDARD_PAGE_CHARACTERS)
+        await create_test_page_view(db_session, session, 0, characters)
+    reading_seconds = characters / READING_SPEED_CHARACTERS_PER_SECOND
+    await create_test_page_view(
+        db_session, session, characters, characters, seconds=max(0, 20 * 60 - reading_seconds)
+    )
     return session
 
 

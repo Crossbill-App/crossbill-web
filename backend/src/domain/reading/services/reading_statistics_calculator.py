@@ -9,7 +9,7 @@ from src.domain.reading.services.reading_activity_calculator import (
     ReadingActivity,
     ReadingActivityCalculator,
 )
-from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
+from src.domain.reading.services.reading_stretch import ReadingStretch, day_in, reading_seconds
 
 
 @dataclass(frozen=True)
@@ -85,7 +85,7 @@ class ReadingStatisticsCalculator:
                 activity=activity,
             )
 
-        total_seconds = sum(stretch.duration_seconds for stretch in stretches)
+        total_seconds = reading_seconds(stretches)
         first_start = min(stretch.start_time for stretch in stretches)
         # The stretch that ended last, which overlapping sessions can make a
         # different one from the stretch that started last.

@@ -19,6 +19,6 @@ export interface ReadingSessionSyncResponse {
   created_count?: number;
   /** Sessions skipped because already synced */
   skipped_duplicate_count?: number;
-  /** Sessions not stored: ending before they start, too short, or without a Page View the book can place. Sending them again changes nothing. */
+  /** Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing. */
   refused_count?: number;
 }

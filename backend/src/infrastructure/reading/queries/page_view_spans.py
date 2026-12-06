@@ -11,7 +11,7 @@ from sqlalchemy import ColumnElement, Row, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.character_offset import CharacterRange
-from src.domain.reading.services.read_text import PageViewSpan, ReadText
+from src.domain.reading.services.read_text import PageViewSpan, PageViewTotals, ReadText
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
@@ -21,20 +21,18 @@ async def fetch_read_text(db: AsyncSession, *session_filters: ColumnElement[bool
     return ReadText.of(_span(row) for row in await db.execute(_select(session_filters)))
 
 
-async def fetch_read_text_by_session(
+async def fetch_page_view_totals_by_session(
     db: AsyncSession, *session_filters: ColumnElement[bool]
-) -> Mapping[int, ReadText]:
-    """What each session matching ``session_filters`` read, by session id.
-
-    A session without a Page View read nothing.
-    """
+) -> Mapping[int, PageViewTotals]:
+    """What the Page Views of each session matching ``session_filters`` add up to, by
+    session id. A session without a Page View read nothing, for no time."""
     # Spans are built and freed one session at a time: a year of them alive at
     # once sets off the garbage collector's full passes.
     rows = await db.execute(_select(session_filters).order_by(PageViewORM.reading_session_id))
     return defaultdict(
-        lambda: ReadText(()),
+        lambda: PageViewTotals.of(()),
         {
-            session_id: ReadText.of(_span(row) for row in session_rows)
+            session_id: PageViewTotals.of(_span(row) for row in session_rows)
             for session_id, session_rows in groupby(rows, key=attrgetter("reading_session_id"))
         },
     )

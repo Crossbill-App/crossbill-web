@@ -80,6 +80,12 @@ screen starts and ends in the book, when it appeared, and how long it stayed.
 Returning to a page is a new Page View. A two-page spread is one.
 _Avoid_: page turn, page visit, seen page
 
+**Reading Time**:
+How long a Reading Session's Page Views were on screen, summed, however briefly
+each stayed. Not the span from the session's start to its end, which can include
+time with no page on screen.
+_Avoid_: duration, session length
+
 **Chapter Coverage**:
 How much of a Chapter's own text — not its sub-chapters' — the reader has had
 on screen long enough to read it, measured in characters and accumulated over

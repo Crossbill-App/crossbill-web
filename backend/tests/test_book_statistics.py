@@ -75,10 +75,11 @@ class TestGetBookStatistics:
     ) -> None:
         test_book.total_characters = CharacterOffset(4000)
         await db_session.commit()
-        await create_test_reading_session(
+        first = await create_test_reading_session(
             db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 1, 20, tzinfo=UTC), minutes=30
         )
-        await create_test_reading_session(
+        await create_test_page_view(db_session, first, 0, 1500, seconds=30 * 60)
+        second = await create_test_reading_session(
             db_session,
             test_book,
             DEFAULT_USER_ID,
@@ -86,6 +87,7 @@ class TestGetBookStatistics:
             minutes=50,
             end_offset=3000,
         )
+        await create_test_page_view(db_session, second, 1500, 3000, seconds=50 * 60)
 
         body = await get_statistics(client, test_book.id)
 
@@ -96,6 +98,25 @@ class TestGetBookStatistics:
         assert body["last_session_end"].startswith("2024-03-04T20:50:00")
         assert body["span_days"] == 4
         assert body["progress_percent"] == 75
+
+    async def test_reading_time_is_the_page_views_time_on_screen_not_the_sessions_span(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: Book
+    ) -> None:
+        """The flicked-past page counts too: it was on screen, only too briefly to read."""
+        first = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 1, 20, tzinfo=UTC), minutes=60
+        )
+        await create_test_page_view(db_session, first, 0, 3000, seconds=10 * 60)
+        await create_test_page_view(db_session, first, 3000, 6000, seconds=5)
+        second = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 3, 2, 20, tzinfo=UTC), minutes=60
+        )
+        await create_test_page_view(db_session, second, 6000, 7500, seconds=95)
+
+        body = await get_statistics(client, test_book.id)
+
+        assert body["total_reading_seconds"] == 10 * 60 + 5 + 95
+        assert body["average_session_seconds"] == 350
 
     async def test_a_book_nobody_has_opened_reports_nothing_rather_than_failing(
         self, client: AsyncClient, test_book: Book

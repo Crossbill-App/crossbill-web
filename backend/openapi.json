@@ -5772,7 +5772,7 @@
           "total_reading_seconds": {
             "type": "integer",
             "title": "Total Reading Seconds",
-            "description": "Time spent reading the book, in seconds"
+            "description": "Reading Time of every session of the book, in seconds"
           },
           "average_session_seconds": {
             "anyOf": [
@@ -5784,7 +5784,7 @@
               }
             ],
             "title": "Average Session Seconds",
-            "description": "Mean length of a session, in seconds"
+            "description": "Mean Reading Time of a session, in seconds"
           },
           "first_session_start": {
             "anyOf": [
@@ -10211,7 +10211,7 @@
           "closing": {
             "type": "boolean",
             "title": "Closing",
-            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or has no Page View.",
+            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if its Page Views were on screen for less than the minimum.",
             "default": false
           }
         },
@@ -10254,6 +10254,12 @@
             "type": "integer",
             "title": "Id"
           },
+          "reading_seconds": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Reading Seconds",
+            "description": "Reading Time in whole seconds: how long the session's Page Views were on screen, summed, whether or not they stayed long enough to read"
+          },
           "pages_read": {
             "type": "integer",
             "minimum": 0.0,
@@ -10290,6 +10296,7 @@
           "start_time",
           "end_time",
           "id",
+          "reading_seconds",
           "pages_read",
           "read_ranges",
           "created_at",
@@ -10393,7 +10400,7 @@
           "refused_count": {
             "type": "integer",
             "title": "Refused Count",
-            "description": "Sessions not stored: ending before they start, too short, or without a Page View the book can place. Sending them again changes nothing.",
+            "description": "Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing.",
             "default": 0
           }
         },

@@ -163,12 +163,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOW_USER_REGISTRATIONS", "ALLOW_USER_REGISTRATION"),
     )
 
-    # Reading sessions
+    # Reading sessions: the least Reading Time, in seconds, a session needs to be kept.
     MINIMUM_READING_SESSION_DURATION: int = 120
 
-    # How long a browser sitting may go unheard from before the next write is a new
+    # How long a browser session may go unheard from before the next write is a new
     # one. Nothing closes a session in the background: it ends by not being extended,
-    # so a tab left open all night adds no reading time.
+    # so a tab left open all night does not stretch its session.
     WEB_READING_SESSION_IDLE_SECONDS: int = 1800
 
     # AI configuration

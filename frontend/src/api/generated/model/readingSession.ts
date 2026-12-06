@@ -20,6 +20,11 @@ export interface ReadingSession {
   end_time: string;
   id: number;
   /**
+   * Reading Time in whole seconds: how long the session's Page Views were on screen, summed, whether or not they stayed long enough to read
+   * @minimum 0
+   */
+  reading_seconds: number;
+  /**
    * Standard pages of 1,500 characters the session had on screen long enough to read, each counted once
    * @minimum 0
    */

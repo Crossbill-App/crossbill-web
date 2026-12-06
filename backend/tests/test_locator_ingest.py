@@ -21,6 +21,7 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
     EREADER_CLIENT_BOOK_ID,
     MINIMAL_EPUB,
+    MINIMUM_SESSION_SECONDS,
     observing_book_locations,
     upload_epub,
 )
@@ -136,7 +137,10 @@ async def stored(db_session: AsyncSession, text: str) -> models.Highlight:
 
 
 def page_view(
-    start_xpoint: str, end_xpoint: str, shown_at: str = "10:05:00", duration_seconds: int = 30
+    start_xpoint: str,
+    end_xpoint: str,
+    shown_at: str = "10:05:00",
+    duration_seconds: int = MINIMUM_SESSION_SECONDS,
 ) -> dict[str, Any]:
     """One Page View as the plugin sends it, shown at ``shown_at`` on 2024-01-15."""
     return {
@@ -152,8 +156,8 @@ ACROSS_CHAPTERS = page_view(SESSION_START, SESSION_END)
 
 
 def reading_session(device_id: str, *page_views: dict[str, Any]) -> dict[str, Any]:
-    """One session as the plugin sends it, an hour long so the duration filter keeps it,
-    showing ``ACROSS_CHAPTERS`` when no Page View is given."""
+    """One session as the plugin sends it, an hour long, showing ``ACROSS_CHAPTERS`` when
+    no Page View is given."""
     return {
         "start_time": "2024-01-15T10:00:00Z",
         "end_time": "2024-01-15T11:00:00Z",

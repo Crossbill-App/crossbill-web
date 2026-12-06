@@ -27,7 +27,7 @@ from src.domain.reading.services.reading_activity_calculator import WINDOW_DAYS
 from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
+from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_totals_by_session
 
 SessionRow = tuple[int, int, dt, dt]
 
@@ -61,7 +61,7 @@ class LibraryReadingActivityQuery:
             ReadingSessionORM.user_id == user_id.value,
             ReadingSessionORM.start_time >= dt.combine(since, dt.min.time()),
         )
-        read = await fetch_read_text_by_session(self.db, *session_filters)
+        totals = await fetch_page_view_totals_by_session(self.db, *session_filters)
         stretches_by_book: dict[BookId, list[ReadingStretch]] = {}
         for session_id, book_id, start_time, end_time in await self._fetch_sessions(
             session_filters
@@ -70,7 +70,8 @@ class LibraryReadingActivityQuery:
                 ReadingStretch(
                     start_time=start_time,
                     end_time=end_time,
-                    characters_read=read[session_id].characters,
+                    reading_time=totals[session_id].reading_time,
+                    characters_read=totals[session_id].read_text.characters,
                 )
             )
 

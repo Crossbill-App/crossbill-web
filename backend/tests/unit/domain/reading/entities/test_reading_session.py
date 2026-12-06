@@ -17,7 +17,7 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession, Refusal
+from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
@@ -99,41 +99,41 @@ class TestWhereTheReaderStopped:
 MINIMUM = timedelta(minutes=2)
 
 
-def shown(number: int) -> PageView:
-    """A screen of the page ``number``, shown at the session's start."""
+def shown(number: int, seconds: float) -> PageView:
+    """A screen of the page ``number``, shown at the session's start for ``seconds``."""
     return PageView(
         xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
         offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
         shown_at=STARTED,
-        duration_ms=30_000,
+        duration_ms=round(seconds * 1000),
     )
 
 
-class TestWorthKeeping:
-    """A session is kept when it lasted the minimum and has a Page View the book placed."""
+class TestReadingTimeReachesTheMinimum:
+    """A session is kept when its Page Views were on screen for the minimum, however long
+    it ran."""
 
-    def test_a_session_that_lasted_with_a_page_view_is_kept(self) -> None:
+    def test_a_session_whose_page_views_lasted_the_minimum_is_kept(self) -> None:
+        session = a_session()
+        session.record_page_views([shown(3, seconds=60), shown(4, seconds=60)])
+
+        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
+
+    def test_a_session_that_ran_long_with_too_little_on_screen_falls_short(self) -> None:
         session = a_session()
         session.extend_to(LATER)
-        session.record_page_views([shown(3)])
+        session.record_page_views([shown(3, seconds=119.999)])
 
-        assert session.refusal(MINIMUM, has_stored_page_views=False) is None
+        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
 
-    def test_a_session_shorter_than_the_minimum_is_refused_whatever_it_showed(self) -> None:
-        session = a_session()
-        session.extend_to(STARTED + MINIMUM - timedelta(seconds=1))
-        session.record_page_views([shown(3)])
-
-        assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.TOO_SHORT
-
-    def test_a_session_without_a_page_view_is_refused(self) -> None:
+    def test_a_session_without_a_page_view_falls_short(self) -> None:
         session = a_session(stopped_at=9)
         session.extend_to(LATER)
 
-        assert session.refusal(MINIMUM, has_stored_page_views=False) is Refusal.NO_PAGE_VIEW
+        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
 
-    def test_a_session_whose_page_views_are_all_stored_already_is_kept(self) -> None:
+    def test_the_stored_page_views_time_counts_with_the_new_ones(self) -> None:
         session = a_session()
-        session.extend_to(LATER)
+        session.record_page_views([shown(3, seconds=30)])
 
-        assert session.refusal(MINIMUM, has_stored_page_views=True) is None
+        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta(seconds=90))

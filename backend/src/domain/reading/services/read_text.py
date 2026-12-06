@@ -1,4 +1,5 @@
-"""The text a set of Page Views stayed on screen long enough to read, counted in characters."""
+"""What a set of Page Views add up to: the text they stayed on screen long enough to read,
+counted in characters, and the time they were on screen."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -84,3 +85,19 @@ class ReadText:
             else:
                 joined.append(StandardPageRange(first, last))
         return tuple(joined)
+
+
+@dataclass(frozen=True)
+class PageViewTotals:
+    """What a Reading Session's Page Views add up to: its read text and its Reading Time."""
+
+    read_text: ReadText
+    reading_time: timedelta
+
+    @classmethod
+    def of(cls, page_view_spans: Iterable[PageViewSpan]) -> Self:
+        spans = tuple(page_view_spans)
+        return cls(
+            read_text=ReadText.of(spans),
+            reading_time=sum((span.duration for span in spans), timedelta()),
+        )

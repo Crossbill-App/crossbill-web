@@ -96,7 +96,7 @@ class SaveReadingPositionUseCase:
 
     A real ``reading_sessions`` row is written too, which is what lets browser reading
     reach the progress bar and the reading statistics without either knowing the web
-    reader exists (ADR-0004, Amendments 3, 10 and 15). Opening the book starts a sitting,
+    reader exists (ADR-0004, Amendments 3, 10, 15 and 19). Opening the book starts a sitting,
     each write after that extends it wherever in the book it lands, a gap longer than
     ``WEB_READING_SESSION_IDLE_SECONDS`` starts a new one, and a reader who closes the
     book ends theirs by saying so -- which deletes it if it fails the filters a
@@ -118,7 +118,7 @@ class SaveReadingPositionUseCase:
         self.book_locations_service = book_locations_service
         settings = get_settings()
         self.idle_seconds = settings.WEB_READING_SESSION_IDLE_SECONDS
-        self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
+        self.minimum_reading_time = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
 
     async def save_reading_position(
         self,
@@ -154,8 +154,8 @@ class SaveReadingPositionUseCase:
                 also bounds how much the idle-tab protection a client clock can
                 defeat is worth.
             now: The server's clock, read once at the edge. Decides which of two
-                writes is later, and is the only clock a reading session is measured
-                on, so no client can be credited with time it did not spend.
+                writes is later, and is the clock a session's start and end are kept
+                on.
             page_views: The screens shown since the last accepted write. They go to
                 the sitting this write continues or ends, or else to the one it
                 begins; one that cannot be placed, or that finds no sitting, is
@@ -164,7 +164,7 @@ class SaveReadingPositionUseCase:
                 new sitting whether or not the position moved.
             closing: Whether the reader is leaving the book. The position is stored and
                 the session extended either way; this ends the sitting, and deletes it
-                if it is too short or has no Page View.
+                if its Page Views were on screen for less than the minimum.
 
         Raises:
             BookNotFoundError: If the user has no such book.
@@ -297,23 +297,21 @@ class SaveReadingPositionUseCase:
             case None:
                 return None
             case _Begun(session, stop):
-                if closing and not self._worth_keeping(session, has_stored_page_views=False):
+                if closing and not session.reading_time_reaches(
+                    self.minimum_reading_time, stored_reading_time=timedelta()
+                ):
                     return None
                 return (await self.session_repository.add(session, stop.locator)).id
             case _Continued(session, stop):
-                if closing and not self._worth_keeping(
-                    session,
-                    has_stored_page_views=await self.session_repository.has_page_views(session.id),
+                if closing and not session.reading_time_reaches(
+                    self.minimum_reading_time,
+                    stored_reading_time=await self.session_repository.stored_reading_time(
+                        session.id
+                    ),
                 ):
                     await self.session_repository.delete(session.id, session.user_id)
                     return None
                 return await self._save_if_still_there(session, stop)
-
-    def _worth_keeping(self, session: ReadingSession, *, has_stored_page_views: bool) -> bool:
-        refusal = session.refusal(
-            self.minimum_duration, has_stored_page_views=has_stored_page_views
-        )
-        return refusal is None
 
     async def _save_if_still_there(
         self, session: ReadingSession, stop: Stop | None

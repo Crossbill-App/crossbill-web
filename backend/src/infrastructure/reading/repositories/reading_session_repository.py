@@ -8,8 +8,9 @@ Uses ReadingSessionMapper internally for conversions.
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from datetime import timedelta
 
-from sqlalchemy import and_, delete, insert, select, update
+from sqlalchemy import BigInteger, and_, cast, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -244,13 +245,14 @@ class ReadingSessionRepository:
             ],
         )
 
-    async def has_page_views(self, session_id: ReadingSessionId) -> bool:
-        stored = await self.db.scalar(
-            select(PageViewORM.id)
-            .where(PageViewORM.reading_session_id == session_id.value)
-            .limit(1)
+    async def stored_reading_time(self, session_id: ReadingSessionId) -> timedelta:
+        stored_ms = await self.db.scalar(
+            # Postgres sums a bigint to a numeric, which arrives as a Decimal.
+            select(cast(func.sum(PageViewORM.duration_ms), BigInteger)).where(
+                PageViewORM.reading_session_id == session_id.value
+            )
         )
-        return stored is not None
+        return timedelta(milliseconds=stored_ms or 0)
 
     async def _link_highlights_on_page_views(self, reading_session_ids: Sequence[int]) -> None:
         """Link each session to its book's highlights whose start lies inside one of its

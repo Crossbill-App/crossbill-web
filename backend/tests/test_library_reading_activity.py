@@ -8,7 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.models import Book, User
-from tests.conftest import create_paged_reading_session, create_test_book, readers_today
+from tests.conftest import (
+    create_paged_reading_session,
+    create_test_book,
+    create_test_page_view,
+    create_test_reading_session,
+    readers_today,
+)
 
 DEFAULT_USER_ID = 1
 OTHER_USER_ID = 2
@@ -155,6 +161,26 @@ class TestGetLibraryReadingActivity:
             "days_read": 2,
             "books_read": 2,
         }
+
+    async def test_time_read_is_the_page_views_time_on_screen_not_the_sessions_span(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: Book
+    ) -> None:
+        """The flicked-past page counts too: it was on screen, only too briefly to read."""
+        yesterday = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 5, 31, 20, tzinfo=UTC), 60
+        )
+        await create_test_page_view(db_session, yesterday, 0, 1500, seconds=95)
+        today = await create_test_reading_session(
+            db_session, test_book, DEFAULT_USER_ID, datetime(2024, 6, 1, 9, tzinfo=UTC), 60
+        )
+        await create_test_page_view(db_session, today, 1500, 4500, seconds=10 * 60)
+        await create_test_page_view(db_session, today, 4500, 7500, seconds=5)
+
+        with readers_today(RECENTLY):
+            body = await get_activity(client)
+
+        assert body["stats"]["seconds_today"] == 10 * 60 + 5
+        assert body["stats"]["total_seconds"] == 95 + 10 * 60 + 5
 
     async def test_a_reader_who_stopped_years_ago_still_gets_that_year(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
