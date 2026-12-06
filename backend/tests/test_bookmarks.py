@@ -62,7 +62,6 @@ class TestCreateBookmark:
     async def test_create_bookmark_success(
         self,
         client: AsyncClient,
-        db_session: AsyncSession,
         test_book: models.Book,
         test_highlight: models.Highlight,
     ) -> None:
@@ -76,18 +75,11 @@ class TestCreateBookmark:
         data = response.json()
         assert data["book_id"] == test_book.id
         assert data["highlight_id"] == test_highlight.id
-        assert "id" in data
         assert "created_at" in data
 
-        # Verify bookmark was created in database
-        result = await db_session.execute(select(models.Bookmark).filter_by(id=data["id"]))
-        bookmark = result.scalar_one_or_none()
-        assert bookmark is not None
-        assert bookmark.highlight_id == test_highlight.id
-
         listed = await client.get(f"/api/v1/books/{test_book.id}/bookmarks")
-        assert [(b["id"], b["book_id"]) for b in listed.json()["items"]] == [
-            (data["id"], test_book.id)
+        assert [(b["id"], b["book_id"], b["highlight_id"]) for b in listed.json()["items"]] == [
+            (data["id"], test_book.id, test_highlight.id)
         ]
 
     async def test_create_bookmark_duplicate(

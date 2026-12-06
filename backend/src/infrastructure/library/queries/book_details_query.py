@@ -33,10 +33,10 @@ from src.infrastructure.learning.orm.flashcard_model import Flashcard as Flashca
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_tags
+from src.infrastructure.reading.book_bookmarks import bookmarks_in_book
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
-from src.infrastructure.reading.queries.bookmark_query import bookmarks_in_book
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 from src.infrastructure.tagging.orm.tag_group_model import TagGroup as TagGroupORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
