@@ -21,24 +21,6 @@ class ChapterRepositoryProtocol(Protocol):
         """Find all chapters for a book, ordered by chapter_number."""
         ...
 
-    async def sync_chapters_from_toc(
-        self,
-        book_id: BookId,
-        user_id: UserId,
-        chapters: list[TocChapter],
-    ) -> int:
-        """
-        Synchronize chapters from TOC data, creating new and updating existing chapters.
-
-        This method handles bulk chapter creation/update from EPUB TOC parsing.
-        It preserves hierarchical parent-child relationships and handles duplicates.
-
-        Args:
-            book_id: ID of the book
-            user_id: ID of the user (for ownership verification)
-            chapters: List of TocChapter objects from EPUB TOC parsing
-
-        Returns:
-            Number of chapters created (not including updates)
-        """
+    async def add_chapters(self, book_id: BookId, chapters: list[TocChapter]) -> None:
+        """Insert a book's table of contents in order, all chapters or none."""
         ...

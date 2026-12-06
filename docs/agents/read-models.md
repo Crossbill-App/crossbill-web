@@ -194,7 +194,7 @@ targeted selects is fine and preferable to reusing an aggregate finder.
   DTO both fields and say so in its docstring, rather than filtering once and
   deriving the other.
 - Copy an existing finder's `ORDER BY` verbatim rather than tidying it. A bare
-  `.order_by(Chapter.chapter_number)` sorts nulls first on SQLite and last on
+  `.order_by(Highlight.page)` sorts nulls first on SQLite and last on
   PostgreSQL; "fixing" that with `nulls_last()` changes the response on one
   dialect and the OpenAPI check will not notice.
 - Return `None` when the root row is absent; let the read use case turn that

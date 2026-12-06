@@ -1,5 +1,6 @@
 """The chapters an uploaded EPUB's table of contents becomes, and where each starts."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,21 @@ TOC = (
 )
 FIRST, SECOND = "/body/DocFragment[1]/body", "/body/DocFragment[2]/body"
 
+# Each entry links to its own 10-character paragraph, so entry n starts at 10 * (n - 1).
+DESIGNING = (
+    ("designing", "Designing", None),
+    ("rooms", "Rooms", "designing"),
+    ("rooms-try", "Try this . . .", "designing"),
+    ("rooms-or", "Or this . . .", "designing"),
+    ("rooms-tips", "Tips on designing rooms", "rooms-or"),
+    ("doors", "Doors", "designing"),
+    ("doors-try", "Try this . . .", "designing"),
+    ("doors-or", "Or this . . .", "designing"),
+    ("doors-tips", "Tips on designing doors", "doors-or"),
+    ("windows", "Windows", "designing"),
+    ("windows-try", "Try this . . .", "designing"),
+)
+
 
 def epub_with_toc(toc: str | None = TOC) -> bytes:
     """The two-part book with ``toc`` as its nav list, or with no nav document at all."""
@@ -63,6 +79,32 @@ def epub_with_toc(toc: str | None = TOC) -> bytes:
     )
 
 
+def designing_epub() -> bytes:
+    """A one-document book whose table of contents is ``DESIGNING``, nested by parent."""
+    return build_epub(
+        NAV_ITEM + '<item id="d" href="d.xhtml" media-type="application/xhtml+xml"/>',
+        '<itemref idref="d"/>',
+        container=UPLOADABLE_CONTAINER,
+        documents={
+            "nav.xhtml": nav_document(designing_entries(None)),
+            "d.xhtml": xhtml_document(
+                "".join(f'<p id="{anchor}">0123456789</p>' for anchor, _, _ in DESIGNING)
+            ),
+        },
+    )
+
+
+def designing_entries(parent: str | None) -> str:
+    """The nav list items of the ``DESIGNING`` entries under ``parent``."""
+    return "".join(
+        f'<li><a href="d.xhtml#{anchor}">{title}</a>'
+        + (f"<ol>{children}</ol>" if (children := designing_entries(anchor)) else "")
+        + "</li>"
+        for anchor, title, under in DESIGNING
+        if under == parent
+    )
+
+
 async def upload(client: AsyncClient, content: bytes) -> Response:
     return await client.post(
         "/api/v1/books/", files={"epub": ("book.epub", content, "application/epub+zip")}
@@ -73,6 +115,13 @@ async def uploaded_book_id(client: AsyncClient, content: bytes) -> int:
     response = await upload(client, content)
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return response.json()["id"]
+
+
+async def stored_chapters(db_session: AsyncSession, book_id: int) -> Sequence[models.Chapter]:
+    rows = await db_session.execute(
+        select(models.Chapter).filter_by(book_id=book_id).order_by(models.Chapter.chapter_number)
+    )
+    return rows.scalars().all()
 
 
 async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
@@ -108,9 +157,7 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text
 ) -> None:
     book_id = await uploaded_book_id(client, epub_with_toc())
 
-    rows = await db_session.execute(
-        select(models.Chapter).filter_by(book_id=book_id).order_by(models.Chapter.chapter_number)
-    )
+    rows = await stored_chapters(db_session, book_id)
     # A fragment the document lacks leads to the document's start, and a heading
     # without a link starts where the first chapter under it does. The end xpoint is
     # the start of the chapter at the end offset, which need not be the next entry:
@@ -124,7 +171,7 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text
             row.start_offset and row.start_offset.value,
             row.end_offset and row.end_offset.value,
         )
-        for row in rows.scalars()
+        for row in rows
     ] == [
         ("Part I", FIRST, FIRST, 0, 0),
         ("Summary", f"{FIRST}/h2", SECOND, 10, 21),
@@ -135,6 +182,50 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text
         ("Summary", f"{SECOND}/h2", f"{SECOND}/p[3]", 32, 41),
         ("Coda", f"{SECOND}/p[3]", f"{SECOND}/p[3]", 41, 41),
         ("Epilogue", f"{SECOND}/p[3]", None, 41, 48),
+    ]
+
+
+async def test_entries_repeating_a_name_under_one_parent_each_become_a_chapter(
+    client: AsyncClient, storage_dir: Path
+) -> None:
+    book_id = await uploaded_book_id(client, designing_epub())
+
+    chapters = (await client.get(f"/api/v1/books/{book_id}")).json()["chapters"]
+
+    assert [(chapter["chapter_number"], chapter["name"]) for chapter in chapters] == [
+        (number, title) for number, (_, title, _) in enumerate(DESIGNING, start=1)
+    ]
+    assert [chapter["start_offset"] for chapter in chapters] == list(range(0, 110, 10))
+
+
+async def test_a_chapter_under_a_repeated_name_hangs_off_its_own_parent(
+    client: AsyncClient, storage_dir: Path
+) -> None:
+    book_id = await uploaded_book_id(client, designing_epub())
+
+    chapters = (await client.get(f"/api/v1/books/{book_id}")).json()["chapters"]
+
+    number_of = {chapter["id"]: chapter["chapter_number"] for chapter in chapters}
+    anchors = [anchor for anchor, _, _ in DESIGNING]
+    assert [(chapter["name"], number_of.get(chapter["parent_id"])) for chapter in chapters] == [
+        (title, anchors.index(under) + 1 if under else None) for _, title, under in DESIGNING
+    ]
+
+
+async def test_a_chapter_ends_where_the_next_entry_starts_though_its_name_repeats(
+    client: AsyncClient, db_session: AsyncSession, storage_dir: Path
+) -> None:
+    book_id = await uploaded_book_id(client, designing_epub())
+
+    rows = await stored_chapters(db_session, book_id)
+
+    paragraph = "/body/DocFragment/body/p[{}]".format
+    assert [
+        (row.name, row.start_xpoint, row.end_xpoint, row.start_offset.value, row.end_offset.value)
+        for row in rows
+    ] == [
+        (title, paragraph(n), paragraph(n + 1) if n < len(DESIGNING) else None, 10 * n - 10, 10 * n)
+        for n, (_, title, _) in enumerate(DESIGNING, start=1)
     ]
 
 

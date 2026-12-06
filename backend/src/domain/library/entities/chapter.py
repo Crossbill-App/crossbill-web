@@ -11,19 +11,16 @@ from src.domain.common.value_objects.ids import BookId, ChapterId
 class TocChapter:
     """A chapter entry parsed from an EPUB Table of Contents.
 
-    Parent relationships are expressed by name since DB IDs aren't assigned yet
-    during parsing. Names repeat within a TOC, so `parent_index` -- the position
-    of the parent entry in the same flattened TOC list, None for roots -- is the
-    unambiguous link; `parent_name` remains for callers that have no index.
+    parent_index is the position of the parent entry in the same flattened list,
+    None for a root: names repeat within a table of contents, positions do not.
     """
 
     name: str
     chapter_number: int
-    parent_name: str | None
     start_xpoint: str
     end_xpoint: str | None
     offsets: CharacterRange
-    parent_index: int | None = None
+    parent_index: int | None
 
 
 @dataclass
@@ -41,6 +38,7 @@ class Chapter(Entity[ChapterId]):
 
     # Content
     name: str
+    chapter_number: int
 
     # Place in the book's text
     start_xpoint: str
@@ -51,7 +49,6 @@ class Chapter(Entity[ChapterId]):
 
     # Optional fields
     parent_id: ChapterId | None = None
-    chapter_number: int | None = None
     end_xpoint: str | None = None
 
     def __post_init__(self) -> None:
@@ -59,8 +56,8 @@ class Chapter(Entity[ChapterId]):
         if not self.name or not self.name.strip():
             raise DomainError("Chapter name cannot be empty")
 
-        if self.chapter_number is not None and self.chapter_number < 0:
-            raise DomainError("Chapter number cannot be negative")
+        if self.chapter_number < 1:
+            raise DomainError("Chapter number must be at least 1")
 
     @classmethod
     def create_with_id(
@@ -68,10 +65,10 @@ class Chapter(Entity[ChapterId]):
         id: ChapterId,
         book_id: BookId,
         name: str,
+        chapter_number: int,
         start_xpoint: str,
         offsets: CharacterRange,
         created_at: datetime,
-        chapter_number: int | None = None,
         parent_id: ChapterId | None = None,
         end_xpoint: str | None = None,
     ) -> "Chapter":
