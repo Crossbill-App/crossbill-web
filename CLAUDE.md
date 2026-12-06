@@ -35,6 +35,17 @@ Narrow a scan to one area with
   asked.
 - On bigger tasks, make small, logically separated commits.
 
+## Agents / Delegation
+
+### Parallel agents
+
+- Always spawn implementation agents in their own git worktree.
+- Agents must stay strictly within ticket scope. Do not remove 'unused' code or
+  change ordering or behavior outside the ticket. Propose a follow-up ticket
+  instead.
+- Coordinate migration numbers and merge order with sibling agents before
+  opening PRs.
+
 ## Agent docs
 
 - **Domain language and decisions**: before naming a domain concept or working
