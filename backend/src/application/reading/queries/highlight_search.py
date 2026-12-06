@@ -27,7 +27,7 @@ class SearchChapterView:
 
     id: int
     name: str
-    chapter_number: int | None
+    chapter_number: int
     highlights: tuple[HighlightRow, ...]
     created_at: dt
     updated_at: dt

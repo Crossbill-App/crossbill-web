@@ -44,7 +44,7 @@ class ChapterCoverageQuery:
             select(ChapterORM.id, ChapterORM.start_offset, ChapterORM.end_offset)
             .join(BookORM, BookORM.id == ChapterORM.book_id)
             .where(BookORM.id == book_id.value, BookORM.user_id == user_id.value)
-            .order_by(ChapterORM.chapter_number.nulls_last(), ChapterORM.id)
+            .order_by(ChapterORM.chapter_number)
         )
         rows = (await self.db.execute(stmt)).all()
         return [

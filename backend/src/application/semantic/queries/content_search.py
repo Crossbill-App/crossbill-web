@@ -92,7 +92,7 @@ class DigestSearchView:
     book_title: str
     chapter_id: int
     chapter_name: str
-    chapter_number: int | None
+    chapter_number: int
     summary: str
     keypoints: tuple[str, ...]
     cover_file: str | None

@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 from ebooklib import epub
 from httpx import ASGITransport, AsyncClient, Response
-from sqlalchemy import event, select
+from sqlalchemy import event, func, select
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -240,9 +240,9 @@ STOPPED_AT_BOOK_START: dict[str, Any] = {
 
 
 def chapter_row(**columns: Any) -> Chapter:  # noqa: ANN401
-    """A chapter row placed at the start of its book, with no text of its own, unless
-    the columns say otherwise."""
+    """The first chapter of its book, at its start with no text, unless columns say otherwise."""
     place = {
+        "chapter_number": 1,
         "start_xpoint": BOOK_START_XPOINT,
         "start_offset": NO_TEXT.start,
         "end_offset": NO_TEXT.end,
@@ -258,7 +258,12 @@ async def create_test_chapter(
     parent_id: int | None = None,
     offsets: CharacterRange = NO_TEXT,
 ) -> Chapter:
-    """Attach a chapter to a book."""
+    """Attach a chapter to a book, after its last chapter unless given a number."""
+    if chapter_number is None:
+        last = await db_session.scalar(
+            select(func.max(Chapter.chapter_number)).where(Chapter.book_id == book.id)
+        )
+        chapter_number = (last or 0) + 1
     chapter = chapter_row(
         book_id=book.id,
         name=name,

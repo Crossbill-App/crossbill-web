@@ -13,7 +13,7 @@ export interface ChapterWithHighlights {
   id: number;
   name: string;
   /** Chapter order number from TOC */
-  chapter_number?: number | null;
+  chapter_number: number;
   /** Parent chapter ID for hierarchy */
   parent_id?: number | null;
   /** List of highlights in this chapter */

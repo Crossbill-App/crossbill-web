@@ -69,8 +69,6 @@ class EreaderDigestQuery:
                 (parent.id == ChapterORM.parent_id) & (parent.book_id == ChapterORM.book_id),
             )
             .where(ChapterORM.book_id == book_id)
-            # Matches the chapter finder this view used to call, dialect-default
-            # null ordering included.
             .order_by(ChapterORM.chapter_number)
         )
         rows = (await self.db.execute(stmt)).all()

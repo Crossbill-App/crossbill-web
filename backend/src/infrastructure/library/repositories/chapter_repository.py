@@ -1,60 +1,11 @@
-import logging
-from collections.abc import Sequence
-
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.library.entities.chapter import Chapter, TocChapter
-from src.infrastructure.common.sql import commit_or_rollback
 from src.infrastructure.library.mappers.chapter_mapper import ChapterMapper
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
-
-logger = logging.getLogger(__name__)
-
-
-class _ChapterTracker:
-    """Tracks chapters by name and (name, parent_id) key during TOC sync."""
-
-    def __init__(self, existing_chapters: Sequence[ChapterORM]) -> None:
-        self._by_name: dict[str, ChapterORM] = {}
-        self._by_key: dict[tuple[str, int | None], ChapterORM] = {}
-        self._db_keys: set[tuple[str, int | None]] = set()
-        for ch in existing_chapters:
-            self._by_name[ch.name] = ch
-            key = (ch.name, ch.parent_id)
-            self._by_key[key] = ch
-            self._db_keys.add(key)
-
-    def resolve_parent_id(self, parent_name: str | None) -> int | None:
-        """Look up the DB id for a parent chapter by name."""
-        if parent_name is None:
-            return None
-        parent = self._by_name.get(parent_name)
-        return parent.id if parent is not None else None
-
-    def find_by_key(self, key: tuple[str, int | None]) -> ChapterORM | None:
-        """Find a tracked chapter by its (name, parent_id) key."""
-        return self._by_key.get(key)
-
-    def is_from_db(self, key: tuple[str, int | None]) -> bool:
-        """Return True if this key corresponds to a chapter loaded from the DB."""
-        return key in self._db_keys
-
-    def register_new(self, chapter: ChapterORM) -> None:
-        """Register a newly created chapter for subsequent parent lookups."""
-        self._by_name[chapter.name] = chapter
-        self._by_key[(chapter.name, chapter.parent_id)] = chapter
-
-
-def _book_chapters(book_id: BookId, user_id: UserId) -> Select[tuple[ChapterORM]]:
-    return (
-        select(ChapterORM)
-        .join(BookORM, BookORM.id == ChapterORM.book_id)
-        .where(BookORM.id == book_id.value)
-        .where(BookORM.user_id == user_id.value)
-    )
 
 
 class ChapterRepository:
@@ -92,137 +43,50 @@ class ChapterRepository:
 
     async def find_all_by_book(self, book_id: BookId, user_id: UserId) -> list[Chapter]:
         """Find all chapters for a book, ordered by chapter_number."""
-        stmt = _book_chapters(book_id, user_id).order_by(ChapterORM.chapter_number)
+        stmt = (
+            select(ChapterORM)
+            .join(BookORM, BookORM.id == ChapterORM.book_id)
+            .where(BookORM.id == book_id.value)
+            .where(BookORM.user_id == user_id.value)
+            .order_by(ChapterORM.chapter_number)
+        )
         result = await self.db.execute(stmt)
         orm_models = result.scalars().all()
         return [self.mapper.to_domain(m) for m in orm_models]
 
-    @staticmethod
-    def _apply_field_updates(orm: ChapterORM, toc: TocChapter, parent_id: int | None) -> bool:
-        """Apply field values from TOC entry to existing ORM. Returns True if anything changed."""
-        changed = False
-        for attr, new_val in [
-            ("chapter_number", toc.chapter_number),
-            ("parent_id", parent_id),
-            ("start_xpoint", toc.start_xpoint),
-            ("end_xpoint", toc.end_xpoint),
-            ("start_offset", toc.offsets.start),
-            ("end_offset", toc.offsets.end),
-        ]:
-            if getattr(orm, attr) != new_val:
-                setattr(orm, attr, new_val)
-                changed = True
-        return changed
+    async def add_chapters(self, book_id: BookId, chapters: list[TocChapter]) -> None:
+        """Insert a book's table of contents in order, all chapters or none."""
+        try:
+            rows: list[ChapterORM] = []
+            for chapter in chapters:
+                row = _chapter_row(book_id, chapter, _parent_id(chapter, rows))
+                self.db.add(row)
+                await self.db.flush()
+                rows.append(row)
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            raise
 
-    @staticmethod
-    def _resolve_parent_id(
-        ch: TocChapter,
-        resolved: dict[int, ChapterORM],
-        tracker: _ChapterTracker,
-    ) -> int | None:
-        """Resolve the DB id of a TOC entry's parent.
 
-        `parent_index` points at a position in the TOC list being synced, and every
-        processed entry records the row it resolved to, so the parent is exact even
-        when several chapters share a name. Only callers that build TocChapter
-        without indexes fall back to the ambiguous by-name lookup.
-        """
-        if ch.parent_index is None:
-            return tracker.resolve_parent_id(ch.parent_name)
-        parent = resolved.get(ch.parent_index)
-        return parent.id if parent is not None else None
-
-    async def _create_chapter_orm(
-        self,
-        book_id: BookId,
-        ch: TocChapter,
-        parent_id: int | None,
-        tracker: _ChapterTracker,
-    ) -> ChapterORM:
-        """Create a new chapter ORM, persist it, and register in tracker."""
-        chapter = ChapterORM(
-            book_id=book_id.value,
-            name=ch.name,
-            chapter_number=ch.chapter_number,
-            parent_id=parent_id,
-            start_xpoint=ch.start_xpoint,
-            end_xpoint=ch.end_xpoint,
-            start_offset=ch.offsets.start,
-            end_offset=ch.offsets.end,
+def _parent_id(chapter: TocChapter, earlier: list[ChapterORM]) -> int | None:
+    if chapter.parent_index is None:
+        return None
+    if not 0 <= chapter.parent_index < len(earlier):
+        raise ValueError(
+            f"Entry {len(earlier)} names parent {chapter.parent_index}, not an earlier entry"
         )
-        self.db.add(chapter)
-        await commit_or_rollback(self.db)
-        await self.db.refresh(chapter)
-        tracker.register_new(chapter)
-        return chapter
+    return earlier[chapter.parent_index].id
 
-    async def sync_chapters_from_toc(
-        self,
-        book_id: BookId,
-        user_id: UserId,
-        chapters: list[TocChapter],
-    ) -> int:
-        """
-        Synchronize chapters from TOC data, creating new and updating existing chapters.
 
-        This method handles bulk chapter creation/update from EPUB TOC parsing.
-        It preserves hierarchical parent-child relationships and handles duplicates.
-
-        Args:
-            book_id: ID of the book
-            user_id: ID of the user (for ownership verification)
-            chapters: List of TocChapter objects from EPUB TOC parsing
-
-        Returns:
-            Number of chapters created (not including updates)
-        """
-        if not chapters:
-            return 0
-
-        # Stage 1: Fetch existing chapters and build index
-        chapter_names = {ch.name for ch in chapters}
-        stmt = _book_chapters(book_id, user_id).where(ChapterORM.name.in_(chapter_names))
-        result = await self.db.execute(stmt)
-        existing_chapters_list = result.scalars().all()
-        tracker = _ChapterTracker(list(existing_chapters_list))
-
-        updated: list[ChapterORM] = []
-        created_count = 0
-
-        # Stage 2: Process each TOC entry (sequential -- parents before children).
-        # `resolved` maps a TOC entry's position to the row it resolved to, which is
-        # what a child's parent_index refers to.
-        resolved: dict[int, ChapterORM] = {}
-
-        for index, ch in enumerate(chapters):
-            parent_id = self._resolve_parent_id(ch, resolved, tracker)
-            key = (ch.name, parent_id)
-            existing_chapter = tracker.find_by_key(key)
-
-            # Case 1: Exact match by (name, parent_id)
-            if existing_chapter is not None:
-                resolved[index] = existing_chapter
-                if not tracker.is_from_db(key):
-                    logger.warning(
-                        f"Duplicate chapter '{ch.name}' in ToC with same parent "
-                        f"(parent_id={parent_id}). Skipping duplicate."
-                    )
-                    continue
-                if self._apply_field_updates(existing_chapter, ch, parent_id):
-                    updated.append(existing_chapter)
-                continue
-
-            # Case 2: New chapter
-            resolved[index] = await self._create_chapter_orm(book_id, ch, parent_id, tracker)
-            created_count += 1
-
-        # Stage 3: Commit updates
-        if updated:
-            await commit_or_rollback(self.db)
-            logger.info(f"Updated {len(updated)} existing chapters")
-
-        logger.info(
-            f"Synced TOC for book {book_id.value}: created {created_count} chapters, "
-            f"updated {len(updated)} chapters"
-        )
-        return created_count
+def _chapter_row(book_id: BookId, chapter: TocChapter, parent_id: int | None) -> ChapterORM:
+    return ChapterORM(
+        book_id=book_id.value,
+        name=chapter.name,
+        chapter_number=chapter.chapter_number,
+        parent_id=parent_id,
+        start_xpoint=chapter.start_xpoint,
+        end_xpoint=chapter.end_xpoint,
+        start_offset=chapter.offsets.start,
+        end_offset=chapter.offsets.end,
+    )

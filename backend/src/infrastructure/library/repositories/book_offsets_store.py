@@ -125,7 +125,7 @@ class BookOffsetsStore:
         chapters = await self.db.execute(
             select(_chapters.c.id, _chapters.c.start_xpoint)
             .where(_chapters.c.book_id == book_id.value)
-            .order_by(_chapters.c.chapter_number.nulls_last(), _chapters.c.id)
+            .order_by(_chapters.c.chapter_number)
         )
         return BookXPoints(
             chapters_in_toc_order=[

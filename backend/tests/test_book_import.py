@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects.character_offset import CharacterOffset
-from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
+from src.infrastructure.library.repositories import chapter_repository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.routers import epub_upload
 from src.infrastructure.library.services import epub_publication_parser
@@ -84,8 +84,8 @@ async def library_total(client: AsyncClient) -> int:
 
 @pytest.fixture
 def break_chapter_storage(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fail the chapter INSERT on its foreign key, inside the repository's commit."""
-    monkeypatch.setattr(ChapterRepository, "_resolve_parent_id", staticmethod(lambda *_: 10**9))
+    """Fail the chapter INSERT on its foreign key, inside the repository's write."""
+    monkeypatch.setattr(chapter_repository, "_parent_id", lambda *_: 10**9)
 
 
 @pytest.fixture

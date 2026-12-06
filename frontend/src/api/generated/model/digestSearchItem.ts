@@ -19,7 +19,7 @@ export interface DigestSearchItem {
   book_title: string;
   chapter_id: number;
   chapter_name: string;
-  chapter_number: number | null;
+  chapter_number: number;
   summary: string;
   keypoints: string[];
   cover_file: string | null;

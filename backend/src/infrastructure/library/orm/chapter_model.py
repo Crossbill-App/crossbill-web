@@ -19,19 +19,17 @@ if TYPE_CHECKING:
 
 
 class Chapter(Base):
-    """Chapter model for storing unique chapters within a book."""
+    """Chapter model: one row per entry of a book's table of contents."""
 
     __tablename__ = "chapters"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    book_id: Mapped[int] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
-    )
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), index=True, nullable=True
     )
     name: Mapped[str] = mapped_column(String(500), nullable=False)
-    chapter_number: Mapped[int | None] = mapped_column(nullable=True, index=True)
+    chapter_number: Mapped[int] = mapped_column(nullable=False)
     start_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
@@ -60,10 +58,10 @@ class Chapter(Base):
         "Chapter", back_populates="parent", cascade="all, delete-orphan"
     )
 
-    # Unique constraint: chapter names must be unique within same parent level
-    # (allows "Harjoitukset" under Part I and "Harjoitukset" under Part II)
+    # A chapter's position in the table of contents is its identity within the book.
     __table_args__ = (
-        UniqueConstraint("book_id", "parent_id", "name", name="uq_chapter_per_book"),
+        UniqueConstraint("book_id", "chapter_number", name="uq_chapters_book_number"),
+        CheckConstraint("chapter_number >= 1", name="ck_chapters_number_positive"),
         CheckConstraint(
             "(start_offset IS NULL) = (end_offset IS NULL)", name="ck_chapters_offsets_paired"
         ),

@@ -14,7 +14,7 @@
 export interface EreaderChapterDigestItem {
   chapter_id: number;
   chapter_name: string;
-  chapter_number: number | null;
+  chapter_number: number;
   parent_chapter_name: string | null;
   summary: string;
   keypoints: string[];

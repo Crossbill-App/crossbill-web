@@ -30,7 +30,7 @@ class ChapterWithHighlightsView:
 
     id: int
     name: str
-    chapter_number: int | None
+    chapter_number: int
     parent_id: int | None
     start_offset: CharacterOffset
     read_state: ChapterReadState

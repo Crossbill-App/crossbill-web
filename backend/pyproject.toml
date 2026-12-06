@@ -127,10 +127,6 @@ ignore = [
   "PT019",    # Fixture without value injected as parameter
   "ASYNC240", # pathlib.Path.read_bytes() in async tests is acceptable
 ]
-"tests/test_epub_toc_chapters.py" = [
-  "ANN001", # Missing type annotation for function argument
-  "ANN201", # Missing return type annotation for public function
-]
 "tests/unit/infrastructure/**/*.py" = [
   "TID251", # external clients (S3, SAQ) are mocked at this tier by design
 ]

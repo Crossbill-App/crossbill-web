@@ -146,7 +146,6 @@ export const HighlightsPage = () => {
     ).map((chapter) => ({
       id: chapter.id,
       name: chapter.name || t('common.fallbacks.unknownChapter'),
-      chapterNumber: chapter.chapter_number ?? undefined,
       highlights: chapter.highlights,
     }));
 

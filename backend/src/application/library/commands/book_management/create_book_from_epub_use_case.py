@@ -117,9 +117,7 @@ class CreateBookFromEpubUseCase:
             await self._delete_files(book)
             raise
         try:
-            await self.chapter_repository.sync_chapters_from_toc(
-                book.id, user_id, derived.toc_chapters
-            )
+            await self.chapter_repository.add_chapters(book.id, derived.toc_chapters)
         except Exception:
             # Row first, so a failed delete leaves a whole book, not a row naming a lost file.
             await self.book_repository.delete(book)
