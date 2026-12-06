@@ -26,6 +26,4 @@ export interface EreaderHighlightItem {
   device_style: string | null;
   note: string | null;
   origin_device_id: string | null;
-  /** Always true: every highlight has both xpoints. Kept because the plugin skips any item that does not say it is placeable. */
-  placeable: boolean;
 }

@@ -7676,11 +7676,6 @@
               }
             ],
             "title": "Origin Device Id"
-          },
-          "placeable": {
-            "type": "boolean",
-            "title": "Placeable",
-            "description": "Always true: every highlight has both xpoints. Kept because the plugin skips any item that does not say it is placeable."
           }
         },
         "type": "object",
@@ -7697,8 +7692,7 @@
           "device_color",
           "device_style",
           "note",
-          "origin_device_id",
-          "placeable"
+          "origin_device_id"
         ],
         "title": "EreaderHighlightItem",
         "description": "A single highlight as the device receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on a device, null until it\nhas been."

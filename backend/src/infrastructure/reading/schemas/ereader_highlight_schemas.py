@@ -3,7 +3,7 @@
 from datetime import datetime as dt
 from typing import Final
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, field_serializer
 
 # KOReader's own timestamp format. The plugin writes what we send here straight
 # into a device annotation, so this response keeps the device's shape while the
@@ -32,12 +32,6 @@ class EreaderHighlightItem(BaseModel):
     device_style: str | None
     note: str | None
     origin_device_id: str | None
-    placeable: bool = Field(
-        description=(
-            "Always true: every highlight has both xpoints. Kept because the plugin "
-            "skips any item that does not say it is placeable."
-        )
-    )
 
     @field_serializer("datetime")
     def _created_as_koreader_datetime(self, value: dt) -> str:
