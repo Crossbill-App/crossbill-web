@@ -67,16 +67,6 @@ def _build_chapter_schema(chapter: SearchChapterView) -> ChapterWithHighlights:
     dependencies=[Depends(require_koreader_plugin)],
     responses=UPGRADE_REQUIRED_RESPONSES,
 )
-# The path this endpoint was born under, kept until plugins calling it are gone.
-@router.post(
-    "/highlights/upload",
-    operation_id="upload_highlights",
-    response_model=HighlightSyncResponse,
-    status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_koreader_plugin)],
-    responses=UPGRADE_REQUIRED_RESPONSES,
-    deprecated=True,
-)
 async def sync_highlights(
     request: HighlightSyncRequest,
     current_user: Annotated[User, Depends(get_current_user)],

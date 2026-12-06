@@ -14,9 +14,8 @@ is a client of the backend. `backend/CLAUDE.md`, `frontend/CLAUDE.md` and
   `backend/openapi.json` with the regenerated frontend client; CI fails if
   either is stale.
 - **The plugin-only surface is version-gated.** `/ereader/*`,
-  `/highlights/sync` and `/reading_sessions/sync` — the last two still
-  reachable under their deprecated `/upload` aliases — are called by the
-  KOReader plugin alone, and reject clients older than the minimum in
+  `/highlights/sync` and `/reading_sessions/sync` are called by the KOReader
+  plugin alone, and reject clients older than the minimum in
   `backend/src/infrastructure/common/client_version.py` with HTTP 426. A change
   that breaks their request or response contract for old plugins bumps the
   `koreader-plugin` minimum in the same PR.
