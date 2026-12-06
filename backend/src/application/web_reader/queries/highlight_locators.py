@@ -1,9 +1,9 @@
 """Read model for the Readium locators stored on a book's highlights.
 
 The highlights themselves belong to ``reading``; what this view answers is the
-web reader's own question -- where in the EPUB do I draw this. R4.2's ingest
-already derived and stored the answer, so nothing here parses a book: the read
-serves the stored locator, or none for a highlight the ingest could not place.
+web reader's own question -- where in the EPUB do I draw this. Every write of a
+highlight stores its locator, so nothing here parses a book: the read serves the
+stored locator, or none for a highlight whose range has no single locator.
 """
 
 from dataclasses import dataclass
@@ -15,7 +15,8 @@ from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 
 @dataclass(frozen=True)
 class HighlightLocatorView:
-    """Where one highlight is in the EPUB; ``locator`` is ``None`` when it is unplaceable.
+    """Where one highlight is in the EPUB; ``locator`` is ``None`` when the highlight's
+    range has no single locator, its ends lying in two documents of the book.
 
     The locator is in *container* coordinates -- a router points its href at
     the serving URL.

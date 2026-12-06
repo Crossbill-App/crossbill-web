@@ -4719,7 +4719,7 @@
           "highlights"
         ],
         "summary": "Get Book Highlight Locators",
-        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, with its locator unless none could be\nderived for it -- so a reader can tell a highlight it must not draw from one\nit was never told about. Deleted highlights are simply absent.\n\nA locator here was derived when the highlight or the book's EPUB was last\nsynced. Nothing is derived to answer this request.\n\nA book that does not exist, or belongs to another user, answers 404.",
+        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, with its locator unless the highlight's\nrange has no single locator, its ends lying in two documents of the book -- so\na reader can tell a highlight it must not draw from one it was never told\nabout. Deleted highlights are simply absent.\n\nA locator here was stored when the highlight was written. Nothing is derived\nto answer this request.\n\nA book that does not exist, or belongs to another user, answers 404.",
         "operationId": "get_book_highlight_locators",
         "security": [
           {
@@ -4767,7 +4767,7 @@
           "highlights"
         ],
         "summary": "Get Highlight Locator",
-        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nThe locator is absent when none could be derived for the highlight. It was\nderived when the highlight or the book's EPUB was last synced; nothing is\nderived to answer this request.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
+        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nThe locator is absent when the highlight's range has no single locator, its\nends lying in two documents of the book. It was stored when the highlight was\nwritten; nothing is derived to answer this request.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
         "operationId": "get_highlight_locator",
         "security": [
           {
@@ -8693,7 +8693,7 @@
                 "type": "null"
               }
             ],
-            "description": "The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when no locator could be derived for the highlight."
+            "description": "The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when the highlight's range has no single locator: its ends lie in two documents of the book."
           }
         },
         "type": "object",

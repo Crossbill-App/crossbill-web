@@ -52,6 +52,7 @@ class Highlight(SpanColumns, Base):
         ForeignKey("chapters.id", ondelete="SET NULL"), index=True, nullable=True
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Null when the highlight's range has no single Locator.
     locator: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"), nullable=True
     )
