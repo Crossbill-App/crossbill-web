@@ -83,7 +83,8 @@ _Avoid_: page turn, page visit, seen page
 **Reading Time**:
 How long a Reading Session's Page Views were on screen, summed, however briefly
 each stayed. Not the span from the session's start to its end, which can include
-time with no page on screen.
+time with no page on screen. A page left on screen longer than the gap that
+separates two Reading Sessions adds nothing: nobody was reading it.
 _Avoid_: duration, session length
 
 **Chapter Coverage**:

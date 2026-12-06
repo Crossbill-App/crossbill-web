@@ -557,6 +557,10 @@ reports a position:
 > **Amended by *Amendment 15*.** A write moves where the session stopped to the
 > place written, backwards as well as forwards; nothing keeps the furthest extent.
 
+> **Amended by *Amendment 19*.** Nothing keeps a session alive while the reader
+> is on one page: the heartbeat is gone, and a Web Reader Page View on screen
+> longer than the idle gap is dropped.
+
 The session records `device_id = "crossbill-web-reader"`, a name three places
 share (`domain/common/devices.py`, since §6 keeps `reading` from depending on
 the web reader existing). It keeps browser reading distinguishable in the
@@ -691,12 +695,15 @@ not move the position still lands — it extends the sitting, and closes it if
 that is what it came to say. This is also why a heartbeat carries the
 observation's own moment rather than the moment it fires.
 
+> **Amended by *Amendment 19*.** There is no heartbeat. A departing write still
+> carries the observation's own moment.
+
 **Neither clock measures reading.** A session's start and end are the server's
 clock alone, so no client can be credited with time it did not spend — a
 stronger guarantee than any bound on what a client may claim.
 
 > **Amended by *Amendment 19*.** A session's reading time is the sum of its Page
-> Views' durations, which the browser measures, each bounded to a day. The
+> Views' durations, which the browser measures, each bounded to the idle gap. The
 > server's clock still keeps the session's start and end.
 
 ### What a locator may claim, and what the book learns
@@ -823,6 +830,10 @@ exactly as it does for somebody who opens a new book and reads its first page
 for ten minutes. Closing the ten-minute granularity would mean writing on open,
 which *Amendment 3* rejects, or a dwell threshold with no measurement behind
 it.
+
+> **Amended by *Amendment 19*.** There is no heartbeat. A restore writes the
+> opening (*Amendment 10*), and a reader who stays on the restored page writes
+> nothing more until they move or leave the book.
 
 ## Amendment 5: the §4 measurement, and what it decided
 
@@ -1290,6 +1301,9 @@ this amendment replaces them.
 the server's clock, and each Page View's time is sent as an offset from the
 send (`shown_ms_before_send`), which the server turns into `now − offset`.
 
+> **Amended by *Amendment 19*.** Reading time comes from the browser's Page View
+> durations. Start and end stay on the server's clock.
+
 ## Amendment 11: a Page View need not fit its session
 
 **Date:** 2026-11-30.
@@ -1322,6 +1336,9 @@ What still drops a Page View: no session to take it, ends that do not resolve
 in the book, an end before its start, or a time a client cannot mean. A Page View lasts between
 zero and one day, and a Web Reader screen was shown at most one day before its
 write. A dropped Page View is logged and never fails the request.
+
+> **Amended by *Amendment 19*.** A Web Reader Page View on screen longer than the
+> idle gap is dropped too.
 
 ## Amendment 12: the Character Offset is the derived ordering coordinate
 
@@ -1579,7 +1596,9 @@ them in line with the resume read under *Amendment 13*.
 A Reading Session's reading time is the sum of the durations of all its Page
 Views (`page_views.duration_ms`), derived on read. It is no longer the span from
 `start_time` to `end_time`. This revises *Amendment 3*'s "Neither clock measures
-reading" for the Web Reader and the last bullet of *Amendment 15*.
+reading" for the Web Reader, what drops a Page View in *Amendment 11* and the
+last bullet of *Amendment 15*, and removes *Amendment 3*'s heartbeat ("It is
+kept alive while the reader is on one page").
 
 - **Every Page View counts.** A page flicked past was on screen, and its time is
   reading time, though it did not stay long enough to read. That test judges
@@ -1599,12 +1618,29 @@ reading" for the Web Reader and the last bullet of *Amendment 15*.
 - **The Web Reader's time comes from the browser.** *Amendment 3* kept every
   measure of a Web Reader session on the server's clock, so no client could be
   credited with time it did not spend. Reading time now comes from the browser's
-  `duration_ms`, which the server bounds to a day per Page View (*Amendment
-  11*). A client can claim at most that much per Page View it sends.
+  `duration_ms`, which the server bounds per Page View to the idle gap (below).
+  A client can claim at most that much per Page View it sends.
+- **The Web Reader has no heartbeat.** It re-sent the position every ten minutes
+  while the tab was visible, only so that the idle gap would not cut a session
+  while the reader stayed on one page. Reading time does not depend on the
+  session's span, so the reader writes only when the book opens, when it
+  settles on a new place or is hidden with a move still waiting, and when the
+  reader leaves.
+- **The idle gap only cuts one session from the next.** A write arriving more
+  than `WEB_READING_SESSION_IDLE_SECONDS` (30 minutes) after the open session's
+  end begins a new session, and the old one takes the write's Page Views
+  without being extended (*Amendment 11*).
+- **A Web Reader Page View longer than the idle gap is dropped**, and logged
+  like one the book cannot place. One exactly as long as the gap is kept.
+  KOReader does the same: a page turn more than its own 30-minute gap after the
+  last activity ends the session at that activity and drops the Page View still
+  on screen, whose time is the gap rather than reading. In both readers, a page
+  on screen longer than the gap is not reading. The day-long bound of
+  *Amendment 11* still holds for every Page View: the plugin bounds what
+  KOReader uploads, and a session older than Page Views carries one as long as
+  the session.
 
-The KOReader sync's request and response do not change. The idle gap and the
-Web Reader's heartbeat are unchanged by this amendment; removing the heartbeat,
-which the span no longer needs for reading time, follows.
+The KOReader sync's request and response do not change.
 
 ### Accepted costs
 
@@ -1614,3 +1650,8 @@ which the span no longer needs for reading time, follows.
 - **A tab killed while hidden loses its open Page View.** The browser sends a
   Page View once its screen has ended. A tab the system discards in the
   background never sends the one that was showing.
+- **A reader who stays on one visible page longer than the idle gap loses that
+  page.** The next write begins a new session, and the long Page View's time is
+  not counted in either.
+- **A session begun after an idle gap starts at the server's clock**, a write
+  debounce (5 s) after the reader landed on the page that began it.

@@ -28,10 +28,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // chapter would otherwise write a position per page.
 const WRITE_DEBOUNCE_MS = 5_000;
 
-// A third of the server's 30-minute idle window, so two beats can be lost to a
-// throttled or sleeping tab before one sitting is recorded as two.
-const HEARTBEAT_MS = 10 * 60 * 1000;
-
 /** A position, and when the reader was seen at it. */
 interface Observation {
   locator: BrowserLocatorSchema;
@@ -60,8 +56,8 @@ export const useReadingPositionWriter = (bookId: number) => {
   // What the server is believed to hold, as its own JSON, so that "has this
   // moved" is one comparison rather than a tour of the locator's optional fields.
   const writtenRef = useRef<string | null>(null);
-  // The latest position and *when the reader was at it* — what a departing
-  // write and every heartbeat send.
+  // The latest position and *when the reader was at it* — what the opening and
+  // a departing write send.
   const latestRef = useRef<Observation | null>(null);
   // A move that is still waiting out the debounce.
   const pendingRef = useRef<Observation | null>(null);
@@ -69,15 +65,11 @@ export const useReadingPositionWriter = (bookId: number) => {
   // already closed, is not closed again.
   const readingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // When anything was last said about this book, so the heartbeat can ask how
-  // long the reader has been quiet rather than counting from its own last tick.
-  const spokeAtRef = useRef(0);
   const [pageViews] = useState(pageViewLog);
 
   const send = useCallback(
     (observed: Observation, kind: WriteKind, departing: boolean) => {
       readingRef.current = true;
-      spokeAtRef.current = Date.now();
       const batch = pageViews.take();
       const body = update(observed, pageViewUpdates(batch, performance.now()), kind);
       // Only a write that landed has delivered its Page Views.
@@ -142,26 +134,6 @@ export const useReadingPositionWriter = (bookId: number) => {
   }, [send, pageViews]);
 
   useEffect(() => {
-    // Polled rather than scheduled from each write: a backgrounded tab throttles
-    // its timers to minutes and a sleeping machine runs none.
-    const tick = setInterval(() => {
-      // A backgrounded tab is not a reader: a session must not be extended for
-      // a book nobody is looking at.
-      if (document.visibilityState !== 'visible') return;
-      const observed = latestRef.current;
-      if (!observed || Date.now() - spokeAtRef.current < HEARTBEAT_MS) return;
-      // A move still waiting out the debounce is what this beat has to say, so
-      // it is sent as the beat rather than again a moment later.
-      if (pendingRef.current) {
-        sendPending(false);
-        return;
-      }
-      // The observation's own moment, not this one: a heartbeat says the reader
-      // is still here, never that they moved. A fresh timestamp would claim to
-      // be a newer sighting than the page another tab is actually on.
-      send(observed, {}, false);
-    }, HEARTBEAT_MS / 2);
-
     // Coming back to a hidden tab is the same sitting, so it flushes what is
     // pending and leaves the session open; the page on screen only pauses.
     const flushIfHidden = () => {
@@ -184,18 +156,15 @@ export const useReadingPositionWriter = (bookId: number) => {
       window.removeEventListener('pageshow', reopen);
       window.removeEventListener('pagehide', close);
       document.removeEventListener('visibilitychange', flushIfHidden);
-      clearInterval(tick);
       close();
     };
-  }, [send, sendPending, close, opened, pageViews]);
+  }, [sendPending, close, opened, pageViews]);
 
   /** Where the reader already is: remembered, and written only as the opening. */
   const seed = useCallback((location: EbookLocation) => {
     const locator = toBrowserLocator(location);
     writtenRef.current = JSON.stringify(locator);
     latestRef.current = { locator, at: new Date().toISOString() };
-    // Staying in a book is reading: the heartbeat's clock starts here.
-    spokeAtRef.current = Date.now();
   }, []);
 
   /** Where the reader has moved to: written down once the moving stops. */

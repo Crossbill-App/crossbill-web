@@ -102,7 +102,8 @@ class ReadingPositionUpdate(BaseModel):
         description=(
             "The screens seen since the last accepted write, possibly none. They go to "
             "the reading session this write continues or ends, or else to the one it "
-            "begins; one that cannot be placed is dropped."
+            "begins. One that cannot be placed, or that stayed on screen longer than "
+            "the idle gap that ends a reading session, is dropped."
         ),
     )
     recorded_at: dt = Field(
