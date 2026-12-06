@@ -695,6 +695,10 @@ observation's own moment rather than the moment it fires.
 clock alone, so no client can be credited with time it did not spend — a
 stronger guarantee than any bound on what a client may claim.
 
+> **Amended by *Amendment 19*.** A session's reading time is the sum of its Page
+> Views' durations, which the browser measures, each bounded to a day. The
+> server's clock still keeps the session's start and end.
+
 ### What a locator may claim, and what the book learns
 
 Both numbers a locator carries are bounded at the schema, and again inside the
@@ -1486,6 +1490,9 @@ jump back.
   Views earlier writes of the session stored. Where it began and stopped no
   longer matters.
 
+  > **Amended by *Amendment 19*.** The minimum is compared with the session's
+  > Page View time, not with how long it lasted.
+
 The session still records where it began (`start_xpoint`, `start_offset`,
 `start_locator`). Nothing reads them, and #1116 drops them.
 
@@ -1564,3 +1571,46 @@ them in line with the resume read under *Amendment 13*.
   absent when none could be derived. With one reason left, `unresolved` said
   nothing that the missing Locator does not.
 - **An unknown book or highlight still answers 404.**
+
+## Amendment 19: reading time is the sum of a session's Page View durations
+
+**Date:** 2026-12-06. **Decided in:** #1123.
+
+A Reading Session's reading time is the sum of the durations of all its Page
+Views (`page_views.duration_ms`), derived on read. It is no longer the span from
+`start_time` to `end_time`. This revises *Amendment 3*'s "Neither clock measures
+reading" for the Web Reader and the last bullet of *Amendment 15*.
+
+- **Every Page View counts.** A page flicked past was on screen, and its time is
+  reading time, though it did not stay long enough to read. That test judges
+  which text was read, for Pages Read and Chapter Coverage, and nothing else.
+- **Start and end keep their meaning.** `start_time` is when the session began
+  and `end_time` when it was last heard of. They still decide the day a session
+  falls on, the order of sessions, resume, `content_hash` and the Web Reader's
+  idle gap. No column changes and nothing is migrated.
+- **Where the numbers show.** A book's total and average reading time, the
+  library's time read today and in all, and the session list's new
+  `reading_seconds` are all summed from Page Views.
+- **A session is kept by its Page View time.** Both readers refuse a session
+  whose Page Views add up to less than `MINIMUM_READING_SESSION_DURATION`. A
+  KOReader sync counts the Page Views the book placed. The Web Reader's closing
+  write counts those earlier writes of the session stored and its own. A session
+  without a Page View has no time, so it is refused for that reason alone.
+- **The Web Reader's time comes from the browser.** *Amendment 3* kept every
+  measure of a Web Reader session on the server's clock, so no client could be
+  credited with time it did not spend. Reading time now comes from the browser's
+  `duration_ms`, which the server bounds to a day per Page View (*Amendment
+  11*). A client can claim at most that much per Page View it sends.
+
+The KOReader sync's request and response do not change. The idle gap and the
+Web Reader's heartbeat are unchanged by this amendment; removing the heartbeat,
+which the span no longer needs for reading time, follows.
+
+### Accepted costs
+
+- **A Page View that is lost takes its time with it.** One the book cannot
+  place is dropped (*Amendment 11*), and the offsets recompute deletes one it
+  cannot place again. Its session's reading time shrinks by that much.
+- **A tab killed while hidden loses its open Page View.** The browser sends a
+  Page View once its screen has ended. A tab the system discards in the
+  background never sends the one that was showing.
