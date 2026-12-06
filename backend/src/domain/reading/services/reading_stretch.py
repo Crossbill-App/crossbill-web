@@ -6,8 +6,9 @@ onto the same calendar days; leaving this in either service would make the two
 import each other.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 
 from src.domain.common.time import as_aware
 
@@ -28,24 +29,20 @@ def day_in(moment: datetime, zone: tzinfo) -> date:
 
 @dataclass(frozen=True)
 class ReadingStretch:
-    """What one reading session contributes: when it ran, and how much text it read.
+    """What one reading session contributes: when it ran, how long its pages were on
+    screen, and how much text it read.
 
     Carries no identity, device or reading position. ``characters_read`` is the
-    session's ``ReadText`` in characters, kept unrounded so a day sums before
-    it is counted in pages.
+    session's ``ReadText`` in characters, kept unrounded so a day sums before it is
+    counted in pages.
     """
 
     start_time: datetime
     end_time: datetime
+    reading_time: timedelta
     characters_read: int
 
-    @property
-    def duration_seconds(self) -> int:
-        """How long the stretch ran.
 
-        Never negative: the write side rejects a session that ends before it
-        starts, and a legacy row that slipped through should cost the reader a
-        wrong total rather than the whole page.
-        """
-        elapsed = (as_aware(self.end_time) - as_aware(self.start_time)).total_seconds()
-        return max(0, round(elapsed))
+def reading_seconds(stretches: Iterable[ReadingStretch]) -> int:
+    """The stretches' Reading Time summed, in whole seconds."""
+    return round(sum((stretch.reading_time for stretch in stretches), timedelta()).total_seconds())

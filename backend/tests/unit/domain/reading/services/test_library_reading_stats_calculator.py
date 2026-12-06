@@ -34,6 +34,7 @@ def session(day: date, minutes: int = 30, pages: int = 10, hour: int = 20) -> Re
     return ReadingStretch(
         start_time=start,
         end_time=start + timedelta(minutes=minutes),
+        reading_time=timedelta(minutes=minutes),
         characters_read=pages * STANDARD_PAGE_CHARACTERS,
     )
 

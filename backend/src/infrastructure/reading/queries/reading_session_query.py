@@ -1,8 +1,8 @@
 """Query adapter for a book's reading-session list.
 
 Every column the view renders comes from Postgres. The adapter reaches for
-``LabelResolutionService`` and ``ReadText`` to reuse the label rule and the
-pages-read rule rather than re-encode them in SQL.
+``LabelResolutionService`` and ``PageViewTotals`` to reuse the label rule, the
+pages-read rule and the Reading Time rule rather than re-encode them in SQL.
 """
 
 from collections import defaultdict
@@ -20,14 +20,14 @@ from src.application.reading.queries.reading_sessions import (
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
-from src.domain.reading.services.read_text import ReadText
+from src.domain.reading.services.read_text import PageViewTotals
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_read_text_by_session
+from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_totals_by_session
 
 
 class ReadingSessionQuery:
@@ -53,21 +53,21 @@ class ReadingSessionQuery:
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
         session_ids = [row.id for row in sessions]
         highlights = await self._fetch_highlights_by_session(session_ids, user_id, labels)
-        read = await self._fetch_read_text(session_ids, user_id)
+        totals = await self._fetch_page_view_totals(session_ids, user_id)
 
         return ReadingSessionPageView(
             sessions=tuple(
-                _session_view(row, read[row.id], highlights.get(row.id, ())) for row in sessions
+                _session_view(row, totals[row.id], highlights.get(row.id, ())) for row in sessions
             ),
             total=total,
         )
 
-    async def _fetch_read_text(
+    async def _fetch_page_view_totals(
         self, session_ids: list[int], user_id: UserId
-    ) -> Mapping[int, ReadText]:
+    ) -> Mapping[int, PageViewTotals]:
         if not session_ids:
             return {}
-        return await fetch_read_text_by_session(
+        return await fetch_page_view_totals_by_session(
             self.db,
             ReadingSessionORM.id.in_(session_ids),
             ReadingSessionORM.user_id == user_id.value,
@@ -146,7 +146,7 @@ class ReadingSessionQuery:
 
 
 def _session_view(
-    row: ReadingSessionORM, read: ReadText, highlights: tuple[SessionHighlightView, ...]
+    row: ReadingSessionORM, totals: PageViewTotals, highlights: tuple[SessionHighlightView, ...]
 ) -> ReadingSessionView:
     return ReadingSessionView(
         id=row.id,
@@ -155,8 +155,9 @@ def _session_view(
         content_hash=row.content_hash,
         start_time=row.start_time,
         end_time=row.end_time,
-        pages_read=read.pages,
-        read_ranges=read.page_ranges,
+        reading_time=totals.reading_time,
+        pages_read=totals.read_text.pages,
+        read_ranges=totals.read_text.page_ranges,
         created_at=row.created_at,
         highlights=highlights,
     )

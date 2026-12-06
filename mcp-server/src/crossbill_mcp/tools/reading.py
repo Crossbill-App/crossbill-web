@@ -18,7 +18,9 @@ def register_reading_tools(server: FastMCP, client: CrossbillClient) -> None:
         """Get reading sessions for a book.
 
         Each session carries `pages_read` and `read_ranges`: the standard pages
-        of 1,500 characters it had on screen long enough to read.
+        of 1,500 characters it had on screen long enough to read. `reading_seconds`
+        is its reading time: the durations of its Page Views summed, which can be
+        less than the span from `start_time` to `end_time`.
 
         Args:
             book_id: The ID of the book

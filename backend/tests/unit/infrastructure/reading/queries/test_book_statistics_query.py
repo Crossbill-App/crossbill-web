@@ -11,7 +11,7 @@ from src.domain.reading.services.reading_activity_calculator import ReadingActiv
 from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
 from src.infrastructure.reading.queries.book_statistics_query import BookStatisticsQuery
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_reading_session
+from tests.conftest import create_test_book, create_test_page_view, create_test_reading_session
 
 DEFAULT_USER_ID = 1
 
@@ -35,6 +35,16 @@ async def set_length(db_session: AsyncSession, book: Book, total_characters: int
     """Give the book the length progress is measured against."""
     book.total_characters = CharacterOffset(total_characters)
     await db_session.commit()
+
+
+async def create_minutes_on_screen(
+    db_session: AsyncSession, book: Book, user_id: int, day: int, minutes: int
+) -> None:
+    """Record a session at 20:00 on ``day`` January 2024 with a page on screen ``minutes``."""
+    session = await create_test_reading_session(
+        db_session, book, user_id, datetime(2024, 1, day, 20, tzinfo=UTC), minutes=minutes
+    )
+    await create_test_page_view(db_session, session, 0, 1500, seconds=minutes * 60)
 
 
 async def test_missing_book_is_distinguished_from_a_book_without_sessions(
@@ -62,12 +72,8 @@ async def test_another_users_book_is_invisible(
 async def test_sessions_are_summed_across_the_book(
     query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
-    await create_test_reading_session(
-        db_session, test_book, DEFAULT_USER_ID, datetime(2024, 1, 1, 20, tzinfo=UTC), minutes=30
-    )
-    await create_test_reading_session(
-        db_session, test_book, DEFAULT_USER_ID, datetime(2024, 1, 5, 20, tzinfo=UTC), minutes=10
-    )
+    for day, minutes in [(1, 30), (5, 10)]:
+        await create_minutes_on_screen(db_session, test_book, DEFAULT_USER_ID, day, minutes)
 
     statistics = await query.get_statistics(
         BookId(test_book.id), UserId(DEFAULT_USER_ID), TODAY, UTC
@@ -86,15 +92,9 @@ async def test_sessions_of_another_book_or_another_user_are_excluded(
     other_book = await create_test_book(
         db_session=db_session, user_id=DEFAULT_USER_ID, title="Other Book"
     )
-    await create_test_reading_session(
-        db_session, test_book, DEFAULT_USER_ID, datetime(2024, 1, 1, 20, tzinfo=UTC), minutes=30
-    )
-    await create_test_reading_session(
-        db_session, other_book, DEFAULT_USER_ID, datetime(2024, 1, 2, 20, tzinfo=UTC), minutes=30
-    )
-    await create_test_reading_session(
-        db_session, test_book, other_user.id, datetime(2024, 1, 3, 20, tzinfo=UTC), minutes=30
-    )
+    await create_minutes_on_screen(db_session, test_book, DEFAULT_USER_ID, 1, 30)
+    await create_minutes_on_screen(db_session, other_book, DEFAULT_USER_ID, 2, 30)
+    await create_minutes_on_screen(db_session, test_book, other_user.id, 3, 30)
 
     statistics = await query.get_statistics(
         BookId(test_book.id), UserId(DEFAULT_USER_ID), TODAY, UTC

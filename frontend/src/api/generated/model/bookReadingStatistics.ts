@@ -16,9 +16,9 @@ import type { BookActivity } from './bookActivity.ts';
 export interface BookReadingStatistics {
   /** Reading sessions recorded for the book */
   session_count: number;
-  /** Time spent reading the book, in seconds */
+  /** Reading Time of every session of the book, in seconds */
   total_reading_seconds: number;
-  /** Mean length of a session, in seconds */
+  /** Mean Reading Time of a session, in seconds */
   average_session_seconds?: number | null;
   /** When the first session began */
   first_session_start?: string | null;

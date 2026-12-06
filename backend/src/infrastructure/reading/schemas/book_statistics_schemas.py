@@ -42,9 +42,11 @@ class BookReadingStatistics(BaseModel):
     """
 
     session_count: int = Field(..., description="Reading sessions recorded for the book")
-    total_reading_seconds: int = Field(..., description="Time spent reading the book, in seconds")
+    total_reading_seconds: int = Field(
+        ..., description="Reading Time of every session of the book, in seconds"
+    )
     average_session_seconds: int | None = Field(
-        None, description="Mean length of a session, in seconds"
+        None, description="Mean Reading Time of a session, in seconds"
     )
     first_session_start: dt | None = Field(None, description="When the first session began")
     last_session_end: dt | None = Field(None, description="When the last session ended")

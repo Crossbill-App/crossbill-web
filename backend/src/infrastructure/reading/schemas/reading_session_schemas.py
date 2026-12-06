@@ -45,6 +45,14 @@ class ReadingSession(ReadingSessionBase):
     """Schema for ReadingSession response."""
 
     id: int
+    reading_seconds: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Reading Time in whole seconds: how long the session's Page Views were on "
+            "screen, summed, whether or not they stayed long enough to read"
+        ),
+    )
     pages_read: int = Field(
         ...,
         ge=0,

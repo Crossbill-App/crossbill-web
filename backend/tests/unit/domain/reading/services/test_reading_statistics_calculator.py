@@ -25,7 +25,10 @@ def calculator() -> ReadingStatisticsCalculator:
 def stretch(start: datetime, minutes: int) -> ReadingStretch:
     """A stretch of reading that ran for ``minutes`` from ``start``."""
     return ReadingStretch(
-        start_time=start, end_time=start + timedelta(minutes=minutes), characters_read=0
+        start_time=start,
+        end_time=start + timedelta(minutes=minutes),
+        reading_time=timedelta(minutes=minutes),
+        characters_read=0,
     )
 
 
@@ -40,27 +43,6 @@ def test_the_reading_ends_when_the_last_session_ends_not_when_the_last_one_start
 
     assert statistics.first_session_start == datetime(2024, 1, 1, 20, 0, tzinfo=UTC)
     assert statistics.last_session_end == datetime(2024, 1, 1, 22, 0, tzinfo=UTC)
-
-
-def test_a_session_ending_before_it_started_contributes_no_time(
-    calculator: ReadingStatisticsCalculator,
-) -> None:
-    """The write side rejects these; a legacy row must not turn the total negative."""
-    backwards = ReadingStretch(
-        start_time=datetime(2024, 1, 1, 21, 0, tzinfo=UTC),
-        end_time=datetime(2024, 1, 1, 20, 0, tzinfo=UTC),
-        characters_read=0,
-    )
-
-    statistics = calculator.calculate(
-        [stretch(datetime(2024, 1, 1, 8, 0, tzinfo=UTC), minutes=20), backwards],
-        None,
-        BOOK_LENGTH,
-        TODAY,
-        UTC,
-    )
-
-    assert statistics.total_reading_seconds == 20 * 60
 
 
 @pytest.mark.parametrize(

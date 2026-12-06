@@ -38,6 +38,7 @@ def read_at(start: datetime, pages: int) -> ReadingStretch:
     return ReadingStretch(
         start_time=start,
         end_time=start + timedelta(minutes=20),
+        reading_time=timedelta(minutes=20),
         characters_read=pages * STANDARD_PAGE_CHARACTERS,
     )
 

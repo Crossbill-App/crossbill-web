@@ -414,6 +414,24 @@ class TestGetBookReadingSessions:
         assert session["pages_read"] == 0
         assert session["read_ranges"] == []
 
+    async def test_a_session_carries_its_page_views_time_on_screen_not_its_span(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_reading_session: models.ReadingSession,
+    ) -> None:
+        await create_test_page_view(db_session, test_reading_session, 0, 3000, seconds=10 * 60)
+        await create_test_page_view(db_session, test_reading_session, 3000, 6000, seconds=2.4)
+
+        response = await client.get(
+            f"/api/v1/books/{test_reading_session.book_id}/reading_sessions"
+        )
+
+        (session,) = response.json()["items"]
+        assert session["reading_seconds"] == 10 * 60 + 2
+        assert session["start_time"].startswith("2024-01-15T10:00:00")
+        assert session["end_time"].startswith("2024-01-15T11:00:00")
+
     async def test_each_session_counts_only_its_own_page_views(
         self, client: AsyncClient, db_session: AsyncSession, book_with_sessions: BookWithSessions
     ) -> None:

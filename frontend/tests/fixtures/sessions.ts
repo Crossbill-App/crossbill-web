@@ -7,6 +7,7 @@ export const aReadingSession = (overrides: Partial<ReadingSession> = {}): Readin
   content_hash: 'hash',
   start_time: '2026-10-12T19:30:00Z',
   end_time: '2026-10-12T20:41:00Z',
+  reading_seconds: 52 * 60 + 10,
   pages_read: 15,
   read_ranges: [
     { first: 102, last: 115 },

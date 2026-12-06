@@ -34,7 +34,7 @@ const statisticsFails = http.get(
 
 const oneSession = { sessions: [aReadingSession({ id: 200 })] };
 
-test('a session card headlines the session and lists its pages and duration', async () => {
+test('a session card headlines the session and lists its pages and reading time', async () => {
   const screen = await renderStatisticsTab(oneSession);
 
   // The headline's date and time are rendered in the browser's own locale, so
@@ -43,7 +43,8 @@ test('a session card headlines the session and lists its pages and duration', as
   await expect
     .element(screen.getByText('15 pages read · 102 – 115, 140', { exact: true }))
     .toBeVisible();
-  await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
+  // The reading time, not the 1h 11m from the session's start to its end.
+  await expect.element(screen.getByText('Duration 52m')).toBeVisible();
 });
 
 test('a session that read no page long enough says it read none', async () => {
@@ -52,7 +53,7 @@ test('a session that read no page long enough says it read none', async () => {
   });
 
   await expect.element(screen.getByText('0 pages read', { exact: true })).toBeVisible();
-  await expect.element(screen.getByText('Duration 1h 11m')).toBeVisible();
+  await expect.element(screen.getByText('Duration 52m')).toBeVisible();
 });
 
 test('the sessions tab reports having no sessions', async () => {

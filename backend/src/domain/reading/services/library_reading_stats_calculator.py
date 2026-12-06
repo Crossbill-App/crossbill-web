@@ -12,7 +12,7 @@ from src.domain.common.value_objects.ids import BookId
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivity,
 )
-from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
+from src.domain.reading.services.reading_stretch import ReadingStretch, day_in, reading_seconds
 
 
 @dataclass(frozen=True)
@@ -51,12 +51,10 @@ class LibraryReadingStatsCalculator:
 
         return LibraryReadingStats(
             last_read_day=max(read_on),
-            seconds_today=sum(
-                stretch.duration_seconds
-                for stretch in self._all(read)
-                if day_in(stretch.start_time, zone) == today
+            seconds_today=reading_seconds(
+                stretch for stretch in self._all(read) if day_in(stretch.start_time, zone) == today
             ),
-            total_seconds=sum(stretch.duration_seconds for stretch in self._all(read)),
+            total_seconds=reading_seconds(self._all(read)),
             streak_days=self._streak(read_on, today),
             days_read=len(read_on),
             books_read=len({book_id for day in activity.days for book_id in day.book_ids}),

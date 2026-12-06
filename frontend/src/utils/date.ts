@@ -69,10 +69,3 @@ export const formatSeconds = (seconds: number): string => {
   }
   return i18n.t('components.date.duration.minutes', { minutes });
 };
-
-/**
- * Calculate duration between two ISO timestamps
- * Returns formatted string like "1h 23m" or "45m"
- */
-export const formatDuration = (startTime: string, endTime: string): string =>
-  formatSeconds(DateTime.fromISO(endTime).diff(DateTime.fromISO(startTime)).as('seconds'));

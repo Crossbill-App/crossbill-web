@@ -474,10 +474,16 @@ async def create_test_page_view(
 async def create_paged_reading_session(
     db_session: AsyncSession, book: Book, user_id: int, start_time: dt, pages: int
 ) -> ReadingSession:
-    """Record a 20-minute session that read ``pages`` standard pages from the book's start."""
+    """Record a 20-minute session that read ``pages`` standard pages from the book's start,
+    and spent what is left of its 20 minutes on a page without text."""
     session = await create_test_reading_session(db_session, book, user_id, start_time)
+    characters = pages * STANDARD_PAGE_CHARACTERS
     if pages:
-        await create_test_page_view(db_session, session, 0, pages * STANDARD_PAGE_CHARACTERS)
+        await create_test_page_view(db_session, session, 0, characters)
+    reading_seconds = characters / READING_SPEED_CHARACTERS_PER_SECOND
+    await create_test_page_view(
+        db_session, session, characters, characters, seconds=max(0, 20 * 60 - reading_seconds)
+    )
     return session
 
 
