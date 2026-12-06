@@ -116,7 +116,6 @@ def highlight(text: str, start: str, end: str) -> dict[str, Any]:
     """One highlight as the plugin sends it."""
     return {
         "text": text,
-        "page": 1,
         "datetime": "2024-01-15 14:30:22",
         "start_xpoint": start,
         "end_xpoint": end,

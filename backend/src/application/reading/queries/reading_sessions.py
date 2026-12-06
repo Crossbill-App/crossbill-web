@@ -26,7 +26,6 @@ class SessionHighlightView:
     book_id: int
     chapter_id: int | None
     text: str
-    page: int | None
     datetime: dt
     label: HighlightLabelView | None
     removed_from_devices: bool

@@ -22,7 +22,6 @@ class RecentCapture(BaseModel):
     title: str | None = Field(None, description="Title of the note; null for a highlight")
     text: str = Field(..., description="The highlighted passage, or the note's body")
     note_kind: str | None = Field(None, description="Kind of the note; null for a highlight")
-    page: int | None = Field(None, description="Page the highlight was made on, where known")
     label: HighlightLabel | None = Field(
         None, description="The highlight's resolved label; null for a note"
     )

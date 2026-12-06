@@ -57,7 +57,7 @@ const aDateRangeBook = () =>
     ],
   });
 
-test('bookmarks are listed in book order, whatever their pages and however the list is sorted', async () => {
+test('bookmarks are listed in book order, however the list is sorted', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
       bookmarks: [
@@ -69,8 +69,8 @@ test('bookmarks are listed in book order, whatever their pages and however the l
           id: 10,
           name: 'Opening',
           highlights: [
-            aHighlight({ id: 401, text: 'Made in the browser', page: null }),
-            aHighlight({ id: 402, text: 'Marked on the device', page: 12 }),
+            aHighlight({ id: 401, text: 'Opening passage' }),
+            aHighlight({ id: 402, text: 'Later passage' }),
           ],
         }),
       ],
@@ -84,8 +84,8 @@ test('bookmarks are listed in book order, whatever their pages and however the l
   await expect.element(rail).toBeVisible();
   const expectBookOrder = () => {
     const [first, second] = rail.getByRole('button').elements();
-    expect(first.textContent).toMatch(/^Made in the browser/);
-    expect(second.textContent).toMatch(/^Marked on the device/);
+    expect(first.textContent).toMatch(/^Opening passage/);
+    expect(second.textContent).toMatch(/^Later passage/);
   };
   expectBookOrder();
 

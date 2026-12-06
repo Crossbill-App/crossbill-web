@@ -51,7 +51,6 @@ class CaptureRow(NamedTuple):
     title: str | None
     text: str
     note_kind: str | None
-    page: int | None
     highlight_style_id: int | None
     captured_at: dt
     rank: int  # within its book and day
@@ -166,7 +165,6 @@ class RecentCapturesQuery:
                 sql_cast(null(), String).label("title"),
                 HighlightORM.text.label("text"),
                 sql_cast(null(), String).label("note_kind"),
-                HighlightORM.page.label("page"),
                 HighlightORM.highlight_style_id.label("highlight_style_id"),
                 HighlightORM.datetime.label("captured_at"),
             )
@@ -199,7 +197,6 @@ class RecentCapturesQuery:
                 NoteORM.title.label("title"),
                 NoteORM.body.label("text"),
                 NoteORM.kind.label("note_kind"),
-                sql_cast(null(), HighlightORM.page.type).label("page"),
                 sql_cast(null(), HighlightORM.highlight_style_id.type).label("highlight_style_id"),
                 _local_note_time(zone, dialect).label("captured_at"),
             )
@@ -267,7 +264,6 @@ def _capture_view(
         title=row.title,
         text=row.text,
         note_kind=row.note_kind,
-        page=row.page,
         label=label_view(row.highlight_style_id, labels),
         captured_at=row.captured_at,
         day=row.captured_at.date(),

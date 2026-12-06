@@ -35,7 +35,6 @@ async def add_highlight(
     text: str,
     datetime_str: str,
     chapter_id: int | None = None,
-    page: int | None = None,
     deleted_at: datetime | None = None,
     highlight_style_id: int | None = None,
     offsets: CharacterRange = FIRST_TEN_CHARACTERS,
@@ -48,7 +47,6 @@ async def add_highlight(
         text=text,
         datetime_str=datetime_str,
         chapter_id=chapter_id,
-        page=page,
         deleted_at=deleted_at,
         highlight_style_id=highlight_style_id,
         offsets=offsets,
@@ -85,7 +83,6 @@ async def test_matches_are_grouped_by_chapter_in_chapter_number_order(
         "needle in chapter two",
         "2024-01-01 10:00:00",
         chapter_id=second.id,
-        page=5,
     )
     await add_highlight(
         db_session,
@@ -93,7 +90,6 @@ async def test_matches_are_grouped_by_chapter_in_chapter_number_order(
         "needle in chapter one",
         "2024-01-02 10:00:00",
         chapter_id=first.id,
-        page=1,
     )
 
     view = await query.search_in_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), "needle")

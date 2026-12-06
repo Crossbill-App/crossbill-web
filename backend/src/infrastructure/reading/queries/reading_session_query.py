@@ -170,7 +170,6 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Sess
         book_id=row.book_id,
         chapter_id=row.chapter_id,
         text=row.text,
-        page=row.page,
         datetime=row.datetime,
         label=label_view(row.highlight_style_id, labels),
         removed_from_devices=row.removed_from_devices_at is not None,

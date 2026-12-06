@@ -19,7 +19,6 @@ export interface EreaderHighlightItem {
   end_xpoint: string;
   datetime: string;
   datetime_updated: string | null;
-  page: number | null;
   chapter_number: number | null;
   chapter_name: string | null;
   device_color: string | null;

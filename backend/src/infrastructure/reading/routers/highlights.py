@@ -103,7 +103,6 @@ async def sync_highlights(
             text=h.text,
             start_xpoint=h.start_xpoint,
             end_xpoint=h.end_xpoint,
-            page=h.page,
             color=h.color,
             drawer=h.drawer,
             datetime=h.datetime,

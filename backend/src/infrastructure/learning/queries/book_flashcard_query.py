@@ -103,7 +103,6 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Flas
         chapter_name=row.chapter.name if row.chapter else None,
         chapter_number=row.chapter.chapter_number if row.chapter else None,
         text=row.text,
-        page=row.page,
         datetime=row.datetime,
         label=label_view(row.highlight_style_id, labels),
         tags=tuple(tag_ref(tag) for tag in row.tags),

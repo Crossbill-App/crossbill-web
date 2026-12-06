@@ -59,7 +59,6 @@ const Footer = ({ highlight, bookmark, noteCount }: FooterProps) => {
           variant="caption"
           items={[
             formatDate(highlight.datetime),
-            highlight.page && `Page ${highlight.page}`,
             hasBookmark && (
               <BookmarkFilledIcon
                 sx={{ fontSize: ICON_SIZE.inline, verticalAlign: 'middle', ml: 1, mt: -0.5 }}

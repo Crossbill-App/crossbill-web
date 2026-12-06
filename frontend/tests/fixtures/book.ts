@@ -37,7 +37,6 @@ export const aHighlight = (overrides: Partial<Highlight> = {}): Highlight => ({
   chapter_id: 10,
   chapter: 'Chapter One',
   chapter_number: 1,
-  page: 42,
   text: 'The map is not the territory.',
   datetime: '2026-01-01T00:00:00',
   tags: [],

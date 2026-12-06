@@ -82,14 +82,7 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
             <LabelIndicator label={capture.label} />
             <NoteKindChip kind={capture.note_kind} />
-            <MetadataRow
-              variant="caption"
-              items={[
-                capture.book_title,
-                capture.chapter_name,
-                capture.page && t('common.labels.page', { page: capture.page }),
-              ]}
-            />
+            <MetadataRow variant="caption" items={[capture.book_title, capture.chapter_name]} />
           </Box>
         </Box>
 

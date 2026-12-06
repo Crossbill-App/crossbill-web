@@ -122,7 +122,6 @@ def _highlight_schema(view: FlashcardHighlightView) -> HighlightResponseBase:
         book_id=view.book_id,
         chapter_id=view.chapter_id,
         text=view.text,
-        page=view.page,
         datetime=view.datetime,
         chapter=view.chapter_name,
         chapter_number=view.chapter_number,

@@ -50,7 +50,6 @@ export const aHighlightHit = (
   chapter_name: 'Chapter One',
   chapter_number: 1,
   text: 'The map is not the territory.',
-  page: 42,
   datetime: '2026-01-01T00:00:00',
   cover_file: null,
   cover_blurhash: null,

@@ -99,7 +99,6 @@ class TestRecentCaptures:
             test_user.id,
             "a passage",
             "2026-08-30 09:00:00",
-            page=214,
             chapter_id=chapter.id,
             highlight_style_id=style.id,
         )
@@ -108,7 +107,7 @@ class TestRecentCaptures:
 
         assert capture["book_title"] == test_book.title
         assert capture["chapter_name"] == "Chapter One"
-        assert capture["page"] == 214
+        assert "page" not in capture
         assert capture["captured_at"] == "2026-08-30T09:00:00"
         assert capture["day"] == "2026-08-30"
         assert capture["label"]["text"] == "Worth returning to"

@@ -60,7 +60,6 @@ class HighlightSearchView:
     chapter_name: str | None
     chapter_number: int | None
     text: str
-    page: int | None
     datetime: dt
     cover_file: str | None
     cover_blurhash: str | None

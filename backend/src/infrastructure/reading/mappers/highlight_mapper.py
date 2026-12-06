@@ -47,7 +47,6 @@ class HighlightMapper:
             chapter_id=ChapterId(orm_model.chapter_id) if orm_model.chapter_id else None,
             xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
             offsets=CharacterRange(orm_model.start_offset, orm_model.end_offset),
-            page=orm_model.page,
             highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
             if orm_model.highlight_style_id
             else None,
@@ -85,7 +84,6 @@ class HighlightMapper:
         orm_model.chapter_id = domain_entity.chapter_id.value if domain_entity.chapter_id else None
         orm_model.text = domain_entity.text
         orm_model.content_hash = domain_entity.content_hash.value
-        orm_model.page = domain_entity.page
         orm_model.start_xpoint = domain_entity.xpoints.start.to_string()
         orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
         orm_model.start_offset = domain_entity.offsets.start

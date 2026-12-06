@@ -63,5 +63,5 @@ yourself, and a highlight can have many of them.
 ## Bookmarks
 
 You can bookmark a highlight from its dialog. Bookmarks have
-their own list, ordered by page, so you can quickly return to passages you use
+their own list, in book order, so you can quickly return to passages you use
 often. Bookmarks do not affect reading progress.

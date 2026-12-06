@@ -33,7 +33,6 @@ class HighlightRow:
     chapter_name: str | None
     chapter_number: int | None
     text: str
-    page: int | None
     datetime: dt
     label: HighlightLabelView | None
     removed_from_devices: bool

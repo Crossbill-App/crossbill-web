@@ -43,7 +43,6 @@ class HighlightBase(BaseModel):
     """Base schema for Highlight."""
 
     text: str = Field(..., min_length=1, description="Highlighted text")
-    page: int | None = Field(None, ge=0, description="Page number")
     datetime: DeviceDatetime = Field(
         ...,
         description=(

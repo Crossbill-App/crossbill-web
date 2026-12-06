@@ -308,7 +308,6 @@ async def create_test_highlight(
     user_id: int,
     text: str,
     datetime_str: str,
-    page: int | None = None,
     chapter_id: int | None = None,
     deleted_at: dt | None = None,
     removed_from_devices_at: dt | None = None,
@@ -330,7 +329,6 @@ async def create_test_highlight(
         user_id=user_id,
         chapter_id=chapter_id,
         text=text,
-        page=page,
         start_xpoint=start_xpoint,
         end_xpoint=end_xpoint,
         datetime=device_datetime(datetime_str),
@@ -743,7 +741,6 @@ async def test_highlight(db_session: AsyncSession, test_book: Book, test_user: U
         book=test_book,
         user_id=test_user.id,
         text="Test highlight text",
-        page=10,
         datetime_str="2024-01-15 14:30:22",
     )
 

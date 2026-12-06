@@ -58,7 +58,6 @@ async def add_highlight(
     book: Book,
     text: str,
     chapter_id: int | None = None,
-    page: int | None = None,
     user_id: int = DEFAULT_USER_ID,
     highlight_style_id: int | None = None,
     deleted_at: datetime | None = None,
@@ -70,7 +69,6 @@ async def add_highlight(
         user_id=user_id,
         chapter_id=chapter_id,
         text=text,
-        page=page,
         datetime_str="2024-01-15 14:30:22",
         highlight_style_id=highlight_style_id,
         deleted_at=deleted_at,
@@ -146,7 +144,7 @@ async def test_highlight_carries_its_chapter_and_tags(
 ) -> None:
     chapter = await add_chapter(test_book, "Crime", chapter_number=3)
     highlight = await add_highlight(
-        db_session, test_book, "Highlighted text", chapter_id=chapter.id, page=42
+        db_session, test_book, "Highlighted text", chapter_id=chapter.id
     )
     tag = await tag_highlight(db_session, test_book, highlight, "Motif")
     await add_flashcard(db_session, test_book, highlight=highlight)
@@ -155,10 +153,9 @@ async def test_highlight_carries_its_chapter_and_tags(
 
     embedded = view[0].highlight
     assert embedded is not None
-    assert (embedded.id, embedded.text, embedded.page, embedded.datetime) == (
+    assert (embedded.id, embedded.text, embedded.datetime) == (
         highlight.id,
         "Highlighted text",
-        42,
         device_datetime("2024-01-15 14:30:22"),
     )
     assert (embedded.chapter_id, embedded.chapter_name, embedded.chapter_number) == (
