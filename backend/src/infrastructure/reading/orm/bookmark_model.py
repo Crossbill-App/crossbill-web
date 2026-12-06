@@ -9,7 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.database import Base
 
 if TYPE_CHECKING:
-    from src.infrastructure.library.orm.book_model import Book
     from src.infrastructure.reading.orm.highlight_model import Highlight
 
 
@@ -19,9 +18,6 @@ class Bookmark(Base):
     __tablename__ = "bookmarks"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    book_id: Mapped[int] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
-    )
     highlight_id: Mapped[int] = mapped_column(
         ForeignKey("highlights.id", ondelete="CASCADE"), index=True, nullable=False
     )
@@ -30,9 +26,8 @@ class Bookmark(Base):
     )
 
     # Relationships
-    book: Mapped["Book"] = relationship(back_populates="bookmarks")
     highlight: Mapped["Highlight"] = relationship(back_populates="bookmarks")
 
     def __repr__(self) -> str:
         """String representation of Bookmark."""
-        return f"<Bookmark(id={self.id}, book_id={self.book_id}, highlight_id={self.highlight_id})>"
+        return f"<Bookmark(id={self.id}, highlight_id={self.highlight_id})>"

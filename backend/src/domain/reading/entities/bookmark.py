@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from src.domain.common.entity import Entity
-from src.domain.common.value_objects.ids import BookId, BookmarkId, HighlightId
+from src.domain.common.value_objects.ids import BookmarkId, HighlightId
 
 
 @dataclass
@@ -17,13 +17,12 @@ class Bookmark(Entity[BookmarkId]):
     about reading progress.
 
     Business Rules:
-    - A bookmark links a highlight within a book
-    - User ownership is verified through the book relationship
-    - One bookmark per highlight (uniqueness enforced at book+highlight level)
+    - A bookmark's book is its highlight's book
+    - User ownership is verified through the highlight
+    - One bookmark per highlight
     """
 
     id: BookmarkId
-    book_id: BookId
     highlight_id: HighlightId
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
@@ -32,12 +31,11 @@ class Bookmark(Entity[BookmarkId]):
         # No additional validation needed - IDs validated by value objects
 
     @classmethod
-    def create(cls, book_id: BookId, highlight_id: HighlightId) -> "Bookmark":
+    def create(cls, highlight_id: HighlightId) -> "Bookmark":
         """
         Create a new bookmark.
 
         Args:
-            book_id: ID of the book
             highlight_id: ID of the highlight to bookmark
 
         Returns:
@@ -45,7 +43,6 @@ class Bookmark(Entity[BookmarkId]):
         """
         return cls(
             id=BookmarkId.generate(),
-            book_id=book_id,
             highlight_id=highlight_id,
         )
 
@@ -53,7 +50,6 @@ class Bookmark(Entity[BookmarkId]):
     def create_with_id(
         cls,
         id: BookmarkId,
-        book_id: BookId,
         highlight_id: HighlightId,
         created_at: datetime,
     ) -> "Bookmark":
@@ -62,7 +58,6 @@ class Bookmark(Entity[BookmarkId]):
 
         Args:
             id: Existing bookmark ID
-            book_id: ID of the book
             highlight_id: ID of the highlight
             created_at: Timestamp when bookmark was created
 
@@ -71,7 +66,6 @@ class Bookmark(Entity[BookmarkId]):
         """
         return cls(
             id=id,
-            book_id=book_id,
             highlight_id=highlight_id,
             created_at=created_at,
         )

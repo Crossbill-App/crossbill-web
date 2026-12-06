@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from src.infrastructure.identity.orm.user_model import User
     from src.infrastructure.learning.orm.flashcard_model import Flashcard
     from src.infrastructure.library.orm.chapter_model import Chapter
-    from src.infrastructure.reading.orm.bookmark_model import Bookmark
     from src.infrastructure.reading.orm.highlight_model import Highlight
     from src.infrastructure.reading.orm.highlight_style_model import HighlightStyle
     from src.infrastructure.reading.orm.reading_session_model import ReadingSession
@@ -89,9 +88,6 @@ class Book(Base):
     )
     tag_groups: Mapped[list["TagGroup"]] = relationship(
         back_populates="book", cascade="all, delete-orphan", lazy="selectin"
-    )
-    bookmarks: Mapped[list["Bookmark"]] = relationship(
-        back_populates="book", cascade="all, delete-orphan"
     )
     flashcards: Mapped[list["Flashcard"]] = relationship(
         back_populates="book", cascade="all, delete-orphan"

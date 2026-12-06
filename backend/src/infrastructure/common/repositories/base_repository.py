@@ -7,7 +7,7 @@ three operations plus ``find_by_ids`` so concrete repositories only implement th
 queries that are genuinely bespoke.
 
 Ownership scoping varies between tables — most carry a ``user_id`` column, but a
-few enforce ownership through a relationship (e.g. bookmarks via their book).
+few enforce ownership through a relationship (e.g. bookmarks via their highlight).
 The overridable ``_ownership_filter`` hook accommodates both.
 """
 

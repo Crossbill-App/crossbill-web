@@ -14,7 +14,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload
 
-from src.application.common.queries.refs import BookmarkView, FlashcardRef, TagRef
+from src.application.common.queries.refs import FlashcardRef, TagRef
 from src.application.library.queries.book_details import (
     BookDetailsView,
     ChapterWithHighlightsView,
@@ -33,9 +33,9 @@ from src.infrastructure.learning.orm.flashcard_model import Flashcard as Flashca
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_tags
+from src.infrastructure.reading.book_bookmarks import bookmarks_in_book
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import highlight_tags
-from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.reading_offset import latest_reading_offset
 from src.infrastructure.tagging.orm.tag_group_model import TagGroup as TagGroupORM
@@ -80,7 +80,7 @@ class BookDetailsQuery:
             review_at_session_start=book.review_at_session_start,
             tags=await self._fetch_tags(book_id, user_id),
             tag_groups=await self._fetch_tag_groups(book_id),
-            bookmarks=await self._fetch_bookmarks(book_id),
+            bookmarks=await bookmarks_in_book(self.db, book_id),
             book_flashcards=await self._fetch_book_flashcards(book_id, user_id),
             chapters=await self._fetch_chapters(book_id, user_id, highlights, labels),
             highlight_count=len(highlights),
@@ -144,24 +144,6 @@ class BookDetailsQuery:
         )
         rows = (await self.db.execute(stmt)).all()
         return tuple(TagGroupRef(id=row.id, name=row.name) for row in rows)
-
-    async def _fetch_bookmarks(self, book_id: BookId) -> tuple[BookmarkView, ...]:
-        """Load the book's bookmarks, newest first."""
-        stmt = (
-            select(BookmarkORM)
-            .where(BookmarkORM.book_id == book_id.value)
-            .order_by(BookmarkORM.created_at.desc())
-        )
-        rows = (await self.db.execute(stmt)).scalars().all()
-        return tuple(
-            BookmarkView(
-                id=row.id,
-                book_id=row.book_id,
-                highlight_id=row.highlight_id,
-                created_at=row.created_at,
-            )
-            for row in rows
-        )
 
     async def _fetch_book_flashcards(
         self, book_id: BookId, user_id: UserId

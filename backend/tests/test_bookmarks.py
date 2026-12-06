@@ -31,14 +31,10 @@ async def test_highlight(db_session: AsyncSession, test_book: models.Book) -> mo
 
 @pytest.fixture
 async def test_bookmark(
-    db_session: AsyncSession, test_book: models.Book, test_highlight: models.Highlight
+    db_session: AsyncSession, test_highlight: models.Highlight
 ) -> models.Bookmark:
-    """Create a test bookmark linking the test book and highlight."""
-    bookmark = models.Bookmark(book_id=test_book.id, highlight_id=test_highlight.id)
-    db_session.add(bookmark)
-    await db_session.commit()
-    await db_session.refresh(bookmark)
-    return bookmark
+    """Create a test bookmark on the test highlight."""
+    return await create_bookmark(db_session, test_highlight)
 
 
 @pytest.fixture
@@ -51,11 +47,9 @@ async def test_chapter(db_session: AsyncSession, test_book: models.Book) -> mode
     return chapter
 
 
-async def create_bookmark(
-    db_session: AsyncSession, book: models.Book, highlight: models.Highlight
-) -> models.Bookmark:
+async def create_bookmark(db_session: AsyncSession, highlight: models.Highlight) -> models.Bookmark:
     """Helper function to create a bookmark."""
-    bookmark = models.Bookmark(book_id=book.id, highlight_id=highlight.id)
+    bookmark = models.Bookmark(highlight_id=highlight.id)
     db_session.add(bookmark)
     await db_session.commit()
     await db_session.refresh(bookmark)
@@ -68,7 +62,6 @@ class TestCreateBookmark:
     async def test_create_bookmark_success(
         self,
         client: AsyncClient,
-        db_session: AsyncSession,
         test_book: models.Book,
         test_highlight: models.Highlight,
     ) -> None:
@@ -82,15 +75,12 @@ class TestCreateBookmark:
         data = response.json()
         assert data["book_id"] == test_book.id
         assert data["highlight_id"] == test_highlight.id
-        assert "id" in data
         assert "created_at" in data
 
-        # Verify bookmark was created in database
-        result = await db_session.execute(select(models.Bookmark).filter_by(id=data["id"]))
-        bookmark = result.scalar_one_or_none()
-        assert bookmark is not None
-        assert bookmark.book_id == test_book.id
-        assert bookmark.highlight_id == test_highlight.id
+        listed = await client.get(f"/api/v1/books/{test_book.id}/bookmarks")
+        assert [(b["id"], b["book_id"], b["highlight_id"]) for b in listed.json()["items"]] == [
+            (data["id"], test_book.id, test_highlight.id)
+        ]
 
     async def test_create_bookmark_duplicate(
         self,
@@ -120,7 +110,9 @@ class TestCreateBookmark:
         assert data1["id"] == data2["id"]
 
         # Verify only one bookmark exists
-        result = await db_session.execute(select(models.Bookmark).filter_by(book_id=test_book.id))
+        result = await db_session.execute(
+            select(models.Bookmark).filter_by(highlight_id=test_highlight.id)
+        )
         bookmarks = result.scalars().all()
         assert len(bookmarks) == 1
 
@@ -205,6 +197,33 @@ class TestDeleteBookmark:
         # Should succeed (idempotent operation)
         assert response.status_code == status.HTTP_200_OK
 
+    async def test_deleting_another_users_bookmark_leaves_it_in_place(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        other_user: models.User,
+    ) -> None:
+        other_book = await create_test_book(
+            db_session=db_session, user_id=other_user.id, title="Not yours"
+        )
+        other_highlight = await create_test_highlight(
+            db_session=db_session,
+            book=other_book,
+            user_id=other_user.id,
+            text="Their highlight",
+            datetime_str="2024-01-15 14:30:22",
+        )
+        their_bookmark = await create_bookmark(db_session, other_highlight)
+
+        response = await client.delete(
+            f"/api/v1/books/{test_book.id}/bookmarks/{their_bookmark.id}"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        result = await db_session.execute(select(models.Bookmark).filter_by(id=their_bookmark.id))
+        assert result.scalar_one_or_none() is not None
+
     async def test_delete_bookmark_book_not_found(self, client: AsyncClient) -> None:
         """Test deleting a bookmark for non-existent book."""
         response = await client.delete("/api/v1/books/99999/bookmarks/1")
@@ -237,8 +256,8 @@ class TestGetBookmarks:
             datetime_str="2024-01-15 15:00:00",
         )
 
-        bookmark1 = await create_bookmark(db_session, test_book, highlight1)
-        bookmark2 = await create_bookmark(db_session, test_book, highlight2)
+        bookmark1 = await create_bookmark(db_session, highlight1)
+        bookmark2 = await create_bookmark(db_session, highlight2)
 
         response = await client.get(f"/api/v1/books/{test_book.id}/bookmarks")
 
@@ -247,10 +266,10 @@ class TestGetBookmarks:
         assert "items" in data
         assert len(data["items"]) == 2
 
-        # Verify bookmark data
-        bookmark_ids = {b["id"] for b in data["items"]}
-        assert bookmark1.id in bookmark_ids
-        assert bookmark2.id in bookmark_ids
+        assert {(b["id"], b["book_id"], b["highlight_id"]) for b in data["items"]} == {
+            (bookmark1.id, test_book.id, highlight1.id),
+            (bookmark2.id, test_book.id, highlight2.id),
+        }
 
     async def test_get_bookmarks_empty(self, client: AsyncClient, test_book: models.Book) -> None:
         """Test getting bookmarks when book has none."""
@@ -299,8 +318,8 @@ class TestBookDetailsWithBookmarks:
             datetime_str="2024-01-15 15:00:00",
         )
 
-        bookmark1 = await create_bookmark(db_session, test_book, highlight1)
-        bookmark2 = await create_bookmark(db_session, test_book, highlight2)
+        bookmark1 = await create_bookmark(db_session, highlight1)
+        bookmark2 = await create_bookmark(db_session, highlight2)
 
         response = await client.get(f"/api/v1/books/{test_book.id}")
 
