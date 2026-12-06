@@ -78,7 +78,7 @@ class ReadingSessionUploadUseCase:
         self.file_repository = file_repository
 
         settings = get_settings()
-        self.minimum_duration = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
+        self.minimum_reading_time = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
 
     async def upload_reading_sessions(
         self,
@@ -193,9 +193,10 @@ class ReadingSessionUploadUseCase:
             self._log_refused(uploaded, Refusal.END_BEFORE_START)
             return None
         session.record_page_views(page_views)
-        refusal = session.refusal(self.minimum_duration, has_stored_page_views=False)
-        if refusal is not None:
-            self._log_refused(uploaded, refusal)
+        if not session.reading_time_reaches(
+            self.minimum_reading_time, stored_reading_time=timedelta()
+        ):
+            self._log_refused(uploaded, Refusal.TOO_SHORT)
             return None
         return session, stop.locator
 

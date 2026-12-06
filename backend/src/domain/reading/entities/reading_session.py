@@ -36,7 +36,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     Business Rules:
     - Start time must be before end time
-    - Duration is computed from start/end times
+    - Reading Time is the sum of its Page Views' durations, not its span
     - Content hash prevents duplicate sessions
     """
 
@@ -120,20 +120,18 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if place is not None:
             self.stopped_at = place
 
-    def refusal(
-        self, minimum_duration: timedelta, *, has_stored_page_views: bool
-    ) -> Refusal | None:
-        """Why the session is not worth keeping, or ``None`` when it is. Never
-        ``END_BEFORE_START``: such a session cannot be built.
+    def reading_time_reaches(
+        self, minimum_reading_time: timedelta, *, stored_reading_time: timedelta
+    ) -> bool:
+        """Whether the session's Reading Time is at least ``minimum_reading_time``.
 
-        ``has_stored_page_views`` says whether the store holds Page Views of the session
-        beyond those recorded since loading, which are all the entity sees.
+        ``stored_reading_time`` is that of the Page Views the store already holds; the
+        entity sees only those recorded since loading.
         """
-        if as_aware(self.end_time) - as_aware(self.start_time) < minimum_duration:
-            return Refusal.TOO_SHORT
-        if not (has_stored_page_views or self._new_page_views):
-            return Refusal.NO_PAGE_VIEW
-        return None
+        new_reading_time = sum(
+            (page_view.duration for page_view in self._new_page_views), timedelta()
+        )
+        return stored_reading_time + new_reading_time >= minimum_reading_time
 
     @property
     def new_page_views(self) -> list[PageView]:

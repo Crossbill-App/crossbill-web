@@ -1,7 +1,7 @@
 """PageView value object."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import CharacterRange, XPointRange
@@ -22,3 +22,7 @@ class PageView:
     def __post_init__(self) -> None:
         if not 0 <= self.duration_ms <= MAX_PAGE_VIEW_DURATION_MS:
             raise DomainError("A Page View lasts between no time and a day")
+
+    @property
+    def duration(self) -> timedelta:
+        return timedelta(milliseconds=self.duration_ms)

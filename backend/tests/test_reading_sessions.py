@@ -13,6 +13,7 @@ from starlette import status
 from src import models
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from tests.conftest import (
+    MINIMUM_SESSION_SECONDS,
     attach_minimal_epub,
     create_test_book,
     create_test_highlight,
@@ -190,7 +191,14 @@ class TestUploadReadingSessions:
             plugin_client,
             upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
             upload("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
-            upload("2024-01-17T10:00:00Z", "2024-01-17T10:00:01Z", device_id="too-short"),
+            upload(
+                "2024-01-17T10:00:00Z",
+                "2024-01-17T11:00:00Z",
+                device_id="too-short",
+                page_views=[
+                    page_view(CH1_P1, PLACEABLE_END, duration_seconds=MINIMUM_SESSION_SECONDS - 1)
+                ],
+            ),
             upload(
                 "2024-01-18T10:00:00Z",
                 "2024-01-18T11:00:00Z",

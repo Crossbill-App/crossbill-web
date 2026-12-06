@@ -10211,7 +10211,7 @@
           "closing": {
             "type": "boolean",
             "title": "Closing",
-            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if it lasted under the minimum session duration or has no Page View.",
+            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if its Page Views were on screen for less than the minimum.",
             "default": false
           }
         },
@@ -10393,7 +10393,7 @@
           "refused_count": {
             "type": "integer",
             "title": "Refused Count",
-            "description": "Sessions not stored: ending before they start, too short, or without a Page View the book can place. Sending them again changes nothing.",
+            "description": "Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing.",
             "default": 0
           }
         },

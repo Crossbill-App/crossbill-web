@@ -124,8 +124,8 @@ class ReadingPositionUpdate(BaseModel):
         description=(
             "Whether the reader is leaving the book. The position is stored either "
             "way; this ends the reading session rather than leaving it to be "
-            "extended, and deletes it if it lasted under the minimum session "
-            "duration or has no Page View."
+            "extended, and deletes it if its Page Views were on screen for less "
+            "than the minimum."
         ),
     )
 
