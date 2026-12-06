@@ -22,6 +22,7 @@ Read EPUBs in the built-in web reader, or sync highlights from an e-reader with 
 - Organize highlights
 - Jump from a highlight to its place in the book in the web reader, and make highlights that sync back to KOReader
 - Create flash cards from your highlights and sync them to Anki or get AI suggestions from highlights.
+- Review flash cards with spaced repetition (FSRS) in the web app or on KOReader at the start of a reading session.
 - Create AI summaries from epub book chapters for review and skimming. Ollama, OpenAI, Anthropic and Gemini supported.
 - Create notes and link them to the highlights, chapters etc.
 - Semantic search over highlights, notes and chapter summaries. Finds them by meaning, across books and languages. Optional, requires an embedding provider (Ollama or OpenRouter).

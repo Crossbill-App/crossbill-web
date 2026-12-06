@@ -1,6 +1,6 @@
 ---
 title: Flashcards
-description: Making question-and-answer cards from highlights, chapters and notes, with AI suggestions and Anki sync.
+description: Making question-and-answer cards from highlights, chapters and notes, reviewing them with spaced repetition, and syncing them to Anki.
 ---
 
 A **flashcard** is a question-and-answer card made from a highlight, a chapter
@@ -39,8 +39,69 @@ You can:
 - filter them by tag. A card has the tags of the highlight it was made from.
 - edit or delete a card
 
+## Reviewing flashcards
+
+Crossbill schedules your flashcards with spaced repetition. Each card has a due
+date. When you grade a card, Crossbill sets its next due date: soon if you
+forgot it, and further away each time you remember it. The schedule uses the
+FSRS algorithm and aims for 90% recall.
+
+A new card is due right away.
+
+### Starting a review
+
+- **Landing page**: when cards are due, the **Due for review** section shows
+  how many and the next question. Click **Start review** to review the due
+  cards of all your books.
+- **Book's Flashcards tab**: the **Review** button shows how many of the book's
+  cards are due. It reviews that book only.
+- **KOReader**: see [Reviewing on KOReader](#reviewing-on-koreader).
+
+Cards you have reviewed before come first, starting with the one you are most
+likely to have forgotten. New cards come after them.
+
+### Grading a card
+
+Each card shows its book and chapter, and its question. Click **Show answer**,
+or press Space or Enter. Then grade how well you remembered it:
+
+| Grade     | Key | Meaning                              |
+| --------- | --- | ------------------------------------ |
+| **Again** | 1   | You did not remember it.             |
+| **Hard**  | 2   | You remembered it with effort.       |
+| **Good**  | 3   | You remembered it.                   |
+| **Easy**  | 4   | You remembered it without effort.    |
+
+Each button shows when the card will be due next if you pick it. A card you
+grade **Again** comes back after 8 hours. A grade cannot be undone.
+
+The review ends with **All caught up** when no cards are left.
+
+### Suspending a card
+
+Click **Suspend** to take a card out of review. Use it for cards you no longer
+want to study, or that need rewriting. You can click **Undo** right after.
+
+A suspended card stays in the book's **Flashcards** tab marked **Suspended**.
+To put it back into review, click its **Unsuspend flashcard** button.
+
+### Reviewing on KOReader
+
+The [KOReader plugin](../../integrations/koreader/) can show the open book's
+due cards on the e-reader. You grade them with the same four grades and can
+suspend them. The plugin saves your grades on the device and sends them to
+Crossbill at the next sync.
+
+To review when you start reading, open the book's **Flashcards** tab and turn
+on **Review due flashcards when I start reading**. The review then opens when
+you open the book or wake the device, at most once every 8 hours per book.
+
+You can also review any book from **Menu → Tools → Crossbill → Review
+flashcards**, or with a gesture set to the **Crossbill flashcard review**
+action.
+
 ## Studying in Anki
 
-Crossbill does not schedule reviews. The [Anki add-on](../../integrations/anki/)
-syncs your flashcards into Anki, and you study them there with spaced
-repetition.
+The [Anki add-on](../../integrations/anki/) syncs your flashcards into Anki.
+Grades you give in Anki do not come back to Crossbill. Anki and Crossbill keep
+separate schedules for the same cards.
