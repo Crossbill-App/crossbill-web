@@ -28,16 +28,6 @@ class HighlightNotFoundError(EntityNotFoundError):
         super().__init__("Highlight", highlight_id)
 
 
-class HighlightAlreadyDeletedError(BusinessRuleViolationError):
-    """Raised when trying to delete an already-deleted highlight."""
-
-    def __init__(self, highlight_id: int) -> None:
-        super().__init__(
-            rule="highlight_not_deleted",
-            message=f"Highlight {highlight_id} is already deleted",
-        )
-
-
 class ChapterNotFoundError(EntityNotFoundError):
     """Raised when a chapter cannot be found."""
 
