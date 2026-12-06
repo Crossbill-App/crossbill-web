@@ -3,8 +3,9 @@
 from datetime import datetime as dt
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
+FlashcardText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 FlashcardStatusLiteral = Literal["active", "suspended"]
 FlashcardOriginLiteral = Literal["manual", "generated"]
 FlashcardRatingLiteral = Literal["again", "hard", "good", "easy"]
@@ -62,8 +63,8 @@ class DueFlashcard(Flashcard):
 class FlashcardCreateRequest(BaseModel):
     """Schema for creating a new flashcard."""
 
-    question: str = Field(..., min_length=1, description="Question text for the flashcard")
-    answer: str = Field(..., min_length=1, description="Answer text for the flashcard")
+    question: FlashcardText = Field(..., description="Question text for the flashcard")
+    answer: FlashcardText = Field(..., description="Answer text for the flashcard")
     chapter_id: int | None = Field(None, description="Optional chapter ID to associate with")
     origin: CreatedFlashcardOrigin = "manual"
 
@@ -71,8 +72,8 @@ class FlashcardCreateRequest(BaseModel):
 class NoteFlashcardCreateRequest(BaseModel):
     """Schema for creating a new flashcard linked to a note."""
 
-    question: str = Field(..., min_length=1, description="Question text for the flashcard")
-    answer: str = Field(..., min_length=1, description="Answer text for the flashcard")
+    question: FlashcardText = Field(..., description="Question text for the flashcard")
+    answer: FlashcardText = Field(..., description="Answer text for the flashcard")
     book_id: int | None = Field(
         None,
         description=(
@@ -94,8 +95,8 @@ class FlashcardCreateResponse(BaseModel):
 class FlashcardUpdateRequest(BaseModel):
     """Schema for updating a flashcard."""
 
-    question: str | None = Field(None, min_length=1, description="New question text")
-    answer: str | None = Field(None, min_length=1, description="New answer text")
+    question: FlashcardText | None = Field(None, description="New question text")
+    answer: FlashcardText | None = Field(None, description="New answer text")
 
 
 class FlashcardUpdateResponse(BaseModel):

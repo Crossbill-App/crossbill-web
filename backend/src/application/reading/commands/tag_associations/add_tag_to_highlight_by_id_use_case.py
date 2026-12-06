@@ -50,7 +50,9 @@ class AddTagToHighlightByIdUseCase:
             Tuple of (Highlight, Flashcards, Tags, Labels)
 
         Raises:
-            ValueError: If highlight or tag not found
+            HighlightNotFoundError: If the user has no such highlight
+            TagNotFoundError: If the user has no such tag
+            TagFromAnotherBookError: If the tag belongs to another book
         """
         highlight_id_vo = HighlightId(highlight_id)
         tag_id_vo = TagId(tag_id)
@@ -66,7 +68,7 @@ class AddTagToHighlightByIdUseCase:
             raise TagNotFoundError(tag_id)
 
         # Use domain entity to validate
-        highlight.add_tag(tag.id, tag.book_id)
+        highlight.add_tag(tag.book_id)
 
         # Persist association via repository
         added = await self.highlight_repository.add_tag_to_highlight(

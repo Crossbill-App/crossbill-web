@@ -372,6 +372,35 @@ class TestUpdateFlashcard:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
+class TestBlankFlashcardText:
+    @pytest.mark.parametrize("side", ["question", "answer"])
+    async def test_creating_a_flashcard_with_a_blank_side_is_refused(
+        self, client: AsyncClient, test_book: models.Book, side: str
+    ) -> None:
+        payload = {"question": "Question", "answer": "Answer", side: "   "}
+
+        response = await client.post(f"/api/v1/books/{test_book.id}/flashcards", json=payload)
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert [error["loc"][-1] for error in response.json()["detail"]] == [side]
+        listed = await client.get(f"/api/v1/books/{test_book.id}/flashcards")
+        assert listed.json()["items"] == []
+
+    @pytest.mark.parametrize("side", ["question", "answer"])
+    async def test_blanking_a_side_of_a_flashcard_is_refused(
+        self, client: AsyncClient, test_flashcard: models.Flashcard, side: str
+    ) -> None:
+        original = {"question": test_flashcard.question, "answer": test_flashcard.answer}
+
+        response = await client.put(f"/api/v1/flashcards/{test_flashcard.id}", json={side: "   "})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert [error["loc"][-1] for error in response.json()["detail"]] == [side]
+        listed = await client.get(f"/api/v1/books/{test_flashcard.book_id}/flashcards")
+        [stored] = listed.json()["items"]
+        assert {"question": stored["question"], "answer": stored["answer"]} == original
+
+
 class TestDeleteFlashcard:
     """Test suite for DELETE /flashcards/:id endpoint."""
 

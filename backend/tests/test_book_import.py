@@ -359,6 +359,16 @@ class TestRejectedUploads:
         assert await library_total(client) == 0
         assert stored_files(storage_dir) == []
 
+    async def test_an_epub_with_a_blank_title_is_rejected(
+        self, client: AsyncClient, storage_dir: Path
+    ) -> None:
+        response = await upload(client, hand_built_epub(title="   "))
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()["message"] == "Invalid EPUB: its title is blank"
+        assert await library_total(client) == 0
+        assert stored_files(storage_dir) == []
+
     async def test_an_octet_stream_named_epub_is_accepted(
         self, client: AsyncClient, epub_bytes: bytes, storage_dir: Path
     ) -> None:

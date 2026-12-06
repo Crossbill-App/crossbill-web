@@ -69,6 +69,16 @@ class HighlightStyleNotFoundError(EntityNotFoundError):
         super().__init__("HighlightStyle", style_id)
 
 
+class TagFromAnotherBookError(BusinessRuleViolationError):
+    """Raised when tagging a highlight with a tag of another book."""
+
+    def __init__(self, highlight_id: int) -> None:
+        super().__init__(
+            rule="tag_of_highlights_book",
+            message=f"Highlight {highlight_id} cannot take a tag of another book",
+        )
+
+
 class DuplicateHighlightError(ConflictError):
     """Raised when attempting to create a duplicate highlight."""
 
