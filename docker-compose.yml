@@ -53,33 +53,6 @@ services:
     networks:
       - crossbill-network
 
-  # Separate background worker (SAQ).
-  #
-  # NOT NEEDED by default: the app runs the worker in its own process
-  # (EMBEDDED_WORKER=true). To run the worker in its own container instead,
-  # uncomment this service and set EMBEDDED_WORKER=false in .env.
-  #
-  # worker:
-  #   image: tumetsu/crossbill:latest
-  #   platform: linux/amd64
-  #   container_name: crossbill-worker
-  #   restart: unless-stopped
-  #   pull_policy: always
-  #   env_file: .env
-  #   command: ["saq", "src.worker.worker_settings"]
-  #   environment:
-  #     DATABASE_URL: postgresql://crossbill:${POSTGRES_PASSWORD:-crossbill_secure_password}@postgres:5432/crossbill
-  #     ENVIRONMENT: ${ENVIRONMENT:-production}
-  #   volumes:
-  #     - type: bind
-  #       source: /path/on/host/for/crossbill/book-files
-  #       target: /app/book-files
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - crossbill-network
-
   # Optional S3-compatible storage. Starts only when named:
   #   docker compose up -d garage
   # Not needed if you use an external S3 service (e.g. Railway Object Storage, AWS S3).

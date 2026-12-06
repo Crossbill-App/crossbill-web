@@ -11,32 +11,11 @@ The background worker runs long jobs, such as generating chapter digests for a
 whole book and writing the embeddings for
 [semantic search](../../features/semantic-search/).
 
-By default, the app runs the worker in its own process, so you do not need to
-set anything up. Use this unless you have a reason not to.
+The worker runs inside the app, so you do not need to set anything up.
 
 For AI jobs, the worker needs an AI provider (`AI_PROVIDER` and its API key).
 Set the number of jobs it runs at the same time with `WORKER_CONCURRENCY`
 (default: 2).
-
-### Running the worker in a separate container
-
-To run the worker in its own container, for example to scale it separately
-from the app:
-
-1. Uncomment the `worker` service in `docker-compose.yml`.
-2. Set `EMBEDDED_WORKER=false` in `.env`.
-3. Run `docker compose up -d`.
-
-The worker container uses the same image and `.env` as the app. If you store
-book files on local disk, give it the same volume as the app. If the two
-containers cannot share a folder, use
-[S3-compatible storage](#s3-compatible-storage).
-
-For development, run the worker separately with:
-
-```bash
-make dev-worker
-```
 
 ## Semantic search
 
@@ -52,8 +31,8 @@ variables are in [Semantic search](../../features/semantic-search/#turning-it-on
 ## S3-compatible storage
 
 By default, Crossbill stores ebook files and covers on the local filesystem.
-If the app and worker containers cannot share a filesystem, for example on
-Railway, use S3-compatible storage so both containers can read the same files.
+To keep them in object storage instead, for example on a host without a
+persistent disk, use S3-compatible storage.
 
 To use S3 storage, set these environment variables in `.env`:
 

@@ -105,17 +105,9 @@ If you upload a book and later sync the same EPUB from KOReader, the plugin adds
 
 ### Background Worker
 
-The background worker runs long jobs, such as generating chapter digests for a whole book and writing semantic search embeddings. By default the app runs it in its own process, so you do not need to set anything up.
-
-To run the worker in a separate container instead, uncomment the `worker` service in `docker-compose.yml`, set `EMBEDDED_WORKER=false` in `.env`, and run `docker compose up -d`.
+The background worker runs long jobs, such as generating chapter digests for a whole book and writing semantic search embeddings. It runs inside the app, so you do not need to set anything up.
 
 For AI jobs, the worker needs an AI provider (`AI_PROVIDER` and its API key). Set the number of jobs it runs at the same time with `WORKER_CONCURRENCY` (default: 2).
-
-For development, run the worker separately:
-
-```bash
-make dev-worker
-```
 
 ### Semantic Search (Optional)
 
@@ -154,7 +146,7 @@ deleted. You can follow its progress in the job-batch views.
 
 ### S3-Compatible Storage (Optional)
 
-By default, Crossbill stores ebook files and covers on the local filesystem. If the app and worker containers cannot share a filesystem, for example on Railway, use S3-compatible storage so both containers can read the same files.
+By default, Crossbill stores ebook files and covers on the local filesystem. To keep them in object storage instead, for example on a host without a persistent disk, use S3-compatible storage.
 
 To use S3 storage, set these environment variables in `.env`:
 

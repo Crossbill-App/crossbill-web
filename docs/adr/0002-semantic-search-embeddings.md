@@ -676,3 +676,11 @@ the URL, so a shared `?search=` link would otherwise empty a list whose input
 the flag has hidden.
 
 The MCP `search_library` tool drops its 403 branch; `find_related` keeps one.
+
+## Amendment 2026-12-06 — one place to register a task
+
+The background worker runs only inside the app process, and the standalone
+entrypoint with its `worker_settings` is removed. `generate_content_embeddings`
+builds its use case inline and is registered once, in the `functions` list of
+`create_embedded_worker()` in `worker.py`. This replaces the ingestion section's
+`_build_embedding_handler(db)` and its two worker-settings function lists.
