@@ -1,7 +1,6 @@
 """Main FastAPI application."""
 
 import asyncio
-import contextlib
 import os
 import time
 import uuid
@@ -78,6 +77,7 @@ from src.infrastructure.web_reader.routers import (
 )
 from src.infrastructure.web_reader.routers import highlights as web_reader_highlights
 from src.infrastructure.web_reader.routers import readium as web_reader_readium
+from src.worker import create_embedded_worker
 
 settings = get_settings()
 
@@ -93,7 +93,7 @@ STATIC_DIR = (Path(__file__).parent.parent / "static").resolve()
 
 async def _initialize_admin_password() -> None:
     """Initialize admin user password from environment variable if not set."""
-    session_factory = get_session_factory(settings)
+    session_factory = get_session_factory()
     async with session_factory() as db:
         # Use repository to find and update admin user
         user_repository = UserRepository(db)
@@ -166,31 +166,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "recompute_book_offsets", key="recompute_book_offsets", timeout_seconds=3600
     )
 
-    # Start embedded worker if enabled (runs SAQ in the same process)
-    embedded_worker = None
-    worker_task: asyncio.Task[None] | None = None
-    if settings.EMBEDDED_WORKER:
-        from src.worker import create_embedded_worker  # noqa: PLC0415
-
-        embedded_worker = create_embedded_worker(saq_queue, concurrency=settings.WORKER_CONCURRENCY)
-        worker_task = asyncio.create_task(embedded_worker.start())
-        worker_task.add_done_callback(_log_embedded_worker_exit)
-        app.state.embedded_worker_task = worker_task
-        logger.info("embedded_worker_started", concurrency=settings.WORKER_CONCURRENCY)
+    worker = create_embedded_worker(saq_queue, concurrency=settings.WORKER_CONCURRENCY)
+    worker_task = asyncio.create_task(worker.start())
+    worker_task.add_done_callback(_log_embedded_worker_exit)
+    app.state.embedded_worker_task = worker_task
+    logger.info("embedded_worker_started", concurrency=settings.WORKER_CONCURRENCY)
 
     yield
 
-    # Stop embedded worker gracefully.
-    # worker.stop() signals the run-loop to exit, which should resolve
-    # worker_task naturally.  The cancel() is a defensive fallback in case
-    # start() does not exit cleanly (e.g. stuck awaiting a job).
-    if embedded_worker is not None and worker_task is not None:
-        worker_task.remove_done_callback(_log_embedded_worker_exit)
-        await embedded_worker.stop()
-        worker_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await worker_task
-        logger.info("embedded_worker_stopped")
+    worker_task.remove_done_callback(_log_embedded_worker_exit)
+    await worker.stop()
+    await worker_task
+    logger.info("embedded_worker_stopped")
 
     await saq_queue.disconnect()
     container.job_queue_service.reset_override()

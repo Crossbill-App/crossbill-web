@@ -1,4 +1,4 @@
-.PHONY: help test mutation-test duplication-check dev-app dev-worker migrate migrate-new lint format api-client release-nightly deploy empty-s3-bucket reset-db clone-production-db backup-production rotate-password-pepper
+.PHONY: help test mutation-test duplication-check dev-app migrate migrate-new lint format api-client release-nightly deploy empty-s3-bucket reset-db clone-production-db backup-production rotate-password-pepper
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -30,9 +30,6 @@ api-client: ## Export the OpenAPI schema and regenerate the frontend API client 
 
 dev-app: ## Run the backend dev server
 	cd backend && uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-
-dev-worker: ## Run the SAQ background worker
-	cd backend && uv run saq src.worker.worker_settings
 
 migrate: ## Run database migrations (alembic upgrade head)
 	cd backend && uv run alembic upgrade head

@@ -162,7 +162,7 @@ class RecomputeBookOffsetsUseCase:
         """
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
-        # Off the event loop, which an embedded worker shares with the app: placing
+        # Off the event loop, which the worker shares with the app: placing
         # every row of a book resolves each of its xpoints against the EPUB.
         update = await asyncio.to_thread(_recomputed, book_locations, rows)
         for chapter_id, xpoint in rows.chapters_in_toc_order:

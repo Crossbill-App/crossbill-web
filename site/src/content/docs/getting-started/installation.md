@@ -97,7 +97,7 @@ proxy, check these settings:
 
 ## What's next
 
-- To run the background worker in its own container or use S3-compatible
-  storage, see [Optional components](../optional-components/).
+- To configure the background worker or use S3-compatible storage, see
+  [Optional components](../optional-components/).
 - To run Crossbill from source, see `backend/README.md` and
   `frontend/README.md` in the repository.

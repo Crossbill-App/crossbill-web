@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import StaticPool
 
-from src.config import Settings, get_settings, normalize_database_url
+from src.config import Settings, normalize_database_url
 
 
 class Base(DeclarativeBase):
@@ -39,15 +39,8 @@ def make_async_url(url: str) -> str:
 
 
 def initialize_database(settings: Settings) -> None:
-    """Initialize database engine and session factory once at startup.
-
-    Subsequent calls are no-ops so the embedded worker does not create a
-    duplicate connection pool when the FastAPI lifespan already initialised it.
-    """
+    """Initialize database engine and session factory once at startup."""
     global _engine, _session_factory  # noqa: PLW0603
-
-    if _engine is not None:
-        return
 
     async_url = make_async_url(settings.DATABASE_URL)
 
@@ -72,17 +65,10 @@ def initialize_database(settings: Settings) -> None:
     )
 
 
-def get_session_factory(
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> async_sessionmaker[AsyncSession]:
-    """Get session factory (returns singleton)."""
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Get the session factory that initialize_database built."""
     if _session_factory is None:
-        # Fallback for backwards compatibility
-        initialize_database(settings)
-
-    if _session_factory is None:
-        raise RuntimeError("Failed to initialize database session factory.")
-
+        raise RuntimeError("The database is not initialized; call initialize_database first.")
     return _session_factory
 
 

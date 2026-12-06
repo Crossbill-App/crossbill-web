@@ -41,9 +41,8 @@ set the stage yourself.
   **[Anki add-on](https://github.com/Crossbill-App/anki-addon)** (optional):
   bring your highlights and flashcards into Obsidian and Anki.
 
-The app also runs a **background worker** for long AI jobs. By default it runs
-inside the app, and you can move it to a separate container. For setups where
-the app and the worker cannot share a filesystem, you can use
-**S3-compatible storage**. See [Optional components](../optional-components/).
+The app runs long AI jobs in a **background worker**. To keep book files in
+object storage, you can use **S3-compatible storage**. See
+[Optional components](../optional-components/).
 
 To install Crossbill, go to [Installation](../installation/).

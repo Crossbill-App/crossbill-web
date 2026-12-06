@@ -207,7 +207,6 @@ class Settings(BaseSettings):
     EMBEDDING_BASE_URL: str | None = None
 
     # Worker
-    EMBEDDED_WORKER: bool = True
     WORKER_CONCURRENCY: int = 2
 
     # S3-compatible storage (optional — if set, files are stored in S3 instead of local disk)
@@ -434,9 +433,6 @@ def configure_logging(environment: str = "development") -> None:
     )
 
 
-_sentry_initialized = False
-
-
 def configure_sentry(settings: Settings) -> None:
     """Initialize Sentry when a DSN is configured; otherwise a no-op.
 
@@ -448,12 +444,8 @@ def configure_sentry(settings: Settings) -> None:
     integration is told ``event_level=None`` so it does not file a second,
     per-rendered-line issue for the same record; it still forwards breadcrumbs
     and, via ``enable_logs``, the log stream itself.
-
-    Idempotent: the embedded worker's startup hook runs in the API process,
-    where main.py has already initialized the SDK.
     """
-    global _sentry_initialized  # noqa: PLW0603
-    if _sentry_initialized or not settings.SENTRY_DSN or os.getenv("TESTING"):
+    if not settings.SENTRY_DSN or os.getenv("TESTING"):
         return
 
     sentry_sdk.init(
@@ -468,7 +460,6 @@ def configure_sentry(settings: Settings) -> None:
             LoggingIntegration(level=logging.INFO, event_level=None),
         ],
     )
-    _sentry_initialized = True
 
 
 @lru_cache

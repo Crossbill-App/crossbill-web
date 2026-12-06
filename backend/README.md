@@ -63,7 +63,6 @@ make migrate
 
 ```bash
 make dev-app
-make dev-worker
 ```
 
 The API will be available at http://localhost:8000
