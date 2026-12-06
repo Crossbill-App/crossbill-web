@@ -58,7 +58,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * All sessions in a request must be for the same book.
  *
  * Args:
- *     request: Sync request containing book metadata and reading sessions
+ *     request: The book's client_book_id and its reading sessions
  *
  * Returns:
  *     ReadingSessionSyncResponse with sync statistics

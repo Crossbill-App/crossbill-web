@@ -63,7 +63,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Sync highlights from KOReader.
  *
- * Creates or updates book record and adds highlights with automatic deduplication.
+ * Adds highlights to the book with ``client_book_id``, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
  * timestamps say when the device made and edited it, and take no part in
  * deciding whether it is the same highlight.
@@ -76,13 +76,13 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * re-highlight and brings that highlight back.
  *
  * Args:
- *     request: Highlight sync request containing book metadata and highlights
+ *     request: The book's client_book_id, its highlights and the removed ids
  *
  * Returns:
  *     HighlightSyncResponse with sync statistics
  *
  * Raises:
- *     HTTPException: If the sync fails due to server error
+ *     HTTPException: 404 if no book matches client_book_id
  * @summary Sync Highlights
  */
 export const syncHighlights = (

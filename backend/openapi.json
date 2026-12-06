@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nCreates or updates book record and adds highlights with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: Highlight sync request containing book metadata and highlights\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: If the sync fails due to server error",
+        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: The book's client_book_id, its highlights and the removed ids\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: 404 if no book matches client_book_id",
         "operationId": "sync_highlights",
         "security": [
           {
@@ -1680,7 +1680,7 @@
           "reading_sessions"
         ],
         "summary": "Sync Reading Sessions",
-        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: Sync request containing book metadata and reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
+        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: The book's client_book_id and its reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
         "operationId": "sync_reading_sessions",
         "security": [
           {
@@ -10455,7 +10455,7 @@
           "book_id"
         ],
         "title": "ReadingSessionSyncResponse",
-        "description": "Schema for reading session sync response.\n\nNote: If any session is invalid,\nthe entire request fails with 422 and this response is never returned."
+        "description": "Schema for reading session sync response.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
       },
       "ReadiumLink": {
         "properties": {

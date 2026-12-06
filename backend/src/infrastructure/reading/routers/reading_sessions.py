@@ -101,12 +101,11 @@ async def sync_reading_sessions(
     All sessions in a request must be for the same book.
 
     Args:
-        request: Sync request containing book metadata and reading sessions
+        request: The book's client_book_id and its reading sessions
 
     Returns:
         ReadingSessionSyncResponse with sync statistics
     """
-    # Convert Pydantic schemas to DTOs
     session_data = [
         ReadingSessionUploadData(
             start_time=s.start_time,
@@ -125,14 +124,12 @@ async def sync_reading_sessions(
         for s in request.sessions
     ]
 
-    # Call use case
     result = await use_case.upload_reading_sessions(
         client_book_id=request.client_book_id,
         sessions=session_data,
         user_id=current_user.id.value,
     )
 
-    # Build Pydantic response
     message_parts = []
     if result.created_count > 0:
         message_parts.append(
@@ -147,7 +144,7 @@ async def sync_reading_sessions(
 
     return ReadingSessionSyncResponse(
         message=message,
-        book_id=result.book_id.value,  # Extract .value from BookId
+        book_id=result.book_id.value,
         created_count=result.created_count,
         skipped_duplicate_count=result.skipped_duplicate_count,
         refused_count=result.refused_count,

@@ -107,8 +107,7 @@ class ReadingSessionSyncRequest(BaseModel):
 class ReadingSessionSyncResponse(BaseModel):
     """Schema for reading session sync response.
 
-    Note: If any session is invalid,
-    the entire request fails with 422 and this response is never returned.
+    A body that fails validation is answered with 422 instead, and nothing is stored.
     """
 
     message: str = Field(..., description="Response message")
