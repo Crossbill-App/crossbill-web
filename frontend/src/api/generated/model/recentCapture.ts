@@ -27,8 +27,6 @@ export interface RecentCapture {
   text: string;
   /** Kind of the note; null for a highlight */
   note_kind?: string | null;
-  /** Page the highlight was made on, where known */
-  page?: number | null;
   /** The highlight's resolved label; null for a note */
   label?: HighlightLabel | null;
   /** When the capture was made, as a local wall clock with no offset: the e-reader's own for a highlight, the reader's zone for a note */

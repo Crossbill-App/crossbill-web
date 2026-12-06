@@ -7574,17 +7574,6 @@
             ],
             "title": "Datetime Updated"
           },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
           "chapter_number": {
             "anyOf": [
               {
@@ -7660,7 +7649,6 @@
           "end_xpoint",
           "datetime",
           "datetime_updated",
-          "page",
           "chapter_number",
           "chapter_name",
           "device_color",
@@ -8208,19 +8196,6 @@
             "title": "Text",
             "description": "Highlighted text"
           },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page",
-            "description": "Page number"
-          },
           "datetime": {
             "type": "string",
             "format": "date-time",
@@ -8367,19 +8342,6 @@
             "minLength": 1,
             "title": "Text",
             "description": "Highlighted text"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page",
-            "description": "Page number"
           },
           "datetime": {
             "type": "string",
@@ -8749,19 +8711,6 @@
             "title": "Text",
             "description": "Highlighted text"
           },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page",
-            "description": "Page number"
-          },
           "datetime": {
             "type": "string",
             "format": "date-time",
@@ -8916,17 +8865,6 @@
             "type": "string",
             "title": "Text"
           },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
           "datetime": {
             "type": "string",
             "format": "date-time",
@@ -8965,7 +8903,6 @@
           "chapter_name",
           "chapter_number",
           "text",
-          "page",
           "datetime",
           "cover_file",
           "cover_blurhash"
@@ -10671,18 +10608,6 @@
             ],
             "title": "Note Kind",
             "description": "Kind of the note; null for a highlight"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page",
-            "description": "Page the highlight was made on, where known"
           },
           "label": {
             "anyOf": [

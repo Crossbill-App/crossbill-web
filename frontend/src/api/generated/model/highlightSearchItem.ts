@@ -20,7 +20,6 @@ export interface HighlightSearchItem {
   chapter_name: string | null;
   chapter_number: number | null;
   text: string;
-  page: number | null;
   datetime: string;
   cover_file: string | null;
   cover_blurhash: string | null;
