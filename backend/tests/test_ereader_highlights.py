@@ -53,7 +53,6 @@ async def test_returns_uploaded_highlights_with_device_fields(
         [
             {
                 "text": "Edited on the device",
-                "page": 10,
                 "datetime": "2024-01-15 14:30:22",
                 "datetime_updated": "2024-01-16 09:05:00",
                 "start_xpoint": "/body/DocFragment[1]/body/div[1]/p[4]/text().0",
@@ -66,7 +65,6 @@ async def test_returns_uploaded_highlights_with_device_fields(
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Never edited",
-                "page": 20,
                 "datetime": "2024-01-15 15:00:00",
             },
         ],
@@ -87,7 +85,6 @@ async def test_returns_uploaded_highlights_with_device_fields(
         "end_xpoint",
         "datetime",
         "datetime_updated",
-        "page",
         "chapter_number",
         "chapter_name",
         "device_color",
@@ -100,7 +97,6 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert edited["end_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42"
     assert edited["datetime"] == "2024-01-15 14:30:22"
     assert edited["datetime_updated"] == "2024-01-16 09:05:00"
-    assert edited["page"] == 10
     assert edited["note"] == "Come back to this"
     assert edited["device_color"] == "yellow"
     assert edited["device_style"] == "lighten"
@@ -242,14 +238,12 @@ async def test_chapter_fields_come_from_the_books_chapters(
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "In a chapter",
-                "page": 1,
                 "datetime": "2024-01-15 14:00:00",
             },
             {
                 "start_xpoint": "/body/DocFragment[1]/body/div/h1/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/h1/text().10",
                 "text": "Chapterless",
-                "page": 2,
                 "datetime": "2024-01-15 14:01:00",
             },
         ],

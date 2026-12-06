@@ -440,7 +440,6 @@ class TestBookDetailsWithTagGroups:
             book=test_book,
             user_id=test_user.id,
             text="Test highlight",
-            page=1,
             datetime_str="2024-01-15 14:30:22",
         )
 

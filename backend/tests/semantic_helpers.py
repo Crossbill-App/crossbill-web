@@ -272,7 +272,6 @@ async def upload_highlights(
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": text,
-                    "page": index,
                     "datetime": f"2024-01-15 14:30:{index:02d}",
                 }
                 for index, text in enumerate(texts)

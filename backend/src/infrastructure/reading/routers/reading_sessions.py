@@ -59,7 +59,6 @@ def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
                 book_id=highlight.book_id,
                 chapter_id=highlight.chapter_id,
                 text=highlight.text,
-                page=highlight.page,
                 datetime=highlight.datetime,
                 created_at=highlight.created_at,
                 updated_at=highlight.updated_at,

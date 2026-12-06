@@ -19,7 +19,6 @@ def build_highlight_schema(highlight: HighlightRow) -> Highlight:
         text=highlight.text,
         chapter=highlight.chapter_name,
         chapter_number=highlight.chapter_number,
-        page=highlight.page,
         datetime=highlight.datetime,
         label=HighlightLabel(
             highlight_style_id=highlight.label.highlight_style_id,

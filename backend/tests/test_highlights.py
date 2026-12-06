@@ -142,14 +142,12 @@ class TestHighlightsUpload:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 1",
-                    "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Test highlight 2",
-                    "page": 25,
                     "datetime": "2024-01-15 15:00:00",
                 },
             ],
@@ -200,7 +198,6 @@ class TestHighlightsUpload:
             "highlights": [
                 {
                     "text": "Highlight with xpoints",
-                    "page": 10,
                     "start_xpoint": "/body/div[1]/p[4]/text()[1].0",
                     "end_xpoint": "/body/div[1]/p[4]/text()[1].42",
                     "datetime": "2024-01-15 14:30:22",
@@ -216,6 +213,42 @@ class TestHighlightsUpload:
         # Stored as the device spelt them
         assert stored.start_xpoint == "/body/div[1]/p[4]/text()[1].0"
         assert stored.end_xpoint == "/body/div[1]/p[4]/text()[1].42"
+
+    @pytest.mark.parametrize(
+        "page",
+        [214, "/body/DocFragment[1]/body/div/p[1]/text().0"],
+        ids=["page number", "xpointer"],
+    )
+    async def test_upload_ignores_the_page_the_plugin_sends(
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        create_book: CreateBookFunc,
+        page: int | str,
+    ) -> None:
+        """KOReader sends its page number, or the xpointer when it has none."""
+        book = await create_book({"client_book_id": "client-with-page", "title": "With Page"})
+
+        response = await plugin_client.post(
+            "/api/v1/highlights/sync",
+            json={
+                "client_book_id": "client-with-page",
+                "highlights": [
+                    {
+                        "text": "Highlight with a page",
+                        "page": page,
+                        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
+                        "datetime": "2024-01-15 14:30:22",
+                    },
+                ],
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["highlights_created"] == 1
+        result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
+        assert result.scalar_one().text == "Highlight with a page"
 
     @pytest.mark.parametrize(
         "xpoints",
@@ -243,7 +276,7 @@ class TestHighlightsUpload:
             "start_xpoint": "/body/DocFragment[1]/body/div/p[2]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[2]/text().6",
         }
-        unplaced = {"text": "Unplaced", "page": 20, "datetime": "2024-01-15 15:00:00", **xpoints}
+        unplaced = {"text": "Unplaced", "datetime": "2024-01-15 15:00:00", **xpoints}
 
         response = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -1150,14 +1183,12 @@ PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
         "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
         "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Kept on the device",
-        "page": 1,
         "datetime": "2024-01-15 14:00:00",
     },
     {
         "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
         "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
         "text": "Deleted on the device",
-        "page": 2,
         "datetime": "2024-01-15 14:01:00",
     },
 ]
@@ -1383,7 +1414,6 @@ class TestHighlightUploadRemovals:
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted then deleted",
-                "page": 1,
                 "datetime": "2025-01-01 00:00:00",
                 "datetime_updated": "2025-01-01 00:00:00",
                 "note": "keep this",

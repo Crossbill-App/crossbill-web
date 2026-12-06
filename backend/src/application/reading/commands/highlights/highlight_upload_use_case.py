@@ -50,7 +50,6 @@ class HighlightUploadData:
     datetime: dt
     start_xpoint: str
     end_xpoint: str
-    page: int | None = None
     color: str | None = None
     drawer: str | None = None
     datetime_updated: dt | None = None
@@ -212,7 +211,6 @@ class HighlightUploadUseCase:
                 chapter_id=chapter_at(chapter_ranges, offsets.start),
                 xpoints=xpoints,
                 offsets=offsets,
-                page=data.page,
                 highlight_style_id=highlight_style.id,
                 device_datetime=data.datetime,
                 koreader_updated_at=data.datetime_updated,

@@ -30,7 +30,7 @@ class CaptureKind(StrEnum):
 class RecentCaptureView:
     """One highlight or note, with everything the feed prints beside it.
 
-    A highlight fills ``text``, ``page`` and ``label``; a note fills ``title``,
+    A highlight fills ``text`` and ``label``; a note fills ``title``,
     ``note_kind`` and puts its body in ``text``. ``chapter_name`` is a
     highlight's chapter, and null for a note.
     """
@@ -43,7 +43,6 @@ class RecentCaptureView:
     title: str | None
     text: str
     note_kind: str | None
-    page: int | None
     label: HighlightLabelView | None
     captured_at: dt
     day: date

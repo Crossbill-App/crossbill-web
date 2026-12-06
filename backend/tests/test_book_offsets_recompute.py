@@ -157,7 +157,6 @@ async def highlight(
         user_id=of.user_id,
         text=text,
         datetime_str="2024-01-15 14:30:22",
-        page=1,
         start_xpoint=start,
         end_xpoint=end,
     )

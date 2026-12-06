@@ -85,7 +85,6 @@ async def book_with_highlights(db_session: AsyncSession) -> BookWithHighlights:
         book=book,
         user_id=DEFAULT_USER_ID,
         text="Highlight 1",
-        page=10,
         datetime_str="2024-01-15 14:30:22",
     )
     highlight2 = await create_test_highlight(
@@ -93,7 +92,6 @@ async def book_with_highlights(db_session: AsyncSession) -> BookWithHighlights:
         book=book,
         user_id=DEFAULT_USER_ID,
         text="Highlight 2",
-        page=20,
         datetime_str="2024-01-15 15:00:00",
     )
     return BookWithHighlights(book=book, highlights=[highlight1, highlight2])
@@ -119,7 +117,6 @@ async def book_with_chapter_and_highlight(db_session: AsyncSession) -> BookWithC
         user_id=DEFAULT_USER_ID,
         chapter_id=chapter.id,
         text="Test highlight",
-        page=10,
         datetime_str="2024-01-15 14:30:22",
     )
     return BookWithChapterAndHighlights(book=book, chapter=chapter, highlights=[highlight])
@@ -139,7 +136,6 @@ async def book_with_soft_deleted_highlight(db_session: AsyncSession) -> BookWith
         book=book,
         user_id=DEFAULT_USER_ID,
         text="Deleted Highlight",
-        page=10,
         datetime_str="2024-01-15 14:30:22",
         deleted_at=datetime.now(UTC),
     )
@@ -427,7 +423,6 @@ class TestDeleteHighlights:
             book=book1,
             user_id=DEFAULT_USER_ID,
             text="Highlight from Book 1",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
 
@@ -489,7 +484,6 @@ class TestHighlightSyncWithSoftDelete:
             book=book,
             user_id=DEFAULT_USER_ID,
             text="Deleted Highlight",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
             deleted_at=datetime.now(UTC),
         )
@@ -502,7 +496,6 @@ class TestHighlightSyncWithSoftDelete:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Deleted Highlight",
-                    "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
             ],
@@ -540,7 +533,6 @@ class TestHighlightSyncWithSoftDelete:
             book=book,
             user_id=DEFAULT_USER_ID,
             text="Deleted Highlight",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
             deleted_at=datetime.now(UTC),
         )
@@ -553,14 +545,12 @@ class TestHighlightSyncWithSoftDelete:
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Deleted Highlight",  # Should be skipped
-                    "page": 10,
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "New Highlight",  # Should be created
-                    "page": 20,
                     "datetime": "2024-01-15 15:00:00",
                 },
             ],
@@ -606,7 +596,6 @@ class TestGetBookDetails:
             user_id=DEFAULT_USER_ID,
             chapter_id=chapter.id,
             text="Active Highlight",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
         await create_test_highlight(
@@ -615,7 +604,6 @@ class TestGetBookDetails:
             user_id=DEFAULT_USER_ID,
             chapter_id=chapter.id,
             text="Deleted Highlight",
-            page=20,
             datetime_str="2024-01-15 15:00:00",
             deleted_at=datetime.now(UTC),
         )
@@ -645,7 +633,6 @@ class TestGetBookDetails:
             user_id=DEFAULT_USER_ID,
             chapter_id=chapter.id,
             text="Test Highlight",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
 
@@ -672,6 +659,7 @@ class TestGetBookDetails:
         assert len(data["chapters"][0]["highlights"]) == 1
 
         highlight_data = data["chapters"][0]["highlights"][0]
+        assert "page" not in highlight_data
         assert "tags" in highlight_data
         assert len(highlight_data["tags"]) == 2
 
@@ -842,7 +830,6 @@ class TestGetBooksWithFlashcardFilter:
             user_id=DEFAULT_USER_ID,
             chapter_id=chapter.id,
             text="Important passage",
-            page=5,
             datetime_str="2024-01-01 12:00:00",
         )
         highlight_flashcard = models.Flashcard(

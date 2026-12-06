@@ -24,7 +24,6 @@ async def test_highlight(db_session: AsyncSession, test_book: models.Book) -> mo
         book=test_book,
         user_id=DEFAULT_USER_ID,
         text="Test highlight",
-        page=10,
         datetime_str="2024-01-15 14:30:22",
     )
 
@@ -152,7 +151,6 @@ class TestCreateBookmark:
             book=book2,
             user_id=DEFAULT_USER_ID,
             text="Test highlight",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
 
@@ -244,7 +242,6 @@ class TestGetBookmarks:
             book=test_book,
             user_id=DEFAULT_USER_ID,
             text="Highlight 1",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
         highlight2 = await create_test_highlight(
@@ -252,7 +249,6 @@ class TestGetBookmarks:
             book=test_book,
             user_id=DEFAULT_USER_ID,
             text="Highlight 2",
-            page=20,
             datetime_str="2024-01-15 15:00:00",
         )
 
@@ -305,7 +301,6 @@ class TestBookDetailsWithBookmarks:
             user_id=DEFAULT_USER_ID,
             chapter_id=test_chapter.id,
             text="Highlight 1",
-            page=10,
             datetime_str="2024-01-15 14:30:22",
         )
         highlight2 = await create_test_highlight(
@@ -314,7 +309,6 @@ class TestBookDetailsWithBookmarks:
             user_id=DEFAULT_USER_ID,
             chapter_id=test_chapter.id,
             text="Highlight 2",
-            page=20,
             datetime_str="2024-01-15 15:00:00",
         )
 

@@ -36,16 +36,16 @@ async def chapter(db_session: AsyncSession, book: Book) -> Chapter:
 
 @pytest.fixture
 async def highlights(db_session: AsyncSession, book: Book, chapter: Chapter) -> list[Highlight]:
-    """Created, and paged, in an order unlike their place in the book.
+    """Created in an order unlike their place in the book.
 
-    The second has no page, as a Web Reader highlight has none, and shares its
-    start with the first; the fourth shares both offsets with the third.
+    The second shares its start with the first; the fourth shares both offsets
+    with the third.
     """
     placed = [
-        ("Third passage", 1, chars(300, 310)),
-        ("Second passage", None, chars(100, 150)),
-        ("First passage", 3, chars(100, 110)),
-        ("Fourth passage", 2, chars(300, 310)),
+        ("Third passage", chars(300, 310)),
+        ("Second passage", chars(100, 150)),
+        ("First passage", chars(100, 110)),
+        ("Fourth passage", chars(300, 310)),
     ]
     return [
         await create_test_highlight(
@@ -54,11 +54,10 @@ async def highlights(db_session: AsyncSession, book: Book, chapter: Chapter) -> 
             book.user_id,
             text=text,
             datetime_str="2024-01-15 14:30:22",
-            page=page,
             chapter_id=chapter.id,
             offsets=offsets,
         )
-        for text, page, offsets in placed
+        for text, offsets in placed
     ]
 
 

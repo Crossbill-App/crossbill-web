@@ -30,7 +30,6 @@ def _capture_schema(view: RecentCaptureView) -> RecentCapture:
         title=view.title,
         text=view.text,
         note_kind=view.note_kind,
-        page=view.page,
         label=HighlightLabel(
             highlight_style_id=view.label.highlight_style_id,
             text=view.label.text,

@@ -25,7 +25,6 @@ class EreaderHighlightItem(BaseModel):
     end_xpoint: str
     datetime: dt
     datetime_updated: dt | None
-    page: int | None
     chapter_number: int | None
     chapter_name: str | None
     device_color: str | None

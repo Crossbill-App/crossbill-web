@@ -86,7 +86,6 @@ def _highlight_schema(
         text=highlight.text,
         chapter=None,
         chapter_number=None,
-        page=highlight.page,
         datetime=highlight.datetime,
         label=HighlightLabel(
             highlight_style_id=highlight.highlight_style_id.value

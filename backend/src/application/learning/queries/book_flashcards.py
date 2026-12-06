@@ -23,7 +23,6 @@ class FlashcardHighlightView:
     chapter_name: str | None
     chapter_number: int | None
     text: str
-    page: int | None
     datetime: dt
     label: HighlightLabelView | None
     tags: tuple[TagRef, ...]

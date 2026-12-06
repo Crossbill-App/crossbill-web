@@ -60,7 +60,6 @@ def highlight_row(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Highli
         chapter_name=row.chapter.name if row.chapter else None,
         chapter_number=row.chapter.chapter_number if row.chapter else None,
         text=row.text,
-        page=row.page,
         datetime=row.datetime,
         label=label_view(row.highlight_style_id, labels),
         removed_from_devices=row.removed_from_devices_at is not None,
