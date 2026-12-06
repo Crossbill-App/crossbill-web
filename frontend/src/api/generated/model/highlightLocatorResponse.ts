@@ -5,16 +5,13 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { LocatorSchema } from './locatorSchema.ts';
-import type { LocatorUnavailable } from './locatorUnavailable.ts';
 
 /**
- * Where one highlight is in the book's EPUB, or why that cannot be said.
+ * Where one highlight is in the book's EPUB.
  */
 export interface HighlightLocatorResponse {
   /** The highlight this answers for */
   highlight_id: number;
-  /** The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent whenever `unavailable` is present. */
+  /** The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when no locator could be derived for the highlight. */
   locator?: LocatorSchema | null;
-  /** Why there is no locator. Absent whenever `locator` is present. */
-  unavailable?: LocatorUnavailable | null;
 }

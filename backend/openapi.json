@@ -4719,7 +4719,7 @@
           "highlights"
         ],
         "summary": "Get Book Highlight Locators",
-        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, each carrying either a locator or a\nreason there is none -- so a reader can tell a highlight it must not draw\nfrom one it was never told about. Deleted highlights are simply absent.\n\nA locator here was derived when the highlight or the book's EPUB was last\nsynced, and is withheld once the book's EPUB no longer matches the file it\ncame from. Nothing is derived to answer this request.\n\nA book that does not exist, or belongs to another user, answers 404.",
+        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, with its locator unless none could be\nderived for it -- so a reader can tell a highlight it must not draw from one\nit was never told about. Deleted highlights are simply absent.\n\nA locator here was derived when the highlight or the book's EPUB was last\nsynced. Nothing is derived to answer this request.\n\nA book that does not exist, or belongs to another user, answers 404.",
         "operationId": "get_book_highlight_locators",
         "security": [
           {
@@ -4767,7 +4767,7 @@
           "highlights"
         ],
         "summary": "Get Highlight Locator",
-        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nEither a locator or a reason there is none, on the same terms as the book's\nwhole list: the locator was derived when the highlight or the book's EPUB\nwas last synced, and is withheld once the book's EPUB no longer matches the\nfile it came from. Nothing is derived to answer this request.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
+        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nThe locator is absent when none could be derived for the highlight. It was\nderived when the highlight or the book's EPUB was last synced; nothing is\nderived to answer this request.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
         "operationId": "get_highlight_locator",
         "security": [
           {
@@ -8731,18 +8731,7 @@
                 "type": "null"
               }
             ],
-            "description": "The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent whenever `unavailable` is present."
-          },
-          "unavailable": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LocatorUnavailable"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Why there is no locator. Absent whenever `locator` is present."
+            "description": "The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when no locator could be derived for the highlight."
           }
         },
         "type": "object",
@@ -8750,7 +8739,7 @@
           "highlight_id"
         ],
         "title": "HighlightLocatorResponse",
-        "description": "Where one highlight is in the book's EPUB, or why that cannot be said."
+        "description": "Where one highlight is in the book's EPUB."
       },
       "HighlightResponseBase": {
         "properties": {
@@ -9372,15 +9361,6 @@
         "type": "object",
         "title": "LocatorTextSchema",
         "description": "A Locator's ``text``: the anchored text and what surrounds it."
-      },
-      "LocatorUnavailable": {
-        "type": "string",
-        "enum": [
-          "no_ebook",
-          "unresolved"
-        ],
-        "title": "LocatorUnavailable",
-        "description": "Why a highlight has no locator, in terms a client can act on.\n\n``no_ebook`` is the book's problem: it has no stored publication, so it\ncannot be opened in the reader at all and nothing is wrong with any of its\nhighlights. ``unresolved`` is this one highlight's -- no locator could be\nderived for it."
       },
       "Note": {
         "properties": {
