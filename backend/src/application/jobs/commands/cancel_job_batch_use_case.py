@@ -25,10 +25,10 @@ class CancelJobBatchUseCase:
         if not batch:
             raise JobBatchNotFoundError(batch_id.value)
 
+        batch.cancel()
         for key in batch.job_keys:
             await self._queue_service.abort(key)
 
-        batch.cancel()
         batch = await self._batch_repo.save(batch)
 
         logger.info("job_batch_cancelled", batch_id=batch_id.value)

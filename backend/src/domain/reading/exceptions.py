@@ -45,6 +45,16 @@ class ChapterNotFoundError(EntityNotFoundError):
         super().__init__("Chapter", chapter_id)
 
 
+class ChapterTooShortToDigestError(BusinessRuleViolationError):
+    """Raised when a chapter has too little text for a meaningful digest."""
+
+    def __init__(self, chapter_id: int) -> None:
+        super().__init__(
+            rule="chapter_long_enough_to_digest",
+            message=f"Chapter {chapter_id} is too short to generate a meaningful digest",
+        )
+
+
 class ChapterDigestNotFoundError(EntityNotFoundError):
     """Raised when a chapter's digest cannot be found."""
 

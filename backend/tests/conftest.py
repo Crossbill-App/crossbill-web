@@ -95,6 +95,8 @@ from tests.fakes import (
 )
 
 OTHER_USER_ID = 2
+# The body of every 400 a domain rule answers.
+BAD_REQUEST_BODY = {"error": "bad_request", "message": "The request could not be processed."}
 
 logging.getLogger("aiosqlite").setLevel(logging.WARNING)
 

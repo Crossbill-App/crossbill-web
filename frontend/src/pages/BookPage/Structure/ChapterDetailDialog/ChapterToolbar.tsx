@@ -5,11 +5,13 @@ import { OpenInReaderButton } from '@/components/buttons/OpenInReaderButton.tsx'
 import { ConfirmationDialog } from '@/components/dialogs/ConfirmationDialog.tsx';
 import { DialogToolbar } from '@/components/dialogs/DialogToolbar.tsx';
 import { AIFeature } from '@/components/features/AIFeature.tsx';
+import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { AIIcon, ChatIcon, LinkIcon, QuizIcon, RegenerateIcon } from '@/theme/Icons.tsx';
 import { copyUrlWithSearchParam } from '@/utils/clipboard.ts';
 import { CircularProgress } from '@mui/material';
+import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,12 +32,19 @@ export const ChapterToolbar = ({
 }: ChapterToolbarProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
+  const { showSnackbar } = useSnackbar();
   const mutationErrorHandler = useMutationErrorHandler();
   const [confirmationOpen, setConfirmationOpen] = useState(false);
 
-  const { mutate: generate, isPending } = useGenerateChapterDigest({
+  const { mutate: generate, isPending } = useGenerateChapterDigest<AxiosError>({
     mutation: {
-      onError: mutationErrorHandler(t('structure.chapterDetail.toolbar.generateSummaryFailed')),
+      onError: (error) => {
+        // The only refusal this endpoint answers with 400.
+        if (error.response?.status === 400)
+          showSnackbar(t('structure.chapterDetail.toolbar.chapterTooShort'), 'error');
+        else
+          mutationErrorHandler(t('structure.chapterDetail.toolbar.generateSummaryFailed'))(error);
+      },
       onSuccess: () => {
         cache.digestChanged(bookId);
       },

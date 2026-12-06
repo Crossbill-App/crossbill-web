@@ -7,6 +7,7 @@ from src.application.reading.commands.chapter_digest.generate_chapter_digest_use
     GenerateChapterDigestUseCase,
 )
 from src.domain.common.value_objects.ids import ChapterId, UserId
+from src.domain.reading.exceptions import ChapterTooShortToDigestError
 from src.infrastructure.jobs.tasks.job_context import saq_job_context
 
 logger = structlog.get_logger(__name__)
@@ -40,6 +41,10 @@ class DigestTaskHandler:
                 chapter_id=ChapterId(chapter_id),
                 user_id=UserId(user_id),
             )
+        except ChapterTooShortToDigestError:
+            # Retrying cannot lengthen the chapter, so the job ends as done.
+            log.info("digest_task_skipped", reason="chapter_too_short")
+            return
         except Exception:
             # Logged here so the failure carries the chapter/book context and
             # traceback as one JSON event; re-raised so SAQ still retries and

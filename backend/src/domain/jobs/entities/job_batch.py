@@ -7,6 +7,7 @@ from enum import StrEnum
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.ids import JobBatchId, UserId
+from src.domain.jobs.exceptions import JobBatchFinishedError
 
 
 class JobBatchType(StrEnum):
@@ -103,7 +104,7 @@ class JobBatch(Entity[JobBatchId]):
             JobBatchStatus.COMPLETED_WITH_ERRORS,
         }
         if self.status in terminal:
-            raise DomainError(f"Cannot cancel batch in {self.status.upper()} status")
+            raise JobBatchFinishedError(self.id.value, self.status)
         self.status = JobBatchStatus.CANCELLED
         self.updated_at = datetime.now(UTC)
 

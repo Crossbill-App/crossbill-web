@@ -19,6 +19,7 @@ from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
 )
+from src.domain.reading.exceptions import ChapterTooShortToDigestError
 
 logger = structlog.get_logger(__name__)
 
@@ -45,7 +46,7 @@ class GenerateChapterDigestUseCase:
 
         min_chapter_length = 50
         if not chapter_text or len(chapter_text.strip()) < min_chapter_length:
-            raise DomainError("Chapter content is too short to generate a meaningful digest")
+            raise ChapterTooShortToDigestError(chapter_id.value)
 
         # 5. Call AI service
         try:

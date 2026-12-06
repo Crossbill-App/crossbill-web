@@ -9,7 +9,7 @@ from starlette import status
 from src.domain.jobs.entities.job_batch import JobBatchStatus, JobBatchType
 from src.infrastructure.jobs.orm.job_batch_model import JobBatchModel
 from src.models import Book, Chapter, ChapterDigest, User
-from tests.conftest import book_row, chapter_row
+from tests.conftest import BAD_REQUEST_BODY, book_row, chapter_row
 from tests.fakes import FakeJobQueue
 
 DEFAULT_USER_ID = 1
@@ -172,8 +172,8 @@ class TestEnqueueBookDigest:
 
         response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digest")
 
-        # A bare DomainError reaches the generic handler.
-        assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json() == BAD_REQUEST_BODY
         assert job_queue.enqueued == []
         active = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
         assert active.json() is None
@@ -224,6 +224,21 @@ class TestCancelJobBatch:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert job_queue.aborted == []
+
+    async def test_refuses_to_cancel_a_finished_batch(
+        self, client: AsyncClient, db_session: AsyncSession, job_queue: FakeJobQueue
+    ) -> None:
+        batch = await _add_batch(
+            db_session, reference_id="42", batch_status=JobBatchStatus.COMPLETED
+        )
+
+        response = await client.delete(f"/api/v1/jobs/batches/{batch.id}")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json() == BAD_REQUEST_BODY
+        assert job_queue.aborted == []
+        stored = await client.get(f"/api/v1/jobs/batches/{batch.id}")
+        assert stored.json()["status"] == "completed"
 
 
 class TestGetJobBatch:
