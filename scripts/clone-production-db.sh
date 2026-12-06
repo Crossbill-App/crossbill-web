@@ -1,13 +1,11 @@
 #!/bin/bash
-# Replace the local development database and book files with a clone of Railway
+# Replace the local development database and book files with a clone of
 # production. Destructive by design: the local database is dropped and
 # recreated, and local book storage is mirrored onto production's.
 #
-# Production discovery, its requirements (RAILWAY_API_TOKEN,
-# RAILWAY_ENVIRONMENT_ID) and the overrides that bypass it live in
-# scripts/lib/railway-production.sh. `make clone-production-db` sources those
-# from the git-ignored root .env.deploy, the same file `make deploy` uses, so no
-# extra setup is needed. Needs pg_dump / pg_restore / psql, jq, curl, and aws.
+# Production comes from the PRODUCTION_DATABASE_URL and PRODUCTION_S3_*
+# variables described in scripts/lib/production.sh. Needs pg_dump / pg_restore /
+# psql and aws.
 #
 # The local database comes from LOCAL_DATABASE_URL, else DATABASE_URL in the root
 # .env, else the dev default. It must point at localhost — cloning over a remote
@@ -66,10 +64,9 @@ if [ "$CLONE_DB" = false ] && [ "$CLONE_FILES" = false ]; then
   exit 2
 fi
 
-# shellcheck source=lib/railway-production.sh
-. "$(cd "$(dirname "$0")" && pwd)/lib/railway-production.sh"
+# shellcheck source=lib/production.sh
+. "$(cd "$(dirname "$0")" && pwd)/lib/production.sh"
 
-require_tools jq curl
 [ "$CLONE_DB" = true ] && require_tools pg_dump pg_restore psql
 [ "$CLONE_FILES" = true ] && require_tools aws
 
@@ -99,8 +96,8 @@ aws_local() {
 
 # --- Resolve the production side ---------------------------------------------
 
-[ "$CLONE_DB" = true ] && resolve_production_database_url
-[ "$CLONE_FILES" = true ] && resolve_production_s3 --no-files
+[ "$CLONE_DB" = true ] && require_production_database_url
+[ "$CLONE_FILES" = true ] && require_production_s3 --no-files
 
 # --- Resolve the local side --------------------------------------------------
 

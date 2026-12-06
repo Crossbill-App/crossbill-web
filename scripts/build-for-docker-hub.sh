@@ -3,9 +3,8 @@
 # Builds and pushes a nightly image to Docker Hub under a unique tag.
 # Stable releases should be done by CI.
 #
-# The moving :nightly tag is refreshed only for builds of main, so that
-# deploying a feature branch (see railway-deploy.sh) cannot repoint the tag
-# other people pull. MOVE_NIGHTLY=1/0 overrides; when unset it is inferred from
+# The moving :nightly tag is refreshed only for builds of main, so that an
+# image of a feature branch cannot repoint the tag other people pull. MOVE_NIGHTLY=1/0 overrides; when unset it is inferred from
 # the checked-out branch, so callers on a detached HEAD must set it explicitly.
 #
 # Requires `docker buildx` (BuildKit). Bundled with Docker Engine 23+ on Linux.
