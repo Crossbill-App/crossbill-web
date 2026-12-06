@@ -19,10 +19,10 @@ from src.domain.common.value_objects import (
     ContentHash,
     HighlightId,
     HighlightStyleId,
-    TagId,
     UserId,
     XPointRange,
 )
+from src.domain.reading.exceptions import TagFromAnotherBookError
 
 
 @dataclass
@@ -157,27 +157,21 @@ class Highlight(AggregateRoot[HighlightId]):
         self.highlight_style_id = highlight_style_id
         self.updated_at = dt_module.datetime.now(UTC)
 
-    def add_tag(self, tag_id: TagId, tag_book_id: BookId) -> None:
+    def add_tag(self, tag_book_id: BookId) -> None:
         """
-        Add a tag to this highlight (domain validation).
+        Check that this highlight can take a tag of the given book.
 
-        Tags are owned by the tagging module; a highlight knows only their
-        identity and the book they belong to.
+        Tags are owned by the tagging module; the repository stores the
+        association, and a highlight knows only the book a tag belongs to.
 
         Args:
-            tag_id: ID of the tag to add
             tag_book_id: ID of the book the tag belongs to
 
         Raises:
-            DomainError: If tag doesn't belong to same book as highlight
+            TagFromAnotherBookError: If the tag belongs to another book
         """
         if tag_book_id != self.book_id:
-            raise DomainError(
-                f"Tag {tag_id.value} does not belong to the same book as highlight {self.id.value}"
-            )
-
-        # Actual persistence of association happens in infrastructure layer
-        # This method provides domain-level validation
+            raise TagFromAnotherBookError(self.id.value)
 
     @classmethod
     def create(

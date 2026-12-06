@@ -4,6 +4,7 @@ Use case for adding a tag to a highlight by name (get-or-create pattern).
 
 import structlog
 
+from src.application.common.ownership import require_belongs_to_book
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
@@ -11,7 +12,6 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
 )
-from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
@@ -51,21 +51,16 @@ class AddTagToHighlightByNameUseCase:
             Tuple of (Highlight, Flashcards, Tags, Labels)
 
         Raises:
-            ValueError: If highlight not found or doesn't belong to book, or tag name is empty
+            HighlightNotFoundError: If the user has no such highlight in the book
         """
         highlight_id_vo = HighlightId(highlight_id)
         user_id_vo = UserId(user_id)
         book_id_vo = BookId(book_id)
 
-        # Load highlight
         highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
-
-        # Validate tag name
-        tag_name = tag_name.strip()
-        if not tag_name:
-            raise ValidationError("Tag name cannot be empty")
+        require_belongs_to_book(highlight, book_id_vo, lambda: HighlightNotFoundError(highlight_id))
 
         # Get or create tag
         tag = await self.tag_repository.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
@@ -78,7 +73,7 @@ class AddTagToHighlightByNameUseCase:
             )
 
         # Use domain entity to validate
-        highlight.add_tag(tag.id, tag.book_id)
+        highlight.add_tag(tag.book_id)
 
         # Persist association via repository
         tag = await self.tag_repository.save(tag)

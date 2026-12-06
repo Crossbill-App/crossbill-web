@@ -28,21 +28,21 @@ class HighlightNotFoundError(EntityNotFoundError):
         super().__init__("Highlight", highlight_id)
 
 
-class HighlightAlreadyDeletedError(BusinessRuleViolationError):
-    """Raised when trying to delete an already-deleted highlight."""
-
-    def __init__(self, highlight_id: int) -> None:
-        super().__init__(
-            rule="highlight_not_deleted",
-            message=f"Highlight {highlight_id} is already deleted",
-        )
-
-
 class ChapterNotFoundError(EntityNotFoundError):
     """Raised when a chapter cannot be found."""
 
     def __init__(self, chapter_id: int) -> None:
         super().__init__("Chapter", chapter_id)
+
+
+class ChapterTooShortToDigestError(BusinessRuleViolationError):
+    """Raised when a chapter has too little text for a meaningful digest."""
+
+    def __init__(self, chapter_id: int) -> None:
+        super().__init__(
+            rule="chapter_long_enough_to_digest",
+            message=f"Chapter {chapter_id} is too short to generate a meaningful digest",
+        )
 
 
 class ChapterDigestNotFoundError(EntityNotFoundError):
@@ -57,6 +57,16 @@ class HighlightStyleNotFoundError(EntityNotFoundError):
 
     def __init__(self, style_id: int) -> None:
         super().__init__("HighlightStyle", style_id)
+
+
+class TagFromAnotherBookError(BusinessRuleViolationError):
+    """Raised when tagging a highlight with a tag of another book."""
+
+    def __init__(self, highlight_id: int) -> None:
+        super().__init__(
+            rule="tag_of_highlights_book",
+            message=f"Highlight {highlight_id} cannot take a tag of another book",
+        )
 
 
 class DuplicateHighlightError(ConflictError):

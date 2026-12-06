@@ -73,7 +73,8 @@
         "confirm": "Regenerate",
         "message": "Regenerating this chapter replaces its summary, key points, and questions. Any saved answers to the current questions will be deleted."
       },
-      "generateSummaryFailed": "Failed to generate summary. Please try again."
+      "generateSummaryFailed": "Failed to generate summary. Please try again.",
+      "chapterTooShort": "This chapter is too short to summarize."
     },
     "review": {
       "noQuestions": "No questions generated for this chapter.",

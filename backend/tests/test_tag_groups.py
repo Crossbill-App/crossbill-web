@@ -208,6 +208,18 @@ class TestDeleteTagGroup:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
+class TestCreateTag:
+    async def test_creating_a_tag_with_a_blank_name_is_refused(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        response = await client.post(f"/api/v1/books/{test_book.id}/tag", json={"name": "   "})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert [error["loc"][-1] for error in response.json()["detail"]] == ["name"]
+        book = await client.get(f"/api/v1/books/{test_book.id}")
+        assert book.json()["tags"] == []
+
+
 class TestUpdateTag:
     """Test suite for POST /books/:id/tag/:id endpoint."""
 
@@ -290,6 +302,24 @@ class TestUpdateTag:
         # Verify in database
         await db_session.refresh(test_tag)
         assert test_tag.name == "New Name"
+
+    async def test_renaming_a_tag_to_a_blank_name_is_refused(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_tag: models.Tag,
+    ) -> None:
+        original = test_tag.name
+
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/tag/{test_tag.id}", json={"name": "   "}
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert [error["loc"][-1] for error in response.json()["detail"]] == ["name"]
+        await db_session.refresh(test_tag)
+        assert test_tag.name == original
 
     async def test_update_tag_rename_and_add_to_group(
         self,

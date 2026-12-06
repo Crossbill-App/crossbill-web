@@ -13,6 +13,7 @@ from src.application.reading.protocols.chapter_digest_repository import (
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.jobs.entities.job_batch import JobBatch, JobBatchType
+from src.domain.jobs.exceptions import NoChaptersToDigestError
 
 logger = structlog.get_logger(__name__)
 
@@ -51,7 +52,7 @@ class EnqueueBookDigestsUseCase:
         eligible = [ch for ch in chapters if ch.id not in already_generated]
 
         if not eligible:
-            raise DomainError("No eligible chapters found for digest generation")
+            raise NoChaptersToDigestError(book_id.value)
 
         batch = JobBatch.create(
             user_id=user_id,

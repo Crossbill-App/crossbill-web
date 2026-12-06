@@ -123,13 +123,16 @@ test('a failed save can be retried without changing the answer', async () => {
   await expect.poll(() => state.digests[0].questions[0].user_answer).toBe('Worth keeping.');
 });
 
-test('a failed summary generation says so', async () => {
+test.each([
+  { failure: 'a failed summary generation', status: 500, says: 'Failed to generate summary' },
+  { failure: 'a chapter too short to summarize', status: 400, says: 'too short to summarize' },
+])('$failure says so', async ({ status, says }) => {
   const { handlers } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
   worker.use(
     settingsWithAi(true),
     http.post(
       '/api/v1/chapters/:chapterId/digest/generate',
-      () => new HttpResponse(null, { status: 500 })
+      () => new HttpResponse(null, { status })
     ),
     ...handlers
   );
@@ -138,7 +141,5 @@ test('a failed summary generation says so', async () => {
   const dialog = screen.getByRole('dialog');
   await userEvent.click(dialog.getByRole('button', { name: 'Generate summary' }));
 
-  await expect
-    .element(screen.getByRole('alert').filter({ hasText: 'Failed to generate summary' }))
-    .toBeVisible();
+  await expect.element(screen.getByRole('alert').filter({ hasText: says })).toBeVisible();
 });

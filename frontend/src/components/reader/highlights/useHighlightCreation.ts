@@ -12,21 +12,12 @@ import type { EbookDecoration, EbookLocation } from '@/components/reader/engine/
 import { standInDecoration } from '@/components/reader/highlights/decorations.ts';
 import { LOCATORS_QUERY } from '@/components/reader/highlights/highlightLocatorsQuery.ts';
 import type { HighlightColor } from '@/components/reader/highlights/highlightPalette.ts';
-import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AxiosError } from 'axios';
-import type { ParseKeys } from 'i18next';
 import { DateTime } from 'luxon';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-// 422: the words matched in several places or none, and more context settles the first.
-const REFUSALS: Record<number, ParseKeys | undefined> = {
-  422: 'reader.highlightCreation.passageNotFound',
-  503: 'reader.highlightCreation.fileUnreadable',
-};
 
 const withLocator = (
   cached: CollectionResponseHighlightLocatorResponse,
@@ -50,7 +41,6 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { highlightCreated } = useCacheEvents();
-  const { showSnackbar } = useSnackbar();
   const handleMutationError = useMutationErrorHandler();
   const [standIns, setStandIns] = useState<EbookDecoration[]>([]);
   const sequence = useRef(0);
@@ -87,9 +77,11 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
         // Awaited so the stand-in stays until the saved highlight can be drawn.
         await highlightCreated(bookId);
       } catch (error) {
-        const message = REFUSALS[(error as AxiosError).response?.status ?? 0];
-        if (message) showSnackbar(t(message), 'error');
-        else handleMutationError(t('reader.highlightCreation.failed'))(error);
+        handleMutationError(t('reader.highlightCreation.failed'), {
+          // The words matched in several places or none, and more context settles the first.
+          422: t('reader.highlightCreation.passageNotFound'),
+          503: t('reader.highlightCreation.fileUnreadable'),
+        })(error);
       } finally {
         setStandIns((current) => current.filter((candidate) => candidate !== standIn));
       }

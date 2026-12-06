@@ -35,7 +35,9 @@ export const ChapterToolbar = ({
 
   const { mutate: generate, isPending } = useGenerateChapterDigest({
     mutation: {
-      onError: mutationErrorHandler(t('structure.chapterDetail.toolbar.generateSummaryFailed')),
+      onError: mutationErrorHandler(t('structure.chapterDetail.toolbar.generateSummaryFailed'), {
+        400: t('structure.chapterDetail.toolbar.chapterTooShort'),
+      }),
       onSuccess: () => {
         cache.digestChanged(bookId);
       },

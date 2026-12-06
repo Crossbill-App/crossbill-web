@@ -3,6 +3,8 @@
 import hashlib
 from collections.abc import Sequence
 
+from src.domain.library.exceptions import InvalidEbookError
+
 
 def koreader_client_book_id(title: str, authors: Sequence[str]) -> str:
     """The ``client_book_id`` the KOReader plugin would send for this book.
@@ -17,7 +19,20 @@ def koreader_client_book_id(title: str, authors: Sequence[str]) -> str:
 
 
 def book_title_for(metadata_title: str | None, file_name: str | None) -> str:
-    """The title a book goes by: its metadata's, else its file's name, else ``Untitled``."""
+    """The title a book goes by: its metadata's, else its file's name, else ``Untitled``.
+
+    Raises:
+        InvalidEbookError: If that title is blank.
+    """
+    title = _title_for(metadata_title, file_name)
+    # Refused rather than replaced: whether KOReader trims a blank title, and so
+    # which client book id the plugin hashes for it, is unconfirmed.
+    if not title.strip():
+        raise InvalidEbookError("its title is blank", ebook_type="EPUB")
+    return title
+
+
+def _title_for(metadata_title: str | None, file_name: str | None) -> str:
     if metadata_title:
         return metadata_title
     if file_name:

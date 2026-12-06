@@ -1,6 +1,10 @@
 """Pydantic schemas for Tag API request/response validation."""
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+
+TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class Tag(BaseModel):
@@ -27,22 +31,20 @@ class TagInBook(BaseModel):
 class TagCreateRequest(BaseModel):
     """Schema for creating a new tag."""
 
-    name: str = Field(..., min_length=1, max_length=100, description="Tag name")
+    name: TagName = Field(..., description="Tag name")
 
 
 class TagAssociationRequest(BaseModel):
     """Schema for associating a tag with a highlight."""
 
     tag_id: int | None = Field(None, description="ID of existing tag to associate")
-    name: str | None = Field(
-        None, min_length=1, max_length=100, description="Name of tag to create/associate"
-    )
+    name: TagName | None = Field(None, description="Name of tag to create/associate")
 
 
 class TagUpdateRequest(BaseModel):
     """Schema for updating an existing tag."""
 
-    name: str | None = Field(None, min_length=1, max_length=100, description="Tag name")
+    name: TagName | None = Field(None, description="Tag name")
     tag_group_id: int | None = Field(None, description="ID of tag group to associate with")
 
 
