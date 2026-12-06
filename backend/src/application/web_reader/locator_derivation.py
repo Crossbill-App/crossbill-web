@@ -12,7 +12,6 @@ from collections.abc import Iterable, Mapping, Sequence
 import structlog
 
 from src.application.common.threads import each_in_thread
-from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
@@ -37,7 +36,6 @@ async def with_locators(
     A derivation that raises is a defect: it is logged, and every highlight of the
     batch is paired with no Locator.
     """
-    locators: Mapping[int, Locator | None]
     try:
         locators = await each_in_thread(
             dict(enumerate(highlight.xpoints for highlight in highlights)),
@@ -47,10 +45,8 @@ async def with_locators(
         logger.exception(
             "highlight_locator_derivation_failed", book_id=book_id.value, count=len(highlights)
         )
-        locators = {}
-    return [
-        NewHighlight(highlight, locators.get(index)) for index, highlight in enumerate(highlights)
-    ]
+        return [NewHighlight(highlight, None) for highlight in highlights]
+    return [NewHighlight(highlight, locators[index]) for index, highlight in enumerate(highlights)]
 
 
 async def store_highlight_locators(

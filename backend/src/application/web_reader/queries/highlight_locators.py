@@ -16,7 +16,7 @@ from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 @dataclass(frozen=True)
 class HighlightLocatorView:
     """Where one highlight is in the EPUB; ``locator`` is ``None`` when the highlight's
-    range has no single locator, its ends lying in two documents of the book.
+    range has no single locator.
 
     The locator is in *container* coordinates -- a router points its href at
     the serving URL.
