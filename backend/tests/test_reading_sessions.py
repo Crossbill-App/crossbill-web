@@ -151,6 +151,7 @@ class TestUploadReadingSessions:
     async def test_a_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
+        """Plugins up to 0.17 still send a range and pages the schema no longer declares."""
         response = await sync_uploads(
             plugin_client,
             upload(

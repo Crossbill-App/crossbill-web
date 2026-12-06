@@ -78,10 +78,6 @@ class ReadingSessionSyncItem(BaseModel):
 
     start_time: _SyncDatetime = Field(..., description="Session start timestamp")
     end_time: _SyncDatetime = Field(..., description="Session end timestamp")
-    start_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
-    end_xpoint: str | None = Field(None, deprecated=True, description="Ignored")
-    start_page: int | None = Field(None, deprecated=True, description="Ignored")
-    end_page: int | None = Field(None, deprecated=True, description="Ignored")
     device_id: str = Field(..., min_length=1, max_length=100, description="Device identifier")
     page_views: list[PageViewSyncItem] = Field(
         ...,

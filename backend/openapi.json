@@ -10382,58 +10382,6 @@
             "title": "End Time",
             "description": "Session end timestamp"
           },
-          "start_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Xpoint",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "end_xpoint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Xpoint",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "start_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Page",
-            "description": "Ignored",
-            "deprecated": true
-          },
-          "end_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End Page",
-            "description": "Ignored",
-            "deprecated": true
-          },
           "device_id": {
             "type": "string",
             "maxLength": 100,
