@@ -3,11 +3,14 @@
 import pytest
 from fastapi import status
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import chapter_row, create_test_book, create_test_highlight
+from src.domain.common.value_objects.ids import HighlightId
+from src.domain.reading.entities.bookmark import Bookmark
+from src.infrastructure.reading.repositories.bookmark_repository import BookmarkRepository
+from tests.conftest import chapter_row, create_bookmark, create_test_book, create_test_highlight
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -44,15 +47,6 @@ async def test_chapter(db_session: AsyncSession, test_book: models.Book) -> mode
     await db_session.commit()
     await db_session.refresh(chapter)
     return chapter
-
-
-async def create_bookmark(db_session: AsyncSession, highlight: models.Highlight) -> models.Bookmark:
-    """Helper function to create a bookmark."""
-    bookmark = models.Bookmark(highlight_id=highlight.id)
-    db_session.add(bookmark)
-    await db_session.commit()
-    await db_session.refresh(bookmark)
-    return bookmark
 
 
 class TestCreateBookmark:
@@ -394,3 +388,70 @@ class TestBookmarkCascadeDelete:
         result = await db_session.execute(select(models.Bookmark).filter_by(id=bookmark_id))
         deleted_bookmark = result.scalar_one_or_none()
         assert deleted_bookmark is None
+
+
+@pytest.fixture
+def lose_the_create_race(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The create's first lookup misses a bookmark another request inserts right after it."""
+    find = BookmarkRepository.find_by_highlight
+    misses = iter([True])
+
+    async def missing_once(self: BookmarkRepository, highlight_id: HighlightId) -> Bookmark | None:
+        if next(misses, False):
+            return None
+        return await find(self, highlight_id)
+
+    monkeypatch.setattr(BookmarkRepository, "find_by_highlight", missing_once)
+
+
+class TestOneBookmarkPerHighlight:
+    @pytest.mark.usefixtures("lose_the_create_race")
+    async def test_a_create_that_loses_the_race_answers_the_winning_bookmark(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_bookmark: models.Bookmark,
+    ) -> None:
+        book_id, bookmark_id, highlight_id = (
+            test_book.id,
+            test_bookmark.id,
+            test_bookmark.highlight_id,
+        )
+
+        response = await client.post(
+            f"/api/v1/books/{book_id}/bookmarks", json={"highlight_id": highlight_id}
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        data = response.json()
+        assert (data["id"], data["book_id"], data["highlight_id"]) == (
+            bookmark_id,
+            book_id,
+            highlight_id,
+        )
+        count = await db_session.scalar(select(func.count()).select_from(models.Bookmark))
+        assert count == 1
+
+
+class TestDeleteBookmarkThroughAnotherBook:
+    """DELETE /books/:id/bookmarks/:bookmark_id when the bookmark is in another book."""
+
+    async def test_deleting_a_bookmark_through_another_of_the_users_books_is_not_found(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_bookmark: models.Bookmark,
+    ) -> None:
+        another_book = await create_test_book(
+            db_session=db_session, user_id=DEFAULT_USER_ID, title="Another book"
+        )
+
+        response = await client.delete(
+            f"/api/v1/books/{another_book.id}/bookmarks/{test_bookmark.id}"
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        listed = await client.get(f"/api/v1/books/{test_book.id}/bookmarks")
+        assert [b["id"] for b in listed.json()["items"]] == [test_bookmark.id]

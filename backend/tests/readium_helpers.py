@@ -19,6 +19,7 @@ fixture on disk has.
 
 from pathlib import Path
 
+import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +27,8 @@ from src import models
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId
 from src.infrastructure.identity.services.token_service import create_access_token
+from src.infrastructure.library.repositories.file_repository import FileRepository
+from src.infrastructure.library.services import epub_publication_parser
 from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.services.publication_token_service import (
@@ -103,6 +106,16 @@ LITERAL_PERCENT_EPUB = build_epub(
     nav_links='<li><a href="chapter%2520one.xhtml">Chapter One</a></li>',
     files=("chapter%20one.xhtml",),
 )
+
+
+def refuse_epub_reads(monkeypatch: pytest.MonkeyPatch, reader: str) -> None:
+    """Fail the test if anything opens or parses a stored EPUB; ``reader`` names the culprit."""
+
+    def refuse(*_: object, **__: object) -> None:
+        pytest.fail(f"{reader} touched the book's EPUB")
+
+    monkeypatch.setattr(FileRepository, "get_epub", refuse)
+    monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
 
 
 async def another_users_book(db_session: AsyncSession) -> models.Book:

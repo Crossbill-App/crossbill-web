@@ -481,6 +481,23 @@ async def test_a_highlight_whose_ends_lie_in_two_spine_documents_keeps_its_offse
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
+async def test_a_highlight_the_recompute_finds_no_locator_for_is_stored_as_sql_null(
+    db_session: AsyncSession, minimal_book: models.Book
+) -> None:
+    across_documents = await plant(
+        db_session,
+        await highlight(db_session, minimal_book, "Two documents", PLACEABLE_START, SESSION_END),
+        locator=OLD_LOCATOR,
+    )
+
+    await recompute_outdated(db_session)
+
+    without_locator = await db_session.scalars(
+        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
+    )
+    assert without_locator.all() == [across_documents.id]
+
+
 async def test_a_recompute_is_not_an_edit_of_the_highlights_it_rewrites(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:

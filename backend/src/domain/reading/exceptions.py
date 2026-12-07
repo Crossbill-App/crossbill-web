@@ -28,6 +28,13 @@ class HighlightNotFoundError(EntityNotFoundError):
         super().__init__("Highlight", highlight_id)
 
 
+class BookmarkNotFoundError(EntityNotFoundError):
+    """Raised when a bookmark cannot be found."""
+
+    def __init__(self, bookmark_id: int) -> None:
+        super().__init__("Bookmark", bookmark_id)
+
+
 class ChapterNotFoundError(EntityNotFoundError):
     """Raised when a chapter cannot be found."""
 

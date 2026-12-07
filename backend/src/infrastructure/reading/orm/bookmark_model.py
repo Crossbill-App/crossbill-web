@@ -13,13 +13,13 @@ if TYPE_CHECKING:
 
 
 class Bookmark(Base):
-    """Bookmark model for tracking reading progress within a book."""
+    """A highlight saved into a book's index so the user can jump back to it."""
 
     __tablename__ = "bookmarks"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     highlight_id: Mapped[int] = mapped_column(
-        ForeignKey("highlights.id", ondelete="CASCADE"), index=True, nullable=False
+        ForeignKey("highlights.id", ondelete="CASCADE"), index=True, unique=True, nullable=False
     )
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
