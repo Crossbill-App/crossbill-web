@@ -48,8 +48,11 @@ class BookReflection(AggregateRoot[BookReflectionId]):
     ) -> None:
         """Replace every answer and linked note at once."""
         _require_one_role_per_note(answers, note_ids)
+        if answers == self.answers and tuple(note_ids) == self.note_ids:
+            return
         self.answers = dict(answers)
         self.note_ids = tuple(note_ids)
+        self.updated_at = datetime.now(UTC)
 
     @classmethod
     def create(cls, user_id: UserId, book_id: BookId) -> BookReflection:

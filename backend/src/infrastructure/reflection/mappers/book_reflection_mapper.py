@@ -50,14 +50,12 @@ class BookReflectionMapper:
             orm_model = BookReflectionORM(id=orm_id(domain_entity.id))
         orm_model.user_id = domain_entity.user_id.value
         orm_model.book_id = domain_entity.book_id.value
+        orm_model.updated_at = domain_entity.updated_at
         return orm_model
 
     def to_note_roles(self, domain_entity: BookReflection) -> set[NoteRole]:
         """The note rows a reflection's answers and linked notes are stored as."""
-        return {
-            *(
-                (note_id.value, question.value)
-                for question, note_id in domain_entity.answers.items()
-            ),
-            *((note_id.value, None) for note_id in domain_entity.note_ids),
+        answers: set[NoteRole] = {
+            (note_id.value, question.value) for question, note_id in domain_entity.answers.items()
         }
+        return answers | {(note_id.value, None) for note_id in domain_entity.note_ids}

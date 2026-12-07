@@ -245,8 +245,5 @@ class TestUpsertBookReflection:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     async def test_upsert_book_not_found(self, client: AsyncClient) -> None:
-        response = await client.put(
-            "/api/v1/books/99999/reflection",
-            json=EMPTY_PAYLOAD,
-        )
+        response = await _put_reflection(client, 99999)
         assert response.status_code == status.HTTP_404_NOT_FOUND

@@ -1,6 +1,6 @@
 """Repository for BookReflection domain entities."""
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import BookId, UserId
@@ -59,7 +59,7 @@ class BookReflectionRepository:
             .order_by(book_reflection_notes.c.created_at, book_reflection_notes.c.note_id)
         )
         result = await self.db.execute(stmt)
-        return [(note_id, question) for note_id, question in result.tuples()]
+        return list(result.tuples())
 
     async def _sync_note_roles(
         self, orm_model: BookReflectionORM, reflection: BookReflection
@@ -86,4 +86,3 @@ class BookReflectionRepository:
                     for note_id, question in added
                 ],
             )
-        orm_model.updated_at = func.now()
