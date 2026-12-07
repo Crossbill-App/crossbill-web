@@ -4,7 +4,7 @@ What an upload or an edit stores is covered through the endpoints; these pin how
 many statements a write takes and that what it hands back is what it stored.
 """
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 
 import pytest
@@ -20,6 +20,7 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.reading.entities.highlight import Highlight
+from src.domain.reading.exceptions import HighlightNotFoundError
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.models import Book
 from src.models import Highlight as HighlightORM
@@ -123,3 +124,19 @@ async def test_a_save_returns_the_highlight_as_stored(
     stored = await highlights.find_by_id(highlight.id, READER)
     assert stored is not None
     assert asdict(stored) == asdict(saved)
+
+
+async def test_a_save_changes_no_highlight_of_another_reader(
+    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+) -> None:
+    highlight = await a_stored_highlight(db_session, highlights, test_book)
+    claimed_by_another = replace(highlight, user_id=UserId(READER.value + 1))
+    claimed_by_another.soft_delete()
+
+    with pytest.raises(HighlightNotFoundError):
+        await highlights.save(claimed_by_another)
+
+    db_session.expire_all()
+    stored = await highlights.find_by_id(highlight.id, READER)
+    assert stored is not None
+    assert stored.deleted_at is None

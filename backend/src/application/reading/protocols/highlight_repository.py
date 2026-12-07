@@ -84,7 +84,11 @@ class HighlightRepositoryProtocol(Protocol):
         ...
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """Write changes to a stored highlight; a new one goes through ``insert``."""
+        """Write changes to a stored highlight; a new one goes through ``insert``.
+
+        Raises:
+            HighlightNotFoundError: If the highlight's user owns no highlight with its id
+        """
         ...
 
     async def insert(self, highlights: list[NewHighlight]) -> list[Highlight]:
