@@ -191,7 +191,7 @@ class CreateHighlightFromLocatorUseCase:
             koreader_note=note or None,
             origin_device_id=WEB_READER_DEVICE_ID,
         )
-        [saved] = await self.highlight_repository.bulk_save([NewHighlight(highlight, locator)])
+        [saved] = await self.highlight_repository.insert([NewHighlight(highlight, locator)])
         await self.embedding_enqueuer.enqueue_for(ContentType.HIGHLIGHT, saved.id.value, user_id)
 
         logger.info(

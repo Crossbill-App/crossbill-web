@@ -40,7 +40,10 @@ async def with_locators(
         dict(enumerate(highlight.xpoints for highlight in highlights)),
         book_locations.locator_of,
     )
-    return [NewHighlight(highlight, locators[index]) for index, highlight in enumerate(highlights)]
+    return [
+        NewHighlight(highlight, locator)
+        for highlight, locator in zip(highlights, locators.values(), strict=True)
+    ]
 
 
 async def store_highlight_locators(

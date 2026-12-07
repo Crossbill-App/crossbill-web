@@ -5,7 +5,7 @@ disabled and swallows enqueue failures, since the backfill reconciles a missed
 embedding later and a create or upload must never fail over one.
 
 Call it *after* the repository save -- the repositories commit inside
-``save``/``bulk_save``, so a job starting immediately still reads the new row.
+``save``/``insert``, so a job starting immediately still reads the new row.
 The queue mechanics live in ``batching``; only this path's policy is here.
 """
 

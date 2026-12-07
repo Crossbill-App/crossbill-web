@@ -65,6 +65,7 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
     at,
+    ids_without_locator,
     offsets,
 )
 
@@ -477,10 +478,7 @@ async def test_a_highlight_whose_ends_lie_in_two_spine_documents_keeps_its_offse
 
     row = await stored(db_session, across)
     assert offsets(row) == at(136, 225)
-    without_locator = await db_session.scalars(
-        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
-    )
-    assert without_locator.all() == [across.id]
+    assert await ids_without_locator(db_session) == [across.id]
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 

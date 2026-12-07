@@ -66,12 +66,12 @@ def highlights(db_session: AsyncSession) -> HighlightRepository:
     return HighlightRepository(db_session)
 
 
-async def test_bulk_save_takes_one_statement_however_many_highlights(
+async def test_an_insert_takes_one_statement_however_many_highlights(
     db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
 ) -> None:
     """Some with a note and some without, which must not split the batch."""
     with recorded_statements(db_session) as statements:
-        await highlights.bulk_save(
+        await highlights.insert(
             [NewHighlight(a_highlight(test_book, paragraph), None) for paragraph in (1, 2, 3)]
         )
 
@@ -79,10 +79,10 @@ async def test_bulk_save_takes_one_statement_however_many_highlights(
     assert statements[0].startswith("INSERT INTO highlights")
 
 
-async def test_bulk_save_returns_the_stored_highlights_in_the_order_given(
+async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
     db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
 ) -> None:
-    saved = await highlights.bulk_save(
+    saved = await highlights.insert(
         [NewHighlight(a_highlight(test_book, paragraph), None) for paragraph in (3, 1, 2)]
     )
 

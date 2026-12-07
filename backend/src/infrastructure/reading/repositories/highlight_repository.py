@@ -125,17 +125,7 @@ class HighlightRepository:
         return highlight, flashcards, tags
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """
-        Write changes to a stored highlight; its Locator is left as it is.
-
-        A new highlight is inserted by ``bulk_save``, with its Locator.
-
-        Args:
-            highlight: Stored Highlight domain entity
-
-        Returns:
-            Highlight as stored
-        """
+        """Write changes to a stored highlight; its Locator is left as it is."""
         stmt = select(HighlightORM).where(HighlightORM.id == highlight.id.value)
         result = await self.db.execute(stmt)
         existing_orm = result.scalar_one()
@@ -247,17 +237,10 @@ class HighlightRepository:
         result = await self.db.execute(stmt)
         return [self.mapper.to_domain(orm) for orm in result.scalars().all()]
 
-    async def bulk_save(self, highlights: list[NewHighlight]) -> list[Highlight]:
-        """
-        Bulk save highlights efficiently, each with its Locator, in one commit.
+    async def insert(self, highlights: list[NewHighlight]) -> list[Highlight]:
+        """Insert new highlights, each with its Locator, in one statement and one commit.
 
-        All highlights must have placeholder IDs (new highlights).
-
-        Args:
-            highlights: New Highlight domain entities with their Locators
-
-        Returns:
-            List of highlights with updated IDs from database
+        Returns them as stored, in the order given.
         """
         if not highlights:
             return []
@@ -325,8 +308,7 @@ class HighlightRepository:
         return len(edits)
 
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the Locator derived again from each stored highlight's xpointers; ``None``
-        records that the highlight's range has no single Locator.
+        """Write the Locator derived again from each stored highlight's xpointers.
 
         Leaves ``updated_at`` alone: a derived Locator is not an edit.
 

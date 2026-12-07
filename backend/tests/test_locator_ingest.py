@@ -139,6 +139,14 @@ async def stored(db_session: AsyncSession, text: str) -> models.Highlight:
     return result.scalar_one()
 
 
+async def ids_without_locator(db_session: AsyncSession) -> list[int]:
+    """The highlights whose Locator is SQL NULL, which a JSON null is not."""
+    rows = await db_session.scalars(
+        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
+    )
+    return list(rows)
+
+
 def page_view(
     start_xpoint: str,
     end_xpoint: str,
@@ -279,10 +287,7 @@ async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_
     assert response.json()["highlights_created"] == 2
     row = await stored(db_session, ACROSS_DOCUMENTS_TEXT)
     assert offsets(row) == at(136, 225)
-    without_locator = await db_session.scalars(
-        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
-    )
-    assert without_locator.all() == [row.id]
+    assert await ids_without_locator(db_session) == [row.id]
 
 
 async def test_a_resynced_highlight_without_a_locator_is_not_derived_again(

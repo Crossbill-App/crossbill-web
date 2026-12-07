@@ -125,12 +125,11 @@ class HighlightUploadUseCase:
         4. Creates domain entities using factory methods, each under the chapter
            whose range holds its start, refusing the highlights the book's EPUB
            cannot place
-        5. Deduplicates using domain service, and derives the Readium Locator of
-           each unique highlight from its xpointers; a derivation that raises
-           fails the sync here, before steps 6 to 8 write
+        5. Deduplicates using domain service, and derives each unique highlight's
+           Readium Locator
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
-        8. Bulk saves unique highlights, each with its Locator
+        8. Inserts the unique highlights, each with its Locator
 
         Args:
             client_book_id: Book identifier from client
@@ -247,9 +246,9 @@ class HighlightUploadUseCase:
         )
         await self._sync_device_edits_of_duplicates(duplicates, stored_duplicates, book_id)
 
-        # Step 8: Bulk save unique highlights, with their Locators
+        # Step 8: Insert the unique highlights, with their Locators
         if to_insert:
-            saved = await self.highlight_repository.bulk_save(to_insert)
+            saved = await self.highlight_repository.insert(to_insert)
             await self._embedding_enqueuer.enqueue_many(
                 ContentType.HIGHLIGHT,
                 [highlight.id.value for highlight in saved],
