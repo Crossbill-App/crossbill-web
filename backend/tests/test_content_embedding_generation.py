@@ -57,12 +57,12 @@ def use_case(
 
 async def stored_vectors(db: AsyncSession) -> dict[int, list[float]]:
     """Highlight id -> stored vector, for every highlight embedding in the index."""
-    rows = (
-        await db.execute(
-            select(Embedding).where(Embedding.content_type == ContentType.HIGHLIGHT.value)
+    rows = await db.execute(
+        select(Highlight.id, Embedding.embedding).join(
+            Embedding, Embedding.highlight_id == Highlight.id
         )
-    ).scalars()
-    return {row.content_id: list(row.embedding) for row in rows}
+    )
+    return {key: list(vector) for key, vector in rows.tuples()}
 
 
 async def embed(use_case: GenerateContentEmbeddingsUseCase, *highlights: Highlight) -> None:
@@ -99,7 +99,7 @@ class TestIdempotency:
 
         assert model.calls == [["never indexed"]]
         row = (await db_session.execute(select(Embedding))).scalar_one()
-        assert (row.content_id, row.book_id, list(row.embedding)) == (
+        assert (row.highlight_id, row.book_id, list(row.embedding)) == (
             fresh.id,
             test_book.id,
             FRESH_VECTOR,

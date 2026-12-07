@@ -25,6 +25,7 @@ from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
 from src.infrastructure.reading.orm.chapter_digest_model import ChapterDigest as ChapterDigestORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
+from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 
 #: Longest text sent to the embedding model, in characters.
@@ -279,11 +280,7 @@ class ContentSource:
             EmbeddingORM.model_name.label("stored_model_name"),
             EmbeddingORM.model_version.label("stored_model_version"),
             EmbeddingORM.content_hash.label("stored_content_hash"),
-        ).outerjoin(
-            EmbeddingORM,
-            (EmbeddingORM.content_type == content_type.value)
-            & (EmbeddingORM.content_id == id_column),
-        )
+        ).outerjoin(EmbeddingORM, CONTENT_KEYS[content_type] == id_column)
 
     def _is_stale(self, row: Row[Any], text: str) -> bool:
         """The ADR-0002 spine: missing, model-drifted, or content-drifted.
@@ -319,7 +316,7 @@ class ContentSource:
         """Embeddings left behind by a soft-deleted highlight.
 
         Only a highlight can strand one. Notes and digests are hard-deleted
-        only, and their typed FK anchors cascade the embedding away in either
+        only, and their content keys cascade the embedding away in either
         race ordering: the FK check takes ``FOR KEY SHARE`` on the referenced
         row, so a concurrent DELETE either waits for the insert and then
         cascades it, or wins and the insert fails on the FK -- leaving the retry
@@ -336,12 +333,12 @@ class ContentSource:
         ``get_embeddable`` returns ``None`` and the existing "source missing ->
         delete_for" branch removes the row. No separate delete path needed.
         """
-        # Positive form on the anchor column, which has a partial index --
+        # Positive form on the content key, which has a partial index --
         # cheaper than an anti-join against every live highlight.
-        soft_deleted = select(HighlightORM.id).where(HighlightORM.deleted_at.is_not(None))
-        stmt = select(EmbeddingORM.content_id).where(
-            EmbeddingORM.user_id == user_id,
-            EmbeddingORM.highlight_id.in_(soft_deleted),
+        stmt = (
+            select(HighlightORM.id)
+            .join(EmbeddingORM, EmbeddingORM.highlight_id == HighlightORM.id)
+            .where(EmbeddingORM.user_id == user_id, HighlightORM.deleted_at.is_not(None))
         )
         if book_id is not None:
             stmt = stmt.where(EmbeddingORM.book_id == book_id)

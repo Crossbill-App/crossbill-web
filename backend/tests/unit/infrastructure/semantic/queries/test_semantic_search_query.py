@@ -5,18 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.semantic.content_type import ContentType
 from src.infrastructure.notes.orm.associations import note_books
+from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.models import Embedding, Highlight, Note, User
 from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, book_row, device_datetime
 
 USER_ID = 1
 OTHER_USER_ID = 2
-
-#: Which cascade anchor each content type populates, as the repository sets it.
-_ANCHOR_COLUMN = {
-    ContentType.NOTE: "note_id",
-    ContentType.HIGHLIGHT: "highlight_id",
-}
 
 
 async def _add_source(
@@ -26,9 +21,9 @@ async def _add_source(
     user_id: int,
     linked_book_ids: tuple[int, ...] = (),
 ) -> None:
-    """Create the row the embedding's anchor points at.
+    """Create the row the embedding's key points at.
 
-    The anchor is a real foreign key and the CHECK requires it to be set, so an
+    The key is a real foreign key and the CHECK requires one to be set, so an
     embedding cannot be planted for content that does not exist.
     """
     if content_type is ContentType.NOTE:
@@ -68,14 +63,12 @@ async def _add_embedding(
     db.add(
         Embedding(
             user_id=user_id,
-            content_type=content_type.value,
-            content_id=content_id,
             book_id=book_id,
             embedding=vector,
             model_name="bge-m3",
             model_version="1",
             content_hash="h" * 64,
-            **{_ANCHOR_COLUMN[content_type]: content_id},
+            **{CONTENT_KEYS[content_type].key: content_id},
         )
     )
     await db.commit()
