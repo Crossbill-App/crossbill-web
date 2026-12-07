@@ -19,6 +19,9 @@ export interface BookReflectionUpdateRequest {
   do_i_agree_note_id?: number | null;
   /** Q4 answer note id */
   so_what_note_id?: number | null;
-  /** Linked term/concept notes */
+  /**
+   * Linked term/concept notes
+   * @items.exclusiveMinimum 0
+   */
   note_ids?: number[];
 }

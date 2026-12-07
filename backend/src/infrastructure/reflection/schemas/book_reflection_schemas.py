@@ -1,6 +1,6 @@
 """Pydantic schemas for BookReflection API request/response validation."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt
 
 from src.domain.reflection.entities.book_reflection import ReflectionQuestion
 
@@ -32,11 +32,13 @@ class BookReflectionUpdateRequest(BaseModel):
     A note may serve only one role: one answer, or one entry in ``note_ids``.
     """
 
-    what_is_it_about_note_id: int | None = Field(None, description="Q1 answer note id")
-    what_does_it_say_note_id: int | None = Field(None, description="Q2 answer note id")
-    do_i_agree_note_id: int | None = Field(None, description="Q3 answer note id")
-    so_what_note_id: int | None = Field(None, description="Q4 answer note id")
-    note_ids: list[int] = Field(default_factory=list, description="Linked term/concept notes")
+    what_is_it_about_note_id: PositiveInt | None = Field(None, description="Q1 answer note id")
+    what_does_it_say_note_id: PositiveInt | None = Field(None, description="Q2 answer note id")
+    do_i_agree_note_id: PositiveInt | None = Field(None, description="Q3 answer note id")
+    so_what_note_id: PositiveInt | None = Field(None, description="Q4 answer note id")
+    note_ids: list[PositiveInt] = Field(
+        default_factory=list, description="Linked term/concept notes"
+    )
 
     def answers(self) -> dict[ReflectionQuestion, int]:
         """The answered questions and their answer note ids."""
