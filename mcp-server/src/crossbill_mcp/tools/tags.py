@@ -5,7 +5,7 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from crossbill_mcp.client import CrossbillClient
+from crossbill_mcp.client import CrossbillClient, TagGroupAssignment
 
 
 def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
@@ -45,19 +45,20 @@ def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
         book_id: int,
         tag_id: int,
         name: str | None = None,
-        tag_group_id: int | None = None,
+        tag_group: TagGroupAssignment | None = None,
     ) -> str:
-        """Rename a tag and/or move it into a tag group.
+        """Rename a tag and/or move it into or out of a tag group.
 
         Args:
             book_id: The ID of the book the tag belongs to
             tag_id: The ID of the tag to update
             name: New tag name (1-100 characters); omit to keep the current one
-            tag_group_id: ID of the tag group to move the tag into; omit to
-                take the tag out of whatever group it is in
+            tag_group: The tag group to put the tag in, as {"tag_group_id": 7},
+                or {"tag_group_id": null} to take it out of its group; omit to
+                keep the tag in its current group
         """
         result = await client.update_tag(
-            book_id, tag_id, name=name, tag_group_id=tag_group_id
+            book_id, tag_id, name=name, tag_group=tag_group
         )
         return json.dumps(result, indent=2, default=str)
 
