@@ -1,4 +1,4 @@
-"""Migration 109 drops the second index on each primary key and its downgrade restores it."""
+"""Migration 109 drops the indexes that only repeat a primary key and its downgrade restores them."""
 
 from collections.abc import Iterator
 
@@ -11,38 +11,51 @@ from tests.migrations import load_migration
 
 migration = load_migration("109_drop_duplicate_primary_key_indexes.py")
 
+ID_INDEXES = {f"ix_{table}_id" for table in migration.TABLES}
+LEADING_COLUMN_INDEXES = {
+    f"ix_{table}_{key[0]}" for table, key in migration.ASSOCIATION_KEYS.items()
+}
+SECOND_COLUMN_INDEXES = {
+    f"ix_{table}_{key[1]}" for table, key in migration.ASSOCIATION_KEYS.items()
+}
+
 
 @pytest.fixture
 def connection() -> Iterator[sa.Connection]:
-    """A database where every table of the migration has its primary key indexed twice."""
+    """A database with every table of the migration, indexed as it is before the upgrade."""
     metadata = sa.MetaData()
     for table in migration.TABLES:
         sa.Table(table, metadata, sa.Column("id", sa.Integer, primary_key=True, index=True))
+    for table, key in migration.ASSOCIATION_KEYS.items():
+        sa.Table(
+            table,
+            metadata,
+            *(sa.Column(column, sa.Integer, primary_key=True, index=True) for column in key),
+        )
     engine = sa.create_engine("sqlite://")
     metadata.create_all(engine)
     with engine.connect() as connection:
         yield connection
 
 
-def _id_indexes(connection: sa.Connection) -> set[str]:
+def _indexes(connection: sa.Connection) -> set[str | None]:
     inspector = sa.inspect(connection)
     return {
         index["name"]
         for table in inspector.get_table_names()
         for index in inspector.get_indexes(table)
-        if index["column_names"] == ["id"] and index["name"] is not None
     }
 
 
-def test_upgrade_drops_every_id_index_and_downgrade_restores_them(
+def test_upgrade_drops_the_redundant_indexes_and_downgrade_restores_them(
     connection: sa.Connection,
 ) -> None:
-    expected = {f"ix_{table}_id" for table in migration.TABLES}
-    assert _id_indexes(connection) == expected
+    before = ID_INDEXES | LEADING_COLUMN_INDEXES | SECOND_COLUMN_INDEXES
+    assert _indexes(connection) == before
 
     with Operations.context(MigrationContext.configure(connection)):
         migration.upgrade()
-        assert _id_indexes(connection) == set()
+        assert _indexes(connection) == SECOND_COLUMN_INDEXES
 
         migration.downgrade()
-        assert _id_indexes(connection) == expected
+        assert _indexes(connection) == before
