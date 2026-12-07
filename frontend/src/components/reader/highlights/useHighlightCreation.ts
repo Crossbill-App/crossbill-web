@@ -56,7 +56,7 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
         (cached = loaded) => withLocator(cached, item)
       );
     } catch {
-      // A highlight the server cannot place is not drawn, which is the rule for every other.
+      // A highlight whose Locator cannot be fetched is not drawn, like any with no Locator.
     }
   };
 
