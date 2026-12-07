@@ -98,7 +98,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   // Latched, so that nothing done to the address after the book opens can move it.
   const [jump] = useState(target ?? null);
   const landing = useReaderLanding(bookId, jump, details?.chapters);
-  const placedHighlights = useHighlightDecorations(bookId, highlights);
+  const drawnHighlights = useHighlightDecorations(bookId, highlights);
   const creation = useHighlightCreation(bookId);
   const { showSnackbar } = useSnackbar();
   const book = useEbookReader({
@@ -145,11 +145,11 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   const workflow = useSelectionWorkflow(book, creation);
   const decorations = useMemo(
     () => [
-      ...placedHighlights,
+      ...drawnHighlights,
       ...creation.standIns,
       ...(workflow.heldPassage ? [heldPassageDecoration(workflow.heldPassage)] : []),
     ],
-    [placedHighlights, creation.standIns, workflow.heldPassage]
+    [drawnHighlights, creation.standIns, workflow.heldPassage]
   );
   // Pushed to whichever reader is on screen, the one it opened with or a retry's.
   const applyDecorations = book.applyDecorations;

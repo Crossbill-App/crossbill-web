@@ -66,12 +66,12 @@ const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding 
 const jumpFrom = (
   target: ReaderTarget,
   chapters: ChapterWithHighlights[],
-  placed: HighlightLocatorResponse | undefined
+  highlightLocator: HighlightLocatorResponse | undefined
 ): ReaderLanding =>
   target.kind === 'chapter'
     ? { locator: null, chapter: chapterHintForChapter(chapters, target.id) }
     : {
-        locator: placed?.locator ? fromLocatorSchema(placed.locator) : null,
+        locator: highlightLocator?.locator ? fromLocatorSchema(highlightLocator.locator) : null,
         chapter: chapterHintForHighlight(chapters, target.id),
       };
 

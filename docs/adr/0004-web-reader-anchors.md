@@ -284,6 +284,10 @@ on replace — are gone with the design that incurred them.*
 - **A row can be unplaceable, and callers must render that.** A null or stale
   locator is answered as "cannot place this" rather than recomputed, so every
   read path drawing one needs the empty case.
+
+  > **Amended by *Amendment 20*.** A highlight row with a null locator is one
+  > whose range has no single Locator, not one the book cannot place. Callers
+  > still render the empty case.
 - **Two representations to reason about.** A reader-facing bug now has one more
   question in it: is the stored xpointer wrong, or the locator derived from it?
   Verification and the source hash are what keep that question answerable.
@@ -1051,6 +1055,9 @@ cache amortised ~1 ms" understates what the seam is actually for.
 A missing locator, or one whose `locator_source_hash` no longer matches the
 book's EPUB, is answered as **unplaceable**. No read path falls back to deriving
 one.
+
+> **Amended by *Amendment 20*.** A highlight's missing Locator means only that
+> its range has no single Locator, not that the book cannot place the highlight.
 
 **That includes `web_reading_positions`.** *Amendment 3* specifies that table
 without a source hash, and it needs one on the same terms as the columns #839

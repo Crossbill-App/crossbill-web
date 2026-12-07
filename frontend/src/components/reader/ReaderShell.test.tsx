@@ -30,9 +30,9 @@ import { aFakeLocation, aFakeScreen, type FakeEbookReader } from '@tests/fakes/F
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import {
   aHighlightLocator,
+  aHighlightWithNoLocator,
   aPassage,
   aResumePosition,
-  anUnplacedHighlight,
   nowhereToResume,
 } from '@tests/fixtures/publication';
 import { expectAWriteOnceTheDebounceRunsOut, fakeTheClock } from '@tests/harness/fakeClock';
@@ -1281,7 +1281,7 @@ test('a jump the navigator refused falls back to the chapter, and says so', asyn
 });
 
 test.each([
-  ['a highlight with no Locator', [anUnplacedHighlight(300)]],
+  ['a highlight with no Locator', [aHighlightWithNoLocator(300)]],
   ['a highlight that no longer exists', []],
 ])('%s opens its chapter, and says so', async (_, locators) => {
   const { screen } = await aJump(locators);
@@ -1294,7 +1294,7 @@ test.each([
 
 test("a highlight whose chapter this edition's contents do not name opens at the start, and says so", async () => {
   const { screen } = await aJump(
-    [anUnplacedHighlight(300)],
+    [aHighlightWithNoLocator(300)],
     [theChapterOf300({ name: 'On Forgetting' })]
   );
 
@@ -1306,7 +1306,9 @@ test("a highlight whose chapter this edition's contents do not name opens at the
 });
 
 test("a jump waits for the book's chapters before opening", async () => {
-  const { screen } = await aJump([anUnplacedHighlight(300)], undefined, { detailsDelayMs: 500 });
+  const { screen } = await aJump([aHighlightWithNoLocator(300)], undefined, {
+    detailsDelayMs: 500,
+  });
 
   readers[0].resolveOpen({ toc: A_TOC });
 
@@ -1359,7 +1361,7 @@ const THE_START_OF_PART_TWO = {
 test('a repeated chapter title falls back to the right one of them', async () => {
   // Numbered against their ids, so an order by id would pick the first part's.
   const { screen } = await aJump(
-    [anUnplacedHighlight(300)],
+    [aHighlightWithNoLocator(300)],
     [
       theChapterOf300({ id: 10, name: 'Introduction', chapter_number: 3 }),
       aChapter({ id: 20, name: 'Introduction', chapter_number: 1 }),
@@ -1376,7 +1378,7 @@ test('a repeated chapter title falls back to the right one of them', async () =>
 
 test('an ambiguous chapter title falls back to the start instead of guessing', async () => {
   const { screen } = await aJump(
-    [anUnplacedHighlight(300)],
+    [aHighlightWithNoLocator(300)],
     [theChapterOf300({ name: 'Introduction' })]
   );
 
@@ -1389,7 +1391,7 @@ test('an ambiguous chapter title falls back to the start instead of guessing', a
 
 test('a chapter title the contents name once is the fallback, however often the book repeats it', async () => {
   const { screen } = await aJump(
-    [anUnplacedHighlight(300)],
+    [aHighlightWithNoLocator(300)],
     [
       aChapter({ id: 10, name: 'On Memory', chapter_number: 1 }),
       theChapterOf300({ id: 20, name: 'On Memory', chapter_number: 2 }),
@@ -1403,7 +1405,7 @@ test('a chapter title the contents name once is the fallback, however often the 
 
 test('a chapter title differing only in spacing and case still matches', async () => {
   const { screen } = await aJump(
-    [anUnplacedHighlight(300)],
+    [aHighlightWithNoLocator(300)],
     [theChapterOf300({ name: '  on MEMORY\n' })]
   );
 
@@ -1504,8 +1506,8 @@ test('the page-turn buttons stand aside on a phone and come back on a wider scre
 });
 
 /**
- * A book's highlights are drawn on its pages wherever the server could place
- * them, in the colour of their labels.
+ * A book's highlights that have a Locator are drawn on its pages, in the
+ * colour of their labels.
  */
 const aYellowHighlight = () => aHighlight({ id: 300, label: { ui_color: '#F59E0B' } });
 
@@ -1577,7 +1579,7 @@ test('a label colour that is not six hex digits is drawn in the default', async 
 test('a highlight with no Locator is not drawn, and the one beside it is', async () => {
   await aBookWithHighlights(
     [aYellowHighlight(), aHighlight({ id: 301 })],
-    [aHighlightLocator(300), anUnplacedHighlight(301)]
+    [aHighlightLocator(300), aHighlightWithNoLocator(301)]
   );
 
   await expect.poll(drawnIds).toEqual(['highlight-300']);
@@ -1589,7 +1591,7 @@ test('a place listed for a highlight the book no longer has is not drawn', async
   await expect.poll(drawnIds).toEqual(['highlight-300']);
 });
 
-test('the book is on screen before its highlights are placed', async () => {
+test('the book is on screen before its highlights are drawn', async () => {
   worker.use(...readiumApi());
   const placing = aHold();
   worker.use(...highlightLocatorsApi([aHighlightLocator(300)], { until: placing.released }));
@@ -2143,7 +2145,7 @@ test('a passage the browser no longer shows as selected is drawn, and Highlight 
   await expect.poll(drawnIds).toEqual(['selection-1']);
 });
 
-/** Highlight 400 stored and placed when made, over the handlers given, with a selection up. */
+/** Highlight 400 stored with its Locator when made, over the handlers given, with a selection up. */
 const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.use>) => {
   worker.use(...readiumApi());
   const details = bookApi();
@@ -2163,7 +2165,7 @@ const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.us
   return screen;
 };
 
-test('a highlight made while the placed highlights are still loading is drawn', async () => {
+test('a highlight made while the highlight Locators are still loading is drawn', async () => {
   const placing = aHold();
   let isItsPlaceAnswered = false;
   const screen = await aSelectionOverTheDetails(

@@ -10,8 +10,8 @@ import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import {
   aDetailedPositionList,
   aHighlightLocator,
+  aHighlightWithNoLocator,
   aManifest,
-  anUnplacedHighlight,
   aPassage,
   aResumePosition,
   nowhereToResume,
@@ -936,11 +936,11 @@ test('coming back to the tab leaves the reader where they were reading', async (
   expect(asked()).toEqual([]);
 });
 
-const PLACED_TEXT = 'Attention is the rarest and purest form of generosity.';
-const UNPLACED_TEXT = 'The map is not the territory.';
+const DRAWN_TEXT = 'Attention is the rarest and purest form of generosity.';
+const UNDRAWN_TEXT = 'The map is not the territory.';
 
 const aBookMarkedAtThePassage = () => {
-  const highlights = [aHighlight({ id: 302, text: PLACED_TEXT })];
+  const highlights = [aHighlight({ id: 302, text: DRAWN_TEXT })];
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
   const resume = readingPositionApi(aResumePosition());
@@ -975,8 +975,8 @@ test('a jump lands on the page holding the passage', async () => {
   await expectThePassageOnThePage();
 });
 
-/** A jump to highlight 302, which the server cannot place, made in a chapter of this name. */
-const aJumpToAnUnplacedHighlightIn = async (chapterName: string) => {
+/** A jump to highlight 302, which has no Locator, made in a chapter of this name. */
+const aJumpToAHighlightWithNoLocatorIn = async (chapterName: string) => {
   const highlights = [aHighlight({ id: 302 })];
   worker.use(
     ...bookApi({
@@ -984,12 +984,12 @@ const aJumpToAnUnplacedHighlightIn = async (chapterName: string) => {
     }).handlers
   );
   worker.use(...readiumApi());
-  worker.use(...highlightLocatorApi([anUnplacedHighlight(302)]));
+  worker.use(...highlightLocatorApi([aHighlightWithNoLocator(302)]));
   return await renderApp({ path: '/book/1/read?highlightId=302' });
 };
 
-test('a highlight that cannot be placed opens its chapter, and says so', async () => {
-  const screen = await aJumpToAnUnplacedHighlightIn('On Memory');
+test('a highlight with no Locator opens its chapter, and says so', async () => {
+  const screen = await aJumpToAHighlightWithNoLocatorIn('On Memory');
 
   await expectProgress(screen, '50%');
   await expect
@@ -1003,7 +1003,7 @@ test('a highlight that cannot be placed opens its chapter, and says so', async (
 });
 
 test('a highlight whose chapter is not in this edition opens at the start, and says so', async () => {
-  const screen = await aJumpToAnUnplacedHighlightIn('On Forgetting');
+  const screen = await aJumpToAHighlightWithNoLocatorIn('On Forgetting');
 
   await expectProgress(screen, '0%');
   await expect
@@ -1042,13 +1042,13 @@ test('a book is opened with its highlights drawn on the page', async () => {
   await expect.poll(() => drawnOn(document), { timeout: 5_000 }).toEqual(['p:rarest and purest']);
 });
 
-/** Only 300 is placed, so a tap is unambiguous while the dialog still pages over both. */
+/** Only 300 has a Locator and is drawn, so a tap is unambiguous while the dialog still pages over both. */
 const aBookWithAPaintedHighlight = async ({
   onLocatorsRequest,
 }: { onLocatorsRequest?: () => void } = {}) => {
   const highlights = [
-    aHighlight({ id: 300, text: PLACED_TEXT }),
-    aHighlight({ id: 301, text: UNPLACED_TEXT }),
+    aHighlight({ id: 300, text: DRAWN_TEXT }),
+    aHighlight({ id: 301, text: UNDRAWN_TEXT }),
   ];
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
   worker.use(...readiumApi());
@@ -1087,7 +1087,7 @@ test('tapping a highlight opens it', async () => {
 
   await tapTheHighlight();
 
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   expect(screen.router.state.location.search).toEqual({ highlightId: 300 });
 });
 
@@ -1116,7 +1116,7 @@ test('closing a tapped highlight goes back to the book', async () => {
   const screen = await aBookWithAPaintedHighlight();
   const before = historyIndex(screen);
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
 
   await screen.getByRole('button', { name: 'Close dialog' }).click();
 
@@ -1127,7 +1127,7 @@ test('the back button closes a tapped highlight, not the book', async () => {
   const screen = await aBookWithAPaintedHighlight();
   const before = historyIndex(screen);
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   const asked = watchTheEngine();
 
   window.history.back();
@@ -1139,23 +1139,23 @@ test('the back button closes a tapped highlight, not the book', async () => {
 test('arrow keys page between highlights without turning the book underneath', async () => {
   const screen = await aBookWithAPaintedHighlight();
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   const asked = watchTheEngine();
 
   await userEvent.keyboard('{ArrowRight}');
 
-  await expectTheDialogShowing(screen, UNPLACED_TEXT);
+  await expectTheDialogShowing(screen, UNDRAWN_TEXT);
   expect(asked()).toEqual([]);
 });
 
 test('an arrow key after paging to the last highlight does not turn the book underneath', async () => {
   const screen = await aBookWithAPaintedHighlight();
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   // The last highlight disables Next, and focus falls to the dialog's container,
   // which Readium does not count as interactive, so it would turn the page.
   await screen.getByRole('dialog').getByRole('button', { name: 'Next', exact: true }).click();
-  await expectTheDialogShowing(screen, UNPLACED_TEXT);
+  await expectTheDialogShowing(screen, UNDRAWN_TEXT);
   const asked = watchTheEngine();
 
   await userEvent.keyboard('{ArrowRight}');
@@ -1169,7 +1169,7 @@ test('deleting a highlight takes its mark off the page and fetches no Locators a
     onLocatorsRequest: () => (locatorRequests += 1),
   });
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
 
   await screen.getByRole('button', { name: 'Delete highlight' }).click();
   await expect.element(screen.getByRole('alertdialog', { name: /delete/i })).toBeVisible();
@@ -1183,7 +1183,7 @@ test('deleting a highlight takes its mark off the page and fetches no Locators a
 test('arrow keys turn the page again once the dialog is closed', async () => {
   const screen = await aBookWithAPaintedHighlight();
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   await screen.getByRole('button', { name: 'Close dialog' }).click();
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
@@ -1219,7 +1219,7 @@ test('tapping the highlight the reader arrived at opens it, and Back closes it',
   const before = historyIndex(screen);
 
   await tapTheHighlight();
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   window.history.back();
 
   await expectBackAtTheBook(screen, before);
@@ -1238,7 +1238,7 @@ const aBookThatStoresHighlights = async (answer: HighlightCreationAnswer) => {
   const creation = highlightCreationApi([answer], {
     onCreated: (id) => {
       created.push(id);
-      const highlights = [aHighlight({ id, text: PLACED_TEXT })];
+      const highlights = [aHighlight({ id, text: DRAWN_TEXT })];
       details.state.book = aBookDetails({ chapters: [aChapter({ highlights })] });
     },
   });
@@ -1290,7 +1290,7 @@ test('a saved highlight is drawn once, and tapping it opens it', async () => {
       return screen.getByRole('dialog').query() !== null;
     })
     .toBe(true);
-  await expectTheDialogShowing(screen, PLACED_TEXT);
+  await expectTheDialogShowing(screen, DRAWN_TEXT);
   await expect.poll(() => drawnRanges(document)).toHaveLength(1);
   expect(locatorListRequests()).toBe(1);
 });

@@ -123,7 +123,7 @@ export const aDetailedPositionList = (): PositionList => ({
   ],
 });
 
-/** A highlight the server placed over the quoted words of chapter one's paragraph. */
+/** A highlight whose Locator names the quoted words of chapter one's paragraph. */
 export const aHighlightLocator = (highlightId: number): HighlightLocatorResponse => ({
   highlight_id: highlightId,
   locator: {
@@ -137,7 +137,7 @@ export const aHighlightLocator = (highlightId: number): HighlightLocatorResponse
 /** Which of chapter two's 240 identical paragraphs `aPassage` is in. */
 export const PASSAGE_SELECTOR = 'body > p:nth-of-type(200)';
 
-/** A highlight deep in chapter two, placed as the server places one: a selector and a quote, no position. */
+/** A highlight deep in chapter two, with a Locator as the server stores one: a selector and a quote, no position. */
 export const aPassage = (highlightId: number): HighlightLocatorResponse => ({
   highlight_id: highlightId,
   locator: {
@@ -148,7 +148,7 @@ export const aPassage = (highlightId: number): HighlightLocatorResponse => ({
   },
 });
 
-/** A highlight the server could not find anywhere in the EPUB. */
-export const anUnplacedHighlight = (highlightId: number): HighlightLocatorResponse => ({
+/** A highlight with no Locator: its range has no single Locator. */
+export const aHighlightWithNoLocator = (highlightId: number): HighlightLocatorResponse => ({
   highlight_id: highlightId,
 });

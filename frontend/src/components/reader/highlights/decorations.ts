@@ -40,7 +40,7 @@ export const heldPassageDecoration = (location: EbookLocation): EbookDecoration 
 const tintFor = (highlight: Highlight): string =>
   hexTint(highlight.label?.ui_color, DEFAULT_LABEL_COLOR);
 
-/** One book's highlights as the reader draws them: those the server placed, in their labels' colours. */
+/** One book's highlights as the reader draws them: those with a Locator, in their labels' colours. */
 export const highlightDecorations = (
   locators: HighlightLocatorResponse[],
   highlights: Highlight[]
@@ -48,7 +48,7 @@ export const highlightDecorations = (
   const byId = new Map(highlights.map((highlight) => [highlight.id, highlight]));
   return locators.flatMap(({ highlight_id, locator }) => {
     const highlight = byId.get(highlight_id);
-    // No locator: the server could not place it, and a guess would mark the wrong words.
+    // No Locator: its range has no single one, and a guess would mark the wrong words.
     // No highlight: deleted after the locators were fetched, which are never fetched again.
     if (!locator || !highlight) return [];
     return [
