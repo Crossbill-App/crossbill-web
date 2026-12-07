@@ -4,7 +4,11 @@ Use case for adding a tag to a highlight by name (get-or-create pattern).
 
 import structlog
 
-from src.application.common.ownership import require_belongs_to_book
+from src.application.reading.commands.tag_associations.tagged_highlight import (
+    TaggedHighlight,
+    load_tagged_highlight,
+    require_highlight_in_book,
+)
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
@@ -13,10 +17,6 @@ from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
-from src.domain.learning.entities.flashcard import Flashcard
-from src.domain.reading.entities.highlight import Highlight
-from src.domain.reading.exceptions import HighlightNotFoundError
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.domain.tagging.entities.tag import Tag
 
 logger = structlog.get_logger(__name__)
@@ -37,7 +37,7 @@ class AddTagToHighlightByNameUseCase:
 
     async def add_tag(
         self, book_id: int, highlight_id: int, tag_name: str, user_id: int
-    ) -> tuple[Highlight, list[Flashcard], list[Tag], dict[int, ResolvedLabel]]:
+    ) -> TaggedHighlight:
         """
         Add tag by name, creating if it doesn't exist (get-or-create pattern).
 
@@ -57,10 +57,9 @@ class AddTagToHighlightByNameUseCase:
         user_id_vo = UserId(user_id)
         book_id_vo = BookId(book_id)
 
-        highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
-        if not highlight:
-            raise HighlightNotFoundError(highlight_id)
-        require_belongs_to_book(highlight, book_id_vo, lambda: HighlightNotFoundError(highlight_id))
+        highlight = await require_highlight_in_book(
+            self.highlight_repository, book_id_vo, highlight_id_vo, user_id_vo
+        )
 
         # Get or create tag
         tag = await self.tag_repository.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
@@ -89,19 +88,6 @@ class AddTagToHighlightByNameUseCase:
                 tag_name=tag_name,
             )
 
-        # Reload with relations
-        result = await self.highlight_repository.find_by_id_with_relations(
-            highlight_id_vo, user_id_vo
+        return await load_tagged_highlight(
+            self.highlight_repository, self.label_resolution_service, highlight_id_vo, user_id_vo
         )
-        if not result:
-            raise HighlightNotFoundError(highlight_id)
-        highlight, flashcards, tags_list = result
-
-        # Resolve labels
-        labels: dict[int, ResolvedLabel] = {}
-        if self.label_resolution_service is not None:
-            labels = await self.label_resolution_service.resolve_for_book(
-                user_id_vo, highlight.book_id
-            )
-
-        return highlight, flashcards, tags_list, labels
