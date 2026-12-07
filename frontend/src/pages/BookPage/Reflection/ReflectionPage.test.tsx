@@ -80,6 +80,17 @@ test("the note picker names a note's type the way the cards do", async () => {
   expect(picker.getByText('concept', { exact: true }).elements()).toHaveLength(0);
 });
 
+test("the note picker does not offer the reflection's answers, which cannot also be linked", async () => {
+  const screen = await renderReflection();
+  await expect.element(screen.getByText(THE_FIRST_ANSWER)).toBeVisible();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Link existing note' }));
+
+  const picker = screen.getByRole('dialog');
+  await expect.element(picker.getByText('Attention')).toBeVisible();
+  expect(picker.getByText(THE_QUESTION).elements()).toHaveLength(0);
+});
+
 test("a note card's unlink control is not nested inside the card's own button", async () => {
   const { handlers } = bookApi({
     book: aBookDetails(),

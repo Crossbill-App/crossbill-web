@@ -14,25 +14,29 @@ interface NotePickerDialogProps {
   onClose: () => void;
   bookId: number;
   target: NoteLinkTargetKind;
+  /** Notes the target may not link, left out of the choices. */
+  excludedNoteIds?: number[];
   onSelect: (note: NoteWithLinks) => void;
 }
 
 interface NoteChoicesProps {
   bookId: number;
+  excludedNoteIds: number[];
   onSelect: (note: NoteWithLinks) => void;
 }
 
-const NoteChoices = ({ bookId, onSelect }: NoteChoicesProps) => {
+const NoteChoices = ({ bookId, excludedNoteIds, onSelect }: NoteChoicesProps) => {
   const { t } = useTranslation();
   const { data } = useGetNotesForBookSuspense(bookId);
+  const choices = data.items.filter((note) => !excludedNoteIds.includes(note.id));
 
-  if (data.items.length === 0) {
+  if (choices.length === 0) {
     return <EmptyStateText>{t('notes.notePickerDialog.empty')}</EmptyStateText>;
   }
 
   return (
     <List>
-      {data.items.map((note) => (
+      {choices.map((note) => (
         <ListItemButton key={note.id} onClick={() => onSelect(note)} sx={{ px: 0 }}>
           <ListItemText primary={note.title} />
           <NoteKindChip kind={note.kind} />
@@ -47,6 +51,7 @@ export const NotePickerDialog = ({
   onClose,
   bookId,
   target,
+  excludedNoteIds = [],
   onSelect,
 }: NotePickerDialogProps) => {
   const { t } = useTranslation();
@@ -65,7 +70,7 @@ export const NotePickerDialog = ({
       }
       maxWidth="sm"
     >
-      <NoteChoices bookId={bookId} onSelect={onSelect} />
+      <NoteChoices bookId={bookId} excludedNoteIds={excludedNoteIds} onSelect={onSelect} />
     </CommonDialog>
   );
 };

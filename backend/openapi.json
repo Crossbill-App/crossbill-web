@@ -5926,7 +5926,8 @@
           "what_is_it_about_note_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -5938,7 +5939,8 @@
           "what_does_it_say_note_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -5950,7 +5952,8 @@
           "do_i_agree_note_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -5962,7 +5965,8 @@
           "so_what_note_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -5973,7 +5977,8 @@
           },
           "note_ids": {
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "exclusiveMinimum": 0.0
             },
             "type": "array",
             "title": "Note Ids",
@@ -5982,7 +5987,7 @@
         },
         "type": "object",
         "title": "BookReflectionUpdateRequest",
-        "description": "Schema for upserting a book reflection (full replace)."
+        "description": "Schema for upserting a book reflection (full replace).\n\nA note may serve only one role: one answer, or one entry in ``note_ids``."
       },
       "BookSearchItem": {
         "properties": {

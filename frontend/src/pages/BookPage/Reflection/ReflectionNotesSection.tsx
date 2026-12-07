@@ -14,6 +14,8 @@ interface ReflectionNotesSectionProps {
   bookId: number;
   /** Currently linked note ids (the reflection's Q2 links). */
   noteIds: number[];
+  /** The reflection's answer notes, which cannot also be linked. */
+  answerNoteIds: number[];
   /** All notes for the book, already cached by the page. */
   allNotes: NoteWithLinks[];
   /** Persist a new set of linked note ids (fires the reflection upsert). */
@@ -29,6 +31,7 @@ interface ReflectionNotesSectionProps {
 export const ReflectionNotesSection = ({
   bookId,
   noteIds,
+  answerNoteIds,
   allNotes,
   onChange,
   disabled = false,
@@ -89,6 +92,7 @@ export const ReflectionNotesSection = ({
         onClose={() => setPickerOpen(false)}
         bookId={bookId}
         target="reflection"
+        excludedNoteIds={answerNoteIds}
         onSelect={handleLink}
       />
     </Box>

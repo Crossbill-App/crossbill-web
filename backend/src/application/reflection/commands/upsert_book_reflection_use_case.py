@@ -1,5 +1,7 @@
 """Use case for creating or updating a book's reflection."""
 
+from collections.abc import Mapping
+
 import structlog
 
 from src.application.common.ownership import require_book
@@ -8,9 +10,9 @@ from src.application.notes.protocols.note_repository import NoteRepositoryProtoc
 from src.application.reflection.protocols.book_reflection_repository import (
     BookReflectionRepositoryProtocol,
 )
-from src.domain.common.value_objects import BookId, UserId
+from src.domain.common.value_objects import BookId, NoteId, UserId
 from src.domain.notes.exceptions import NoteNotFoundError
-from src.domain.reflection.entities.book_reflection import BookReflection
+from src.domain.reflection.entities.book_reflection import BookReflection, ReflectionQuestion
 
 logger = structlog.get_logger(__name__)
 
@@ -32,42 +34,24 @@ class UpsertBookReflectionUseCase:
         self,
         book_id: int,
         user_id: int,
-        what_is_it_about_note_id: int | None,
-        what_does_it_say_note_id: int | None,
-        do_i_agree_note_id: int | None,
-        so_what_note_id: int | None,
+        answers: Mapping[ReflectionQuestion, int],
         note_ids: list[int],
     ) -> BookReflection:
         user_id_vo = UserId(user_id)
         book_id_vo = BookId(book_id)
+        answer_note_ids = {question: NoteId(note_id) for question, note_id in answers.items()}
+        linked_note_ids = [NoteId(note_id) for note_id in note_ids]
 
         await require_book(self.book_repository, book_id_vo, user_id_vo)
-
-        answer_note_ids = [
-            note_id
-            for note_id in (
-                what_is_it_about_note_id,
-                what_does_it_say_note_id,
-                do_i_agree_note_id,
-                so_what_note_id,
-            )
-            if note_id is not None
-        ]
         await self._validate_notes_belong_to_book(
-            book_id_vo, user_id_vo, [*answer_note_ids, *note_ids]
+            book_id_vo, user_id_vo, [*answer_note_ids.values(), *linked_note_ids]
         )
 
         reflection = await self.book_reflection_repository.find_by_book_id(book_id_vo, user_id_vo)
         if reflection is None:
             reflection = BookReflection.create(user_id=user_id_vo, book_id=book_id_vo)
 
-        reflection.update_answer_notes(
-            what_is_it_about_note_id=what_is_it_about_note_id,
-            what_does_it_say_note_id=what_does_it_say_note_id,
-            do_i_agree_note_id=do_i_agree_note_id,
-            so_what_note_id=so_what_note_id,
-        )
-        reflection.replace_note_links(note_ids)
+        reflection.replace_notes(answer_note_ids, linked_note_ids)
         reflection = await self.book_reflection_repository.save(reflection)
 
         logger.info("upserted_book_reflection", book_id=book_id, note_count=len(note_ids))
@@ -77,13 +61,13 @@ class UpsertBookReflectionUseCase:
         self,
         book_id: BookId,
         user_id: UserId,
-        note_ids: list[int],
+        note_ids: list[NoteId],
     ) -> None:
         """Reject any requested note that is not one of this book's own notes."""
         if not note_ids:
             return
         book_notes = await self.note_repository.find_by_book(book_id, user_id)
-        valid_ids = {note.id.value for note in book_notes}
+        valid_ids = {note.id for note in book_notes}
         for note_id in note_ids:
             if note_id not in valid_ids:
-                raise NoteNotFoundError(note_id)
+                raise NoteNotFoundError(note_id.value)

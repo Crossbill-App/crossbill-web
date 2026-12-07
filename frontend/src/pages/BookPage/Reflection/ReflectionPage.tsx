@@ -27,6 +27,7 @@ import { EditIcon } from '@/theme/Icons.tsx';
 import { markdownStyles } from '@/theme/theme';
 import { Box, Button, Stack, Typography, useTheme } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { compact } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
@@ -97,6 +98,9 @@ export const ReflectionPage = () => {
   const [answerEdit, setAnswerEdit] = useState<AnswerEditState | null>(null);
 
   const server = reflection ?? emptyReflection(bookId);
+  const answerNoteIds = compact(
+    REFLECTION_QUESTIONS.map((question) => server[question.noteIdField])
+  );
 
   const { mutate: save } = useUpsertBookReflection({
     mutation: {
@@ -199,6 +203,7 @@ export const ReflectionPage = () => {
                     <ReflectionNotesSection
                       bookId={bookId}
                       noteIds={server.note_ids ?? []}
+                      answerNoteIds={answerNoteIds}
                       allNotes={allNotes}
                       onChange={handleNoteIdsChange}
                     />

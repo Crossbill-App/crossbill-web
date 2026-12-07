@@ -48,6 +48,9 @@ def register_reflection_tools(server: FastMCP, client: CrossbillClient) -> None:
         clears every linked note. Call get_book_reflection first and resend
         everything you want to keep, with your changes applied on top.
 
+        A note serves one role in a reflection: it answers one question or is
+        one linked note. Sending a note in two roles is rejected with 400.
+
         Args:
             book_id: The ID of the book
             what_is_it_about_note_id: ID of the note answering "what is it
