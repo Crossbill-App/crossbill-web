@@ -1,29 +1,32 @@
 """Repository for BookReflection domain entities."""
 
-from sqlalchemy import select
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reflection.entities.book_reflection import BookReflection
 from src.domain.reflection.exceptions import BookReflectionNotFoundError
-from src.infrastructure.common.repositories import BaseRepository
-from src.infrastructure.notes.orm.note_model import Note as NoteORM
-from src.infrastructure.reflection.mappers.book_reflection_mapper import BookReflectionMapper
+from src.infrastructure.reflection.mappers.book_reflection_mapper import (
+    BookReflectionMapper,
+    NoteRole,
+)
+from src.infrastructure.reflection.orm.associations import book_reflection_notes
 from src.infrastructure.reflection.orm.book_reflection_model import (
     BookReflection as BookReflectionORM,
 )
 
 
-class BookReflectionRepository(BaseRepository[BookReflection, BookReflectionORM]):
+class BookReflectionRepository:
     """Repository for BookReflection domain entities.
 
-    ``save`` is overridden because a reflection also owns a note association
-    collection that must be synced from the referenced ORM rows.
+    A reflection's answers and linked notes are its rows in ``book_reflection_notes``.
     """
 
     def __init__(self, db: AsyncSession) -> None:
+        self.db = db
         self.mapper = BookReflectionMapper()
-        super().__init__(db, BookReflectionORM, self.mapper)
 
     async def find_by_book_id(self, book_id: BookId, user_id: UserId) -> BookReflection | None:
         stmt = select(BookReflectionORM).where(
@@ -32,12 +35,13 @@ class BookReflectionRepository(BaseRepository[BookReflection, BookReflectionORM]
         )
         result = await self.db.execute(stmt)
         orm_model = result.scalar_one_or_none()
-        return self.mapper.to_domain(orm_model) if orm_model is not None else None
+        if orm_model is None:
+            return None
+        return self.mapper.to_domain(orm_model, await self._note_roles(orm_model.id))
 
     async def save(self, reflection: BookReflection) -> BookReflection:
         if reflection.id.value == 0:
             orm_model = self.mapper.to_orm(reflection)
-            await self._sync_notes(orm_model, reflection)
             self.db.add(orm_model)
             await self.db.flush()
         else:
@@ -45,21 +49,41 @@ class BookReflectionRepository(BaseRepository[BookReflection, BookReflectionORM]
             if not orm_model:
                 raise BookReflectionNotFoundError(reflection.id.value)
             self.mapper.to_orm(reflection, orm_model)
-            await self._sync_notes(orm_model, reflection)
-        reflection_id = orm_model.id
+        await self._sync_note_roles(orm_model, reflection)
         await self.db.commit()
+        await self.db.refresh(orm_model)
+        return self.mapper.to_domain(orm_model, await self._note_roles(orm_model.id))
 
-        stmt = select(BookReflectionORM).where(BookReflectionORM.id == reflection_id)
+    async def _note_roles(self, reflection_id: int) -> list[NoteRole]:
+        stmt = select(book_reflection_notes.c.note_id, book_reflection_notes.c.question).where(
+            book_reflection_notes.c.book_reflection_id == reflection_id
+        )
         result = await self.db.execute(stmt)
-        saved = result.scalar_one()
-        return self.mapper.to_domain(saved)
+        return [(note_id, question) for note_id, question in result.tuples()]
 
-    async def _sync_notes(self, orm_model: BookReflectionORM, reflection: BookReflection) -> None:
-        """Replace the note association rows with rows matching the reflection's ids."""
-        if reflection.note_ids:
-            result = await self.db.execute(
-                select(NoteORM).where(NoteORM.id.in_(reflection.note_ids))
+    async def _sync_note_roles(
+        self, orm_model: BookReflectionORM, reflection: BookReflection
+    ) -> None:
+        """Rewrite the rows whose role changed; deleting before inserting lets two answers swap notes."""
+        existing = set(await self._note_roles(orm_model.id))
+        wanted = self.mapper.to_note_roles(reflection)
+        if existing == wanted:
+            return
+        stale_note_ids = [note_id for note_id, _ in existing - wanted]
+        if stale_note_ids:
+            await self.db.execute(
+                delete(book_reflection_notes).where(
+                    book_reflection_notes.c.book_reflection_id == orm_model.id,
+                    book_reflection_notes.c.note_id.in_(stale_note_ids),
+                )
             )
-            orm_model.notes = list(result.scalars().all())
-        else:
-            orm_model.notes = []
+        added = wanted - existing
+        if added:
+            await self.db.execute(
+                insert(book_reflection_notes),
+                [
+                    {"book_reflection_id": orm_model.id, "note_id": note_id, "question": question}
+                    for note_id, question in added
+                ],
+            )
+        orm_model.updated_at = datetime.now(UTC)

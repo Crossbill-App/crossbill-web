@@ -7,6 +7,8 @@
 
 /**
  * Schema for upserting a book reflection (full replace).
+ *
+ * A note may serve only one role: one answer, or one entry in ``note_ids``.
  */
 export interface BookReflectionUpdateRequest {
   /** Q1 answer note id */

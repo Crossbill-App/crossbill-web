@@ -5982,7 +5982,7 @@
         },
         "type": "object",
         "title": "BookReflectionUpdateRequest",
-        "description": "Schema for upserting a book reflection (full replace)."
+        "description": "Schema for upserting a book reflection (full replace).\n\nA note may serve only one role: one answer, or one entry in ``note_ids``."
       },
       "BookSearchItem": {
         "properties": {

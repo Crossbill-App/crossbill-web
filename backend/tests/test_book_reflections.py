@@ -1,5 +1,8 @@
 """Tests for book reflection API endpoints."""
 
+from collections.abc import Callable
+
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +20,8 @@ EMPTY_PAYLOAD: dict[str, object] = {
     "so_what_note_id": None,
     "note_ids": [],
 }
+
+ANSWER_FIELDS = [field for field in EMPTY_PAYLOAD if field != "note_ids"]
 
 
 async def _create_note(
@@ -73,16 +78,93 @@ class TestUpsertBookReflection:
         rows = result.scalars().all()
         assert len(rows) == 1
 
-    async def test_answer_note_round_trips(
-        self, client: AsyncClient, test_book: models.Book
+    @pytest.mark.parametrize("answer_field", ANSWER_FIELDS)
+    async def test_each_answer_round_trips_under_its_own_question(
+        self, client: AsyncClient, test_book: models.Book, answer_field: str
     ) -> None:
-        note_id = await _create_note(client, test_book.id, "Do I agree")
+        note_id = await _create_note(client, test_book.id, "Answer")
         await client.put(
             f"/api/v1/books/{test_book.id}/reflection",
-            json={**EMPTY_PAYLOAD, "do_i_agree_note_id": note_id},
+            json={**EMPTY_PAYLOAD, answer_field: note_id},
         )
         fetched = await client.get(f"/api/v1/books/{test_book.id}/reflection")
-        assert fetched.json()["do_i_agree_note_id"] == note_id
+        assert fetched.json() == {**EMPTY_PAYLOAD, "book_id": test_book.id, answer_field: note_id}
+
+    async def test_swapping_two_answers_persists(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        first = await _create_note(client, test_book.id, "First")
+        second = await _create_note(client, test_book.id, "Second")
+        await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, "do_i_agree_note_id": first, "so_what_note_id": second},
+        )
+        response = await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, "do_i_agree_note_id": second, "so_what_note_id": first},
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+        fetched = (await client.get(f"/api/v1/books/{test_book.id}/reflection")).json()
+        assert (fetched["do_i_agree_note_id"], fetched["so_what_note_id"]) == (second, first)
+
+    async def test_linked_note_can_become_an_answer(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        note_id = await _create_note(client, test_book.id, "Gist", kind="gist")
+        await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, "note_ids": [note_id]},
+        )
+        response = await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, "what_is_it_about_note_id": note_id},
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+        fetched = (await client.get(f"/api/v1/books/{test_book.id}/reflection")).json()
+        assert fetched["what_is_it_about_note_id"] == note_id
+        assert fetched["note_ids"] == []
+
+    @pytest.mark.parametrize(
+        "roles",
+        [
+            pytest.param(
+                lambda note: {"do_i_agree_note_id": note, "so_what_note_id": note},
+                id="two answers",
+            ),
+            pytest.param(
+                lambda note: {"what_does_it_say_note_id": note, "note_ids": [note]},
+                id="answer and linked note",
+            ),
+            pytest.param(lambda note: {"note_ids": [note, note]}, id="linked twice"),
+        ],
+    )
+    async def test_note_serving_two_roles_is_rejected(
+        self,
+        client: AsyncClient,
+        test_book: models.Book,
+        roles: Callable[[int], dict[str, object]],
+    ) -> None:
+        kept = await _create_note(client, test_book.id, "Kept")
+        await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, "what_is_it_about_note_id": kept},
+        )
+        reused = await _create_note(client, test_book.id, "Reused")
+
+        response = await client.put(
+            f"/api/v1/books/{test_book.id}/reflection",
+            json={**EMPTY_PAYLOAD, **roles(reused)},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+        fetched = (await client.get(f"/api/v1/books/{test_book.id}/reflection")).json()
+        assert fetched == {
+            **EMPTY_PAYLOAD,
+            "book_id": test_book.id,
+            "what_is_it_about_note_id": kept,
+        }
 
     async def test_second_put_updates_same_row(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
