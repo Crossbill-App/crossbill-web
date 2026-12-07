@@ -13,12 +13,11 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.infrastructure.common.json_type import jsonb_type
 from src.infrastructure.reading.orm.associations import (
     highlight_tags,
     reading_session_highlights,
@@ -52,7 +51,7 @@ class Highlight(SpanColumns, Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     # Null when the highlight's range has no single Locator.
     locator: Mapped[dict[str, Any] | None] = mapped_column(
-        JSON(none_as_null=True).with_variant(PG_JSONB(none_as_null=True), "postgresql"),
+        jsonb_type(),
         nullable=True,
     )
     highlight_style_id: Mapped[int | None] = mapped_column(

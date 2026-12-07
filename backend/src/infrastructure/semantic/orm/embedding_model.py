@@ -15,9 +15,9 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.infrastructure.common.json_type import json_type
 from src.infrastructure.semantic.dimensions import EMBEDDING_DIMENSIONS
 
 
@@ -63,7 +63,7 @@ class Embedding(Base):
         ForeignKey("books.id", ondelete="SET NULL"), index=True, nullable=True
     )
     embedding: Mapped[list[float]] = mapped_column(
-        JSON().with_variant(Vector(EMBEDDING_DIMENSIONS), "postgresql"), nullable=False
+        json_type().with_variant(Vector(EMBEDDING_DIMENSIONS), "postgresql"), nullable=False
     )
     model_name: Mapped[str] = mapped_column(String, nullable=False)
     model_version: Mapped[str] = mapped_column(String, nullable=False)

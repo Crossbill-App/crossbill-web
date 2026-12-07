@@ -11,13 +11,12 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.types import JSON
 
 from src.database import Base
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.infrastructure.common.character_offset_type import CharacterOffsetType
+from src.infrastructure.common.json_type import jsonb_type
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 
 if TYPE_CHECKING:
@@ -42,7 +41,7 @@ class ReadingSession(Base):
     end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     end_locator: Mapped[dict[str, Any]] = mapped_column(
-        JSON(none_as_null=True).with_variant(PG_JSONB(none_as_null=True), "postgresql"),
+        jsonb_type(),
         nullable=False,
     )
     device_id: Mapped[str] = mapped_column(String(100), nullable=False)
