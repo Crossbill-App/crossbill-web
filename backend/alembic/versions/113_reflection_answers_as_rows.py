@@ -10,7 +10,7 @@ stays the earlier question's answer and the later question becomes unanswered.
 Downgrade moves the answers back to their columns. The dropped roles do not come back.
 
 Revision ID: 113
-Revises: 110
+Revises: 112
 """
 
 from collections.abc import Sequence
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "113"
-down_revision: str | Sequence[str] | None = "110"
+down_revision: str | Sequence[str] | None = "112"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
