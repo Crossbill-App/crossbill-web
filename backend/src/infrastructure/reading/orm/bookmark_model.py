@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class Bookmark(Base):
-    """Bookmark model for tracking reading progress within a book."""
+    """A highlight saved into a book's index so the user can jump back to it."""
 
     __tablename__ = "bookmarks"
 
