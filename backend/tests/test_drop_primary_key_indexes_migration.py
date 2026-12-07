@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from tests.migrations import load_migration
+from tests.migrations import connection_to_schema, index_columns, load_migration
 
 migration = load_migration("109_drop_duplicate_primary_key_indexes.py")
 
@@ -40,25 +40,14 @@ def connection() -> Iterator[sa.Connection]:
             metadata,
             *(sa.Column(column, sa.Integer, primary_key=True, index=True) for column in key),
         )
-    engine = sa.create_engine("sqlite://")
-    metadata.create_all(engine)
-    with engine.connect() as connection:
+    with connection_to_schema(metadata) as connection:
         yield connection
-
-
-def _indexes(connection: sa.Connection) -> dict[str | None, list[str | None]]:
-    inspector = sa.inspect(connection)
-    return {
-        index["name"]: index["column_names"]
-        for table in inspector.get_table_names()
-        for index in inspector.get_indexes(table)
-    }
 
 
 def test_upgrade_drops_the_redundant_indexes_and_downgrade_restores_them(
     connection: sa.Connection,
 ) -> None:
-    before = _indexes(connection)
+    before = index_columns(connection)
     redundant = {name: list(columns) for name, (_, columns) in migration.REDUNDANT_INDEXES.items()}
     assert len(redundant) == 29
     assert before.keys() == redundant.keys() | SECOND_COLUMN_INDEXES
@@ -66,7 +55,7 @@ def test_upgrade_drops_the_redundant_indexes_and_downgrade_restores_them(
 
     with Operations.context(MigrationContext.configure(connection)):
         migration.upgrade()
-        assert _indexes(connection).keys() == SECOND_COLUMN_INDEXES
+        assert index_columns(connection).keys() == SECOND_COLUMN_INDEXES
 
         migration.downgrade()
-        assert _indexes(connection) == before
+        assert index_columns(connection) == before
