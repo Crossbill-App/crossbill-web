@@ -14,8 +14,9 @@ compared: a migration appends a column where a model declares it in place.
 Three spellings that mean the same are also left out: the names of primary and
 foreign keys, the name of the sequence behind a serial column, and
 ``CURRENT_TIMESTAMP`` against ``now()``.
+Triggers, functions and collations are not compared.
 
-The server is the one ``DATABASE_URL`` points at (the dev database by default).
+The server is the one ``DATABASE_URL`` points at, in the environment or ``.env``.
 Only the two scratch databases are created and dropped; the database the URL
 names is left alone.
 
@@ -41,40 +42,66 @@ import sqlalchemy as sa
 from alembic.config import Config
 
 from alembic import command
-from src.config import normalize_database_url
+from src.config import get_settings
 from src.models import Base
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DATABASE_URL = "postgresql://crossbill:crossbill_dev_password@localhost:5432/crossbill"
 
 MIGRATED_DATABASE = "crossbill_schema_drift_migrated"
 ORM_DATABASE = "crossbill_schema_drift_orm"
 
-# Differences that exist on purpose or await a fix, keyed by the label the
-# check prints, with the reason as the value. An entry that stops differing
-# fails the check, so the list cannot outlive the drift it excuses.
-KNOWN_DRIFT: dict[str, str] = {
+# Differences that exist on purpose or await a fix: the label the check prints,
+# then the definition on each side (None where the object is missing). An entry
+# excuses exactly that pair, so further drift on a listed object still fails,
+# and an entry that stops differing fails too.
+KNOWN_DRIFT: dict[str, tuple[str | None, str | None]] = {
     # Deliberate: SQLite cannot build an HNSW index, so the model leaves it out
     # (see the Embedding model's docstring).
-    "index embeddings.ix_embeddings_embedding_hnsw": "migration-only by design",
+    "index embeddings.ix_embeddings_embedding_hnsw": (
+        "CREATE INDEX ix_embeddings_embedding_hnsw ON public.embeddings"
+        " USING hnsw (embedding vector_cosine_ops)",
+        None,
+    ),
     # The rest predates this check and awaits a fix in the model or a migration.
-    "column job_batches.completed_jobs": "migration 049 sets server default 0, the model none",
-    "column job_batches.failed_jobs": "migration 049 sets server default 0, the model none",
-    "column job_batches.job_keys": "json with a server default in the migrations, jsonb in the model",
-    "constraint chapter_digests.chapter_digests_chapter_id_key": (
-        "the migrations keep a unique constraint beside the unique index the model declares"
+    # Migration 049 gives the counters and job_keys server defaults and makes
+    # job_keys json; the model has no server defaults and declares jsonb.
+    "column job_batches.completed_jobs": ("integer NOT NULL DEFAULT 0", "integer NOT NULL"),
+    "column job_batches.failed_jobs": ("integer NOT NULL DEFAULT 0", "integer NOT NULL"),
+    "column job_batches.job_keys": ("json NOT NULL DEFAULT '[]'::json", "jsonb NOT NULL"),
+    # The migrations keep a unique constraint beside the unique index the model declares.
+    "constraint chapter_digests.chapter_digests_chapter_id_key": ("UNIQUE (chapter_id)", None),
+    # Migration 022 names the constraint; the model's unique=True leaves the name to Postgres.
+    "constraint users.uq_user_email": ("UNIQUE (email)", None),
+    "constraint users.users_email_key": (None, "UNIQUE (email)"),
+    # index=True on a primary key in the model, never migrated.
+    "index ai_usage_records.ix_ai_usage_records_id": (
+        None,
+        "CREATE INDEX ix_ai_usage_records_id ON public.ai_usage_records USING btree (id)",
     ),
-    "constraint users.uq_user_email": "migration 022 names the constraint, the model does not",
-    "constraint users.users_email_key": "the model's unnamed unique=True on users.email",
-    "index ai_usage_records.ix_ai_usage_records_id": "index=True on a primary key, never migrated",
-    "index chapter_digests.ix_chapter_digests_id": "index=True on a primary key, never migrated",
-    "index highlight_styles.ix_highlight_styles_id": "index=True on a primary key, never migrated",
+    "index chapter_digests.ix_chapter_digests_id": (
+        None,
+        "CREATE INDEX ix_chapter_digests_id ON public.chapter_digests USING btree (id)",
+    ),
+    "index highlight_styles.ix_highlight_styles_id": (
+        None,
+        "CREATE INDEX ix_highlight_styles_id ON public.highlight_styles USING btree (id)",
+    ),
+    # GIN in migration 005, but the model's index=True builds a btree.
     "index highlights.ix_highlights_text_search_vector": (
-        "GIN in the migrations, but the model's index=True builds a btree"
+        "CREATE INDEX ix_highlights_text_search_vector ON public.highlights"
+        " USING gin (text_search_vector)",
+        "CREATE INDEX ix_highlights_text_search_vector ON public.highlights"
+        " USING btree (text_search_vector)",
     ),
-    "index highlights.ix_highlights_user_book": "created by migration 031, absent from the model",
+    # Created by migrations 031 and 024, absent from the models.
+    "index highlights.ix_highlights_user_book": (
+        "CREATE INDEX ix_highlights_user_book ON public.highlights USING btree (user_id, book_id)",
+        None,
+    ),
     "index reading_sessions.ix_reading_sessions_start_time": (
-        "created by migration 024, absent from the model"
+        "CREATE INDEX ix_reading_sessions_start_time ON public.reading_sessions"
+        " USING btree (start_time)",
+        None,
     ),
 }
 
@@ -100,7 +127,10 @@ _SNAPSHOT_QUERIES = {
                        WHEN 'a' THEN 'GENERATED ALWAYS AS IDENTITY'
                        WHEN 'd' THEN 'GENERATED BY DEFAULT AS IDENTITY'
                    END,
-                   CASE WHEN a.attgenerated <> '' THEN 'GENERATED' END)
+                   CASE a.attgenerated
+                       WHEN 's' THEN 'GENERATED STORED'
+                       WHEN 'v' THEN 'GENERATED VIRTUAL'
+                   END)
         FROM pg_attribute a
         JOIN pg_class c ON c.oid = a.attrelid
         LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
@@ -150,11 +180,16 @@ def snapshot(connection: sa.Connection) -> Snapshot:
             if owner == "alembic_version":
                 continue
             label = f"{kind} {owner}.{name}" if name else f"{kind} {owner}"
+            if label in result:
+                msg = f"two objects share the label {label!r}"
+                raise RuntimeError(msg)
             result[label] = definition
     return result
 
 
-def drift_problems(migrated: Snapshot, orm: Snapshot, known_drift: dict[str, str]) -> list[str]:
+def drift_problems(
+    migrated: Snapshot, orm: Snapshot, known_drift: dict[str, tuple[str | None, str | None]]
+) -> list[str]:
     """Describe each difference between the two snapshots that ``known_drift`` does not excuse.
 
     A ``known_drift`` entry for an object that does not differ is a problem too.
@@ -162,68 +197,75 @@ def drift_problems(migrated: Snapshot, orm: Snapshot, known_drift: dict[str, str
     problems: list[str] = []
     for label in sorted(migrated.keys() | orm.keys() | known_drift.keys()):
         in_migrations, in_orm = migrated.get(label), orm.get(label)
-        differs = in_migrations != in_orm
-        if label in known_drift:
-            if not differs:
+        if in_migrations == in_orm:
+            if label in known_drift:
                 problems.append(f"{label}: listed in KNOWN_DRIFT but no longer differs; remove it")
-        elif in_orm is None:
-            problems.append(f"{label}: only in the migrations\n    migrations: {in_migrations}")
+            continue
+        if known_drift.get(label) == (in_migrations, in_orm):
+            continue
+        if in_orm is None:
+            what = "only in the migrations"
         elif in_migrations is None:
-            problems.append(f"{label}: only in the ORM\n    ORM:        {in_orm}")
-        elif differs:
-            problems.append(
-                f"{label}: differs\n    migrations: {in_migrations}\n    ORM:        {in_orm}"
+            what = "only in the ORM"
+        else:
+            what = "differs"
+        if label in known_drift:
+            what += ", and not in the way KNOWN_DRIFT records"
+        sides = [("migrations: ", in_migrations), ("ORM:        ", in_orm)]
+        problems.append(
+            f"{label}: {what}"
+            + "".join(
+                f"\n    {side}{definition}" for side, definition in sides if definition is not None
             )
+        )
     return problems
+
+
+@contextmanager
+def _connection(url: sa.URL, isolation_level: str | None = None) -> Iterator[sa.Connection]:
+    engine = sa.create_engine(url, isolation_level=isolation_level)
+    try:
+        with engine.begin() as connection:
+            yield connection
+    finally:
+        # Left open, a pooled connection would block dropping the database.
+        engine.dispose()
 
 
 @contextmanager
 def _scratch_database(server_url: sa.URL, name: str) -> Iterator[sa.URL]:
     """Create an empty database on the server and drop it on the way out."""
-    admin = sa.create_engine(server_url, isolation_level="AUTOCOMMIT")
+    drop = sa.text(f'DROP DATABASE IF EXISTS "{name}"')
+    with _connection(server_url, "AUTOCOMMIT") as admin:
+        admin.execute(drop)
+        admin.execute(sa.text(f'CREATE DATABASE "{name}"'))
     try:
-        with admin.connect() as connection:
-            connection.execute(sa.text(f'DROP DATABASE IF EXISTS "{name}"'))
-            connection.execute(sa.text(f'CREATE DATABASE "{name}"'))
         yield server_url.set(database=name)
     finally:
-        with admin.connect() as connection:
-            connection.execute(sa.text(f'DROP DATABASE IF EXISTS "{name}"'))
-        admin.dispose()
-
-
-def _snapshot_of(url: sa.URL) -> Snapshot:
-    engine = sa.create_engine(url)
-    try:
-        with engine.connect() as connection:
-            return snapshot(connection)
-    finally:
-        engine.dispose()
+        with _connection(server_url, "AUTOCOMMIT") as admin:
+            admin.execute(drop)
 
 
 def _migrated_snapshot(url: sa.URL) -> Snapshot:
     # alembic/env.py takes its URL from the environment.
     os.environ["DATABASE_URL"] = url.render_as_string(hide_password=False)
     command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
-    return _snapshot_of(url)
+    with _connection(url) as connection:
+        return snapshot(connection)
 
 
 def _orm_snapshot(url: sa.URL) -> Snapshot:
-    engine = sa.create_engine(url)
-    try:
-        with engine.begin() as connection:
-            # The migrations install pgvector themselves; create_all does not.
-            connection.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
-            Base.metadata.create_all(connection)
-    finally:
-        engine.dispose()
-    return _snapshot_of(url)
+    with _connection(url) as connection:
+        # The migrations install pgvector themselves; create_all does not.
+        connection.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
+        Base.metadata.create_all(connection)
+        return snapshot(connection)
 
 
 def main() -> None:
-    server_url = sa.make_url(
-        normalize_database_url(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
-    )
+    server_url = sa.make_url(get_settings().DATABASE_URL)
+    if server_url.get_backend_name() != "postgresql":
+        sys.exit(f"DATABASE_URL must name a Postgres server, not {server_url.get_backend_name()}.")
     with (
         _scratch_database(server_url, MIGRATED_DATABASE) as migrated_url,
         _scratch_database(server_url, ORM_DATABASE) as orm_url,

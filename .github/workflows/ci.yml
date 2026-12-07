@@ -131,7 +131,8 @@ jobs:
         run: uv run pytest
 
   # Tests build their schema from the ORM on SQLite, so this is the only place
-  # the migrations run and the only check that the models still match them.
+  # the whole migration chain runs on Postgres and the only check that the
+  # models still match it.
   schema-drift:
     name: Schema Drift (ORM vs migrations)
     runs-on: ubuntu-latest
@@ -174,7 +175,7 @@ jobs:
           DATABASE_URL: postgresql://crossbill:crossbill_ci_password@localhost:5432/crossbill
         run: uv run python scripts/check_schema_drift.py
 
- is a single self-contained binary (installed
+  # Both stacks in one job: jscpd is a single self-contained binary (installed
   # via the frontend workspace) and each run takes milliseconds, so the npm
   # install dominates and is worth paying for only once.
   duplication:

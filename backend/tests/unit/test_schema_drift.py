@@ -52,11 +52,24 @@ def test_a_changed_definition_shows_both_sides() -> None:
 def test_known_drift_is_not_a_problem() -> None:
     orm = {**CHAPTERS, PAIRED: "CHECK (true)"}
 
-    assert drift_problems(CHAPTERS, orm, known_drift={PAIRED: "tracked in #1"}) == []
+    assert drift_problems(CHAPTERS, orm, known_drift={PAIRED: (None, "CHECK (true)")}) == []
+
+
+def test_known_drift_excuses_only_the_recorded_definitions() -> None:
+    orm = {**CHAPTERS, PAIRED: "CHECK (false)"}
+
+    problems = drift_problems(CHAPTERS, orm, known_drift={PAIRED: (None, "CHECK (true)")})
+
+    assert len(problems) == 1
+    assert PAIRED in problems[0]
+    assert "CHECK (false)" in problems[0]
+    assert "not in the way KNOWN_DRIFT records" in problems[0]
 
 
 def test_a_known_drift_entry_that_no_longer_differs_is_a_problem() -> None:
-    problems = drift_problems(CHAPTERS, dict(CHAPTERS), known_drift={PAIRED: "tracked in #1"})
+    problems = drift_problems(
+        CHAPTERS, dict(CHAPTERS), known_drift={PAIRED: (None, "CHECK (true)")}
+    )
 
     assert len(problems) == 1
     assert PAIRED in problems[0]
