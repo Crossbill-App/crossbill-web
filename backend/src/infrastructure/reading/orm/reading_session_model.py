@@ -38,7 +38,7 @@ class ReadingSession(Base):
     book_id: Mapped[int] = mapped_column(
         ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    start_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
+    start_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     end_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
     # Where the reader stopped.
     end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)

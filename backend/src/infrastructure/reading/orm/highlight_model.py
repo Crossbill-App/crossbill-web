@@ -86,7 +86,7 @@ class Highlight(SpanColumns, Base):
         DateTime(timezone=True), nullable=True, index=True
     )
     text_search_vector: Mapped[str | None] = mapped_column(
-        Text().with_variant(TSVECTOR, "postgresql"), nullable=True, index=True
+        Text().with_variant(TSVECTOR, "postgresql"), nullable=True
     )
 
     # Relationships
@@ -120,6 +120,8 @@ class Highlight(SpanColumns, Base):
             "datetime",
             postgresql_ops={"datetime": "DESC"},
         ),
+        Index("ix_highlights_text_search_vector", "text_search_vector", postgresql_using="gin"),
+        Index("ix_highlights_user_book", "user_id", "book_id"),
     )
 
     def __repr__(self) -> str:
