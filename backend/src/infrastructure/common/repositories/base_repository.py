@@ -13,7 +13,7 @@ The overridable ``_ownership_filter`` hook accommodates both.
 
 from typing import Any, Generic, Protocol, TypeVar
 
-from sqlalchemy import Select, delete, select
+from sqlalchemy import ColumnElement, Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.entity import EntityId
@@ -96,14 +96,16 @@ class BaseRepository(Generic[TDomain, TOrm]):
         await self.db.refresh(existing)
         return self._mapper.to_domain(existing)
 
-    async def delete(self, entity_id: EntityId, user_id: UserId) -> bool:
+    async def delete(
+        self, entity_id: EntityId, user_id: UserId, *criteria: ColumnElement[bool]
+    ) -> bool:
         """Delete an owned row by id, returning whether a row was removed.
 
-        The row's dependents go by the foreign keys' ``ON DELETE`` rules, not ORM
-        cascades.
+        ``criteria`` narrow which owned row matches. The row's dependents go by
+        the foreign keys' ``ON DELETE`` rules, not ORM cascades.
         """
         owned = self._ownership_filter(select(self._orm_class.id), user_id).where(
-            self._orm_class.id == entity_id.value
+            self._orm_class.id == entity_id.value, *criteria
         )
         stmt = (
             delete(self._orm_class)
