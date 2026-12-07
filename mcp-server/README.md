@@ -205,4 +205,4 @@ Tags belong to one book and can be attached to that book's highlights and notes.
 A book's reflection is its answers to four fixed questions: what is it about, what does it say, do I agree, so what. An answer is not text but a reference to the note holding that answer's markdown, so answering means writing a note first and passing its ID. The reflection also links the book's term and concept notes.
 
 - **get_book_reflection** - Get a book's reflection; every book has one, unanswered questions are null
-- **update_book_reflection** - Replace a reflection in full. Anything omitted is cleared, so fetch it with `get_book_reflection` first and resend everything you want to keep
+- **update_book_reflection** - Replace a reflection in full. Anything omitted is cleared, so fetch it with `get_book_reflection` first and resend everything you want to keep; a note may fill only one role, one answer or one linked note
