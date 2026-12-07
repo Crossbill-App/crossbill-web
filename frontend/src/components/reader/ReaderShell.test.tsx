@@ -1281,7 +1281,7 @@ test('a jump the navigator refused falls back to the chapter, and says so', asyn
 });
 
 test.each([
-  ['a highlight the server could not place', [anUnplacedHighlight(300)]],
+  ['a highlight with no Locator', [anUnplacedHighlight(300)]],
   ['a highlight that no longer exists', []],
 ])('%s opens its chapter, and says so', async (_, locators) => {
   const { screen } = await aJump(locators);
@@ -1574,7 +1574,7 @@ test('a label colour that is not six hex digits is drawn in the default', async 
   await expect.poll(drawnTints).toEqual([DEFAULT_LABEL_COLOR]);
 });
 
-test('a highlight the server could not place is not drawn, and the one beside it is', async () => {
+test('a highlight with no Locator is not drawn, and the one beside it is', async () => {
   await aBookWithHighlights(
     [aYellowHighlight(), aHighlight({ id: 301 })],
     [aHighlightLocator(300), anUnplacedHighlight(301)]
@@ -2050,7 +2050,7 @@ test('two highlights made before either is answered are each settled on their ow
   expect(screen.getByRole('alert').filter({ hasText: 'Failed' }).query()).toBeNull();
 });
 
-test('a saved highlight the server cannot place raises no error', async () => {
+test('a saved highlight whose Locator cannot be fetched raises no error', async () => {
   worker.use(...highlightCreationApi([{ id: 400, delayMs: 300 }]).handlers);
   const screen = await aBookWithASelection();
   worker.use(...highlightLocatorApi([]));
