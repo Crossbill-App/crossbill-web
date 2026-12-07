@@ -3,10 +3,13 @@
 import pytest
 from fastapi import status
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from src.domain.common.value_objects.ids import HighlightId
+from src.domain.reading.entities.bookmark import Bookmark
+from src.infrastructure.reading.repositories.bookmark_repository import BookmarkRepository
 from tests.conftest import chapter_row, create_bookmark, create_test_book, create_test_highlight
 
 # Default user ID used by services (matches conftest default user)
@@ -385,3 +388,47 @@ class TestBookmarkCascadeDelete:
         result = await db_session.execute(select(models.Bookmark).filter_by(id=bookmark_id))
         deleted_bookmark = result.scalar_one_or_none()
         assert deleted_bookmark is None
+
+
+@pytest.fixture
+def lose_the_create_race(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The create's first lookup misses a bookmark another request inserts right after it."""
+    find = BookmarkRepository.find_by_highlight
+    misses = iter([True])
+
+    async def missing_once(self: BookmarkRepository, highlight_id: HighlightId) -> Bookmark | None:
+        if next(misses, False):
+            return None
+        return await find(self, highlight_id)
+
+    monkeypatch.setattr(BookmarkRepository, "find_by_highlight", missing_once)
+
+
+class TestOneBookmarkPerHighlight:
+    @pytest.mark.usefixtures("lose_the_create_race")
+    async def test_a_create_that_loses_the_race_answers_the_winning_bookmark(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_bookmark: models.Bookmark,
+    ) -> None:
+        book_id, bookmark_id, highlight_id = (
+            test_book.id,
+            test_bookmark.id,
+            test_bookmark.highlight_id,
+        )
+
+        response = await client.post(
+            f"/api/v1/books/{book_id}/bookmarks", json={"highlight_id": highlight_id}
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        data = response.json()
+        assert (data["id"], data["book_id"], data["highlight_id"]) == (
+            bookmark_id,
+            book_id,
+            highlight_id,
+        )
+        count = await db_session.scalar(select(func.count()).select_from(models.Bookmark))
+        assert count == 1

@@ -19,7 +19,7 @@ class Bookmark(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     highlight_id: Mapped[int] = mapped_column(
-        ForeignKey("highlights.id", ondelete="CASCADE"), index=True, nullable=False
+        ForeignKey("highlights.id", ondelete="CASCADE"), index=True, unique=True, nullable=False
     )
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
