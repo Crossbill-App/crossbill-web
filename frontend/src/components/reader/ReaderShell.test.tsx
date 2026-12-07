@@ -1591,7 +1591,7 @@ test('a place listed for a highlight the book no longer has is not drawn', async
   await expect.poll(drawnIds).toEqual(['highlight-300']);
 });
 
-test('the book is on screen before its highlights are placed', async () => {
+test('the book is on screen before its highlights are drawn', async () => {
   worker.use(...readiumApi());
   const placing = aHold();
   worker.use(...highlightLocatorsApi([aHighlightLocator(300)], { until: placing.released }));
@@ -2145,7 +2145,7 @@ test('a passage the browser no longer shows as selected is drawn, and Highlight 
   await expect.poll(drawnIds).toEqual(['selection-1']);
 });
 
-/** Highlight 400 stored and placed when made, over the handlers given, with a selection up. */
+/** Highlight 400 stored with its Locator when made, over the handlers given, with a selection up. */
 const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.use>) => {
   worker.use(...readiumApi());
   const details = bookApi();
@@ -2165,7 +2165,7 @@ const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.us
   return screen;
 };
 
-test('a highlight made while the placed highlights are still loading is drawn', async () => {
+test('a highlight made while the highlight Locators are still loading is drawn', async () => {
   const placing = aHold();
   let isItsPlaceAnswered = false;
   const screen = await aSelectionOverTheDetails(
