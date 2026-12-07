@@ -36,25 +36,17 @@ class DeleteBookmarkUseCase:
             BookNotFoundError: If book is not found
             BookmarkNotFoundError: If the bookmark is in another book
         """
-        # Convert to value objects
         book_id_vo = BookId(book_id)
         bookmark_id_vo = BookmarkId(bookmark_id)
         user_id_vo = UserId(user_id)
 
-        # Validate book exists and belongs to user
-        await require_book(self.book_repository, book_id_vo, user_id_vo)
-
-        bookmark_book_id = await self.bookmark_repository.find_book_id(bookmark_id_vo, user_id_vo)
-        if bookmark_book_id is None:
-            logger.info(
-                "bookmark_not_found_for_deletion",
-                bookmark_id=bookmark_id,
-                book_id=book_id,
-            )
+        # A user's bookmark is only ever in one of their books, so a hit needs no book check.
+        if await self.bookmark_repository.delete_in_book(bookmark_id_vo, book_id_vo, user_id_vo):
+            logger.info("deleted_bookmark", bookmark_id=bookmark_id, book_id=book_id)
             return
 
-        if bookmark_book_id != book_id_vo:
+        await require_book(self.book_repository, book_id_vo, user_id_vo)
+        if await self.bookmark_repository.find_book_id(bookmark_id_vo, user_id_vo) is not None:
             raise BookmarkNotFoundError(bookmark_id)
 
-        await self.bookmark_repository.delete(bookmark_id_vo, user_id_vo)
-        logger.info("deleted_bookmark", bookmark_id=bookmark_id, book_id=book_id)
+        logger.info("bookmark_not_found_for_deletion", bookmark_id=bookmark_id, book_id=book_id)
