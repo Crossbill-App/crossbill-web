@@ -4,6 +4,7 @@ Use case for adding an existing tag to a highlight by ID.
 
 import structlog
 
+from src.application.common.ownership import require_belongs_to_book
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
@@ -11,7 +12,7 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
 )
-from src.domain.common.value_objects.ids import HighlightId, TagId, UserId
+from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
@@ -36,12 +37,13 @@ class AddTagToHighlightByIdUseCase:
         self.label_resolution_service = label_resolution_service
 
     async def add_tag(
-        self, highlight_id: int, tag_id: int, user_id: int
+        self, book_id: int, highlight_id: int, tag_id: int, user_id: int
     ) -> tuple[Highlight, list[Flashcard], list[Tag], dict[int, ResolvedLabel]]:
         """
         Add an existing tag to a highlight.
 
         Args:
+            book_id: ID of the book the highlight is in
             highlight_id: ID of the highlight
             tag_id: ID of the tag to add
             user_id: ID of the user
@@ -50,7 +52,7 @@ class AddTagToHighlightByIdUseCase:
             Tuple of (Highlight, Flashcards, Tags, Labels)
 
         Raises:
-            HighlightNotFoundError: If the user has no such highlight
+            HighlightNotFoundError: If the user has no such highlight in the book
             TagNotFoundError: If the user has no such tag
             TagFromAnotherBookError: If the tag belongs to another book
         """
@@ -62,6 +64,9 @@ class AddTagToHighlightByIdUseCase:
         highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
+        require_belongs_to_book(
+            highlight, BookId(book_id), lambda: HighlightNotFoundError(highlight_id)
+        )
 
         tag = await self.tag_repository.find_by_id(tag_id_vo, user_id_vo)
         if not tag:

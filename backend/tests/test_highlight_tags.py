@@ -32,6 +32,13 @@ async def their_tag(db_session: AsyncSession, other_user: models.User) -> models
     return tag
 
 
+async def _tag_in_the_book_of(db_session: AsyncSession, highlight: models.Highlight) -> models.Tag:
+    tag = models.Tag(book_id=highlight.book_id, user_id=highlight.user_id, name="Its Own")
+    db_session.add(tag)
+    await db_session.commit()
+    return tag
+
+
 async def _tag_ids_of(db_session: AsyncSession, highlight: models.Highlight) -> list[int]:
     await db_session.refresh(highlight, ["tags"])
     return [tag.id for tag in highlight.tags]
@@ -75,6 +82,68 @@ class TestTagHighlight:
         assert await _tag_ids_of(db_session, highlight) == []
         book = await client.get(f"/api/v1/books/{test_book.id}")
         assert book.json()["tags"] == []
+
+    async def test_a_highlight_of_another_book_takes_no_tag_by_id_through_this_books_path(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        test_book: models.Book,
+    ) -> None:
+        highlight = await _highlight_in_another_book(db_session, test_user)
+        tag = await _tag_in_the_book_of(db_session, highlight)
+
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/highlight/{highlight.id}/tag",
+            json={"tag_id": tag.id},
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.json() == NOT_FOUND_BODY
+        assert await _tag_ids_of(db_session, highlight) == []
+
+    async def test_a_highlight_of_another_book_keeps_its_tag_through_this_books_path(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        test_book: models.Book,
+    ) -> None:
+        highlight = await _highlight_in_another_book(db_session, test_user)
+        tag = await _tag_in_the_book_of(db_session, highlight)
+        await client.post(
+            f"/api/v1/books/{highlight.book_id}/highlight/{highlight.id}/tag",
+            json={"tag_id": tag.id},
+        )
+
+        response = await client.delete(
+            f"/api/v1/books/{test_book.id}/highlight/{highlight.id}/tag/{tag.id}"
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.json() == NOT_FOUND_BODY
+        assert await _tag_ids_of(db_session, highlight) == [tag.id]
+
+    async def test_a_highlight_gives_up_a_tag_through_its_own_books_path(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+    ) -> None:
+        await client.post(
+            f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}/tag",
+            json={"tag_id": test_tag.id},
+        )
+
+        response = await client.delete(
+            f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}"
+            f"/tag/{test_tag.id}"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["tags"] == []
+        assert await _tag_ids_of(db_session, test_highlight) == []
 
     async def test_a_highlight_takes_a_tag_of_its_own_book(
         self,

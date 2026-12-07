@@ -4,11 +4,12 @@ Use case for removing a tag from a highlight.
 
 import structlog
 
+from src.application.common.ownership import require_belongs_to_book
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
-from src.domain.common.value_objects.ids import HighlightId, TagId, UserId
+from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
@@ -30,12 +31,13 @@ class RemoveTagFromHighlightUseCase:
         self.label_resolution_service = label_resolution_service
 
     async def remove_tag(
-        self, highlight_id: int, tag_id: int, user_id: int
+        self, book_id: int, highlight_id: int, tag_id: int, user_id: int
     ) -> tuple[Highlight, list[Flashcard], list[Tag], dict[int, ResolvedLabel]]:
         """
         Remove a tag from a highlight.
 
         Args:
+            book_id: ID of the book the highlight is in
             highlight_id: ID of the highlight
             tag_id: ID of the tag to remove
             user_id: ID of the user
@@ -44,7 +46,7 @@ class RemoveTagFromHighlightUseCase:
             Tuple of (Highlight, Flashcards, Tags, Labels)
 
         Raises:
-            NotFoundError: If highlight not found
+            HighlightNotFoundError: If the user has no such highlight in the book
         """
         highlight_id_vo = HighlightId(highlight_id)
         tag_id_vo = TagId(tag_id)
@@ -54,6 +56,9 @@ class RemoveTagFromHighlightUseCase:
         highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
+        require_belongs_to_book(
+            highlight, BookId(book_id), lambda: HighlightNotFoundError(highlight_id)
+        )
 
         # Remove association via repository
         removed = await self.highlight_repository.remove_tag_from_highlight(

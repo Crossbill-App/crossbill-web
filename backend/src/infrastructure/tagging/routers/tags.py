@@ -407,8 +407,8 @@ async def add_tag_to_highlight(
 
     Raises:
         ValidationError: If the request has neither tag_id nor name (answers 400)
-        HighlightNotFoundError: If the user has no such highlight, or, for a tag
-            name, it is in another book (answers 404)
+        HighlightNotFoundError: If the user has no such highlight in the book
+            (answers 404)
         TagNotFoundError: If the user has no tag with that tag_id (answers 404)
         TagFromAnotherBookError: If the tag belongs to another book than the
             highlight (answers 400)
@@ -416,7 +416,7 @@ async def add_tag_to_highlight(
     # Add tag by ID or by name (with get_or_create)
     if request.tag_id is not None:
         highlight, flashcards, tags, labels = await add_by_id_use_case.add_tag(
-            highlight_id, request.tag_id, current_user.id.value
+            book_id, highlight_id, request.tag_id, current_user.id.value
         )
     elif request.name is not None:
         highlight, flashcards, tags, labels = await add_by_name_use_case.add_tag(
@@ -456,10 +456,11 @@ async def remove_tag_from_highlight(
         Updated Highlight with tags
 
     Raises:
-        HighlightNotFoundError: If the user has no such highlight (answers 404)
+        HighlightNotFoundError: If the user has no such highlight in the book
+            (answers 404)
     """
     highlight, flashcards, tags, labels = await use_case.remove_tag(
-        highlight_id, tag_id, current_user.id.value
+        book_id, highlight_id, tag_id, current_user.id.value
     )
 
     return _highlight_schema(highlight, flashcards, tags, labels)
