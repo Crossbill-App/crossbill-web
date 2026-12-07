@@ -11,7 +11,7 @@ from sqlalchemy.types import JSON, TypeEngine
 
 
 def json_type() -> JSON:
-    """JSON on every dialect."""
+    """Plain JSON: the base of ``jsonb_type`` and of a column with its own Postgres variant."""
     return JSON(none_as_null=True)
 
 

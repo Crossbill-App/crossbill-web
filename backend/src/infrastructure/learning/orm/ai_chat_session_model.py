@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
-from src.infrastructure.common.json_type import json_type
+from src.infrastructure.common.json_type import jsonb_type
 
 if TYPE_CHECKING:
     from src.infrastructure.identity.orm.user_model import User
@@ -27,7 +27,7 @@ class AIChatSession(Base):
         ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True
     )
     session_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
-    message_history: Mapped[list[dict[str, Any]]] = mapped_column(json_type(), nullable=False)
+    message_history: Mapped[list[dict[str, Any]]] = mapped_column(jsonb_type(), nullable=False)
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
