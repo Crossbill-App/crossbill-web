@@ -3,6 +3,7 @@
 from datetime import datetime as dt
 
 from sqlalchemy import DateTime, Index, Integer, String, and_, column, func
+from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.types import JSON
@@ -53,7 +54,10 @@ class JobBatchModel(Base):
     failed_jobs: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     status: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     job_keys: Mapped[list[str]] = mapped_column(
-        JSON, nullable=False, default=list, server_default="[]"
+        JSON().with_variant(PG_JSONB, "postgresql"),
+        nullable=False,
+        default=list,
+        server_default="[]",
     )
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
