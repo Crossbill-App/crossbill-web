@@ -6,9 +6,6 @@ from src.application.tagging.commands.tag_groups.create_tag_group_use_case impor
 from src.application.tagging.commands.tag_groups.delete_tag_group_use_case import (
     DeleteTagGroupUseCase,
 )
-from src.application.tagging.commands.tag_groups.update_tag_group_association_use_case import (
-    UpdateTagGroupAssociationUseCase,
-)
 from src.application.tagging.commands.tag_groups.update_tag_group_use_case import (
     UpdateTagGroupUseCase,
 )
@@ -18,8 +15,8 @@ from src.application.tagging.commands.tags.create_tag_use_case import (
 from src.application.tagging.commands.tags.delete_tag_use_case import (
     DeleteTagUseCase,
 )
-from src.application.tagging.commands.tags.update_tag_name_use_case import (
-    UpdateTagNameUseCase,
+from src.application.tagging.commands.tags.update_tag_use_case import (
+    UpdateTagUseCase,
 )
 from src.application.tagging.queries.get_tags_for_book_use_case import (
     GetTagsForBookUseCase,
@@ -43,8 +40,8 @@ class TaggingContainer(containers.DeclarativeContainer):
         DeleteTagUseCase,
         tag_repository=tag_repository,
     )
-    update_tag_name_use_case = providers.Factory(
-        UpdateTagNameUseCase,
+    update_tag_use_case = providers.Factory(
+        UpdateTagUseCase,
         tag_repository=tag_repository,
     )
     get_tags_for_book_use_case = providers.Factory(
@@ -66,9 +63,5 @@ class TaggingContainer(containers.DeclarativeContainer):
     )
     delete_tag_group_use_case = providers.Factory(
         DeleteTagGroupUseCase,
-        tag_repository=tag_repository,
-    )
-    update_tag_group_association_use_case = providers.Factory(
-        UpdateTagGroupAssociationUseCase,
         tag_repository=tag_repository,
     )

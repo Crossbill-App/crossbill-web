@@ -4,13 +4,14 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { TagGroupAssignment } from './tagGroupAssignment.ts';
 
 /**
- * Schema for updating an existing tag.
+ * Schema for updating an existing tag. An omitted field is left as it is.
  */
 export interface TagUpdateRequest {
-  /** Tag name */
+  /** New tag name */
   name?: string | null;
-  /** ID of tag group to associate with */
-  tag_group_id?: number | null;
+  /** Tag group to put the tag in */
+  tag_group?: TagGroupAssignment;
 }

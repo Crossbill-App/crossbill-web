@@ -4,8 +4,17 @@ import logging
 from typing import Any
 
 import httpx
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
+
+
+class TagGroupAssignment(BaseModel):
+    """Which tag group a tag is in; null for none."""
+
+    tag_group_id: int | None = Field(
+        description="ID of the tag group, or null to take the tag out of its group"
+    )
 
 
 class CrossbillClient:
@@ -540,13 +549,19 @@ class CrossbillClient:
         book_id: int,
         tag_id: int,
         name: str | None = None,
-        tag_group_id: int | None = None,
+        tag_group: TagGroupAssignment | None = None,
     ) -> dict:
-        """Update a tag's name and/or the tag group it belongs to."""
+        """Update a tag's name and/or the tag group it belongs to.
+
+        A field left as None is omitted, so the API keeps its current value.
+        """
+        body: dict[str, Any] = {}
+        if name is not None:
+            body["name"] = name
+        if tag_group is not None:
+            body["tag_group"] = tag_group.model_dump()
         response = await self._request(
-            "POST",
-            f"/api/v1/books/{book_id}/tag/{tag_id}",
-            json={"name": name, "tag_group_id": tag_group_id},
+            "POST", f"/api/v1/books/{book_id}/tag/{tag_id}", json=body
         )
         return response.json()
 

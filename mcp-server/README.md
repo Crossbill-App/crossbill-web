@@ -195,7 +195,7 @@ Tags belong to one book and can be attached to that book's highlights and notes.
 
 - **get_book_tags** - Get every tag of a book, with the group each one belongs to
 - **create_tag** - Create a tag in a book (to tag a highlight, use `tag_highlight`, which creates the tag by name when needed)
-- **update_tag** - Rename a tag and/or move it into a tag group
+- **update_tag** - Rename a tag and/or move it into or out of a tag group
 - **delete_tag** - Delete a tag, which also removes it from every highlight carrying it
 - **create_or_rename_tag_group** - Create a tag group, or rename an existing one by passing its `tag_group_id`
 - **delete_tag_group** - Delete a tag group, leaving the tags in it ungrouped

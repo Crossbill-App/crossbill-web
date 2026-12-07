@@ -1480,7 +1480,7 @@
           "tags"
         ],
         "summary": "Update Tag",
-        "description": "Update a tag's name and/or tag group association.\n\n``name`` is applied when present. ``tag_group_id`` is always applied, so a\nrequest that leaves it out or sends null takes the tag out of its group.",
+        "description": "Rename a tag and/or move it into or out of a tag group.\n\nA field left out keeps its current value. ``tag_group`` with a\n``tag_group_id`` moves the tag into that group of the same book, and with\nnull takes it out of its group. Nothing is saved unless every change applies.",
         "operationId": "update_tag",
         "security": [
           {
@@ -11026,6 +11026,30 @@
         "title": "TagGroup",
         "description": "Schema for TagGroup response."
       },
+      "TagGroupAssignment": {
+        "properties": {
+          "tag_group_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Group Id",
+            "description": "ID of the tag group, or null to take the tag out of its group"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tag_group_id"
+        ],
+        "title": "TagGroupAssignment",
+        "description": "Which tag group a tag is in; null for none."
+      },
       "TagGroupCreateRequest": {
         "properties": {
           "id": {
@@ -11124,24 +11148,18 @@
               }
             ],
             "title": "Name",
-            "description": "Tag name"
+            "description": "New tag name"
           },
-          "tag_group_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tag Group Id",
-            "description": "ID of tag group to associate with"
+          "tag_group": {
+            "$ref": "#/components/schemas/TagGroupAssignment",
+            "title": "Tag Group",
+            "description": "Tag group to put the tag in"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "TagUpdateRequest",
-        "description": "Schema for updating an existing tag."
+        "description": "Schema for updating an existing tag. An omitted field is left as it is."
       },
       "TokenWithRefresh": {
         "properties": {

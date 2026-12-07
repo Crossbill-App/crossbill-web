@@ -103,7 +103,7 @@ export const GroupTagsDialog = ({
           updateMutation.mutateAsync({
             bookId,
             tagId: change.tagId,
-            data: { tag_group_id: change.newGroupId },
+            data: { tag_group: { tag_group_id: change.newGroupId } },
           })
         )
       );

@@ -32,8 +32,7 @@ class BookUpdateRequest(BaseModel):
     # (see `model_fields_set` above), so an unrecognised key — e.g. a typo'd
     # field name, or a field not yet supported by this endpoint — must fail
     # loudly rather than parse to an empty `model_fields_set` and silently
-    # no-op with a 204. Local tightening: no other schema in
-    # `src/infrastructure` sets `extra="forbid"`.
+    # no-op with a 204.
     model_config = ConfigDict(extra="forbid")
 
     description: str | None = Field(

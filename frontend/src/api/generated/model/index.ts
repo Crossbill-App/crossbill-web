@@ -173,6 +173,7 @@ export * from './tag.ts';
 export * from './tagAssociationRequest.ts';
 export * from './tagCreateRequest.ts';
 export * from './tagGroup.ts';
+export * from './tagGroupAssignment.ts';
 export * from './tagGroupCreateRequest.ts';
 export * from './tagGroupInBook.ts';
 export * from './tagInBook.ts';

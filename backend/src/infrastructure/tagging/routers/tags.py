@@ -19,9 +19,6 @@ from src.application.tagging.commands.tag_groups.create_tag_group_use_case impor
 from src.application.tagging.commands.tag_groups.delete_tag_group_use_case import (
     DeleteTagGroupUseCase,
 )
-from src.application.tagging.commands.tag_groups.update_tag_group_association_use_case import (
-    UpdateTagGroupAssociationUseCase,
-)
 from src.application.tagging.commands.tag_groups.update_tag_group_use_case import (
     UpdateTagGroupUseCase,
 )
@@ -31,16 +28,19 @@ from src.application.tagging.commands.tags.create_tag_use_case import (
 from src.application.tagging.commands.tags.delete_tag_use_case import (
     DeleteTagUseCase,
 )
-from src.application.tagging.commands.tags.update_tag_name_use_case import (
-    UpdateTagNameUseCase,
+from src.application.tagging.commands.tags.update_tag_use_case import (
+    KeepTagGroup,
+    MoveToTagGroup,
+    RemoveFromTagGroup,
+    TagGroupChange,
+    UpdateTagUseCase,
 )
 from src.application.tagging.queries.get_tags_for_book_use_case import (
     GetTagsForBookUseCase,
 )
 from src.core import container
-from src.database import DatabaseSession
 from src.domain.common.exceptions import ValidationError
-from src.domain.common.value_objects import TagId, UserId
+from src.domain.common.value_objects.ids import TagGroupId
 from src.domain.identity.entities.user import User
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight as DomainHighlight
@@ -55,12 +55,12 @@ from src.infrastructure.reading.schemas import (
     Highlight,
     HighlightLabel,
 )
-from src.infrastructure.tagging.repositories import TagRepository
 from src.infrastructure.tagging.schemas import (
     Tag,
     TagAssociationRequest,
     TagCreateRequest,
     TagGroup,
+    TagGroupAssignment,
     TagGroupCreateRequest,
     TagInBook,
     TagUpdateRequest,
@@ -308,6 +308,14 @@ async def delete_tag(
         raise TagNotFoundError(tag_id)
 
 
+def _tag_group_change(assignment: TagGroupAssignment | None) -> TagGroupChange:
+    if assignment is None:
+        return KeepTagGroup()
+    if assignment.tag_group_id is None:
+        return RemoveFromTagGroup()
+    return MoveToTagGroup(TagGroupId(assignment.tag_group_id))
+
+
 @router.post(
     "/books/{book_id}/tag/{tag_id}",
     response_model=Tag,
@@ -317,29 +325,22 @@ async def update_tag(
     book_id: int,
     tag_id: int,
     request: TagUpdateRequest,
-    db: DatabaseSession,
     current_user: Annotated[User, Depends(get_current_user)],
-    tag_use_case: UpdateTagNameUseCase = Depends(
-        inject_use_case(container.tagging.update_tag_name_use_case)
-    ),
-    group_use_case: UpdateTagGroupAssociationUseCase = Depends(
-        inject_use_case(container.tagging.update_tag_group_association_use_case)
-    ),
+    use_case: UpdateTagUseCase = Depends(inject_use_case(container.tagging.update_tag_use_case)),
 ) -> Tag:
     """
-    Update a tag's name and/or tag group association.
+    Rename a tag and/or move it into or out of a tag group.
 
-    ``name`` is applied when present. ``tag_group_id`` is always applied, so a
-    request that leaves it out or sends null takes the tag out of its group.
+    A field left out keeps its current value. ``tag_group`` with a
+    ``tag_group_id`` moves the tag into that group of the same book, and with
+    null takes it out of its group. Nothing is saved unless every change applies.
 
     \f
     Args:
         book_id: ID of the book
         tag_id: ID of the tag to update
         request: Request containing updated tag information
-        tag_use_case: UpdateTagNameUseCase injected via dependency container
-        group_use_case: UpdateTagGroupAssociationUseCase injected via dependency
-            container
+        use_case: UpdateTagUseCase injected via dependency container
 
     Returns:
         Updated Tag
@@ -352,31 +353,13 @@ async def update_tag(
         TagGroupNotFoundError: If the book holds no tag group with the given id
             (answers 404)
     """
-    # Update name if provided
-    if request.name is not None:
-        tag = await tag_use_case.update_tag_name(
-            book_id=book_id,
-            tag_id=tag_id,
-            new_name=request.name,
-            user_id=current_user.id.value,
-        )
-    else:
-        # TODO: Fix this direct repository call. It is apparently done just so that tag is not
-        # undefined before we return from this route.
-        # Load tag for group update
-        tag_repo = TagRepository(db)
-        tag = await tag_repo.find_by_id(TagId(tag_id), UserId(current_user.id.value))
-        if not tag:
-            raise TagNotFoundError(tag_id)
-
-    # Update group association if provided (including None to clear)
-    if hasattr(request, "tag_group_id"):
-        tag = await group_use_case.update_association(
-            book_id=book_id,
-            tag_id=tag_id,
-            group_id=request.tag_group_id,
-            user_id=current_user.id.value,
-        )
+    tag = await use_case.update_tag(
+        book_id=book_id,
+        tag_id=tag_id,
+        user_id=current_user.id.value,
+        new_name=request.name,
+        group_change=_tag_group_change(request.tag_group),
+    )
 
     return Tag(
         id=tag.id.value,

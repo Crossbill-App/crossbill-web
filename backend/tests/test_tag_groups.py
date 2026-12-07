@@ -1,5 +1,6 @@
 """Tests for tag group API endpoints and functionality."""
 
+import pytest
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select, text
@@ -249,6 +250,25 @@ class TestCreateTag:
         assert book.json()["tags"] == []
 
 
+@pytest.fixture
+async def grouped_tag(
+    db_session: AsyncSession,
+    test_book: models.Book,
+    test_tag_group: models.TagGroup,
+    test_user: models.User,
+) -> models.Tag:
+    tag = models.Tag(
+        book_id=test_book.id,
+        user_id=test_user.id,
+        name="Important",
+        tag_group_id=test_tag_group.id,
+    )
+    db_session.add(tag)
+    await db_session.commit()
+    await db_session.refresh(tag)
+    return tag
+
+
 class TestUpdateTag:
     """Test suite for POST /books/:id/tag/:id endpoint."""
 
@@ -263,12 +283,13 @@ class TestUpdateTag:
         """Test adding a tag to a tag group."""
         response = await client.post(
             f"/api/v1/books/{test_book.id}/tag/{test_tag.id}",
-            json={"tag_group_id": test_tag_group.id},
+            json={"tag_group": {"tag_group_id": test_tag_group.id}},
         )
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data["id"] == test_tag.id
+        assert data["name"] == "Test Tag"
         assert data["tag_group_id"] == test_tag_group.id
 
         # Verify in database
@@ -280,35 +301,22 @@ class TestUpdateTag:
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: models.Book,
-        test_tag_group: models.TagGroup,
-        test_user: models.User,
+        grouped_tag: models.Tag,
     ) -> None:
         """Test removing a tag from a tag group."""
-        # Create a tag that's already in a group
-        tag = models.Tag(
-            book_id=test_book.id,
-            user_id=test_user.id,
-            name="Important",
-            tag_group_id=test_tag_group.id,
-        )
-        db_session.add(tag)
-        await db_session.commit()
-        await db_session.refresh(tag)
-
-        # Update tag to remove from group
         response = await client.post(
-            f"/api/v1/books/{test_book.id}/tag/{tag.id}",
-            json={"tag_group_id": None},
+            f"/api/v1/books/{test_book.id}/tag/{grouped_tag.id}",
+            json={"tag_group": {"tag_group_id": None}},
         )
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert data["id"] == tag.id
+        assert data["id"] == grouped_tag.id
         assert data["tag_group_id"] is None
 
         # Verify in database
-        await db_session.refresh(tag)
-        assert tag.tag_group_id is None
+        await db_session.refresh(grouped_tag)
+        assert grouped_tag.tag_group_id is None
 
     async def test_update_tag_rename(
         self,
@@ -331,6 +339,74 @@ class TestUpdateTag:
         # Verify in database
         await db_session.refresh(test_tag)
         assert test_tag.name == "New Name"
+
+    async def test_renaming_a_tag_keeps_it_in_its_group(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_tag_group: models.TagGroup,
+        grouped_tag: models.Tag,
+    ) -> None:
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/tag/{grouped_tag.id}",
+            json={"name": "Renamed"},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["tag_group_id"] == test_tag_group.id
+        await db_session.refresh(grouped_tag)
+        assert grouped_tag.name == "Renamed"
+        assert grouped_tag.tag_group_id == test_tag_group.id
+
+    async def test_an_update_naming_nothing_leaves_the_tag_as_it_is(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_tag_group: models.TagGroup,
+        grouped_tag: models.Tag,
+    ) -> None:
+        response = await client.post(f"/api/v1/books/{test_book.id}/tag/{grouped_tag.id}", json={})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {
+            "id": grouped_tag.id,
+            "book_id": test_book.id,
+            "name": "Important",
+            "tag_group_id": test_tag_group.id,
+        }
+        await db_session.refresh(grouped_tag)
+        assert grouped_tag.tag_group_id == test_tag_group.id
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"tag_group_id": None},
+            {"tag_group": None},
+            {"tag_group": {}},
+            {"tag_group": {"tag_group_id": -1}},
+            {"tag_group": {"tag_group_id": None, "name": "Other"}},
+        ],
+    )
+    async def test_a_malformed_update_is_refused_and_changes_nothing(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_tag_group: models.TagGroup,
+        grouped_tag: models.Tag,
+        body: dict[str, object],
+    ) -> None:
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/tag/{grouped_tag.id}", json=body
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert next(iter(body)) in response.json()["detail"][0]["loc"]
+        await db_session.refresh(grouped_tag)
+        assert grouped_tag.name == "Important"
+        assert grouped_tag.tag_group_id == test_tag_group.id
 
     async def test_renaming_a_tag_to_a_blank_name_is_refused(
         self,
@@ -361,7 +437,7 @@ class TestUpdateTag:
         """Test renaming a tag and adding it to a group."""
         response = await client.post(
             f"/api/v1/books/{test_book.id}/tag/{test_tag.id}",
-            json={"name": "New Name", "tag_group_id": test_tag_group.id},
+            json={"name": "New Name", "tag_group": {"tag_group_id": test_tag_group.id}},
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -374,6 +450,23 @@ class TestUpdateTag:
         await db_session.refresh(test_tag)
         assert test_tag.name == "New Name"
         assert test_tag.tag_group_id == test_tag_group.id
+
+    async def test_renaming_into_a_missing_group_changes_nothing(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_tag: models.Tag,
+    ) -> None:
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/tag/{test_tag.id}",
+            json={"name": "New Name", "tag_group": {"tag_group_id": 99999}},
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(test_tag)
+        assert test_tag.name == "Test Tag"
+        assert test_tag.tag_group_id is None
 
     async def test_update_tag_wrong_book(
         self,
@@ -400,16 +493,47 @@ class TestUpdateTag:
         # A tag owned by another book is treated as not found (404).
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    async def test_update_tag_nonexistent_group(
-        self, client: AsyncClient, test_book: models.Book, test_tag: models.Tag
+    async def test_another_users_tag_is_not_found_and_stays(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        other_user: models.User,
     ) -> None:
-        """Test updating tag with non-existent tag group."""
+        their_book = await create_test_book(db_session, other_user.id, title="Shared Title")
+        their_tag = models.Tag(book_id=their_book.id, user_id=other_user.id, name="Private")
+        db_session.add(their_tag)
+        await db_session.commit()
+
         response = await client.post(
-            f"/api/v1/books/{test_book.id}/tag/{test_tag.id}",
-            json={"tag_group_id": 99999},
+            f"/api/v1/books/{their_book.id}/tag/{their_tag.id}",
+            json={"name": "Mine now"},
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(their_tag)
+        assert their_tag.name == "Private"
+
+    async def test_a_tag_cannot_join_another_books_group(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        test_book: models.Book,
+        test_tag: models.Tag,
+    ) -> None:
+        other_book = await create_test_book(db_session, test_user.id, title="Other Book")
+        other_group = models.TagGroup(book_id=other_book.id, name="Elsewhere")
+        db_session.add(other_group)
+        await db_session.commit()
+
+        response = await client.post(
+            f"/api/v1/books/{test_book.id}/tag/{test_tag.id}",
+            json={"tag_group": {"tag_group_id": other_group.id}},
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(test_tag)
+        assert test_tag.tag_group_id is None
 
 
 class TestBookDetailsWithTagGroups:
