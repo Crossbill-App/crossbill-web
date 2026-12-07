@@ -10,7 +10,7 @@ from src import models
 from src.domain.common.value_objects.ids import HighlightId
 from src.domain.reading.entities.bookmark import Bookmark
 from src.infrastructure.reading.repositories.bookmark_repository import BookmarkRepository
-from tests.conftest import chapter_row, create_test_book, create_test_highlight
+from tests.conftest import chapter_row, create_bookmark, create_test_book, create_test_highlight
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -47,15 +47,6 @@ async def test_chapter(db_session: AsyncSession, test_book: models.Book) -> mode
     await db_session.commit()
     await db_session.refresh(chapter)
     return chapter
-
-
-async def create_bookmark(db_session: AsyncSession, highlight: models.Highlight) -> models.Bookmark:
-    """Helper function to create a bookmark."""
-    bookmark = models.Bookmark(highlight_id=highlight.id)
-    db_session.add(bookmark)
-    await db_session.commit()
-    await db_session.refresh(bookmark)
-    return bookmark
 
 
 class TestCreateBookmark:

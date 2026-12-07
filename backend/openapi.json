@@ -2012,7 +2012,7 @@
           "bookmarks"
         ],
         "summary": "Create Bookmark",
-        "description": "Create a bookmark for a highlight in a book.\n\nBookmarks allow users to track their reading progress by marking specific\nhighlights they want to return to later.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing the highlight_id to bookmark\n    use_case: BookmarkService injected via dependency container\n\nReturns:\n    Created Bookmark\n\nRaises:\n    HTTPException: If book or highlight not found, or creation fails",
+        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing the highlight_id to bookmark\n    use_case: BookmarkService injected via dependency container\n\nReturns:\n    Created Bookmark\n\nRaises:\n    HTTPException: If book or highlight not found, or creation fails",
         "operationId": "create_bookmark",
         "security": [
           {
