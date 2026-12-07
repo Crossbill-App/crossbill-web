@@ -1163,7 +1163,7 @@ test('an arrow key after paging to the last highlight does not turn the book und
   expect(asked()).toEqual([]);
 });
 
-test('deleting a highlight takes its mark off the page and fetches no locators again', async () => {
+test('deleting a highlight takes its mark off the page and fetches no Locators again', async () => {
   let locatorRequests = 0;
   const screen = await aBookWithAPaintedHighlight({
     onLocatorsRequest: () => (locatorRequests += 1),

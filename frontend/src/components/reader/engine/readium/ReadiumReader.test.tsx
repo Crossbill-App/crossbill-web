@@ -194,7 +194,7 @@ test('a position number this publication does not have still opens at the right 
   await expect.poll(visibleFrameText).toContain('On Memory');
 });
 
-test('a locator carrying no position at all opens at its resource', async () => {
+test('a Locator carrying no position at all opens at its resource', async () => {
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
 
   const opened = await openTheBookAt(inChapterTwo({}));

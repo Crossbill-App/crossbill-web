@@ -1313,7 +1313,7 @@ test("a jump waits for the book's chapters before opening", async () => {
   await expectTheChapterFallback(screen);
 });
 
-test('a locator that names only a resource is reported as landing on the chapter', async () => {
+test('a Locator that names only a resource is reported as landing on the chapter', async () => {
   const { screen } = await aJump([
     {
       highlight_id: 300,
@@ -1328,7 +1328,7 @@ test('a locator that names only a resource is reported as landing on the chapter
   await expectToBeTold(screen, MISSED_THE_HIGHLIGHT);
 });
 
-test('a locator whose resource this edition lacks falls back to the chapter', async () => {
+test('a Locator whose resource this edition lacks falls back to the chapter', async () => {
   const { screen } = await aJump();
 
   readers[0].resolveOpen({ toc: A_TOC, landedAt: 'start' });

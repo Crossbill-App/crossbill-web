@@ -67,12 +67,32 @@ session another device recorded. The e-reader keeps its own place and never
 reads this.
 _Avoid_: progress (see Reading Stage), bookmark, last page
 
+**xpoint**:
+A place in a Book as KOReader writes it: a path to an element in one of the
+EPUB's files and a count of characters into its text. It is KOReader's term. A
+Highlight and a Chapter store the xpoints they start and end at, and a Reading
+Session the one it stopped at. The xpoint is the canonical position: the
+Character Offset and the Locator are derived from it, and where one of them
+disagrees with it the xpoint is right. It is kept exactly as the e-reader sent
+it, because KOReader recognises its own highlights by comparing the strings.
+_Avoid_: xpointer, XPath, position (bare)
+
 **Character Offset**:
 The number of characters of rendered text from the start of a Book to a place
 in it. It is the one coordinate that order, containment and progress are
 computed on. It is always derived from the xpoint, which stays the canonical
 position, and never stands in for it.
 _Avoid_: position (bare), char index
+
+**Locator**:
+A place or a stretch of text in a Book in the form the Web Reader can open: the
+file inside the EPUB and, where known, an element in that file and the text at
+the place with the text either side of it. It is Readium's term. The Locator of
+what an e-reader sent is derived from the xpoint, which stays the canonical
+position, and stored beside it. The Web Reader makes its own, and that one is
+converted to an xpoint before anything is stored. A Highlight whose two ends
+lie in different files of the EPUB has no Locator.
+_Avoid_: anchor, CFI, position (bare)
 
 **Page View**:
 One appearance of a page on screen during a Reading Session: where the text on
