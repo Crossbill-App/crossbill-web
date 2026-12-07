@@ -12,7 +12,7 @@ from typing import Any, cast
 
 from sqlalchemy import Table, bindparam, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, lazyload, selectinload
+from sqlalchemy.orm import joinedload, noload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from src.application.library.locations import Locator
@@ -274,12 +274,12 @@ class HighlightRepository:
             return []
 
         # None is written as NULL so that every row has the same columns and the
-        # batch stays one statement; the lazy loads keep the returned rows from
-        # fetching their tags and reading sessions.
+        # batch stays one statement; noload leaves the new rows with the empty
+        # tags and reading sessions they have, without a query to find that out.
         result = await self.db.scalars(
             insert(HighlightORM)
             .returning(HighlightORM)
-            .options(lazyload(HighlightORM.tags), lazyload(HighlightORM.reading_sessions)),
+            .options(noload(HighlightORM.tags), noload(HighlightORM.reading_sessions)),
             [self._insert_values(highlight) for highlight in highlights],
             execution_options={"render_nulls": True},
         )
