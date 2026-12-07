@@ -23,12 +23,29 @@ def load_migration(filename: str) -> ModuleType:
 
 
 @contextmanager
-def connection_to(table: sa.Table) -> Iterator[sa.Connection]:
-    """A connection to an empty in-memory database holding only ``table``."""
+def connection_to_schema(metadata: sa.MetaData) -> Iterator[sa.Connection]:
+    """A connection to an empty in-memory database holding every table of ``metadata``."""
     engine = sa.create_engine("sqlite://")
-    table.metadata.create_all(engine)
+    metadata.create_all(engine)
     with engine.connect() as connection:
         yield connection
+
+
+@contextmanager
+def connection_to(table: sa.Table) -> Iterator[sa.Connection]:
+    """A connection to an empty in-memory database holding only ``table``."""
+    with connection_to_schema(table.metadata) as connection:
+        yield connection
+
+
+def index_columns(connection: sa.Connection) -> dict[str | None, list[str | None]]:
+    """The columns of every index in the database, by index name."""
+    inspector = sa.inspect(connection)
+    return {
+        index["name"]: index["column_names"]
+        for table in inspector.get_table_names()
+        for index in inspector.get_indexes(table)
+    }
 
 
 async def run_on[T](db_session: AsyncSession, step: Callable[[sa.Connection], T]) -> T:
