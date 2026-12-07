@@ -1,5 +1,7 @@
 # Stage 1: Build frontend
-FROM node:25-alpine AS frontend-builder
+# Runs on the build machine's own architecture: the output is static files, and
+# an emulated Node needs several times the memory and time.
+FROM --platform=$BUILDPLATFORM node:25-alpine AS frontend-builder
 
 WORKDIR /app
 
