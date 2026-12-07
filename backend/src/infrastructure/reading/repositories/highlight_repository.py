@@ -8,11 +8,11 @@ Uses HighlightMapper internally for conversions.
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import cast
+from typing import Any, cast
 
-from sqlalchemy import Table, bindparam, delete, select, update
+from sqlalchemy import Table, bindparam, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload, lazyload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from src.application.library.locations import Locator
@@ -273,20 +273,36 @@ class HighlightRepository:
         if not highlights:
             return []
 
-        # Convert all to ORM models
-        orm_models = [self.mapper.to_orm(h) for h in highlights]
-
-        # Bulk insert
-        self.db.add_all(orm_models)
-        await self.db.flush()
+        # None is written as NULL so that every row has the same columns and the
+        # batch stays one statement; the lazy loads keep the returned rows from
+        # fetching their tags and reading sessions.
+        result = await self.db.scalars(
+            insert(HighlightORM)
+            .returning(HighlightORM)
+            .options(lazyload(HighlightORM.tags), lazyload(HighlightORM.reading_sessions)),
+            [self._insert_values(highlight) for highlight in highlights],
+            execution_options={"render_nulls": True},
+        )
+        # RETURNING promises no order; the unique key puts the rows back in the caller's.
+        stored = {(orm.user_id, orm.book_id, orm.content_hash): orm for orm in result.all()}
+        saved = [
+            self.mapper.to_domain(stored[(h.user_id.value, h.book_id.value, h.content_hash.value)])
+            for h in highlights
+        ]
         await self.db.commit()
+        return saved
 
-        # Refresh all ORM models to load database-generated attributes
-        for orm in orm_models:
-            await self.db.refresh(orm)
-
-        # Convert back to domain entities with real IDs
-        return [self.mapper.to_domain(orm) for orm in orm_models]
+    def _insert_values(self, highlight: Highlight) -> dict[str, Any]:
+        """The columns the mapper sets for a new highlight; the database fills in the rest."""
+        columns = inspect(HighlightORM).column_attrs
+        values = {
+            key: value
+            for key, value in vars(self.mapper.to_orm(highlight)).items()
+            if key in columns
+        }
+        if values["id"] is None:
+            del values["id"]
+        return values
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, style and edit time onto stored highlights.
