@@ -13,7 +13,8 @@
   *Amendments 3, 10 and 12*; 2026-12-05 — *Amendment 16* links a Reading Session
   to the highlights on its Page Views; 2026-12-05 — *Amendment 17* gives a Reading
   Session one required stopping place; 2026-12-06 — *Amendment 18* serves a
-  highlight's stored Locator without a reason
+  highlight's stored Locator without a reason; 2026-12-07 — *Amendment 20* gives
+  a highlight's missing Locator one meaning
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -1069,6 +1070,10 @@ per item; a stale locator is one more shape of that. Backfill is what keeps null
 rare: R4.2 (#839) fills the columns wherever `position` is already filled, at
 sync and for the whole book when an EPUB arrives.
 
+> **Amended by *Amendment 20*.** A highlight's missing Locator means only that
+> its range has no single Locator. A derivation that raises for a new highlight
+> fails the sync instead of storing a null.
+
 ### Open: a failed reverse conversion is still a rejected write
 
 *Explicitly NOT adopted* holds that a browser selection whose derived xpointer
@@ -1655,3 +1660,39 @@ The KOReader sync's request and response do not change.
   not counted in either.
 - **A session begun after an idle gap starts at the server's clock**, a write
   debounce (5 s) after the reader landed on the page that began it.
+
+## Amendment 20: a highlight's missing Locator has one meaning
+
+**Date:** 2026-12-07. **Decided in:** #1149.
+
+A null `highlights.locator` means only that the highlight's range has no single
+Locator: its ends lie in two spine documents, and a Readium Locator names one
+`href`. It no longer also means "not computed". This narrows *Amendment 6*'s
+"Null is a real answer" for highlights, and ends the reading of that amendment
+under which a Locator that will not derive never fails a sync. *Amendment 17*
+made the same choice for where a session stopped.
+
+- **A new highlight is inserted with its Locator in one write.** The KOReader
+  sync derives the Locators of its new highlights before it writes anything, and
+  the Web Reader passes the browser's Locator to the same insert. No insert can
+  skip the Locator.
+- **A range with no single Locator syncs as before.** `locator_of` answers
+  `None` for it, the highlight is stored with its offsets and a null Locator,
+  and the sync succeeds.
+- **A derivation that raises fails the sync.** `locator_of` answers `None` for
+  every legitimate absent case, so an exception is a defect in the derivation.
+  The sync fails and stores none of its highlights; the plugin sends them again
+  on its next sync. Storing them with a null would record "no single Locator"
+  for ranges that have one, and nothing would correct it until the next
+  counting-rule change.
+- **The whole-book recompute is unchanged.** It is all-or-nothing: a failure is
+  logged, writes no Locator, keeps the previous ones and leaves the book
+  unmarked for the next run.
+- **No read derives a Locator.** The highlight Locator reads serve the column
+  and never open the EPUB.
+
+### Accepted cost
+
+- **A defect in the derivation blocks a book's new highlights from syncing**
+  until it is fixed. They stay on the device and arrive with the first sync
+  after the fix.

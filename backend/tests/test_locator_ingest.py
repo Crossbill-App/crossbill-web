@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
@@ -222,7 +222,7 @@ async def test_a_sync_parses_the_book_once_for_all_of_its_highlights(
         assert (await stored(db_session, text)).locator is not None
 
 
-async def test_a_derivation_that_raises_does_not_fail_the_sync(
+async def test_a_derivation_that_raises_fails_the_sync_and_stores_no_highlight(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -230,14 +230,11 @@ async def test_a_derivation_that_raises_does_not_fail_the_sync(
 ) -> None:
     await upload_epub(plugin_client)
 
-    response = await sync(
-        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
-    )
+    with pytest.raises(RuntimeError, match="the derivation broke"):
+        await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
 
-    assert response.status_code == 200, response.text
-    assert response.json()["highlights_created"] == 1
-    row = await stored(db_session, PLACEABLE_TEXT)
-    assert row.locator is None
+    count = await db_session.scalar(select(func.count()).select_from(models.Highlight))
+    assert count == 0
 
 
 async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_its_offsets_and_no_locator(

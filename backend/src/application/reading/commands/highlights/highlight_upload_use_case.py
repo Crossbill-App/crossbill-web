@@ -230,6 +230,10 @@ class HighlightUploadUseCase:
             new_highlights, existing_hashes
         )
 
+        # Derived before anything below is written, so a derivation that raises
+        # fails the sync with nothing of it stored
+        to_insert = await with_locators(book_locations, unique)
+
         # Step 6: bring back what a deliberate re-highlight re-creates, before the
         # reconciliation below loads the rows -- a revived row is open to edits again
         revived_count = await self._revive_rehighlighted(
@@ -242,11 +246,9 @@ class HighlightUploadUseCase:
         )
         await self._sync_device_edits_of_duplicates(duplicates, stored_duplicates, book_id)
 
-        # Step 8: Bulk save unique highlights, with Locators from the EPUB opened in step 1
-        if unique:
-            saved = await self.highlight_repository.bulk_save(
-                await with_locators(book_locations, unique, book_id)
-            )
+        # Step 8: Bulk save unique highlights, with their Locators
+        if to_insert:
+            saved = await self.highlight_repository.bulk_save(to_insert)
             await self._embedding_enqueuer.enqueue_many(
                 ContentType.HIGHLIGHT,
                 [highlight.id.value for highlight in saved],

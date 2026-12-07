@@ -2,9 +2,9 @@
 
 Every path that writes xpointed rows against an opened EPUB -- the KOReader syncs
 and the whole-book backfill -- derives a Locator for each. A highlight's stored
-Locator is absent only when its range has no single Locator (``locator_of``). The
-syncs are plugin-only surface and a Locator is a derived view (ADR-0004,
-*Amendment 6*), so a derivation that raises is logged rather than failing the sync.
+Locator is absent only when its range has no single Locator (``locator_of``), so
+a derivation that raises for a new highlight is a defect and fails the sync
+(ADR-0004, *Amendment 20*). The whole-book recompute logs it and writes nothing.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -28,24 +28,18 @@ logger = structlog.get_logger(__name__)
 
 
 async def with_locators(
-    book_locations: BookLocations, highlights: Sequence[Highlight], book_id: BookId
+    book_locations: BookLocations, highlights: Sequence[Highlight]
 ) -> list[NewHighlight]:
     """Pair each new highlight with the Locator derived from its xpointers, to be
     inserted together.
 
-    A derivation that raises is a defect: it is logged, and every highlight of the
-    batch is paired with no Locator.
+    A range with no single Locator is paired with none. A derivation that raises is
+    a defect and is left to fail the sync.
     """
-    try:
-        locators = await each_in_thread(
-            dict(enumerate(highlight.xpoints for highlight in highlights)),
-            book_locations.locator_of,
-        )
-    except Exception:
-        logger.exception(
-            "highlight_locator_derivation_failed", book_id=book_id.value, count=len(highlights)
-        )
-        return [NewHighlight(highlight, None) for highlight in highlights]
+    locators = await each_in_thread(
+        dict(enumerate(highlight.xpoints for highlight in highlights)),
+        book_locations.locator_of,
+    )
     return [NewHighlight(highlight, locators[index]) for index, highlight in enumerate(highlights)]
 
 
