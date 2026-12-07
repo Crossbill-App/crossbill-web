@@ -43,7 +43,7 @@ class JobBatchModel(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     batch_type: Mapped[str] = mapped_column(String(50), nullable=False)
     reference_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
