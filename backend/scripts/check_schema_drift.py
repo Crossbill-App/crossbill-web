@@ -1,0 +1,250 @@
+"""Check that the ORM models describe the schema the migrations build.
+
+Tests build their schema from the ORM (``create_all``) and production builds it
+from the migrations, so a model that drifts from the migrations goes unnoticed:
+the tests pass against a schema production does not have. ``alembic check``
+does not close the gap, since it compares neither check constraints nor server
+defaults by default.
+
+This script builds the schema both ways in two scratch databases on a Postgres
+server, snapshots each from the Postgres catalog and fails on any difference in
+tables, columns (type, nullability, default), constraints (primary key, foreign
+key, unique, check, exclusion), indexes or enum types. Column order is not
+compared: a migration appends a column where a model declares it in place.
+Three spellings that mean the same are also left out: the names of primary and
+foreign keys, the name of the sequence behind a serial column, and
+``CURRENT_TIMESTAMP`` against ``now()``.
+
+The server is the one ``DATABASE_URL`` points at (the dev database by default).
+Only the two scratch databases are created and dropped; the database the URL
+names is left alone.
+
+Usage: ``uv run python scripts/check_schema_drift.py`` (or ``make schema-drift-check``)
+"""
+
+import os
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+# Importing the models constructs Settings, which refuses to start without
+# these. None of the values affect the schema.
+os.environ.setdefault("ADMIN_PASSWORD", "schema-check-admin-password")
+os.environ.setdefault("SECRET_KEY", "schema-check-secret-key-at-least-32-bytes-long")
+os.environ.setdefault(
+    "REFRESH_TOKEN_SECRET_KEY",
+    "schema-check-refresh-token-secret-key-at-least-32-bytes-long",
+)
+
+import sqlalchemy as sa
+from alembic.config import Config
+
+from alembic import command
+from src.config import normalize_database_url
+from src.models import Base
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DATABASE_URL = "postgresql://crossbill:crossbill_dev_password@localhost:5432/crossbill"
+
+MIGRATED_DATABASE = "crossbill_schema_drift_migrated"
+ORM_DATABASE = "crossbill_schema_drift_orm"
+
+# Differences that exist on purpose or await a fix, keyed by the label the
+# check prints, with the reason as the value. An entry that stops differing
+# fails the check, so the list cannot outlive the drift it excuses.
+KNOWN_DRIFT: dict[str, str] = {
+    # Deliberate: SQLite cannot build an HNSW index, so the model leaves it out
+    # (see the Embedding model's docstring).
+    "index embeddings.ix_embeddings_embedding_hnsw": "migration-only by design",
+    # The rest predates this check and awaits a fix in the model or a migration.
+    "column job_batches.completed_jobs": "migration 049 sets server default 0, the model none",
+    "column job_batches.failed_jobs": "migration 049 sets server default 0, the model none",
+    "column job_batches.job_keys": "json with a server default in the migrations, jsonb in the model",
+    "constraint chapter_digests.chapter_digests_chapter_id_key": (
+        "the migrations keep a unique constraint beside the unique index the model declares"
+    ),
+    "constraint users.uq_user_email": "migration 022 names the constraint, the model does not",
+    "constraint users.users_email_key": "the model's unnamed unique=True on users.email",
+    "index ai_usage_records.ix_ai_usage_records_id": "index=True on a primary key, never migrated",
+    "index chapter_digests.ix_chapter_digests_id": "index=True on a primary key, never migrated",
+    "index highlight_styles.ix_highlight_styles_id": "index=True on a primary key, never migrated",
+    "index highlights.ix_highlights_text_search_vector": (
+        "GIN in the migrations, but the model's index=True builds a btree"
+    ),
+    "index highlights.ix_highlights_user_book": "created by migration 031, absent from the model",
+    "index reading_sessions.ix_reading_sessions_start_time": (
+        "created by migration 024, absent from the model"
+    ),
+}
+
+# A schema as a flat mapping from a labelled object ("column books.title") to
+# its definition as Postgres prints it.
+type Snapshot = dict[str, str]
+
+_SNAPSHOT_QUERIES = {
+    "table": """
+        SELECT c.relname, '', ''
+        FROM pg_class c
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+    """,
+    "column": """
+        SELECT c.relname, a.attname,
+               concat_ws(' ',
+                   format_type(a.atttypid, a.atttypmod),
+                   CASE WHEN a.attnotnull THEN 'NOT NULL' END,
+                   'DEFAULT ' || regexp_replace(
+                       replace(pg_get_expr(d.adbin, d.adrelid), 'CURRENT_TIMESTAMP', 'now()'),
+                       '^nextval\\(.*\\)$', 'nextval(<own sequence>)'),
+                   CASE a.attidentity
+                       WHEN 'a' THEN 'GENERATED ALWAYS AS IDENTITY'
+                       WHEN 'd' THEN 'GENERATED BY DEFAULT AS IDENTITY'
+                   END,
+                   CASE WHEN a.attgenerated <> '' THEN 'GENERATED' END)
+        FROM pg_attribute a
+        JOIN pg_class c ON c.oid = a.attrelid
+        LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+          AND a.attnum > 0 AND NOT a.attisdropped
+    """,
+    # Not-null constraints (contype 'n') are compared as column nullability.
+    # Primary and foreign keys are labelled by their definition, since Postgres
+    # names them after the table, and a renamed table keeps the old names.
+    "constraint": """
+        SELECT c.relname,
+               CASE WHEN con.contype IN ('p', 'f')
+                    THEN pg_get_constraintdef(con.oid) ELSE con.conname END,
+               CASE WHEN con.contype IN ('p', 'f')
+                    THEN '' ELSE pg_get_constraintdef(con.oid) END
+        FROM pg_constraint con
+        JOIN pg_class c ON c.oid = con.conrelid
+        WHERE c.relnamespace = 'public'::regnamespace AND con.contype <> 'n'
+    """,
+    # An index that backs a constraint is compared as that constraint.
+    "index": """
+        SELECT c.relname, i.relname, pg_get_indexdef(x.indexrelid)
+        FROM pg_index x
+        JOIN pg_class i ON i.oid = x.indexrelid
+        JOIN pg_class c ON c.oid = x.indrelid
+        WHERE c.relnamespace = 'public'::regnamespace
+          AND NOT EXISTS (
+              SELECT 1 FROM pg_constraint con
+              WHERE con.conindid = x.indexrelid AND con.contype IN ('p', 'u', 'x')
+          )
+    """,
+    "enum": """
+        SELECT t.typname, '', string_agg(e.enumlabel, ', ' ORDER BY e.enumsortorder)
+        FROM pg_type t
+        JOIN pg_enum e ON e.enumtypid = t.oid
+        WHERE t.typnamespace = 'public'::regnamespace
+        GROUP BY t.typname
+    """,
+}
+
+
+def snapshot(connection: sa.Connection) -> Snapshot:
+    """Read the public schema of a Postgres database, leaving out Alembic's own table."""
+    result: Snapshot = {}
+    for kind, query in _SNAPSHOT_QUERIES.items():
+        for owner, name, definition in connection.execute(sa.text(query)):
+            if owner == "alembic_version":
+                continue
+            label = f"{kind} {owner}.{name}" if name else f"{kind} {owner}"
+            result[label] = definition
+    return result
+
+
+def drift_problems(migrated: Snapshot, orm: Snapshot, known_drift: dict[str, str]) -> list[str]:
+    """Describe each difference between the two snapshots that ``known_drift`` does not excuse.
+
+    A ``known_drift`` entry for an object that does not differ is a problem too.
+    """
+    problems: list[str] = []
+    for label in sorted(migrated.keys() | orm.keys() | known_drift.keys()):
+        in_migrations, in_orm = migrated.get(label), orm.get(label)
+        differs = in_migrations != in_orm
+        if label in known_drift:
+            if not differs:
+                problems.append(f"{label}: listed in KNOWN_DRIFT but no longer differs; remove it")
+        elif in_orm is None:
+            problems.append(f"{label}: only in the migrations\n    migrations: {in_migrations}")
+        elif in_migrations is None:
+            problems.append(f"{label}: only in the ORM\n    ORM:        {in_orm}")
+        elif differs:
+            problems.append(
+                f"{label}: differs\n    migrations: {in_migrations}\n    ORM:        {in_orm}"
+            )
+    return problems
+
+
+@contextmanager
+def _scratch_database(server_url: sa.URL, name: str) -> Iterator[sa.URL]:
+    """Create an empty database on the server and drop it on the way out."""
+    admin = sa.create_engine(server_url, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as connection:
+            connection.execute(sa.text(f'DROP DATABASE IF EXISTS "{name}"'))
+            connection.execute(sa.text(f'CREATE DATABASE "{name}"'))
+        yield server_url.set(database=name)
+    finally:
+        with admin.connect() as connection:
+            connection.execute(sa.text(f'DROP DATABASE IF EXISTS "{name}"'))
+        admin.dispose()
+
+
+def _snapshot_of(url: sa.URL) -> Snapshot:
+    engine = sa.create_engine(url)
+    try:
+        with engine.connect() as connection:
+            return snapshot(connection)
+    finally:
+        engine.dispose()
+
+
+def _migrated_snapshot(url: sa.URL) -> Snapshot:
+    # alembic/env.py takes its URL from the environment.
+    os.environ["DATABASE_URL"] = url.render_as_string(hide_password=False)
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+    return _snapshot_of(url)
+
+
+def _orm_snapshot(url: sa.URL) -> Snapshot:
+    engine = sa.create_engine(url)
+    try:
+        with engine.begin() as connection:
+            # The migrations install pgvector themselves; create_all does not.
+            connection.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
+            Base.metadata.create_all(connection)
+    finally:
+        engine.dispose()
+    return _snapshot_of(url)
+
+
+def main() -> None:
+    server_url = sa.make_url(
+        normalize_database_url(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+    )
+    with (
+        _scratch_database(server_url, MIGRATED_DATABASE) as migrated_url,
+        _scratch_database(server_url, ORM_DATABASE) as orm_url,
+    ):
+        orm = _orm_snapshot(orm_url)
+        migrated = _migrated_snapshot(migrated_url)
+
+    problems = drift_problems(migrated, orm, KNOWN_DRIFT)
+    if problems:
+        sys.stderr.write(
+            "The ORM models and the migrations build different schemas:\n\n"
+            + "\n".join(f"  {problem}" for problem in problems)
+            + "\n\nBring the model and the migrations back in step, or record a deliberate"
+            " difference in KNOWN_DRIFT in scripts/check_schema_drift.py.\n"
+        )
+        sys.exit(1)
+    sys.stdout.write(
+        f"ORM and migrations build the same schema ({len(migrated)} objects compared, "
+        f"{len(KNOWN_DRIFT)} known differences).\n"
+    )
+
+
+if __name__ == "__main__":
+    main()

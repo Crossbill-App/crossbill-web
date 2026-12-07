@@ -122,6 +122,12 @@ make migrate-new msg="description"
 make migrate
 ```
 
+CI checks that the ORM models and the migrations build the same schema. Run the
+same check against the dev Postgres with:
+```bash
+make schema-drift-check
+```
+
 ## Create password hash to be saved to the database from password:
 ```
  uv run python -c "from argon2 import PasswordHasher; ph = PasswordHasher(); print(ph.hash('your_password_here'))"
