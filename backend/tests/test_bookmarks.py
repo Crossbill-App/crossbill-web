@@ -10,7 +10,13 @@ from src import models
 from src.domain.common.value_objects.ids import HighlightId
 from src.domain.reading.entities.bookmark import Bookmark
 from src.infrastructure.reading.repositories.bookmark_repository import BookmarkRepository
-from tests.conftest import chapter_row, create_bookmark, create_test_book, create_test_highlight
+from tests.conftest import (
+    chapter_row,
+    create_bookmark,
+    create_test_book,
+    create_test_highlight,
+    recorded_statements,
+)
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -180,6 +186,21 @@ class TestDeleteBookmark:
         deleted_bookmark = result.scalar_one_or_none()
         assert deleted_bookmark is None
 
+    async def test_deleting_a_bookmark_takes_one_statement(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_bookmark: models.Bookmark,
+    ) -> None:
+        with recorded_statements(db_session) as statements:
+            response = await client.delete(
+                f"/api/v1/books/{test_book.id}/bookmarks/{test_bookmark.id}"
+            )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert [statement.split()[0] for statement in statements] == ["DELETE"]
+
     async def test_delete_bookmark_idempotent(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
@@ -213,6 +234,29 @@ class TestDeleteBookmark:
         )
 
         assert response.status_code == status.HTTP_200_OK
+        result = await db_session.execute(select(models.Bookmark).filter_by(id=their_bookmark.id))
+        assert result.scalar_one_or_none() is not None
+
+    async def test_another_users_bookmark_deleted_through_their_book_is_not_found_and_stays(
+        self, client: AsyncClient, db_session: AsyncSession, other_user: models.User
+    ) -> None:
+        their_book = await create_test_book(
+            db_session=db_session, user_id=other_user.id, title="Not yours"
+        )
+        their_highlight = await create_test_highlight(
+            db_session=db_session,
+            book=their_book,
+            user_id=other_user.id,
+            text="Their highlight",
+            datetime_str="2024-01-15 14:30:22",
+        )
+        their_bookmark = await create_bookmark(db_session, their_highlight)
+
+        response = await client.delete(
+            f"/api/v1/books/{their_book.id}/bookmarks/{their_bookmark.id}"
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
         result = await db_session.execute(select(models.Bookmark).filter_by(id=their_bookmark.id))
         assert result.scalar_one_or_none() is not None
 

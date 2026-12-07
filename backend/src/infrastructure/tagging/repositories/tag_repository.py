@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.domain.common.value_objects.ids import (
     BookId,
     TagGroupId,
+    TagId,
     UserId,
 )
 from src.domain.tagging.entities.tag import Tag
@@ -100,6 +101,10 @@ class TagRepository(BaseRepository[Tag, TagORM]):
         result = await self.db.execute(stmt)
         orm_models = result.scalars().all()
         return [self.mapper.to_domain(orm) for orm in orm_models]
+
+    async def delete_in_book(self, tag_id: TagId, book_id: BookId, user_id: UserId) -> bool:
+        """Delete a user's tag in one book, returning whether a row was removed."""
+        return await self.delete(tag_id, user_id, TagORM.book_id == book_id.value)
 
     # Tag group methods
 

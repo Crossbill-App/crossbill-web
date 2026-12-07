@@ -1,11 +1,17 @@
 """Tests for tagging a highlight."""
 
+import pytest
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import BAD_REQUEST_BODY, create_test_book, plant_highlight
+from tests.conftest import (
+    BAD_REQUEST_BODY,
+    create_test_book,
+    plant_highlight,
+    recorded_statements,
+)
 
 NOT_FOUND_BODY = {"error": "not_found", "message": "The requested resource was not found."}
 
@@ -15,6 +21,15 @@ async def _highlight_in_another_book(
 ) -> models.Highlight:
     other_book = await create_test_book(db_session, test_user.id, title="Another Book")
     return await plant_highlight(db_session, other_book, "A passage")
+
+
+@pytest.fixture
+async def their_tag(db_session: AsyncSession, other_user: models.User) -> models.Tag:
+    their_book = await create_test_book(db_session, other_user.id, title="Their Book")
+    tag = models.Tag(book_id=their_book.id, user_id=other_user.id, name="Theirs")
+    db_session.add(tag)
+    await db_session.commit()
+    return tag
 
 
 async def _tag_ids_of(db_session: AsyncSession, highlight: models.Highlight) -> list[int]:
@@ -131,15 +146,42 @@ class TestDeleteTag:
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: models.Book,
-        other_user: models.User,
+        their_tag: models.Tag,
     ) -> None:
-        their_book = await create_test_book(db_session, other_user.id, title="Their Book")
-        their_tag = models.Tag(book_id=their_book.id, user_id=other_user.id, name="Theirs")
-        db_session.add(their_tag)
-        await db_session.commit()
-
         response = await client.delete(f"/api/v1/books/{test_book.id}/tag/{their_tag.id}")
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert response.json() == NOT_FOUND_BODY
         assert await db_session.get(models.Tag, their_tag.id, populate_existing=True) is not None
+
+    async def test_another_users_tag_deleted_through_their_book_is_not_found_and_stays(
+        self, client: AsyncClient, db_session: AsyncSession, their_tag: models.Tag
+    ) -> None:
+        response = await client.delete(f"/api/v1/books/{their_tag.book_id}/tag/{their_tag.id}")
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert await db_session.get(models.Tag, their_tag.id, populate_existing=True) is not None
+
+    async def test_a_tag_deleted_through_another_of_the_users_books_is_not_found_and_stays(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        test_tag: models.Tag,
+    ) -> None:
+        another_book = await create_test_book(db_session, test_user.id, title="Another Book")
+
+        response = await client.delete(f"/api/v1/books/{another_book.id}/tag/{test_tag.id}")
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.json() == NOT_FOUND_BODY
+        assert await db_session.get(models.Tag, test_tag.id, populate_existing=True) is not None
+
+    async def test_deleting_a_tag_takes_one_statement(
+        self, client: AsyncClient, db_session: AsyncSession, test_tag: models.Tag
+    ) -> None:
+        with recorded_statements(db_session) as statements:
+            response = await client.delete(f"/api/v1/books/{test_tag.book_id}/tag/{test_tag.id}")
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert [statement.split()[0] for statement in statements] == ["DELETE"]

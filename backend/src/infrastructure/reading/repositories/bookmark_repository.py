@@ -19,9 +19,9 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
     """Repository for Bookmark domain entities.
 
     Bookmarks carry no ``user_id`` column, so ownership is enforced through a
-    join to the bookmarked highlight (see :meth:`_ownership_filter`). ``delete`` is
-    inherited from :class:`BaseRepository`; ``save`` is overridden because
-    bookmarks are immutable.
+    join to the bookmarked highlight (see :meth:`_ownership_filter`).
+    ``delete_in_book`` narrows the inherited ``delete`` to one book; ``save`` is
+    overridden because bookmarks are immutable.
     """
 
     def __init__(self, db: AsyncSession) -> None:
@@ -41,6 +41,15 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
         ).where(BookmarkORM.id == bookmark_id.value)
         book_id = (await self.db.execute(stmt)).scalar_one_or_none()
         return BookId(book_id) if book_id is not None else None
+
+    async def delete_in_book(
+        self, bookmark_id: BookmarkId, book_id: BookId, user_id: UserId
+    ) -> bool:
+        """Delete a user's bookmark in one book, returning whether a row was removed."""
+        highlights_in_book = select(HighlightORM.id).where(HighlightORM.book_id == book_id.value)
+        return await self.delete(
+            bookmark_id, user_id, BookmarkORM.highlight_id.in_(highlights_in_book)
+        )
 
     async def find_by_highlight(self, highlight_id: HighlightId) -> Bookmark | None:
         """
