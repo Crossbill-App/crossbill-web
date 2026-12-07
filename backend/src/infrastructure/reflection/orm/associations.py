@@ -12,7 +12,6 @@ book_reflection_notes = Table(
         Integer,
         ForeignKey("book_reflections.id", ondelete="CASCADE"),
         primary_key=True,
-        index=True,
     ),
     Column(
         "note_id",

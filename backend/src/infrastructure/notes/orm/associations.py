@@ -7,9 +7,7 @@ from src.database import Base
 note_books = Table(
     "note_books",
     Base.metadata,
-    Column(
-        "note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True, index=True
-    ),
+    Column("note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column(
         "book_id", Integer, ForeignKey("books.id", ondelete="CASCADE"), primary_key=True, index=True
     ),
@@ -24,9 +22,7 @@ note_books = Table(
 note_chapters = Table(
     "note_chapters",
     Base.metadata,
-    Column(
-        "note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True, index=True
-    ),
+    Column("note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column(
         "chapter_id",
         Integer,
@@ -45,9 +41,7 @@ note_chapters = Table(
 note_highlights = Table(
     "note_highlights",
     Base.metadata,
-    Column(
-        "note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True, index=True
-    ),
+    Column("note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column(
         "highlight_id",
         Integer,
@@ -66,9 +60,7 @@ note_highlights = Table(
 note_tags = Table(
     "note_tags",
     Base.metadata,
-    Column(
-        "note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True, index=True
-    ),
+    Column("note_id", Integer, ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column(
         "tag_id",
         Integer,

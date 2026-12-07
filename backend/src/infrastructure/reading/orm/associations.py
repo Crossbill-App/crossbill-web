@@ -13,7 +13,6 @@ highlight_tags = Table(
         Integer,
         ForeignKey("highlights.id", ondelete="CASCADE"),
         primary_key=True,
-        index=True,
     ),
     Column(
         "tag_id",
