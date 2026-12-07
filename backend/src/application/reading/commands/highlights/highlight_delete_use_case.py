@@ -48,15 +48,16 @@ class HighlightDeleteUseCase:
         user_id_vo = UserId(user_id)
         highlight_ids_vo = [HighlightId(hid) for hid in highlight_ids]
 
-        # Verify book exists
-        await require_book(self.book_repository, book_id_vo, user_id_vo)
-
-        # Soft delete highlights (cascades to bookmarks and flashcards)
+        # Soft delete highlights (cascades to bookmarks and flashcards). A user's highlight
+        # is only ever in one of their books, so a hit needs no book check.
         deleted_ids = await self.highlight_repository.soft_delete_by_ids(
             highlight_ids=highlight_ids_vo,
             user_id=user_id_vo,
             book_id=book_id_vo,
         )
+        if not deleted_ids:
+            await require_book(self.book_repository, book_id_vo, user_id_vo)
+            return 0
 
         await self._delete_embeddings_for(deleted_ids)
 
@@ -74,9 +75,6 @@ class HighlightDeleteUseCase:
         transaction, so a failure here must not fail the user's delete. Log it
         and let the backfill sweep reconcile, as the enqueue seam does.
         """
-        if not deleted_ids:
-            return
-
         content_ids = [hid.value for hid in deleted_ids]
         try:
             # One statement for the whole batch rather than a job each.

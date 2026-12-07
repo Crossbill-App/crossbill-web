@@ -21,6 +21,7 @@ from tests.conftest import (
     create_test_chapter,
     create_test_highlight,
     create_test_reading_session,
+    recorded_statements,
 )
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
 from tests.test_book_import import upload
@@ -439,6 +440,47 @@ class TestDeleteHighlights:
         # Verify highlight was not deleted
         await db_session.refresh(highlight1)
         assert highlight1.deleted_at is None
+
+    async def test_another_users_highlight_deleted_through_their_book_is_not_found_and_stays(
+        self, client: AsyncClient, db_session: AsyncSession, other_user: models.User
+    ) -> None:
+        their_book = await create_test_book(
+            db_session=db_session, user_id=other_user.id, title="Not yours"
+        )
+        theirs = await create_test_highlight(
+            db_session=db_session,
+            book=their_book,
+            user_id=other_user.id,
+            text="Their highlight",
+            datetime_str="2024-01-15 14:30:22",
+        )
+
+        response = await client.request(
+            "DELETE",
+            f"/api/v1/books/{their_book.id}/highlight",
+            json={"highlight_ids": [theirs.id]},
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(theirs)
+        assert theirs.deleted_at is None
+
+    async def test_deleting_highlights_does_not_read_the_book(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        book_with_highlights: BookWithHighlights,
+    ) -> None:
+        book = book_with_highlights.book
+        payload = {"highlight_ids": [h.id for h in book_with_highlights.highlights]}
+
+        with recorded_statements(db_session) as statements:
+            response = await client.request(
+                "DELETE", f"/api/v1/books/{book.id}/highlight", json=payload
+            )
+
+        assert response.json()["deleted_count"] == 2
+        assert [s for s in statements if "FROM books" in s] == []
 
     async def test_delete_highlights_book_not_found(self, client: AsyncClient) -> None:
         """Test deletion of highlights for non-existent book."""
