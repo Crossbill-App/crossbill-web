@@ -50,8 +50,10 @@ from tests.conftest import (
 )
 from tests.fakes import EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
+    ACROSS_DOCUMENTS_TEXT,
     CH1_P1,
     CH1_P4,
+    CH2_P1_END,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
     PLACEABLE_SELECTOR,
@@ -63,6 +65,7 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
     at,
+    ids_without_locator,
     offsets,
 )
 
@@ -462,21 +465,21 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_and_locators(
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
-async def test_a_highlight_the_recompute_finds_no_locator_for_is_stored_as_sql_null(
+async def test_a_highlight_whose_ends_lie_in_two_spine_documents_keeps_its_offsets_and_no_locator(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    across_documents = await plant(
+    across = await plant(
         db_session,
-        await highlight(db_session, minimal_book, "Two documents", PLACEABLE_START, SESSION_END),
+        await highlight(db_session, minimal_book, ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END),
         locator=OLD_LOCATOR,
     )
 
     await recompute_outdated(db_session)
 
-    without_locator = await db_session.scalars(
-        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
-    )
-    assert without_locator.all() == [across_documents.id]
+    row = await stored(db_session, across)
+    assert offsets(row) == at(136, 225)
+    assert await ids_without_locator(db_session) == [across.id]
+    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 
 async def test_a_recompute_is_not_an_edit_of_the_highlights_it_rewrites(

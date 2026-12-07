@@ -42,6 +42,7 @@ class HighlightLocatorResponse(BaseModel):
         default=None,
         description=(
             "The stored Readium locator, with hrefs in the same coordinates the "
-            "manifest publishes. Absent when no locator could be derived for the highlight."
+            "manifest publishes. Absent when the highlight's range has no single "
+            "locator: its ends lie in two documents of the book."
         ),
     )

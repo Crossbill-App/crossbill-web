@@ -16,7 +16,7 @@ from sqlalchemy.orm import joinedload, noload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from src.application.library.locations import Locator
-from src.application.reading.protocols.highlight_repository import DeviceEdit
+from src.application.reading.protocols.highlight_repository import DeviceEdit, NewHighlight
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,
@@ -125,28 +125,7 @@ class HighlightRepository:
         return highlight, flashcards, tags
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """
-        Persist highlight to database.
-
-        If highlight has placeholder ID (0), creates new record and returns with real ID.
-        Otherwise updates existing record.
-
-        Args:
-            highlight: Highlight domain entity to save
-
-        Returns:
-            Highlight with updated ID from database
-        """
-        if highlight.id.value == 0:
-            # Create new highlight
-            orm_model = self.mapper.to_orm(highlight)
-            self.db.add(orm_model)
-            await self.db.commit()
-            await self.db.refresh(orm_model)
-
-            # Return domain entity with real ID
-            return self.mapper.to_domain(orm_model)
-        # Update existing highlight
+        """Write changes to a stored highlight; its Locator is left as it is."""
         stmt = select(HighlightORM).where(HighlightORM.id == highlight.id.value)
         result = await self.db.execute(stmt)
         existing_orm = result.scalar_one()
@@ -258,17 +237,10 @@ class HighlightRepository:
         result = await self.db.execute(stmt)
         return [self.mapper.to_domain(orm) for orm in result.scalars().all()]
 
-    async def bulk_save(self, highlights: list[Highlight]) -> list[Highlight]:
-        """
-        Bulk save highlights efficiently.
+    async def insert(self, highlights: list[NewHighlight]) -> list[Highlight]:
+        """Insert new highlights, each with its Locator, in one statement and one commit.
 
-        All highlights must have placeholder IDs (new highlights).
-
-        Args:
-            highlights: List of new Highlight domain entities
-
-        Returns:
-            List of highlights with updated IDs from database
+        Returns them as stored, in the order given.
         """
         if not highlights:
             return []
@@ -280,28 +252,30 @@ class HighlightRepository:
             insert(HighlightORM)
             .returning(HighlightORM)
             .options(noload(HighlightORM.tags), noload(HighlightORM.reading_sessions)),
-            [self._insert_values(highlight) for highlight in highlights],
+            [self._insert_values(new) for new in highlights],
             execution_options={"render_nulls": True},
         )
         # RETURNING promises no order; the unique key puts the rows back in the caller's.
         stored = {(orm.user_id, orm.book_id, orm.content_hash): orm for orm in result.all()}
         saved = [
             self.mapper.to_domain(stored[(h.user_id.value, h.book_id.value, h.content_hash.value)])
-            for h in highlights
+            for h in (new.highlight for new in highlights)
         ]
         await self.db.commit()
         return saved
 
-    def _insert_values(self, highlight: Highlight) -> dict[str, Any]:
-        """The columns the mapper sets for a new highlight; the database fills in the rest."""
+    def _insert_values(self, new: NewHighlight) -> dict[str, Any]:
+        """The columns the mapper sets for a new highlight, and its Locator; the database
+        fills in the rest."""
         columns = inspect(HighlightORM).column_attrs
         values = {
             key: value
-            for key, value in vars(self.mapper.to_orm(highlight)).items()
+            for key, value in vars(self.mapper.to_orm(new.highlight)).items()
             if key in columns
         }
         if values["id"] is None:
             del values["id"]
+        values["locator"] = new.locator.to_dict() if new.locator else None
         return values
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
@@ -334,7 +308,7 @@ class HighlightRepository:
         return len(edits)
 
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the derived Locator onto stored highlights.
+        """Write the Locator derived again from each stored highlight's xpointers.
 
         Leaves ``updated_at`` alone: a derived Locator is not an edit.
 
@@ -363,15 +337,6 @@ class HighlightRepository:
         except Exception:
             await self.db.rollback()
             raise
-
-    async def record_locator(self, highlight_id: HighlightId, locator: Locator) -> None:
-        """Write the Locator a browser reported for one highlight."""
-        await self.db.execute(
-            update(HighlightORM)
-            .where(HighlightORM.id == highlight_id.value)
-            .values(locator=locator.to_dict())
-        )
-        await self.db.commit()
 
     async def mark_removed_from_devices(
         self,

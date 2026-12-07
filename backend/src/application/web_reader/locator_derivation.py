@@ -1,26 +1,49 @@
-"""Deriving the Readium Locators of stored rows from their xpointers, and storing them.
+"""Deriving the Readium Locators of highlights and reading sessions from their xpointers.
 
 Every path that writes xpointed rows against an opened EPUB -- the KOReader syncs
-and the whole-book backfill -- stores a Locator beside them. A Locator is a derived
-view (ADR-0004, *Amendment 6*), and the syncs are plugin-only surface, so a Locator
-that will not derive is a null column, never a failed sync: each helper logs and
-carries on, answering whether it stored the Locators for a caller that has to know.
+and the whole-book backfill -- derives a Locator for each. A highlight's stored
+Locator is absent only when its range has no single Locator (``locator_of``), so
+a derivation that raises for a new highlight is a defect and fails the sync
+(ADR-0004, *Amendment 20*). The whole-book recompute logs it and writes nothing.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 
 import structlog
 
 from src.application.common.threads import each_in_thread
 from src.application.library.protocols.book_locations_service import BookLocations
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_repository import (
+    HighlightRepositoryProtocol,
+    NewHighlight,
+)
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
 from src.domain.common.value_objects import BookId, HighlightId, XPointRange
+from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.entities.reading_session import ReadingSession
 
 logger = structlog.get_logger(__name__)
+
+
+async def with_locators(
+    book_locations: BookLocations, highlights: Sequence[Highlight]
+) -> list[NewHighlight]:
+    """Pair each new highlight with the Locator derived from its xpointers, to be
+    inserted together.
+
+    A range with no single Locator is paired with none. A derivation that raises is
+    a defect and is left to fail the sync.
+    """
+    locators = await each_in_thread(
+        dict(enumerate(highlight.xpoints for highlight in highlights)),
+        book_locations.locator_of,
+    )
+    return [
+        NewHighlight(highlight, locator)
+        for highlight, locator in zip(highlights, locators.values(), strict=True)
+    ]
 
 
 async def store_highlight_locators(
@@ -29,8 +52,8 @@ async def store_highlight_locators(
     ranges: Mapping[HighlightId, XPointRange],
     book_id: BookId,
 ) -> bool:
-    """Derive each highlight's Locator and store it beside its xpointers; ``False`` if
-    that failed."""
+    """Derive each stored highlight's Locator again and store it; ``False`` if that
+    failed, in which case no Locator was written."""
     if not ranges:
         return True
     try:

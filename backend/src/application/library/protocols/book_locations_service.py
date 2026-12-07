@@ -23,8 +23,9 @@ class BookLocations(Protocol):
         ...
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
-        """The Locator quoting the range, or ``None`` when the range names no place in
-        this book or one Locator cannot name it (its ends lie in two documents)."""
+        """The Locator quoting the range, or ``None`` when the range has no single
+        Locator: it names no place in this book, or its ends lie in two documents and
+        a Locator addresses one."""
         ...
 
     def caret_at(self, xpoint: XPoint) -> Caret | None:
