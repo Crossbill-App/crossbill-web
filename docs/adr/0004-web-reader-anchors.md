@@ -1056,6 +1056,9 @@ A missing locator, or one whose `locator_source_hash` no longer matches the
 book's EPUB, is answered as **unplaceable**. No read path falls back to deriving
 one.
 
+> **Amended by *Amendment 20*.** A highlight's missing Locator means only that
+> its range has no single Locator, not that the book cannot place the highlight.
+
 **That includes `web_reading_positions`.** *Amendment 3* specifies that table
 without a source hash, and it needs one on the same terms as the columns #839
 adds. Its locator is candidate 1 of *Amendment 4*'s resume answer and wins ties
