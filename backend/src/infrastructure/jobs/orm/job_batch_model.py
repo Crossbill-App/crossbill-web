@@ -48,8 +48,10 @@ class JobBatchModel(Base):
     batch_type: Mapped[str] = mapped_column(String(50), nullable=False)
     reference_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     total_jobs: Mapped[int] = mapped_column(Integer, nullable=False)
-    completed_jobs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    failed_jobs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    completed_jobs: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    failed_jobs: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     status: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     job_keys: Mapped[list[str]] = mapped_column(
         JSON().with_variant(PG_JSONB, "postgresql"),
