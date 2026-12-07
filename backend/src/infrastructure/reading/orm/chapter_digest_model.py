@@ -4,11 +4,10 @@ from datetime import datetime as dt
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.infrastructure.common.json_type import jsonb_type
 
 if TYPE_CHECKING:
     from src.infrastructure.library.orm.chapter_model import Chapter
@@ -24,11 +23,9 @@ class ChapterDigest(Base):
         ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
     )
     summary: Mapped[str] = mapped_column(Text, nullable=False)
-    keypoints: Mapped[list[str]] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=False
-    )
+    keypoints: Mapped[list[str]] = mapped_column(jsonb_type(), nullable=False)
     questions: Mapped[list[dict[str, str]]] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=False, server_default="[]"
+        jsonb_type(), nullable=False, server_default="[]"
     )
     generated_at: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
     ai_model: Mapped[str] = mapped_column(String(100), nullable=False)

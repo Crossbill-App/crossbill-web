@@ -4,11 +4,10 @@ from datetime import datetime as dt
 from typing import Any
 
 from sqlalchemy import DateTime, ForeignKey, String
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import JSON
 
 from src.database import Base
+from src.infrastructure.common.json_type import jsonb_type
 
 
 class BookPublication(Base):
@@ -23,9 +22,7 @@ class BookPublication(Base):
     # The digest of the EPUB the row was derived from, served as the version of
     # the publication's resources.
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    publication: Mapped[dict[str, Any]] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=False
-    )
+    publication: Mapped[dict[str, Any]] = mapped_column(jsonb_type(), nullable=False)
     derived_at: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
 
     def __repr__(self) -> str:

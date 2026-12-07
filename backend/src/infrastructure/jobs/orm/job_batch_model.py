@@ -3,16 +3,15 @@
 from datetime import datetime as dt
 
 from sqlalchemy import DateTime, Index, Integer, String, and_, column, func
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.elements import ColumnElement
-from sqlalchemy.types import JSON
 
 from src.database import Base
 from src.domain.jobs.entities.job_batch import (
     ACTIVE_JOB_BATCH_STATUSES,
     JobBatchType,
 )
+from src.infrastructure.common.json_type import jsonb_type
 
 ONE_ACTIVE_BACKFILL_INDEX = "uq_job_batches_active_backfill_per_user"
 
@@ -54,7 +53,7 @@ class JobBatchModel(Base):
     failed_jobs: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     status: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     job_keys: Mapped[list[str]] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"),
+        jsonb_type(),
         nullable=False,
         default=list,
         server_default="[]",

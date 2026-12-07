@@ -4,13 +4,12 @@ from datetime import datetime as dt
 from typing import Any
 
 from sqlalchemy import DateTime, ForeignKey, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import JSON
 
 from src.database import Base
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.infrastructure.common.character_offset_type import CharacterOffsetType
+from src.infrastructure.common.json_type import jsonb_type
 
 
 class WebReadingPosition(Base):
@@ -33,9 +32,7 @@ class WebReadingPosition(Base):
     # The Readium Locator exactly as the navigator produced it. Opaque here on
     # purpose: it is derived, never canonical (ADR-0004 §2), and the only thing
     # that will ever read it back is another navigator.
-    locator: Mapped[dict[str, Any]] = mapped_column(
-        JSON().with_variant(PG_JSONB, "postgresql"), nullable=False
-    )
+    locator: Mapped[dict[str, Any]] = mapped_column(jsonb_type(), nullable=False)
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     reading_session_id: Mapped[int | None] = mapped_column(
