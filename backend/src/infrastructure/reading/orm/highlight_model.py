@@ -42,9 +42,7 @@ class Highlight(SpanColumns, Base):
     __tablename__ = "highlights"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
-    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     book_id: Mapped[int] = mapped_column(
         ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
     )
@@ -121,7 +119,6 @@ class Highlight(SpanColumns, Base):
             postgresql_ops={"datetime": "DESC"},
         ),
         Index("ix_highlights_text_search_vector", "text_search_vector", postgresql_using="gin"),
-        Index("ix_highlights_user_book", "user_id", "book_id"),
     )
 
     def __repr__(self) -> str:
