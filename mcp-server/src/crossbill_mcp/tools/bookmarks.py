@@ -34,10 +34,15 @@ def register_bookmark_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool(annotations=ToolAnnotations(destructiveHint=True, readOnlyHint=False))
     async def delete_bookmark(book_id: int, bookmark_id: int) -> str:
-        """Delete a bookmark.
+        """Delete a bookmark from a book.
+
+        The bookmark must be in the given book. The call fails with a 404
+        error, and deletes nothing, when the bookmark is in another book or
+        the book does not exist. Deleting a bookmark that does not exist
+        succeeds without deleting anything.
 
         Args:
-            book_id: The ID of the book
+            book_id: The ID of the book the bookmark is in
             bookmark_id: The ID of the bookmark to delete
         """
         result = await client.delete_bookmark(book_id, bookmark_id)
