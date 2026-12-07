@@ -62,47 +62,6 @@ KNOWN_DRIFT: dict[str, tuple[str | None, str | None]] = {
         " USING hnsw (embedding vector_cosine_ops)",
         None,
     ),
-    # The rest predates this check and awaits a fix in the model or a migration.
-    # Migration 049 gives the counters and job_keys server defaults and makes
-    # job_keys json; the model has no server defaults and declares jsonb.
-    "column job_batches.completed_jobs": ("integer NOT NULL DEFAULT 0", "integer NOT NULL"),
-    "column job_batches.failed_jobs": ("integer NOT NULL DEFAULT 0", "integer NOT NULL"),
-    "column job_batches.job_keys": ("json NOT NULL DEFAULT '[]'::json", "jsonb NOT NULL"),
-    # The migrations keep a unique constraint beside the unique index the model declares.
-    "constraint chapter_digests.chapter_digests_chapter_id_key": ("UNIQUE (chapter_id)", None),
-    # Migration 022 names the constraint; the model's unique=True leaves the name to Postgres.
-    "constraint users.uq_user_email": ("UNIQUE (email)", None),
-    "constraint users.users_email_key": (None, "UNIQUE (email)"),
-    # index=True on a primary key in the model, never migrated.
-    "index ai_usage_records.ix_ai_usage_records_id": (
-        None,
-        "CREATE INDEX ix_ai_usage_records_id ON public.ai_usage_records USING btree (id)",
-    ),
-    "index chapter_digests.ix_chapter_digests_id": (
-        None,
-        "CREATE INDEX ix_chapter_digests_id ON public.chapter_digests USING btree (id)",
-    ),
-    "index highlight_styles.ix_highlight_styles_id": (
-        None,
-        "CREATE INDEX ix_highlight_styles_id ON public.highlight_styles USING btree (id)",
-    ),
-    # GIN in migration 005, but the model's index=True builds a btree.
-    "index highlights.ix_highlights_text_search_vector": (
-        "CREATE INDEX ix_highlights_text_search_vector ON public.highlights"
-        " USING gin (text_search_vector)",
-        "CREATE INDEX ix_highlights_text_search_vector ON public.highlights"
-        " USING btree (text_search_vector)",
-    ),
-    # Created by migrations 031 and 024, absent from the models.
-    "index highlights.ix_highlights_user_book": (
-        "CREATE INDEX ix_highlights_user_book ON public.highlights USING btree (user_id, book_id)",
-        None,
-    ),
-    "index reading_sessions.ix_reading_sessions_start_time": (
-        "CREATE INDEX ix_reading_sessions_start_time ON public.reading_sessions"
-        " USING btree (start_time)",
-        None,
-    ),
 }
 
 # A schema as a flat mapping from a labelled object ("column books.title") to
