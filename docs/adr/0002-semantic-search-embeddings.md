@@ -684,3 +684,34 @@ entrypoint with its `worker_settings` is removed. `generate_content_embeddings`
 builds its use case inline and is registered once, in the `functions` list of
 `create_embedded_worker()` in `worker.py`. This replaces the ingestion section's
 `_build_embedding_handler(db)` and its two worker-settings function lists.
+
+## Amendment 2026-12-07 — the typed keys are the only key
+
+`content_type` and `content_id` are gone from `embeddings`, with
+`uq_embeddings_content` and the `CHECK` that held them equal to the anchors.
+What the *Storage* section calls the cascade anchors, `note_id`, `highlight_id`
+and `digest_id`, are now the row's only key: which one is set says what the row
+embeds. `ck_embeddings_one_content_key` requires exactly one, and each key's
+partial index (`WHERE <key> IS NOT NULL`) is unique, so a unit holds at most one
+embedding. Deletes cascade from notes, highlights and chapter digests as before.
+
+`content_type` is not kept as a generated or checked column, because no query
+needs it stored. Every read and write that knows its type filters on that
+type's key column (`CONTENT_KEYS` in `infrastructure/semantic/orm/embedding_model.py`):
+the repository's upsert, state lookup and `delete_for`, the reconciliation
+join, the orphan sweep, the anchor lookup of `/related`, and the per-type scans
+of `/search`. The nearest-neighbour scans, the cross-type one behind `/related`
+included, derive each hit's type and id in their `SELECT` from which key is set.
+The HNSW scan never filtered through the `(content_type, content_id)` index, so
+filtering on `<key> IS NOT NULL` costs no more, and the per-type partial HNSW
+index the 2026-08-07 amendment proposes can take the same predicate.
+
+Above the table nothing changes: the application layer still names a unit by
+`(ContentType, content_id)`, and the repository maps that pair to the key.
+An upsert now runs one statement per content type in the slice, since
+`ON CONFLICT` names one unique index. A job's slice is of one type, so it is
+still one statement in practice.
+
+Excluding the anchor from a `/related` scan compares with `IS DISTINCT FROM`:
+every row of another type holds NULL in the anchor's key column, and `<>`
+would drop them all.
