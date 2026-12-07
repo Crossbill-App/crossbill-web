@@ -265,11 +265,11 @@ async def get_reading_position(
     places were stored when they were reached, so nothing is derived to answer
     this and no EPUB is read.
 
-    Always an object, never 404 and never null: a book nobody has opened is an
-    ordinary state.
+    Always an object, never null: a book nobody has opened is an ordinary state.
+    A book that does not exist, or belongs to another user, answers 404.
 
     Bearer-only, like the write: the publication cookie is a credential for a
-    book's files and stays one (#792).
+    book's files and stays one.
     """
     resume = await use_case.get_resume_position(BookId(book_id), current_user.id)
     return _resume_position(resume)
@@ -326,11 +326,11 @@ async def put_reading_position(
     """Record where the reader has got to, and keep their reading session going.
 
     Bearer-only, though the publication cookie's path scope contains this route: the
-    cookie is a read credential and stays one (#792). The position is converted to the
-    canonical KOReader xpointer before anything is stored (ADR-0004 §2) and refused if
-    the conversion is too weak to say where it is. It also extends -- or begins -- a
-    real row in ``reading_sessions``, which is how browser reading reaches the progress
-    bar and the reading statistics (ADR-0004, Amendments 3 and 10).
+    cookie is a read credential and stays one. The position is converted to the
+    canonical KOReader xpointer before anything is stored and refused if the
+    conversion is too weak to say where it is. It also extends -- or begins -- a
+    real reading session, which is how browser reading reaches the progress bar and
+    the reading statistics.
 
     A write saying nothing newer than what is stored is answered with what is stored
     rather than refused: the write a closing tab sends and the one a page turn sends

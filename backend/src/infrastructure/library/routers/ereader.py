@@ -110,15 +110,17 @@ async def get_book_metadata(
     """
     Get basic book metadata by client_book_id for ereader operations.
 
+    \f
     Args:
         client_book_id: The client-provided stable book identifier
         current_user: Authenticated user
+        use_case: GetEreaderMetadataUseCase injected via dependency container
 
     Returns:
         EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
 
     Raises:
-        HTTPException: 404 if book is not found
+        BookNotFoundError: If no book matches client_book_id (answers 404)
     """
     metadata = await use_case.get_metadata_for_ereader(client_book_id, current_user.id.value)
     return _metadata_schema(metadata)
@@ -143,15 +145,17 @@ async def get_ereader_book_digest(
     by the server-side chapter number. Questions are exposed as plain strings
     only (no AI or user answers). A book with no digest yields an empty list.
 
+    \f
     Args:
         client_book_id: The client-provided stable book identifier
         current_user: Authenticated user
+        use_case: GetEreaderBookDigestsUseCase injected via dependency container
 
     Returns:
         CollectionResponse with one item per chapter that has a digest
 
     Raises:
-        HTTPException: 404 if the book is not found for the given client_book_id
+        BookNotFoundError: If no book matches client_book_id (answers 404)
     """
     items = await use_case.get_digests_for_client_book(
         client_book_id, UserId(current_user.id.value)
@@ -193,15 +197,17 @@ async def get_ereader_book_highlights(
     Deleted highlights are omitted, so a device that removes what it cannot find
     here converges on the server's set.
 
+    \f
     Args:
         client_book_id: The client-provided stable book identifier
         current_user: Authenticated user
+        use_case: GetEreaderBookHighlightsUseCase injected via dependency container
 
     Returns:
         CollectionResponse with one item per live highlight
 
     Raises:
-        HTTPException: 404 if the book is not found for the given client_book_id
+        BookNotFoundError: If no book matches client_book_id (answers 404)
     """
     items = await use_case.get_highlights_for_client_book(
         client_book_id, UserId(current_user.id.value)

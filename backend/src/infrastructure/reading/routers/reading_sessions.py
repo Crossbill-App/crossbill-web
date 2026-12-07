@@ -100,11 +100,16 @@ async def sync_reading_sessions(
 
     All sessions in a request must be for the same book.
 
+    \f
     Args:
         request: The book's client_book_id and its reading sessions
+        use_case: ReadingSessionUploadUseCase injected via dependency container
 
     Returns:
         ReadingSessionSyncResponse with sync statistics
+
+    Raises:
+        BookNotFoundError: If no book matches client_book_id (answers 404)
     """
     session_data = [
         ReadingSessionUploadData(
@@ -170,13 +175,18 @@ async def get_book_reading_sessions(
 
     Returns reading sessions ordered by start time (newest first).
 
+    \f
     Args:
         book_id: ID of the book
         limit: Maximum number of sessions
         offset: Pagination offset
+        use_case: ReadingSessionQueryUseCase injected via dependency container
 
     Returns:
         PaginatedResponse with sessions list
+
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
     """
     page = await use_case.get_sessions_for_book(
         book_id=book_id,

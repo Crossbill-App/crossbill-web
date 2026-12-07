@@ -89,14 +89,16 @@ async def sync_highlights(
     pull, so a duplicate of a removed or deleted highlight is a deliberate
     re-highlight and brings that highlight back.
 
+    \f
     Args:
         request: The book's client_book_id, its highlights and the removed ids
+        use_case: HighlightUploadUseCase injected via dependency container
 
     Returns:
         HighlightSyncResponse with sync statistics
 
     Raises:
-        HTTPException: 404 if no book matches client_book_id
+        BookNotFoundError: If no book matches client_book_id (answers 404)
     """
     highlight_data_list = [
         HighlightUploadData(
@@ -150,8 +152,20 @@ async def search_book_highlights(
     """
     Search for highlights in book using full-text search.
 
-    Searches across all highlight text using PostgreSQL full-text search.
-    Results are ranked by relevance and excludes soft-deleted highlights.
+    Of the 100 most relevant live highlights whose text matches, returns those
+    inside a chapter, grouped by chapter in book order.
+
+    \f
+    Args:
+        book_id: ID of the book
+        search_text: Text to search for in highlights
+        use_case: HighlightSearchUseCase injected via dependency container
+
+    Returns:
+        BookHighlightSearchResponse with the matches grouped by chapter
+
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
     """
     view = await use_case.search_book_highlights(book_id, current_user.id.value, search_text)
     return BookHighlightSearchResponse(
@@ -176,20 +190,23 @@ async def delete_highlights(
     """
     Soft delete highlights from a book.
 
-    This performs a soft delete by marking the highlights as deleted.
-    When syncing highlights, deleted highlights will not be recreated,
-    ensuring that user deletions persist across syncs.
+    This performs a soft delete by marking the highlights as deleted, and
+    deletes their bookmarks and flashcards. A sync does not recreate a deleted
+    highlight unless the device sends it flagged ``is_new``, which brings the
+    highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
+    left out of the count.
 
+    \f
     Args:
         book_id: ID of the book
         request: Request containing list of highlight IDs to delete
+        use_case: HighlightDeleteUseCase injected via dependency container
 
     Returns:
         HighlightDeleteResponse with deletion status and count
 
     Raises:
-        HTTPException: If book is not found or deletion fails
-        :param use_case:
+        BookNotFoundError: If the book is not found (answers 404)
     """
     deleted_count = await use_case.delete_highlights(
         book_id, request.highlight_ids, current_user.id.value
@@ -221,8 +238,19 @@ async def change_highlight_color(
     every highlight of that colour in the book shares, so recolouring one of
     them files it under another style rather than repainting the rest.
 
+    \f
+    Args:
+        book_id: ID of the book
+        highlight_id: ID of the highlight to recolour
+        request: The KOReader colour and drawer to draw the highlight with
+        use_case: ChangeHighlightColorUseCase injected via dependency container
+
     Returns:
         The label the highlight now resolves to, ready to draw it with.
+
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
+        HighlightNotFoundError: If the book holds no such live highlight (answers 404)
     """
     highlight, resolved = await use_case.execute(
         book_id=book_id,

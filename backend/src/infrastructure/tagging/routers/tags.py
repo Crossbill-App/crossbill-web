@@ -129,14 +129,24 @@ async def create_or_update_tag_group(
     """
     Create a new tag group or update an existing one.
 
+    A request that carries an ``id`` renames that tag group; one without creates
+    a tag group in the book.
+
+    \f
     Args:
         request: Tag group creation/update request
+        create_use_case: CreateTagGroupUseCase injected via dependency container
+        update_use_case: UpdateTagGroupUseCase injected via dependency container
 
     Returns:
         Created or updated TagGroup
 
     Raises:
-        HTTPException: If creation/update fails
+        BookNotFoundError: If the book is not found (answers 404)
+        TagGroupNotFoundError: If the book holds no tag group with the given id
+            (answers 404)
+        DuplicateTagGroupNameError: If the book already has a tag group with
+            that name (answers 409)
     """
     # Create or update based on whether ID is provided
     if request.id is not None:
@@ -177,11 +187,13 @@ async def delete_tag_group(
     """
     Delete a tag group.
 
+    \f
     Args:
         tag_group_id: ID of the tag group to delete
+        use_case: DeleteTagGroupUseCase injected via dependency container
 
     Raises:
-        HTTPException: If tag group not found or deletion fails
+        TagGroupNotFoundError: If the user has no such tag group (answers 404)
     """
     success = await use_case.delete_group(tag_group_id, current_user.id.value)
     if not success:
@@ -203,14 +215,16 @@ async def get_tags(
     """
     Get all tags for a book.
 
+    \f
     Args:
         book_id: ID of the book
+        use_case: GetTagsForBookUseCase injected via dependency container
 
     Returns:
         List of Tags for the book
 
     Raises:
-        HTTPException: If book is not found
+        BookNotFoundError: If the book is not found (answers 404)
     """
     tags = await use_case.get_tags(book_id, current_user.id.value)
     return CollectionResponse[Tag](
@@ -240,15 +254,20 @@ async def create_tag(
     """
     Create a new tag for a book.
 
+    A tag of that name the book already has is returned instead, unchanged and
+    still with 201.
+
+    \f
     Args:
         book_id: ID of the book
         request: Request containing tag name
+        use_case: CreateTagUseCase injected via dependency container
 
     Returns:
-        Created Tag
+        Created Tag, or the book's existing tag of that name
 
     Raises:
-        HTTPException: If book is not found, tag already exists, or creation fails
+        BookNotFoundError: If the book is not found (answers 404)
     """
     tag = await use_case.create_tag(book_id, request.name, user_id=current_user.id.value)
     return Tag(
@@ -274,12 +293,15 @@ async def delete_tag(
 
     This will also remove the tag from all highlights it was associated with.
 
+    \f
     Args:
         book_id: ID of the book
         tag_id: ID of the tag to delete
+        use_case: DeleteTagUseCase injected via dependency container
 
     Raises:
-        HTTPException: If tag is not found, doesn't belong to book, or deletion fails
+        TagNotFoundError: If the user has no such tag, or it belongs to another
+            book (answers 404)
     """
     deleted = await use_case.delete_tag(book_id, tag_id, current_user.id.value)
     if not deleted:
@@ -307,16 +329,28 @@ async def update_tag(
     """
     Update a tag's name and/or tag group association.
 
+    ``name`` is applied when present. ``tag_group_id`` is always applied, so a
+    request that leaves it out or sends null takes the tag out of its group.
+
+    \f
     Args:
         book_id: ID of the book
         tag_id: ID of the tag to update
         request: Request containing updated tag information
+        tag_use_case: UpdateTagNameUseCase injected via dependency container
+        group_use_case: UpdateTagGroupAssociationUseCase injected via dependency
+            container
 
     Returns:
         Updated Tag
 
     Raises:
-        HTTPException: If tag not found, doesn't belong to book, or update fails
+        TagNotFoundError: If the user has no such tag, or it belongs to another
+            book (answers 404)
+        DuplicateTagNameError: If the book already has a tag with the new name
+            (answers 409)
+        TagGroupNotFoundError: If the book holds no tag group with the given id
+            (answers 404)
     """
     # Update name if provided
     if request.name is not None:
@@ -375,16 +409,26 @@ async def add_tag_to_highlight(
     If a tag name is provided and doesn't exist, it will be created first.
     If a tag_id is provided, it will be used directly.
 
+    \f
     Args:
         book_id: ID of the book
         highlight_id: ID of the highlight
         request: Request containing either tag name or tag_id
+        add_by_id_use_case: AddTagToHighlightByIdUseCase injected via dependency
+            container
+        add_by_name_use_case: AddTagToHighlightByNameUseCase injected via
+            dependency container
 
     Returns:
         Updated Highlight with tags
 
     Raises:
-        HTTPException: If highlight or tag not found, or association fails
+        ValidationError: If the request has neither tag_id nor name (answers 400)
+        HighlightNotFoundError: If the user has no such highlight, or, for a tag
+            name, it is in another book (answers 404)
+        TagNotFoundError: If the user has no tag with that tag_id (answers 404)
+        TagFromAnotherBookError: If the tag belongs to another book than the
+            highlight (answers 400)
     """
     # Add tag by ID or by name (with get_or_create)
     if request.tag_id is not None:
@@ -418,16 +462,18 @@ async def remove_tag_from_highlight(
     """
     Remove a tag from a highlight.
 
+    \f
     Args:
         book_id: ID of the book
         highlight_id: ID of the highlight
         tag_id: ID of the tag to remove
+        use_case: RemoveTagFromHighlightUseCase injected via dependency container
 
     Returns:
         Updated Highlight with tags
 
     Raises:
-        HTTPException: If highlight not found or removal fails
+        HighlightNotFoundError: If the user has no such highlight (answers 404)
     """
     highlight, flashcards, tags, labels = await use_case.remove_tag(
         highlight_id, tag_id, current_user.id.value

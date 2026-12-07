@@ -11,7 +11,7 @@
           "books"
         ],
         "summary": "Get Books",
-        "description": "Get all books with their highlight counts, sorted alphabetically by title.\n\nArgs:\n    offset: Number of books to skip (for pagination)\n    limit: Maximum number of books to return (for pagination)\n    search: Optional search text to filter books by title or author\n\nReturns:\n    PaginatedResponse with list of books and pagination info\n\nRaises:\n    HTTPException: If fetching books fails due to server error",
+        "description": "Get all books with their highlight counts, sorted alphabetically by title.",
         "operationId": "get_books",
         "security": [
           {
@@ -152,7 +152,7 @@
           "books"
         ],
         "summary": "Get Recent Books",
-        "description": "Get the user's most recently touched books, with their counts.\n\nReturns books the user has opened or an e-reader has sent highlights or\nreading sessions for, ordered by the later of those two timestamps. A book\nthat has been neither opened nor synced is left out.\n\nArgs:\n    limit: Maximum number of books to return (default: 10, max: 50)\n\nReturns:\n    CollectionResponse with list of recent books\n\nRaises:\n    HTTPException: If fetching books fails due to server error",
+        "description": "Get the user's most recently touched books, with their counts.\n\nReturns books the user has opened or an e-reader has sent highlights or\nreading sessions for, ordered by the later of those two timestamps. A book\nthat has been neither opened nor synced is left out.",
         "operationId": "get_recent_books",
         "security": [
           {
@@ -205,7 +205,7 @@
           "books"
         ],
         "summary": "Get Book Details",
-        "description": "Get detailed information about a book including its chapters and highlights.\n\nArgs:\n    book_id: ID of the book to retrieve\n\nReturns:\n    BookDetails with chapters and their highlights\n\nRaises:\n    HTTPException: If book is not found or fetching fails",
+        "description": "Get detailed information about a book including its chapters and highlights.",
         "operationId": "get_book_details",
         "security": [
           {
@@ -251,7 +251,7 @@
           "books"
         ],
         "summary": "Update Book",
-        "description": "Apply the reader's edits to a book.\n\nPartial by contract: only fields present in the request body are applied,\nwhich is why this reads `model_fields_set` rather than the parsed values.",
+        "description": "Apply the reader's edits to a book.\n\nPartial by contract: only fields present in the request body are applied.",
         "operationId": "update_book",
         "security": [
           {
@@ -300,7 +300,7 @@
           "books"
         ],
         "summary": "Delete Book",
-        "description": "Delete a book and all its contents (hard delete).\n\nThis will permanently delete the book, all its chapters, and all its highlights.\nIf the user syncs highlights from the book again, it will recreate the book,\nchapters, and highlights.\n\nArgs:\n    book_id: ID of the book to delete\n\nRaises:\n    HTTPException: If book is not found or deletion fails",
+        "description": "Delete a book and all its contents (hard delete).\n\nThis will permanently delete the book, all its chapters, all its highlights,\nand its stored EPUB and cover. A highlight sync for the book answers 404\nuntil its EPUB is uploaded again.",
         "operationId": "delete_book",
         "security": [
           {
@@ -473,7 +473,7 @@
           "ereader"
         ],
         "summary": "Get Book Metadata",
-        "description": "Get basic book metadata by client_book_id for ereader operations.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash\n\nRaises:\n    HTTPException: 404 if book is not found",
+        "description": "Get basic book metadata by client_book_id for ereader operations.",
         "operationId": "get_book_metadata",
         "security": [
           {
@@ -553,7 +553,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Digest",
-        "description": "Get every chapter digest for a book by client_book_id.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digest yields an empty list.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    CollectionResponse with one item per chapter that has a digest\n\nRaises:\n    HTTPException: 404 if the book is not found for the given client_book_id",
+        "description": "Get every chapter digest for a book by client_book_id.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digest yields an empty list.",
         "operationId": "get_ereader_book_digest",
         "security": [
           {
@@ -633,7 +633,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Highlights",
-        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the device has already seen.\nDeleted highlights are omitted, so a device that removes what it cannot find\nhere converges on the server's set.\n\nArgs:\n    client_book_id: The client-provided stable book identifier\n    current_user: Authenticated user\n\nReturns:\n    CollectionResponse with one item per live highlight\n\nRaises:\n    HTTPException: 404 if the book is not found for the given client_book_id",
+        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the device has already seen.\nDeleted highlights are omitted, so a device that removes what it cannot find\nhere converges on the server's set.",
         "operationId": "get_ereader_book_highlights",
         "security": [
           {
@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.\n\nArgs:\n    request: The book's client_book_id, its highlights and the removed ids\n\nReturns:\n    HighlightSyncResponse with sync statistics\n\nRaises:\n    HTTPException: 404 if no book matches client_book_id",
+        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "sync_highlights",
         "security": [
           {
@@ -991,7 +991,7 @@
           "highlights"
         ],
         "summary": "Search Book Highlights",
-        "description": "Search for highlights in book using full-text search.\n\nSearches across all highlight text using PostgreSQL full-text search.\nResults are ranked by relevance and excludes soft-deleted highlights.",
+        "description": "Search for highlights in book using full-text search.\n\nOf the 100 most relevant live highlights whose text matches, returns those\ninside a chapter, grouped by chapter in book order.",
         "operationId": "search_book_highlights",
         "security": [
           {
@@ -1049,7 +1049,7 @@
           "highlights"
         ],
         "summary": "Create Highlight",
-        "description": "Store a passage the reader selected in the browser.\n\nThe selection is converted to the canonical KOReader xpointers before anything\nis stored (ADR-0004 \u00a72) and refused with 422 if the book does not hold the\nselected text, or holds it in so many places that which one was meant cannot be\nsaid. What is stored is an ordinary highlight, so it reaches the e-reader\nthrough the sync that already exists and shows up in every view that renders\none.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``device_color`` in place of a label, and is then filed\nunder the book's style for that colour and drawer -- created if the book has\nnone yet -- the way the e-reader's own highlights are.",
+        "description": "Store a passage the reader selected in the browser.\n\nThe selection is converted to the canonical KOReader xpointers before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``device_color`` in place of a label, and is then filed\nunder the book's style for that colour and drawer -- created if the book has\nnone yet -- the way the e-reader's own highlights are.",
         "operationId": "create_highlight",
         "security": [
           {
@@ -1113,7 +1113,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted.\nWhen syncing highlights, deleted highlights will not be recreated,\nensuring that user deletions persist across syncs.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing list of highlight IDs to delete\n\nReturns:\n    HighlightDeleteResponse with deletion status and count\n\nRaises:\n    HTTPException: If book is not found or deletion fails\n    :param use_case:",
+        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A sync does not recreate a deleted\nhighlight unless the device sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -1171,7 +1171,7 @@
           "highlights"
         ],
         "summary": "Change Highlight Color",
-        "description": "Draw one highlight in another of KOReader's colours.\n\nOnly this highlight moves. The label naming a colour belongs to the style\nevery highlight of that colour in the book shares, so recolouring one of\nthem files it under another style rather than repainting the rest.\n\nReturns:\n    The label the highlight now resolves to, ready to draw it with.",
+        "description": "Draw one highlight in another of KOReader's colours.\n\nOnly this highlight moves. The label naming a colour belongs to the style\nevery highlight of that colour in the book shares, so recolouring one of\nthem files it under another style rather than repainting the rest.",
         "operationId": "change_highlight_color",
         "security": [
           {
@@ -1238,7 +1238,7 @@
           "tags"
         ],
         "summary": "Create Or Update Tag Group",
-        "description": "Create a new tag group or update an existing one.\n\nArgs:\n    request: Tag group creation/update request\n\nReturns:\n    Created or updated TagGroup\n\nRaises:\n    HTTPException: If creation/update fails",
+        "description": "Create a new tag group or update an existing one.\n\nA request that carries an ``id`` renames that tag group; one without creates\na tag group in the book.",
         "operationId": "create_or_update_tag_group",
         "requestBody": {
           "content": {
@@ -1285,7 +1285,7 @@
           "tags"
         ],
         "summary": "Delete Tag Group",
-        "description": "Delete a tag group.\n\nArgs:\n    tag_group_id: ID of the tag group to delete\n\nRaises:\n    HTTPException: If tag group not found or deletion fails",
+        "description": "Delete a tag group.",
         "operationId": "delete_tag_group",
         "security": [
           {
@@ -1326,7 +1326,7 @@
           "tags"
         ],
         "summary": "Get Tags",
-        "description": "Get all tags for a book.\n\nArgs:\n    book_id: ID of the book\n\nReturns:\n    List of Tags for the book\n\nRaises:\n    HTTPException: If book is not found",
+        "description": "Get all tags for a book.",
         "operationId": "get_tags",
         "security": [
           {
@@ -1374,7 +1374,7 @@
           "tags"
         ],
         "summary": "Create Tag",
-        "description": "Create a new tag for a book.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing tag name\n\nReturns:\n    Created Tag\n\nRaises:\n    HTTPException: If book is not found, tag already exists, or creation fails",
+        "description": "Create a new tag for a book.\n\nA tag of that name the book already has is returned instead, unchanged and\nstill with 201.",
         "operationId": "create_tag",
         "security": [
           {
@@ -1432,7 +1432,7 @@
           "tags"
         ],
         "summary": "Delete Tag",
-        "description": "Delete a tag from a book.\n\nThis will also remove the tag from all highlights it was associated with.\n\nArgs:\n    book_id: ID of the book\n    tag_id: ID of the tag to delete\n\nRaises:\n    HTTPException: If tag is not found, doesn't belong to book, or deletion fails",
+        "description": "Delete a tag from a book.\n\nThis will also remove the tag from all highlights it was associated with.",
         "operationId": "delete_tag",
         "security": [
           {
@@ -1480,7 +1480,7 @@
           "tags"
         ],
         "summary": "Update Tag",
-        "description": "Update a tag's name and/or tag group association.\n\nArgs:\n    book_id: ID of the book\n    tag_id: ID of the tag to update\n    request: Request containing updated tag information\n\nReturns:\n    Updated Tag\n\nRaises:\n    HTTPException: If tag not found, doesn't belong to book, or update fails",
+        "description": "Update a tag's name and/or tag group association.\n\n``name`` is applied when present. ``tag_group_id`` is always applied, so a\nrequest that leaves it out or sends null takes the tag out of its group.",
         "operationId": "update_tag",
         "security": [
           {
@@ -1547,7 +1547,7 @@
           "tags"
         ],
         "summary": "Add Tag To Highlight",
-        "description": "Add a tag to a highlight.\n\nIf a tag name is provided and doesn't exist, it will be created first.\nIf a tag_id is provided, it will be used directly.\n\nArgs:\n    book_id: ID of the book\n    highlight_id: ID of the highlight\n    request: Request containing either tag name or tag_id\n\nReturns:\n    Updated Highlight with tags\n\nRaises:\n    HTTPException: If highlight or tag not found, or association fails",
+        "description": "Add a tag to a highlight.\n\nIf a tag name is provided and doesn't exist, it will be created first.\nIf a tag_id is provided, it will be used directly.",
         "operationId": "add_tag_to_highlight",
         "security": [
           {
@@ -1614,7 +1614,7 @@
           "tags"
         ],
         "summary": "Remove Tag From Highlight",
-        "description": "Remove a tag from a highlight.\n\nArgs:\n    book_id: ID of the book\n    highlight_id: ID of the highlight\n    tag_id: ID of the tag to remove\n\nReturns:\n    Updated Highlight with tags\n\nRaises:\n    HTTPException: If highlight not found or removal fails",
+        "description": "Remove a tag from a highlight.",
         "operationId": "remove_tag_from_highlight",
         "security": [
           {
@@ -1680,7 +1680,7 @@
           "reading_sessions"
         ],
         "summary": "Sync Reading Sessions",
-        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.\n\nArgs:\n    request: The book's client_book_id and its reading sessions\n\nReturns:\n    ReadingSessionSyncResponse with sync statistics",
+        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.",
         "operationId": "sync_reading_sessions",
         "security": [
           {
@@ -1761,7 +1761,7 @@
           "reading_sessions"
         ],
         "summary": "Get Book Reading Sessions",
-        "description": "Get reading sessions for a specific book.\n\nReturns reading sessions ordered by start time (newest first).\n\nArgs:\n    book_id: ID of the book\n    limit: Maximum number of sessions\n    offset: Pagination offset\n\nReturns:\n    PaginatedResponse with sessions list",
+        "description": "Get reading sessions for a specific book.\n\nReturns reading sessions ordered by start time (newest first).",
         "operationId": "get_book_reading_sessions",
         "security": [
           {
@@ -1836,7 +1836,7 @@
           "statistics"
         ],
         "summary": "Get Book Statistics",
-        "description": "Get aggregated reading statistics for a specific book.\n\nTotals every reading session recorded for the book and reports how far\nthrough it the reader has got.\n\nArgs:\n    book_id: ID of the book\n    tz: IANA timezone deciding which calendar day a session falls on\n\nReturns:\n    BookReadingStatistics for the book",
+        "description": "Get aggregated reading statistics for a specific book.\n\nTotals every reading session recorded for the book and reports how far\nthrough it the reader has got.",
         "operationId": "get_book_statistics",
         "security": [
           {
@@ -1896,7 +1896,7 @@
           "statistics"
         ],
         "summary": "Get Library Reading Activity",
-        "description": "Get the reader's daily reading activity across every book.\n\nColours one square per day by how much of the library was read that day,\nnames the books each day was spent on, and sums the year up beside it.\n\nArgs:\n    tz: IANA timezone deciding which calendar day a session falls on\n\nReturns:\n    LibraryReadingActivityResponse for the whole library",
+        "description": "Get the reader's daily reading activity across every book.\n\nColours one square per day by how much of the library was read that day,\nnames the books each day was spent on, and sums the year up beside it.",
         "operationId": "get_library_reading_activity",
         "security": [
           {
@@ -1947,7 +1947,7 @@
           "captures"
         ],
         "summary": "Get Recent Captures",
-        "description": "Get the reader's most recent highlights and notes, newest first.\n\nA highlight is filed under the moment the e-reader recorded it; a note\nunder its latest edit. One book contributes at most three captures to any\none day, and the last of those says how many more that day holds.\n\nArgs:\n    tz: IANA timezone deciding which calendar day a note falls on\n    limit: Maximum number of captures to return (default: 8, max: 50)\n\nReturns:\n    CollectionResponse with the captures, newest first",
+        "description": "Get the reader's most recent highlights and notes, newest first.\n\nA highlight is filed under the moment the e-reader recorded it; a note\nunder its latest edit. One book contributes at most three captures to any\none day, and the last of those says how many more that day holds.",
         "operationId": "get_recent_captures",
         "security": [
           {
@@ -2012,7 +2012,7 @@
           "bookmarks"
         ],
         "summary": "Create Bookmark",
-        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing the highlight_id to bookmark\n    use_case: CreateBookmarkUseCase injected via dependency container\n\nReturns:\n    The created Bookmark, or the existing one if the highlight is already\n    bookmarked\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)\n    HighlightNotFoundError: If the highlight is not found or is in another\n        book (answers 404)",
+        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.",
         "operationId": "create_bookmark",
         "security": [
           {
@@ -2068,7 +2068,7 @@
           "bookmarks"
         ],
         "summary": "Get Bookmarks",
-        "description": "Get all bookmarks for a book.\n\nReturns all bookmarks ordered by creation date (newest first).\n\nArgs:\n    book_id: ID of the book\n    use_case: GetBookmarksUseCase injected via dependency container\n\nReturns:\n    List of bookmarks for the book\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)",
+        "description": "Get all bookmarks for a book.\n\nReturns all bookmarks ordered by creation date (newest first).",
         "operationId": "get_bookmarks",
         "security": [
           {
@@ -2116,7 +2116,7 @@
           "bookmarks"
         ],
         "summary": "Delete Bookmark",
-        "description": "Delete a bookmark from a book.\n\nThis operation is idempotent - calling it on a non-existent bookmark\nwill succeed and return 200 without error. A bookmark that is in another\nbook is not deleted and answers 404.\n\nArgs:\n    book_id: ID of the book\n    bookmark_id: ID of the bookmark to delete\n    use_case: DeleteBookmarkUseCase injected via dependency container\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)\n    BookmarkNotFoundError: If the bookmark is in another book (answers 404)",
+        "description": "Delete a bookmark from a book.\n\nThis operation is idempotent - calling it on a non-existent bookmark\nwill succeed and return 200 without error. A bookmark that is in another\nbook is not deleted and answers 404.",
         "operationId": "delete_bookmark",
         "security": [
           {
@@ -2607,7 +2607,7 @@
           "flashcards"
         ],
         "summary": "Create Flashcard For Book",
-        "description": "Create a standalone flashcard for a book (without a highlight).\n\nThis creates a flashcard that is associated with a book but not tied\nto any specific highlight.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing question and answer\n    use_case: FlashcardUseCase injected via dependency container\n\nReturns:\n    Created flashcard\n\nRaises:\n    HTTPException: If book not found or creation fails",
+        "description": "Create a standalone flashcard for a book (without a highlight).\n\nThis creates a flashcard that is associated with a book but not tied\nto any specific highlight. It may be filed under one of the book's chapters.",
         "operationId": "create_flashcard_for_book",
         "security": [
           {
@@ -2663,7 +2663,7 @@
           "flashcards"
         ],
         "summary": "Get Flashcards For Book",
-        "description": "Get all flashcards for a book with embedded highlight data.\n\nReturns all flashcards ordered by creation date (newest first).\n\nArgs:\n    book_id: ID of the book\n    use_case: FlashcardUseCase injected via dependency container\n\nReturns:\n    List of flashcards with highlight data for the book\n\nRaises:\n    HTTPException: If book not found or fetching fails",
+        "description": "Get all flashcards for a book with embedded highlight data.\n\nReturns all flashcards ordered by creation date (newest first).",
         "operationId": "get_flashcards_for_book",
         "security": [
           {
@@ -2795,7 +2795,7 @@
           "flashcards"
         ],
         "summary": "Update Flashcard",
-        "description": "Update a flashcard's question and/or answer.\n\nArgs:\n    flashcard_id: ID of the flashcard to update\n    request: Request containing updated question and/or answer\n    use_case: FlashcardUseCase injected via dependency container\n\nReturns:\n    Updated flashcard\n\nRaises:\n    HTTPException: If flashcard not found or update fails",
+        "description": "Update a flashcard's question and/or answer.",
         "operationId": "update_flashcard",
         "security": [
           {
@@ -2851,7 +2851,7 @@
           "flashcards"
         ],
         "summary": "Delete Flashcard",
-        "description": "Delete a flashcard.\n\nArgs:\n    flashcard_id: ID of the flashcard to delete\n    use_case: FlashcardUseCase injected via dependency container\n\nReturns:\n    Deletion confirmation\n\nRaises:\n    HTTPException: If flashcard not found or deletion fails",
+        "description": "Delete a flashcard.",
         "operationId": "delete_flashcard",
         "security": [
           {
@@ -3015,7 +3015,7 @@
           "flashcards"
         ],
         "summary": "Get Highlight Flashcard Suggestions",
-        "description": "Get AI-generated flashcard suggestions for a highlight.\n\nArgs:\n    highlight_id: ID of the highlight\n    current_user: Authenticated user\n    use_case: FlashcardAIUseCase injected via dependency container\n\nReturns:\n    CollectionResponse with list of flashcard suggestions\n\nRaises:\n    HTTPException 404: If highlight not found or not owned by user",
+        "description": "Get AI-generated flashcard suggestions for a highlight.",
         "operationId": "get_highlight_flashcard_suggestions",
         "security": [
           {
@@ -3111,7 +3111,7 @@
           "flashcards"
         ],
         "summary": "Create Flashcard For Highlight",
-        "description": "Create a flashcard for a highlight.\n\nCreates a flashcard that is associated with a specific highlight.\nThe flashcard will also be linked to the highlight's book.\n\nArgs:\n    highlight_id: ID of the highlight\n    request: Request containing question and answer\n    use_case: Use case injected via dependency container\n\nReturns:\n    Created flashcard\n\nRaises:\n    HTTPException: If highlight not found or creation fails",
+        "description": "Create a flashcard for a highlight.\n\nCreates a flashcard that is associated with a specific highlight.\nThe flashcard will also be linked to the highlight's book.",
         "operationId": "create_flashcard_for_highlight",
         "security": [
           {
@@ -3169,7 +3169,7 @@
           "flashcards"
         ],
         "summary": "Create Flashcard For Note",
-        "description": "Create a flashcard linked to a note.\n\nThe flashcard is filed under the requested book (which must be linked to\nthe note), or the note's first book when no book is given.\n\nArgs:\n    note_id: ID of the note\n    request: Request containing question, answer and optional book_id\n    use_case: Use case injected via dependency container\n\nReturns:\n    Created flashcard\n\nRaises:\n    HTTPException: If note not found or book is not linked to the note",
+        "description": "Create a flashcard linked to a note.\n\nThe flashcard is filed under the requested book (which must be linked to\nthe note), or the note's first book when no book is given.",
         "operationId": "create_flashcard_for_note",
         "security": [
           {
@@ -3227,7 +3227,7 @@
           "flashcards"
         ],
         "summary": "Get Note Flashcard Suggestions",
-        "description": "Get AI-generated flashcard suggestions for a note.\n\nSuggestions are generated from the note's title, body and the text of\nits linked highlights.\n\nArgs:\n    note_id: ID of the note\n    current_user: Authenticated user\n    use_case: Use case injected via dependency container\n\nReturns:\n    CollectionResponse with list of flashcard suggestions\n\nRaises:\n    HTTPException 404: If note not found or not owned by user",
+        "description": "Get AI-generated flashcard suggestions for a note.\n\nSuggestions are generated from the note's title, body and the text of\nits linked highlights.",
         "operationId": "get_note_flashcard_suggestions",
         "security": [
           {
@@ -4547,7 +4547,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. Both\nplaces were stored when they were reached, so nothing is derived to answer\nthis and no EPUB is read.\n\nAlways an object, never 404 and never null: a book nobody has opened is an\nordinary state.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one (#792).",
+        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. Both\nplaces were stored when they were reached, so nothing is derived to answer\nthis and no EPUB is read.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -4593,7 +4593,7 @@
           "readium"
         ],
         "summary": "Put Reading Position",
-        "description": "Record where the reader has got to, and keep their reading session going.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one (#792). The position is converted to the\ncanonical KOReader xpointer before anything is stored (ADR-0004 \u00a72) and refused if\nthe conversion is too weak to say where it is. It also extends -- or begins -- a\nreal row in ``reading_sessions``, which is how browser reading reaches the progress\nbar and the reading statistics (ADR-0004, Amendments 3 and 10).\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
+        "description": "Record where the reader has got to, and keep their reading session going.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is converted to the\ncanonical KOReader xpointer before anything is stored and refused if the\nconversion is too weak to say where it is. It also extends -- or begins -- a\nreal reading session, which is how browser reading reaches the progress bar and\nthe reading statistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
         "operationId": "put_reading_position",
         "security": [
           {

@@ -56,12 +56,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * Sync reading sessions from KOReader for a single book.
  *
  * All sessions in a request must be for the same book.
- *
- * Args:
- *     request: The book's client_book_id and its reading sessions
- *
- * Returns:
- *     ReadingSessionSyncResponse with sync statistics
  * @summary Sync Reading Sessions
  */
 export const syncReadingSessions = (
@@ -146,14 +140,6 @@ export const useSyncReadingSessions = <TError = HTTPValidationError, TContext = 
  * Get reading sessions for a specific book.
  *
  * Returns reading sessions ordered by start time (newest first).
- *
- * Args:
- *     book_id: ID of the book
- *     limit: Maximum number of sessions
- *     offset: Pagination offset
- *
- * Returns:
- *     PaginatedResponse with sessions list
  * @summary Get Book Reading Sessions
  */
 export const getBookReadingSessions = (

@@ -85,8 +85,10 @@ async def get_library_reading_activity(
     Colours one square per day by how much of the library was read that day,
     names the books each day was spent on, and sums the year up beside it.
 
+    \f
     Args:
-        tz: IANA timezone deciding which calendar day a session falls on
+        use_case: GetLibraryReadingActivityUseCase injected via dependency
+            container
 
     Returns:
         LibraryReadingActivityResponse for the whole library

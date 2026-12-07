@@ -39,16 +39,18 @@ async def get_highlight_flashcard_suggestions(
     """
     Get AI-generated flashcard suggestions for a highlight.
 
+    \f
     Args:
         highlight_id: ID of the highlight
         current_user: Authenticated user
-        use_case: FlashcardAIUseCase injected via dependency container
+        use_case: GetFlashcardSuggestionsUseCase injected via dependency container
 
     Returns:
         CollectionResponse with list of flashcard suggestions
 
     Raises:
-        HTTPException 404: If highlight not found or not owned by user
+        HTTPException: 410 if AI features are not enabled on this server
+        HighlightNotFoundError: If the user has no such highlight (answers 404)
     """
     suggestions_data = await use_case.get_suggestions(highlight_id, current_user.id.value)
 

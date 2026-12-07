@@ -57,12 +57,16 @@ async def get_book_statistics(
     Totals every reading session recorded for the book and reports how far
     through it the reader has got.
 
+    \f
     Args:
         book_id: ID of the book
-        tz: IANA timezone deciding which calendar day a session falls on
+        use_case: GetBookStatisticsUseCase injected via dependency container
 
     Returns:
         BookReadingStatistics for the book
+
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
     """
     statistics = await use_case.get_statistics_for_book(
         book_id=book_id,

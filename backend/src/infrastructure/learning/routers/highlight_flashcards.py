@@ -41,16 +41,17 @@ async def create_flashcard_for_highlight(
     Creates a flashcard that is associated with a specific highlight.
     The flashcard will also be linked to the highlight's book.
 
+    \f
     Args:
         highlight_id: ID of the highlight
         request: Request containing question and answer
-        use_case: Use case injected via dependency container
+        use_case: CreateFlashcardForHighlightUseCase injected via dependency container
 
     Returns:
         Created flashcard
 
     Raises:
-        HTTPException: If highlight not found or creation fails
+        HighlightNotFoundError: If the user has no such highlight (answers 404)
     """
     flashcard_entity = await use_case.create_flashcard(
         highlight_id=highlight_id,
