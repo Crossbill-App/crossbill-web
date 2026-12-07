@@ -284,6 +284,10 @@ on replace — are gone with the design that incurred them.*
 - **A row can be unplaceable, and callers must render that.** A null or stale
   locator is answered as "cannot place this" rather than recomputed, so every
   read path drawing one needs the empty case.
+
+  > **Amended by *Amendment 20*.** A highlight row with a null locator is one
+  > whose range has no single Locator, not one the book cannot place. Callers
+  > still render the empty case.
 - **Two representations to reason about.** A reader-facing bug now has one more
   question in it: is the stored xpointer wrong, or the locator derived from it?
   Verification and the source hash are what keep that question answerable.
