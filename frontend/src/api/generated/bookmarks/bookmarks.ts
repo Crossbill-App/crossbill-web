@@ -60,13 +60,16 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * Args:
  *     book_id: ID of the book
  *     request: Request containing the highlight_id to bookmark
- *     use_case: BookmarkService injected via dependency container
+ *     use_case: CreateBookmarkUseCase injected via dependency container
  *
  * Returns:
- *     Created Bookmark
+ *     The created Bookmark, or the existing one if the highlight is already
+ *     bookmarked
  *
  * Raises:
- *     HTTPException: If book or highlight not found, or creation fails
+ *     BookNotFoundError: If the book is not found (answers 404)
+ *     HighlightNotFoundError: If the highlight is not found or is in another
+ *         book (answers 404)
  * @summary Create Bookmark
  */
 export const createBookmark = (
@@ -153,13 +156,13 @@ export const useCreateBookmark = <TError = HTTPValidationError, TContext = unkno
  *
  * Args:
  *     book_id: ID of the book
- *     use_case: BookmarkService injected via dependency container
+ *     use_case: GetBookmarksUseCase injected via dependency container
  *
  * Returns:
  *     List of bookmarks for the book
  *
  * Raises:
- *     HTTPException: If book not found or fetching fails
+ *     BookNotFoundError: If the book is not found (answers 404)
  * @summary Get Bookmarks
  */
 export const getBookmarks = (bookId: number, signal?: AbortSignal) => {
@@ -376,11 +379,11 @@ export function useGetBookmarksSuspense<
  * Args:
  *     book_id: ID of the book
  *     bookmark_id: ID of the bookmark to delete
- *     use_case: BookmarkService injected via dependency container
+ *     use_case: DeleteBookmarkUseCase injected via dependency container
  *
  * Raises:
- *     HTTPException: If the book is not found, the bookmark is in another
- *         book, or deletion fails
+ *     BookNotFoundError: If the book is not found (answers 404)
+ *     BookmarkNotFoundError: If the bookmark is in another book (answers 404)
  * @summary Delete Bookmark
  */
 export const deleteBookmark = (bookId: number, bookmarkId: number, signal?: AbortSignal) => {

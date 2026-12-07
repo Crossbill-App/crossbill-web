@@ -2012,7 +2012,7 @@
           "bookmarks"
         ],
         "summary": "Create Bookmark",
-        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing the highlight_id to bookmark\n    use_case: BookmarkService injected via dependency container\n\nReturns:\n    Created Bookmark\n\nRaises:\n    HTTPException: If book or highlight not found, or creation fails",
+        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.\n\nArgs:\n    book_id: ID of the book\n    request: Request containing the highlight_id to bookmark\n    use_case: CreateBookmarkUseCase injected via dependency container\n\nReturns:\n    The created Bookmark, or the existing one if the highlight is already\n    bookmarked\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)\n    HighlightNotFoundError: If the highlight is not found or is in another\n        book (answers 404)",
         "operationId": "create_bookmark",
         "security": [
           {
@@ -2068,7 +2068,7 @@
           "bookmarks"
         ],
         "summary": "Get Bookmarks",
-        "description": "Get all bookmarks for a book.\n\nReturns all bookmarks ordered by creation date (newest first).\n\nArgs:\n    book_id: ID of the book\n    use_case: BookmarkService injected via dependency container\n\nReturns:\n    List of bookmarks for the book\n\nRaises:\n    HTTPException: If book not found or fetching fails",
+        "description": "Get all bookmarks for a book.\n\nReturns all bookmarks ordered by creation date (newest first).\n\nArgs:\n    book_id: ID of the book\n    use_case: GetBookmarksUseCase injected via dependency container\n\nReturns:\n    List of bookmarks for the book\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)",
         "operationId": "get_bookmarks",
         "security": [
           {
@@ -2116,7 +2116,7 @@
           "bookmarks"
         ],
         "summary": "Delete Bookmark",
-        "description": "Delete a bookmark from a book.\n\nThis operation is idempotent - calling it on a non-existent bookmark\nwill succeed and return 200 without error. A bookmark that is in another\nbook is not deleted and answers 404.\n\nArgs:\n    book_id: ID of the book\n    bookmark_id: ID of the bookmark to delete\n    use_case: BookmarkService injected via dependency container\n\nRaises:\n    HTTPException: If the book is not found, the bookmark is in another\n        book, or deletion fails",
+        "description": "Delete a bookmark from a book.\n\nThis operation is idempotent - calling it on a non-existent bookmark\nwill succeed and return 200 without error. A bookmark that is in another\nbook is not deleted and answers 404.\n\nArgs:\n    book_id: ID of the book\n    bookmark_id: ID of the bookmark to delete\n    use_case: DeleteBookmarkUseCase injected via dependency container\n\nRaises:\n    BookNotFoundError: If the book is not found (answers 404)\n    BookmarkNotFoundError: If the bookmark is in another book (answers 404)",
         "operationId": "delete_bookmark",
         "security": [
           {
