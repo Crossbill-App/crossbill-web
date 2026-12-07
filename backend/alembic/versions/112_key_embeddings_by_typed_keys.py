@@ -9,7 +9,7 @@ key set, so every row is kept.
 Downgrade restores content_type and content_id from the set key.
 
 Revision ID: 112
-Revises: 110
+Revises: 111
 """
 
 from collections.abc import Sequence
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "112"
-down_revision: str | Sequence[str] | None = "110"
+down_revision: str | Sequence[str] | None = "111"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
