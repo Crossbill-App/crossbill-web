@@ -4,12 +4,9 @@ What an upload stores is covered through the endpoints; these pin how many
 statements the insert takes and that what it hands back is what it stored.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import asdict
 
 import pytest
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.protocols.highlight_repository import NewHighlight
@@ -23,7 +20,7 @@ from src.domain.common.value_objects import (
 from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.models import Book
-from tests.conftest import device_datetime
+from tests.conftest import device_datetime, recorded_statements
 
 READER = UserId(1)
 MADE_AT = device_datetime("2026-03-01 09:00:00")
@@ -44,21 +41,6 @@ def a_highlight(book: Book, paragraph: int) -> Highlight:
         ),
         koreader_note=f"Note {paragraph}" if paragraph % 2 else None,
     )
-
-
-@contextmanager
-def recorded_statements(db_session: AsyncSession) -> Iterator[list[str]]:
-    statements: list[str] = []
-
-    def record(_conn: object, _cursor: object, statement: str, *_: object) -> None:
-        statements.append(statement)
-
-    engine = db_session.get_bind()
-    event.listen(engine, "before_cursor_execute", record)
-    try:
-        yield statements
-    finally:
-        event.remove(engine, "before_cursor_execute", record)
 
 
 @pytest.fixture

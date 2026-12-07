@@ -103,6 +103,22 @@ BAD_REQUEST_BODY = {"error": "bad_request", "message": "The request could not be
 logging.getLogger("aiosqlite").setLevel(logging.WARNING)
 
 
+@contextmanager
+def recorded_statements(db_session: AsyncSession) -> Iterator[list[str]]:
+    """The SQL statements the session's engine runs inside the block."""
+    statements: list[str] = []
+
+    def record(_conn: object, _cursor: object, statement: str, *_: object) -> None:
+        statements.append(statement)
+
+    engine = db_session.get_bind()
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        yield statements
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+
 def build_test_epub(path: Path, cover: bytes | None = None) -> bytes:
     """Write a one-chapter EPUB to path and return its bytes.
 

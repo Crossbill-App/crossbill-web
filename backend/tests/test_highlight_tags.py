@@ -92,3 +92,54 @@ class TestTagHighlight:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert [error["loc"][-1] for error in response.json()["detail"]] == ["name"]
         assert await _tag_ids_of(db_session, test_highlight) == []
+
+
+class TestDeleteTag:
+    async def test_deleting_a_tag_takes_it_off_its_highlights(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+    ) -> None:
+        book_id = test_highlight.book_id
+        await client.post(
+            f"/api/v1/books/{book_id}/highlight/{test_highlight.id}/tag",
+            json={"tag_id": test_tag.id},
+        )
+
+        response = await client.delete(f"/api/v1/books/{book_id}/tag/{test_tag.id}")
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert await _tag_ids_of(db_session, test_highlight) == []
+        book = await client.get(f"/api/v1/books/{book_id}")
+        assert book.json()["tags"] == []
+
+    async def test_deleting_a_tag_twice_is_not_found(
+        self, client: AsyncClient, test_tag: models.Tag
+    ) -> None:
+        path = f"/api/v1/books/{test_tag.book_id}/tag/{test_tag.id}"
+        await client.delete(path)
+
+        response = await client.delete(path)
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.json() == NOT_FOUND_BODY
+
+    async def test_another_users_tag_is_not_found_and_stays(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        other_user: models.User,
+    ) -> None:
+        their_book = await create_test_book(db_session, other_user.id, title="Their Book")
+        their_tag = models.Tag(book_id=their_book.id, user_id=other_user.id, name="Theirs")
+        db_session.add(their_tag)
+        await db_session.commit()
+
+        response = await client.delete(f"/api/v1/books/{test_book.id}/tag/{their_tag.id}")
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.json() == NOT_FOUND_BODY
+        assert await db_session.get(models.Tag, their_tag.id, populate_existing=True) is not None
