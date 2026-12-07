@@ -207,6 +207,35 @@ class TestDeleteTagGroup:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    async def test_another_users_tag_group_is_not_found_and_stays(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        other_user: models.User,
+    ) -> None:
+        their_book = await create_test_book(db_session, other_user.id, title="Their Book")
+        their_group = models.TagGroup(book_id=their_book.id, name="Theirs")
+        db_session.add(their_group)
+        await db_session.commit()
+        their_tag = models.Tag(
+            book_id=their_book.id,
+            user_id=other_user.id,
+            name="Their tag",
+            tag_group_id=their_group.id,
+        )
+        db_session.add(their_tag)
+        await db_session.commit()
+
+        response = await client.delete(f"/api/v1/tag-groups/{their_group.id}")
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert (
+            await db_session.get(models.TagGroup, their_group.id, populate_existing=True)
+            is not None
+        )
+        await db_session.refresh(their_tag)
+        assert their_tag.tag_group_id == their_group.id
+
 
 class TestCreateTag:
     async def test_creating_a_tag_with_a_blank_name_is_refused(

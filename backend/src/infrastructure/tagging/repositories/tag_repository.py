@@ -1,6 +1,6 @@
 """Repository for Tag and TagGroup domain entities."""
 
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import (
@@ -11,6 +11,7 @@ from src.domain.common.value_objects.ids import (
 from src.domain.tagging.entities.tag import Tag
 from src.domain.tagging.entities.tag_group import TagGroup
 from src.infrastructure.common.repositories import BaseRepository
+from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.notes.orm.associations import note_tags
 from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -166,22 +167,18 @@ class TagRepository(BaseRepository[Tag, TagORM]):
         await self.db.refresh(existing_orm)
         return self.group_mapper.to_domain(existing_orm)
 
-    async def delete_group(self, group_id: TagGroupId) -> bool:
+    async def delete_group(self, group_id: TagGroupId, user_id: UserId) -> bool:
+        """Delete a tag group of one of the user's books, returning whether a row was removed.
+
+        A group has no owner of its own: it belongs to whoever owns its book. Its
+        tags lose their group by the foreign key's ``ON DELETE SET NULL``.
         """
-        Delete a tag group.
-
-        Args:
-            group_id: The group ID
-
-        Returns:
-            True if deleted, False if not found
-        """
-        result = await self.db.execute(select(TagGroupORM).where(TagGroupORM.id == group_id.value))
-        group_orm = result.scalar_one_or_none()
-
-        if not group_orm:
-            return False
-
-        await self.db.delete(group_orm)
+        owned_books = select(BookORM.id).where(BookORM.user_id == user_id.value)
+        stmt = (
+            delete(TagGroupORM)
+            .where(TagGroupORM.id == group_id.value, TagGroupORM.book_id.in_(owned_books))
+            .returning(TagGroupORM.id)
+        )
+        deleted_id = (await self.db.execute(stmt)).scalar_one_or_none()
         await self.db.commit()
-        return True
+        return deleted_id is not None
