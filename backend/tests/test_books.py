@@ -200,8 +200,6 @@ class TestDeleteBook:
             db_session.add(
                 models.Embedding(
                     user_id=DEFAULT_USER_ID,
-                    content_type="highlight",
-                    content_id=highlight.id,
                     highlight_id=highlight.id,
                     book_id=target.id,
                     embedding=[0.1, 0.2],
@@ -253,7 +251,7 @@ class TestDeleteHighlights:
         )
 
         assert response.status_code == status.HTTP_200_OK
-        remaining = (await db_session.execute(select(models.Embedding.content_id))).scalars().all()
+        remaining = (await db_session.scalars(select(models.Embedding.highlight_id))).all()
         assert list(remaining) == [kept.id]
 
     async def test_leaves_embeddings_of_highlights_it_did_not_delete(
@@ -294,7 +292,7 @@ class TestDeleteHighlights:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["deleted_count"] == 1
-        surviving = (await db_session.execute(select(models.Embedding.content_id))).scalars().all()
+        surviving = (await db_session.scalars(select(models.Embedding.highlight_id))).all()
         assert set(surviving) == {theirs.id, elsewhere.id}
         for untouched in (theirs, elsewhere):
             await db_session.refresh(untouched)

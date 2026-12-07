@@ -18,7 +18,6 @@ from httpx._types import PrimitiveData
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from src.application.semantic.content_type import ContentType
 from src.config import get_settings
 from src.infrastructure.notes.orm.associations import note_books
 from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
@@ -110,9 +109,8 @@ async def index_highlight(
 ) -> None:
     """Store an embedding for a highlight, current for the configured model.
 
-    Sets the cascade anchor the repository always writes: the foreign key and the
-    CHECK both require it, so an embedding cannot be planted for content that
-    does not exist.
+    Keys the row by the highlight's foreign key, so an embedding cannot be
+    planted for content that does not exist.
 
     ``hashed_text`` overrides what the stored hash is taken over, so a caller can
     simulate content that changed after it was indexed.
@@ -121,8 +119,6 @@ async def index_highlight(
     db.add(
         Embedding(
             user_id=highlight.user_id,
-            content_type=ContentType.HIGHLIGHT.value,
-            content_id=highlight.id,
             highlight_id=highlight.id,
             book_id=book.id,
             embedding=vector if vector is not None else [0.1, 0.2],
@@ -183,8 +179,6 @@ async def plant_indexed_note(
     db.add(
         Embedding(
             user_id=user_id,
-            content_type=ContentType.NOTE.value,
-            content_id=note.id,
             note_id=note.id,
             book_id=books[0].id if len(books) == 1 else None,
             embedding=vector if vector is not None else [0.1, 0.2],
@@ -228,8 +222,6 @@ async def plant_indexed_digest(
     db.add(
         Embedding(
             user_id=book.user_id,
-            content_type=ContentType.DIGEST.value,
-            content_id=digest.id,
             digest_id=digest.id,
             book_id=book.id,
             embedding=vector if vector is not None else [0.1, 0.2],

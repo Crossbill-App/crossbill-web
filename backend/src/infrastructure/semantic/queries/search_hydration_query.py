@@ -6,7 +6,7 @@ text to embed. One select per content type, plus one for the note-to-book links,
 so a page costs a fixed number of statements regardless of the limit.
 
 Each method drops hits it cannot resolve. That is not a safety net over the
-cascade anchors -- it is what makes "deleted content never surfaces" true
+cascading content keys -- it is what makes "deleted content never surfaces" true
 (ADR-0002's consistency model, rule 2), and it carries real weight for a
 soft-deleted highlight, whose embedding survives until the next backfill sweep
 because no foreign key can see an UPDATE of ``deleted_at``.
@@ -47,8 +47,8 @@ class SearchHydrationQuery:
         ``statement`` receives the hit ids and must select the source rows with
         their own ``id``. Rows come back in whatever order the IN clause yields,
         so the ranking is re-imposed here from the hits themselves. One entry per
-        content id, never a collision: every scan is single-type and
-        ``uq_embeddings_content`` makes ``(content_type, content_id)`` unique.
+        content id, never a collision: every scan is single-type and each
+        type's key column on ``embeddings`` is unique.
         """
         scores = {hit.content_id: hit.score for hit in hits}
         if not scores:

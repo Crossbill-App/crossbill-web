@@ -42,7 +42,7 @@ class EmbeddingRepositoryProtocol(Protocol):
     """Upsert-style store for content embeddings."""
 
     async def upsert_many(self, records: list[EmbeddingWrite]) -> None:
-        """Insert or replace the embeddings for a slice of content units, in one statement.
+        """Insert or replace the embeddings for a slice of content units.
 
         Records must be unique by ``(content_type, content_id)``: a single
         statement cannot apply ``ON CONFLICT DO UPDATE`` to the same row twice.

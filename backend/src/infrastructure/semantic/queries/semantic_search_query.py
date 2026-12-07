@@ -9,7 +9,7 @@ selects, filters and orders; no business rule lives here (ADR-0001 Rule 1).
 
 from math import sqrt
 
-from sqlalchemy import Float, and_, func, not_, select
+from sqlalchemy import Float, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -17,6 +17,7 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.queries.semantic_search import AnchorEmbedding, SemanticSearchHit
 from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.notes.orm.associations import note_books
+from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 
 #: Resume the HNSW scan when the ``user_id`` filter rejects its candidates.
@@ -51,6 +52,11 @@ HNSW_ITERATIVE_SCAN = "strict_order"
 #: met, so this only trades a wider first pass for fewer resumptions.
 EF_SEARCH_FACTOR = 4
 
+_CONTENT_TYPE = case(
+    *((key.is_not(None), content_type.value) for content_type, key in CONTENT_KEYS.items())
+).label("content_type")
+_CONTENT_ID = func.coalesce(*CONTENT_KEYS.values()).label("content_id")
+
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b, strict=False))
@@ -83,8 +89,7 @@ class SemanticSearchQuery:
         self, *, content_type: ContentType, content_id: int, user_id: int
     ) -> AnchorEmbedding | None:
         stmt = select(EmbeddingORM.embedding, EmbeddingORM.book_id).where(
-            EmbeddingORM.content_type == content_type.value,
-            EmbeddingORM.content_id == content_id,
+            CONTENT_KEYS[content_type] == content_id,
             EmbeddingORM.user_id == user_id,
         )
         row = (await self.db.execute(stmt)).one_or_none()
@@ -103,19 +108,13 @@ class SemanticSearchQuery:
     ) -> list[ColumnElement[bool]]:
         filters: list[ColumnElement[bool]] = [EmbeddingORM.user_id == user_id]
         if content_type is not None:
-            filters.append(EmbeddingORM.content_type == content_type.value)
+            filters.append(CONTENT_KEYS[content_type].is_not(None))
         if book_id is not None:
             filters.append(self._book_filter(book_id, content_type))
         if exclude is not None:
             exclude_type, exclude_id = exclude
-            filters.append(
-                not_(
-                    and_(
-                        EmbeddingORM.content_type == exclude_type.value,
-                        EmbeddingORM.content_id == exclude_id,
-                    )
-                )
-            )
+            # Rows of every other type hold NULL here, which != would drop.
+            filters.append(CONTENT_KEYS[exclude_type].is_distinct_from(exclude_id))
         return filters
 
     def _book_filter(self, book_id: int, content_type: ContentType | None) -> ColumnElement[bool]:
@@ -130,7 +129,7 @@ class SemanticSearchQuery:
         """
         if content_type is not ContentType.NOTE:
             return EmbeddingORM.book_id == book_id
-        return EmbeddingORM.content_id.in_(
+        return EmbeddingORM.note_id.in_(
             select(note_books.c.note_id).where(note_books.c.book_id == book_id)
         )
 
@@ -149,8 +148,8 @@ class SemanticSearchQuery:
         distance = EmbeddingORM.embedding.op("<=>", return_type=Float)(embedding)
         stmt = (
             select(
-                EmbeddingORM.content_type,
-                EmbeddingORM.content_id,
+                _CONTENT_TYPE,
+                _CONTENT_ID,
                 EmbeddingORM.book_id,
                 distance.label("distance"),
             )
@@ -171,8 +170,8 @@ class SemanticSearchQuery:
     ) -> list[SemanticSearchHit]:
         stmt = select(
             EmbeddingORM.id,
-            EmbeddingORM.content_type,
-            EmbeddingORM.content_id,
+            _CONTENT_TYPE,
+            _CONTENT_ID,
             EmbeddingORM.book_id,
             EmbeddingORM.embedding,
         ).where(*filters)
