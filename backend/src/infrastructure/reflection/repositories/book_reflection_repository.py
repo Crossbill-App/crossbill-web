@@ -1,8 +1,6 @@
 """Repository for BookReflection domain entities."""
 
-from datetime import UTC, datetime
-
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import BookId, UserId
@@ -55,8 +53,10 @@ class BookReflectionRepository:
         return self.mapper.to_domain(orm_model, await self._note_roles(orm_model.id))
 
     async def _note_roles(self, reflection_id: int) -> list[NoteRole]:
-        stmt = select(book_reflection_notes.c.note_id, book_reflection_notes.c.question).where(
-            book_reflection_notes.c.book_reflection_id == reflection_id
+        stmt = (
+            select(book_reflection_notes.c.note_id, book_reflection_notes.c.question)
+            .where(book_reflection_notes.c.book_reflection_id == reflection_id)
+            .order_by(book_reflection_notes.c.created_at, book_reflection_notes.c.note_id)
         )
         result = await self.db.execute(stmt)
         return [(note_id, question) for note_id, question in result.tuples()]
@@ -64,7 +64,7 @@ class BookReflectionRepository:
     async def _sync_note_roles(
         self, orm_model: BookReflectionORM, reflection: BookReflection
     ) -> None:
-        """Rewrite the rows whose role changed; deleting before inserting lets two answers swap notes."""
+        """Rewrite the rows whose role changed, deleting first so two answers can swap notes."""
         existing = set(await self._note_roles(orm_model.id))
         wanted = self.mapper.to_note_roles(reflection)
         if existing == wanted:
@@ -86,4 +86,4 @@ class BookReflectionRepository:
                     for note_id, question in added
                 ],
             )
-        orm_model.updated_at = datetime.now(UTC)
+        orm_model.updated_at = func.now()

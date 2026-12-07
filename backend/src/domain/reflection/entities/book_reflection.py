@@ -46,7 +46,7 @@ class BookReflection(AggregateRoot[BookReflectionId]):
     def replace_notes(
         self, answers: Mapping[ReflectionQuestion, NoteId], note_ids: Sequence[NoteId]
     ) -> None:
-        """Replace every answer and linked note at once (the frontend sends the full set)."""
+        """Replace every answer and linked note at once."""
         _require_one_role_per_note(answers, note_ids)
         self.answers = dict(answers)
         self.note_ids = tuple(note_ids)
