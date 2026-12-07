@@ -237,20 +237,52 @@ async def test_a_derivation_that_raises_fails_the_sync_and_stores_no_highlight(
     assert count == 0
 
 
+async def test_a_failed_sync_leaves_the_stored_highlights_as_they_were(
+    plugin_client: AsyncClient,
+    db_session: AsyncSession,
+    storage_dir: Path,
+) -> None:
+    """The Locators are derived before the sync applies the device's edits."""
+    await upload_epub(plugin_client)
+    await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
+    edited = highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END) | {
+        "note": "Written on the device since",
+        "datetime_updated": "2024-01-16 09:00:00",
+    }
+
+    with (
+        observing_book_locations(ObservedBookLocations(failing=True)),
+        pytest.raises(RuntimeError, match="the derivation broke"),
+    ):
+        await sync(plugin_client, [edited, highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
+
+    assert (await stored(db_session, PLACEABLE_TEXT)).koreader_note is None
+
+
 async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_its_offsets_and_no_locator(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
 ) -> None:
+    """Synced beside one that has a Locator, and it alone is stored without."""
     await upload_epub(plugin_client)
 
-    response = await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
+    response = await sync(
+        plugin_client,
+        [
+            highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
+            highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END),
+        ],
+    )
 
     assert response.status_code == 200, response.text
-    assert response.json()["highlights_created"] == 1
+    assert response.json()["highlights_created"] == 2
     row = await stored(db_session, ACROSS_DOCUMENTS_TEXT)
     assert offsets(row) == at(136, 225)
-    assert row.locator is None
+    without_locator = await db_session.scalars(
+        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
+    )
+    assert without_locator.all() == [row.id]
 
 
 async def test_a_resynced_highlight_without_a_locator_is_not_derived_again(

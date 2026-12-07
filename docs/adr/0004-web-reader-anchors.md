@@ -1404,6 +1404,9 @@ comparisons and `highlights.locator_confidence` are dropped.
   book holds, and the comparison could not fail.
 - **Null is still a real answer.** A highlight or a session end without a
   Locator is answered as unplaceable, and no read derives one.
+
+  > **Amended by *Amendment 20*.** A highlight without a Locator is one whose
+  > range has no single Locator, not one the book cannot place.
 - **A highlight in a book with no publication row** is still answered
   `no_ebook`. The resume read no longer looks at the publication row: a stored
   place is served whether or not the index exists, since the reader derives a
@@ -1592,6 +1595,9 @@ them in line with the resume read under *Amendment 13*.
 - **An unplaceable highlight is answered by its id alone.** The `locator` is
   absent when none could be derived. With one reason left, `unresolved` said
   nothing that the missing Locator does not.
+
+  > **Amended by *Amendment 20*.** The `locator` is absent only when the
+  > highlight's range has no single Locator.
 - **An unknown book or highlight still answers 404.**
 
 ## Amendment 19: reading time is the sum of a session's Page View durations
@@ -1673,18 +1679,20 @@ under which a Locator that will not derive never fails a sync. *Amendment 17*
 made the same choice for where a session stopped.
 
 - **A new highlight is inserted with its Locator in one write.** The KOReader
-  sync derives the Locators of its new highlights before it writes anything, and
-  the Web Reader passes the browser's Locator to the same insert. No insert can
-  skip the Locator.
+  sync derives the Locators of its new highlights before it inserts, revives or
+  edits a highlight, and the Web Reader passes the browser's Locator to the same
+  insert. No insert can skip the Locator.
 - **A range with no single Locator syncs as before.** `locator_of` answers
   `None` for it, the highlight is stored with its offsets and a null Locator,
   and the sync succeeds.
 - **A derivation that raises fails the sync.** `locator_of` answers `None` for
   every legitimate absent case, so an exception is a defect in the derivation.
-  The sync fails and stores none of its highlights; the plugin sends them again
-  on its next sync. Storing them with a null would record "no single Locator"
-  for ranges that have one, and nothing would correct it until the next
-  counting-rule change.
+  The sync fails: it inserts no highlight and applies no revival or device
+  edit. The removals it withheld and the highlight styles it created are already
+  committed, and a resent sync finds them as they are. The plugin sends the
+  highlights again on its next sync. Storing them with a null would record "no
+  single Locator" for ranges that have one, and nothing would correct it until
+  the next counting-rule change.
 - **The whole-book recompute is unchanged.** It is all-or-nothing: a failure is
   logged, writes no Locator, keeps the previous ones and leaves the book
   unmarked for the next run.
@@ -1693,6 +1701,8 @@ made the same choice for where a session stopped.
 
 ### Accepted cost
 
-- **A defect in the derivation blocks a book's new highlights from syncing**
-  until it is fixed. They stay on the device and arrive with the first sync
-  after the fix.
+- **A defect in the derivation blocks a book's whole sync** until it is fixed.
+  The plugin sends every highlight of the book on each sync and stops the
+  book's sync when the upload fails, so its reading sessions, flashcards and
+  the pull of server changes wait as well. Everything stays on the device and
+  arrives with the first sync after the fix.

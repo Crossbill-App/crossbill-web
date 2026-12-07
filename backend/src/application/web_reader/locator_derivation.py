@@ -1,4 +1,4 @@
-"""Deriving the Readium Locators of stored rows from their xpointers, and storing them.
+"""Deriving the Readium Locators of highlights and reading sessions from their xpointers.
 
 Every path that writes xpointed rows against an opened EPUB -- the KOReader syncs
 and the whole-book backfill -- derives a Locator for each. A highlight's stored

@@ -125,11 +125,12 @@ class HighlightUploadUseCase:
         4. Creates domain entities using factory methods, each under the chapter
            whose range holds its start, refusing the highlights the book's EPUB
            cannot place
-        5. Deduplicates using domain service
+        5. Deduplicates using domain service, and derives the Readium Locator of
+           each unique highlight from its xpointers; a derivation that raises
+           fails the sync here, before steps 6 to 8 write
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note and style edits to skipped duplicates
-        8. Bulk saves unique highlights, each with the Readium Locator derived from
-           its xpointers
+        8. Bulk saves unique highlights, each with its Locator
 
         Args:
             client_book_id: Book identifier from client
