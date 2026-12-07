@@ -38,8 +38,8 @@ async def create_bookmark(
     """
     Create a bookmark for a highlight in a book.
 
-    Bookmarks allow users to track their reading progress by marking specific
-    highlights they want to return to later.
+    A bookmark saves the highlight into the book's index so the user can jump
+    back to it. Bookmarks say nothing about reading progress.
 
     Args:
         book_id: ID of the book
