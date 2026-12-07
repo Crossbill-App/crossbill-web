@@ -18,7 +18,7 @@ class TagGroup(Base):
 
     __tablename__ = "tag_groups"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     book_id: Mapped[int] = mapped_column(
         ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
     )

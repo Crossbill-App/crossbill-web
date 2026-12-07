@@ -23,7 +23,7 @@ class Chapter(Base):
 
     __tablename__ = "chapters"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), index=True, nullable=True

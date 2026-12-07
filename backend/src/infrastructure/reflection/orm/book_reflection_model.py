@@ -19,7 +19,7 @@ class BookReflection(Base):
     __tablename__ = "book_reflections"
     __table_args__ = (UniqueConstraint("book_id", name="uq_book_reflections_book_id"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )

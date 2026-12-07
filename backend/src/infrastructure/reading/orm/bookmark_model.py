@@ -17,7 +17,7 @@ class Bookmark(Base):
 
     __tablename__ = "bookmarks"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     highlight_id: Mapped[int] = mapped_column(
         ForeignKey("highlights.id", ondelete="CASCADE"), index=True, unique=True, nullable=False
     )
