@@ -53,18 +53,20 @@ async def create_flashcard_for_book(
     Create a standalone flashcard for a book (without a highlight).
 
     This creates a flashcard that is associated with a book but not tied
-    to any specific highlight.
+    to any specific highlight. It may be filed under one of the book's chapters.
 
+    \f
     Args:
         book_id: ID of the book
-        request: Request containing question and answer
-        use_case: FlashcardUseCase injected via dependency container
+        request: Request containing question, answer, optional chapter_id and origin
+        use_case: CreateFlashcardForBookUseCase injected via dependency container
 
     Returns:
         Created flashcard
 
     Raises:
-        HTTPException: If book not found or creation fails
+        BookNotFoundError: If the book is not found (answers 404)
+        ChapterNotFoundError: If chapter_id names no chapter of the book (answers 404)
     """
     flashcard_entity = await use_case.create_flashcard(
         book_id=book_id,
@@ -99,15 +101,16 @@ async def get_flashcards_for_book(
 
     Returns all flashcards ordered by creation date (newest first).
 
+    \f
     Args:
         book_id: ID of the book
-        use_case: FlashcardUseCase injected via dependency container
+        use_case: GetFlashcardsByBookUseCase injected via dependency container
 
     Returns:
         List of flashcards with highlight data for the book
 
     Raises:
-        HTTPException: If book not found or fetching fails
+        BookNotFoundError: If the book is not found (answers 404)
     """
     view = await use_case.get_flashcards(book_id, current_user.id.value)
     return CollectionResponse[FlashcardWithHighlight](

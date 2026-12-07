@@ -59,17 +59,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 
 /**
  * Get all books with their highlight counts, sorted alphabetically by title.
- *
- * Args:
- *     offset: Number of books to skip (for pagination)
- *     limit: Maximum number of books to return (for pagination)
- *     search: Optional search text to filter books by title or author
- *
- * Returns:
- *     PaginatedResponse with list of books and pagination info
- *
- * Raises:
- *     HTTPException: If fetching books fails due to server error
  * @summary Get Books
  */
 export const getBooks = (params?: GetBooksParams, signal?: AbortSignal) => {
@@ -358,15 +347,6 @@ export const useCreateBookFromEpub = <TError = HTTPValidationError, TContext = u
  * Returns books the user has opened or an e-reader has sent highlights or
  * reading sessions for, ordered by the later of those two timestamps. A book
  * that has been neither opened nor synced is left out.
- *
- * Args:
- *     limit: Maximum number of books to return (default: 10, max: 50)
- *
- * Returns:
- *     CollectionResponse with list of recent books
- *
- * Raises:
- *     HTTPException: If fetching books fails due to server error
  * @summary Get Recent Books
  */
 export const getRecentBooks = (params?: GetRecentBooksParams, signal?: AbortSignal) => {
@@ -575,15 +555,6 @@ export function useGetRecentBooksSuspense<
 
 /**
  * Get detailed information about a book including its chapters and highlights.
- *
- * Args:
- *     book_id: ID of the book to retrieve
- *
- * Returns:
- *     BookDetails with chapters and their highlights
- *
- * Raises:
- *     HTTPException: If book is not found or fetching fails
  * @summary Get Book Details
  */
 export const getBookDetails = (bookId: number, signal?: AbortSignal) => {
@@ -791,8 +762,7 @@ export function useGetBookDetailsSuspense<
 /**
  * Apply the reader's edits to a book.
  *
- * Partial by contract: only fields present in the request body are applied,
- * which is why this reads `model_fields_set` rather than the parsed values.
+ * Partial by contract: only fields present in the request body are applied.
  * @summary Update Book
  */
 export const updateBook = (
@@ -875,15 +845,9 @@ export const useUpdateBook = <TError = HTTPValidationError, TContext = unknown>(
 /**
  * Delete a book and all its contents (hard delete).
  *
- * This will permanently delete the book, all its chapters, and all its highlights.
- * If the user syncs highlights from the book again, it will recreate the book,
- * chapters, and highlights.
- *
- * Args:
- *     book_id: ID of the book to delete
- *
- * Raises:
- *     HTTPException: If book is not found or deletion fails
+ * This will permanently delete the book, all its chapters, all its highlights,
+ * and its stored EPUB and cover. A highlight sync for the book answers 404
+ * until its EPUB is uploaded again.
  * @summary Delete Book
  */
 export const deleteBook = (bookId: number, signal?: AbortSignal) => {

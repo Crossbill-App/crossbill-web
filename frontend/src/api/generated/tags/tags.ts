@@ -59,14 +59,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Create a new tag group or update an existing one.
  *
- * Args:
- *     request: Tag group creation/update request
- *
- * Returns:
- *     Created or updated TagGroup
- *
- * Raises:
- *     HTTPException: If creation/update fails
+ * A request that carries an ``id`` renames that tag group; one without creates
+ * a tag group in the book.
  * @summary Create Or Update Tag Group
  */
 export const createOrUpdateTagGroup = (
@@ -149,12 +143,6 @@ export const useCreateOrUpdateTagGroup = <TError = HTTPValidationError, TContext
 };
 /**
  * Delete a tag group.
- *
- * Args:
- *     tag_group_id: ID of the tag group to delete
- *
- * Raises:
- *     HTTPException: If tag group not found or deletion fails
  * @summary Delete Tag Group
  */
 export const deleteTagGroup = (tagGroupId: number, signal?: AbortSignal) => {
@@ -226,15 +214,6 @@ export const useDeleteTagGroup = <TError = HTTPValidationError, TContext = unkno
 };
 /**
  * Get all tags for a book.
- *
- * Args:
- *     book_id: ID of the book
- *
- * Returns:
- *     List of Tags for the book
- *
- * Raises:
- *     HTTPException: If book is not found
  * @summary Get Tags
  */
 export const getTags = (bookId: number, signal?: AbortSignal) => {
@@ -432,15 +411,8 @@ export function useGetTagsSuspense<
 /**
  * Create a new tag for a book.
  *
- * Args:
- *     book_id: ID of the book
- *     request: Request containing tag name
- *
- * Returns:
- *     Created Tag
- *
- * Raises:
- *     HTTPException: If book is not found, tag already exists, or creation fails
+ * A tag of that name the book already has is returned instead, unchanged and
+ * still with 201.
  * @summary Create Tag
  */
 export const createTag = (
@@ -524,13 +496,6 @@ export const useCreateTag = <TError = HTTPValidationError, TContext = unknown>(
  * Delete a tag from a book.
  *
  * This will also remove the tag from all highlights it was associated with.
- *
- * Args:
- *     book_id: ID of the book
- *     tag_id: ID of the tag to delete
- *
- * Raises:
- *     HTTPException: If tag is not found, doesn't belong to book, or deletion fails
  * @summary Delete Tag
  */
 export const deleteTag = (bookId: number, tagId: number, signal?: AbortSignal) => {
@@ -607,16 +572,8 @@ export const useDeleteTag = <TError = HTTPValidationError, TContext = unknown>(
 /**
  * Update a tag's name and/or tag group association.
  *
- * Args:
- *     book_id: ID of the book
- *     tag_id: ID of the tag to update
- *     request: Request containing updated tag information
- *
- * Returns:
- *     Updated Tag
- *
- * Raises:
- *     HTTPException: If tag not found, doesn't belong to book, or update fails
+ * ``name`` is applied when present. ``tag_group_id`` is always applied, so a
+ * request that leaves it out or sends null takes the tag out of its group.
  * @summary Update Tag
  */
 export const updateTag = (
@@ -702,17 +659,6 @@ export const useUpdateTag = <TError = HTTPValidationError, TContext = unknown>(
  *
  * If a tag name is provided and doesn't exist, it will be created first.
  * If a tag_id is provided, it will be used directly.
- *
- * Args:
- *     book_id: ID of the book
- *     highlight_id: ID of the highlight
- *     request: Request containing either tag name or tag_id
- *
- * Returns:
- *     Updated Highlight with tags
- *
- * Raises:
- *     HTTPException: If highlight or tag not found, or association fails
  * @summary Add Tag To Highlight
  */
 export const addTagToHighlight = (
@@ -801,17 +747,6 @@ export const useAddTagToHighlight = <TError = HTTPValidationError, TContext = un
 };
 /**
  * Remove a tag from a highlight.
- *
- * Args:
- *     book_id: ID of the book
- *     highlight_id: ID of the highlight
- *     tag_id: ID of the tag to remove
- *
- * Returns:
- *     Updated Highlight with tags
- *
- * Raises:
- *     HTTPException: If highlight not found or removal fails
  * @summary Remove Tag From Highlight
  */
 export const removeTagFromHighlight = (

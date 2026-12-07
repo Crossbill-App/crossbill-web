@@ -92,16 +92,18 @@ async def update_flashcard(
     """
     Update a flashcard's question and/or answer.
 
+    \f
     Args:
         flashcard_id: ID of the flashcard to update
         request: Request containing updated question and/or answer
-        use_case: FlashcardUseCase injected via dependency container
+        use_case: UpdateFlashcardUseCase injected via dependency container
 
     Returns:
         Updated flashcard
 
     Raises:
-        HTTPException: If flashcard not found or update fails
+        ValidationError: If the request has neither question nor answer (answers 400)
+        FlashcardNotFoundError: If the user has no such flashcard (answers 404)
     """
     flashcard_entity = await use_case.update_flashcard(
         flashcard_id=flashcard_id,
@@ -132,15 +134,16 @@ async def delete_flashcard(
     """
     Delete a flashcard.
 
+    \f
     Args:
         flashcard_id: ID of the flashcard to delete
-        use_case: FlashcardUseCase injected via dependency container
+        use_case: DeleteFlashcardUseCase injected via dependency container
 
     Returns:
         Deletion confirmation
 
     Raises:
-        HTTPException: If flashcard not found or deletion fails
+        FlashcardNotFoundError: If the user has no such flashcard (answers 404)
     """
     await use_case.delete_flashcard(flashcard_id=flashcard_id, user_id=current_user.id.value)
     return SuccessResponse(

@@ -36,6 +36,18 @@ show:
   `src/domain/common/exceptions.py`; each subdomain has its own
   `exceptions.py` — add a subclass there for each new not-foundable entity.
 
+## Route docstrings
+
+FastAPI publishes a route's docstring as its OpenAPI description, which reaches
+`openapi.json` and the generated frontend client. Write the text above a `\f`
+line for API consumers: what the operation does, in HTTP terms. Below the `\f`
+goes what only developers read: implementation notes, `Args:` (each injected
+use case named by class), `Returns:`, and `Raises:` naming each domain error
+the use case raises with the status it answers, e.g. `BookNotFoundError: If
+the book is not found (answers 404)`.
+`tests/test_openapi.py` fails on a published `Args:`, `Returns:` or `Raises:`
+section.
+
 ## Read models (CQRS-lite)
 
 A new read starts in `src/application/<module>/queries/` (view DTOs + query

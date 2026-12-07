@@ -63,8 +63,9 @@ async def get_recent_captures(
     under its latest edit. One book contributes at most three captures to any
     one day, and the last of those says how many more that day holds.
 
+    \f
     Args:
-        tz: IANA timezone deciding which calendar day a note falls on
+        use_case: GetRecentCapturesUseCase injected via dependency container
         limit: Maximum number of captures to return (default: 8, max: 50)
 
     Returns:

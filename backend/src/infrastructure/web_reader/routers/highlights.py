@@ -57,11 +57,10 @@ async def create_highlight(
     """Store a passage the reader selected in the browser.
 
     The selection is converted to the canonical KOReader xpointers before anything
-    is stored (ADR-0004 §2) and refused with 422 if the book does not hold the
-    selected text, or holds it in so many places that which one was meant cannot be
-    said. What is stored is an ordinary highlight, so it reaches the e-reader
-    through the sync that already exists and shows up in every view that renders
-    one.
+    is stored and refused with 422 if the book does not hold the selected text, or
+    holds it in so many places that which one was meant cannot be said. What is
+    stored is an ordinary highlight, so it reaches the e-reader through the sync
+    that already exists and shows up in every view that renders one.
 
     The same passage marked twice is one highlight: a selection whose text the book
     already holds answers **200** with the stored highlight instead of 201, and one

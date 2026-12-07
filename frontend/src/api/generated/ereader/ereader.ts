@@ -144,16 +144,6 @@ export const useUploadBook = <TError = HTTPValidationError, TContext = unknown>(
 };
 /**
  * Get basic book metadata by client_book_id for ereader operations.
- *
- * Args:
- *     client_book_id: The client-provided stable book identifier
- *     current_user: Authenticated user
- *
- * Returns:
- *     EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
- *
- * Raises:
- *     HTTPException: 404 if book is not found
  * @summary Get Book Metadata
  */
 export const getBookMetadata = (clientBookId: string, signal?: AbortSignal) => {
@@ -368,16 +358,6 @@ export function useGetBookMetadataSuspense<
  * Returns one item per chapter that has a generated digest, ordered
  * by the server-side chapter number. Questions are exposed as plain strings
  * only (no AI or user answers). A book with no digest yields an empty list.
- *
- * Args:
- *     client_book_id: The client-provided stable book identifier
- *     current_user: Authenticated user
- *
- * Returns:
- *     CollectionResponse with one item per chapter that has a digest
- *
- * Raises:
- *     HTTPException: 404 if the book is not found for the given client_book_id
  * @summary Get Ereader Book Digest
  */
 export const getEreaderBookDigest = (clientBookId: string, signal?: AbortSignal) => {
@@ -605,16 +585,6 @@ export function useGetEreaderBookDigestSuspense<
  * including ones made on other devices and ones the device has already seen.
  * Deleted highlights are omitted, so a device that removes what it cannot find
  * here converges on the server's set.
- *
- * Args:
- *     client_book_id: The client-provided stable book identifier
- *     current_user: Authenticated user
- *
- * Returns:
- *     CollectionResponse with one item per live highlight
- *
- * Raises:
- *     HTTPException: 404 if the book is not found for the given client_book_id
  * @summary Get Ereader Book Highlights
  */
 export const getEreaderBookHighlights = (clientBookId: string, signal?: AbortSignal) => {

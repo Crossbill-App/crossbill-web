@@ -42,16 +42,18 @@ async def get_note_flashcard_suggestions(
     Suggestions are generated from the note's title, body and the text of
     its linked highlights.
 
+    \f
     Args:
         note_id: ID of the note
         current_user: Authenticated user
-        use_case: Use case injected via dependency container
+        use_case: GetNoteFlashcardSuggestionsUseCase injected via dependency container
 
     Returns:
         CollectionResponse with list of flashcard suggestions
 
     Raises:
-        HTTPException 404: If note not found or not owned by user
+        HTTPException: 410 if AI features are not enabled on this server
+        NoteNotFoundError: If the user has no such note (answers 404)
     """
     suggestions_data = await use_case.get_suggestions(note_id, current_user.id.value)
 

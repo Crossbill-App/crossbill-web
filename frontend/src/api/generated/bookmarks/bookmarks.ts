@@ -56,20 +56,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * A bookmark saves the highlight into the book's index so the user can jump
  * back to it. Bookmarks say nothing about reading progress.
- *
- * Args:
- *     book_id: ID of the book
- *     request: Request containing the highlight_id to bookmark
- *     use_case: CreateBookmarkUseCase injected via dependency container
- *
- * Returns:
- *     The created Bookmark, or the existing one if the highlight is already
- *     bookmarked
- *
- * Raises:
- *     BookNotFoundError: If the book is not found (answers 404)
- *     HighlightNotFoundError: If the highlight is not found or is in another
- *         book (answers 404)
  * @summary Create Bookmark
  */
 export const createBookmark = (
@@ -153,16 +139,6 @@ export const useCreateBookmark = <TError = HTTPValidationError, TContext = unkno
  * Get all bookmarks for a book.
  *
  * Returns all bookmarks ordered by creation date (newest first).
- *
- * Args:
- *     book_id: ID of the book
- *     use_case: GetBookmarksUseCase injected via dependency container
- *
- * Returns:
- *     List of bookmarks for the book
- *
- * Raises:
- *     BookNotFoundError: If the book is not found (answers 404)
  * @summary Get Bookmarks
  */
 export const getBookmarks = (bookId: number, signal?: AbortSignal) => {
@@ -375,15 +351,6 @@ export function useGetBookmarksSuspense<
  * This operation is idempotent - calling it on a non-existent bookmark
  * will succeed and return 200 without error. A bookmark that is in another
  * book is not deleted and answers 404.
- *
- * Args:
- *     book_id: ID of the book
- *     bookmark_id: ID of the bookmark to delete
- *     use_case: DeleteBookmarkUseCase injected via dependency container
- *
- * Raises:
- *     BookNotFoundError: If the book is not found (answers 404)
- *     BookmarkNotFoundError: If the bookmark is in another book (answers 404)
  * @summary Delete Bookmark
  */
 export const deleteBookmark = (bookId: number, bookmarkId: number, signal?: AbortSignal) => {

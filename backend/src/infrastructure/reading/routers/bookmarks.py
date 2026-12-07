@@ -41,6 +41,7 @@ async def create_bookmark(
     A bookmark saves the highlight into the book's index so the user can jump
     back to it. Bookmarks say nothing about reading progress.
 
+    \f
     Args:
         book_id: ID of the book
         request: Request containing the highlight_id to bookmark
@@ -84,6 +85,7 @@ async def delete_bookmark(
     will succeed and return 200 without error. A bookmark that is in another
     book is not deleted and answers 404.
 
+    \f
     Args:
         book_id: ID of the book
         bookmark_id: ID of the bookmark to delete
@@ -113,6 +115,7 @@ async def get_bookmarks(
 
     Returns all bookmarks ordered by creation date (newest first).
 
+    \f
     Args:
         book_id: ID of the book
         use_case: GetBookmarksUseCase injected via dependency container

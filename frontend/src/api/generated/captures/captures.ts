@@ -52,13 +52,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * A highlight is filed under the moment the e-reader recorded it; a note
  * under its latest edit. One book contributes at most three captures to any
  * one day, and the last of those says how many more that day holds.
- *
- * Args:
- *     tz: IANA timezone deciding which calendar day a note falls on
- *     limit: Maximum number of captures to return (default: 8, max: 50)
- *
- * Returns:
- *     CollectionResponse with the captures, newest first
  * @summary Get Recent Captures
  */
 export const getRecentCaptures = (params?: GetRecentCapturesParams, signal?: AbortSignal) => {

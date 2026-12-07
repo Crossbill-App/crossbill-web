@@ -41,16 +41,18 @@ async def create_flashcard_for_note(
     The flashcard is filed under the requested book (which must be linked to
     the note), or the note's first book when no book is given.
 
+    \f
     Args:
         note_id: ID of the note
         request: Request containing question, answer and optional book_id
-        use_case: Use case injected via dependency container
+        use_case: CreateFlashcardForNoteUseCase injected via dependency container
 
     Returns:
         Created flashcard
 
     Raises:
-        HTTPException: If note not found or book is not linked to the note
+        NoteNotFoundError: If the user has no such note (answers 404)
+        ValidationError: If book_id is not linked to the note (answers 400)
     """
     flashcard_entity = await use_case.create_flashcard(
         note_id=note_id,

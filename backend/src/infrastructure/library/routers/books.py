@@ -168,16 +168,16 @@ async def get_books(
     """
     Get all books with their highlight counts, sorted alphabetically by title.
 
+    \f
     Args:
+        use_case: GetBooksWithCountsUseCase injected via dependency container
         offset: Number of books to skip (for pagination)
         limit: Maximum number of books to return (for pagination)
+        only_with_flashcards: Whether to return only books that have flashcards
         search: Optional search text to filter books by title or author
 
     Returns:
         PaginatedResponse with list of books and pagination info
-
-    Raises:
-        HTTPException: If fetching books fails due to server error
     """
     page = await use_case.get_books_with_counts(
         current_user.id.value, offset, limit, only_with_flashcards, search
@@ -241,14 +241,13 @@ async def get_recent_books(
     reading sessions for, ordered by the later of those two timestamps. A book
     that has been neither opened nor synced is left out.
 
+    \f
     Args:
+        use_case: GetRecentBooksUseCase injected via dependency container
         limit: Maximum number of books to return (default: 10, max: 50)
 
     Returns:
         CollectionResponse with list of recent books
-
-    Raises:
-        HTTPException: If fetching books fails due to server error
     """
     books = await use_case.get_recent(current_user.id.value, limit)
 
@@ -268,14 +267,16 @@ async def get_book_details(
     """
     Get detailed information about a book including its chapters and highlights.
 
+    \f
     Args:
         book_id: ID of the book to retrieve
+        use_case: GetBookDetailsUseCase injected via dependency container
 
     Returns:
         BookDetails with chapters and their highlights
 
     Raises:
-        HTTPException: If book is not found or fetching fails
+        BookNotFoundError: If the book is not found (answers 404)
     """
     view = await use_case.get_book_details(book_id, current_user.id.value)
     return _build_book_details_schema(view)
@@ -307,8 +308,11 @@ async def update_book(
 ) -> None:
     """Apply the reader's edits to a book.
 
-    Partial by contract: only fields present in the request body are applied,
-    which is why this reads `model_fields_set` rather than the parsed values.
+    Partial by contract: only fields present in the request body are applied.
+
+    \f
+    This reads `model_fields_set` rather than the parsed values, because an
+    absent field and an explicit null are applied differently.
     """
     if "description" in request.model_fields_set:
         await use_case.update_description(
@@ -333,14 +337,16 @@ async def delete_book(
     """
     Delete a book and all its contents (hard delete).
 
-    This will permanently delete the book, all its chapters, and all its highlights.
-    If the user syncs highlights from the book again, it will recreate the book,
-    chapters, and highlights.
+    This will permanently delete the book, all its chapters, all its highlights,
+    and its stored EPUB and cover. A highlight sync for the book answers 404
+    until its EPUB is uploaded again.
 
+    \f
     Args:
         book_id: ID of the book to delete
+        use_case: DeleteBookUseCase injected via dependency container
 
     Raises:
-        HTTPException: If book is not found or deletion fails
+        BookNotFoundError: If the book is not found (answers 404)
     """
     await use_case.delete_book(book_id, current_user.id.value)

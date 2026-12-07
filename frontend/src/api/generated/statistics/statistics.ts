@@ -53,13 +53,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * Totals every reading session recorded for the book and reports how far
  * through it the reader has got.
- *
- * Args:
- *     book_id: ID of the book
- *     tz: IANA timezone deciding which calendar day a session falls on
- *
- * Returns:
- *     BookReadingStatistics for the book
  * @summary Get Book Statistics
  */
 export const getBookStatistics = (
@@ -290,12 +283,6 @@ export function useGetBookStatisticsSuspense<
  *
  * Colours one square per day by how much of the library was read that day,
  * names the books each day was spent on, and sums the year up beside it.
- *
- * Args:
- *     tz: IANA timezone deciding which calendar day a session falls on
- *
- * Returns:
- *     LibraryReadingActivityResponse for the whole library
  * @summary Get Library Reading Activity
  */
 export const getLibraryReadingActivity = (

@@ -65,18 +65,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * Create a standalone flashcard for a book (without a highlight).
  *
  * This creates a flashcard that is associated with a book but not tied
- * to any specific highlight.
- *
- * Args:
- *     book_id: ID of the book
- *     request: Request containing question and answer
- *     use_case: FlashcardUseCase injected via dependency container
- *
- * Returns:
- *     Created flashcard
- *
- * Raises:
- *     HTTPException: If book not found or creation fails
+ * to any specific highlight. It may be filed under one of the book's chapters.
  * @summary Create Flashcard For Book
  */
 export const createFlashcardForBook = (
@@ -165,16 +154,6 @@ export const useCreateFlashcardForBook = <TError = HTTPValidationError, TContext
  * Get all flashcards for a book with embedded highlight data.
  *
  * Returns all flashcards ordered by creation date (newest first).
- *
- * Args:
- *     book_id: ID of the book
- *     use_case: FlashcardUseCase injected via dependency container
- *
- * Returns:
- *     List of flashcards with highlight data for the book
- *
- * Raises:
- *     HTTPException: If book not found or fetching fails
  * @summary Get Flashcards For Book
  */
 export const getFlashcardsForBook = (bookId: number, signal?: AbortSignal) => {
@@ -609,17 +588,6 @@ export function useGetDueFlashcardsSuspense<
 
 /**
  * Update a flashcard's question and/or answer.
- *
- * Args:
- *     flashcard_id: ID of the flashcard to update
- *     request: Request containing updated question and/or answer
- *     use_case: FlashcardUseCase injected via dependency container
- *
- * Returns:
- *     Updated flashcard
- *
- * Raises:
- *     HTTPException: If flashcard not found or update fails
  * @summary Update Flashcard
  */
 export const updateFlashcard = (
@@ -706,16 +674,6 @@ export const useUpdateFlashcard = <TError = HTTPValidationError, TContext = unkn
 };
 /**
  * Delete a flashcard.
- *
- * Args:
- *     flashcard_id: ID of the flashcard to delete
- *     use_case: FlashcardUseCase injected via dependency container
- *
- * Returns:
- *     Deletion confirmation
- *
- * Raises:
- *     HTTPException: If flashcard not found or deletion fails
  * @summary Delete Flashcard
  */
 export const deleteFlashcard = (flashcardId: number, signal?: AbortSignal) => {
@@ -968,17 +926,6 @@ export const useSetFlashcardStatus = <TError = HTTPValidationError, TContext = u
 };
 /**
  * Get AI-generated flashcard suggestions for a highlight.
- *
- * Args:
- *     highlight_id: ID of the highlight
- *     current_user: Authenticated user
- *     use_case: FlashcardAIUseCase injected via dependency container
- *
- * Returns:
- *     CollectionResponse with list of flashcard suggestions
- *
- * Raises:
- *     HTTPException 404: If highlight not found or not owned by user
  * @summary Get Highlight Flashcard Suggestions
  */
 export const getHighlightFlashcardSuggestions = (highlightId: number, signal?: AbortSignal) => {
@@ -1483,17 +1430,6 @@ export function useGetChapterFlashcardSuggestionsSuspense<
  *
  * Creates a flashcard that is associated with a specific highlight.
  * The flashcard will also be linked to the highlight's book.
- *
- * Args:
- *     highlight_id: ID of the highlight
- *     request: Request containing question and answer
- *     use_case: Use case injected via dependency container
- *
- * Returns:
- *     Created flashcard
- *
- * Raises:
- *     HTTPException: If highlight not found or creation fails
  * @summary Create Flashcard For Highlight
  */
 export const createFlashcardForHighlight = (
@@ -1584,17 +1520,6 @@ export const useCreateFlashcardForHighlight = <TError = HTTPValidationError, TCo
  *
  * The flashcard is filed under the requested book (which must be linked to
  * the note), or the note's first book when no book is given.
- *
- * Args:
- *     note_id: ID of the note
- *     request: Request containing question, answer and optional book_id
- *     use_case: Use case injected via dependency container
- *
- * Returns:
- *     Created flashcard
- *
- * Raises:
- *     HTTPException: If note not found or book is not linked to the note
  * @summary Create Flashcard For Note
  */
 export const createFlashcardForNote = (
@@ -1684,17 +1609,6 @@ export const useCreateFlashcardForNote = <TError = HTTPValidationError, TContext
  *
  * Suggestions are generated from the note's title, body and the text of
  * its linked highlights.
- *
- * Args:
- *     note_id: ID of the note
- *     current_user: Authenticated user
- *     use_case: Use case injected via dependency container
- *
- * Returns:
- *     CollectionResponse with list of flashcard suggestions
- *
- * Raises:
- *     HTTPException 404: If note not found or not owned by user
  * @summary Get Note Flashcard Suggestions
  */
 export const getNoteFlashcardSuggestions = (noteId: number, signal?: AbortSignal) => {

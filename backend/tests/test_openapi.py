@@ -1,5 +1,6 @@
 """Guards on the generated OpenAPI document."""
 
+import re
 from collections import Counter
 from typing import Any
 
@@ -49,4 +50,21 @@ def test_operation_ids_are_bare_handler_names() -> None:
     assert not offenders, (
         f"operationIds look path-and-method derived: {offenders}. Check that "
         "generate_unique_id_function is still wired into the FastAPI app."
+    )
+
+
+DOCSTRING_SECTION = re.compile(r"^\s*(Args:|Returns:|Raises:|:param\b)", re.MULTILINE)
+
+
+def test_operation_descriptions_publish_no_docstring_sections() -> None:
+    """These sections name injected parameters and Python exceptions, meaningless to API consumers."""
+    offenders = [
+        (path, method)
+        for path, method, operation in _operations()
+        if DOCSTRING_SECTION.search(operation.get("description", ""))
+    ]
+
+    assert not offenders, (
+        f"Operation descriptions publish docstring sections: {offenders}. Put a "
+        "\\f line above Args/Returns/Raises in the route docstring."
     )

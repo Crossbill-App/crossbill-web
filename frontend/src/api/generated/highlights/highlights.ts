@@ -74,15 +74,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * A highlight flagged ``is_new`` was created on the device after its last
  * pull, so a duplicate of a removed or deleted highlight is a deliberate
  * re-highlight and brings that highlight back.
- *
- * Args:
- *     request: The book's client_book_id, its highlights and the removed ids
- *
- * Returns:
- *     HighlightSyncResponse with sync statistics
- *
- * Raises:
- *     HTTPException: 404 if no book matches client_book_id
  * @summary Sync Highlights
  */
 export const syncHighlights = (
@@ -164,8 +155,8 @@ export const useSyncHighlights = <TError = HTTPValidationError, TContext = unkno
 /**
  * Search for highlights in book using full-text search.
  *
- * Searches across all highlight text using PostgreSQL full-text search.
- * Results are ranked by relevance and excludes soft-deleted highlights.
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
  * @summary Search Book Highlights
  */
 export const searchBookHighlights = (
@@ -408,11 +399,10 @@ export function useSearchBookHighlightsSuspense<
  * Store a passage the reader selected in the browser.
  *
  * The selection is converted to the canonical KOReader xpointers before anything
- * is stored (ADR-0004 §2) and refused with 422 if the book does not hold the
- * selected text, or holds it in so many places that which one was meant cannot be
- * said. What is stored is an ordinary highlight, so it reaches the e-reader
- * through the sync that already exists and shows up in every view that renders
- * one.
+ * is stored and refused with 422 if the book does not hold the selected text, or
+ * holds it in so many places that which one was meant cannot be said. What is
+ * stored is an ordinary highlight, so it reaches the e-reader through the sync
+ * that already exists and shows up in every view that renders one.
  *
  * The same passage marked twice is one highlight: a selection whose text the book
  * already holds answers **200** with the stored highlight instead of 201, and one
@@ -505,20 +495,11 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
 /**
  * Soft delete highlights from a book.
  *
- * This performs a soft delete by marking the highlights as deleted.
- * When syncing highlights, deleted highlights will not be recreated,
- * ensuring that user deletions persist across syncs.
- *
- * Args:
- *     book_id: ID of the book
- *     request: Request containing list of highlight IDs to delete
- *
- * Returns:
- *     HighlightDeleteResponse with deletion status and count
- *
- * Raises:
- *     HTTPException: If book is not found or deletion fails
- *     :param use_case:
+ * This performs a soft delete by marking the highlights as deleted, and
+ * deletes their bookmarks and flashcards. A sync does not recreate a deleted
+ * highlight unless the device sends it flagged ``is_new``, which brings the
+ * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
+ * left out of the count.
  * @summary Delete Highlights
  */
 export const deleteHighlights = (
@@ -606,9 +587,6 @@ export const useDeleteHighlights = <TError = HTTPValidationError, TContext = unk
  * Only this highlight moves. The label naming a colour belongs to the style
  * every highlight of that colour in the book shares, so recolouring one of
  * them files it under another style rather than repainting the rest.
- *
- * Returns:
- *     The label the highlight now resolves to, ready to draw it with.
  * @summary Change Highlight Color
  */
 export const changeHighlightColor = (
