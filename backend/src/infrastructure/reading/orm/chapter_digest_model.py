@@ -19,7 +19,7 @@ class ChapterDigest(Base):
 
     __tablename__ = "chapter_digests"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     chapter_id: Mapped[int] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
     )
