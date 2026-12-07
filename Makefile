@@ -1,4 +1,4 @@
-.PHONY: help test mutation-test duplication-check dev-app migrate migrate-new lint format api-client release-nightly empty-s3-bucket reset-db clone-production-db backup-production
+.PHONY: help test mutation-test duplication-check dev-app migrate schema-drift-check migrate-new lint format api-client release-nightly empty-s3-bucket reset-db clone-production-db backup-production
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -33,6 +33,11 @@ dev-app: ## Run the backend dev server
 
 migrate: ## Run database migrations (alembic upgrade head)
 	cd backend && uv run alembic upgrade head
+
+# Builds the schema twice in scratch databases on the Postgres server that
+# DATABASE_URL names (the dev one by default) and drops them afterwards.
+schema-drift-check: ## Check that the ORM models and the migrations build the same schema (needs Postgres)
+	cd backend && uv run python scripts/check_schema_drift.py
 
 migrate-new: ## Create a new migration (usage: make migrate-new msg="description")
 	cd backend && uv run alembic revision --autogenerate -m "$(msg)"
