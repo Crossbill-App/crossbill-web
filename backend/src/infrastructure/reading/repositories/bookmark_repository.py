@@ -6,7 +6,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.common.value_objects.ids import HighlightId, UserId
+from src.domain.common.value_objects.ids import BookId, BookmarkId, HighlightId, UserId
 from src.domain.reading.entities.bookmark import Bookmark
 from src.infrastructure.common.repositories import BaseRepository
 from src.infrastructure.common.sql import commit_or_rollback
@@ -33,6 +33,14 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
         return stmt.join(HighlightORM, BookmarkORM.highlight_id == HighlightORM.id).where(
             HighlightORM.user_id == user_id.value
         )
+
+    async def find_book_id(self, bookmark_id: BookmarkId, user_id: UserId) -> BookId | None:
+        """Find the book a user's bookmark is in, which is its highlight's book."""
+        stmt = self._ownership_filter(
+            select(HighlightORM.book_id).select_from(BookmarkORM), user_id
+        ).where(BookmarkORM.id == bookmark_id.value)
+        book_id = (await self.db.execute(stmt)).scalar_one_or_none()
+        return BookId(book_id) if book_id is not None else None
 
     async def find_by_highlight(self, highlight_id: HighlightId) -> Bookmark | None:
         """
