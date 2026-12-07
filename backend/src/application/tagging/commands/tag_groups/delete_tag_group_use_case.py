@@ -7,7 +7,7 @@ import structlog
 from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
 )
-from src.domain.common.value_objects.ids import TagGroupId
+from src.domain.common.value_objects.ids import TagGroupId, UserId
 
 logger = structlog.get_logger(__name__)
 
@@ -34,7 +34,7 @@ class DeleteTagGroupUseCase:
         """
         group_id_vo = TagGroupId(group_id)
 
-        success = await self.tag_repository.delete_group(group_id_vo)
+        success = await self.tag_repository.delete_group(group_id_vo, UserId(user_id))
         if success:
             logger.info("deleted_tag_group", group_id=group_id)
 
