@@ -13,7 +13,7 @@ The overridable ``_ownership_filter`` hook accommodates both.
 
 from typing import Any, Generic, Protocol, TypeVar
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.entity import EntityId
@@ -97,14 +97,19 @@ class BaseRepository(Generic[TDomain, TOrm]):
         return self._mapper.to_domain(existing)
 
     async def delete(self, entity_id: EntityId, user_id: UserId) -> bool:
-        """Delete an owned row by id, returning whether a row was removed."""
-        stmt = self._ownership_filter(select(self._orm_class), user_id).where(
+        """Delete an owned row by id, returning whether a row was removed.
+
+        The row's dependents go by the foreign keys' ``ON DELETE`` rules, not ORM
+        cascades.
+        """
+        owned = self._ownership_filter(select(self._orm_class.id), user_id).where(
             self._orm_class.id == entity_id.value
         )
-        result = await self.db.execute(stmt)
-        orm_model = result.scalar_one_or_none()
-        if orm_model is None:
-            return False
-        await self.db.delete(orm_model)
+        stmt = (
+            delete(self._orm_class)
+            .where(self._orm_class.id.in_(owned))
+            .returning(self._orm_class.id)
+        )
+        deleted_id = (await self.db.execute(stmt)).scalar_one_or_none()
         await self.db.commit()
-        return True
+        return deleted_id is not None
