@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.reading.queries.bookmark_query import BookmarkQuery
-from src.models import Book, Bookmark, Highlight, User
-from tests.conftest import create_test_book, create_test_highlight
+from src.models import Book, Highlight, User
+from tests.conftest import create_bookmark, create_test_book, create_test_highlight
 
 DEFAULT_USER_ID = 1
 
@@ -15,15 +15,6 @@ DEFAULT_USER_ID = 1
 def query(db_session: AsyncSession) -> BookmarkQuery:
     """The query service wired the way the container wires it."""
     return BookmarkQuery(db=db_session)
-
-
-async def add_bookmark(db_session: AsyncSession, highlight: Highlight) -> Bookmark:
-    """Pin a bookmark to a highlight."""
-    bookmark = Bookmark(highlight_id=highlight.id)
-    db_session.add(bookmark)
-    await db_session.commit()
-    await db_session.refresh(bookmark)
-    return bookmark
 
 
 async def test_book_without_bookmarks_returns_empty_tuple(
@@ -51,8 +42,8 @@ async def test_bookmarks_are_returned_newest_first(
         text="Second highlight",
         datetime_str="2024-01-16 09:00:00",
     )
-    older = await add_bookmark(db_session, test_highlight)
-    newer = await add_bookmark(db_session, second)
+    older = await create_bookmark(db_session, test_highlight)
+    newer = await create_bookmark(db_session, second)
     # Both rows land on the same server_default timestamp under SQLite, so pin
     # them apart explicitly rather than relying on insertion speed.
     older.created_at = older.created_at.replace(year=2023)
@@ -73,7 +64,7 @@ async def test_another_users_book_is_invisible(
     test_highlight: Highlight,
     other_user: User,
 ) -> None:
-    await add_bookmark(db_session, test_highlight)
+    await create_bookmark(db_session, test_highlight)
 
     assert await query.list_for_book(BookId(test_book.id), UserId(other_user.id)) is None
 
@@ -94,8 +85,8 @@ async def test_bookmarks_of_another_book_are_not_included(
         text="Elsewhere",
         datetime_str="2024-02-01 10:00:00",
     )
-    mine = await add_bookmark(db_session, test_highlight)
-    await add_bookmark(db_session, other_highlight)
+    mine = await create_bookmark(db_session, test_highlight)
+    await create_bookmark(db_session, other_highlight)
 
     bookmarks = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 

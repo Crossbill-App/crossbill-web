@@ -3,11 +3,13 @@
 from typing import Any
 
 from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, BookmarkId, HighlightId, UserId
 from src.domain.reading.entities.bookmark import Bookmark
 from src.infrastructure.common.repositories import BaseRepository
+from src.infrastructure.common.sql import commit_or_rollback
 from src.infrastructure.reading.mappers.bookmark_mapper import BookmarkMapper
 from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -59,6 +61,9 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
         """
         Save a bookmark entity.
 
+        A highlight takes one bookmark. When a concurrent request bookmarked the
+        highlight first, the save answers that bookmark instead of inserting.
+
         Args:
             bookmark: The bookmark entity to save
 
@@ -69,7 +74,13 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
             # Create new
             orm_model = self.mapper.to_orm(bookmark)
             self.db.add(orm_model)
-            await self.db.commit()
+            try:
+                await commit_or_rollback(self.db)
+            except IntegrityError:
+                existing = await self.find_by_highlight(bookmark.highlight_id)
+                if existing is None:
+                    raise
+                return existing
             await self.db.refresh(orm_model)
             return self.mapper.to_domain(orm_model)
         # Bookmarks are immutable - no update case
