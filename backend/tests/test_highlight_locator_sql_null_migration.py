@@ -38,12 +38,14 @@ def test_a_json_null_becomes_sql_null_and_a_stored_locator_is_kept(
             {"id": 4, "locator": "null"},
         ],
     )
-    is_sql_null = sa.select(highlights.c.id).where(highlights.c.locator.is_(sa.null()))
-    assert connection.scalars(is_sql_null.order_by("id")).all() == [3]
+    is_sql_null = (
+        sa.select(highlights.c.id).where(highlights.c.locator.is_(sa.null())).order_by("id")
+    )
+    assert connection.scalars(is_sql_null).all() == [3]
 
     migration._json_nulls_to_sql_null(connection)
 
-    assert connection.scalars(is_sql_null.order_by("id")).all() == [1, 3]
+    assert connection.scalars(is_sql_null).all() == [1, 3]
     kept = connection.execute(
         sa.select(highlights.c.id, highlights.c.locator).where(highlights.c.id.in_([2, 4]))
     )
