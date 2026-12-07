@@ -475,6 +475,25 @@ async def test_marking_a_passage_again_brings_back_the_highlight_that_was_delete
     assert rows[0].removed_from_devices_at is None
 
 
+async def test_a_highlight_brought_back_keeps_the_locator_it_was_stored_with(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    first = await created(client, readable_book, selection(selector="#intro > p:nth-child(5)"))
+    [row] = await stored_highlights(db_session, readable_book)
+    stored_locator = row.locator
+    assert stored_locator is not None
+    row.deleted_at = DELETED_AT
+    await db_session.commit()
+
+    response = await post(client, readable_book, selection(selector="#intro > p:nth-child(9)"))
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert response.json()["id"] == first["id"]
+    [row] = await stored_highlights(db_session, readable_book)
+    assert row.deleted_at is None
+    assert row.locator == stored_locator
+
+
 async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
