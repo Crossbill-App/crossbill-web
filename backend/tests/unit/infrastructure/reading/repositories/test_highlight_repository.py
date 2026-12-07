@@ -1,12 +1,14 @@
-"""Inserting a batch of highlights, which no endpoint can observe the cost of.
+"""Writing highlights, which no endpoint can observe the cost of.
 
-What an upload stores is covered through the endpoints; these pin how many
-statements the insert takes and that what it hands back is what it stored.
+What an upload or an edit stores is covered through the endpoints; these pin how
+many statements a write takes and that what it hands back is what it stored.
 """
 
 from dataclasses import asdict
+from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.protocols.highlight_repository import NewHighlight
@@ -20,10 +22,12 @@ from src.domain.common.value_objects import (
 from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.models import Book
+from src.models import Highlight as HighlightORM
 from tests.conftest import device_datetime, recorded_statements
 
 READER = UserId(1)
 MADE_AT = device_datetime("2026-03-01 09:00:00")
+LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
 
 
 def a_highlight(book: Book, paragraph: int) -> Highlight:
@@ -75,3 +79,47 @@ async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
         stored = await highlights.find_by_id(highlight.id, READER)
         assert stored is not None
         assert asdict(stored) == asdict(highlight)
+
+
+async def a_stored_highlight(
+    db_session: AsyncSession, highlights: HighlightRepository, book: Book
+) -> Highlight:
+    """Last written long ago, so that a later write's time cannot coincide with it."""
+    [inserted] = await highlights.insert([NewHighlight(a_highlight(book, 1), None)])
+    await db_session.execute(
+        update(HighlightORM).where(HighlightORM.id == inserted.id.value).values(updated_at=LONG_AGO)
+    )
+    stored = await highlights.find_by_id(inserted.id, READER)
+    assert stored is not None
+    return stored
+
+
+async def test_a_save_takes_one_statement(
+    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+) -> None:
+    highlight = await a_stored_highlight(db_session, highlights, test_book)
+    highlight.soft_delete()
+
+    with recorded_statements(db_session) as statements:
+        await highlights.save(highlight)
+
+    assert len(statements) == 1
+    assert statements[0].startswith("UPDATE highlights")
+
+
+async def test_a_save_returns_the_highlight_as_stored(
+    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+) -> None:
+    """Down to the time of the write, which the database sets."""
+    highlight = await a_stored_highlight(db_session, highlights, test_book)
+    last_written = highlight.updated_at
+    highlight.soft_delete()
+
+    saved = await highlights.save(highlight)
+
+    assert saved.deleted_at is not None
+    assert saved.updated_at > last_written
+    db_session.expire_all()
+    stored = await highlights.find_by_id(highlight.id, READER)
+    assert stored is not None
+    assert asdict(stored) == asdict(saved)

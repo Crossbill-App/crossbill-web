@@ -12,7 +12,7 @@ from typing import Any, cast
 
 from sqlalchemy import Table, bindparam, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload, selectinload
+from sqlalchemy.orm import joinedload, noload, raiseload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from src.application.library.locations import Locator
@@ -36,6 +36,12 @@ from src.infrastructure.tagging.mappers.tag_mapper import TagMapper
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 logger = logging.getLogger(__name__)
+
+
+def _column_values(orm: HighlightORM) -> dict[str, Any]:
+    """The columns set on an unsaved highlight, as a statement's values."""
+    columns = inspect(HighlightORM).column_attrs
+    return {key: value for key, value in vars(orm).items() if key in columns}
 
 
 class HighlightRepository:
@@ -126,16 +132,19 @@ class HighlightRepository:
 
     async def save(self, highlight: Highlight) -> Highlight:
         """Write changes to a stored highlight; its Locator is left as it is."""
-        stmt = select(HighlightORM).where(HighlightORM.id == highlight.id.value)
-        result = await self.db.execute(stmt)
-        existing_orm = result.scalar_one()
-
-        # Update ORM model using mapper
-        self.mapper.to_orm(highlight, existing_orm)
+        # populate_existing makes the returned row, not a copy already in the session, the
+        # answer; raiseload leaves the collections the domain entity does not carry unloaded.
+        result = await self.db.scalars(
+            update(HighlightORM)
+            .where(HighlightORM.id == highlight.id.value)
+            .values(_column_values(self.mapper.to_orm(highlight, HighlightORM())))
+            .returning(HighlightORM)
+            .options(raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions)),
+            execution_options={"populate_existing": True},
+        )
+        saved = self.mapper.to_domain(result.one())
         await self.db.commit()
-        await self.db.refresh(existing_orm)
-
-        return self.mapper.to_domain(existing_orm)
+        return saved
 
     async def get_existing_hashes(
         self, user_id: UserId, book_id: BookId, hashes: list[ContentHash]
@@ -267,12 +276,7 @@ class HighlightRepository:
     def _insert_values(self, new: NewHighlight) -> dict[str, Any]:
         """The columns the mapper sets for a new highlight, and its Locator; the database
         fills in the rest."""
-        columns = inspect(HighlightORM).column_attrs
-        values = {
-            key: value
-            for key, value in vars(self.mapper.to_orm(new.highlight)).items()
-            if key in columns
-        }
+        values = _column_values(self.mapper.to_orm(new.highlight))
         if values["id"] is None:
             del values["id"]
         values["locator"] = new.locator.to_dict() if new.locator else None
