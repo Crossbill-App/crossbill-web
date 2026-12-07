@@ -130,51 +130,6 @@ jobs:
           TESTING: "1"
         run: uv run pytest
 
-  # Tests build their schema from the ORM on SQLite, so this is the only place
-  # the whole migration chain runs on Postgres and the only check that the
-  # models still match it.
-  schema-drift:
-    name: Schema Drift (ORM vs migrations)
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: ./backend
-
-    services:
-      postgres:
-        # Same image as docker-compose.dev.yml: Postgres plus pgvector.
-        image: pgvector/pgvector:pg18
-        env:
-          POSTGRES_USER: crossbill
-          POSTGRES_PASSWORD: crossbill_ci_password
-          POSTGRES_DB: crossbill
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U crossbill"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Setup Python
-        run: uv python install 3.12
-
-      - name: Install dependencies
-        run: uv sync
-
-      - name: Check the ORM models match the migrated schema
-        env:
-          DATABASE_URL: postgresql://crossbill:crossbill_ci_password@localhost:5432/crossbill
-        run: uv run python scripts/check_schema_drift.py
-
   # Both stacks in one job: jscpd is a single self-contained binary (installed
   # via the frontend workspace) and each run takes milliseconds, so the npm
   # install dominates and is worth paying for only once.

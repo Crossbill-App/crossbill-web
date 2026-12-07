@@ -122,8 +122,9 @@ make migrate-new msg="description"
 make migrate
 ```
 
-CI checks that the ORM models and the migrations build the same schema. Run the
-same check against the dev Postgres with:
+When a migration, an ORM model or a backend dependency changes, CI checks that
+the ORM models and the migrations build the same schema. Run the same check
+against the dev Postgres with:
 ```bash
 make schema-drift-check
 ```
