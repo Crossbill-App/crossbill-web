@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
@@ -41,11 +42,34 @@ class TagAssociationRequest(BaseModel):
     name: TagName | None = Field(None, description="Name of tag to create/associate")
 
 
-class TagUpdateRequest(BaseModel):
-    """Schema for updating an existing tag."""
+class TagGroupAssignment(BaseModel):
+    """Which tag group a tag is in; null for none."""
 
-    name: TagName | None = Field(None, description="Tag name")
-    tag_group_id: int | None = Field(None, description="ID of tag group to associate with")
+    model_config = ConfigDict(extra="forbid")
+
+    tag_group_id: Annotated[int, Field(ge=0)] | None = Field(
+        ..., description="ID of the tag group, or null to take the tag out of its group"
+    )
+
+
+class TagUpdateRequest(BaseModel):
+    """Schema for updating an existing tag. An omitted field is left as it is."""
+
+    # An unknown key, such as a misspelt field, would otherwise parse as an omitted one
+    # and leave the tag unchanged without an error.
+    model_config = ConfigDict(extra="forbid")
+
+    name: TagName | None = Field(None, description="New tag name")
+    tag_group: TagGroupAssignment | SkipJsonSchema[None] = Field(
+        None, description="Tag group to put the tag in"
+    )
+
+    @field_validator("tag_group")
+    @classmethod
+    def _reject_null_tag_group(cls, value: TagGroupAssignment | None) -> TagGroupAssignment:
+        if value is None:
+            raise ValueError("omit tag_group to keep the tag's group")
+        return value
 
 
 class TagGroup(BaseModel):

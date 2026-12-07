@@ -570,10 +570,11 @@ export const useDeleteTag = <TError = HTTPValidationError, TContext = unknown>(
   return useMutation(getDeleteTagMutationOptions(options), queryClient);
 };
 /**
- * Update a tag's name and/or tag group association.
+ * Rename a tag and/or move it into or out of a tag group.
  *
- * ``name`` is applied when present. ``tag_group_id`` is always applied, so a
- * request that leaves it out or sends null takes the tag out of its group.
+ * A field left out keeps its current value. ``tag_group`` with a
+ * ``tag_group_id`` moves the tag into that group of the same book, and with
+ * null takes it out of its group. Nothing is saved unless every change applies.
  * @summary Update Tag
  */
 export const updateTag = (

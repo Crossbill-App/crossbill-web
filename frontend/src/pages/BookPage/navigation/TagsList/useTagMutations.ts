@@ -1,6 +1,7 @@
 import { getGetBookDetailsQueryKey } from '@/api/generated/books/books.ts';
 import { TagInBook } from '@/api/generated/model';
 import {
+  UpdateTagMutationVariables,
   useCreateOrUpdateTagGroup,
   useDeleteTagGroup,
   useUpdateTag,
@@ -31,19 +32,15 @@ export const useTagMutations = (bookId: number) => {
 
   const updateTagMutation = useUpdateTag({
     mutation: {
-      onMutate: async (variables: {
-        bookId: number;
-        tagId: number;
-        data: { tag_group_id?: number | null };
-      }) => {
+      onMutate: async ({ tagId, data }: UpdateTagMutationVariables) => {
         await queryClient.cancelQueries({
           queryKey: getGetBookDetailsQueryKey(bookId),
         });
         const previousBook = queryClient.getQueryData(getGetBookDetailsQueryKey(bookId));
-        replaceBookTag(variables.tagId, (tag) => ({
-          ...tag,
-          tag_group_id: variables.data.tag_group_id,
-        }));
+        const { tag_group } = data;
+        if (tag_group) {
+          replaceBookTag(tagId, (tag) => ({ ...tag, tag_group_id: tag_group.tag_group_id }));
+        }
         return { previousBook };
       },
       onSuccess: (updatedTag: TagInBook) => {
@@ -80,7 +77,7 @@ export const useTagMutations = (bookId: number) => {
     updateTagMutation.mutate({
       bookId,
       tagId,
-      data: { tag_group_id: newGroupId },
+      data: { tag_group: { tag_group_id: newGroupId } },
     });
   };
 
