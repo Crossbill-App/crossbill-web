@@ -26,6 +26,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
+from src.domain.reading.exceptions import HighlightNotFoundError
 from src.domain.tagging.entities.tag import Tag
 from src.infrastructure.learning.mappers.flashcard_mapper import FlashcardMapper
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
@@ -131,18 +132,24 @@ class HighlightRepository:
         return highlight, flashcards, tags
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """Write changes to a stored highlight; its Locator is left as it is."""
+        """Write changes to a highlight its user owns; its Locator is left as it is."""
         # populate_existing makes the returned row, not a copy already in the session, the
         # answer; raiseload leaves the collections the domain entity does not carry unloaded.
         result = await self.db.scalars(
             update(HighlightORM)
-            .where(HighlightORM.id == highlight.id.value)
+            .where(
+                HighlightORM.id == highlight.id.value,
+                HighlightORM.user_id == highlight.user_id.value,
+            )
             .values(_column_values(self.mapper.to_orm(highlight, HighlightORM())))
             .returning(HighlightORM)
             .options(raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions)),
             execution_options={"populate_existing": True},
         )
-        saved = self.mapper.to_domain(result.one())
+        row = result.one_or_none()
+        if row is None:
+            raise HighlightNotFoundError(highlight.id.value)
+        saved = self.mapper.to_domain(row)
         await self.db.commit()
         return saved
 
