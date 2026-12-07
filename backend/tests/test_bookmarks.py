@@ -394,3 +394,26 @@ class TestBookmarkCascadeDelete:
         result = await db_session.execute(select(models.Bookmark).filter_by(id=bookmark_id))
         deleted_bookmark = result.scalar_one_or_none()
         assert deleted_bookmark is None
+
+
+class TestDeleteBookmarkThroughAnotherBook:
+    """DELETE /books/:id/bookmarks/:bookmark_id when the bookmark is in another book."""
+
+    async def test_deleting_a_bookmark_through_another_of_the_users_books_is_not_found(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_bookmark: models.Bookmark,
+    ) -> None:
+        another_book = await create_test_book(
+            db_session=db_session, user_id=DEFAULT_USER_ID, title="Another book"
+        )
+
+        response = await client.delete(
+            f"/api/v1/books/{another_book.id}/bookmarks/{test_bookmark.id}"
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        listed = await client.get(f"/api/v1/books/{test_book.id}/bookmarks")
+        assert [b["id"] for b in listed.json()["items"]] == [test_bookmark.id]

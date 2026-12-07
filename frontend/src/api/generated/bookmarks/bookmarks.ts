@@ -370,7 +370,8 @@ export function useGetBookmarksSuspense<
  * Delete a bookmark from a book.
  *
  * This operation is idempotent - calling it on a non-existent bookmark
- * will succeed and return 200 without error.
+ * will succeed and return 200 without error. A bookmark that is in another
+ * book is not deleted and answers 404.
  *
  * Args:
  *     book_id: ID of the book
@@ -378,7 +379,8 @@ export function useGetBookmarksSuspense<
  *     use_case: BookmarkService injected via dependency container
  *
  * Raises:
- *     HTTPException: If book not found or deletion fails
+ *     HTTPException: If the book is not found, the bookmark is in another
+ *         book, or deletion fails
  * @summary Delete Bookmark
  */
 export const deleteBookmark = (bookId: number, bookmarkId: number, signal?: AbortSignal) => {
