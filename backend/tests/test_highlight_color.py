@@ -194,6 +194,8 @@ async def test_a_drawer_sent_with_the_colour_is_what_it_is_filed_under(
 
     labels = {label["id"]: label for label in await stored_labels(client, book)}
     assert labels[body["highlight_style_id"]]["device_style"] == "underscore"
+    await db_session.refresh(second)
+    assert (second.color, second.drawing_style) == ("red", "underscore")
 
 
 async def test_the_colour_a_highlight_already_wears_is_no_error(

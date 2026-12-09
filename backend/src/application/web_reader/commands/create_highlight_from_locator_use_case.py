@@ -36,7 +36,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.library.services.chapter_offsets import chapter_at
 from src.domain.reading.entities.highlight import Highlight
-from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
+from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER, HighlightStyle
 from src.domain.reading.exceptions import HighlightStyleNotFoundError
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
@@ -173,11 +173,9 @@ class CreateHighlightFromLocatorUseCase:
         # Only once the selection is placed: a refused one would otherwise leave a
         # style no highlight points at, listed among the book's labels.
         if device_color is not None:
-            style = (
-                await self.highlight_style_repository.find_or_create(
-                    user, book_id_vo, device_color, device_style or KOREADER_DEFAULT_DRAWER
-                )
-            ).id
+            style = await self.highlight_style_repository.find_or_create(
+                user, book_id_vo, device_color, device_style or KOREADER_DEFAULT_DRAWER
+            )
 
         highlight = Highlight.create(
             user_id=user,
@@ -186,7 +184,9 @@ class CreateHighlightFromLocatorUseCase:
             chapter_id=await self._chapter(book_id_vo, user, placement.offsets.start),
             xpoints=placement.xpoints,
             offsets=placement.offsets,
-            highlight_style_id=style,
+            highlight_style_id=style.id if style else None,
+            color=style.device_color if style else None,
+            drawing_style=style.device_style if style else None,
             device_datetime=device_datetime,
             koreader_note=note or None,
             origin_device_id=WEB_READER_DEVICE_ID,
@@ -211,7 +211,7 @@ class CreateHighlightFromLocatorUseCase:
 
     async def _label(
         self, highlight_style_id: int | None, book_id: BookId, user: UserId
-    ) -> HighlightStyleId | None:
+    ) -> HighlightStyle | None:
         """Check that the label the reader picked is one of this book's.
 
         A style belonging to another book, or to another reader, is treated as
@@ -224,7 +224,7 @@ class CreateHighlightFromLocatorUseCase:
         )
         if style is None or style.book_id != book_id:
             raise HighlightStyleNotFoundError(highlight_style_id)
-        return style.id
+        return style
 
     async def _revived(self, stored: Highlight) -> Highlight:
         """Bring back a stored highlight the reader had deleted, and hand it back.

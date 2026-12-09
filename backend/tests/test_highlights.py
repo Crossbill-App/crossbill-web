@@ -614,6 +614,7 @@ class TestHighlightsUpload:
         style = result.scalar_one()
         assert style.device_color == "red"
         assert style.device_style == "underscore"
+        assert (stored.color, stored.drawing_style) == ("red", "underscore")
 
     @pytest.mark.parametrize(
         ("color", "drawer"), [("yellow", "lighten"), (None, None)], ids=["styled", "unstyled"]

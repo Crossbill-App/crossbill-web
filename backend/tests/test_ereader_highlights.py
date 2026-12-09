@@ -106,6 +106,32 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
     assert unedited["datetime_updated"] is None
+    # Synced without a colour or a drawer, so it took the defaults.
+    assert (unedited["device_color"], unedited["device_style"]) == ("gray", "lighten")
+
+
+async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
+    plugin_client: AsyncClient, ereader_book: Book
+) -> None:
+    await _upload(
+        plugin_client,
+        "client-pull",
+        [
+            {
+                "text": "Marked by a newer KOReader",
+                "datetime": "2024-01-15 14:30:22",
+                "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
+                "color": "fuchsia",
+                "drawer": "sparkles",
+            }
+        ],
+    )
+
+    response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
+
+    (item,) = response.json()["items"]
+    assert (item["device_color"], item["device_style"]) == ("fuchsia", "sparkles")
 
 
 async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
@@ -144,7 +170,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
 
     response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
     (item,) = response.json()["items"]
-    assert item["device_color"] == "red"
+    assert (item["device_color"], item["device_style"]) == ("red", "lighten")
     assert (item["start_xpoint"], item["end_xpoint"]) == (start, end)
 
 

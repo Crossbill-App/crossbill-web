@@ -29,8 +29,8 @@ class EreaderHighlightView:
     datetime_updated: dt | None
     chapter_number: int | None
     chapter_name: str | None
-    device_color: str | None
-    device_style: str | None
+    device_color: str
+    device_style: str
     note: str | None
     origin_device_id: str | None
 

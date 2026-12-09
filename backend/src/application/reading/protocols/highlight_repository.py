@@ -29,6 +29,8 @@ class DeviceEdit:
     highlight_id: HighlightId
     koreader_note: str | None
     highlight_style_id: HighlightStyleId | None
+    color: str
+    drawing_style: str
     koreader_updated_at: dt
 
 
