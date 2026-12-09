@@ -19,9 +19,6 @@ from src.application.reading.protocols.highlight_repository import (
     DeviceEdit,
     HighlightRepositoryProtocol,
 )
-from src.application.reading.protocols.highlight_style_repository import (
-    HighlightStyleRepositoryProtocol,
-)
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.locator_derivation import with_locators
@@ -81,7 +78,6 @@ class HighlightUploadUseCase:
         deduplication_service: HighlightDeduplicationService,
         book_locations_service: BookLocationsServiceProtocol,
         file_repository: FileRepositoryProtocol,
-        highlight_style_repository: HighlightStyleRepositoryProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         """
@@ -95,7 +91,6 @@ class HighlightUploadUseCase:
             book_locations_service: Service counting Character Offsets in EPUBs and
                 deriving Readium Locators from xpointers
             file_repository: Repository for file operations
-            highlight_style_repository: Repository for highlight style persistence
             embedding_enqueuer: Seam for enqueuing embedding jobs for new highlights
         """
         self.highlight_repository = highlight_repository
@@ -104,7 +99,6 @@ class HighlightUploadUseCase:
         self.deduplication_service = deduplication_service
         self.book_locations_service = book_locations_service
         self.file_repository = file_repository
-        self.highlight_style_repository = highlight_style_repository
         self._embedding_enqueuer = embedding_enqueuer
 
     async def upload_highlights(
@@ -128,7 +122,7 @@ class HighlightUploadUseCase:
         5. Deduplicates using domain service, and derives each unique highlight's
            Readium Locator
         6. Revives the highlights a duplicate flagged is_new re-creates
-        7. Applies the e-reader's newer note and style edits to skipped duplicates
+        7. Applies the e-reader's newer note, colour and drawer edits to skipped duplicates
         8. Inserts the unique highlights, each with its Locator
 
         Args:
@@ -180,6 +174,7 @@ class HighlightUploadUseCase:
         # Step 4: Create domain entities using factory methods
         new_highlights: list[Highlight] = []
         pushed_as_new: set[ContentHash] = set()
+        sent_by_hash: dict[ContentHash, HighlightUploadData] = {}
         refused = 0
 
         for data in highlight_data_list:
@@ -197,13 +192,6 @@ class HighlightUploadUseCase:
                 refused += 1
                 continue
 
-            highlight_style = await self.highlight_style_repository.find_or_create(
-                user_id=user_id_vo,
-                book_id=book_id,
-                device_color=data.color,
-                device_style=data.drawer,
-            )
-
             highlight = Highlight.create(
                 user_id=user_id_vo,
                 book_id=book_id,
@@ -211,7 +199,6 @@ class HighlightUploadUseCase:
                 chapter_id=chapter_at(chapter_ranges, offsets.start),
                 xpoints=xpoints,
                 offsets=offsets,
-                highlight_style_id=highlight_style.id,
                 color=data.color,
                 drawing_style=data.drawer,
                 device_datetime=data.datetime,
@@ -220,6 +207,7 @@ class HighlightUploadUseCase:
                 origin_device_id=device_id,
             )
             new_highlights.append(highlight)
+            sent_by_hash[highlight.content_hash] = data
             if data.is_new:
                 pushed_as_new.add(highlight.content_hash)
 
@@ -246,7 +234,9 @@ class HighlightUploadUseCase:
         stored_duplicates = await self.highlight_repository.find_reconcilable_by_content_hashes(
             user_id_vo, book_id, [duplicate.content_hash for duplicate in duplicates]
         )
-        await self._sync_device_edits_of_duplicates(duplicates, stored_duplicates, book_id)
+        await self._sync_device_edits_of_duplicates(
+            duplicates, stored_duplicates, sent_by_hash, book_id
+        )
 
         # Step 8: Insert the unique highlights, with their Locators
         if to_insert:
@@ -343,7 +333,7 @@ class HighlightUploadUseCase:
         send the flag behave exactly as before.
 
         The revived row is live again before the reconciliation that follows,
-        so the push's note and style edits land on it through the ordinary
+        so the push's note, colour and drawer edits land on it through the ordinary
         path. A row the web delete cascaded is only partly recoverable: its
         flashcards and bookmarks were really deleted then and stay gone, and
         its embedding, deleted with them, is enqueued again here.
@@ -398,10 +388,11 @@ class HighlightUploadUseCase:
         self,
         duplicates: list[Highlight],
         stored: list[Highlight],
+        sent_by_hash: dict[ContentHash, HighlightUploadData],
         book_id: BookId,
     ) -> int:
         """
-        Carry the e-reader's note and style edits onto skipped duplicates.
+        Carry the e-reader's note, colour and drawer edits onto skipped duplicates.
 
         A note or highlighter changed on the device after its highlight was
         first uploaded arrives inside a duplicate, which deduplication
@@ -419,14 +410,14 @@ class HighlightUploadUseCase:
         before that upload would never beat.
 
         An applied edit takes the incoming note, an empty one clearing the
-        stored note, and the incoming style — but only when the incoming
-        highlight resolved to one at all; without a colour or drawer to
-        resolve, the stored style stays. Soft-deleted highlights are absent
-        from the stored rows, so matching one must neither revive nor edit it.
+        stored note, and the colour and drawer the device sent; where it sent
+        none, the stored one stays. Soft-deleted highlights are absent from the
+        stored rows, so matching one must neither revive nor edit it.
 
         Args:
             duplicates: Highlights skipped by deduplication
             stored: The live highlights those duplicates matched
+            sent_by_hash: What the device sent for each highlight, before defaults
             book_id: Book the upload belongs to
 
         Returns:
@@ -446,15 +437,13 @@ class HighlightUploadUseCase:
                 if incoming_edited_at <= stored_edited_at:
                     continue
 
-            # The style row and the colour it stands for move together or not at all.
-            drawn_as = incoming if incoming.highlight_style_id is not None else highlight
+            sent = sent_by_hash[incoming.content_hash]
             edits.append(
                 DeviceEdit(
                     highlight_id=highlight.id,
                     koreader_note=incoming.koreader_note or None,
-                    highlight_style_id=drawn_as.highlight_style_id,
-                    color=drawn_as.color,
-                    drawing_style=drawn_as.drawing_style,
+                    color=sent.color or highlight.color,
+                    drawing_style=sent.drawer or highlight.drawing_style,
                     koreader_updated_at=incoming_edited_at,
                 )
             )

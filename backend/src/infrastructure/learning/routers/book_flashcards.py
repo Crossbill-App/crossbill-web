@@ -129,9 +129,9 @@ def _highlight_schema(view: FlashcardHighlightView) -> HighlightResponseBase:
         chapter=view.chapter_name,
         chapter_number=view.chapter_number,
         label=HighlightLabel(
-            highlight_style_id=view.label.highlight_style_id,
+            color=view.label.color,
             text=view.label.text,
-            ui_color=view.label.ui_color,
+            display_color=view.label.display_color,
         )
         if view.label
         else None,

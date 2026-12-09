@@ -59,13 +59,6 @@ class ChapterDigestNotFoundError(EntityNotFoundError):
         super().__init__("ChapterDigest", chapter_id)
 
 
-class HighlightStyleNotFoundError(EntityNotFoundError):
-    """Raised when a highlight style cannot be found."""
-
-    def __init__(self, style_id: int) -> None:
-        super().__init__("HighlightStyle", style_id)
-
-
 class TagFromAnotherBookError(BusinessRuleViolationError):
     """Raised when tagging a highlight with a tag of another book."""
 

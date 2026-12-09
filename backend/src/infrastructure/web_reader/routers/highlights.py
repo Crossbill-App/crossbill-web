@@ -69,9 +69,8 @@ async def create_highlight(
     needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
     than assume it is where this selection was.
 
-    A selection may name a ``device_color`` in place of a label, and is then filed
-    under the book's style for that colour and drawer -- created if the book has
-    none yet -- the way the e-reader's own highlights are.
+    A selection may name a ``device_color``, one of the nine KOReader colours, and
+    is then drawn in it and wears the label that colour has in the book.
     """
     result = await use_case.create_highlight(
         book_id=book_id,
@@ -79,7 +78,6 @@ async def create_highlight(
         locator=anchor_locator(body.locator),
         device_datetime=body.datetime.replace(tzinfo=None),
         note=body.note,
-        highlight_style_id=body.highlight_style_id,
         device_color=body.device_color,
         device_style=body.device_style,
     )
@@ -96,9 +94,7 @@ def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
         chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
         text=highlight.text,
         note=highlight.koreader_note,
-        highlight_style_id=highlight.highlight_style_id.value
-        if highlight.highlight_style_id
-        else None,
+        color=highlight.color,
         start_xpoint=highlight.xpoints.start.to_string(),
         end_xpoint=highlight.xpoints.end.to_string(),
         datetime=highlight.datetime,

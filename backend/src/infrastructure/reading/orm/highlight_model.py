@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from src.infrastructure.library.orm.book_model import Book
     from src.infrastructure.library.orm.chapter_model import Chapter
     from src.infrastructure.reading.orm.bookmark_model import Bookmark
-    from src.infrastructure.reading.orm.highlight_style_model import HighlightStyle
     from src.infrastructure.reading.orm.reading_session_model import ReadingSession
     from src.infrastructure.tagging.orm.tag_model import Tag
 
@@ -54,9 +53,6 @@ class Highlight(SpanColumns, Base):
     locator: Mapped[dict[str, Any] | None] = mapped_column(
         jsonb_type(),
         nullable=True,
-    )
-    highlight_style_id: Mapped[int | None] = mapped_column(
-        ForeignKey("highlight_styles.id", ondelete="SET NULL"), index=True, nullable=True
     )
     color: Mapped[str] = mapped_column(String(50), nullable=False, server_default=DEFAULT_COLOR)
     drawing_style: Mapped[str] = mapped_column(
@@ -95,7 +91,6 @@ class Highlight(SpanColumns, Base):
     user: Mapped["User"] = relationship(back_populates="highlights")
     book: Mapped["Book"] = relationship(back_populates="highlights")
     chapter: Mapped["Chapter | None"] = relationship(back_populates="highlights")
-    highlight_style_rel: Mapped["HighlightStyle | None"] = relationship(back_populates="highlights")
     tags: Mapped[list["Tag"]] = relationship(
         secondary=highlight_tags, back_populates="highlights", lazy="selectin"
     )

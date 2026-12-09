@@ -47,7 +47,6 @@ class WebReaderContainer(containers.DeclarativeContainer):
     web_reading_position_repository = providers.Dependency()
     book_locations_service = providers.Dependency()
     chapter_repository = providers.Dependency()
-    highlight_style_repository = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
 
     # Ingest rather than a read: driven by the library module's EPUB upload, and by
@@ -64,7 +63,6 @@ class WebReaderContainer(containers.DeclarativeContainer):
         book_repository=book_repository,
         highlight_repository=highlight_repository,
         chapter_repository=chapter_repository,
-        highlight_style_repository=highlight_style_repository,
         file_repository=file_repository,
         book_locations_service=book_locations_service,
         embedding_enqueuer=embedding_enqueuer,

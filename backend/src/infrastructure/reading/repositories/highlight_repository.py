@@ -290,7 +290,7 @@ class HighlightRepository:
         return values
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
-        """Write the e-reader's note, style and edit time onto stored highlights.
+        """Write the e-reader's note, colour, drawer and edit time onto stored highlights.
 
         Args:
             edits: The edits to apply, each naming the highlight it belongs to
@@ -307,9 +307,6 @@ class HighlightRepository:
                 {
                     "id": edit.highlight_id.value,
                     "koreader_note": edit.koreader_note,
-                    "highlight_style_id": edit.highlight_style_id.value
-                    if edit.highlight_style_id
-                    else None,
                     "color": edit.color,
                     "drawing_style": edit.drawing_style,
                     "koreader_updated_at": edit.koreader_updated_at,

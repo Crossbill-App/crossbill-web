@@ -1,85 +1,65 @@
-"""Query adapter for the highlight-label lists.
+"""Query adapter for the highlight-label lists."""
 
-The label a style resolves to is a domain rule with a six-step precedence
-chain, so the book list delegates it to ``LabelResolutionService`` rather than
-restating it as a ``CASE``. What the adapter does own is the counting: the old
-path issued one ``count_highlights_by_style`` per style, so a book with twenty
-labels cost twenty round trips. Here it is one grouped count.
-"""
-
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.reading.queries.highlight_labels import HighlightLabelView
-from src.application.reading.services.label_resolution_service import LabelResolutionService
+from src.application.reading.queries.highlight_labels import (
+    BookHighlightLabelView,
+    GlobalHighlightLabelView,
+)
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.reading.value_objects.highlight_label import LabelableColor, display_color_for
 from src.infrastructure.library.orm.book_model import Book as BookORM
+from src.infrastructure.reading.orm.highlight_label_model import HighlightLabel as HighlightLabelORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
-from src.infrastructure.reading.orm.highlight_style_model import HighlightStyle as HighlightStyleORM
+
+_COLOR_ORDER = {color.value: position for position, color in enumerate(LabelableColor)}
 
 
 class HighlightLabelQuery:
     """Serves both highlight-label lists."""
 
-    def __init__(self, db: AsyncSession, label_resolution_service: LabelResolutionService) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
-        self.label_resolution_service = label_resolution_service
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId
-    ) -> tuple[HighlightLabelView, ...] | None:
-        """Return a book's resolved labels, or ``None`` if the user has no such book."""
+    ) -> tuple[BookHighlightLabelView, ...] | None:
+        """Return the colours in use in a book, or ``None`` if the user has no such book.
+
+        The labelable colours come first, in their own order, then any other
+        colour an e-reader sent, by name.
+        """
         if not await self._owns_book(book_id, user_id):
             return None
 
-        resolved_labels = await self.label_resolution_service.resolve_combination_labels(
-            user_id, book_id
-        )
-        counts = await self._count_highlights_by_style(
-            [style.id.value for style, _ in resolved_labels]
+        counts = await self._count_live_highlights_by_color(book_id, user_id)
+        book_labels = await self._labels(user_id, HighlightLabelORM.book_id == book_id.value)
+        global_labels = await self._labels(user_id, HighlightLabelORM.book_id.is_(None))
+        in_order = sorted(
+            counts, key=lambda color: (_COLOR_ORDER.get(color, len(_COLOR_ORDER)), color)
         )
         return tuple(
-            HighlightLabelView(
-                id=style.id.value,
-                device_color=style.device_color,
-                device_style=style.device_style,
-                label=resolved.label,
-                ui_color=resolved.ui_color,
-                label_source=resolved.source,
-                highlight_count=counts.get(style.id.value, 0),
+            BookHighlightLabelView(
+                color=color,
+                display_color=display_color_for(color),
+                label=book_labels.get(color),
+                global_label=global_labels.get(color),
+                highlight_count=counts[color],
             )
-            for style, resolved in resolved_labels
+            for color in in_order
         )
 
-    async def list_global(self, user_id: UserId) -> tuple[HighlightLabelView, ...]:
-        """Return the user's global default labels.
-
-        Global styles are their own label source and carry no highlight count:
-        highlights point at book-scoped styles, and this list has always
-        reported ``0``.
-        """
-        stmt = select(
-            HighlightStyleORM.id,
-            HighlightStyleORM.device_color,
-            HighlightStyleORM.device_style,
-            HighlightStyleORM.label,
-            HighlightStyleORM.ui_color,
-        ).where(
-            HighlightStyleORM.user_id == user_id.value,
-            HighlightStyleORM.book_id.is_(None),
-        )
-        rows = (await self.db.execute(stmt)).all()
+    async def list_global(self, user_id: UserId) -> tuple[GlobalHighlightLabelView, ...]:
+        """Return every labelable colour with the user's global label for it."""
+        labels = await self._labels(user_id, HighlightLabelORM.book_id.is_(None))
         return tuple(
-            HighlightLabelView(
-                id=row.id,
-                device_color=row.device_color,
-                device_style=row.device_style,
-                label=row.label,
-                ui_color=row.ui_color,
-                label_source="global",
-                highlight_count=0,
+            GlobalHighlightLabelView(
+                color=color.value,
+                display_color=display_color_for(color),
+                label=labels.get(color),
             )
-            for row in rows
+            for color in LabelableColor
         )
 
     async def _owns_book(self, book_id: BookId, user_id: UserId) -> bool:
@@ -90,22 +70,23 @@ class HighlightLabelQuery:
         )
         return (await self.db.execute(stmt)).first() is not None
 
-    async def _count_highlights_by_style(self, style_ids: list[int]) -> dict[int, int]:
-        """Count each style's live highlights in one pass.
+    async def _labels(self, user_id: UserId, in_scope: ColumnElement[bool]) -> dict[str, str]:
+        """One scope's labels of the user, by colour."""
+        stmt = select(HighlightLabelORM.color, HighlightLabelORM.label).where(
+            HighlightLabelORM.user_id == user_id.value, in_scope
+        )
+        return dict((await self.db.execute(stmt)).tuples().all())
 
-        Counting is deliberately not scoped to the book or the user: a style
-        belongs to exactly one book already, and that is the number the old
-        per-style count reported.
-        """
-        if not style_ids:
-            return {}
+    async def _count_live_highlights_by_color(
+        self, book_id: BookId, user_id: UserId
+    ) -> dict[str, int]:
         stmt = (
-            select(HighlightORM.highlight_style_id, func.count(HighlightORM.id))
+            select(HighlightORM.color, func.count(HighlightORM.id))
             .where(
-                HighlightORM.highlight_style_id.in_(style_ids),
+                HighlightORM.book_id == book_id.value,
+                HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
             )
-            .group_by(HighlightORM.highlight_style_id)
+            .group_by(HighlightORM.color)
         )
-        rows = (await self.db.execute(stmt)).all()
-        return {style_id: count for style_id, count in rows if style_id is not None}
+        return dict((await self.db.execute(stmt)).tuples().all())

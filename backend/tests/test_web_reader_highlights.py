@@ -22,7 +22,7 @@ from tests.conftest import (
     chapter_row,
     create_test_book,
     create_test_highlight,
-    create_test_highlight_style,
+    create_test_highlight_label,
     store_epub,
 )
 from tests.fakes import ObservedBookLocations
@@ -83,7 +83,6 @@ def selection(
 class Fields(TypedDict, total=False):
     datetime: str
     note: str | None
-    highlight_style_id: int | None
     device_color: str | None
     device_style: str | None
 
@@ -111,16 +110,6 @@ async def created(
     response = await post(client, book, locator, **fields)
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return response.json()
-
-
-async def stored_styles(db_session: AsyncSession, book: models.Book) -> list[models.HighlightStyle]:
-    rows = await db_session.execute(
-        select(models.HighlightStyle)
-        .filter_by(book_id=book.id)
-        .order_by(models.HighlightStyle.id)
-        .execution_options(populate_existing=True)
-    )
-    return list(rows.scalars().all())
 
 
 async def book_labels(client: AsyncClient, book: models.Book) -> list[dict[str, Any]]:
@@ -281,142 +270,45 @@ async def test_a_chapter_without_text_of_its_own_holds_no_highlight(
     assert (await created(client, readable_book))["chapter_id"] is None
 
 
-async def test_a_note_and_a_label_are_stored_with_the_highlight(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    readable_book: models.Book,
+async def test_a_note_is_stored_with_the_highlight(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    style = await create_test_highlight_style(
-        db_session, user_id=test_user.id, book_id=readable_book.id, label="Important"
-    )
-
-    body = await created(
-        client, readable_book, note="Worth coming back to", highlight_style_id=style.id
-    )
+    body = await created(client, readable_book, note="Worth coming back to")
 
     assert body["note"] == "Worth coming back to"
-    assert body["highlight_style_id"] == style.id
     row = (await stored_highlights(db_session, readable_book))[0]
     assert row.koreader_note == "Worth coming back to"
-    assert row.highlight_style_id == style.id
 
 
-async def test_a_highlight_filed_under_a_label_is_drawn_in_that_labels_colour(
+async def test_a_highlight_made_in_a_colour_is_drawn_in_it_and_wears_its_label(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
 ) -> None:
-    style = await create_test_highlight_style(
-        db_session,
-        user_id=test_user.id,
-        book_id=readable_book.id,
-        device_color="olive",
-        device_style="underscore",
-    )
+    await create_test_highlight_label(db_session, test_user.id, None, "yellow", "Important")
 
-    await created(client, readable_book, highlight_style_id=style.id)
-
-    (row,) = await stored_highlights(db_session, readable_book)
-    assert (row.color, row.drawing_style) == ("olive", "underscore")
-
-
-async def test_another_books_label_is_not_one_this_book_can_be_filed_under(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    readable_book: models.Book,
-) -> None:
-    elsewhere = await create_test_book(db_session, user_id=test_user.id, title="Elsewhere")
-    style = await create_test_highlight_style(
-        db_session, user_id=test_user.id, book_id=elsewhere.id, label="Theirs"
-    )
-
-    response = await post(client, readable_book, highlight_style_id=style.id)
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert await stored_highlights(db_session, readable_book) == []
-
-
-async def test_a_colour_is_filed_under_the_books_style_for_it_created_on_the_spot(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
-) -> None:
     body = await created(client, readable_book, device_color="yellow")
 
-    assert body["highlight_style_id"] is not None
-    styles = await stored_styles(db_session, readable_book)
-    assert len(styles) == 1
-    assert (styles[0].device_color, styles[0].device_style) == ("yellow", "lighten")
-    assert styles[0].id == body["highlight_style_id"]
+    assert body["color"] == "yellow"
     (row,) = await stored_highlights(db_session, readable_book)
     assert (row.color, row.drawing_style) == ("yellow", "lighten")
-
     labels = await book_labels(client, readable_book)
-    assert len(labels) == 1
-    assert labels[0]["device_color"] == "yellow"
-    assert labels[0]["device_style"] == "lighten"
-    assert labels[0]["highlight_count"] == 1
+    assert [
+        (label["color"], label["global_label"], label["highlight_count"]) for label in labels
+    ] == [("yellow", "Important", 1)]
 
 
-async def test_a_colour_the_book_already_has_a_style_for_is_filed_under_that_one(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    readable_book: models.Book,
-) -> None:
-    style = await create_test_highlight_style(
-        db_session,
-        user_id=test_user.id,
-        book_id=readable_book.id,
-        device_color="yellow",
-        device_style="lighten",
-    )
-
-    body = await created(client, readable_book, device_color="yellow")
-
-    assert body["highlight_style_id"] == style.id
-    assert len(await stored_styles(db_session, readable_book)) == 1
-
-
-async def test_a_drawer_sent_with_the_colour_is_what_the_style_is_created_for(
+async def test_a_drawer_sent_with_the_colour_is_what_the_highlight_is_drawn_with(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    body = await created(client, readable_book, device_color="yellow", device_style="underscore")
+    await created(client, readable_book, device_color="yellow", device_style="underscore")
 
-    styles = await stored_styles(db_session, readable_book)
-    assert len(styles) == 1
-    assert (styles[0].device_color, styles[0].device_style) == ("yellow", "underscore")
-    assert styles[0].id == body["highlight_style_id"]
     (row,) = await stored_highlights(db_session, readable_book)
     assert (row.color, row.drawing_style) == ("yellow", "underscore")
 
 
-async def test_a_global_label_for_the_colour_names_the_style_the_colour_creates(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    readable_book: models.Book,
-) -> None:
-    await create_test_highlight_style(
-        db_session,
-        user_id=test_user.id,
-        book_id=None,
-        device_color="yellow",
-        device_style=None,
-        label="Important",
-    )
-
-    body = await created(client, readable_book, device_color="yellow")
-
-    labels = await book_labels(client, readable_book)
-    assert len(labels) == 1
-    assert labels[0]["id"] == body["highlight_style_id"]
-    assert labels[0]["label"] == "Important"
-    assert labels[0]["label_source"] == "global"
-
-
-async def test_a_duplicate_passage_sent_with_a_colour_creates_no_style(
+async def test_a_duplicate_passage_sent_with_a_colour_keeps_the_colour_it_had(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -428,43 +320,31 @@ async def test_a_duplicate_passage_sent_with_a_colour_creates_no_style(
         user_id=test_user.id,
         text=CH1_QUOTE,
         datetime_str="2026-01-01 10:00:00",
+        color="red",
     )
 
     response = await post(client, readable_book, device_color="yellow")
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json()["id"] == stored.id
-    assert await stored_styles(db_session, readable_book) == []
+    assert (response.json()["id"], response.json()["color"]) == (stored.id, "red")
 
 
 @pytest.mark.parametrize(
     "fields",
     [
-        {"highlight_style_id": 1, "device_color": "yellow"},
         {"device_style": "lighten"},
         {"device_color": "  "},
+        {"device_color": "magenta"},
         {"device_color": "yellow", "device_style": "  "},
     ],
 )
-async def test_a_colour_that_names_no_single_style_is_refused(
+async def test_a_colour_outside_the_nine_or_a_drawer_without_one_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, fields: Fields
 ) -> None:
     response = await post(client, readable_book, **fields)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_highlights(db_session, readable_book) == []
-    assert await stored_styles(db_session, readable_book) == []
-
-
-async def test_a_selection_refused_with_a_colour_leaves_no_style_behind(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
-) -> None:
-    response = await post(
-        client, readable_book, selection(CH1_HREF, "Words from another book"), device_color="yellow"
-    )
-
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
-    assert await stored_styles(db_session, readable_book) == []
 
 
 async def test_the_same_passage_marked_twice_stays_one_highlight(

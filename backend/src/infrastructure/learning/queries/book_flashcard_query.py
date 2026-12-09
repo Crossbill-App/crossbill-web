@@ -20,7 +20,6 @@ from src.application.learning.queries.book_flashcards import (
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.infrastructure.common.queries.row_mappers import flashcard_ref, label_view, tag_ref
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -73,7 +72,7 @@ class BookFlashcardQuery:
         self,
         highlight_ids: set[int],
         user_id: UserId,
-        labels: dict[int, ResolvedLabel],
+        labels: dict[str, str],
     ) -> dict[int, FlashcardHighlightView]:
         """Load the linked highlights the user owns that are not soft-deleted."""
         stmt = (
@@ -94,7 +93,7 @@ class BookFlashcardQuery:
         return {row.id: _highlight_view(row, labels) for row in rows}
 
 
-def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> FlashcardHighlightView:
+def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> FlashcardHighlightView:
     """Map a highlight row and its eagerly loaded relations to the view DTO."""
     return FlashcardHighlightView(
         id=row.id,
@@ -104,7 +103,7 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Flas
         chapter_number=row.chapter.chapter_number if row.chapter else None,
         text=row.text,
         datetime=row.datetime,
-        label=label_view(row.highlight_style_id, labels),
+        label=label_view(row.color, labels),
         tags=tuple(tag_ref(tag) for tag in row.tags),
         created_at=row.created_at,
         updated_at=row.updated_at,

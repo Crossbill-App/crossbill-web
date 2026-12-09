@@ -58,7 +58,7 @@ class RootContainer(containers.DeclarativeContainer):
         chapter_repository=shared.chapter_repository,
         reading_session_repository=shared.reading_session_repository,
         chapter_digest_repository=shared.chapter_digest_repository,
-        highlight_style_repository=shared.highlight_style_repository,
+        highlight_label_repository=shared.highlight_label_repository,
         file_repository=shared.file_repository,
         highlight_deduplication_service=shared.highlight_deduplication_service,
         label_resolution_service=shared.label_resolution_service,
@@ -100,7 +100,6 @@ class RootContainer(containers.DeclarativeContainer):
         web_reading_position_repository=shared.web_reading_position_repository,
         book_locations_service=shared.book_locations_service,
         chapter_repository=shared.chapter_repository,
-        highlight_style_repository=shared.highlight_style_repository,
         embedding_enqueuer=embedding_enqueuer,
     )
 

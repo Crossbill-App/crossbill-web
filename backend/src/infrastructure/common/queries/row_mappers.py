@@ -5,26 +5,23 @@ resolved from the caller's ``LabelResolutionService``, so the rule stays where
 the domain put it (ADR-0001, rule 1).
 """
 
+from collections.abc import Mapping
+
 from src.application.common.queries.highlight_row import HighlightLabelView, HighlightRow
 from src.application.common.queries.refs import FlashcardRef, TagRef
 from src.domain.common.time import as_aware
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.domain.reading.value_objects.highlight_label import display_color_for
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 
-def label_view(style_id: int | None, labels: dict[int, ResolvedLabel]) -> HighlightLabelView | None:
-    """The label a highlight filed under ``style_id`` shows, ``None`` when it has no style."""
-    if style_id is None:
-        return None
-    resolved = labels.get(style_id)
+def label_view(color: str, labels: Mapping[str, str]) -> HighlightLabelView:
+    """What a highlight drawn in ``color`` shows, given its book's effective labels by colour."""
     return HighlightLabelView(
-        highlight_style_id=style_id,
-        text=resolved.label if resolved else None,
-        ui_color=resolved.ui_color if resolved else None,
+        color=color, text=labels.get(color), display_color=display_color_for(color)
     )
 
 
@@ -51,7 +48,7 @@ def flashcard_ref(row: FlashcardORM) -> FlashcardRef:
     )
 
 
-def highlight_row(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> HighlightRow:
+def highlight_row(row: HighlightORM, labels: Mapping[str, str]) -> HighlightRow:
     """Map a highlight row and its eagerly loaded relations to the view DTO."""
     return HighlightRow(
         id=row.id,
@@ -61,7 +58,7 @@ def highlight_row(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Highli
         chapter_number=row.chapter.chapter_number if row.chapter else None,
         text=row.text,
         datetime=row.datetime,
-        label=label_view(row.highlight_style_id, labels),
+        label=label_view(row.color, labels),
         removed_from_devices=row.removed_from_devices_at is not None,
         tags=tuple(tag_ref(tag) for tag in row.tags),
         flashcards=tuple(flashcard_ref(card) for card in row.flashcards),

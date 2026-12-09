@@ -16,11 +16,11 @@ from src.application.common.queries.refs import FlashcardRef, TagRef
 
 @dataclass(frozen=True)
 class HighlightLabelView:
-    """One highlight's effective label, resolved by the domain rather than by SQL."""
+    """One highlight's colour and effective label, resolved by the domain rather than by SQL."""
 
-    highlight_style_id: int
+    color: str
     text: str | None
-    ui_color: str | None
+    display_color: str
 
 
 @dataclass(frozen=True)

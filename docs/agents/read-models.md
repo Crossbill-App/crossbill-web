@@ -138,12 +138,6 @@ active batch" as a `JobBatchResponse` — give them one DTO and one
 `JobBatchQueryProtocol` with a method each, instead of two ports duplicating the
 shape.
 
-Sharing one DTO across two endpoints can mean one method fills a field the other
-computes. `HighlightLabelQueryProtocol.list_global` hands back
-`label_source="global"` and `highlight_count=0` because the router did, while
-`list_for_book` resolves both for real. Preserve the constant and say why in the
-DTO's docstring; do not start computing it because the field is now in reach.
-
 A paginated view needs both the page and the unpaginated total, which is two
 values, not one DTO. Wrap them: `BookListPageView` holds
 `books: tuple[BookWithCountsView, ...]` plus `total: int`, and the router reads
@@ -284,8 +278,8 @@ There is no static check for this; it is caught in review.
 
 ```python
 label = case(
-    (book_style.c.label.isnot(None), book_style.c.label),
-    else_=global_style.c.label,
+    (book_label.c.label.isnot(None), book_label.c.label),
+    else_=global_label.c.label,
 )
 ```
 
@@ -294,7 +288,7 @@ label = case(
 ```python
 labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
 ...
-text=resolved.label if resolved else None
+text=labels.get(row.color)
 ```
 
 ✗ Violation — a threshold or category baked into a `WHERE`:

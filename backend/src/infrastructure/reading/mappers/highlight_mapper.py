@@ -11,7 +11,6 @@ from src.domain.common.value_objects import (
     ChapterId,
     CharacterRange,
     HighlightId,
-    HighlightStyleId,
     UserId,
     XPointRange,
 )
@@ -47,9 +46,6 @@ class HighlightMapper:
             chapter_id=ChapterId(orm_model.chapter_id) if orm_model.chapter_id else None,
             xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
             offsets=CharacterRange(orm_model.start_offset, orm_model.end_offset),
-            highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
-            if orm_model.highlight_style_id
-            else None,
             color=orm_model.color,
             drawing_style=orm_model.drawing_style,
             deleted_at=orm_model.deleted_at,
@@ -90,9 +86,6 @@ class HighlightMapper:
         orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
         orm_model.start_offset = domain_entity.offsets.start
         orm_model.end_offset = domain_entity.offsets.end
-        orm_model.highlight_style_id = (
-            domain_entity.highlight_style_id.value if domain_entity.highlight_style_id else None
-        )
         orm_model.color = domain_entity.color
         orm_model.drawing_style = domain_entity.drawing_style
         orm_model.deleted_at = domain_entity.deleted_at

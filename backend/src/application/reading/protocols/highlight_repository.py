@@ -8,7 +8,6 @@ from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import (
     BookId,
     HighlightId,
-    HighlightStyleId,
     TagId,
     UserId,
 )
@@ -28,7 +27,6 @@ class DeviceEdit:
 
     highlight_id: HighlightId
     koreader_note: str | None
-    highlight_style_id: HighlightStyleId | None
     color: str
     drawing_style: str
     koreader_updated_at: dt
@@ -98,7 +96,7 @@ class HighlightRepositoryProtocol(Protocol):
         ...
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
-        """Write the e-reader's note, style and edit time onto stored highlights."""
+        """Write the e-reader's note, colour, drawer and edit time onto stored highlights."""
         ...
 
     async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:

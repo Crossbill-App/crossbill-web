@@ -2,9 +2,6 @@
 
 These are view DTOs, not domain entities: they exist to be rendered and must
 never be fed back into a command. See ``docs/adr/0001-read-models-and-query-services.md``.
-
-Two endpoints render the same response schema -- a book's labels and the user's
-global defaults -- so they share one DTO and one port with a method each.
 """
 
 from dataclasses import dataclass
@@ -14,22 +11,27 @@ from src.domain.common.value_objects.ids import BookId, UserId
 
 
 @dataclass(frozen=True)
-class HighlightLabelView:
-    """A highlight style as a label row.
+class BookHighlightLabelView:
+    """One colour a book's live highlights are drawn in, with what it is called there.
 
-    ``label_source`` says where the effective label came from; the global list
-    is by definition its own source. ``highlight_count`` is counted only for a
-    book's labels -- the global list has always reported ``0``, because a global
-    style is not what highlights point at.
+    ``label`` is the book's own label for the colour and ``global_label`` the
+    reader's global one, which the colour wears while the book has none.
     """
 
-    id: int
-    device_color: str | None
-    device_style: str | None
+    color: str
+    display_color: str
     label: str | None
-    ui_color: str | None
-    label_source: str
+    global_label: str | None
     highlight_count: int
+
+
+@dataclass(frozen=True)
+class GlobalHighlightLabelView:
+    """One labelable colour with the reader's global label for it, if they gave one."""
+
+    color: str
+    display_color: str
+    label: str | None
 
 
 class HighlightLabelQueryProtocol(Protocol):
@@ -37,10 +39,10 @@ class HighlightLabelQueryProtocol(Protocol):
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId
-    ) -> tuple[HighlightLabelView, ...] | None:
-        """Return a book's resolved labels, or ``None`` if the user has no such book."""
+    ) -> tuple[BookHighlightLabelView, ...] | None:
+        """Return the colours in use in a book, or ``None`` if the user has no such book."""
         ...
 
-    async def list_global(self, user_id: UserId) -> tuple[HighlightLabelView, ...]:
-        """Return the user's global default labels."""
+    async def list_global(self, user_id: UserId) -> tuple[GlobalHighlightLabelView, ...]:
+        """Return every labelable colour with the user's global label for it."""
         ...

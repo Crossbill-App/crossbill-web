@@ -9,7 +9,7 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.reading.queries.chapter_coverage_query import ChapterCoverageQuery
-from src.models import Book, Flashcard, HighlightStyle, Note, User
+from src.models import Book, Flashcard, HighlightLabel, Note, User
 from tests.conftest import create_test_book, create_test_highlight
 from tests.unit.infrastructure.conftest import AddChapter
 
@@ -224,7 +224,7 @@ async def test_labels_come_from_the_label_resolution_service(
     db_session: AsyncSession,
     test_book: Book,
     add_chapter: AddChapter,
-    labelled_style: HighlightStyle,
+    labelled_colour: HighlightLabel,
 ) -> None:
     """The rule-derived label is resolved by the shared service, not re-encoded in SQL."""
     chapter = await add_chapter(test_book, "Chapter", chapter_number=1)
@@ -235,7 +235,7 @@ async def test_labels_come_from_the_label_resolution_service(
         chapter_id=chapter.id,
         text="Labelled",
         datetime_str="2024-01-15 14:30:22",
-        highlight_style_id=labelled_style.id,
+        color=labelled_colour.color,
     )
 
     view = await query.get_book_details(BookId(test_book.id), UserId(DEFAULT_USER_ID))
@@ -243,8 +243,8 @@ async def test_labels_come_from_the_label_resolution_service(
     assert view is not None
     label = view.chapters[0].highlights[0].label
     assert label is not None
-    assert (label.highlight_style_id, label.text, label.ui_color) == (
-        labelled_style.id,
-        labelled_style.label,
-        labelled_style.ui_color,
+    assert (label.color, label.text, label.display_color) == (
+        labelled_colour.color,
+        labelled_colour.label,
+        "#F59E0B",
     )

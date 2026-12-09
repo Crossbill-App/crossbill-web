@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
-from src.domain.reading.services.highlight_style_resolver import HighlightStyleResolver
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -64,8 +63,8 @@ from src.infrastructure.reading.queries.reading_session_query import ReadingSess
 from src.infrastructure.reading.queries.recent_captures_query import RecentCapturesQuery
 from src.infrastructure.reading.repositories import (
     BookmarkRepository,
+    HighlightLabelRepository,
     HighlightRepository,
-    HighlightStyleRepository,
 )
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
@@ -115,7 +114,7 @@ class SharedContainer(containers.DeclarativeContainer):
     reading_session_repository = providers.Factory(ReadingSessionRepository, db=db)
     flashcard_repository = providers.Factory(FlashcardRepository, db=db)
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
-    highlight_style_repository = providers.Factory(HighlightStyleRepository, db=db)
+    highlight_label_repository = providers.Factory(HighlightLabelRepository, db=db)
     publication_repository = providers.Factory(PublicationRepository, db=db)
     web_reading_position_repository = providers.Factory(WebReadingPositionRepository, db=db)
     file_repository = providers.Selector(
@@ -148,7 +147,6 @@ class SharedContainer(containers.DeclarativeContainer):
 
     # Domain services
     highlight_deduplication_service = providers.Factory(HighlightDeduplicationService)
-    highlight_style_resolver = providers.Factory(HighlightStyleResolver)
     reading_activity_calculator = providers.Factory(ReadingActivityCalculator)
     reading_statistics_calculator = providers.Factory(
         ReadingStatisticsCalculator,
@@ -163,8 +161,7 @@ class SharedContainer(containers.DeclarativeContainer):
     # Application services (with deps)
     label_resolution_service = providers.Factory(
         LabelResolutionService,
-        highlight_style_repository=highlight_style_repository,
-        highlight_style_resolver=highlight_style_resolver,
+        highlight_label_repository=highlight_label_repository,
     )
 
     # Query services (read models); like repositories, these take the session
@@ -210,11 +207,7 @@ class SharedContainer(containers.DeclarativeContainer):
     bookmark_query = providers.Factory(BookmarkQuery, db=db)
     ereader_digest_query = providers.Factory(EreaderDigestQuery, db=db)
     ereader_highlights_query = providers.Factory(EreaderHighlightsQuery, db=db)
-    highlight_label_query = providers.Factory(
-        HighlightLabelQuery,
-        db=db,
-        label_resolution_service=label_resolution_service,
-    )
+    highlight_label_query = providers.Factory(HighlightLabelQuery, db=db)
     highlight_search_query = providers.Factory(
         HighlightSearchQuery,
         db=db,

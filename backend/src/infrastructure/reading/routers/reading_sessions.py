@@ -63,9 +63,9 @@ def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
                 created_at=highlight.created_at,
                 updated_at=highlight.updated_at,
                 label=HighlightLabel(
-                    highlight_style_id=highlight.label.highlight_style_id,
+                    color=highlight.label.color,
                     text=highlight.label.text,
-                    ui_color=highlight.label.ui_color,
+                    display_color=highlight.label.display_color,
                 )
                 if highlight.label
                 else None,
