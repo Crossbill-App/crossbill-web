@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt_module
 from dataclasses import dataclass, field
 from datetime import UTC
+from typing import Final
 
 from src.domain.common.aggregate_root import AggregateRoot
 from src.domain.common.exceptions import DomainError
@@ -22,7 +23,12 @@ from src.domain.common.value_objects import (
     UserId,
     XPointRange,
 )
+from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
 from src.domain.reading.exceptions import TagFromAnotherBookError
+
+# What a highlight is drawn in when whoever made it named no colour or drawing style.
+DEFAULT_COLOR: Final = "gray"
+DEFAULT_DRAWING_STYLE: Final = KOREADER_DEFAULT_DRAWER
 
 
 @dataclass
@@ -56,6 +62,9 @@ class Highlight(AggregateRoot[HighlightId]):
 
     # Style
     highlight_style_id: HighlightStyleId | None = None
+    # The e-reader's own names, kept as sent so they can be synced back.
+    color: str = DEFAULT_COLOR
+    drawing_style: str = DEFAULT_DRAWING_STYLE
 
     # Metadata
     # Reader-local wall clock with no offset: the e-reader does not send one, so
@@ -138,8 +147,10 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.removed_from_devices_at = None
 
-    def file_under(self, highlight_style_id: HighlightStyleId) -> None:
-        """Move this highlight to another highlighter's style.
+    def file_under(
+        self, highlight_style_id: HighlightStyleId, color: str, drawing_style: str
+    ) -> None:
+        """Move this highlight to another highlighter's style, and draw it as that one.
 
         Which highlighter a passage was marked with is the highlight's own, so
         changing a highlight's colour repoints it at the style for that colour
@@ -151,6 +162,8 @@ class Highlight(AggregateRoot[HighlightId]):
         colour it already wears asked for nothing else.
         """
         self.highlight_style_id = highlight_style_id
+        self.color = color
+        self.drawing_style = drawing_style
         self.updated_at = dt_module.datetime.now(UTC)
 
     def add_tag(self, tag_book_id: BookId) -> None:
@@ -180,12 +193,17 @@ class Highlight(AggregateRoot[HighlightId]):
         offsets: CharacterRange,
         chapter_id: ChapterId | None = None,
         highlight_style_id: HighlightStyleId | None = None,
+        color: str | None = None,
+        drawing_style: str | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
         koreader_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
         """
         Factory method for creating a new highlight.
+
+        A highlight made without a colour or a drawing style takes the defaults
+        here, whichever path made it.
 
         Args:
             user_id: User who created the highlight
@@ -195,6 +213,8 @@ class Highlight(AggregateRoot[HighlightId]):
             xpoints: Where the highlight starts and ends in the book
             offsets: The characters the xpoints span in the book's EPUB
             chapter_id: Optional chapter reference
+            color: The e-reader's name for the colour, stored as sent
+            drawing_style: The e-reader's name for the drawer, stored as sent
             koreader_updated_at: Device-side time of the last edit; None until first edited
             koreader_note: Note attached to the highlight on the e-reader
             origin_device_id: Device the upload batch came from
@@ -217,6 +237,8 @@ class Highlight(AggregateRoot[HighlightId]):
             xpoints=xpoints,
             offsets=offsets,
             highlight_style_id=highlight_style_id,
+            color=color or DEFAULT_COLOR,
+            drawing_style=drawing_style or DEFAULT_DRAWING_STYLE,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
             koreader_note=koreader_note,
@@ -239,6 +261,8 @@ class Highlight(AggregateRoot[HighlightId]):
         updated_at: dt_module.datetime,
         xpoints: XPointRange,
         offsets: CharacterRange,
+        color: str,
+        drawing_style: str,
         chapter_id: ChapterId | None = None,
         highlight_style_id: HighlightStyleId | None = None,
         deleted_at: dt_module.datetime | None = None,
@@ -261,6 +285,8 @@ class Highlight(AggregateRoot[HighlightId]):
             xpoints=xpoints,
             offsets=offsets,
             highlight_style_id=highlight_style_id,
+            color=color,
+            drawing_style=drawing_style,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
             koreader_note=koreader_note,

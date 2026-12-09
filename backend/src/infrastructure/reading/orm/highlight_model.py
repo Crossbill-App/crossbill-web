@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
 from src.infrastructure.common.json_type import jsonb_type
 from src.infrastructure.reading.orm.associations import (
     highlight_tags,
@@ -56,6 +57,10 @@ class Highlight(SpanColumns, Base):
     )
     highlight_style_id: Mapped[int | None] = mapped_column(
         ForeignKey("highlight_styles.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    color: Mapped[str] = mapped_column(String(50), nullable=False, server_default=DEFAULT_COLOR)
+    drawing_style: Mapped[str] = mapped_column(
+        String(50), nullable=False, server_default=DEFAULT_DRAWING_STYLE
     )
     # The e-reader's own wall clock, with no offset to attach it to an instant.
     datetime: Mapped[dt] = mapped_column(DateTime(timezone=False), nullable=False)

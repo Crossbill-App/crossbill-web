@@ -79,10 +79,11 @@ class ChangeHighlightColorUseCase:
         if highlight is None or highlight.book_id != book or highlight.is_deleted():
             raise HighlightNotFoundError(highlight_id)
 
+        drawing_style = device_style or KOREADER_DEFAULT_DRAWER
         style = await self.highlight_style_repository.find_or_create(
-            user, book, device_color, device_style or KOREADER_DEFAULT_DRAWER
+            user, book, device_color, drawing_style
         )
-        highlight.file_under(style.id)
+        highlight.file_under(style.id, device_color, drawing_style)
         saved = await self.highlight_repository.save(highlight)
 
         logger.info(

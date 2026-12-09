@@ -50,6 +50,8 @@ class HighlightMapper:
             highlight_style_id=HighlightStyleId(orm_model.highlight_style_id)
             if orm_model.highlight_style_id
             else None,
+            color=orm_model.color,
+            drawing_style=orm_model.drawing_style,
             deleted_at=orm_model.deleted_at,
             removed_from_devices_at=orm_model.removed_from_devices_at,
             koreader_updated_at=orm_model.koreader_updated_at,
@@ -91,6 +93,8 @@ class HighlightMapper:
         orm_model.highlight_style_id = (
             domain_entity.highlight_style_id.value if domain_entity.highlight_style_id else None
         )
+        orm_model.color = domain_entity.color
+        orm_model.drawing_style = domain_entity.drawing_style
         orm_model.deleted_at = domain_entity.deleted_at
         orm_model.removed_from_devices_at = domain_entity.removed_from_devices_at
         orm_model.koreader_updated_at = domain_entity.koreader_updated_at
