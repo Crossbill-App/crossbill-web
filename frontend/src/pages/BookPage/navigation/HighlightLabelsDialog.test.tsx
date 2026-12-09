@@ -71,6 +71,9 @@ test('a colour the book has not named shows the global label it inherits', async
   // tells an inherited name from a colour with no name at all.
   await expect.element(inheriting).toHaveAccessibleDescription();
   await expect.element(page.getByLabelText('Name for Yellow')).not.toHaveAccessibleDescription();
+
+  await userEvent.fill(inheriting, 'Mine');
+  await expect.element(inheriting).not.toHaveAccessibleDescription();
 });
 
 test('a newly named colour wears its name in the sidebar', async () => {

@@ -25,14 +25,8 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
   const colour = deviceColorName(color);
   // A colour the e-reader sent that is not one of KOReader's nine takes no label.
   const labelable = isLabelableColor(color);
-  const inherited = labelable && !label.label ? label.global_label : null;
-
-  const hint = () => {
-    if (!labelable) return t('book.navigation.labelsDialog.notLabelable');
-    // The placeholder alone would read as a prompt to type, not as a name in force.
-    if (inherited) return t('book.navigation.labelsDialog.inherited');
-    return undefined;
-  };
+  const inherited = labelable && !label.label && !name.trim() ? label.global_label : null;
+  const inheritedHint = inherited ? t('book.navigation.labelsDialog.inherited') : undefined;
 
   const submitName = () => {
     if (edits.isSaving || !labelable) return;
@@ -63,10 +57,12 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
         }}
         disabled={!labelable}
         placeholder={labelable ? inherited || t('common.placeholders.labelName') : undefined}
-        helperText={hint()}
+        helperText={labelable ? inheritedHint : t('book.navigation.labelsDialog.notLabelable')}
         // Named per row: several of these fields sit in one dialog, and
         // "Label name..." alone would leave them indistinguishable.
         slotProps={{
+          // The one explanation of a dead field should not be the faintest text in the dialog.
+          formHelperText: { sx: { '&.Mui-disabled': { color: 'text.secondary' } } },
           htmlInput: { 'aria-label': t('book.navigation.labelsDialog.nameFor', { colour }) },
         }}
         size="small"
