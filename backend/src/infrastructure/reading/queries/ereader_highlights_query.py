@@ -1,8 +1,8 @@
 """Query adapter for the ereader's highlight list.
 
 The device needs a highlight's text, where it sits in the book and how it was
-drawn -- three tables, none of which it wants as an aggregate. One select with
-two outer joins covers it.
+drawn -- two tables, neither of which it wants as an aggregate. One select with
+an outer join covers it.
 """
 
 from sqlalchemy import select
@@ -13,9 +13,6 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
-from src.infrastructure.reading.orm.highlight_style_model import (
-    HighlightStyle as HighlightStyleORM,
-)
 
 
 class EreaderHighlightsQuery:
@@ -49,11 +46,10 @@ class EreaderHighlightsQuery:
                 HighlightORM.origin_device_id,
                 ChapterORM.chapter_number,
                 ChapterORM.name.label("chapter_name"),
-                HighlightStyleORM.device_color,
-                HighlightStyleORM.device_style,
+                HighlightORM.color,
+                HighlightORM.drawing_style,
             )
             .outerjoin(ChapterORM, ChapterORM.id == HighlightORM.chapter_id)
-            .outerjoin(HighlightStyleORM, HighlightStyleORM.id == HighlightORM.highlight_style_id)
             .where(
                 HighlightORM.book_id == book_id.value,
                 HighlightORM.user_id == user_id.value,
@@ -73,8 +69,8 @@ class EreaderHighlightsQuery:
                 datetime_updated=row.koreader_updated_at,
                 chapter_number=row.chapter_number,
                 chapter_name=row.chapter_name,
-                device_color=row.device_color,
-                device_style=row.device_style,
+                device_color=row.color,
+                device_style=row.drawing_style,
                 note=row.koreader_note,
                 origin_device_id=row.origin_device_id,
             )
