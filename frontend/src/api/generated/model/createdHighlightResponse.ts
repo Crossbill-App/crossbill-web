@@ -17,7 +17,8 @@ export interface CreatedHighlightResponse {
   /** The selected text, as it is stored */
   text: string;
   note?: string | null;
-  highlight_style_id?: number | null;
+  /** The colour the stored highlight is drawn in */
+  color: string;
   /** Where the passage starts, in the format both readers agree on */
   start_xpoint: string;
   /** Where it ends, on the same terms */

@@ -42,7 +42,6 @@
   "stylePopover": {
     "title": "Highlight label",
     "labelFor": "Label for {{colour}}",
-    "fallbackColourName": "this colour",
     "errors": {
       "changeColour": "Failed to change the highlight colour. Please try again."
     }

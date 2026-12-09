@@ -2,32 +2,27 @@ import { useGetBookHighlightLabels } from '@/api/generated/highlight-labels/high
 import type { HighlightLabelInBook } from '@/api/generated/model';
 import { LabelChip } from '@/components/highlights/LabelChip.tsx';
 import { EditIcon, PaletteIcon } from '@/theme/Icons.tsx';
-import { DEFAULT_LABEL_COLOR } from '@/utils/colorUtils.ts';
+import { deviceColorName } from '@/utils/colorUtils.ts';
 import { Box, Button } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HighlightLabelsDialog } from './HighlightLabelsDialog.tsx';
-import { labelStyleName } from './labelStyleName.ts';
 import { SidebarSectionHeader } from './SidebarSectionHeader.tsx';
 
 interface HighlightLabelsListProps {
   bookId: number;
-  selectedLabelId?: number | null;
-  onLabelClick: (labelId: number | null) => void;
+  selectedColor?: string | null;
+  onLabelClick: (color: string | null) => void;
   hideTitle?: boolean;
 }
 
 const getLabelDisplayName = (label: HighlightLabelInBook): string =>
-  label.label || labelStyleName(label);
-
-const getLabelColor = (label: HighlightLabelInBook): string => {
-  return label.ui_color || DEFAULT_LABEL_COLOR;
-};
+  label.label || label.global_label || deviceColorName(label.color);
 
 export const HighlightLabelsList = ({
   bookId,
-  selectedLabelId,
+  selectedColor,
   onLabelClick,
   hideTitle,
 }: HighlightLabelsListProps) => {
@@ -37,8 +32,7 @@ export const HighlightLabelsList = ({
   const labels = data?.items;
 
   // Shown from one label up. Hiding the section below two meant a reader whose
-  // highlights are all one colour never learned labels can be named or
-  // recoloured at all.
+  // highlights are all one colour never learned labels can be named at all.
   if (!labels || labels.length === 0) {
     return null;
   }
@@ -64,12 +58,12 @@ export const HighlightLabelsList = ({
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
         {labels.map((label) => (
           <LabelChip
-            key={label.id}
+            key={label.color}
             name={getLabelDisplayName(label)}
-            color={getLabelColor(label)}
+            color={label.display_color}
             count={label.highlight_count}
-            isSelected={selectedLabelId === label.id}
-            onClick={() => onLabelClick(selectedLabelId === label.id ? null : label.id)}
+            isSelected={selectedColor === label.color}
+            onClick={() => onLabelClick(selectedColor === label.color ? null : label.color)}
           />
         ))}
       </Box>

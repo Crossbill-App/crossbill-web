@@ -6,20 +6,17 @@
  */
 
 /**
- * Schema for a highlight label as shown in book context.
+ * One colour a book's highlights are drawn in, with what it is called there.
  */
 export interface HighlightLabelInBook {
-  id: number;
-  /** Device highlight color */
-  device_color?: string | null;
-  /** Device drawing style */
-  device_style?: string | null;
-  /** User-assigned label */
+  /** The e-reader's name for the colour, such as `yellow` */
+  color: string;
+  /** Hex colour the app draws this colour in */
+  display_color: string;
+  /** The book's own label for this colour */
   label?: string | null;
-  /** User-chosen UI color */
-  ui_color?: string | null;
-  /** Where the label comes from: 'book', 'global', or 'none' */
-  label_source: string;
-  /** Number of highlights using this style */
+  /** The global label this colour wears while the book has none */
+  global_label?: string | null;
+  /** Number of the book's highlights in this colour */
   highlight_count: number;
 }

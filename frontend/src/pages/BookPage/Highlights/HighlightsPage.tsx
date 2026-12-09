@@ -46,7 +46,7 @@ export const HighlightsPage = () => {
 
   const {
     search: urlSearch,
-    labelId: urlLabelId,
+    labelColor: urlLabelColor,
     from: dateFrom,
     to: dateTo,
   } = useSearch({ from: '/book/$bookId/highlights' });
@@ -61,17 +61,17 @@ export const HighlightsPage = () => {
     handleChapterClick,
     clearFilters,
   } = useBookTabFilters('/book/$bookId/highlights');
-  const [selectedLabelId, setSelectedLabelId] = useState<number | undefined>(urlLabelId);
+  const [selectedLabelColor, setSelectedLabelColor] = useState<string | undefined>(urlLabelColor);
   const [isReversed, setIsReversed] = useState(false);
   const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
 
   const hasDateValues = !!dateFrom || !!dateTo;
   // A date range counts once, however many bounds it has.
-  const activeFilterCount = [!!selectedLabelId, !!selectedTagId, hasDateValues].filter(
+  const activeFilterCount = [!!selectedLabelColor, !!selectedTagId, hasDateValues].filter(
     Boolean
   ).length;
 
-  useResetOnChange([urlLabelId], () => setSelectedLabelId(urlLabelId));
+  useResetOnChange([urlLabelColor], () => setSelectedLabelColor(urlLabelColor));
 
   useEffect(() => {
     const rawSearch = new URLSearchParams(locationSearch);
@@ -93,10 +93,10 @@ export const HighlightsPage = () => {
   const { data: tagsResponse } = useGetTags(book.id);
 
   const handleLabelClick = useCallback(
-    (newLabelId: number | null) => {
-      setSelectedLabelId(newLabelId || undefined);
+    (newColor: string | null) => {
+      setSelectedLabelColor(newColor || undefined);
       navigate({
-        search: (prev) => ({ ...prev, labelId: newLabelId || undefined }),
+        search: (prev) => ({ ...prev, labelColor: newColor || undefined }),
         replace: true,
       });
     },
@@ -141,7 +141,7 @@ export const HighlightsPage = () => {
       : book.chapters.filter((chapter) => chapter.highlights.length > 0);
 
     const result = filterChaptersByHighlightDate(
-      filterChaptersByLabel(selectedLabelId, filterChaptersByTag(selectedTagId, toFilter)),
+      filterChaptersByLabel(selectedLabelColor, filterChaptersByTag(selectedTagId, toFilter)),
       { from: dateFrom, to: dateTo }
     ).map((chapter) => ({
       id: chapter.id,
@@ -155,7 +155,7 @@ export const HighlightsPage = () => {
     bookSearch.chapters,
     book.chapters,
     selectedTagId,
-    selectedLabelId,
+    selectedLabelColor,
     dateFrom,
     dateTo,
     t,
@@ -188,13 +188,13 @@ export const HighlightsPage = () => {
   const navData = useHighlightsPageData(chapters);
 
   const listFilterActive =
-    bookSearch.showSearchResults || !!selectedTagId || !!selectedLabelId || hasDateValues;
+    bookSearch.showSearchResults || !!selectedTagId || !!selectedLabelColor || hasDateValues;
   const emptyState = listFilterActive ? (
     <FilteredEmptyState
       message={t('highlights.page.filteredEmpty')}
       onClearFilters={() => {
-        setSelectedLabelId(undefined);
-        clearFilters(['labelId', 'from', 'to']);
+        setSelectedLabelColor(undefined);
+        clearFilters(['labelColor', 'from', 'to']);
       }}
     />
   ) : (
@@ -209,7 +209,7 @@ export const HighlightsPage = () => {
     bookmarks: book.bookmarks,
     allHighlights: highlightsInBookOrder,
     selectedTagId,
-    selectedLabelId,
+    selectedLabelColor,
     filterActive: listFilterActive,
     handleChapterClick,
     handleTagClick,
@@ -230,7 +230,7 @@ export const HighlightsPage = () => {
             bookId={book.id}
             selectedTagId={selectedTagId}
             onTagClick={handleTagClick}
-            selectedLabelId={selectedLabelId}
+            selectedLabelColor={selectedLabelColor}
             onLabelClick={handleLabelClick}
             dateFrom={dateFrom}
             dateTo={dateTo}
@@ -322,8 +322,8 @@ interface HighlightsSidebarProps {
   bookId: number;
   selectedTagId: number | undefined;
   onTagClick: (tagId: number | null) => void;
-  selectedLabelId: number | undefined;
-  onLabelClick: (labelId: number | null) => void;
+  selectedLabelColor: string | undefined;
+  onLabelClick: (color: string | null) => void;
   dateFrom: string | undefined;
   dateTo: string | undefined;
   onDateRangeChange: (range: HighlightDateRange) => void;
@@ -335,7 +335,7 @@ const HighlightsSidebar = ({
   bookId,
   selectedTagId,
   onTagClick,
-  selectedLabelId,
+  selectedLabelColor,
   onLabelClick,
   dateFrom,
   dateTo,
@@ -356,7 +356,7 @@ const HighlightsSidebar = ({
       <Divider sx={{ mt: 1 }} />
       <HighlightLabelsList
         bookId={bookId}
-        selectedLabelId={selectedLabelId}
+        selectedColor={selectedLabelColor}
         onLabelClick={onLabelClick}
       />
     </Box>
@@ -371,11 +371,11 @@ interface UseHighlightsSidebarTabsParams {
   bookmarks: Bookmark[];
   allHighlights: Highlight[];
   selectedTagId: number | undefined;
-  selectedLabelId: number | undefined;
+  selectedLabelColor: string | undefined;
   filterActive: boolean;
   handleChapterClick: (chapterId: number) => void;
   handleTagClick: (tagId: number | null) => void;
-  handleLabelClick: (labelId: number | null) => void;
+  handleLabelClick: (color: string | null) => void;
   handleBookmarkClick: (highlightId: number) => void;
   setSidebarDrawerOpen: (open: boolean) => void;
 }
@@ -388,7 +388,7 @@ const useHighlightsSidebarTabs = ({
   bookmarks,
   allHighlights,
   selectedTagId,
-  selectedLabelId,
+  selectedLabelColor,
   filterActive,
   handleChapterClick,
   handleTagClick,
@@ -430,7 +430,7 @@ const useHighlightsSidebarTabs = ({
             <Box sx={{ mt: 3 }}>
               <HighlightLabelsList
                 bookId={bookId}
-                selectedLabelId={selectedLabelId}
+                selectedColor={selectedLabelColor}
                 onLabelClick={(id) => {
                   handleLabelClick(id);
                   setSidebarDrawerOpen(false);
@@ -465,7 +465,7 @@ const useHighlightsSidebarTabs = ({
       bookmarks,
       selectedTagId,
       handleTagClick,
-      selectedLabelId,
+      selectedLabelColor,
       filterActive,
       handleLabelClick,
       allHighlights,
@@ -534,10 +534,10 @@ function filterChaptersByTag(
 }
 
 function filterChaptersByLabel(
-  selectedLabelId: number | undefined,
+  selectedLabelColor: string | undefined,
   chaptersWithHighlights: ChapterWithHighlights[]
 ) {
-  if (!selectedLabelId) {
+  if (!selectedLabelColor) {
     return chaptersWithHighlights;
   }
 
@@ -545,7 +545,7 @@ function filterChaptersByLabel(
     .map((chapter) => ({
       ...chapter,
       highlights: chapter.highlights.filter(
-        (highlight) => highlight.label?.highlight_style_id === selectedLabelId
+        (highlight) => highlight.label?.color === selectedLabelColor
       ),
     }))
     .filter((chapter) => chapter.highlights.length > 0);

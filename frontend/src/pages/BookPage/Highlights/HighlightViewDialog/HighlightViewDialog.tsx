@@ -86,7 +86,7 @@ export const HighlightViewDialog = ({
   };
 
   const handleLabelClick = () => {
-    if (highlight.label?.highlight_style_id) {
+    if (highlight.label) {
       setIsEditingStyle(true);
     }
   };
@@ -164,12 +164,12 @@ export const HighlightViewDialog = ({
         isLoading={isLoading}
       />
 
-      {highlight.label?.highlight_style_id && (
+      {highlight.label && (
         <HighlightStylePopover
           anchorEl={labelAnchorEl}
           open={isEditingStyle && labelAnchorEl !== null}
           onClose={() => setIsEditingStyle(false)}
-          styleId={highlight.label.highlight_style_id}
+          color={highlight.label.color}
           currentLabel={highlight.label.text}
           bookId={bookId}
           highlightId={highlight.id}

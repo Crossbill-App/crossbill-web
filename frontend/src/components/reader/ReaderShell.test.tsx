@@ -1509,7 +1509,8 @@ test('the page-turn buttons stand aside on a phone and come back on a wider scre
  * A book's highlights that have a Locator are drawn on its pages, in the
  * colour of their labels.
  */
-const aYellowHighlight = () => aHighlight({ id: 300, label: { ui_color: '#F59E0B' } });
+const aYellowHighlight = () =>
+  aHighlight({ id: 300, label: { color: 'yellow', display_color: '#F59E0B' } });
 
 /** The book's details with these highlights in its one chapter. */
 const aBookHolding = (highlights: Highlight[]) =>
@@ -1562,20 +1563,6 @@ test('a highlight with no label is drawn in the default colour', async () => {
   await expect.poll(drawnTints).toEqual([DEFAULT_LABEL_COLOR]);
 });
 
-test('a label colour stored without its hash is still drawn in it', async () => {
-  await aBookWithHighlights([aHighlight({ id: 300, label: { ui_color: 'F59E0B' } })]);
-
-  await expect.poll(drawnTints).toEqual(['#F59E0B']);
-});
-
-test('a label colour that is not six hex digits is drawn in the default', async () => {
-  // Shorthand a person editing by hand would write, and a colour to any browser,
-  // but not to the engine, which reads its channels two digits at a time.
-  await aBookWithHighlights([aHighlight({ id: 300, label: { ui_color: '#fa0' } })]);
-
-  await expect.poll(drawnTints).toEqual([DEFAULT_LABEL_COLOR]);
-});
-
 test('a highlight with no Locator is not drawn, and the one beside it is', async () => {
   await aBookWithHighlights(
     [aYellowHighlight(), aHighlight({ id: 301 })],
@@ -1618,7 +1605,9 @@ test('a highlight whose label changes is redrawn by the same reader', async () =
     getGetBookDetailsQueryKey(1),
     aBookDetails({
       chapters: [
-        aChapter({ highlights: [aHighlight({ id: 300, label: { ui_color: '#3B82F6' } })] }),
+        aChapter({
+          highlights: [aHighlight({ id: 300, label: { color: 'blue', display_color: '#3B82F6' } })],
+        }),
       ],
     })
   );
@@ -1802,9 +1791,9 @@ const chooseColor = async (name: string) => {
 const bookLabels = (...items: Partial<HighlightLabelInBook>[]) =>
   http.get('/api/v1/books/:bookId/highlight-labels', () =>
     HttpResponse.json({
-      items: items.map((item, index) => ({
-        id: 10 + index,
-        label_source: 'book',
+      items: items.map((item) => ({
+        color: 'yellow',
+        display_color: '#F59E0B',
         highlight_count: 3,
         ...item,
       })),
@@ -1935,15 +1924,7 @@ test('the colour left in storage is the one the popover highlights in', async ()
 
 test('a colour the book has labelled wears the label', async () => {
   const { handlers, bodies } = highlightCreationApi([{ status: 500, delayMs: 300 }]);
-  worker.use(
-    ...handlers,
-    bookLabels({
-      device_color: 'yellow',
-      device_style: 'lighten',
-      label: 'Important',
-      ui_color: '#ff0000',
-    })
-  );
+  worker.use(...handlers, bookLabels({ color: 'yellow', label: 'Important' }));
   await aBookWithASelection();
   await expect.element(theColorChoice()).toMatchTextContent('Important');
   await theColorChoice().click();
@@ -1952,19 +1933,13 @@ test('a colour the book has labelled wears the label', async () => {
   await page.getByRole('option', { name: 'Important' }).click();
   await pressHighlight();
 
-  await expect.poll(standInTints).toEqual(['#ff0000']);
+  await expect.poll(standInTints).toEqual(['#F59E0B']);
   await expect.poll(() => bodies.length).toBe(1);
   expect(bodies[0].device_color).toBe('yellow');
 });
 
-test("a label on another drawer of a colour is not that colour's", async () => {
-  worker.use(
-    bookLabels(
-      { device_color: 'yellow', device_style: 'underscore', label: 'Vocabulary' },
-      // Its own colour's label, so the list is known to have arrived.
-      { device_color: 'blue', device_style: 'lighten', label: 'Later' }
-    )
-  );
+test('a colour the book has not named wears its global label', async () => {
+  worker.use(bookLabels({ color: 'blue', display_color: '#3B82F6', global_label: 'Later' }));
   await aBookWithASelection();
 
   await theColorChoice().click();
@@ -1981,10 +1956,7 @@ const A_LONG_LABEL = 'Worth coming back to on a second reading';
 const A_NARROW_SELECTION = { ...A_SELECTION, rect: { x: 40, y: 300, width: 120, height: 20 } };
 
 test('a label longer than the row keeps the popover inside a narrow phone', async () => {
-  worker.use(
-    ...readiumApi(),
-    bookLabels({ device_color: 'yellow', device_style: 'lighten', label: A_LONG_LABEL })
-  );
+  worker.use(...readiumApi(), bookLabels({ color: 'yellow', label: A_LONG_LABEL }));
   await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height);
   await anOpenBook();
 

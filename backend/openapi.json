@@ -1049,7 +1049,7 @@
           "highlights"
         ],
         "summary": "Create Highlight",
-        "description": "Store a passage the reader selected in the browser.\n\nThe selection is converted to the canonical KOReader xpointers before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``device_color`` in place of a label, and is then filed\nunder the book's style for that colour and drawer -- created if the book has\nnone yet -- the way the e-reader's own highlights are.",
+        "description": "Store a passage the reader selected in the browser.\n\nThe selection is converted to the canonical KOReader xpointers before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``device_color``, one of the nine KOReader colours, and\nis then drawn in it and wears the label that colour has in the book.",
         "operationId": "create_highlight",
         "security": [
           {
@@ -1171,7 +1171,7 @@
           "highlights"
         ],
         "summary": "Change Highlight Color",
-        "description": "Draw one highlight in another of KOReader's colours.\n\nOnly this highlight moves. The label naming a colour belongs to the style\nevery highlight of that colour in the book shares, so recolouring one of\nthem files it under another style rather than repainting the rest.",
+        "description": "Draw one highlight in another of KOReader's nine colours.\n\nOnly this highlight changes, and it then wears the label its new colour has\nin the book. A colour outside the nine is refused with 422.",
         "operationId": "change_highlight_color",
         "security": [
           {
@@ -2429,7 +2429,7 @@
           "highlight-labels"
         ],
         "summary": "Get Book Highlight Labels",
-        "description": "Get all highlight labels for a book with resolved labels.",
+        "description": "List the colours the book's highlights are drawn in.\n\nEach colour comes with the number of highlights drawn in it, the book's own\nlabel for it and the global label it inherits while the book has none.",
         "operationId": "get_book_highlight_labels",
         "security": [
           {
@@ -2471,14 +2471,14 @@
         }
       }
     },
-    "/api/v1/highlight-labels/{style_id}": {
-      "patch": {
+    "/api/v1/books/{book_id}/highlight-labels/{color}": {
+      "put": {
         "tags": [
           "highlight-labels"
         ],
-        "summary": "Update Highlight Label",
-        "description": "Update label and/or ui_color on a highlight style.",
-        "operationId": "update_highlight_label",
+        "summary": "Set Book Highlight Label",
+        "description": "Name a colour in one book, overriding the global label for it there.",
+        "operationId": "set_book_highlight_label",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -2486,12 +2486,20 @@
         ],
         "parameters": [
           {
-            "name": "style_id",
+            "name": "book_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Style Id"
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "color",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LabelableColor"
             }
           }
         ],
@@ -2500,7 +2508,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HighlightLabelUpdate"
+                "$ref": "#/components/schemas/HighlightLabelSet"
               }
             }
           }
@@ -2511,7 +2519,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HighlightLabelInBook"
+                  "$ref": "#/components/schemas/HighlightColorLabel"
                 }
               }
             }
@@ -2527,15 +2535,62 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "highlight-labels"
+        ],
+        "summary": "Clear Book Highlight Label",
+        "description": "Clear a book's label for a colour, which then falls back to the global label.\n\nAnswers 204 whether or not the book had a label for the colour.",
+        "operationId": "clear_book_highlight_label",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "color",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LabelableColor"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/api/v1/highlight-labels/global": {
+    "/api/v1/highlight-labels": {
       "get": {
         "tags": [
           "highlight-labels"
         ],
         "summary": "Get Global Highlight Labels",
-        "description": "Get all global default highlight labels.",
+        "description": "List the labelable colours, each with the global label given to it, if any.",
         "operationId": "get_global_highlight_labels",
         "responses": {
           "200": {
@@ -2543,7 +2598,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse_HighlightLabelInBook_"
+                  "$ref": "#/components/schemas/CollectionResponse_GlobalHighlightLabel_"
                 }
               }
             }
@@ -2554,31 +2609,48 @@
             "OAuth2PasswordBearer": []
           }
         ]
-      },
-      "post": {
+      }
+    },
+    "/api/v1/highlight-labels/{color}": {
+      "put": {
         "tags": [
           "highlight-labels"
         ],
-        "summary": "Create Global Highlight Label",
-        "description": "Create a global default highlight label.",
-        "operationId": "create_global_highlight_label",
+        "summary": "Set Global Highlight Label",
+        "description": "Name a colour globally: in every book that has no label of its own for it.",
+        "operationId": "set_global_highlight_label",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "color",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LabelableColor"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HighlightLabelCreate"
+                "$ref": "#/components/schemas/HighlightLabelSet"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HighlightLabelInBook"
+                  "$ref": "#/components/schemas/HighlightColorLabel"
                 }
               }
             }
@@ -2593,12 +2665,45 @@
               }
             }
           }
-        },
+        }
+      },
+      "delete": {
+        "tags": [
+          "highlight-labels"
+        ],
+        "summary": "Clear Global Highlight Label",
+        "description": "Clear the global label for a colour; books keep their own labels for it.\n\nAnswers 204 whether or not the colour had a global label.",
+        "operationId": "clear_global_highlight_label",
         "security": [
           {
             "OAuth2PasswordBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "color",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LabelableColor"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/books/{book_id}/flashcards": {
@@ -6768,6 +6873,22 @@
         ],
         "title": "CollectionResponse[FlashcardWithHighlight]"
       },
+      "CollectionResponse_GlobalHighlightLabel_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GlobalHighlightLabel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CollectionResponse[GlobalHighlightLabel]"
+      },
       "CollectionResponse_HighlightLabelInBook_": {
         "properties": {
           "items": {
@@ -6915,16 +7036,10 @@
             ],
             "title": "Note"
           },
-          "highlight_style_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight Style Id"
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The colour the stored highlight is drawn in"
           },
           "start_xpoint": {
             "type": "string",
@@ -6948,6 +7063,7 @@
           "id",
           "book_id",
           "text",
+          "color",
           "start_xpoint",
           "end_xpoint",
           "datetime"
@@ -8139,6 +8255,39 @@
         "title": "FlashcardWithHighlight",
         "description": "Flashcard response schema with embedded highlight data."
       },
+      "GlobalHighlightLabel": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "One of the nine KOReader colours, such as `yellow`"
+          },
+          "display_color": {
+            "type": "string",
+            "title": "Display Color",
+            "description": "Hex colour the app draws this colour in"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "The global label for this colour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color",
+          "display_color"
+        ],
+        "title": "GlobalHighlightLabel",
+        "description": "One labelable colour with its global label."
+      },
       "GlobalSearchResults": {
         "properties": {
           "highlights": {
@@ -8312,11 +8461,8 @@
       "HighlightColorChange": {
         "properties": {
           "device_color": {
-            "type": "string",
-            "maxLength": 50,
-            "minLength": 1,
-            "title": "Device Color",
-            "description": "A KOReader colour name, such as `yellow`"
+            "$ref": "#/components/schemas/LabelableColor",
+            "description": "One of the nine KOReader colours"
           },
           "device_style": {
             "anyOf": [
@@ -8330,7 +8476,7 @@
               }
             ],
             "title": "Device Style",
-            "description": "The drawer that colour is drawn with, defaulting to KOReader's `lighten`"
+            "description": "The drawer to draw it with; the highlight keeps its own when omitted"
           }
         },
         "type": "object",
@@ -8338,7 +8484,26 @@
           "device_color"
         ],
         "title": "HighlightColorChange",
-        "description": "Which highlighter one highlight should be drawn with from now on.\n\nA colour rather than a style id: the nine colours are what a reader picks\nfrom, and the book's style for the one they picked is created on the spot\nwhen the book has none, the way making a highlight in it would."
+        "description": "The colour one highlight should be drawn in from now on."
+      },
+      "HighlightColorLabel": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color",
+          "label"
+        ],
+        "title": "HighlightColorLabel",
+        "description": "A colour and the label it was just given."
       },
       "HighlightCreate": {
         "properties": {
@@ -8481,17 +8646,10 @@
       },
       "HighlightLabel": {
         "properties": {
-          "highlight_style_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight Style Id",
-            "description": "ID of the highlight style"
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The e-reader's name for the highlight's colour"
           },
           "text": {
             "anyOf": [
@@ -8505,154 +8663,32 @@
             "title": "Text",
             "description": "Resolved label text"
           },
-          "ui_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ui Color",
-            "description": "Resolved UI color"
-          }
-        },
-        "type": "object",
-        "title": "HighlightLabel",
-        "description": "Resolved label info for a highlight."
-      },
-      "HighlightLabelCreate": {
-        "properties": {
-          "device_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Color",
-            "description": "Device color to label"
-          },
-          "device_style": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Style",
-            "description": "Device style to label"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label",
-            "description": "Label to assign"
-          },
-          "ui_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ui Color",
-            "description": "UI color to assign"
-          }
-        },
-        "type": "object",
-        "title": "HighlightLabelCreate",
-        "description": "Schema for creating a global highlight label."
-      },
-      "HighlightLabelInBook": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "device_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Color",
-            "description": "Device highlight color"
-          },
-          "device_style": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Style",
-            "description": "Device drawing style"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label",
-            "description": "User-assigned label"
-          },
-          "ui_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ui Color",
-            "description": "User-chosen UI color"
-          },
-          "label_source": {
+          "display_color": {
             "type": "string",
-            "title": "Label Source",
-            "description": "Where the label comes from: 'book', 'global', or 'none'"
-          },
-          "highlight_count": {
-            "type": "integer",
-            "title": "Highlight Count",
-            "description": "Number of highlights using this style"
+            "title": "Display Color",
+            "description": "Hex colour the app draws the highlight in"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "label_source",
-          "highlight_count"
+          "color",
+          "display_color"
         ],
-        "title": "HighlightLabelInBook",
-        "description": "Schema for a highlight label as shown in book context."
+        "title": "HighlightLabel",
+        "description": "Resolved label info for a highlight."
       },
-      "HighlightLabelUpdate": {
+      "HighlightLabelInBook": {
         "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The e-reader's name for the colour, such as `yellow`"
+          },
+          "display_color": {
+            "type": "string",
+            "title": "Display Color",
+            "description": "Hex colour the app draws this colour in"
+          },
           "label": {
             "anyOf": [
               {
@@ -8663,9 +8699,9 @@
               }
             ],
             "title": "Label",
-            "description": "New label (null to clear)"
+            "description": "The book's own label for this colour"
           },
-          "ui_color": {
+          "global_label": {
             "anyOf": [
               {
                 "type": "string"
@@ -8674,13 +8710,39 @@
                 "type": "null"
               }
             ],
-            "title": "Ui Color",
-            "description": "New UI color (null to clear)"
+            "title": "Global Label",
+            "description": "The global label this colour wears while the book has none"
+          },
+          "highlight_count": {
+            "type": "integer",
+            "title": "Highlight Count",
+            "description": "Number of the book's highlights in this colour"
           }
         },
         "type": "object",
-        "title": "HighlightLabelUpdate",
-        "description": "Schema for updating a highlight label."
+        "required": [
+          "color",
+          "display_color",
+          "highlight_count"
+        ],
+        "title": "HighlightLabelInBook",
+        "description": "One colour a book's highlights are drawn in, with what it is called there."
+      },
+      "HighlightLabelSet": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "HighlightLabelSet",
+        "description": "The name to give a colour."
       },
       "HighlightLocatorResponse": {
         "properties": {
@@ -9054,6 +9116,22 @@
           "updated_at"
         ],
         "title": "JobBatchResponse"
+      },
+      "LabelableColor": {
+        "type": "string",
+        "enum": [
+          "yellow",
+          "orange",
+          "red",
+          "purple",
+          "blue",
+          "cyan",
+          "green",
+          "olive",
+          "gray"
+        ],
+        "title": "LabelableColor",
+        "description": "The nine KOReader colours: the only ones that take a label or an in-app recolouring.\n\nA sync stores whatever colour an e-reader sends; one outside this set shows in\nthe neutral colour and stays unlabelled until it joins the set. Listed in the\norder the app offers them."
       },
       "LibraryActivity": {
         "properties": {
@@ -10793,31 +10871,16 @@
             "title": "Note",
             "description": "What the reader wrote about the passage. Stored as the highlight's device-side note, which is the one an e-reader shows and edits."
           },
-          "highlight_style_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight Style Id",
-            "description": "The label to file this highlight under -- one of the book's own, as `GET /books/{book_id}/highlight-labels` lists them."
-          },
           "device_color": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 1
+                "$ref": "#/components/schemas/LabelableColor"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Device Color",
-            "description": "A KOReader colour name, such as `yellow`. A highlight in this colour is filed under the book's style for that colour and drawer, created if the book has none yet, the way the e-reader's own highlights are."
+            "description": "The colour to draw the highlight in: one of the nine KOReader colours. It wears the label that colour has in the book. Defaults to `gray`."
           },
           "device_style": {
             "anyOf": [

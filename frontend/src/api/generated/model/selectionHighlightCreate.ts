@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
+import type { LabelableColor } from './labelableColor.ts';
 
 /**
  * What the reader sends when they have highlighted a passage.
@@ -21,10 +22,8 @@ export interface SelectionHighlightCreate {
   datetime: string;
   /** What the reader wrote about the passage. Stored as the highlight's device-side note, which is the one an e-reader shows and edits. */
   note?: string | null;
-  /** The label to file this highlight under -- one of the book's own, as `GET /books/{book_id}/highlight-labels` lists them. */
-  highlight_style_id?: number | null;
-  /** A KOReader colour name, such as `yellow`. A highlight in this colour is filed under the book's style for that colour and drawer, created if the book has none yet, the way the e-reader's own highlights are. */
-  device_color?: string | null;
+  /** The colour to draw the highlight in: one of the nine KOReader colours. It wears the label that colour has in the book. Defaults to `gray`. */
+  device_color?: LabelableColor | null;
   /** The drawer the colour is drawn with. Sent alongside `device_color`, and defaults to KOReader's `lighten` when it is omitted. */
   device_style?: string | null;
 }

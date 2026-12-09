@@ -1,6 +1,7 @@
 import { aBookDetails, aFlashcard } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import { aNoteHit } from '@tests/fixtures/search';
+import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
   expectQuestionEditedInTab,
   openFlashcardsTab,
@@ -178,9 +179,7 @@ test('clearing the filters from the empty state brings the notes back', async ()
   const screen = await renderNotesMatchingNothing();
   await userEvent.fill(screen.getByPlaceholder(NOTES_SEARCH_PLACEHOLDER), 'underwater');
   await userEvent.keyboard('{Enter}');
-  await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
-
-  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await clearFiltersFromEmptyState();
 
   await expect.element(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();
   await expect.element(screen.getByRole('heading', { name: 'Difference Engine' })).toBeVisible();

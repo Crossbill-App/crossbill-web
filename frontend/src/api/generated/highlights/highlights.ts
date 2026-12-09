@@ -411,9 +411,8 @@ export function useSearchBookHighlightsSuspense<
  * needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
  * than assume it is where this selection was.
  *
- * A selection may name a ``device_color`` in place of a label, and is then filed
- * under the book's style for that colour and drawer -- created if the book has
- * none yet -- the way the e-reader's own highlights are.
+ * A selection may name a ``device_color``, one of the nine KOReader colours, and
+ * is then drawn in it and wears the label that colour has in the book.
  * @summary Create Highlight
  */
 export const createHighlight = (
@@ -582,11 +581,10 @@ export const useDeleteHighlights = <TError = HTTPValidationError, TContext = unk
   return useMutation(getDeleteHighlightsMutationOptions(options), queryClient);
 };
 /**
- * Draw one highlight in another of KOReader's colours.
+ * Draw one highlight in another of KOReader's nine colours.
  *
- * Only this highlight moves. The label naming a colour belongs to the style
- * every highlight of that colour in the book shares, so recolouring one of
- * them files it under another style rather than repainting the rest.
+ * Only this highlight changes, and it then wears the label its new colour has
+ * in the book. A colour outside the nine is refused with 422.
  * @summary Change Highlight Color
  */
 export const changeHighlightColor = (

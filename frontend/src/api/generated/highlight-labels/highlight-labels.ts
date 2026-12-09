@@ -28,11 +28,12 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  CollectionResponseGlobalHighlightLabel,
   CollectionResponseHighlightLabelInBook,
   HTTPValidationError,
-  HighlightLabelCreate,
-  HighlightLabelInBook,
-  HighlightLabelUpdate,
+  HighlightColorLabel,
+  HighlightLabelSet,
+  LabelableColor,
 } from '../model';
 
 import { axiosInstance } from '../../axios-instance.ts';
@@ -53,7 +54,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Get all highlight labels for a book with resolved labels.
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
  * @summary Get Book Highlight Labels
  */
 export const getBookHighlightLabels = (bookId: number, signal?: AbortSignal) => {
@@ -277,42 +281,43 @@ export function useGetBookHighlightLabelsSuspense<
 }
 
 /**
- * Update label and/or ui_color on a highlight style.
- * @summary Update Highlight Label
+ * Name a colour in one book, overriding the global label for it there.
+ * @summary Set Book Highlight Label
  */
-export const updateHighlightLabel = (
-  styleId: number,
-  highlightLabelUpdate: HighlightLabelUpdate,
+export const setBookHighlightLabel = (
+  bookId: number,
+  color: LabelableColor,
+  highlightLabelSet: HighlightLabelSet,
   signal?: AbortSignal
 ) => {
-  return axiosInstance<HighlightLabelInBook>({
-    url: `/api/v1/highlight-labels/${styleId}`,
-    method: 'PATCH',
+  return axiosInstance<HighlightColorLabel>({
+    url: `/api/v1/books/${bookId}/highlight-labels/${color}`,
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    data: highlightLabelUpdate,
+    data: highlightLabelSet,
     signal,
   });
 };
 
-export const getUpdateHighlightLabelMutationKey = () => ['updateHighlightLabel'] as const;
+export const getSetBookHighlightLabelMutationKey = () => ['setBookHighlightLabel'] as const;
 
-export const getUpdateHighlightLabelMutationOptions = <
+export const getSetBookHighlightLabelMutationOptions = <
   TError = HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateHighlightLabel>>,
+    Awaited<ReturnType<typeof setBookHighlightLabel>>,
     TError,
-    UpdateHighlightLabelMutationVariables,
+    SetBookHighlightLabelMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof updateHighlightLabel>>,
+  Awaited<ReturnType<typeof setBookHighlightLabel>>,
   TError,
-  UpdateHighlightLabelMutationVariables,
+  SetBookHighlightLabelMutationVariables,
   TContext
 > => {
-  const mutationKey = getUpdateHighlightLabelMutationKey();
+  const mutationKey = getSetBookHighlightLabelMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -320,59 +325,146 @@ export const getUpdateHighlightLabelMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateHighlightLabel>>,
-    UpdateHighlightLabelMutationVariables
+    Awaited<ReturnType<typeof setBookHighlightLabel>>,
+    SetBookHighlightLabelMutationVariables
   > = (props) => {
-    const { styleId, data } = props ?? {};
+    const { bookId, color, data } = props ?? {};
 
-    return updateHighlightLabel(styleId, data);
+    return setBookHighlightLabel(bookId, color, data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type UpdateHighlightLabelMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateHighlightLabel>>
+export type SetBookHighlightLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setBookHighlightLabel>>
 >;
-export type UpdateHighlightLabelMutationBody = HighlightLabelUpdate;
-export type UpdateHighlightLabelMutationError = HTTPValidationError;
-export type UpdateHighlightLabelMutationVariables = { styleId: number; data: HighlightLabelUpdate };
+export type SetBookHighlightLabelMutationBody = HighlightLabelSet;
+export type SetBookHighlightLabelMutationError = HTTPValidationError;
+export type SetBookHighlightLabelMutationVariables = {
+  bookId: number;
+  color: LabelableColor;
+  data: HighlightLabelSet;
+};
 
 /**
- * @summary Update Highlight Label
+ * @summary Set Book Highlight Label
  */
-export const useUpdateHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
+export const useSetBookHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateHighlightLabel>>,
+      Awaited<ReturnType<typeof setBookHighlightLabel>>,
       TError,
-      UpdateHighlightLabelMutationVariables,
+      SetBookHighlightLabelMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof updateHighlightLabel>>,
+  Awaited<ReturnType<typeof setBookHighlightLabel>>,
   TError,
-  UpdateHighlightLabelMutationVariables,
+  SetBookHighlightLabelMutationVariables,
   TContext
 > => {
-  return useMutation(getUpdateHighlightLabelMutationOptions(options), queryClient);
+  return useMutation(getSetBookHighlightLabelMutationOptions(options), queryClient);
 };
 /**
- * Get all global default highlight labels.
+ * Clear a book's label for a colour, which then falls back to the global label.
+ *
+ * Answers 204 whether or not the book had a label for the colour.
+ * @summary Clear Book Highlight Label
+ */
+export const clearBookHighlightLabel = (
+  bookId: number,
+  color: LabelableColor,
+  signal?: AbortSignal
+) => {
+  return axiosInstance<void>({
+    url: `/api/v1/books/${bookId}/highlight-labels/${color}`,
+    method: 'DELETE',
+    signal,
+  });
+};
+
+export const getClearBookHighlightLabelMutationKey = () => ['clearBookHighlightLabel'] as const;
+
+export const getClearBookHighlightLabelMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearBookHighlightLabel>>,
+    TError,
+    ClearBookHighlightLabelMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearBookHighlightLabel>>,
+  TError,
+  ClearBookHighlightLabelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getClearBookHighlightLabelMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearBookHighlightLabel>>,
+    ClearBookHighlightLabelMutationVariables
+  > = (props) => {
+    const { bookId, color } = props ?? {};
+
+    return clearBookHighlightLabel(bookId, color);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearBookHighlightLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearBookHighlightLabel>>
+>;
+
+export type ClearBookHighlightLabelMutationError = HTTPValidationError;
+export type ClearBookHighlightLabelMutationVariables = { bookId: number; color: LabelableColor };
+
+/**
+ * @summary Clear Book Highlight Label
+ */
+export const useClearBookHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof clearBookHighlightLabel>>,
+      TError,
+      ClearBookHighlightLabelMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof clearBookHighlightLabel>>,
+  TError,
+  ClearBookHighlightLabelMutationVariables,
+  TContext
+> => {
+  return useMutation(getClearBookHighlightLabelMutationOptions(options), queryClient);
+};
+/**
+ * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
  */
 export const getGlobalHighlightLabels = (signal?: AbortSignal) => {
-  return axiosInstance<CollectionResponseHighlightLabelInBook>({
-    url: `/api/v1/highlight-labels/global`,
+  return axiosInstance<CollectionResponseGlobalHighlightLabel>({
+    url: `/api/v1/highlight-labels`,
     method: 'GET',
     signal,
   });
 };
 
 export const getGetGlobalHighlightLabelsQueryKey = () => {
-  return [`/api/v1/highlight-labels/global`] as const;
+  return [`/api/v1/highlight-labels`] as const;
 };
 
 export const getGetGlobalHighlightLabelsQueryOptions = <
@@ -569,42 +661,42 @@ export function useGetGlobalHighlightLabelsSuspense<
 }
 
 /**
- * Create a global default highlight label.
- * @summary Create Global Highlight Label
+ * Name a colour globally: in every book that has no label of its own for it.
+ * @summary Set Global Highlight Label
  */
-export const createGlobalHighlightLabel = (
-  highlightLabelCreate: HighlightLabelCreate,
+export const setGlobalHighlightLabel = (
+  color: LabelableColor,
+  highlightLabelSet: HighlightLabelSet,
   signal?: AbortSignal
 ) => {
-  return axiosInstance<HighlightLabelInBook>({
-    url: `/api/v1/highlight-labels/global`,
-    method: 'POST',
+  return axiosInstance<HighlightColorLabel>({
+    url: `/api/v1/highlight-labels/${color}`,
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    data: highlightLabelCreate,
+    data: highlightLabelSet,
     signal,
   });
 };
 
-export const getCreateGlobalHighlightLabelMutationKey = () =>
-  ['createGlobalHighlightLabel'] as const;
+export const getSetGlobalHighlightLabelMutationKey = () => ['setGlobalHighlightLabel'] as const;
 
-export const getCreateGlobalHighlightLabelMutationOptions = <
+export const getSetGlobalHighlightLabelMutationOptions = <
   TError = HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createGlobalHighlightLabel>>,
+    Awaited<ReturnType<typeof setGlobalHighlightLabel>>,
     TError,
-    CreateGlobalHighlightLabelMutationVariables,
+    SetGlobalHighlightLabelMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createGlobalHighlightLabel>>,
+  Awaited<ReturnType<typeof setGlobalHighlightLabel>>,
   TError,
-  CreateGlobalHighlightLabelMutationVariables,
+  SetGlobalHighlightLabelMutationVariables,
   TContext
 > => {
-  const mutationKey = getCreateGlobalHighlightLabelMutationKey();
+  const mutationKey = getSetGlobalHighlightLabelMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -612,42 +704,124 @@ export const getCreateGlobalHighlightLabelMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createGlobalHighlightLabel>>,
-    CreateGlobalHighlightLabelMutationVariables
+    Awaited<ReturnType<typeof setGlobalHighlightLabel>>,
+    SetGlobalHighlightLabelMutationVariables
   > = (props) => {
-    const { data } = props ?? {};
+    const { color, data } = props ?? {};
 
-    return createGlobalHighlightLabel(data);
+    return setGlobalHighlightLabel(color, data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateGlobalHighlightLabelMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createGlobalHighlightLabel>>
+export type SetGlobalHighlightLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setGlobalHighlightLabel>>
 >;
-export type CreateGlobalHighlightLabelMutationBody = HighlightLabelCreate;
-export type CreateGlobalHighlightLabelMutationError = HTTPValidationError;
-export type CreateGlobalHighlightLabelMutationVariables = { data: HighlightLabelCreate };
+export type SetGlobalHighlightLabelMutationBody = HighlightLabelSet;
+export type SetGlobalHighlightLabelMutationError = HTTPValidationError;
+export type SetGlobalHighlightLabelMutationVariables = {
+  color: LabelableColor;
+  data: HighlightLabelSet;
+};
 
 /**
- * @summary Create Global Highlight Label
+ * @summary Set Global Highlight Label
  */
-export const useCreateGlobalHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
+export const useSetGlobalHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createGlobalHighlightLabel>>,
+      Awaited<ReturnType<typeof setGlobalHighlightLabel>>,
       TError,
-      CreateGlobalHighlightLabelMutationVariables,
+      SetGlobalHighlightLabelMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof createGlobalHighlightLabel>>,
+  Awaited<ReturnType<typeof setGlobalHighlightLabel>>,
   TError,
-  CreateGlobalHighlightLabelMutationVariables,
+  SetGlobalHighlightLabelMutationVariables,
   TContext
 > => {
-  return useMutation(getCreateGlobalHighlightLabelMutationOptions(options), queryClient);
+  return useMutation(getSetGlobalHighlightLabelMutationOptions(options), queryClient);
+};
+/**
+ * Clear the global label for a colour; books keep their own labels for it.
+ *
+ * Answers 204 whether or not the colour had a global label.
+ * @summary Clear Global Highlight Label
+ */
+export const clearGlobalHighlightLabel = (color: LabelableColor, signal?: AbortSignal) => {
+  return axiosInstance<void>({
+    url: `/api/v1/highlight-labels/${color}`,
+    method: 'DELETE',
+    signal,
+  });
+};
+
+export const getClearGlobalHighlightLabelMutationKey = () => ['clearGlobalHighlightLabel'] as const;
+
+export const getClearGlobalHighlightLabelMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearGlobalHighlightLabel>>,
+    TError,
+    ClearGlobalHighlightLabelMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearGlobalHighlightLabel>>,
+  TError,
+  ClearGlobalHighlightLabelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getClearGlobalHighlightLabelMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearGlobalHighlightLabel>>,
+    ClearGlobalHighlightLabelMutationVariables
+  > = (props) => {
+    const { color } = props ?? {};
+
+    return clearGlobalHighlightLabel(color);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearGlobalHighlightLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearGlobalHighlightLabel>>
+>;
+
+export type ClearGlobalHighlightLabelMutationError = HTTPValidationError;
+export type ClearGlobalHighlightLabelMutationVariables = { color: LabelableColor };
+
+/**
+ * @summary Clear Global Highlight Label
+ */
+export const useClearGlobalHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof clearGlobalHighlightLabel>>,
+      TError,
+      ClearGlobalHighlightLabelMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof clearGlobalHighlightLabel>>,
+  TError,
+  ClearGlobalHighlightLabelMutationVariables,
+  TContext
+> => {
+  return useMutation(getClearGlobalHighlightLabelMutationOptions(options), queryClient);
 };

@@ -4,9 +4,6 @@ import { aBookDetails, aChapter, aHighlight, KOREADER_HUE } from '../fixtures/bo
 import { bookApi } from './bookApi';
 import { worker } from './worker';
 
-/** The style a colour the caller did not list is filed under. */
-const UNLISTED_STYLE_ID = 999;
-
 interface Recorded {
   url: string;
   body: unknown;
@@ -15,7 +12,7 @@ interface Recorded {
 export interface HighlightLabelApi {
   /** Every request that moved one highlight to another colour, in order. */
   recolours: Recorded[];
-  /** Every request that renamed or recoloured a label, in order. */
+  /** Every request that named a colour or cleared its name, in order; a clear has no body. */
   relabels: Recorded[];
 }
 
@@ -39,11 +36,11 @@ const withLabel = (book: BookDetails, highlightId: number, label: HighlightLabel
 });
 
 /**
- * Serves a book and its highlighters, and records what each edit asks for.
+ * Serves a book and its labels, and records what each edit asks for.
  *
  * The two edits are told apart by which endpoint they reach, which is the whole
  * point of the split: `.../highlights/:id/color` moves one highlight, where
- * `/highlight-labels/:id` writes the label every highlight of that colour
+ * `.../highlight-labels/:color` writes the label every highlight of that colour
  * shares. A test asserting "only this highlight moved" reads it off `recolours`
  * being the only list with anything in it.
  *
@@ -64,7 +61,7 @@ export function highlightLabelApi(
   let served = book;
 
   const record = async (into: Recorded[], request: Request) => {
-    const body = await request.json();
+    const body = request.method === 'DELETE' ? null : await request.json();
     into.push({ url: new URL(request.url).pathname, body });
     return body as Record<string, string>;
   };
@@ -76,21 +73,23 @@ export function highlightLabelApi(
       '/api/v1/books/:bookId/highlights/:highlightId/color',
       async ({ params, request }) => {
         const body = await record(recolours, request);
-        const landed = labels.find((label) => label.device_color === body.device_color);
+        const landed = labels.find((label) => label.color === body.device_color);
         const moved: HighlightLabel = {
-          // Never zero: a falsy style id reads as "this highlight has no label"
-          // and would take the editor off the screen rather than move it.
-          highlight_style_id: landed?.id ?? UNLISTED_STYLE_ID,
+          color: body.device_color,
           text: landed?.label ?? null,
-          ui_color: landed?.ui_color ?? KOREADER_HUE.red,
+          display_color: landed?.display_color ?? KOREADER_HUE.red,
         };
         served = withLabel(served, Number(params.highlightId), moved);
         return HttpResponse.json(moved);
       }
     ),
-    http.patch('/api/v1/highlight-labels/:styleId', async ({ request }) => {
+    http.put('/api/v1/books/:bookId/highlight-labels/:color', async ({ params, request }) => {
+      const body = await record(relabels, request);
+      return HttpResponse.json({ color: params.color, label: body.label });
+    }),
+    http.delete('/api/v1/books/:bookId/highlight-labels/:color', async ({ request }) => {
       await record(relabels, request);
-      return HttpResponse.json(labels[0]);
+      return new HttpResponse(null, { status: 204 });
     }),
   ];
 

@@ -70,13 +70,11 @@
     },
     "labels": {
       "title": "Labels",
-      "editLabels": "Edit labels",
-      "unlabelled": "Unlabelled"
+      "editLabels": "Edit labels"
     },
     "labelsDialog": {
       "title": "Highlight labels",
-      "nameFor": "Name for {{style}}",
-      "colourFor": "Colour for {{style}}"
+      "nameFor": "Name for {{colour}}"
     },
     "tags": {
       "addGroup": "Add group",

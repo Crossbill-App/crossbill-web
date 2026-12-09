@@ -1,5 +1,8 @@
-import { useUpdateHighlightLabel } from '@/api/generated/highlight-labels/highlight-labels.ts';
-import type { HighlightLabelUpdate } from '@/api/generated/model';
+import {
+  useClearBookHighlightLabel,
+  useSetBookHighlightLabel,
+} from '@/api/generated/highlight-labels/highlight-labels.ts';
+import type { LabelableColor } from '@/api/generated/model';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import type { SaveStatusHandle } from '@/hooks/useSaveStatus.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
@@ -8,8 +11,11 @@ import { useTranslation } from 'react-i18next';
 export interface HighlightLabelSave {
   /** True while a save is in flight, so a field can decline to start a second. */
   isSaving: boolean;
-  /** Writes one edit to a highlighter's label and drives the marker beside the field. */
-  save: (styleId: number, data: HighlightLabelUpdate) => void;
+  /**
+   * Names a colour in the book and drives the marker beside the field. An empty
+   * name clears the book's label, so the colour falls back to its global label.
+   */
+  save: (color: LabelableColor, label: string) => void;
 }
 
 export const useHighlightLabelSave = (
@@ -20,24 +26,25 @@ export const useHighlightLabelSave = (
   const cache = useCacheEvents();
   const mutationErrorHandler = useMutationErrorHandler();
 
-  const mutation = useUpdateHighlightLabel({
-    mutation: {
-      onSuccess: () => {
-        saveStatus.saved();
-        cache.highlightLabelsChanged(bookId);
-      },
-      onError: (error: unknown) => {
-        saveStatus.reset();
-        mutationErrorHandler(t('components.highlightLabelSave.failed'))(error);
-      },
+  const mutation = {
+    onSuccess: () => {
+      saveStatus.saved();
+      cache.highlightLabelsChanged(bookId);
     },
-  });
+    onError: (error: unknown) => {
+      saveStatus.reset();
+      mutationErrorHandler(t('components.highlightLabelSave.failed'))(error);
+    },
+  };
+  const setLabel = useSetBookHighlightLabel({ mutation });
+  const clearLabel = useClearBookHighlightLabel({ mutation });
 
   return {
-    isSaving: mutation.isPending,
-    save: (styleId, data) => {
+    isSaving: setLabel.isPending || clearLabel.isPending,
+    save: (color, label) => {
       saveStatus.saving();
-      mutation.mutate({ styleId, data });
+      if (label) setLabel.mutate({ bookId, color, data: { label } });
+      else clearLabel.mutate({ bookId, color });
     },
   };
 };

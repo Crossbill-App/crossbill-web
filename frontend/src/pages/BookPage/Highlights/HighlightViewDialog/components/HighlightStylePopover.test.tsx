@@ -20,13 +20,11 @@ import { highlightLabelApi } from '@tests/msw/highlightLabelApi';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-const YELLOW_STYLE_ID = 10;
-
-/** As the book reports a yellow highlight: unnamed, in KOReader's own hue. */
+/** As the book reports a yellow highlight: unnamed, in yellow's own hue. */
 const asYellow = () => ({
-  highlight_style_id: YELLOW_STYLE_ID,
+  color: 'yellow',
   text: null,
-  ui_color: KOREADER_HUE.yellow,
+  display_color: KOREADER_HUE.yellow,
 });
 
 /** Two passages marked with the same highlighter; the reader opens the second. */
@@ -44,18 +42,15 @@ const aBookOfTwoYellowHighlights = () =>
     ],
   });
 
-const RED_STYLE_ID = 11;
-
 const aReaderOfTwoYellowHighlights = () =>
   highlightLabelApi(
     [
-      aHighlightLabel({ id: YELLOW_STYLE_ID, highlight_count: 2 }),
+      aHighlightLabel({ highlight_count: 2 }),
       // Named, so moving a highlight into it turns the label's dot into a chip
       // -- the element the popover hangs off, replaced under it.
       aHighlightLabel({
-        id: RED_STYLE_ID,
-        device_color: 'red',
-        ui_color: KOREADER_HUE.red,
+        color: 'red',
+        display_color: KOREADER_HUE.red,
         label: 'Disagree',
         highlight_count: 1,
       }),
@@ -107,9 +102,10 @@ test('choosing another colour moves only the highlight it was opened on', async 
   await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
 
   await expect.poll(() => recolours).toHaveLength(1);
-  // The one highlight, by id -- not the style the other one shares with it.
+  // The one highlight, by id -- not the label the other one shares with it.
   expect(recolours[0].url).toBe('/api/v1/books/1/highlights/301/color');
-  expect(recolours[0].body).toEqual({ device_color: 'red', device_style: 'lighten' });
+  // The colour alone: the server keeps the drawer the highlight has.
+  expect(recolours[0].body).toEqual({ device_color: 'red' });
   expect(relabels).toHaveLength(0);
 });
 
@@ -139,7 +135,7 @@ test("naming the colour still writes the book's label for it, not the highlight"
   await userEvent.keyboard('{Enter}');
 
   await expect.poll(() => relabels).toHaveLength(1);
-  expect(relabels[0].url).toBe(`/api/v1/highlight-labels/${YELLOW_STYLE_ID}`);
+  expect(relabels[0].url).toBe('/api/v1/books/1/highlight-labels/yellow');
   expect(relabels[0].body).toEqual({ label: 'Disagree' });
   expect(recolours).toHaveLength(0);
 });
