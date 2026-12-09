@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from src.infrastructure.learning.orm.flashcard_model import Flashcard
     from src.infrastructure.library.orm.book_model import Book
     from src.infrastructure.reading.orm.highlight_model import Highlight
-    from src.infrastructure.reading.orm.highlight_style_model import HighlightStyle
     from src.infrastructure.reading.orm.reading_session_model import ReadingSession
     from src.infrastructure.tagging.orm.tag_model import Tag
 
@@ -40,9 +39,6 @@ class User(Base):
     # Relationships
     books: Mapped[list["Book"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     highlights: Mapped[list["Highlight"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
-    highlight_styles: Mapped[list["HighlightStyle"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
     tags: Mapped[list["Tag"]] = relationship(back_populates="user", cascade="all, delete-orphan")

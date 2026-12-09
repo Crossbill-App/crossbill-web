@@ -1,9 +1,8 @@
 /**
- * Naming and recolouring the book's highlighters, from the Labels section.
+ * Naming the colours a book's highlights are drawn in, from the Labels section.
  *
- * Both edits reach every highlight made with the highlighter, which is why they
- * live here rather than in the dialog of one highlight: there the swatches sat
- * under that highlight's own colour and were taken for it.
+ * A name reaches every highlight of that colour in the book, which is why it
+ * lives here rather than in the dialog of one highlight.
  */
 import { aHighlightLabel, KOREADER_HUE } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
@@ -11,10 +10,7 @@ import { highlightLabelApi } from '@tests/msw/highlightLabelApi';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-/**
- * The editor, scoped: an unnamed label wears its `yellow / lighten` name on the
- * sidebar chip behind the dialog too.
- */
+/** The editor, scoped: an unnamed colour wears its own name on the sidebar chip behind the dialog too. */
 const openTheLabelsEditor = async () => {
   const screen = await renderApp({ path: '/book/1/highlights' });
   await userEvent.click(screen.getByRole('button', { name: 'Edit labels' }).first());
@@ -23,66 +19,61 @@ const openTheLabelsEditor = async () => {
   return dialog;
 };
 
-test('a label row says how many highlights its name and colour reach', async () => {
+const aRedLabel = (overrides: Parameters<typeof aHighlightLabel>[0] = {}) =>
+  aHighlightLabel({
+    color: 'red',
+    display_color: KOREADER_HUE.red,
+    highlight_count: 1,
+    ...overrides,
+  });
+
+test('a label row says how many highlights its name reaches', async () => {
   highlightLabelApi([aHighlightLabel({ highlight_count: 3 })]);
 
   const dialog = await openTheLabelsEditor();
 
-  await expect.element(dialog.getByText('yellow / lighten')).toBeVisible();
+  await expect.element(dialog.getByText('Yellow')).toBeVisible();
   await expect.element(dialog.getByText('3 highlights')).toBeVisible();
 });
 
-test('recolouring a label writes the style, which is where that colour lives now', async () => {
-  const { relabels } = highlightLabelApi([aHighlightLabel()]);
-
+/** Submits a name for red in the editor, and hands back the one request that made. */
+const nameRed = async (name: string) => {
+  const { relabels } = highlightLabelApi([aHighlightLabel(), aRedLabel({ label: 'Before' })]);
   await openTheLabelsEditor();
-  await userEvent.click(
-    page
-      .getByRole('group', { name: 'Colour for yellow / lighten' })
-      .getByRole('button', { name: 'Red' })
-  );
-
-  await expect.poll(() => relabels).toHaveLength(1);
-  expect(relabels[0].url).toBe('/api/v1/highlight-labels/10');
-  expect(relabels[0].body).toEqual({ ui_color: KOREADER_HUE.red });
-});
-
-test('naming a label writes the style it was typed under', async () => {
-  const { relabels } = highlightLabelApi([
-    aHighlightLabel({ id: 10, device_color: 'yellow' }),
-    aHighlightLabel({
-      id: 11,
-      device_color: 'red',
-      ui_color: KOREADER_HUE.red,
-      highlight_count: 1,
-    }),
-  ]);
-
-  await openTheLabelsEditor();
-  await userEvent.fill(page.getByLabelText('Name for red / lighten'), 'Disagree');
+  await userEvent.fill(page.getByLabelText('Name for Red'), name);
   await userEvent.keyboard('{Enter}');
-
   await expect.poll(() => relabels).toHaveLength(1);
-  expect(relabels[0].url).toBe('/api/v1/highlight-labels/11');
-  expect(relabels[0].body).toEqual({ label: 'Disagree' });
+  return relabels[0];
+};
+
+test("naming a colour writes the book's label for the colour it was typed under", async () => {
+  const sent = await nameRed('Disagree');
+
+  expect(sent.url).toBe('/api/v1/books/1/highlight-labels/red');
+  expect(sent.body).toEqual({ label: 'Disagree' });
 });
 
-/**
- * The swatch a label already wears is a toggle button, so the choice is
- * announced rather than left to the check mark alone — and it is matched
- * case-insensitively, because the API stores whatever hex string it was given
- * and KOReader's own hues arrive lower-case.
- */
-test('the swatch a label already wears is announced as pressed, whatever the hex casing', async () => {
-  highlightLabelApi([aHighlightLabel({ ui_color: KOREADER_HUE.yellow.toLowerCase() })]);
+test("emptying a name clears the book's label rather than storing an empty one", async () => {
+  const sent = await nameRed('');
+
+  expect(sent.url).toBe('/api/v1/books/1/highlight-labels/red');
+  expect(sent.body).toBeNull();
+});
+
+test('a colour the book has not named shows the global label it inherits', async () => {
+  highlightLabelApi([aRedLabel({ global_label: 'Everywhere else' })]);
 
   await openTheLabelsEditor();
-  const swatches = page.getByRole('group', { name: 'Colour for yellow / lighten' });
 
   await expect
-    .element(swatches.getByRole('button', { name: 'Yellow' }))
-    .toHaveAttribute('aria-pressed', 'true');
-  await expect
-    .element(swatches.getByRole('button', { name: 'Red' }))
-    .toHaveAttribute('aria-pressed', 'false');
+    .element(page.getByLabelText('Name for Red'))
+    .toHaveAttribute('placeholder', 'Everywhere else');
+});
+
+test("a colour outside KOReader's nine takes no name", async () => {
+  highlightLabelApi([aHighlightLabel({ color: 'magenta', display_color: '#6B7280' })]);
+
+  await openTheLabelsEditor();
+
+  await expect.element(page.getByLabelText('Name for magenta')).toBeDisabled();
 });

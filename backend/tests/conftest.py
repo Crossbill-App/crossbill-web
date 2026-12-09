@@ -86,7 +86,7 @@ from src.models import (
     User,
 )
 from src.models import (
-    HighlightStyle as HighlightStyleModel,
+    HighlightLabel as HighlightLabelModel,
 )
 from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
 from tests.fakes import (
@@ -330,7 +330,8 @@ async def create_test_highlight(
     removed_from_devices_at: dt | None = None,
     start_xpoint: str = FIRST_TEN_CHARACTERS_START_XPOINT,
     end_xpoint: str = FIRST_TEN_CHARACTERS_END_XPOINT,
-    highlight_style_id: int | None = None,
+    color: str = "gray",
+    drawing_style: str = "lighten",
     offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
     """Create a test highlight with properly computed content_hash.
@@ -352,7 +353,8 @@ async def create_test_highlight(
         content_hash=content_hash,
         deleted_at=deleted_at,
         removed_from_devices_at=removed_from_devices_at,
-        highlight_style_id=highlight_style_id,
+        color=color,
+        drawing_style=drawing_style,
         start_offset=offsets.start,
         end_offset=offsets.end,
     )
@@ -531,28 +533,15 @@ def readers_now(moment: dt) -> Iterator[None]:
         del app.dependency_overrides[reader_now]
 
 
-async def create_test_highlight_style(
-    db_session: AsyncSession,
-    user_id: int,
-    book_id: int | None,
-    device_color: str = "gray",
-    device_style: str | None = "lighten",
-    label: str | None = None,
-    ui_color: str | None = None,
-) -> HighlightStyleModel:
-    """Create a test highlight style."""
-    style = HighlightStyleModel(
-        user_id=user_id,
-        book_id=book_id,
-        device_color=device_color,
-        device_style=device_style,
-        label=label,
-        ui_color=ui_color,
-    )
-    db_session.add(style)
+async def create_test_highlight_label(
+    db_session: AsyncSession, user_id: int, book_id: int | None, color: str, label: str
+) -> HighlightLabelModel:
+    """Name a colour in one book, or globally when ``book_id`` is ``None``."""
+    row = HighlightLabelModel(user_id=user_id, book_id=book_id, color=color, label=label)
+    db_session.add(row)
     await db_session.commit()
-    await db_session.refresh(style)
-    return style
+    await db_session.refresh(row)
+    return row
 
 
 # Sent only by ``plugin_client``: the shared ``client`` announces nothing, like

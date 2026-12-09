@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.learning.queries.book_flashcard_query import BookFlashcardQuery
-from src.models import Book, Flashcard, Highlight, HighlightStyle, Note, Tag, User
+from src.models import Book, Flashcard, Highlight, HighlightLabel, Note, Tag, User
 from tests.conftest import create_test_book, create_test_highlight, device_datetime
 from tests.unit.infrastructure.conftest import AddChapter
 
@@ -59,7 +59,7 @@ async def add_highlight(
     text: str,
     chapter_id: int | None = None,
     user_id: int = DEFAULT_USER_ID,
-    highlight_style_id: int | None = None,
+    color: str = "gray",
     deleted_at: datetime | None = None,
 ) -> Highlight:
     """A highlight on the book, owned by the default user unless told otherwise."""
@@ -70,7 +70,7 @@ async def add_highlight(
         chapter_id=chapter_id,
         text=text,
         datetime_str="2024-01-15 14:30:22",
-        highlight_style_id=highlight_style_id,
+        color=color,
         deleted_at=deleted_at,
     )
 
@@ -170,37 +170,24 @@ async def test_label_comes_from_the_label_resolution_service(
     query: BookFlashcardQuery,
     db_session: AsyncSession,
     test_book: Book,
-    labelled_style: HighlightStyle,
+    labelled_colour: HighlightLabel,
 ) -> None:
     """The rule-derived label is resolved by the shared service, not re-encoded in SQL."""
-    highlight = await add_highlight(
-        db_session, test_book, "Labelled", highlight_style_id=labelled_style.id
-    )
-    await add_flashcard(db_session, test_book, highlight=highlight)
+    for text, color in (("Labelled", labelled_colour.color), ("Unnamed", "blue")):
+        highlight = await add_highlight(db_session, test_book, text, color=color)
+        await add_flashcard(db_session, test_book, highlight=highlight)
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    embedded = view[0].highlight
-    assert embedded is not None
-    assert embedded.label is not None
-    assert (embedded.label.highlight_style_id, embedded.label.text, embedded.label.ui_color) == (
-        labelled_style.id,
-        labelled_style.label,
-        labelled_style.ui_color,
-    )
-
-
-async def test_unstyled_highlight_has_no_label(
-    query: BookFlashcardQuery, db_session: AsyncSession, test_book: Book
-) -> None:
-    highlight = await add_highlight(db_session, test_book, "Unstyled")
-    await add_flashcard(db_session, test_book, highlight=highlight)
-
-    view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
-
-    embedded = view[0].highlight
-    assert embedded is not None
-    assert embedded.label is None
+    labels = {card.highlight.text: card.highlight.label for card in view if card.highlight}
+    assert labels["Labelled"] is not None
+    assert labels["Unnamed"] is not None
+    assert (
+        labels["Labelled"].color,
+        labels["Labelled"].text,
+        labels["Labelled"].display_color,
+    ) == (labelled_colour.color, labelled_colour.label, "#F59E0B")
+    assert (labels["Unnamed"].color, labels["Unnamed"].text) == ("blue", None)
 
 
 async def test_soft_deleted_highlight_keeps_its_id_but_is_not_rendered(

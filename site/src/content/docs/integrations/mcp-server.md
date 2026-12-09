@@ -171,7 +171,7 @@ The server registers 50 tools. Full descriptions and arguments are in
 ### Highlight labels
 
 `get_book_highlight_labels`, `get_global_highlight_labels`,
-`update_highlight_label`, `create_global_highlight_label`
+`set_highlight_label`, `clear_highlight_label`
 
 ### Notes
 

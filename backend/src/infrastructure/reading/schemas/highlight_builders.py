@@ -21,9 +21,9 @@ def build_highlight_schema(highlight: HighlightRow) -> Highlight:
         chapter_number=highlight.chapter_number,
         datetime=highlight.datetime,
         label=HighlightLabel(
-            highlight_style_id=highlight.label.highlight_style_id,
+            color=highlight.label.color,
             text=highlight.label.text,
-            ui_color=highlight.label.ui_color,
+            display_color=highlight.label.display_color,
         )
         if highlight.label
         else None,

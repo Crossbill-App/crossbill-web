@@ -41,10 +41,10 @@ from src.application.reading.protocols.bookmark_repository import BookmarkReposi
 from src.application.reading.protocols.chapter_digest_repository import (
     ChapterDigestRepositoryProtocol,
 )
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
-from src.application.reading.protocols.highlight_style_repository import (
-    HighlightStyleRepositoryProtocol,
+from src.application.reading.protocols.highlight_label_repository import (
+    HighlightLabelRepositoryProtocol,
 )
+from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
@@ -111,8 +111,8 @@ from src.infrastructure.reading.queries.library_reading_activity_query import (
 from src.infrastructure.reading.queries.reading_session_query import ReadingSessionQuery
 from src.infrastructure.reading.repositories import (
     BookmarkRepository,
+    HighlightLabelRepository,
     HighlightRepository,
-    HighlightStyleRepository,
 )
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
@@ -149,7 +149,7 @@ def repositories_satisfy_their_protocols(
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
     _bookmark: BookmarkRepositoryProtocol = BookmarkRepository(db)
     _highlight: HighlightRepositoryProtocol = HighlightRepository(db)
-    _highlight_style: HighlightStyleRepositoryProtocol = HighlightStyleRepository(db)
+    _highlight_label: HighlightLabelRepositoryProtocol = HighlightLabelRepository(db)
     _reading_session: ReadingSessionRepositoryProtocol = ReadingSessionRepository(db)
     _chapter_digest: ChapterDigestRepositoryProtocol = ChapterDigestRepository(db)
     _tag: TagRepositoryProtocol = TagRepository(db)
@@ -172,9 +172,7 @@ def repositories_satisfy_their_protocols(
     )
     _bookmarks_view: BookmarkQueryProtocol = BookmarkQuery(db)
     _ereader_digest_view: EreaderDigestQueryProtocol = EreaderDigestQuery(db)
-    _highlight_labels_view: HighlightLabelQueryProtocol = HighlightLabelQuery(
-        db, label_resolution_service
-    )
+    _highlight_labels_view: HighlightLabelQueryProtocol = HighlightLabelQuery(db)
     _highlight_search_view: HighlightSearchQueryProtocol = HighlightSearchQuery(
         db, label_resolution_service
     )

@@ -130,10 +130,10 @@ Every deletion tool in the server (these two plus `delete_note`, `delete_flashca
 
 ### Highlight Labels
 
-- **get_book_highlight_labels** - Get all highlight labels for a book with resolved labels and counts
-- **get_global_highlight_labels** - Get all global default highlight labels
-- **update_highlight_label** - Update label text and/or UI color on a highlight style
-- **create_global_highlight_label** - Create a new global default highlight label
+- **get_book_highlight_labels** - Get the colours a book's highlights use, each with its count, book label and global label
+- **get_global_highlight_labels** - Get the global label of each of the nine KOReader colours
+- **set_highlight_label** - Name a colour, in one book or globally
+- **clear_highlight_label** - Remove a colour's label, in one book or globally
 
 ### Flashcards
 

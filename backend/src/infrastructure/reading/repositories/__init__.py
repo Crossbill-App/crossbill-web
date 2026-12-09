@@ -1,11 +1,11 @@
 from .bookmark_repository import BookmarkRepository
+from .highlight_label_repository import HighlightLabelRepository
 from .highlight_repository import HighlightRepository
-from .highlight_style_repository import HighlightStyleRepository
 from .reading_session_repository import ReadingSessionRepository
 
 __all__ = [
     "BookmarkRepository",
+    "HighlightLabelRepository",
     "HighlightRepository",
-    "HighlightStyleRepository",
     "ReadingSessionRepository",
 ]

@@ -26,7 +26,6 @@ from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.library.entities.book import ReadingStage
 from src.domain.reading.services.chapter_coverage import ChapterReadState
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.domain.reading.services.reading_statistics_calculator import progress_percent
 from src.infrastructure.common.queries.row_mappers import flashcard_ref, highlight_row
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
@@ -166,7 +165,7 @@ class BookDetailsQuery:
         book_id: BookId,
         user_id: UserId,
         highlights: Sequence[HighlightORM],
-        labels: dict[int, ResolvedLabel],
+        labels: dict[str, str],
     ) -> tuple[ChapterWithHighlightsView, ...]:
         """Load every chapter of the book with the highlights that sit in it.
 
@@ -245,7 +244,7 @@ def _chapter_view(
     chapter: ChapterORM,
     read_state: ChapterReadState,
     highlights: list[HighlightORM],
-    labels: dict[int, ResolvedLabel],
+    labels: dict[str, str],
 ) -> ChapterWithHighlightsView:
     """Map a chapter row and its highlights to the view DTO."""
     return ChapterWithHighlightsView(

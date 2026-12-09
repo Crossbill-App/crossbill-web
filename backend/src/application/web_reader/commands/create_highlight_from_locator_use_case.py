@@ -18,9 +18,6 @@ from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
     NewHighlight,
 )
-from src.application.reading.protocols.highlight_style_repository import (
-    HighlightStyleRepositoryProtocol,
-)
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
@@ -31,13 +28,11 @@ from src.domain.common.value_objects import (
     ChapterId,
     CharacterOffset,
     ContentHash,
-    HighlightStyleId,
     UserId,
 )
 from src.domain.library.services.chapter_offsets import chapter_at
 from src.domain.reading.entities.highlight import Highlight
-from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER, HighlightStyle
-from src.domain.reading.exceptions import HighlightStyleNotFoundError
+from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
@@ -85,7 +80,6 @@ class CreateHighlightFromLocatorUseCase:
         book_repository: BookRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
-        highlight_style_repository: HighlightStyleRepositoryProtocol,
         file_repository: FileRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
@@ -93,7 +87,6 @@ class CreateHighlightFromLocatorUseCase:
         self.book_repository = book_repository
         self.highlight_repository = highlight_repository
         self.chapter_repository = chapter_repository
-        self.highlight_style_repository = highlight_style_repository
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
         self.embedding_enqueuer = embedding_enqueuer
@@ -105,8 +98,7 @@ class CreateHighlightFromLocatorUseCase:
         locator: Locator,
         device_datetime: datetime,
         note: str | None = None,
-        highlight_style_id: int | None = None,
-        device_color: str | None = None,
+        device_color: LabelableColor | None = None,
         device_style: str | None = None,
     ) -> CreatedHighlight:
         """Store what the reader selected, or hand back the highlight already there.
@@ -114,9 +106,8 @@ class CreateHighlightFromLocatorUseCase:
         The passage is looked up by its text before the EPUB is read, so marking one
         the book already holds costs two queries rather than a parse -- and answers
         with the stored highlight whatever this selection would have resolved to. A
-        note or label sent with such a selection is checked and then dropped: this
-        creates a highlight, and changing one that exists is an edit (M4.4). A colour
-        is dropped too, without creating the style it would have filed under.
+        note or colour sent with such a selection is dropped: this creates a
+        highlight, and changing one that exists is an edit (M4.4).
 
         Args:
             book_id: The book being read.
@@ -128,11 +119,8 @@ class CreateHighlightFromLocatorUseCase:
                 clock with no offset -- what an e-reader sends.
             note: What the reader wrote about the passage, if anything. Stored as the
                 highlight's device-side note, which is the one an e-reader shows.
-            highlight_style_id: The label to file the highlight under -- one of the
-                book's own, as ``GET /books/{id}/highlight-labels`` lists them.
-            device_color: A KOReader colour name to file the highlight under instead,
-                as the e-reader's own highlights are filed: the book's style for this
-                colour and drawer, created if the book has none yet.
+            device_color: The colour to draw the highlight in, the default colour
+                when it is omitted.
             device_style: The drawer that colour is drawn with, KOReader's own default
                 when a colour arrives without one.
 
@@ -140,7 +128,6 @@ class CreateHighlightFromLocatorUseCase:
             BookNotFoundError: If the user has no such book.
             ValidationError: If the locator quotes no text, so there is nothing to
                 highlight.
-            HighlightStyleNotFoundError: If the label is not one of this book's.
             UnresolvablePositionError: If the EPUB does not hold the selected text,
                 or holds it in too many places to say which was meant.
             BookFileUnreadableError: If the stored EPUB cannot be read at all.
@@ -155,7 +142,6 @@ class CreateHighlightFromLocatorUseCase:
                 "A highlight needs the text it was made from", field="locator.text.highlight"
             )
 
-        style = await self._label(highlight_style_id, book_id_vo, user)
         stored = await self.highlight_repository.find_by_content_hash(
             user, book_id_vo, ContentHash.compute(text)
         )
@@ -170,13 +156,6 @@ class CreateHighlightFromLocatorUseCase:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnresolvablePositionError("The selection covers no text of the book")
 
-        # Only once the selection is placed: a refused one would otherwise leave a
-        # style no highlight points at, listed among the book's labels.
-        if device_color is not None:
-            style = await self.highlight_style_repository.find_or_create(
-                user, book_id_vo, device_color, device_style or KOREADER_DEFAULT_DRAWER
-            )
-
         highlight = Highlight.create(
             user_id=user,
             book_id=book_id_vo,
@@ -184,9 +163,8 @@ class CreateHighlightFromLocatorUseCase:
             chapter_id=await self._chapter(book_id_vo, user, placement.offsets.start),
             xpoints=placement.xpoints,
             offsets=placement.offsets,
-            highlight_style_id=style.id if style else None,
-            color=style.device_color if style else None,
-            drawing_style=style.device_style if style else None,
+            color=device_color,
+            drawing_style=device_style,
             device_datetime=device_datetime,
             koreader_note=note or None,
             origin_device_id=WEB_READER_DEVICE_ID,
@@ -208,23 +186,6 @@ class CreateHighlightFromLocatorUseCase:
         """The chapter whose range holds where the selection starts."""
         chapters = await self.chapter_repository.find_all_by_book(book_id, user)
         return chapter_at({chapter.id: chapter.offsets for chapter in chapters}, start)
-
-    async def _label(
-        self, highlight_style_id: int | None, book_id: BookId, user: UserId
-    ) -> HighlightStyle | None:
-        """Check that the label the reader picked is one of this book's.
-
-        A style belonging to another book, or to another reader, is treated as
-        missing: from here the two are indistinguishable.
-        """
-        if highlight_style_id is None:
-            return None
-        style = await self.highlight_style_repository.find_by_id(
-            HighlightStyleId(highlight_style_id), user_id=user
-        )
-        if style is None or style.book_id != book_id:
-            raise HighlightStyleNotFoundError(highlight_style_id)
-        return style
 
     async def _revived(self, stored: Highlight) -> Highlight:
         """Bring back a stored highlight the reader had deleted, and hand it back.

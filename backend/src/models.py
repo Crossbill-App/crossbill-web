@@ -32,8 +32,8 @@ from src.infrastructure.reading.orm.bookmark_model import Bookmark
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest,
 )
+from src.infrastructure.reading.orm.highlight_label_model import HighlightLabel
 from src.infrastructure.reading.orm.highlight_model import Highlight
-from src.infrastructure.reading.orm.highlight_style_model import HighlightStyle
 from src.infrastructure.reading.orm.page_view_model import PageView
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession
 from src.infrastructure.reflection.orm.associations import book_reflection_notes
@@ -58,7 +58,7 @@ __all__ = [
     "Flashcard",
     "FlashcardReview",
     "Highlight",
-    "HighlightStyle",
+    "HighlightLabel",
     "JobBatchModel",
     "Note",
     "PageView",

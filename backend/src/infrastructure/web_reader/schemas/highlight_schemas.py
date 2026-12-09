@@ -11,7 +11,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
 
-from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
+from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
+from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.web_reader.schemas.reading_position_schemas import BrowserLocatorSchema
 
 # As wide as the column the value is stored in.
@@ -51,41 +52,24 @@ class SelectionHighlightCreate(BaseModel):
             "device-side note, which is the one an e-reader shows and edits."
         ),
     )
-    highlight_style_id: int | None = Field(
+    device_color: LabelableColor | None = Field(
         None,
         description=(
-            "The label to file this highlight under -- one of the book's own, as "
-            "`GET /books/{book_id}/highlight-labels` lists them."
-        ),
-    )
-    device_color: DeviceField | None = Field(
-        None,
-        description=(
-            "A KOReader colour name, such as `yellow`. A highlight in this colour is "
-            "filed under the book's style for that colour and drawer, created if the "
-            "book has none yet, the way the e-reader's own highlights are."
+            "The colour to draw the highlight in: one of the nine KOReader colours. "
+            f"It wears the label that colour has in the book. Defaults to `{DEFAULT_COLOR}`."
         ),
     )
     device_style: DeviceField | None = Field(
         None,
         description=(
             "The drawer the colour is drawn with. Sent alongside `device_color`, and "
-            f"defaults to KOReader's `{KOREADER_DEFAULT_DRAWER}` when it is omitted."
+            f"defaults to KOReader's `{DEFAULT_DRAWING_STYLE}` when it is omitted."
         ),
     )
 
     @model_validator(mode="after")
-    def require_one_label(self) -> "SelectionHighlightCreate":
-        """Refuse a body naming both a label and a colour, or a drawer with no colour.
-
-        Here rather than in the use case so that a colour reaching it is already one
-        style to file under, with nothing left to decide between.
-        """
-        if self.highlight_style_id is not None and self.device_color is not None:
-            raise ValueError(
-                "highlight_style_id and device_color are exclusive: "
-                "a highlight is filed under one label"
-            )
+    def require_a_colour_for_a_drawer(self) -> "SelectionHighlightCreate":
+        """Refuse a drawer that arrives with no colour to draw."""
         if self.device_style is not None and self.device_color is None:
             raise ValueError("device_style needs the device_color it draws")
         return self
@@ -113,7 +97,7 @@ class CreatedHighlightResponse(BaseModel):
     )
     text: str = Field(description="The selected text, as it is stored")
     note: str | None = None
-    highlight_style_id: int | None = None
+    color: str = Field(description="The colour the stored highlight is drawn in")
     start_xpoint: str = Field(
         description="Where the passage starts, in the format both readers agree on"
     )

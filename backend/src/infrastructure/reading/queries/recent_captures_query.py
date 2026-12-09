@@ -24,7 +24,6 @@ from src.application.reading.queries.recent_captures import CaptureKind, RecentC
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
@@ -51,7 +50,7 @@ class CaptureRow(NamedTuple):
     title: str | None
     text: str
     note_kind: str | None
-    highlight_style_id: int | None
+    color: str | None  # of a highlight; a note has none
     captured_at: dt
     rank: int  # within its book and day
     of_that_kind_that_day: int
@@ -165,7 +164,7 @@ class RecentCapturesQuery:
                 sql_cast(null(), String).label("title"),
                 HighlightORM.text.label("text"),
                 sql_cast(null(), String).label("note_kind"),
-                HighlightORM.highlight_style_id.label("highlight_style_id"),
+                HighlightORM.color.label("color"),
                 HighlightORM.datetime.label("captured_at"),
             )
             .select_from(HighlightORM)
@@ -197,7 +196,7 @@ class RecentCapturesQuery:
                 NoteORM.title.label("title"),
                 NoteORM.body.label("text"),
                 NoteORM.kind.label("note_kind"),
-                sql_cast(null(), HighlightORM.highlight_style_id.type).label("highlight_style_id"),
+                sql_cast(null(), String).label("color"),
                 _local_note_time(zone, dialect).label("captured_at"),
             )
             .select_from(NoteORM)
@@ -212,24 +211,18 @@ class RecentCapturesQuery:
 
     async def _resolve_labels(
         self, user_id: UserId, rows: Sequence[CaptureRow]
-    ) -> dict[int, ResolvedLabel]:
-        """Resolve labels for every book a labelled highlight in the feed came from.
+    ) -> dict[int, dict[str, str]]:
+        """Resolve the labels of every book a highlight in the feed came from, by book id.
 
         One call per book rather than one per highlight: a feed of eight rows
         rarely spans more than a handful of books, and the resolution is a
         book-wide map either way.
         """
-        book_ids = {
-            row.book_id
-            for row in rows
-            if row.kind == CaptureKind.HIGHLIGHT.value and row.highlight_style_id is not None
+        book_ids = {row.book_id for row in rows if row.kind == CaptureKind.HIGHLIGHT.value}
+        return {
+            book_id: await self.label_resolution_service.resolve_for_book(user_id, BookId(book_id))
+            for book_id in sorted(book_ids)
         }
-        labels: dict[int, ResolvedLabel] = {}
-        for book_id in sorted(book_ids):
-            labels.update(
-                await self.label_resolution_service.resolve_for_book(user_id, BookId(book_id))
-            )
-        return labels
 
 
 def _hidden_by_row(rows: Sequence[CaptureRow]) -> dict[int, int]:
@@ -252,7 +245,7 @@ def _hidden_by_row(rows: Sequence[CaptureRow]) -> dict[int, int]:
 
 
 def _capture_view(
-    row: CaptureRow, labels: dict[int, ResolvedLabel], more_in_book: int
+    row: CaptureRow, labels: dict[int, dict[str, str]], more_in_book: int
 ) -> RecentCaptureView:
     """Map one union row, its resolved label and its remainder to the view DTO."""
     return RecentCaptureView(
@@ -264,7 +257,7 @@ def _capture_view(
         title=row.title,
         text=row.text,
         note_kind=row.note_kind,
-        label=label_view(row.highlight_style_id, labels),
+        label=label_view(row.color, labels[row.book_id]) if row.color is not None else None,
         captured_at=row.captured_at,
         day=row.captured_at.date(),
         more_in_book=more_in_book,

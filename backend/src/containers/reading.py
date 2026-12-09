@@ -12,11 +12,8 @@ from src.application.reading.commands.chapter_digest.generate_chapter_digest_use
 from src.application.reading.commands.chapter_digest.update_digest_answers_use_case import (
     UpdateDigestAnswersUseCase,
 )
-from src.application.reading.commands.highlight_labels.create_global_highlight_label_use_case import (
-    CreateGlobalHighlightLabelUseCase,
-)
-from src.application.reading.commands.highlight_labels.update_highlight_label_use_case import (
-    UpdateHighlightLabelUseCase,
+from src.application.reading.commands.highlight_labels.edit_highlight_label_use_case import (
+    EditHighlightLabelUseCase,
 )
 from src.application.reading.commands.highlights.change_highlight_color_use_case import (
     ChangeHighlightColorUseCase,
@@ -89,7 +86,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     chapter_repository = providers.Dependency()
     reading_session_repository = providers.Dependency()
     chapter_digest_repository = providers.Dependency()
-    highlight_style_repository = providers.Dependency()
+    highlight_label_repository = providers.Dependency()
     file_repository = providers.Dependency()
     highlight_deduplication_service = providers.Dependency()
     label_resolution_service = providers.Dependency()
@@ -136,7 +133,6 @@ class ReadingContainer(containers.DeclarativeContainer):
         ChangeHighlightColorUseCase,
         book_repository=book_repository,
         highlight_repository=highlight_repository,
-        highlight_style_repository=highlight_style_repository,
         label_resolution_service=label_resolution_service,
     )
     highlight_delete_use_case = providers.Factory(
@@ -153,7 +149,6 @@ class ReadingContainer(containers.DeclarativeContainer):
         deduplication_service=highlight_deduplication_service,
         book_locations_service=book_locations_service,
         file_repository=file_repository,
-        highlight_style_repository=highlight_style_repository,
         embedding_enqueuer=embedding_enqueuer,
     )
 
@@ -181,17 +176,14 @@ class ReadingContainer(containers.DeclarativeContainer):
         GetBookHighlightLabelsUseCase,
         highlight_label_query=highlight_label_query,
     )
-    update_highlight_label_use_case = providers.Factory(
-        UpdateHighlightLabelUseCase,
-        highlight_style_repository=highlight_style_repository,
+    edit_highlight_label_use_case = providers.Factory(
+        EditHighlightLabelUseCase,
+        book_repository=book_repository,
+        highlight_label_repository=highlight_label_repository,
     )
     get_global_highlight_labels_use_case = providers.Factory(
         GetGlobalHighlightLabelsUseCase,
         highlight_label_query=highlight_label_query,
-    )
-    create_global_highlight_label_use_case = providers.Factory(
-        CreateGlobalHighlightLabelUseCase,
-        highlight_style_repository=highlight_style_repository,
     )
 
     # Reading sessions

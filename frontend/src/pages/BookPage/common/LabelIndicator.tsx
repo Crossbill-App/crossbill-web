@@ -12,7 +12,7 @@ interface LabelIndicatorProps {
 export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicatorProps) => {
   const { t } = useTranslation();
 
-  if (!label?.ui_color) {
+  if (!label) {
     return null;
   }
 
@@ -25,8 +25,8 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
         label={label.text}
         onClick={onClick}
         sx={{
-          backgroundColor: label.ui_color,
-          color: getContrastColor(label.ui_color),
+          backgroundColor: label.display_color,
+          color: getContrastColor(label.display_color),
           fontWeight: 500,
           fontSize: size === 'small' ? '0.7rem' : '0.8rem',
           height: size === 'small' ? 22 : 26,
@@ -47,7 +47,7 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
         width: dotSize,
         height: dotSize,
         borderRadius: '50%',
-        backgroundColor: label.ui_color,
+        backgroundColor: label.display_color,
         flexShrink: 0,
         border: 'none',
         padding: 0,

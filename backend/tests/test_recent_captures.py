@@ -13,7 +13,7 @@ from tests.conftest import (
     create_test_book,
     create_test_chapter,
     create_test_highlight,
-    create_test_highlight_style,
+    create_test_highlight_label,
 )
 
 DEFAULT_USER_ID = 1
@@ -86,12 +86,8 @@ class TestRecentCaptures:
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book, test_user: User
     ) -> None:
         chapter = await create_test_chapter(db_session, test_book, name="Chapter One")
-        style = await create_test_highlight_style(
-            db_session,
-            user_id=test_user.id,
-            book_id=test_book.id,
-            label="Worth returning to",
-            ui_color="#eb5757",
+        await create_test_highlight_label(
+            db_session, test_user.id, test_book.id, "red", "Worth returning to"
         )
         await create_test_highlight(
             db_session,
@@ -100,7 +96,7 @@ class TestRecentCaptures:
             "a passage",
             "2026-08-30 09:00:00",
             chapter_id=chapter.id,
-            highlight_style_id=style.id,
+            color="red",
         )
 
         (capture,) = await get_captures(client)
@@ -110,8 +106,11 @@ class TestRecentCaptures:
         assert "page" not in capture
         assert capture["captured_at"] == "2026-08-30T09:00:00"
         assert capture["day"] == "2026-08-30"
-        assert capture["label"]["text"] == "Worth returning to"
-        assert capture["label"]["ui_color"] == "#eb5757"
+        assert capture["label"] == {
+            "color": "red",
+            "text": "Worth returning to",
+            "display_color": "#EF4444",
+        }
 
     async def test_a_note_carries_its_kind_and_body(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book

@@ -1029,7 +1029,7 @@ test('jumping to a highlight writes no reading position', async () => {
 });
 
 test('a book is opened with its highlights drawn on the page', async () => {
-  const highlight = aHighlight({ id: 300, label: { ui_color: '#F59E0B' } });
+  const highlight = aHighlight({ id: 300, label: { color: 'yellow', display_color: '#F59E0B' } });
   worker.use(
     ...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights: [highlight] })] }) })
       .handlers

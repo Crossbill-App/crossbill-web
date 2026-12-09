@@ -9,10 +9,10 @@
  * Resolved label info for a highlight.
  */
 export interface HighlightLabel {
-  /** ID of the highlight style */
-  highlight_style_id?: number | null;
+  /** The e-reader's name for the highlight's colour */
+  color: string;
   /** Resolved label text */
   text?: string | null;
-  /** Resolved UI color */
-  ui_color?: string | null;
+  /** Hex colour the app draws the highlight in */
+  display_color: string;
 }

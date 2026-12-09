@@ -14,7 +14,7 @@ from tests.conftest import (
     FIRST_TEN_CHARACTERS,
     create_test_book,
     create_test_highlight,
-    create_test_highlight_style,
+    create_test_highlight_label,
 )
 from tests.unit.infrastructure.conftest import AddChapter
 
@@ -36,7 +36,7 @@ async def add_highlight(
     datetime_str: str,
     chapter_id: int | None = None,
     deleted_at: datetime | None = None,
-    highlight_style_id: int | None = None,
+    color: str = "gray",
     offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
     """A matchable highlight on the book, owned by the default user."""
@@ -48,7 +48,7 @@ async def add_highlight(
         datetime_str=datetime_str,
         chapter_id=chapter_id,
         deleted_at=deleted_at,
-        highlight_style_id=highlight_style_id,
+        color=color,
         offsets=offsets,
     )
 
@@ -173,20 +173,14 @@ async def test_tags_flashcards_and_the_resolved_label_ride_along(
     query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:
     chapter = await add_chapter(test_book, "Only", chapter_number=1)
-    style = await create_test_highlight_style(
-        db_session=db_session,
-        user_id=DEFAULT_USER_ID,
-        book_id=test_book.id,
-        label="Key idea",
-        ui_color="#123456",
-    )
+    await create_test_highlight_label(db_session, DEFAULT_USER_ID, test_book.id, "red", "Key idea")
     highlight = await add_highlight(
         db_session,
         test_book,
         "needle with context",
         "2024-01-01 10:00:00",
         chapter_id=chapter.id,
-        highlight_style_id=style.id,
+        color="red",
     )
     tag = Tag(book_id=test_book.id, user_id=DEFAULT_USER_ID, name="theme")
     db_session.add(tag)
@@ -219,9 +213,11 @@ async def test_tags_flashcards_and_the_resolved_label_ride_along(
     assert [card.question for card in match.flashcards] == ["Q?"]
     assert [card.note_id for card in match.flashcards] == [note.id]
     assert match.label is not None
-    assert match.label.highlight_style_id == style.id
-    assert match.label.text == "Key idea"
-    assert match.label.ui_color == "#123456"
+    assert (match.label.color, match.label.text, match.label.display_color) == (
+        "red",
+        "Key idea",
+        "#EF4444",
+    )
 
 
 async def test_the_limit_keeps_the_most_relevant_matches_and_lists_them_in_book_order(

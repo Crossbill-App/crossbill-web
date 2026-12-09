@@ -19,16 +19,16 @@ from src.domain.common.value_objects import (
     CharacterRange,
     ContentHash,
     HighlightId,
-    HighlightStyleId,
     UserId,
     XPointRange,
 )
-from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
 from src.domain.reading.exceptions import TagFromAnotherBookError
+from src.domain.reading.value_objects.highlight_label import LabelableColor
 
 # What a highlight is drawn in when whoever made it named no colour or drawing style.
 DEFAULT_COLOR: Final = "gray"
-DEFAULT_DRAWING_STYLE: Final = KOREADER_DEFAULT_DRAWER
+# The drawer KOReader uses unless the reader picked another.
+DEFAULT_DRAWING_STYLE: Final = "lighten"
 
 
 @dataclass
@@ -61,7 +61,6 @@ class Highlight(AggregateRoot[HighlightId]):
     chapter_id: ChapterId | None = None
 
     # Style
-    highlight_style_id: HighlightStyleId | None = None
     # The e-reader's own names, kept as sent so they can be synced back.
     color: str = DEFAULT_COLOR
     drawing_style: str = DEFAULT_DRAWING_STYLE
@@ -147,23 +146,15 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.removed_from_devices_at = None
 
-    def file_under(
-        self, highlight_style_id: HighlightStyleId, color: str, drawing_style: str
-    ) -> None:
-        """Move this highlight to another highlighter's style, and draw it as that one.
+    def recolor(self, color: LabelableColor, drawing_style: str | None = None) -> None:
+        """Draw this highlight in another colour, and in another drawing style if one is given.
 
-        Which highlighter a passage was marked with is the highlight's own, so
-        changing a highlight's colour repoints it at the style for that colour
-        rather than editing the style it was under -- that one is shared with
-        every other highlight of the same colour in the book.
-
-        Filing a highlight under the style it is already under is no error: the
-        colour it is drawn in is the same either way, and a reader tapping the
-        colour it already wears asked for nothing else.
+        Its label follows from the colour. The colour it already wears is no
+        error: a reader tapping it asked for nothing else.
         """
-        self.highlight_style_id = highlight_style_id
-        self.color = color
-        self.drawing_style = drawing_style
+        self.color = color.value
+        if drawing_style is not None:
+            self.drawing_style = drawing_style
         self.updated_at = dt_module.datetime.now(UTC)
 
     def add_tag(self, tag_book_id: BookId) -> None:
@@ -192,7 +183,6 @@ class Highlight(AggregateRoot[HighlightId]):
         xpoints: XPointRange,
         offsets: CharacterRange,
         chapter_id: ChapterId | None = None,
-        highlight_style_id: HighlightStyleId | None = None,
         color: str | None = None,
         drawing_style: str | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
@@ -236,7 +226,6 @@ class Highlight(AggregateRoot[HighlightId]):
             chapter_id=chapter_id,
             xpoints=xpoints,
             offsets=offsets,
-            highlight_style_id=highlight_style_id,
             color=color or DEFAULT_COLOR,
             drawing_style=drawing_style or DEFAULT_DRAWING_STYLE,
             datetime=device_datetime,
@@ -264,7 +253,6 @@ class Highlight(AggregateRoot[HighlightId]):
         color: str,
         drawing_style: str,
         chapter_id: ChapterId | None = None,
-        highlight_style_id: HighlightStyleId | None = None,
         deleted_at: dt_module.datetime | None = None,
         removed_from_devices_at: dt_module.datetime | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
@@ -284,7 +272,6 @@ class Highlight(AggregateRoot[HighlightId]):
             chapter_id=chapter_id,
             xpoints=xpoints,
             offsets=offsets,
-            highlight_style_id=highlight_style_id,
             color=color,
             drawing_style=drawing_style,
             datetime=device_datetime,

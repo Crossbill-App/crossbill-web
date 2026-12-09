@@ -4,21 +4,14 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { LabelableColor } from './labelableColor.ts';
 
 /**
- * Which highlighter one highlight should be drawn with from now on.
- *
- * A colour rather than a style id: the nine colours are what a reader picks
- * from, and the book's style for the one they picked is created on the spot
- * when the book has none, the way making a highlight in it would.
+ * The colour one highlight should be drawn in from now on.
  */
 export interface HighlightColorChange {
-  /**
-   * A KOReader colour name, such as `yellow`
-   * @minLength 1
-   * @maxLength 50
-   */
-  device_color: string;
-  /** The drawer that colour is drawn with, defaulting to KOReader's `lighten` */
+  /** One of the nine KOReader colours */
+  device_color: LabelableColor;
+  /** The drawer to draw it with; the highlight keeps its own when omitted */
   device_style?: string | null;
 }

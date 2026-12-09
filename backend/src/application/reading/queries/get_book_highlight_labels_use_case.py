@@ -1,8 +1,8 @@
 """Read use case for a book's highlight-label list."""
 
 from src.application.reading.queries.highlight_labels import (
+    BookHighlightLabelView,
     HighlightLabelQueryProtocol,
-    HighlightLabelView,
 )
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
@@ -14,7 +14,7 @@ class GetBookHighlightLabelsUseCase:
     def __init__(self, highlight_label_query: HighlightLabelQueryProtocol) -> None:
         self.highlight_label_query = highlight_label_query
 
-    async def execute(self, book_id: int, user_id: int) -> tuple[HighlightLabelView, ...]:
+    async def execute(self, book_id: int, user_id: int) -> tuple[BookHighlightLabelView, ...]:
         """Return the book's labels.
 
         Raises:

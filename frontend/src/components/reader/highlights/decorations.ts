@@ -1,7 +1,7 @@
 import type { Highlight, HighlightLocatorResponse } from '@/api/generated/model';
 import { fromLocatorSchema } from '@/components/reader/api/apiLocators.ts';
 import type { EbookDecoration, EbookLocation } from '@/components/reader/engine/EbookReader.ts';
-import { DEFAULT_LABEL_COLOR, hexTint } from '@/utils/colorUtils.ts';
+import { DEFAULT_LABEL_COLOR } from '@/utils/colorUtils.ts';
 
 // The label palette is saturated enough to carry a chip, and at full strength
 // over a paragraph it is a wall rather than a highlight.
@@ -38,7 +38,7 @@ export const heldPassageDecoration = (location: EbookLocation): EbookDecoration 
 });
 
 const tintFor = (highlight: Highlight): string =>
-  hexTint(highlight.label?.ui_color, DEFAULT_LABEL_COLOR);
+  highlight.label?.display_color ?? DEFAULT_LABEL_COLOR;
 
 /** One book's highlights as the reader draws them: those with a Locator, in their labels' colours. */
 export const highlightDecorations = (

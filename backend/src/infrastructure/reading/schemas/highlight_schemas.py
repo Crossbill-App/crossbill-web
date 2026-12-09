@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from src.domain.reading.entities.highlight_style import KOREADER_DEFAULT_DRAWER
+from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.reading.schemas.bookmark_schemas import Bookmark
 from src.infrastructure.tagging.schemas.tag_schemas import (
     TagGroupInBook,
@@ -89,9 +89,9 @@ class HighlightCreate(HighlightBase):
 class HighlightLabel(BaseModel):
     """Resolved label info for a highlight."""
 
-    highlight_style_id: int | None = Field(None, description="ID of the highlight style")
+    color: str = Field(..., description="The e-reader's name for the highlight's colour")
     text: str | None = Field(None, description="Resolved label text")
-    ui_color: str | None = Field(None, description="Resolved UI color")
+    display_color: str = Field(..., description="Hex colour the app draws the highlight in")
 
 
 class HighlightResponseBase(HighlightBase):
@@ -296,51 +296,46 @@ class BookDetails(BaseModel):
 
 
 class HighlightLabelInBook(BaseModel):
-    """Schema for a highlight label as shown in book context."""
+    """One colour a book's highlights are drawn in, with what it is called there."""
 
-    id: int
-    device_color: str | None = Field(None, description="Device highlight color")
-    device_style: str | None = Field(None, description="Device drawing style")
-    label: str | None = Field(None, description="User-assigned label")
-    ui_color: str | None = Field(None, description="User-chosen UI color")
-    label_source: str = Field(
-        ..., description="Where the label comes from: 'book', 'global', or 'none'"
+    color: str = Field(..., description="The e-reader's name for the colour, such as `yellow`")
+    display_color: str = Field(..., description="Hex colour the app draws this colour in")
+    label: str | None = Field(None, description="The book's own label for this colour")
+    global_label: str | None = Field(
+        None, description="The global label this colour wears while the book has none"
     )
-    highlight_count: int = Field(..., description="Number of highlights using this style")
+    highlight_count: int = Field(..., description="Number of the book's highlights in this colour")
 
 
-class HighlightLabelUpdate(BaseModel):
-    """Schema for updating a highlight label."""
+class GlobalHighlightLabel(BaseModel):
+    """One labelable colour with its global label."""
 
-    label: str | None = Field(None, description="New label (null to clear)")
-    ui_color: str | None = Field(None, description="New UI color (null to clear)")
+    color: str = Field(..., description="One of the nine KOReader colours, such as `yellow`")
+    display_color: str = Field(..., description="Hex colour the app draws this colour in")
+    label: str | None = Field(None, description="The global label for this colour")
+
+
+class HighlightLabelSet(BaseModel):
+    """The name to give a colour."""
+
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
+class HighlightColorLabel(BaseModel):
+    """A colour and the label it was just given."""
+
+    color: str
+    label: str
 
 
 class HighlightColorChange(BaseModel):
-    """Which highlighter one highlight should be drawn with from now on.
+    """The colour one highlight should be drawn in from now on."""
 
-    A colour rather than a style id: the nine colours are what a reader picks
-    from, and the book's style for the one they picked is created on the spot
-    when the book has none, the way making a highlight in it would.
-    """
-
-    device_color: DeviceName = Field(..., description="A KOReader colour name, such as `yellow`")
+    device_color: LabelableColor = Field(..., description="One of the nine KOReader colours")
     device_style: DeviceName | None = Field(
         None,
-        description=(
-            "The drawer that colour is drawn with, defaulting to KOReader's "
-            f"`{KOREADER_DEFAULT_DRAWER}`"
-        ),
+        description="The drawer to draw it with; the highlight keeps its own when omitted",
     )
-
-
-class HighlightLabelCreate(BaseModel):
-    """Schema for creating a global highlight label."""
-
-    device_color: str | None = Field(None, description="Device color to label")
-    device_style: str | None = Field(None, description="Device style to label")
-    label: str | None = Field(None, description="Label to assign")
-    ui_color: str | None = Field(None, description="UI color to assign")
 
 
 class HighlightDeleteRequest(BaseModel):

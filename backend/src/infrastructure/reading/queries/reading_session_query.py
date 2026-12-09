@@ -19,7 +19,6 @@ from src.application.reading.queries.reading_sessions import (
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.domain.reading.services.read_text import PageViewTotals
 from src.infrastructure.common.queries.row_mappers import label_view
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -112,7 +111,7 @@ class ReadingSessionQuery:
         self,
         session_ids: list[int],
         user_id: UserId,
-        labels: dict[int, ResolvedLabel],
+        labels: dict[str, str],
     ) -> dict[int, tuple[SessionHighlightView, ...]]:
         """Load the live highlights of each session, in the order they sit in the book."""
         if not session_ids:
@@ -163,7 +162,7 @@ def _session_view(
     )
 
 
-def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> SessionHighlightView:
+def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> SessionHighlightView:
     """Map a session's highlight row to the view DTO."""
     return SessionHighlightView(
         id=row.id,
@@ -171,7 +170,7 @@ def _highlight_view(row: HighlightORM, labels: dict[int, ResolvedLabel]) -> Sess
         chapter_id=row.chapter_id,
         text=row.text,
         datetime=row.datetime,
-        label=label_view(row.highlight_style_id, labels),
+        label=label_view(row.color, labels),
         removed_from_devices=row.removed_from_devices_at is not None,
         created_at=row.created_at,
         updated_at=row.updated_at,

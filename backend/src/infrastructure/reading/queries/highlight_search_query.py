@@ -24,7 +24,6 @@ from src.application.reading.queries.highlight_search import (
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.infrastructure.common.queries.row_mappers import highlight_row
 from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern, is_postgres
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -107,7 +106,7 @@ class HighlightSearchQuery:
 
 
 def _group_by_chapter(
-    matches: Sequence[HighlightORM], labels: dict[int, ResolvedLabel]
+    matches: Sequence[HighlightORM], labels: dict[str, str]
 ) -> tuple[SearchChapterView, ...]:
     """Bucket matches into their chapters, ordered by chapter number.
 
@@ -129,7 +128,7 @@ def _group_by_chapter(
 def _chapter_view(
     chapter: ChapterORM,
     matches: list[HighlightORM],
-    labels: dict[int, ResolvedLabel],
+    labels: dict[str, str],
 ) -> SearchChapterView:
     """Map a chapter and the matches inside it to the view DTO."""
     return SearchChapterView(

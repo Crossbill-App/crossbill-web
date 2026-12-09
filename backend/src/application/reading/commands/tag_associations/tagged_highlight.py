@@ -9,10 +9,9 @@ from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
 from src.domain.tagging.entities.tag import Tag
 
-TaggedHighlight = tuple[Highlight, list[Flashcard], list[Tag], dict[int, ResolvedLabel]]
+TaggedHighlight = tuple[Highlight, list[Flashcard], list[Tag], dict[str, str]]
 
 
 async def require_highlight_in_book(
@@ -41,7 +40,7 @@ async def load_tagged_highlight(
         raise HighlightNotFoundError(highlight_id.value)
     highlight, flashcards, tags = result
 
-    labels: dict[int, ResolvedLabel] = {}
+    labels: dict[str, str] = {}
     if label_resolution_service is not None:
         labels = await label_resolution_service.resolve_for_book(user_id, highlight.book_id)
 

@@ -44,7 +44,7 @@ from src.domain.common.value_objects.ids import TagGroupId
 from src.domain.identity.entities.user import User
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight as DomainHighlight
-from src.domain.reading.services.highlight_style_resolver import ResolvedLabel
+from src.domain.reading.value_objects.highlight_label import display_color_for
 from src.domain.tagging.entities.tag import Tag as DomainTag
 from src.domain.tagging.exceptions import TagGroupNotFoundError, TagNotFoundError
 from src.infrastructure.common.di import inject_use_case
@@ -73,12 +73,8 @@ def _highlight_schema(
     highlight: DomainHighlight,
     flashcards: list[Flashcard],
     tags: list[DomainTag],
-    labels: dict[int, ResolvedLabel],
+    labels: dict[str, str],
 ) -> Highlight:
-    resolved = (
-        labels.get(highlight.highlight_style_id.value) if highlight.highlight_style_id else None
-    )
-
     return Highlight(
         id=highlight.id.value,
         book_id=highlight.book_id.value,
@@ -88,14 +84,10 @@ def _highlight_schema(
         chapter_number=None,
         datetime=highlight.datetime,
         label=HighlightLabel(
-            highlight_style_id=highlight.highlight_style_id.value
-            if highlight.highlight_style_id
-            else None,
-            text=resolved.label if resolved else None,
-            ui_color=resolved.ui_color if resolved else None,
-        )
-        if highlight.highlight_style_id
-        else None,
+            color=highlight.color,
+            text=labels.get(highlight.color),
+            display_color=display_color_for(highlight.color),
+        ),
         removed_from_devices=highlight.is_removed_from_devices(),
         tags=[
             TagInBook(

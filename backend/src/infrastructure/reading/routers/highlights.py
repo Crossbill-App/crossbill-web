@@ -22,6 +22,7 @@ from src.application.reading.queries.highlight_search_use_case import (
 )
 from src.core import container
 from src.domain.identity.entities.user import User
+from src.domain.reading.value_objects.highlight_label import display_color_for
 from src.infrastructure.common.client_version import (
     UPGRADE_REQUIRED_RESPONSES,
     require_koreader_plugin,
@@ -232,17 +233,16 @@ async def change_highlight_color(
         inject_use_case(container.reading.change_highlight_color_use_case)
     ),
 ) -> HighlightLabel:
-    """Draw one highlight in another of KOReader's colours.
+    """Draw one highlight in another of KOReader's nine colours.
 
-    Only this highlight moves. The label naming a colour belongs to the style
-    every highlight of that colour in the book shares, so recolouring one of
-    them files it under another style rather than repainting the rest.
+    Only this highlight changes, and it then wears the label its new colour has
+    in the book. A colour outside the nine is refused with 422.
 
     \f
     Args:
         book_id: ID of the book
         highlight_id: ID of the highlight to recolour
-        request: The KOReader colour and drawer to draw the highlight with
+        request: The colour, and optionally the drawer, to draw the highlight with
         use_case: ChangeHighlightColorUseCase injected via dependency container
 
     Returns:
@@ -252,17 +252,13 @@ async def change_highlight_color(
         BookNotFoundError: If the book is not found (answers 404)
         HighlightNotFoundError: If the book holds no such live highlight (answers 404)
     """
-    highlight, resolved = await use_case.execute(
+    highlight, label = await use_case.execute(
         book_id=book_id,
         highlight_id=highlight_id,
         user_id=current_user.id.value,
-        device_color=request.device_color,
-        device_style=request.device_style,
+        color=request.device_color,
+        drawing_style=request.device_style,
     )
     return HighlightLabel(
-        highlight_style_id=highlight.highlight_style_id.value
-        if highlight.highlight_style_id
-        else None,
-        text=resolved.label if resolved else None,
-        ui_color=resolved.ui_color if resolved else None,
+        color=highlight.color, text=label, display_color=display_color_for(highlight.color)
     )

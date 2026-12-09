@@ -1,5 +1,6 @@
 import { aBookDetails, aBookmark, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
+import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
   expectQuestionEditedInTab,
   expectSuggestionAccepted,
@@ -159,7 +160,7 @@ test('composes date, search, tag, and label filters and shows the generic empty 
     text: 'All filters match',
     datetime: '2026-07-05T12:00:00',
     tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-    label: { highlight_style_id: 10, text: 'Important', ui_color: '#ff0000' },
+    label: { color: 'yellow', text: 'Important', display_color: '#F59E0B' },
   });
   const searchChapters = [
     aChapter({
@@ -171,21 +172,21 @@ test('composes date, search, tag, and label filters and shows the generic empty 
           text: 'Wrong tag',
           datetime: '2026-07-05T12:00:00',
           tags: [{ id: 2, name: 'Other', tag_group_id: null }],
-          label: { highlight_style_id: 10 },
+          label: { color: 'yellow', display_color: '#F59E0B' },
         }),
         aHighlight({
           id: 403,
           text: 'Wrong label',
           datetime: '2026-07-05T12:00:00',
           tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-          label: { highlight_style_id: 11 },
+          label: { color: 'red', display_color: '#EF4444' },
         }),
         aHighlight({
           id: 404,
           text: 'Wrong date',
           datetime: '2026-07-06T12:00:00',
           tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-          label: { highlight_style_id: 10 },
+          label: { color: 'yellow', display_color: '#F59E0B' },
         }),
       ],
     }),
@@ -204,7 +205,7 @@ test('composes date, search, tag, and label filters and shows the generic empty 
   );
 
   const screen = await renderApp({
-    path: '/book/1/highlights?search=filters&tagId=1&labelId=10&from=2026-07-05&to=2026-07-05',
+    path: '/book/1/highlights?search=filters&tagId=1&labelColor=yellow&from=2026-07-05&to=2026-07-05',
   });
 
   await expect.element(screen.getByText('All filters match')).toBeVisible();
@@ -219,10 +220,8 @@ test('composes date, search, tag, and label filters and shows the generic empty 
     replace: true,
   });
 
-  await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
-
   // One control undoes all four: search, tag, label and date range.
-  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await clearFiltersFromEmptyState();
 
   await expect.element(screen.getByText('All filters match')).toBeVisible();
   await expect.element(screen.getByText('Wrong tag')).toBeVisible();
@@ -331,12 +330,10 @@ test('the labels section appears with a single label', async () => {
       HttpResponse.json({
         items: [
           {
-            id: 10,
-            device_color: 'yellow',
-            device_style: 'lighten',
+            color: 'yellow',
+            display_color: '#F59E0B',
             label: 'Important',
-            ui_color: '#F59E0B',
-            label_source: 'book',
+            global_label: null,
             highlight_count: 3,
           },
         ],
