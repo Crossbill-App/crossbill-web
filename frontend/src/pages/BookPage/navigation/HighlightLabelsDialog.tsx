@@ -23,9 +23,19 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
 
   const { color } = label;
   const colour = deviceColorName(color);
+  // A colour the e-reader sent that is not one of KOReader's nine takes no label.
+  const labelable = isLabelableColor(color);
+  const inherited = labelable && !label.label ? label.global_label : null;
+
+  const hint = () => {
+    if (!labelable) return t('book.navigation.labelsDialog.notLabelable');
+    // The placeholder alone would read as a prompt to type, not as a name in force.
+    if (inherited) return t('book.navigation.labelsDialog.inherited');
+    return undefined;
+  };
 
   const submitName = () => {
-    if (edits.isSaving || !isLabelableColor(color)) return;
+    if (edits.isSaving || !labelable) return;
     const trimmed = name.trim();
     if (trimmed !== (label.label || '')) edits.save(color, trimmed);
   };
@@ -51,9 +61,9 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
             submitName();
           }
         }}
-        // A colour the e-reader sent that is not one of KOReader's nine takes no label.
-        disabled={!isLabelableColor(color)}
-        placeholder={label.global_label || t('common.placeholders.labelName')}
+        disabled={!labelable}
+        placeholder={labelable ? inherited || t('common.placeholders.labelName') : undefined}
+        helperText={hint()}
         // Named per row: several of these fields sit in one dialog, and
         // "Label name..." alone would leave them indistinguishable.
         slotProps={{
