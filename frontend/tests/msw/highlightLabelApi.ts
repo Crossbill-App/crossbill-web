@@ -49,6 +49,9 @@ const withLabel = (book: BookDetails, highlightId: number, label: HighlightLabel
  * from an unnamed colour's dot to a named one's chip observable at all, and a
  * popover anchored to the old element is what put it in the screen's corner.
  *
+ * Naming or clearing a colour round-trips the same way: the next list of labels
+ * serves the name the edit left, so a cleared colour is back on its global label.
+ *
  * Installs the handlers itself, ahead of `bookApi`'s defaults, because the
  * first matching handler wins and `bookApi` serves an empty label list.
  */
@@ -59,6 +62,13 @@ export function highlightLabelApi(
   const recolours: Recorded[] = [];
   const relabels: Recorded[] = [];
   let served = book;
+  let servedLabels = labels;
+
+  const relabel = (color: unknown, label: string | null) => {
+    servedLabels = servedLabels.map((entry) =>
+      entry.color === color ? { ...entry, label } : entry
+    );
+  };
 
   const record = async (into: Recorded[], request: Request) => {
     const body = request.method === 'DELETE' ? null : await request.json();
@@ -68,12 +78,14 @@ export function highlightLabelApi(
 
   const handlers = [
     http.get('/api/v1/books/:bookId', () => HttpResponse.json(served)),
-    http.get('/api/v1/books/:bookId/highlight-labels', () => HttpResponse.json({ items: labels })),
+    http.get('/api/v1/books/:bookId/highlight-labels', () =>
+      HttpResponse.json({ items: servedLabels })
+    ),
     http.patch(
       '/api/v1/books/:bookId/highlights/:highlightId/color',
       async ({ params, request }) => {
         const body = await record(recolours, request);
-        const landed = labels.find((label) => label.color === body.device_color);
+        const landed = servedLabels.find((label) => label.color === body.device_color);
         const moved: HighlightLabel = {
           color: body.device_color,
           text: landed?.label ?? null,
@@ -85,10 +97,12 @@ export function highlightLabelApi(
     ),
     http.put('/api/v1/books/:bookId/highlight-labels/:color', async ({ params, request }) => {
       const body = await record(relabels, request);
+      relabel(params.color, body.label);
       return HttpResponse.json({ color: params.color, label: body.label });
     }),
-    http.delete('/api/v1/books/:bookId/highlight-labels/:color', async ({ request }) => {
+    http.delete('/api/v1/books/:bookId/highlight-labels/:color', async ({ params, request }) => {
       await record(relabels, request);
+      relabel(params.color, null);
       return new HttpResponse(null, { status: 204 });
     }),
   ];
