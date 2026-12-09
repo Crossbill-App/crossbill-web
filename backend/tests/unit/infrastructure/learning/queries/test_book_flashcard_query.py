@@ -173,33 +173,21 @@ async def test_label_comes_from_the_label_resolution_service(
     labelled_colour: HighlightLabel,
 ) -> None:
     """The rule-derived label is resolved by the shared service, not re-encoded in SQL."""
-    highlight = await add_highlight(db_session, test_book, "Labelled", color=labelled_colour.color)
-    await add_flashcard(db_session, test_book, highlight=highlight)
+    for text, color in (("Labelled", labelled_colour.color), ("Unnamed", "blue")):
+        highlight = await add_highlight(db_session, test_book, text, color=color)
+        await add_flashcard(db_session, test_book, highlight=highlight)
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    embedded = view[0].highlight
-    assert embedded is not None
-    assert embedded.label is not None
-    assert (embedded.label.color, embedded.label.text, embedded.label.display_color) == (
-        labelled_colour.color,
-        labelled_colour.label,
-        "#F59E0B",
-    )
-
-
-async def test_a_highlight_in_an_unnamed_colour_carries_the_colour_and_no_label_text(
-    query: BookFlashcardQuery, db_session: AsyncSession, test_book: Book
-) -> None:
-    highlight = await add_highlight(db_session, test_book, "Unnamed", color="blue")
-    await add_flashcard(db_session, test_book, highlight=highlight)
-
-    view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
-
-    embedded = view[0].highlight
-    assert embedded is not None
-    assert embedded.label is not None
-    assert (embedded.label.color, embedded.label.text) == ("blue", None)
+    labels = {card.highlight.text: card.highlight.label for card in view if card.highlight}
+    assert labels["Labelled"] is not None
+    assert labels["Unnamed"] is not None
+    assert (
+        labels["Labelled"].color,
+        labels["Labelled"].text,
+        labels["Labelled"].display_color,
+    ) == (labelled_colour.color, labelled_colour.label, "#F59E0B")
+    assert (labels["Unnamed"].color, labels["Unnamed"].text) == ("blue", None)
 
 
 async def test_soft_deleted_highlight_keeps_its_id_but_is_not_rendered(
