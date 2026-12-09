@@ -1,3 +1,4 @@
+import { useGetBookHighlightLabels } from '@/api/generated/highlight-labels/highlight-labels.ts';
 import { useChangeHighlightColor } from '@/api/generated/highlights/highlights.ts';
 import { useHighlightLabelSave } from '@/components/highlights/useHighlightLabelSave.ts';
 import { ColorSwatchPicker } from '@/components/inputs/ColorSwatchPicker.tsx';
@@ -30,7 +31,6 @@ interface HighlightStyleContentProps {
   highlightId: number;
   /** The colour the highlight is drawn in, by the name KOReader stores. */
   color: string;
-  currentLabel?: string | null;
   submitRef: MutableRefObject<(() => void) | null>;
   onClose: () => void;
 }
@@ -39,20 +39,25 @@ const HighlightStyleContent = ({
   bookId,
   highlightId,
   color,
-  currentLabel,
   submitRef,
   onClose,
 }: HighlightStyleContentProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
   const mutationErrorHandler = useMutationErrorHandler();
-  const [labelText, setLabelText] = useState(currentLabel || '');
   const saveStatus = useSaveStatus();
+
+  // The book's own label is what the field edits. The label the highlight wears
+  // may be the global one, which this book can override but not clear.
+  const { data } = useGetBookHighlightLabels(bookId);
+  const inBook = data?.items.find((candidate) => candidate.color === color);
+  const bookLabel = inBook?.label || '';
+  const [labelText, setLabelText] = useState(bookLabel);
 
   // The field follows the colour the highlight has just been moved to, whose
   // label is another one's. Reset rather than remounted: a popover rebuilt under
   // the reader mid-edit reads as a second one opening on top of the first.
-  useResetOnChange([color], () => setLabelText(currentLabel || ''));
+  useResetOnChange([color, bookLabel], () => setLabelText(bookLabel));
 
   const labelSave = useHighlightLabelSave(bookId, saveStatus);
 
@@ -70,9 +75,9 @@ const HighlightStyleContent = ({
   });
 
   const handleLabelSubmit = () => {
-    if (labelSave.isSaving || !isLabelableColor(color)) return;
+    if (labelSave.isSaving || !inBook || !isLabelableColor(color)) return;
     const trimmed = labelText.trim();
-    if (trimmed !== (currentLabel || '')) labelSave.save(color, trimmed);
+    if (trimmed !== bookLabel) labelSave.save(color, trimmed);
   };
 
   // Expose submit to the outer Popover so it can call it before closing
@@ -117,7 +122,7 @@ const HighlightStyleContent = ({
           }
         }}
         disabled={!isLabelableColor(color)}
-        placeholder={t('common.placeholders.labelName')}
+        placeholder={inBook?.global_label || t('common.placeholders.labelName')}
         size="small"
         fullWidth
       />
@@ -133,7 +138,6 @@ interface HighlightStylePopoverProps {
   bookId: number;
   highlightId: number;
   color: string;
-  currentLabel?: string | null;
 }
 
 /** What a highlight is drawn with: its own colour, and the name of that colour. */
@@ -144,7 +148,6 @@ export const HighlightStylePopover = ({
   bookId,
   highlightId,
   color,
-  currentLabel,
 }: HighlightStylePopoverProps) => {
   const submitRef = useRef<(() => void) | null>(null);
 
@@ -166,7 +169,6 @@ export const HighlightStylePopover = ({
           bookId={bookId}
           highlightId={highlightId}
           color={color}
-          currentLabel={currentLabel}
           submitRef={submitRef}
           onClose={onClose}
         />

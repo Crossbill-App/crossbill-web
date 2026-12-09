@@ -91,7 +91,7 @@ def test_a_labelled_style_becomes_the_label_of_its_scope_and_colour(
         styles.insert(),
         [
             style(1, "yellow", "lighten", "Key idea", ui_color="#ff0000"),
-            style(2, "red", None, " Disagree "),
+            style(2, "red", None, "\tDisagree \n"),
             style(3, "yellow", "lighten", "Important", book_id=None),
             style(4, "green", None, "Agree", book_id=None),
             style(5, "yellow", "lighten", "Someone else's", user_id=2, book_id=20),
@@ -170,6 +170,7 @@ def test_a_label_on_a_drawing_style_alone_is_dropped_and_counted(
             style(2, None, "strikeout", "Struck", book_id=None),
             style(3, None, None, "Nothing to hang on"),
             style(4, "yellow", "lighten", "Kept"),
+            style(5, "magenta", "lighten", "Not a KOReader colour"),
         ],
     )
 
@@ -179,16 +180,17 @@ def test_a_label_on_a_drawing_style_alone_is_dropped_and_counted(
     assert labels(connection) == [(USER, BOOK, "yellow", "Kept")]
     assert "dropped 2 drawing-style-only labels" in caplog.text
     assert "1 labels on styles with neither colour nor drawing style" in caplog.text
+    assert "1 labels on colours outside KOReader's nine" in caplog.text
 
 
-def test_a_style_without_a_label_leaves_its_colour_and_drawing_style_on_its_highlights(
+def test_a_style_without_a_label_makes_none_and_highlights_keep_their_own_colour(
     connection: sa.Connection,
 ) -> None:
     connection.execute(
         styles.insert(),
         [
             style(1, "yellow", "underscore", None),
-            style(2, "red", None, ""),
+            style(2, "red", None, " \t"),
             style(3, None, None, None),
             style(4, "blue", "lighten", "Labelled"),
         ],
@@ -196,11 +198,9 @@ def test_a_style_without_a_label_leaves_its_colour_and_drawing_style_on_its_high
     connection.execute(
         highlights.insert(),
         [
-            # Drawn as the style says even where the columns had drifted from it.
-            {"id": 10, "highlight_style_id": 1, "color": "gray", "drawing_style": "lighten"},
-            {"id": 11, "highlight_style_id": 2, "color": "gray", "drawing_style": "strikeout"},
-            {"id": 12, "highlight_style_id": 3, "color": "gray", "drawing_style": "lighten"},
-            {"id": 13, "highlight_style_id": 4, "color": "gray", "drawing_style": "lighten"},
+            # The highlight's own columns are the truth since migration 114, not the style's.
+            {"id": 10, "highlight_style_id": 1, "color": "green", "drawing_style": "lighten"},
+            {"id": 13, "highlight_style_id": 4, "color": "blue", "drawing_style": "lighten"},
             {"id": 14, "highlight_style_id": None, "color": "olive", "drawing_style": "invert"},
         ],
     )
@@ -211,9 +211,7 @@ def test_a_style_without_a_label_leaves_its_colour_and_drawing_style_on_its_high
         sa.text("SELECT id, color, drawing_style FROM highlights ORDER BY id")
     )
     assert [tuple(row) for row in drawn] == [
-        (10, "yellow", "underscore"),
-        (11, "red", "strikeout"),
-        (12, "gray", "lighten"),
+        (10, "green", "lighten"),
         (13, "blue", "lighten"),
         (14, "olive", "invert"),
     ]

@@ -141,14 +141,14 @@ export const useCacheEvents = () => {
       /**
        * A highlight was made. The promise settles once the book's details have refetched.
        *
-       * Its labels too: a highlight in a colour the book had no style for makes one.
+       * Its labels too: they list the colours the book's highlights use, with counts.
        */
       highlightCreated: (bookId: number) => {
         invalidate(getGetBookHighlightLabelsQueryKey(bookId));
         return queryClient.invalidateQueries({ queryKey: getGetBookDetailsQueryKey(bookId) });
       },
 
-      /** A highlight label was renamed or recoloured. Book details embeds labels. */
+      /** A colour was named or its name cleared. Book details embeds labels. */
       highlightLabelsChanged: (bookId: number) =>
         invalidate(getGetBookDetailsQueryKey(bookId), getGetBookHighlightLabelsQueryKey(bookId)),
 
@@ -156,7 +156,7 @@ export const useCacheEvents = () => {
        * One highlight was filed under another colour.
        *
        * The labels too, not only the highlight: the colour it moved to may be
-       * one the book had no style for, and both colours' counts have changed.
+       * new to the book, and both colours' counts have changed.
        */
       highlightColorChanged: (bookId: number) =>
         invalidate(getGetBookDetailsQueryKey(bookId), getGetBookHighlightLabelsQueryKey(bookId)),

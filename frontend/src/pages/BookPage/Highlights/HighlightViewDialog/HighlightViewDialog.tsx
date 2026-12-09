@@ -170,7 +170,6 @@ export const HighlightViewDialog = ({
           open={isEditingStyle && labelAnchorEl !== null}
           onClose={() => setIsEditingStyle(false)}
           color={highlight.label.color}
-          currentLabel={highlight.label.text}
           bookId={bookId}
           highlightId={highlight.id}
         />

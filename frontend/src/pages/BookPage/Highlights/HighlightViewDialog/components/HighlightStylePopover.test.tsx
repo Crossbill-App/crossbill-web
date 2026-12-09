@@ -140,6 +140,23 @@ test("naming the colour still writes the book's label for it, not the highlight"
   expect(recolours).toHaveLength(0);
 });
 
+test('a colour the book has not named shows its global label without editing it', async () => {
+  const { relabels } = highlightLabelApi(
+    [aHighlightLabel({ highlight_count: 2, global_label: 'Everywhere' })],
+    aBookOfTwoYellowHighlights()
+  );
+
+  const screen = await openTheStyleEditor();
+  const field = screen.getByPlaceholder('Everywhere');
+  await expect.element(field).toHaveValue('');
+
+  // Left as it is, nothing is written: the global label is not this book's to clear.
+  await userEvent.click(field);
+  await userEvent.keyboard('{Enter}');
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  expect(relabels).toHaveLength(0);
+});
+
 test("the only swatches here are the highlight's own colour", async () => {
   aReaderOfTwoYellowHighlights();
 

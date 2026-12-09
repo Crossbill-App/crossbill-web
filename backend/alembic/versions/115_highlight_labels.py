@@ -5,16 +5,17 @@ The highlight_styles table, with its ui_color, and highlights.highlight_style_id
 
 What becomes of each highlight_styles row:
 
-- With a label and a colour, whether or not it names a drawing style: the label of
-  its scope (the book, or global) and colour. Of several rows landing on the same
-  scope and colour, the colour-only one wins; with none, the one with the most live
-  highlights, the oldest among equals.
+- With a label and one of KOReader's nine colours, whether or not it names a drawing
+  style: the label of its scope (the book, or global) and colour. Of several rows
+  landing on the same scope and colour, the colour-only one wins; with none, the one
+  with the most live highlights, the oldest among equals.
 - With a label and a drawing style but no colour: dropped, and counted in the log.
-  A label on a row with neither is dropped and counted the same way.
+  A label on a row with neither, or on a colour outside the nine, is dropped and
+  counted the same way.
 - Without a label: dropped.
 
-Before any row goes, each highlight is drawn once more in the colour and drawing
-style of its row, as migration 114 drew it.
+Highlights are left as they are: each has carried its own colour and drawing style
+since migration 114.
 
 Downgrade restores the dropped table and column empty; the labels do not go back.
 
@@ -39,8 +40,9 @@ logger = logging.getLogger("alembic.runtime.migration")
 IN_A_BOOK = sa.text("book_id IS NOT NULL")
 GLOBAL = sa.text("book_id IS NULL")
 
-# highlights column -> the highlight_styles column it was copied from
-DRAWN_AS = {"color": "device_color", "drawing_style": "device_style"}
+LABELABLE_COLORS = frozenset(
+    {"yellow", "orange", "red", "purple", "blue", "cyan", "green", "olive", "gray"}
+)
 
 styles = sa.table(
     "highlight_styles",
@@ -54,8 +56,6 @@ styles = sa.table(
 highlights = sa.table(
     "highlights",
     sa.column("highlight_style_id"),
-    sa.column("color"),
-    sa.column("drawing_style"),
     sa.column("deleted_at"),
 )
 
@@ -98,9 +98,7 @@ def upgrade() -> None:
         sqlite_where=GLOBAL,
     )
 
-    connection = op.get_bind()
-    _draw_highlights_as_their_style_rows_say(connection)
-    _move_labels(connection, labels)
+    _move_labels(op.get_bind(), labels)
 
     op.drop_column("highlights", "highlight_style_id")
     op.drop_table("highlight_styles")
@@ -170,24 +168,6 @@ def downgrade() -> None:
     op.drop_table("highlight_labels")
 
 
-def _draw_highlights_as_their_style_rows_say(connection: sa.Connection) -> None:
-    connection.execute(
-        sa.update(highlights)
-        .where(highlights.c.highlight_style_id.is_not(None))
-        .values(
-            {
-                column: sa.func.coalesce(
-                    sa.select(sa.func.nullif(styles.c[source], ""))
-                    .where(styles.c.id == highlights.c.highlight_style_id)
-                    .scalar_subquery(),
-                    highlights.c[column],
-                )
-                for column, source in DRAWN_AS.items()
-            }
-        )
-    )
-
-
 def _move_labels(connection: sa.Connection, labels: sa.Table) -> None:
     live_highlights = (
         sa.select(sa.func.count())
@@ -204,23 +184,27 @@ def _move_labels(connection: sa.Connection, labels: sa.Table) -> None:
             styles.c.book_id,
             sa.func.nullif(styles.c.device_color, "").label("color"),
             sa.func.nullif(styles.c.device_style, "").label("drawing_style"),
-            sa.func.trim(styles.c.label).label("label"),
+            styles.c.label,
             live_highlights.label("live_highlights"),
-        ).where(sa.func.trim(styles.c.label) != "")
+        )
     ).all()
+    labelled = [row for row in labelled if row.label and row.label.strip()]
 
     drawing_style_only = sum(
         row.color is None and row.drawing_style is not None for row in labelled
     )
     colourless = sum(row.color is None and row.drawing_style is None for row in labelled)
+    unlabelable = sum(
+        row.color is not None and row.color not in LABELABLE_COLORS for row in labelled
+    )
 
     # Worst candidate first, so the last one written for a scope and colour wins:
     # the colour-only row, else the one with the most live highlights, else the oldest.
     by_preference = sorted(
-        (row for row in labelled if row.color is not None),
+        (row for row in labelled if row.color in LABELABLE_COLORS),
         key=lambda row: (row.drawing_style is None, row.live_highlights, -row.id),
     )
-    winners = {(row.user_id, row.book_id, row.color): row.label for row in by_preference}
+    winners = {(row.user_id, row.book_id, row.color): row.label.strip() for row in by_preference}
     if winners:
         connection.execute(
             labels.insert(),
@@ -231,9 +215,11 @@ def _move_labels(connection: sa.Connection, labels: sa.Table) -> None:
         )
 
     logger.info(
-        "highlight_labels: kept %d labels, dropped %d drawing-style-only labels and "
-        "%d labels on styles with neither colour nor drawing style",
+        "highlight_labels: kept %d labels, dropped %d drawing-style-only labels, "
+        "%d labels on styles with neither colour nor drawing style and "
+        "%d labels on colours outside KOReader's nine",
         len(winners),
         drawing_style_only,
         colourless,
+        unlabelable,
     )
