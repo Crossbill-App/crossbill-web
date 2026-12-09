@@ -310,6 +310,8 @@ class HighlightRepository:
                     "highlight_style_id": edit.highlight_style_id.value
                     if edit.highlight_style_id
                     else None,
+                    "color": edit.color,
+                    "drawing_style": edit.drawing_style,
                     "koreader_updated_at": edit.koreader_updated_at,
                 }
                 for edit in edits

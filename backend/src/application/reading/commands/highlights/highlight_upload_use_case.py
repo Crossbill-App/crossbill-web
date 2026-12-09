@@ -212,6 +212,8 @@ class HighlightUploadUseCase:
                 xpoints=xpoints,
                 offsets=offsets,
                 highlight_style_id=highlight_style.id,
+                color=data.color,
+                drawing_style=data.drawer,
                 device_datetime=data.datetime,
                 koreader_updated_at=data.datetime_updated,
                 koreader_note=data.koreader_note,
@@ -444,13 +446,15 @@ class HighlightUploadUseCase:
                 if incoming_edited_at <= stored_edited_at:
                     continue
 
+            # The style row and the colour it stands for move together or not at all.
+            drawn_as = incoming if incoming.highlight_style_id is not None else highlight
             edits.append(
                 DeviceEdit(
                     highlight_id=highlight.id,
                     koreader_note=incoming.koreader_note or None,
-                    highlight_style_id=incoming.highlight_style_id
-                    if incoming.highlight_style_id is not None
-                    else highlight.highlight_style_id,
+                    highlight_style_id=drawn_as.highlight_style_id,
+                    color=drawn_as.color,
+                    drawing_style=drawn_as.drawing_style,
                     koreader_updated_at=incoming_edited_at,
                 )
             )

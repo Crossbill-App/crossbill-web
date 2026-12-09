@@ -190,6 +190,15 @@ async def test_a_selection_is_stored_as_a_highlight_the_e_reader_will_recognise(
     assert rows[0].origin_device_id == WEB_READER_DEVICE_ID
 
 
+async def test_a_selection_made_without_a_colour_is_drawn_in_the_defaults(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    await created(client, readable_book)
+
+    (row,) = await stored_highlights(db_session, readable_book)
+    assert (row.color, row.drawing_style) == ("gray", "lighten")
+
+
 async def test_a_selection_reads_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
@@ -293,6 +302,26 @@ async def test_a_note_and_a_label_are_stored_with_the_highlight(
     assert row.highlight_style_id == style.id
 
 
+async def test_a_highlight_filed_under_a_label_is_drawn_in_that_labels_colour(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: models.User,
+    readable_book: models.Book,
+) -> None:
+    style = await create_test_highlight_style(
+        db_session,
+        user_id=test_user.id,
+        book_id=readable_book.id,
+        device_color="olive",
+        device_style="underscore",
+    )
+
+    await created(client, readable_book, highlight_style_id=style.id)
+
+    (row,) = await stored_highlights(db_session, readable_book)
+    assert (row.color, row.drawing_style) == ("olive", "underscore")
+
+
 async def test_another_books_label_is_not_one_this_book_can_be_filed_under(
     client: AsyncClient,
     db_session: AsyncSession,
@@ -320,6 +349,8 @@ async def test_a_colour_is_filed_under_the_books_style_for_it_created_on_the_spo
     assert len(styles) == 1
     assert (styles[0].device_color, styles[0].device_style) == ("yellow", "lighten")
     assert styles[0].id == body["highlight_style_id"]
+    (row,) = await stored_highlights(db_session, readable_book)
+    assert (row.color, row.drawing_style) == ("yellow", "lighten")
 
     labels = await book_labels(client, readable_book)
     assert len(labels) == 1
@@ -357,6 +388,8 @@ async def test_a_drawer_sent_with_the_colour_is_what_the_style_is_created_for(
     assert len(styles) == 1
     assert (styles[0].device_color, styles[0].device_style) == ("yellow", "underscore")
     assert styles[0].id == body["highlight_style_id"]
+    (row,) = await stored_highlights(db_session, readable_book)
+    assert (row.color, row.drawing_style) == ("yellow", "underscore")
 
 
 async def test_a_global_label_for_the_colour_names_the_style_the_colour_creates(
