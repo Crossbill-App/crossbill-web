@@ -74,9 +74,7 @@
     },
     "labelsDialog": {
       "title": "Highlight labels",
-      "nameFor": "Name for {{colour}}",
-      "inherited": "Inherited from your global labels",
-      "notLabelable": "Only KOReader's nine colours take a label"
+      "nameFor": "Name for {{colour}}"
     },
     "tags": {
       "addGroup": "Add group",

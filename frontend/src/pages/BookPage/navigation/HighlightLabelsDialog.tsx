@@ -2,11 +2,12 @@ import { useGetBookHighlightLabelsSuspense } from '@/api/generated/highlight-lab
 import type { HighlightLabelInBook } from '@/api/generated/model';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { ColorDot } from '@/components/highlights/ColorDot.tsx';
+import { LabelNameField } from '@/components/highlights/LabelNameField.tsx';
 import { useHighlightLabelSave } from '@/components/highlights/useHighlightLabelSave.ts';
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { deviceColorName, isLabelableColor } from '@/utils/colorUtils.ts';
-import { Box, Button, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,13 +24,9 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
 
   const { color } = label;
   const colour = deviceColorName(color);
-  // A colour the e-reader sent that is not one of KOReader's nine takes no label.
-  const labelable = isLabelableColor(color);
-  const inherited = labelable && !label.label && !name.trim() ? label.global_label : null;
-  const inheritedHint = inherited ? t('book.navigation.labelsDialog.inherited') : undefined;
 
   const submitName = () => {
-    if (edits.isSaving || !labelable) return;
+    if (edits.isSaving || !isLabelableColor(color)) return;
     const trimmed = name.trim();
     if (trimmed !== (label.label || '')) edits.save(color, trimmed);
   };
@@ -45,28 +42,17 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
           {t('common.counts.highlights', { count: label.highlight_count })}
         </Typography>
       </Stack>
-      <TextField
+      <LabelNameField
+        color={color}
+        bookLabel={label.label}
+        globalLabel={label.global_label}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={setName}
         onBlur={submitName}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            submitName();
-          }
-        }}
-        disabled={!labelable}
-        placeholder={labelable ? inherited || t('common.placeholders.labelName') : undefined}
-        helperText={labelable ? inheritedHint : t('book.navigation.labelsDialog.notLabelable')}
+        onEnter={submitName}
         // Named per row: several of these fields sit in one dialog, and
         // "Label name..." alone would leave them indistinguishable.
-        slotProps={{
-          // The one explanation of a dead field should not be the faintest text in the dialog.
-          formHelperText: { sx: { '&.Mui-disabled': { color: 'text.secondary' } } },
-          htmlInput: { 'aria-label': t('book.navigation.labelsDialog.nameFor', { colour }) },
-        }}
-        size="small"
-        fullWidth
+        ariaLabel={t('book.navigation.labelsDialog.nameFor', { colour })}
       />
       <SavedIndicator status={saveStatus.status} sx={{ mt: 1 }} />
     </Box>

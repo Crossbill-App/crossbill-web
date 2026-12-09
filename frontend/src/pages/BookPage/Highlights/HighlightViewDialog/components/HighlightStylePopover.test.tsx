@@ -149,12 +149,37 @@ test('a colour the book has not named shows its global label without editing it'
   const screen = await openTheStyleEditor();
   const field = screen.getByPlaceholder('Everywhere');
   await expect.element(field).toHaveValue('');
+  // The placeholder alone reads like any hint to type; the description says it is inherited.
+  await expect.element(field).toHaveAccessibleDescription();
 
   // Left as it is, nothing is written: the global label is not this book's to clear.
   await userEvent.click(field);
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('dialog')).toBeVisible();
   expect(relabels).toHaveLength(0);
+});
+
+test("a highlight in a colour outside KOReader's nine takes no label, and says why", async () => {
+  const magenta = { color: 'magenta', text: null, display_color: '#6B7280' };
+  highlightLabelApi(
+    [aHighlightLabel({ ...magenta, highlight_count: 1 })],
+    aBookDetails({
+      chapters: [
+        aChapter({
+          id: 10,
+          highlights: [
+            aHighlight({ id: 301, text: 'Morning arrived without ceremony', label: magenta }),
+          ],
+        }),
+      ],
+    })
+  );
+
+  await openTheStyleEditor();
+
+  const field = page.getByLabelText('Label for magenta');
+  await expect.element(field).toBeDisabled();
+  await expect.element(field).toHaveAccessibleDescription();
 });
 
 test("the only swatches here are the highlight's own colour", async () => {
