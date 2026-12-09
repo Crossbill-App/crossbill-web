@@ -2,6 +2,7 @@
 
 import logging
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, Field
@@ -299,53 +300,37 @@ class CrossbillClient:
 
     # --- Highlight label endpoints ---
 
-    async def get_book_highlight_labels(self, book_id: int) -> list:
-        """Get all highlight labels for a book with resolved labels and counts."""
+    async def get_book_highlight_labels(self, book_id: int) -> dict:
+        """Get the colours a book's highlights use, with their labels and counts."""
         response = await self._request(
             "GET", f"/api/v1/books/{book_id}/highlight-labels"
         )
         return response.json()
 
-    async def get_global_highlight_labels(self) -> list:
-        """Get all global default highlight labels."""
-        response = await self._request("GET", "/api/v1/highlight-labels/global")
+    async def get_global_highlight_labels(self) -> dict:
+        """Get the global label of each of the nine KOReader colours."""
+        response = await self._request("GET", "/api/v1/highlight-labels")
         return response.json()
 
-    async def update_highlight_label(
-        self, style_id: int, label: str | None = None, ui_color: str | None = None
+    async def set_highlight_label(
+        self, color: str, label: str, book_id: int | None = None
     ) -> dict:
-        """Update label text and/or UI color on a highlight style."""
-        body: dict[str, str | None] = {}
-        if label is not None:
-            body["label"] = label
-        if ui_color is not None:
-            body["ui_color"] = ui_color
+        """Name a colour, in one book or globally when no book is given."""
         response = await self._request(
-            "PATCH", f"/api/v1/highlight-labels/{style_id}", json=body
+            "PUT", self._highlight_label_path(color, book_id), json={"label": label}
         )
         return response.json()
 
-    async def create_global_highlight_label(
-        self,
-        device_color: str | None = None,
-        device_style: str | None = None,
-        label: str | None = None,
-        ui_color: str | None = None,
-    ) -> dict:
-        """Create a new global default highlight label."""
-        body: dict[str, str | None] = {}
-        if device_color is not None:
-            body["device_color"] = device_color
-        if device_style is not None:
-            body["device_style"] = device_style
-        if label is not None:
-            body["label"] = label
-        if ui_color is not None:
-            body["ui_color"] = ui_color
-        response = await self._request(
-            "POST", "/api/v1/highlight-labels/global", json=body
-        )
-        return response.json()
+    async def clear_highlight_label(
+        self, color: str, book_id: int | None = None
+    ) -> None:
+        """Remove a colour's label, in one book or globally when no book is given."""
+        await self._request("DELETE", self._highlight_label_path(color, book_id))
+
+    @staticmethod
+    def _highlight_label_path(color: str, book_id: int | None) -> str:
+        scope = f"/books/{book_id}" if book_id is not None else ""
+        return f"/api/v1{scope}/highlight-labels/{quote(color, safe='')}"
 
     # --- Reading session endpoints ---
 
