@@ -14,8 +14,8 @@ page and read them in the [web reader](../../features/web-reader/).
 
 - **Highlights**: the passages you marked, their position in the book, any note
   you typed on the device, and the device they came from.
-- **Highlight styles**: the colour and drawing style of each highlight. You can
-  give each style a [label](../../features/tags-and-organization/) in
+- **Highlight colours**: the colour and drawing style of each highlight. You
+  can give each colour a [label](../../features/tags-and-organization/) in
   Crossbill.
 - **Reading sessions**: when each reading session started and ended, and how far
   you got in the book.

@@ -1,6 +1,6 @@
 ---
 title: KOReader
-description: The optional plugin that syncs highlights, highlight styles and reading sessions from your e-reader, and reviews flashcards on it.
+description: The optional plugin that syncs highlights, their colours and reading sessions from your e-reader, and reviews flashcards on it.
 ---
 
 [KOReader](https://koreader.rocks/) is the e-reader software Crossbill syncs
@@ -9,8 +9,8 @@ with. The Crossbill plugin runs inside KOReader on the device.
 ## What the plugin does
 
 - Syncs your **highlights** with Crossbill and between your devices.
-- Uploads your **highlight styles**, so you can name and recolour them as
-  [labels](../../features/tags-and-organization/) in Crossbill.
+- Uploads the **colour** and drawing style of each highlight, so you can give
+  your colours [labels](../../features/tags-and-organization/) in Crossbill.
 - Uploads your **reading sessions**: when each session started and ended, and
   how far you got in the book.
 - Downloads **chapter digests** to the device, so you can read a chapter's
