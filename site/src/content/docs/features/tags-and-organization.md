@@ -4,7 +4,7 @@ description: Tags, tag groups, and how labels differ from tags.
 ---
 
 Crossbill has two ways to categorize highlights: **tags**, which you create, and
-**labels**, which come from your e-reader's highlight styles.
+**labels**, which name your highlight colours.
 
 ## Tags
 
@@ -33,14 +33,13 @@ You can **rename** or **delete** a group. Deleting a group keeps its tags.
 
 ## Tags and labels
 
-A **label** is the name you give a **highlight style**, the colour or drawing
-style you used on the device.
+A **label** is the name you give a highlight colour.
 
-|                        | Tag                        | Label                           |
-| ---------------------- | -------------------------- | ------------------------------- |
-| Where it comes from    | You create it in Crossbill | Your e-reader's highlight style |
-| How many per highlight | As many as you like        | At most one                     |
-| Scope                  | One book                   | One book or all books           |
+|                        | Tag                             | Label                         |
+| ---------------------- | ------------------------------- | ----------------------------- |
+| What it applies to     | Each highlight or note you pick | Every highlight of one colour |
+| How many per highlight | As many as you like             | At most one                   |
+| Scope                  | One book                        | One book or all books         |
 
-To name or recolour a label, click the coloured dot on a highlight. See
-[Highlights](../highlights/).
+To name a colour or change a highlight's colour, click the coloured dot on a
+highlight. See [Highlights](../highlights/#highlight-colours-and-labels).

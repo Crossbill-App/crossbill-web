@@ -48,14 +48,19 @@ Click a highlight to open it. In the highlight dialog you can:
 The search on this tab matches words. To search all your books by meaning, use
 [semantic search](../semantic-search/) in the app bar.
 
-## Highlight styles and labels
+## Highlight colours and labels
 
-A **highlight style** is the colour and drawing style you used on the device.
-A **label** is the name you give a style, such as "Key idea" for yellow.
+Every highlight has a colour. A highlight from your e-reader keeps the colour
+you used on the device. A **label** is the name you give a colour, such as
+"Key idea" for yellow.
 
-Click the coloured dot on a highlight to name its style and choose the colour
-Crossbill shows it in. A highlight has at most one label, which comes from its
-style. You can set labels for one book or for all books.
+Click the coloured dot on a highlight to change its colour or to name its
+colour. The label applies to every highlight of that colour in the book. A
+highlight has at most one label, which comes from its colour.
+
+A **global label** names a colour in every book that has no label of its own
+for that colour. Set global labels with the `set_highlight_label` tool of the
+[MCP server](../../integrations/mcp-server/).
 
 Labels work differently from [tags](../tags-and-organization/). You add tags
 yourself, and a highlight can have many of them.

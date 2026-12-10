@@ -48,8 +48,8 @@ in the browser where you set them.
 
 ## Highlighting
 
-Your existing highlights are drawn on the page, in the colours your
-[highlight styles](../highlights/#highlight-styles-and-labels) display in.
+Your existing highlights are drawn on the page in
+[their colours](../highlights/#highlight-colours-and-labels).
 
 To make a new one, select some text. A bar appears under the selection:
 

@@ -87,6 +87,10 @@ re-implements the rule in SQL.
 the existing `LabelResolutionService` rather than re-encoding
 `HighlightStyleResolver`'s book-over-global precedence as a `CASE` expression.
 
+> **Updated 2026-12-10.** `HighlightStyleResolver` is gone: see ADR-0005. The
+> rule `LabelResolutionService` carries is now a book's label for a colour, else
+> the global one, and the example holds as before.
+
 This rule is **review-enforced**. There is no static check that distinguishes a
 join from a decision; reviewers must ask "is this SQL making a choice the domain
 already knows how to make?"

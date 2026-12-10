@@ -1700,6 +1700,9 @@ made the same choice for where a session stopped.
   highlights again on its next sync. Storing them with a null would record "no
   single Locator" for ranges that have one, and nothing would correct it until
   the next counting-rule change.
+
+  > **Updated 2026-12-10.** A sync no longer creates highlight styles: a
+  > highlight carries its own colour and drawing style. See ADR-0005.
 - **The whole-book recompute is unchanged.** It is all-or-nothing: a failure is
   logged, writes no Locator, keeps the previous ones and leaves the book
   unmarked for the next run.

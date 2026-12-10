@@ -30,23 +30,35 @@ _Avoid_: status, state, progress
 A passage of text the user marked on their e-reader and imported into
 Crossbill, or marked in the Web Reader. A highlight carries the passage and
 where it sits in the book, plus any note the user typed on the e-reader and the
-device it came from. The words they write about it in Crossbill live in a Note.
+device it came from. Every highlight has a Colour and a Drawing Style. The words
+the user writes about it in Crossbill live in a Note.
 _Avoid_: annotation, clipping, excerpt, quote, passage
 
-**Highlight Style**:
-A highlighter appearance on the e-reader — a colour, a drawing style, or the
-combination of both — that the user can name and recolour for display.
-_Avoid_: colour, marker, pen
+**Colour**:
+The colour a Highlight is drawn in, stored under the e-reader's name for it,
+such as _yellow_. Every highlight has one: a highlight made without a colour is
+_gray_. Nine colours can take a Label, and a highlight can be recoloured in
+Crossbill to any of them: KOReader's _yellow_, _orange_, _red_, _purple_,
+_blue_, _cyan_, _green_, _olive_ and _gray_. A sync stores whatever colour the
+e-reader sends, and a colour outside the nine has no label.
+_Avoid_: highlight style, device colour, UI colour, marker
+
+**Drawing Style**:
+How the e-reader draws a Highlight over the text, stored under the e-reader's
+name for it, such as KOReader's _lighten_ or _underscore_. Every highlight has
+one: a highlight made without a drawing style is _lighten_. Crossbill keeps it
+so that the highlight looks the same when it syncs back to the e-reader. It
+plays no part in a Label.
+_Avoid_: highlight style, style (bare), device style, drawer, pen
 
 **Label**:
-The meaning a user assigned to a Highlight Style: what they meant when they
-reached for the yellow highlighter. A highlight inherits at most one label,
-from whichever style it is filed under — the one the device sent it in, or
-another the user picked in Crossbill by recolouring that one highlight.
-Contrast Tag, which the user applies in Crossbill and can apply many of. A
-label may be set per book or globally, and resolves down a fallback chain from
-the most specific match to the least.
-_Avoid_: category, tag, name
+The meaning a user gave a Colour: what they meant when they reached for the
+yellow highlighter. A label is set for one book or globally. A highlight's
+label is its book's label for its colour, else the user's global label for that
+colour. So a highlight has at most one label, and recolouring it can change
+its label. Contrast Tag, which the user applies to single highlights and can
+apply many of.
+_Avoid_: category, tag, name, highlight style
 
 **Bookmark**:
 A highlight saved into a book's index so the user can jump back to it. A book
@@ -145,7 +157,7 @@ _Avoid_: prereading content, chapter summary, chapter overview
 **Tag**:
 A category the user created and applied to highlights and notes. Tags are
 scoped to a single book — the same word used in two books is two tags. Contrast
-Label, which comes from the e-reader.
+Label, which the user gives to a Colour, not to single highlights.
 _Avoid_: label, keyword, category, topic
 
 **Tag Group**:
@@ -217,10 +229,11 @@ _Avoid_: account, owner, member
 
 **E-reader**:
 The user's reading device, running the KOReader plugin. It is the origin of
-highlight styles, of EPUB files (which can also be uploaded in the browser),
-and of most highlights and reading sessions — the Web Reader makes the rest. It
-can pull chapter digests back down for reading on the device, as well as the
-server's copy of a book's highlights.
+EPUB files (which can also be uploaded in the browser) and of most highlights
+and reading sessions — the Web Reader makes the rest. Its names for colours and
+drawing styles are the ones a highlight stores. It can pull chapter digests
+back down for reading on the device, as well as the server's copy of a book's
+highlights.
 When two e-readers edit the same highlight, the newer edit wins.
 _Avoid_: client, device, KOReader (when speaking of the role rather than the
 software)

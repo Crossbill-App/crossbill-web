@@ -45,7 +45,7 @@ Read EPUBs in the built-in web reader, or sync highlights from an e-reader with 
     <td width="33%" valign="top">
       <a href="site/src/assets/screenshots/highlights-page.png"><img alt="A book's highlights page: highlights grouped under their chapter headings, each with a date, page number and tag, with tag groups in the left sidebar and a chapter list on the right." src="site/src/assets/screenshots/highlights-page.png" /></a>
       <br />
-      <em>Every highlight from a book, grouped by chapter and filterable by tag, date or highlight style.</em>
+      <em>Every highlight from a book, grouped by chapter and filterable by tag, date or highlight label.</em>
     </td>
     <td width="33%" valign="top">
       <a href="site/src/assets/screenshots/structure-page.png"><img alt="A book's structure page: the table of contents as a nested tree, each chapter marked read, reading or unread, with a one-line gist and counts of its highlights and notes." src="site/src/assets/screenshots/structure-page.png" /></a>
