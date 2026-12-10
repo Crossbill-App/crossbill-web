@@ -14,15 +14,21 @@ from pathlib import Path
 from typing import Any, TypedDict, Unpack
 
 import pytest
+from dependency_injector import providers
 from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
+from src.application.library.locations import Locator
+from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
+from src.core import container
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import CharacterOffset
+from src.domain.common.value_objects import CharacterOffset, ReadingSessionId
+from src.domain.reading.entities.reading_session import ReadingSession
+from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
@@ -1055,3 +1061,35 @@ async def test_page_views_of_an_overtaken_write_link_to_the_stored_positions_sit
 
     [session] = await stored_sessions(db_session, a_minute_in)
     assert await session_highlights(client, a_minute_in) == {session.id: ["Starts at 60"]}
+
+
+class _FailingStore(ReadingSessionStore):
+    """The real store, but for a session insert that fails."""
+
+    async def insert(self, session: ReadingSession, stop: Locator) -> ReadingSessionId:
+        raise RuntimeError("the session could not be stored")
+
+
+async def test_a_write_whose_session_cannot_be_stored_leaves_no_position_either(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    """The position is claimed before the session is written, and neither is committed
+    until both are."""
+    container.shared.reading_session_recorder.override(
+        providers.Factory(
+            ReadingSessionRecorder,
+            store=providers.Factory(_FailingStore, db=container.shared.db),
+            minimum_reading_time=timedelta(seconds=MINIMUM_SESSION_SECONDS),
+        )
+    )
+    try:
+        with pytest.raises(RuntimeError):
+            await write(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
+    finally:
+        container.shared.reading_session_recorder.reset_override()
+    # What closing the request's own session does to anything it left uncommitted.
+    await db_session.rollback()
+    await db_session.refresh(readable_book)
+
+    assert await stored_position(db_session, readable_book) is None
+    assert await stored_sessions(db_session, readable_book) == []

@@ -2,6 +2,7 @@
 ReadingSession aggregate root.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -25,6 +26,14 @@ class Refusal(StrEnum):
     END_BEFORE_START = "end_before_start"
     TOO_SHORT = "too_short"
     NO_PAGE_VIEW = "no_page_view"
+
+
+@dataclass(frozen=True)
+class StoredPageViews:
+    """What the store holds of a Reading Session's Page Views, which are never loaded."""
+
+    count: int = 0
+    reading_time: timedelta = timedelta()
 
 
 @dataclass
@@ -58,6 +67,10 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     # Only the Page Views recorded since loading; the stored ones are never loaded
     _new_page_views: list[PageView] = field(default_factory=list, repr=False)
+
+    # ``None`` when the session was loaded without them, which leaves it unable to
+    # say whether it is worth keeping.
+    stored_page_views: StoredPageViews | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -102,6 +115,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time=end_time,
             stopped_at=stopped_at,
             device_id=device_id,
+            stored_page_views=StoredPageViews(),
         )
 
     def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
@@ -120,23 +134,37 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if place is not None:
             self.stopped_at = place
 
-    def reading_time_reaches(
-        self, minimum_reading_time: timedelta, *, stored_reading_time: timedelta
-    ) -> bool:
-        """Whether the session's Reading Time is at least ``minimum_reading_time``.
+    def refusal(self, minimum_reading_time: timedelta) -> Refusal | None:
+        """Why the session is not worth keeping, or ``None`` when it is.
 
-        ``stored_reading_time`` is that of the Page Views the store already holds; the
-        entity sees only those recorded since loading.
+        A session is kept by its Reading Time, counting the Page Views the store
+        holds with those recorded since loading. One without a Page View has no
+        time, and is refused for that alone.
         """
-        new_reading_time = sum(
-            (page_view.duration for page_view in self._new_page_views), timedelta()
-        )
-        return stored_reading_time + new_reading_time >= minimum_reading_time
+        if self.stored_page_views is None:
+            raise ValueError("A session loaded without its stored Page Views cannot be judged")
+        if not self.stored_page_views.count and not self._new_page_views:
+            return Refusal.NO_PAGE_VIEW
+        if self.stored_page_views.reading_time + self._new_reading_time() < minimum_reading_time:
+            return Refusal.TOO_SHORT
+        return None
 
     @property
     def new_page_views(self) -> list[PageView]:
         """The Page Views recorded since the session was loaded, for the repository to insert."""
         return list(self._new_page_views)
 
-    def record_page_views(self, page_views: list[PageView]) -> None:
+    def record_page_views(self, page_views: Sequence[PageView]) -> None:
         self._new_page_views.extend(page_views)
+
+    def page_views_stored(self) -> None:
+        """Count the Page Views recorded since loading as stored, once the store has them."""
+        if self.stored_page_views is not None:
+            self.stored_page_views = StoredPageViews(
+                count=self.stored_page_views.count + len(self._new_page_views),
+                reading_time=self.stored_page_views.reading_time + self._new_reading_time(),
+            )
+        self._new_page_views = []
+
+    def _new_reading_time(self) -> timedelta:
+        return sum((page_view.duration for page_view in self._new_page_views), timedelta())

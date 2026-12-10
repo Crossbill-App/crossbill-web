@@ -8,7 +8,7 @@ from src.domain.common.value_objects import (
     UserId,
     XPoint,
 )
-from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.entities.reading_session import ReadingSession, StoredPageViews
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 from src.infrastructure.common.mappers import orm_id
@@ -19,7 +19,9 @@ from src.infrastructure.reading.orm.span_columns import span_values
 class ReadingSessionMapper:
     """Mapper for ReadingSession ORM ↔ Domain conversion."""
 
-    def to_domain(self, orm_model: ReadingSessionORM) -> ReadingSession:
+    def to_domain(
+        self, orm_model: ReadingSessionORM, stored_page_views: StoredPageViews | None = None
+    ) -> ReadingSession:
         """
         Convert ORM model to domain entity.
 
@@ -34,6 +36,7 @@ class ReadingSessionMapper:
             stopped_at=ReadingPlace(XPoint.parse(orm_model.end_xpoint), orm_model.end_offset),
             device_id=orm_model.device_id,
             created_at=orm_model.created_at,
+            stored_page_views=stored_page_views,
         )
 
     def row_values(self, domain_entity: ReadingSession) -> dict[str, Any]:
@@ -48,16 +51,9 @@ class ReadingSessionMapper:
             "device_id": domain_entity.device_id,
         }
 
-    def to_orm(
-        self, domain_entity: ReadingSession, orm_model: ReadingSessionORM | None = None
-    ) -> ReadingSessionORM:
-        """
-        Convert domain entity to ORM model.
-
-        Handles both create (orm_model=None) and update (orm_model provided).
-        """
-        if orm_model is None:
-            orm_model = ReadingSessionORM(id=orm_id(domain_entity.id))
+    def to_orm(self, domain_entity: ReadingSession) -> ReadingSessionORM:
+        """Convert a new domain entity to the ORM model it is inserted as."""
+        orm_model = ReadingSessionORM(id=orm_id(domain_entity.id))
         orm_model.user_id = domain_entity.user_id.value
         for column, value in self.row_values(domain_entity).items():
             setattr(orm_model, column, value)

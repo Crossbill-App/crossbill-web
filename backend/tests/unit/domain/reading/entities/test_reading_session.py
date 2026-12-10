@@ -17,7 +17,11 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.entities.reading_session import (
+    ReadingSession,
+    Refusal,
+    StoredPageViews,
+)
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
@@ -109,7 +113,7 @@ def shown(number: int, seconds: float) -> PageView:
     )
 
 
-class TestReadingTimeReachesTheMinimum:
+class TestWhetherAReadingSessionIsKept:
     """A session is kept when its Page Views were on screen for the minimum, however long
     it ran."""
 
@@ -117,23 +121,50 @@ class TestReadingTimeReachesTheMinimum:
         session = a_session()
         session.record_page_views([shown(3, seconds=60), shown(4, seconds=60)])
 
-        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
+        assert session.refusal(MINIMUM) is None
 
-    def test_a_session_that_ran_long_with_too_little_on_screen_falls_short(self) -> None:
+    def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
         session = a_session()
         session.extend_to(LATER)
         session.record_page_views([shown(3, seconds=119.999)])
 
-        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
+        assert session.refusal(MINIMUM) is Refusal.TOO_SHORT
 
-    def test_a_session_without_a_page_view_falls_short(self) -> None:
+    def test_a_session_without_a_page_view_is_refused_for_having_none(self) -> None:
         session = a_session(stopped_at=9)
         session.extend_to(LATER)
 
-        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
+        assert session.refusal(timedelta()) is Refusal.NO_PAGE_VIEW
 
     def test_the_stored_page_views_time_counts_with_the_new_ones(self) -> None:
         session = a_session()
+        session.stored_page_views = StoredPageViews(count=1, reading_time=timedelta(seconds=90))
         session.record_page_views([shown(3, seconds=30)])
 
-        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta(seconds=90))
+        assert session.refusal(MINIMUM) is None
+
+    def test_stored_page_views_alone_spare_it_from_having_none(self) -> None:
+        session = a_session()
+        session.stored_page_views = StoredPageViews(count=1, reading_time=timedelta(seconds=90))
+
+        assert session.refusal(MINIMUM) is Refusal.TOO_SHORT
+
+    def test_page_views_count_once_after_the_store_has_them(self) -> None:
+        session = a_session()
+        session.record_page_views([shown(3, seconds=70)])
+
+        session.page_views_stored()
+        session.record_page_views([shown(4, seconds=40)])
+
+        assert session.new_page_views == [shown(4, seconds=40)]
+        assert session.stored_page_views == StoredPageViews(
+            count=1, reading_time=timedelta(seconds=70)
+        )
+        assert session.refusal(MINIMUM) is Refusal.TOO_SHORT
+
+    def test_a_session_loaded_without_its_stored_page_views_cannot_be_judged(self) -> None:
+        session = a_session()
+        session.stored_page_views = None
+
+        with pytest.raises(ValueError):  # noqa: PT011
+            session.refusal(MINIMUM)

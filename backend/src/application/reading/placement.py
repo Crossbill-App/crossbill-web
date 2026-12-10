@@ -2,12 +2,9 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
 
 from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
-from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
@@ -18,24 +15,6 @@ class Stop:
 
     place: ReadingPlace
     locator: Locator
-
-
-def place_page_view(
-    book_locations: BookLocations,
-    xpoints: XPointRange,
-    shown_at: datetime,
-    duration_ms: int,
-) -> PageView | None:
-    """Place a Page View by its xpoints, or ``None`` if they do not resolve or it is malformed."""
-    offsets = book_locations.range_of(xpoints)
-    if offsets is None:
-        return None
-    try:
-        return PageView(
-            xpoints=xpoints, offsets=offsets, shown_at=shown_at, duration_ms=duration_ms
-        )
-    except DomainError:
-        return None
 
 
 def stopping_place(book_locations: BookLocations, page_views: Sequence[PageView]) -> Stop | None:

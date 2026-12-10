@@ -42,7 +42,11 @@ _MOVED = ("locator", "xpoint", "offset", "recorded_at")
 
 
 class WebReadingPositionRepository:
-    """Persistence for :class:`WebReadingPosition`, keyed by reader and book."""
+    """Persistence for :class:`WebReadingPosition`, keyed by reader and book.
+
+    No method commits: the position and its Reading Session reach one commit, which
+    the use case makes.
+    """
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -86,7 +90,6 @@ class WebReadingPositionRepository:
             written_at=position.updated_at,
         )
         row = (await self.db.execute(stmt)).mappings().first()
-        await self.db.commit()
         if row is None:
             return None
         stored = _row_to_domain(row)
@@ -114,7 +117,6 @@ class WebReadingPositionRepository:
             .values(reading_session_id=session_id.value if session_id else None)
         )
         await self.db.execute(stmt)
-        await self.db.commit()
 
 
 def _record_statement(dialect: str, values: dict[str, Any], written_at: datetime) -> Executable:

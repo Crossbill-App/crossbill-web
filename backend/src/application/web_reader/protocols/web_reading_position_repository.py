@@ -27,7 +27,11 @@ class RecordedPosition:
 
 
 class WebReadingPositionRepositoryProtocol(Protocol):
-    """Persistence for :class:`WebReadingPosition`, one row per reader and book."""
+    """Persistence for :class:`WebReadingPosition`, one row per reader and book.
+
+    No method commits: the calling use case does, once the Reading Session the
+    position belongs to is written too.
+    """
 
     async def find_for_book(self, book_id: BookId, user_id: UserId) -> WebReadingPosition | None:
         """Return where this reader last was in this book, or ``None`` if never here."""
@@ -46,8 +50,7 @@ class WebReadingPositionRepositoryProtocol(Protocol):
 
         The open-session pointer is deliberately **not** written: it is claimed
         separately by :meth:`attach_session`, once the session it should point
-        at exists. That narrows a session row left behind a position write that
-        did not happen from every lost race to a crash between two commits.
+        at exists.
 
         Returns:
             What is now stored plus the session that was open before, or ``None``

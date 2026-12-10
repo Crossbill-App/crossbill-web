@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.application.reading.services.label_resolution_service import LabelResolutionService
+from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
@@ -18,6 +21,7 @@ from src.domain.reading.services.reading_statistics_calculator import (
 )
 from src.infrastructure.ai.ai_service import AIService
 from src.infrastructure.ai.repositories.ai_usage_repository import AIUsageRepository
+from src.infrastructure.common.transaction import SessionTransaction
 from src.infrastructure.identity.repositories.refresh_token_repository import RefreshTokenRepository
 from src.infrastructure.identity.repositories.user_repository import UserRepository
 from src.infrastructure.identity.services.password_service_adapter import PasswordServiceAdapter
@@ -72,6 +76,7 @@ from src.infrastructure.reading.repositories.chapter_digest_repository import (
 from src.infrastructure.reading.repositories.reading_session_repository import (
     ReadingSessionRepository,
 )
+from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
@@ -112,6 +117,14 @@ class SharedContainer(containers.DeclarativeContainer):
     note_repository = providers.Factory(NoteRepository, db=db)
     book_reflection_repository = providers.Factory(BookReflectionRepository, db=db)
     reading_session_repository = providers.Factory(ReadingSessionRepository, db=db)
+    transaction = providers.Factory(SessionTransaction, db=db)
+    reading_session_recorder = providers.Factory(
+        ReadingSessionRecorder,
+        store=providers.Factory(ReadingSessionStore, db=db),
+        minimum_reading_time=providers.Factory(
+            timedelta, seconds=settings.provided.MINIMUM_READING_SESSION_DURATION
+        ),
+    )
     flashcard_repository = providers.Factory(FlashcardRepository, db=db)
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
     highlight_label_repository = providers.Factory(HighlightLabelRepository, db=db)

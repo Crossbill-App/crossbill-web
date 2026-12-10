@@ -1,33 +1,26 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
-import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import structlog
 
-from src.application.library.locations import Locator
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsServiceProtocol,
-)
+from src.application.common.transaction import Transaction
+from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.placement import place_page_view, stopping_place
-from src.application.reading.protocols.reading_session_repository import (
-    ReadingSessionRepositoryProtocol,
+from src.application.reading.services.page_view_placement import ReportedPageView
+from src.application.reading.services.reading_session_recorder import (
+    ReadingSessionRecorder,
+    ReportedSession,
 )
-from src.config import get_settings
-from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
     UserId,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.exceptions import BookNotFoundError
-from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
 
@@ -67,18 +60,17 @@ class ReadingSessionUploadUseCase:
 
     def __init__(
         self,
-        session_repository: ReadingSessionRepositoryProtocol,
+        recorder: ReadingSessionRecorder,
+        transaction: Transaction,
         book_repository: BookRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
         file_repository: FileRepositoryProtocol,
     ) -> None:
-        self.session_repository = session_repository
+        self.recorder = recorder
+        self.transaction = transaction
         self.book_repository = book_repository
         self.book_locations_service = book_locations_service
         self.file_repository = file_repository
-
-        settings = get_settings()
-        self.minimum_reading_time = timedelta(seconds=settings.MINIMUM_READING_SESSION_DURATION)
 
     async def upload_reading_sessions(
         self,
@@ -89,14 +81,9 @@ class ReadingSessionUploadUseCase:
         """
         Process reading session upload from KOReader for a single book.
 
-        This method:
-        1. Looks up the book by client_book_id and opens its EPUB
-        2. Places each session's Page Views, dropping those the book cannot place
-        3. Refuses the sessions not worth keeping, and gives the rest where the reader
-           stopped: the start of the Page View shown last
-        4. Bulk creates the new sessions, with the Locator of where each stopped, and
-           their Page Views in one transaction, which links each to the highlights on
-           its Page Views
+        Looks up the book by client_book_id, opens its EPUB and hands the sessions to
+        the recorder, which places their Page Views, refuses the sessions not worth
+        keeping and stores the rest.
 
         Args:
             client_book_id: Client-provided book identifier
@@ -130,13 +117,28 @@ class ReadingSessionUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        kept = await asyncio.to_thread(
-            self._kept_sessions, sessions, user_id_vo, book.id, book_locations
+        recorded = await self.recorder.record_sessions(
+            book.id,
+            user_id_vo,
+            book_locations,
+            [
+                ReportedSession(
+                    start_time=session.start_time,
+                    end_time=session.end_time,
+                    device_id=session.device_id,
+                    page_views=[
+                        ReportedPageView(
+                            edges=XPointRange.parse(item.start_xpoint, item.end_xpoint),
+                            shown_at=item.shown_at,
+                            duration_ms=item.duration_seconds * 1000,
+                        )
+                        for item in session.page_views
+                    ],
+                )
+                for session in sessions
+            ],
         )
-        result = await self.session_repository.bulk_create(user_id_vo, kept)
-        created_count = result.created_count
-        skipped_duplicate_count = len(kept) - created_count
-        refused_count = len(sessions) - len(kept)
+        await self.transaction.commit()
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
@@ -144,90 +146,14 @@ class ReadingSessionUploadUseCase:
 
         logger.info(
             "reading_session_upload_complete",
-            created=created_count,
-            skipped_duplicate=skipped_duplicate_count,
-            refused=refused_count,
+            created=recorded.created_count,
+            skipped_duplicate=recorded.skipped_duplicate_count,
+            refused=recorded.refused_count,
         )
 
         return ReadingSessionUploadResult(
             book_id=book.id,
-            created_count=created_count,
-            skipped_duplicate_count=skipped_duplicate_count,
-            refused_count=refused_count,
-        )
-
-    def _kept_sessions(
-        self,
-        uploaded: list[ReadingSessionUploadData],
-        user_id: UserId,
-        book_id: BookId,
-        book_locations: BookLocations,
-    ) -> list[tuple[ReadingSession, Locator]]:
-        """The sessions to store, each with the Locator of where it stopped."""
-        placed = (self._kept(item, user_id, book_id, book_locations) for item in uploaded)
-        return [kept for kept in placed if kept is not None]
-
-    def _kept(
-        self,
-        uploaded: ReadingSessionUploadData,
-        user_id: UserId,
-        book_id: BookId,
-        book_locations: BookLocations,
-    ) -> tuple[ReadingSession, Locator] | None:
-        """The uploaded session to store, or ``None`` when it is refused."""
-        page_views = self._placed_page_views(uploaded, book_locations)
-        stop = stopping_place(book_locations, page_views)
-        if stop is None:
-            self._log_refused(uploaded, Refusal.NO_PAGE_VIEW)
-            return None
-        try:
-            session = ReadingSession.create(
-                user_id=user_id,
-                book_id=book_id,
-                start_time=uploaded.start_time,
-                end_time=uploaded.end_time,
-                stopped_at=stop.place,
-                device_id=uploaded.device_id,
-            )
-        except DomainError:
-            self._log_refused(uploaded, Refusal.END_BEFORE_START)
-            return None
-        session.record_page_views(page_views)
-        if not session.reading_time_reaches(
-            self.minimum_reading_time, stored_reading_time=timedelta()
-        ):
-            self._log_refused(uploaded, Refusal.TOO_SHORT)
-            return None
-        return session, stop.locator
-
-    def _placed_page_views(
-        self, uploaded: ReadingSessionUploadData, book_locations: BookLocations
-    ) -> list[PageView]:
-        """The uploaded Page Views the book places; each of the others is logged and dropped."""
-        placed: list[PageView] = []
-        for item in uploaded.page_views:
-            page_view = place_page_view(
-                book_locations,
-                XPointRange.parse(item.start_xpoint, item.end_xpoint),
-                shown_at=item.shown_at,
-                duration_ms=item.duration_seconds * 1000,
-            )
-            if page_view is None:
-                logger.warning(
-                    "dropping_invalid_page_view",
-                    session_start=uploaded.start_time,
-                    start_xpoint=item.start_xpoint,
-                    end_xpoint=item.end_xpoint,
-                )
-            else:
-                placed.append(page_view)
-        return placed
-
-    def _log_refused(self, uploaded: ReadingSessionUploadData, reason: Refusal) -> None:
-        logger.info(
-            "refusing_reading_session",
-            reason=reason,
-            start_time=uploaded.start_time,
-            end_time=uploaded.end_time,
-            device_id=uploaded.device_id,
+            created_count=recorded.created_count,
+            skipped_duplicate_count=recorded.skipped_duplicate_count,
+            refused_count=recorded.refused_count,
         )

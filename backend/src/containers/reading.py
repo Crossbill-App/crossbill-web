@@ -84,7 +84,8 @@ class ReadingContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Dependency()
     tag_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
-    reading_session_repository = providers.Dependency()
+    reading_session_recorder = providers.Dependency()
+    transaction = providers.Dependency()
     chapter_digest_repository = providers.Dependency()
     highlight_label_repository = providers.Dependency()
     file_repository = providers.Dependency()
@@ -189,7 +190,8 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Reading sessions
     reading_session_upload_use_case = providers.Factory(
         ReadingSessionUploadUseCase,
-        session_repository=reading_session_repository,
+        recorder=reading_session_recorder,
+        transaction=transaction,
         book_repository=book_repository,
         book_locations_service=book_locations_service,
         file_repository=file_repository,
