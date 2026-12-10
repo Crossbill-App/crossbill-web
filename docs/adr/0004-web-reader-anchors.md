@@ -686,6 +686,9 @@ updated_at = :written_at` so only the latest writer may move it. (Residual: two
 genuinely simultaneous *first* writes can each create a session between the two
 statements, leaving one stray zero-second row.)
 
+> **Amended by *Amendment 21*.** The claim, the session write and the pointer
+> are now one transaction, so the residual is gone.
+
 **`updated_at` is the server's clock**, and it decides *whether a write happens
 at all*. Ordering on the reader's own clock reads well until a second device is
 five minutes slow, at which point every write it will ever make is older than
@@ -1450,7 +1453,7 @@ how the code worked then.
   become `BookLocationsServiceProtocol`. Its `open` parses an EPUB once, and the
   opened `BookLocations` answers `offset_of`, `range_of`, `locator_of`,
   `caret_locator_of` and `place`, one item per call. A bulk caller loops off the
-  event loop through `each_in_thread`. A Web Reader write parses the EPUB once.
+  event loop through `each_in_thread`, or in one worker thread. A Web Reader write parses the EPUB once.
 - **`place` returns a `Placement`:** the xpointer range, the Character Offsets
   and a confidence, all from one resolved span. A Locator the book cannot place
   raises `LocatorNotFoundError`. `locator_of` and `caret_locator_of` answer
@@ -1542,7 +1545,7 @@ the start-to-end rule of *Amendment 12*.
   Page View counts, however short: a highlight is made on the screen that is
   showing, whether or not it stayed long enough to read. A deleted highlight is
   linked too and hidden on read, so one a later sync restores shows again.
-- **Linking happens where Page Views are stored**, in the same commit, so both
+- **Linking happens where Page Views are stored**, in the same transaction, so both
   readers share it. The KOReader sync links each session it creates; the Web
   Reader links on every write that stores Page Views on a sitting, and a page
   shown again links nothing new.
@@ -1716,3 +1719,41 @@ made the same choice for where a session stopped.
   book's sync when the upload fails, so its reading sessions, flashcards and
   the pull of server changes wait as well. Everything stays on the device and
   arrives with the first sync after the fix.
+
+## Amendment 21: one recorder stores every Reading Session, in one transaction
+
+Issue #1227. KOReader's sync and the Web Reader's position write each placed
+Page Views, applied the keep-or-refuse rule and stored sessions in code of their
+own. The Web Reader also committed the position claim and the session
+separately.
+
+### Decision
+
+- **One recorder.** `ReadingSessionRecorder`, an application service of
+  `reading`, places Page Views, keeps or refuses sessions and stores them. It
+  takes a whole session (`record_sessions`, which is all KOReader uses) or one
+  that goes on (`resume`, `begin`, `extend`, `add_page_views`, `end`). It knows
+  nothing of either reader.
+- **The rule lives on the entity.** `ReadingSession.refusal` answers why a
+  session is not worth keeping, and the recorder is its only caller.
+- **Which session a browser write belongs to stays in `web_reader`.**
+  `OpenSessionTracker` holds the idle gap and the overtaken write, and stores
+  only through the recorder.
+- **One transaction per write.** The recorder's store and the position
+  repository do not commit; the use case commits once, through a `Transaction`
+  port. The position is still claimed before the session is written, and Page
+  Views are placed before the claim. A write that fails part-way stores neither
+  a position nor a session.
+- **Both readers log alike:** `dropping_page_view` with a reason for a Page View
+  that is not stored, `refusing_reading_session` with a reason for a session.
+
+### Accepted cost
+
+- **A write holds the position row's lock until it commits.** A second write
+  for the same book waits for the first, which is what removes Amendment 3's
+  stray row. A flow that deletes the session or the book in the other order can
+  deadlock with a write, and the database then fails one of them.
+- **A repository that commits by itself must not be called between the claim
+  and the commit.** It would commit half a write. Nothing enforces this.
+- **A closing write that ends a session not worth keeping** stores it and
+  deletes it in the same transaction, where it used to write nothing.
