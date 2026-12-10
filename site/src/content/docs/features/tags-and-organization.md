@@ -42,4 +42,5 @@ A **label** is the name you give a highlight colour.
 | Scope                  | One book                        | One book or all books         |
 
 To name a colour or change a highlight's colour, click the coloured dot on a
-highlight. See [Highlights](../highlights/#highlight-colours-and-labels).
+highlight. To name a colour for all books, go to **Settings → Highlight
+labels**. See [Highlights](../highlights/#highlight-colours-and-labels).
