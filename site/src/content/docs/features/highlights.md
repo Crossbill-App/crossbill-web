@@ -54,12 +54,22 @@ Every highlight has a colour. A highlight from your e-reader keeps the colour
 you used on the device. A **label** is the name you give a colour, such as
 "Key idea" for yellow.
 
+### Labels for one book
+
 Click the coloured dot on a highlight to change its colour or to name its
-colour. The label applies to every highlight of that colour in the book. A
-highlight has at most one label, which comes from its colour.
+colour. The label applies to every highlight of that colour in the book.
+
+To name several colours at once, choose **Edit labels** in the book's
+**Labels** list. The **Highlight labels** dialog lists each colour used in the
+book with the number of highlights in it.
+
+### Default labels for all books
 
 A **global label** names a colour in every book that has no label of its own
-for that colour. Set global labels with the `set_highlight_label` tool of the
+for that colour. Go to **Settings → Highlight labels** and type a name next to
+a colour. Clear the field to remove the global label.
+
+You can also set global labels with the `set_highlight_label` tool of the
 [MCP server](../../integrations/mcp-server/).
 
 Labels work differently from [tags](../tags-and-organization/). You add tags
