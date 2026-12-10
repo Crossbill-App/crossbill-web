@@ -44,7 +44,7 @@
   },
   "highlightLabels": {
     "title": "Highlight labels",
-    "description": "Default labels for highlight colours in the library. A book's own label for a colour takes precedence.",
+    "description": "Default labels for highlight colours in the library.",
     "nameFor": "Label for {{colour}}",
     "loadFailed": "Failed to load highlight labels."
   },
