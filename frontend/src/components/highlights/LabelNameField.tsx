@@ -2,13 +2,16 @@ import { isLabelableColor } from '@/utils/colorUtils.ts';
 import { TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
+/** The server's limit on a label's length. */
+const MAX_LABEL_LENGTH = 255;
+
 interface LabelNameFieldProps {
   /** The colour being named, by the name KOReader stores. */
   color: string;
-  /** The book's own label for the colour, as last saved. */
-  bookLabel: string | null | undefined;
+  /** The book's own label for the colour, as last saved. Left out where the global label is the one being named. */
+  bookLabel?: string | null;
   /** The global label the colour falls back to while the book has none. */
-  globalLabel: string | null | undefined;
+  globalLabel?: string | null;
   value: string;
   onChange: (value: string) => void;
   onBlur: () => void;
@@ -17,9 +20,9 @@ interface LabelNameFieldProps {
 }
 
 /**
- * The field that names a colour in one book. An unnamed colour shows the
- * global label it inherits and says so; a colour outside KOReader's nine
- * takes no label and says why.
+ * The field that names a colour, in one book or globally. In a book, an
+ * unnamed colour shows the global label it inherits and says so; a colour
+ * outside KOReader's nine takes no label and says why.
  */
 export const LabelNameField = ({
   color,
@@ -54,7 +57,7 @@ export const LabelNameField = ({
       slotProps={{
         // The one explanation of a dead field should not be the faintest text around it.
         formHelperText: { sx: { '&.Mui-disabled': { color: 'text.secondary' } } },
-        htmlInput: { 'aria-label': ariaLabel },
+        htmlInput: { 'aria-label': ariaLabel, maxLength: MAX_LABEL_LENGTH },
       }}
       size="small"
       fullWidth

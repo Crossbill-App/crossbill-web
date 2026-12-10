@@ -153,6 +153,15 @@ export const useCacheEvents = () => {
         invalidate(getGetBookDetailsQueryKey(bookId), getGetBookHighlightLabelsQueryKey(bookId)),
 
       /**
+       * A colour was named, or its name cleared, for every book at once.
+       *
+       * The whole cache, like a requested refresh: a global label is the
+       * fallback in each book's labels and on every highlight served anywhere
+       * — book details, recent captures, search — and no key spans all books.
+       */
+      globalHighlightLabelsChanged: () => void queryClient.invalidateQueries(),
+
+      /**
        * One highlight was filed under another colour.
        *
        * The labels too, not only the highlight: the colour it moved to may be

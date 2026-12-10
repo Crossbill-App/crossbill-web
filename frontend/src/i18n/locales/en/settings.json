@@ -42,6 +42,12 @@
     "alreadyRunning": "Indexing is already in progress.",
     "startFailed": "Failed to start indexing."
   },
+  "highlightLabels": {
+    "title": "Highlight labels",
+    "description": "Default labels for highlight colours in the library.",
+    "nameFor": "Label for {{colour}}",
+    "loadFailed": "Failed to load highlight labels."
+  },
   "about": {
     "title": "About",
     "version": "Version",
