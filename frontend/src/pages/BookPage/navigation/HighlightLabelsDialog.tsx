@@ -2,11 +2,12 @@ import { useGetBookHighlightLabelsSuspense } from '@/api/generated/highlight-lab
 import type { HighlightLabelInBook } from '@/api/generated/model';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { ColorDot } from '@/components/highlights/ColorDot.tsx';
+import { LabelNameField } from '@/components/highlights/LabelNameField.tsx';
 import { useHighlightLabelSave } from '@/components/highlights/useHighlightLabelSave.ts';
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { deviceColorName, isLabelableColor } from '@/utils/colorUtils.ts';
-import { Box, Button, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -41,26 +42,17 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
           {t('common.counts.highlights', { count: label.highlight_count })}
         </Typography>
       </Stack>
-      <TextField
+      <LabelNameField
+        color={color}
+        bookLabel={label.label}
+        globalLabel={label.global_label}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={setName}
         onBlur={submitName}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            submitName();
-          }
-        }}
-        // A colour the e-reader sent that is not one of KOReader's nine takes no label.
-        disabled={!isLabelableColor(color)}
-        placeholder={label.global_label || t('common.placeholders.labelName')}
+        onEnter={submitName}
         // Named per row: several of these fields sit in one dialog, and
         // "Label name..." alone would leave them indistinguishable.
-        slotProps={{
-          htmlInput: { 'aria-label': t('book.navigation.labelsDialog.nameFor', { colour }) },
-        }}
-        size="small"
-        fullWidth
+        ariaLabel={t('book.navigation.labelsDialog.nameFor', { colour })}
       />
       <SavedIndicator status={saveStatus.status} sx={{ mt: 1 }} />
     </Box>

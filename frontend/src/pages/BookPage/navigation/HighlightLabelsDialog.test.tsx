@@ -61,19 +61,51 @@ test("emptying a name clears the book's label rather than storing an empty one",
 });
 
 test('a colour the book has not named shows the global label it inherits', async () => {
-  highlightLabelApi([aRedLabel({ global_label: 'Everywhere else' })]);
+  highlightLabelApi([aHighlightLabel(), aRedLabel({ global_label: 'Everywhere else' })]);
 
   await openTheLabelsEditor();
 
-  await expect
-    .element(page.getByLabelText('Name for Red'))
-    .toHaveAttribute('placeholder', 'Everywhere else');
+  const inheriting = page.getByLabelText('Name for Red');
+  await expect.element(inheriting).toHaveAttribute('placeholder', 'Everywhere else');
+  // A placeholder alone reads like any hint to type; the description is what
+  // tells an inherited name from a colour with no name at all.
+  await expect.element(inheriting).toHaveAccessibleDescription();
+  await expect.element(page.getByLabelText('Name for Yellow')).not.toHaveAccessibleDescription();
+
+  await userEvent.fill(inheriting, 'Mine');
+  await expect.element(inheriting).not.toHaveAccessibleDescription();
 });
 
-test("a colour outside KOReader's nine takes no name", async () => {
+test('a newly named colour wears its name in the sidebar', async () => {
+  highlightLabelApi([aHighlightLabel({ highlight_count: 2 })]);
+  const dialog = await openTheLabelsEditor();
+
+  await userEvent.fill(page.getByLabelText('Name for Yellow'), 'Disagree');
+  await userEvent.click(dialog.getByRole('button', { name: 'Done' }));
+
+  await expect.element(page.getByRole('button', { name: 'Disagree (2)' }).first()).toBeVisible();
+});
+
+test('a colour whose name was cleared goes back to the global label it inherits', async () => {
+  highlightLabelApi([aRedLabel({ label: 'Before', global_label: 'Everywhere else' })]);
+  await openTheLabelsEditor();
+  const name = page.getByLabelText('Name for Red');
+  await expect.element(name).not.toHaveAccessibleDescription();
+
+  await userEvent.fill(name, '');
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(name).toHaveAccessibleDescription();
+  await expect.element(name).toHaveAttribute('placeholder', 'Everywhere else');
+  await expect.element(name).toHaveValue('');
+});
+
+test("a colour outside KOReader's nine takes no name, and says why", async () => {
   highlightLabelApi([aHighlightLabel({ color: 'magenta', display_color: '#6B7280' })]);
 
   await openTheLabelsEditor();
 
-  await expect.element(page.getByLabelText('Name for magenta')).toBeDisabled();
+  const name = page.getByLabelText('Name for magenta');
+  await expect.element(name).toBeDisabled();
+  await expect.element(name).toHaveAccessibleDescription();
 });

@@ -1,5 +1,6 @@
 import { useGetBookHighlightLabels } from '@/api/generated/highlight-labels/highlight-labels.ts';
 import { useChangeHighlightColor } from '@/api/generated/highlights/highlights.ts';
+import { LabelNameField } from '@/components/highlights/LabelNameField.tsx';
 import { useHighlightLabelSave } from '@/components/highlights/useHighlightLabelSave.ts';
 import { ColorSwatchPicker } from '@/components/inputs/ColorSwatchPicker.tsx';
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
@@ -13,7 +14,7 @@ import {
   LABEL_COLORS,
   type ColorOption,
 } from '@/utils/colorUtils.ts';
-import { Box, Divider, Popover, TextField, Typography } from '@mui/material';
+import { Box, Divider, Popover, Typography } from '@mui/material';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -93,6 +94,8 @@ const HighlightStyleContent = ({
     colorMutation.mutate({ bookId, highlightId, data: { device_color: chosen } });
   };
 
+  const labelFor = t('highlights.stylePopover.labelFor', { colour: deviceColorName(color) });
+
   return (
     <Box sx={{ p: 2, width: 300 }}>
       <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
@@ -108,23 +111,20 @@ const HighlightStyleContent = ({
       <Divider sx={{ my: 2 }} />
 
       <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-        {t('highlights.stylePopover.labelFor', { colour: deviceColorName(color) })}
+        {labelFor}
       </Typography>
-      <TextField
+      <LabelNameField
+        color={color}
+        bookLabel={bookLabel}
+        globalLabel={inBook?.global_label}
         value={labelText}
-        onChange={(e) => setLabelText(e.target.value)}
+        onChange={setLabelText}
         onBlur={handleLabelSubmit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleLabelSubmit();
-            onClose();
-          }
+        onEnter={() => {
+          handleLabelSubmit();
+          onClose();
         }}
-        disabled={!isLabelableColor(color)}
-        placeholder={inBook?.global_label || t('common.placeholders.labelName')}
-        size="small"
-        fullWidth
+        ariaLabel={labelFor}
       />
       <SavedIndicator status={saveStatus.status} />
     </Box>

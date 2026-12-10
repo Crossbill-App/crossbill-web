@@ -59,6 +59,10 @@
   "highlightLabelSave": {
     "failed": "Failed to update label. Please try again."
   },
+  "labelNameField": {
+    "inherited": "Inherited from your global labels",
+    "notLabelable": "Only KOReader's nine colours take a label"
+  },
   "colors": {
     "yellow": "Yellow",
     "orange": "Orange",
