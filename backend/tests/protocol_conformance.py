@@ -49,6 +49,7 @@ from src.application.reading.protocols.highlight_repository import HighlightRepo
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
+from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.application.reading.queries.book_statistics import BookStatisticsQueryProtocol
 from src.application.reading.queries.bookmarks import BookmarkQueryProtocol
 from src.application.reading.queries.chapter_coverage import ChapterCoverageQueryProtocol
@@ -122,6 +123,7 @@ from src.infrastructure.reading.repositories.chapter_digest_repository import (
 from src.infrastructure.reading.repositories.reading_session_repository import (
     ReadingSessionRepository,
 )
+from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
@@ -154,6 +156,7 @@ def repositories_satisfy_their_protocols(
     _highlight: HighlightRepositoryProtocol = HighlightRepository(db)
     _highlight_label: HighlightLabelRepositoryProtocol = HighlightLabelRepository(db)
     _reading_session: ReadingSessionRepositoryProtocol = ReadingSessionRepository(db)
+    _reading_session_store: ReadingSessionStoreProtocol = ReadingSessionStore(db)
     _chapter_digest: ChapterDigestRepositoryProtocol = ChapterDigestRepository(db)
     _tag: TagRepositoryProtocol = TagRepository(db)
     _note: NoteRepositoryProtocol = NoteRepository(db)
