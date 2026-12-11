@@ -79,27 +79,69 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     ) -> "ReadingSession":
         """A new session, stopped at the start of the Page View shown last.
 
-        The last shown rather than the furthest in the book: a reader can stop behind
-        where they began.
-
         Raises:
             DomainError: If there is no Page View, or the end is before the start.
         """
         if not page_views:
             raise DomainError("A reading session has at least one Page View")
-        last = max(page_views, key=lambda page_view: page_view.shown_at)
         session = cls(
             id=ReadingSessionId.generate(),
             user_id=user_id,
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            stopped_at=ReadingPlace(last.xpoints.start, last.offsets.start),
+            stopped_at=_start_of_last_shown(page_views),
             device_id=device_id,
             content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
         session.record_page_views(list(page_views))
         return session
+
+    @classmethod
+    def from_page_views(
+        cls,
+        user_id: UserId,
+        book_id: BookId,
+        device_id: str,
+        page_views: Sequence[PageView],
+    ) -> "ReadingSession":
+        """A session that grows as its Page Views arrive: it starts when the first was
+        shown and ends when the last ended.
+
+        Raises:
+            DomainError: If there is no Page View.
+        """
+        if not page_views:
+            raise DomainError("A reading session has at least one Page View")
+        return cls.create(
+            user_id=user_id,
+            book_id=book_id,
+            start_time=min(page_view.shown_at for page_view in page_views),
+            end_time=max(page_view.ended_at for page_view in page_views),
+            device_id=device_id,
+            page_views=page_views,
+        )
+
+    def add_page_views(self, page_views: Sequence[PageView]) -> None:
+        """Grow the session by Page Views shown since it started.
+
+        Its end moves to the latest end, never back, and it stops at the start of the
+        one shown last among them.
+
+        Raises:
+            DomainError: If one was shown before the session started.
+        """
+        if not page_views:
+            return
+        if any(
+            as_aware(page_view.shown_at) < as_aware(self.start_time) for page_view in page_views
+        ):
+            raise DomainError("A Page View cannot join a session that started after it")
+        self.end_time = max(
+            as_aware(self.end_time), *(as_aware(page_view.ended_at) for page_view in page_views)
+        )
+        self.stopped_at = _start_of_last_shown(page_views)
+        self.record_page_views(list(page_views))
 
     def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
         """Carry an ongoing session forward to ``moment``, stopped at ``place`` if given.
@@ -144,3 +186,10 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def record_page_views(self, page_views: list[PageView]) -> None:
         self._new_page_views.extend(page_views)
+
+
+def _start_of_last_shown(page_views: Sequence[PageView]) -> ReadingPlace:
+    """The last shown rather than the furthest in the book: a reader can stop behind
+    where they began."""
+    last = max(page_views, key=lambda page_view: page_view.shown_at)
+    return ReadingPlace(last.xpoints.start, last.offsets.start)
