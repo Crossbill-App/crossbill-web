@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.application.reading.services.label_resolution_service import LabelResolutionService
+from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
@@ -73,6 +76,7 @@ from src.infrastructure.reading.repositories.chapter_digest_repository import (
 from src.infrastructure.reading.repositories.reading_session_repository import (
     ReadingSessionRepository,
 )
+from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
@@ -115,6 +119,7 @@ class SharedContainer(containers.DeclarativeContainer):
     note_repository = providers.Factory(NoteRepository, db=db)
     book_reflection_repository = providers.Factory(BookReflectionRepository, db=db)
     reading_session_repository = providers.Factory(ReadingSessionRepository, db=db)
+    reading_session_store = providers.Factory(ReadingSessionStore, db=db)
     flashcard_repository = providers.Factory(FlashcardRepository, db=db)
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
     highlight_label_repository = providers.Factory(HighlightLabelRepository, db=db)
@@ -165,6 +170,13 @@ class SharedContainer(containers.DeclarativeContainer):
     label_resolution_service = providers.Factory(
         LabelResolutionService,
         highlight_label_repository=highlight_label_repository,
+    )
+    reading_session_recorder = providers.Factory(
+        ReadingSessionRecorder,
+        store=reading_session_store,
+        minimum_reading_time=providers.Factory(
+            timedelta, seconds=settings.provided.MINIMUM_READING_SESSION_DURATION
+        ),
     )
 
     # Query services (read models); like repositories, these take the session
