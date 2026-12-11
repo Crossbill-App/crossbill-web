@@ -1,4 +1,4 @@
-"""The reading-position write -- what a browser stores, and the sitting it opens (R4.4, #830).
+"""The reading-position write -- what a browser stores, and the sessions its Page Views join.
 
 ``minimal.epub`` is the book throughout. Its chapter one holds the same sentence
 twice, which is what makes an ambiguous quote observable, and each chapter holds one
@@ -28,7 +28,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
     create_publication_token,
 )
 from src.main import app
-from tests.conftest import MINIMUM_SESSION_SECONDS, create_test_book, store_epub
+from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
@@ -53,7 +53,6 @@ CH1_HEADING = "Chapter One"
 MINIMAL_EPUB_LENGTH = CharacterOffset(272)
 
 IDLE_SECONDS = 1800
-MINIMUM_SESSION_MS = MINIMUM_SESSION_SECONDS * 1000
 START = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 
 
@@ -122,8 +121,6 @@ async def write(
     book: models.Book,
     body: dict[str, Any],
     recorded_at: datetime | None = None,
-    closing: bool = False,
-    opening: bool = False,
     page_views: list[dict[str, Any]] | None = None,
 ) -> Response:
     return await client.put(
@@ -132,16 +129,12 @@ async def write(
             "locator": body,
             "page_views": page_views or [],
             "recorded_at": (recorded_at or START).isoformat(),
-            "opening": opening,
-            "closing": closing,
         },
     )
 
 
 class WriteOptions(TypedDict, total=False):
     recorded_at: datetime | None
-    closing: bool
-    opening: bool
     page_views: list[dict[str, Any]] | None
 
 
@@ -159,11 +152,10 @@ async def moved_on(
     client: AsyncClient,
     book: models.Book,
     body: dict[str, Any],
-    closing: bool = False,
 ) -> datetime:
     """Carry the reader forward: advance the clock, then write from the moment it now is."""
     clock.advance(seconds)
-    await accepted(client, book, body, recorded_at=clock.now, closing=closing)
+    await accepted(client, book, body, recorded_at=clock.now)
     return clock.now
 
 
@@ -190,17 +182,6 @@ async def stored_sessions(
         .execution_options(populate_existing=True)
     )
     return list(rows.scalars().all())
-
-
-async def stopped_offset(db_session: AsyncSession, book: models.Book) -> CharacterOffset:
-    [session] = await stored_sessions(db_session, book)
-    return session.end_offset
-
-
-async def read_into_chapter_two(client: AsyncClient, book: models.Book, clock: Clock) -> None:
-    """Open the book in chapter one, then move on to chapter two a minute later."""
-    await accepted(client, book, locator(CH1_HREF, quote=CH1_QUOTE))
-    await moved_on(clock, 60, client, book, locator(CH2_HREF, quote=CH2_QUOTE))
 
 
 async def test_a_write_stores_the_locator_and_the_xpointer(
@@ -233,22 +214,7 @@ async def test_a_synthetic_page_an_older_browser_sends_is_neither_refused_nor_st
     assert row.locator["locations"] == {"progression": 0.8}
 
 
-async def test_a_write_opens_a_reading_session_the_position_points_at(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), recorded_at=START)
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 1
-    session = sessions[0]
-    assert session.device_id == WEB_READER_DEVICE_ID
-    assert (session.end_xpoint, session.end_offset) == (CH1_XPOINT, CharacterOffset(136))
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.reading_session_id == session.id
-
-
-async def test_a_write_stores_the_character_offset_of_the_position_and_its_session(
+async def test_a_write_stores_the_character_offset_of_the_position(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
@@ -257,258 +223,6 @@ async def test_a_write_stores_the_character_offset_of_the_position_and_its_sessi
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.offset == CharacterOffset(136)
-    [session] = await stored_sessions(db_session, readable_book)
-    assert session.end_offset == CharacterOffset(136)
-
-
-async def test_an_extended_session_stops_where_the_reader_is_whichever_way_they_moved(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await read_into_chapter_two(client, readable_book, clock)
-
-    # Chapter two's first paragraph starts at 193, its heading at 182.
-    assert await stopped_offset(db_session, readable_book) == CharacterOffset(193)
-
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote="Chapter Two"))
-
-    assert await stopped_offset(db_session, readable_book) == CharacterOffset(182)
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.offset == CharacterOffset(182)
-
-
-async def test_a_session_carries_the_locators_the_browser_sent(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await read_into_chapter_two(client, readable_book, clock)
-
-    session = (await stored_sessions(db_session, readable_book))[0]
-    # Stored in the EPUB's own coordinates, as derived Locators are.
-    assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
-
-
-async def test_a_second_write_inside_the_idle_window_extends_the_same_session(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-
-    later = await moved_on(
-        clock, IDLE_SECONDS, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE)
-    )
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 1
-    assert as_aware(sessions[0].end_time) == later
-    assert sessions[0].end_xpoint == CH2_XPOINT
-
-
-async def test_a_write_after_the_idle_window_starts_a_new_session(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-
-    await moved_on(
-        clock, IDLE_SECONDS + 1, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE)
-    )
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 2
-    assert as_aware(sessions[0].end_time) == START
-    assert sessions[1].end_xpoint == CH2_XPOINT
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.reading_session_id == sessions[1].id
-
-
-async def test_opening_the_book_starts_a_session_though_the_reader_has_not_moved(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-
-    clock.advance(60)
-    await accepted(
-        client,
-        readable_book,
-        locator(CH1_HREF, quote=CH1_QUOTE),
-        recorded_at=clock.now,
-        opening=True,
-    )
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 2
-    assert as_aware(sessions[1].start_time) == clock.now
-    assert sessions[1].end_xpoint == CH1_XPOINT
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.reading_session_id == sessions[1].id
-
-
-async def test_opening_starts_a_session_where_the_book_opened_though_another_tab_is_further_on(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-    clock.advance(10)
-
-    await accepted(
-        client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), recorded_at=START, opening=True
-    )
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 2
-    assert sessions[1].end_xpoint == CH1_XPOINT
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.xpoint == CH2_XPOINT
-
-
-async def test_closing_deletes_a_session_whose_page_views_lasted_less_than_the_minimum(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    """However long ago the session began: time without a page on screen is not reading."""
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
-    clock.advance(MINIMUM_SESSION_SECONDS + 300)
-
-    await send(
-        client,
-        readable_book,
-        clock,
-        [page_view(MINIMUM_SESSION_MS, MINIMUM_SESSION_MS - 1)],
-        closing=True,
-    )
-
-    assert await stored_sessions(db_session, readable_book) == []
-    row = await stored_position(db_session, readable_book)
-    assert row is not None
-    assert row.xpoint == CH2_XPOINT
-    assert row.reading_session_id is None
-
-
-async def test_closing_a_session_without_a_page_view_deletes_it_though_the_reader_moved(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
-
-    await moved_on(
-        clock,
-        MINIMUM_SESSION_SECONDS + 300,
-        client,
-        readable_book,
-        locator(CH2_HREF, quote=CH2_QUOTE),
-        closing=True,
-    )
-
-    assert await stored_sessions(db_session, readable_book) == []
-
-
-@pytest.fixture
-async def the_minimum_in(
-    client: AsyncClient, readable_book: models.Book, clock: Clock
-) -> models.Book:
-    """The book opened at chapter one, and read since for the minimum session duration."""
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
-    clock.advance(MINIMUM_SESSION_SECONDS)
-    return readable_book
-
-
-async def test_closing_a_session_that_passes_the_filters_keeps_it(
-    client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
-) -> None:
-    await send(client, the_minimum_in, clock, [the_whole_minimum()], closing=True)
-
-    sessions = await stored_sessions(db_session, the_minimum_in)
-    assert len(sessions) == 1
-    assert as_aware(sessions[0].end_time) == clock.now
-    assert sessions[0].end_xpoint == CH2_XPOINT
-
-
-async def test_closing_keeps_a_session_that_never_moved_when_it_has_a_page_view(
-    client: AsyncClient, db_session: AsyncSession, the_minimum_in: models.Book, clock: Clock
-) -> None:
-    await send(
-        client,
-        the_minimum_in,
-        clock,
-        [the_whole_minimum()],
-        body=locator(CH1_HREF, quote=CH1_QUOTE),
-        closing=True,
-    )
-
-    [session] = await stored_sessions(db_session, the_minimum_in)
-    assert session.end_xpoint == CH1_XPOINT
-
-
-async def test_closing_keeps_a_session_whose_page_views_an_earlier_write_stored(
-    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
-) -> None:
-    await send(client, a_minute_in, clock, [page_view(60_000, MINIMUM_SESSION_MS)])
-    clock.advance(MINIMUM_SESSION_SECONDS)
-
-    await send(client, a_minute_in, clock, [], closing=True)
-
-    [session] = await stored_sessions(db_session, a_minute_in)
-    assert as_aware(session.end_time) == clock.now
-    assert [p.reading_session_id for p in await stored_page_views(db_session)] == [session.id]
-
-
-@pytest.mark.parametrize(
-    ("closing_ms", "kept"),
-    [(MINIMUM_SESSION_MS // 2 - 1, 0), (MINIMUM_SESSION_MS // 2, 1)],
-    ids=["short-of-the-minimum", "the-minimum"],
-)
-async def test_closing_adds_the_page_views_an_earlier_write_stored_to_its_own(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    a_minute_in: models.Book,
-    clock: Clock,
-    closing_ms: int,
-    kept: int,
-) -> None:
-    half = MINIMUM_SESSION_MS // 2
-    await send(client, a_minute_in, clock, [page_view(half, half)])
-    clock.advance(MINIMUM_SESSION_SECONDS)
-
-    await send(client, a_minute_in, clock, [page_view(closing_ms, closing_ms)], closing=True)
-
-    assert len(await stored_sessions(db_session, a_minute_in)) == kept
-
-
-async def test_a_closing_write_after_the_idle_window_records_no_new_session(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE), opening=True)
-    await moved_on(
-        clock, MINIMUM_SESSION_SECONDS, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE)
-    )
-
-    await moved_on(
-        clock,
-        IDLE_SECONDS + 1,
-        client,
-        readable_book,
-        locator(CH2_HREF, quote=CH2_QUOTE, progression=0.5),
-        closing=True,
-    )
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 1
-    assert sessions[0].end_xpoint == CH2_XPOINT
-
-
-async def test_closing_ends_the_session_so_the_next_write_starts_a_new_one(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    clock.advance(MINIMUM_SESSION_SECONDS)
-    await send(client, readable_book, clock, [the_whole_minimum()], closing=True)
-
-    closed = await stored_position(db_session, readable_book)
-    assert closed is not None
-    assert closed.reading_session_id is None
-
-    await moved_on(clock, 60, client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-
-    sessions = await stored_sessions(db_session, readable_book)
-    assert len(sessions) == 2
 
 
 async def test_an_older_recorded_at_does_not_move_the_position(
@@ -527,11 +241,6 @@ async def test_an_older_recorded_at_does_not_move_the_position(
     row = await stored_position(db_session, readable_book)
     assert row is not None
     assert row.xpoint == CH2_XPOINT
-    # The reader is still here, so the sitting runs on even though it learns nothing
-    # about where they are.
-    session = (await stored_sessions(db_session, readable_book))[0]
-    assert as_aware(session.end_time) == START + timedelta(seconds=70)
-    assert session.end_xpoint == CH2_XPOINT
 
 
 async def test_a_clock_running_ahead_does_not_freeze_the_position(
@@ -553,7 +262,7 @@ async def test_a_clock_running_ahead_does_not_freeze_the_position(
 
 
 async def test_a_write_the_server_clock_cannot_separate_is_answered_not_refused(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+    client: AsyncClient, readable_book: models.Book, clock: Clock
 ) -> None:
     """The write a closing tab sends and the one a page turn sends race by design."""
     await accepted(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE), recorded_at=clock.now)
@@ -563,30 +272,6 @@ async def test_a_write_the_server_clock_cannot_separate_is_answered_not_refused(
     )
 
     assert body["xpoint"] == CH2_XPOINT
-    assert len(await stored_sessions(db_session, readable_book)) == 1
-
-
-async def test_a_jump_from_the_last_chapter_to_the_first_stays_one_session_stopped_at_the_first(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await opened(client, readable_book, locator(CH2_HREF, quote=CH2_QUOTE))
-    clock.advance(60)
-
-    await send(
-        client,
-        readable_book,
-        clock,
-        [page_view(30_000, 20_000)],
-        body=locator(CH1_HREF, quote=CH1_HEADING),
-    )
-
-    [session] = await stored_sessions(db_session, readable_book)
-    assert as_aware(session.end_time) == clock.now
-    assert session.end_offset == CharacterOffset(0)
-    assert session.end_locator["href"] == "OEBPS/chapter1.xhtml"
-    assert [p.reading_session_id for p in await stored_page_views(db_session)] == [session.id]
-    details = (await client.get(f"/api/v1/books/{readable_book.id}")).json()
-    assert (details["reading_offset"], details["progress_percent"]) == (0, 0)
 
 
 async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
@@ -726,7 +411,7 @@ async def test_a_non_finite_progression_is_read_as_no_progression(
         content=(
             '{"locator": {"href": "' + CH1_HREF + '", "type": "' + MEDIA_TYPE + '",'
             ' "locations": {"progression": NaN}, "text": {}}, "page_views": [],'
-            ' "recorded_at": "' + START.isoformat() + '", "closing": false}'
+            ' "recorded_at": "' + START.isoformat() + '"}'
         ),
         headers={"content-type": "application/json"},
     )
@@ -756,9 +441,14 @@ def page_view(
     }
 
 
-def the_whole_minimum() -> dict[str, Any]:
-    """A page on screen for the whole minimum session duration, up to the write."""
-    return page_view(MINIMUM_SESSION_MS, MINIMUM_SESSION_MS)
+def in_chapter_two(shown_ms_before_send: int, duration_ms: int) -> dict[str, Any]:
+    """A screen showing chapter two's first paragraph, which starts at 193."""
+    return page_view(
+        shown_ms_before_send,
+        duration_ms,
+        start=locator(CH2_HREF, quote=CH2_QUOTE),
+        end=locator(CH2_HREF, quote="one by one."),
+    )
 
 
 async def send(
@@ -767,14 +457,12 @@ async def send(
     clock: Clock,
     page_views: list[dict[str, Any]],
     body: dict[str, Any] | None = None,
-    closing: bool = False,
 ) -> dict[str, Any]:
     return await accepted(
         client,
         book,
         body or locator(CH2_HREF, quote=CH2_QUOTE),
         recorded_at=clock.now,
-        closing=closing,
         page_views=page_views,
     )
 
@@ -792,19 +480,15 @@ def shown_at(page_view: models.PageView) -> datetime:
     return page_view.shown_at.replace(tzinfo=UTC)
 
 
-async def opened(client: AsyncClient, book: models.Book, body: dict[str, Any]) -> None:
-    await accepted(client, book, body, recorded_at=START, opening=True)
-
-
 @pytest.fixture
 async def a_minute_in(client: AsyncClient, readable_book: models.Book, clock: Clock) -> models.Book:
-    """The book opened at chapter one at ``START``, and read for a minute since."""
-    await opened(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+    """The book's position stored at chapter one at ``START``, a minute ago."""
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
     clock.advance(60)
     return readable_book
 
 
-async def test_a_batch_is_stored_on_the_session_the_write_extends(
+async def test_a_page_view_is_stored_with_its_place_and_time(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await send(client, a_minute_in, clock, [page_view(50_000, 40_000)])
@@ -821,7 +505,81 @@ async def test_a_batch_is_stored_on_the_session_the_write_extends(
     assert stored.duration_ms == 40_000
 
 
-async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session(
+async def test_a_write_without_page_views_stores_the_position_and_no_session(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
+
+    assert await stored_position(db_session, readable_book) is not None
+    assert await stored_sessions(db_session, readable_book) == []
+
+
+async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the_last_shown_starts(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await send(
+        client, readable_book, clock, [in_chapter_two(10_000, 5_000), page_view(50_000, 40_000)]
+    )
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert session.device_id == WEB_READER_DEVICE_ID
+    assert (as_aware(session.start_time), as_aware(session.end_time)) == (
+        START - timedelta(seconds=50),
+        START - timedelta(seconds=5),
+    )
+    assert (session.end_xpoint, session.end_offset) == (CH2_XPOINT, CharacterOffset(193))
+    # Stored in the EPUB's own coordinates, as derived Locators are.
+    assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
+
+
+async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    await send(client, readable_book, clock, [in_chapter_two(10_000, 10_000)])
+    clock.advance(60)
+
+    await send(client, readable_book, clock, [page_view(30_000, 20_000)])
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert as_aware(session.end_time) == clock.now - timedelta(seconds=10)
+    assert session.end_offset == CharacterOffset(44)
+    details = (await client.get(f"/api/v1/books/{readable_book.id}")).json()
+    assert details["reading_offset"] == 44
+
+
+@pytest.mark.parametrize(("gap", "sessions"), [(IDLE_SECONDS, 1), (IDLE_SECONDS + 1, 2)])
+async def test_page_views_join_the_latest_session_up_to_the_idle_gap_after_it_ended(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    readable_book: models.Book,
+    clock: Clock,
+    gap: int,
+    sessions: int,
+) -> None:
+    await send(client, readable_book, clock, [page_view(1_000, 1_000)])
+    clock.advance(gap)
+
+    await send(client, readable_book, clock, [page_view(0, 1_000)])
+
+    assert len(await stored_sessions(db_session, readable_book)) == sessions
+    assert len(await stored_page_views(db_session)) == 2
+
+
+async def test_a_page_view_shown_before_the_latest_session_began_is_dropped(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
+) -> None:
+    """Another tab's write began a session since: the late screen joins nothing."""
+    await send(client, readable_book, clock, [page_view(10_000, 10_000)])
+    clock.advance(1)
+
+    await send(client, readable_book, clock, [page_view(30_000, 2_000)])
+
+    [session] = await stored_sessions(db_session, readable_book)
+    assert as_aware(session.start_time) == START - timedelta(seconds=10)
+    assert [p.duration_ms for p in await stored_page_views(db_session)] == [10_000]
+
+
+async def test_an_overtaken_write_still_records_its_page_views(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await send(client, a_minute_in, clock, [])
@@ -839,70 +597,6 @@ async def test_an_overtaken_write_adds_its_batch_to_the_stored_positions_session
     [stored] = await stored_page_views(db_session)
     assert stored.reading_session_id == session.id
     assert shown_at(stored) == START + timedelta(seconds=30)
-    assert session.end_xpoint == CH2_XPOINT
-
-
-async def test_an_overtaken_write_drops_its_batch_when_no_session_is_open(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
-) -> None:
-    await opened(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    clock.advance(MINIMUM_SESSION_SECONDS)
-    await send(client, readable_book, clock, [the_whole_minimum()], closing=True)
-
-    await send(client, readable_book, clock, [page_view(30_000, 2_000)])
-
-    assert len(await stored_sessions(db_session, readable_book)) == 1
-    assert [p.duration_ms for p in await stored_page_views(db_session)] == [MINIMUM_SESSION_MS]
-
-
-async def test_after_an_idle_gap_the_page_views_go_to_the_sitting_that_went_idle(
-    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
-) -> None:
-    await send(client, a_minute_in, clock, [])
-    clock.advance(IDLE_SECONDS + 1)
-    since_start = (clock.now - START) // timedelta(milliseconds=1)
-
-    await send(
-        client,
-        a_minute_in,
-        clock,
-        [
-            page_view(since_start - 10_000, 20_000),
-            page_view(since_start - 60_000, IDLE_SECONDS * 1000 + 1),
-            page_view(600_000, 60_000),
-            page_view(1_000, 500),
-        ],
-    )
-
-    old, _new = await stored_sessions(db_session, a_minute_in)
-    assert as_aware(old.end_time) == START + timedelta(seconds=60)
-    assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
-        (old.id, 20_000),
-        (old.id, 60_000),
-        (old.id, 500),
-    ]
-
-
-async def test_a_closing_write_that_moves_nothing_after_an_idle_gap_keeps_its_page_views(
-    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
-) -> None:
-    await send(client, a_minute_in, clock, [])
-    clock.advance(IDLE_SECONDS + 1)
-
-    await accepted(
-        client,
-        a_minute_in,
-        locator(CH2_HREF, quote=CH2_QUOTE),
-        recorded_at=START,
-        closing=True,
-        page_views=[page_view(IDLE_SECONDS * 1000, 20_000)],
-    )
-
-    [session] = await stored_sessions(db_session, a_minute_in)
-    assert as_aware(session.end_time) == START + timedelta(seconds=60)
-    assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
-        (session.id, 20_000)
-    ]
 
 
 async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
@@ -938,28 +632,6 @@ async def test_a_write_without_page_views_is_refused(
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_sessions(db_session, readable_book) == []
-
-
-@pytest.mark.parametrize(
-    ("lasted", "kept"), [(MINIMUM_SESSION_SECONDS - 1, 0), (MINIMUM_SESSION_SECONDS, 1)]
-)
-async def test_a_closing_write_keeps_its_page_views_only_if_it_keeps_the_session(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    readable_book: models.Book,
-    clock: Clock,
-    lasted: int,
-    kept: int,
-) -> None:
-    await opened(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
-    clock.advance(lasted)
-
-    await send(
-        client, readable_book, clock, [page_view(lasted * 1000, lasted * 1000)], closing=True
-    )
-
-    assert len(await stored_sessions(db_session, readable_book)) == kept
-    assert len(await stored_page_views(db_session)) == kept
 
 
 async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_dropped(
@@ -1020,7 +692,7 @@ async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the
 
 
 # The default Page View shows chapter one's characters [44, 182).
-async def test_a_sitting_is_linked_to_the_highlights_on_its_page_views(
+async def test_a_session_is_linked_to_the_highlights_on_its_page_views(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await highlights_starting_at(db_session, a_minute_in, 20, 60, 181, 182, 200)
@@ -1041,36 +713,6 @@ async def test_a_page_shown_again_links_its_highlights_once(
     await send(client, a_minute_in, clock, [page_view(50_000, 1_000), page_view(20_000, 0)])
     clock.advance(60)
     await send(client, a_minute_in, clock, [page_view(30_000, 10_000)])
-
-    [session] = await stored_sessions(db_session, a_minute_in)
-    assert await session_highlights(client, a_minute_in) == {session.id: ["Starts at 60"]}
-
-
-async def test_page_views_given_to_the_sitting_that_went_idle_link_to_it(
-    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
-) -> None:
-    await highlights_starting_at(db_session, a_minute_in, 60)
-    clock.advance(IDLE_SECONDS + 1)
-
-    await send(client, a_minute_in, clock, [page_view(600_000, 60_000)])
-
-    old, new = await stored_sessions(db_session, a_minute_in)
-    assert await session_highlights(client, a_minute_in) == {old.id: ["Starts at 60"], new.id: []}
-
-
-async def test_page_views_of_an_overtaken_write_link_to_the_stored_positions_sitting(
-    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
-) -> None:
-    await highlights_starting_at(db_session, a_minute_in, 60)
-    await send(client, a_minute_in, clock, [])
-
-    await send(
-        client,
-        a_minute_in,
-        clock,
-        [page_view(30_000, 20_000)],
-        body=locator(CH1_HREF, quote=CH1_QUOTE),
-    )
 
     [session] = await stored_sessions(db_session, a_minute_in)
     assert await session_highlights(client, a_minute_in) == {session.id: ["Starts at 60"]}

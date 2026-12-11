@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from dependency_injector import containers, providers
 
 from src.application.web_reader.commands.backfill_book_locators_use_case import (
@@ -28,6 +30,7 @@ from src.application.web_reader.queries.get_publication_use_case import GetPubli
 from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
+from src.application.web_reader.services.session_assigner import SessionAssigner
 
 
 class WebReaderContainer(containers.DeclarativeContainer):
@@ -44,7 +47,10 @@ class WebReaderContainer(containers.DeclarativeContainer):
     publication_token_service = providers.Dependency()
     highlight_repository = providers.Dependency()
     reading_session_repository = providers.Dependency()
+    reading_session_recorder = providers.Dependency()
+    transaction = providers.Dependency()
     web_reading_position_repository = providers.Dependency()
+    settings = providers.Dependency()
     book_locations_service = providers.Dependency()
     chapter_repository = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
@@ -55,6 +61,13 @@ class WebReaderContainer(containers.DeclarativeContainer):
         BackfillBookLocatorsUseCase,
         highlight_repository=highlight_repository,
         session_repository=reading_session_repository,
+    )
+
+    idle_gap = providers.Factory(
+        timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_SECONDS
+    )
+    session_assigner = providers.Factory(
+        SessionAssigner, recorder=reading_session_recorder, idle_gap=idle_gap
     )
 
     # Commands
@@ -71,9 +84,11 @@ class WebReaderContainer(containers.DeclarativeContainer):
         SaveReadingPositionUseCase,
         book_repository=book_repository,
         position_repository=web_reading_position_repository,
-        session_repository=reading_session_repository,
+        session_assigner=session_assigner,
+        transaction=transaction,
         file_repository=file_repository,
         book_locations_service=book_locations_service,
+        idle_gap=idle_gap,
     )
 
     # Read models
