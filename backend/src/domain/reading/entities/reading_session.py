@@ -133,6 +133,15 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         )
         return stored_reading_time + new_reading_time >= minimum_reading_time
 
+    def refusal(self, minimum_reading_time: timedelta) -> Refusal | None:
+        """Why the session is not worth storing, or ``None`` when it is."""
+        if not self._new_page_views:
+            return Refusal.NO_PAGE_VIEW
+        reading_time = sum((page_view.duration for page_view in self._new_page_views), timedelta())
+        if reading_time < minimum_reading_time:
+            return Refusal.TOO_SHORT
+        return None
+
     @property
     def new_page_views(self) -> list[PageView]:
         """The Page Views recorded since the session was loaded, for the repository to insert."""

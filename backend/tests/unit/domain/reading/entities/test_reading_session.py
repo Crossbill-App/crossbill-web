@@ -17,7 +17,7 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
@@ -137,3 +137,32 @@ class TestReadingTimeReachesTheMinimum:
         session.record_page_views([shown(3, seconds=30)])
 
         assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta(seconds=90))
+
+
+class TestRefusal:
+    """A session is kept when its Page Views were on screen for the minimum, however long
+    it ran; otherwise the refusal says why not."""
+
+    def test_a_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
+        session = a_session()
+        session.record_page_views([shown(3, seconds=60), shown(4, seconds=60)])
+
+        assert session.refusal(MINIMUM) is None
+
+    def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
+        session = a_session()
+        session.extend_to(LATER)
+        session.record_page_views([shown(3, seconds=119.999)])
+
+        assert session.refusal(MINIMUM) == Refusal.TOO_SHORT
+
+    def test_a_session_without_a_page_view_has_no_page_view(self) -> None:
+        session = a_session(stopped_at=9)
+        session.extend_to(LATER)
+
+        assert session.refusal(MINIMUM) == Refusal.NO_PAGE_VIEW
+
+    def test_a_session_without_a_page_view_is_refused_even_with_no_minimum(self) -> None:
+        session = a_session()
+
+        assert session.refusal(timedelta()) == Refusal.NO_PAGE_VIEW
