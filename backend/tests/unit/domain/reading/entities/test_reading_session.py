@@ -37,16 +37,47 @@ def reaching(number: int) -> ReadingPlace:
     return ReadingPlace(a_page(number), offset=offset_of(number))
 
 
-def a_session(stopped_at: int = 1) -> ReadingSession:
-    """A session begun at ``STARTED`` and stopped at the page ``stopped_at``."""
+def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
+    """A screen of the page ``number``, shown at ``at`` for ``seconds``."""
+    return PageView(
+        xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
+        offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
+        shown_at=at,
+        duration_ms=round(seconds * 1000),
+    )
+
+
+def created_from(*page_views: PageView) -> ReadingSession:
     return ReadingSession.create(
         user_id=UserId(1),
         book_id=BookId(2),
         start_time=STARTED,
         end_time=STARTED,
-        stopped_at=reaching(stopped_at),
         device_id="kobo-1",
+        page_views=page_views,
     )
+
+
+def a_session(stopped_at: int = 1) -> ReadingSession:
+    """A session begun at ``STARTED`` and stopped at the page ``stopped_at``, with no
+    Reading Time yet."""
+    return created_from(shown(stopped_at, seconds=0))
+
+
+class TestCreating:
+    def test_the_stop_is_the_start_of_the_page_view_shown_last(self) -> None:
+        """Not the furthest in the book, nor the last in the list: a reader can page back,
+        and a reader's report can arrive out of order."""
+        session = created_from(
+            shown(2, seconds=30, at=STARTED + timedelta(minutes=5)),
+            shown(9, seconds=30, at=STARTED + timedelta(minutes=1)),
+        )
+
+        assert session.stopped_at == reaching(2)
+
+    def test_a_session_without_a_page_view_cannot_be_created(self) -> None:
+        with pytest.raises(DomainError):
+            created_from()
 
 
 class TestTheEndTime:
@@ -99,16 +130,6 @@ class TestWhereTheReaderStopped:
 MINIMUM = timedelta(minutes=2)
 
 
-def shown(number: int, seconds: float) -> PageView:
-    """A screen of the page ``number``, shown at the session's start for ``seconds``."""
-    return PageView(
-        xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
-        offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
-        shown_at=STARTED,
-        duration_ms=round(seconds * 1000),
-    )
-
-
 class TestReadingTimeReachesTheMinimum:
     """A session is kept when its Page Views were on screen for the minimum, however long
     it ran."""
@@ -123,12 +144,6 @@ class TestReadingTimeReachesTheMinimum:
         session = a_session()
         session.extend_to(LATER)
         session.record_page_views([shown(3, seconds=119.999)])
-
-        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
-
-    def test_a_session_without_a_page_view_falls_short(self) -> None:
-        session = a_session(stopped_at=9)
-        session.extend_to(LATER)
 
         assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
 
@@ -155,14 +170,3 @@ class TestRefusal:
         session.record_page_views([shown(3, seconds=119.999)])
 
         assert session.refusal(MINIMUM) == Refusal.TOO_SHORT
-
-    def test_a_session_without_a_page_view_has_no_page_view(self) -> None:
-        session = a_session(stopped_at=9)
-        session.extend_to(LATER)
-
-        assert session.refusal(MINIMUM) == Refusal.NO_PAGE_VIEW
-
-    def test_a_session_without_a_page_view_is_refused_even_with_no_minimum(self) -> None:
-        session = a_session()
-
-        assert session.refusal(timedelta()) == Refusal.NO_PAGE_VIEW

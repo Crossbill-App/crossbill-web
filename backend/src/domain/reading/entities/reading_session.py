@@ -2,6 +2,7 @@
 ReadingSession aggregate root.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -73,34 +74,32 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         book_id: BookId,
         start_time: datetime,
         end_time: datetime,
-        stopped_at: ReadingPlace,
         device_id: str,
+        page_views: Sequence[PageView],
     ) -> "ReadingSession":
+        """A new session, stopped at the start of the Page View shown last.
+
+        The last shown rather than the furthest in the book: a reader can stop behind
+        where they began.
+
+        Raises:
+            DomainError: If there is no Page View, or the end is before the start.
         """
-        Factory method for creating a new reading session.
-
-        Args:
-            user_id: User who read
-            book_id: Book that was read
-            start_time: Session start time
-            end_time: Session end time
-            stopped_at: Where the reader stopped
-            device_id: The device that recorded the session
-
-        Returns:
-            New ReadingSession instance
-        """
-
-        return cls(
+        if not page_views:
+            raise DomainError("A reading session has at least one Page View")
+        last = max(page_views, key=lambda page_view: page_view.shown_at)
+        session = cls(
             id=ReadingSessionId.generate(),
             user_id=user_id,
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            stopped_at=stopped_at,
+            stopped_at=ReadingPlace(last.xpoints.start, last.offsets.start),
             device_id=device_id,
             content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
+        session.record_page_views(list(page_views))
+        return session
 
     def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
         """Carry an ongoing session forward to ``moment``, stopped at ``place`` if given.
@@ -133,8 +132,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def refusal(self, minimum_reading_time: timedelta) -> Refusal | None:
         """Why the session is not worth storing, or ``None`` when it is."""
-        if not self._new_page_views:
-            return Refusal.NO_PAGE_VIEW
         reading_time = sum((page_view.duration for page_view in self._new_page_views), timedelta())
         if reading_time < minimum_reading_time:
             return Refusal.TOO_SHORT

@@ -9,7 +9,6 @@ import structlog
 
 from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
-from src.application.reading.placement import stopping_place
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, UserId
@@ -81,8 +80,8 @@ class ReadingSessionRecorder:
     ) -> tuple[ReadingSession, Locator] | None:
         """The session to store with the Locator of where it stopped, or ``None`` when it
         is refused."""
-        stop = stopping_place(book_locations, reported.page_views)
-        if stop is None:
+        # Checked here too, though create refuses it, so the log names the right reason.
+        if not reported.page_views:
             self._log_refused(reported, Refusal.NO_PAGE_VIEW)
             return None
         try:
@@ -91,17 +90,22 @@ class ReadingSessionRecorder:
                 book_id=book_id,
                 start_time=reported.start_time,
                 end_time=reported.end_time,
-                stopped_at=stop.place,
                 device_id=reported.device_id,
+                page_views=reported.page_views,
             )
         except DomainError:
             self._log_refused(reported, Refusal.END_BEFORE_START)
             return None
-        session.record_page_views(list(reported.page_views))
         if (refusal := session.refusal(self.minimum_reading_time)) is not None:
             self._log_refused(reported, refusal)
             return None
-        return session, stop.locator
+        caret = book_locations.caret_at(session.stopped_at.xpoint)
+        if caret is None:
+            # Unreachable: the resolve that placed the Page View placed this xpoint.
+            raise ValueError(
+                f"A placed Page View starts where the book has no place: {session.stopped_at.xpoint}"
+            )
+        return session, caret.locator
 
     def _log_refused(self, reported: ReportedSession, reason: Refusal) -> None:
         logger.info(

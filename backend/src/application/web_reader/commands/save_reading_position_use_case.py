@@ -83,16 +83,22 @@ class _Continued:
 
 
 def _begun_at(
-    book_id: BookId, user_id: UserId, now: datetime, place: ReadingPlace
+    book_id: BookId,
+    user_id: UserId,
+    now: datetime,
+    place: ReadingPlace,
+    page_views: list[PageView],
 ) -> ReadingSession:
-    return ReadingSession.create(
+    session = ReadingSession.create(
         user_id=user_id,
         book_id=book_id,
         start_time=now,
         end_time=now,
-        stopped_at=place,
         device_id=WEB_READER_DEVICE_ID,
+        page_views=page_views,
     )
+    session.stopped_at = place
+    return session
 
 
 class SaveReadingPositionUseCase:
@@ -275,8 +281,7 @@ class SaveReadingPositionUseCase:
         if reached is None:
             _drop(book_id, page_views)
             return None
-        session = _begun_at(book_id, user_id, now, reached.place)
-        session.record_page_views(page_views)
+        session = _begun_at(book_id, user_id, now, reached.place, page_views)
         return _Begun(session, reached)
 
     async def _give_to_stored_session(

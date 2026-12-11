@@ -15,12 +15,15 @@ from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
+    CharacterRange,
     ReadingSessionId,
     UserId,
     XPoint,
+    XPointRange,
 )
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
+from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 from src.infrastructure.reading.orm.reading_session_model import (
     ReadingSession as ReadingSessionORM,
@@ -39,6 +42,16 @@ def reaching(paragraph: int) -> ReadingPlace:
     return ReadingPlace(
         XPoint.parse(f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().0"),
         CharacterOffset(paragraph * 100),
+    )
+
+
+def shown_from(paragraph: int) -> PageView:
+    start, end = reaching(paragraph), reaching(paragraph + 1)
+    return PageView(
+        xpoints=XPointRange(start.xpoint, end.xpoint),
+        offsets=CharacterRange(start.offset, end.offset),
+        shown_at=STARTED,
+        duration_ms=0,
     )
 
 
@@ -61,8 +74,8 @@ def a_session(book: Book, reader: UserId = READER) -> ReadingSession:
         book_id=BookId(book.id),
         start_time=STARTED,
         end_time=STARTED,
-        stopped_at=reaching(3),
         device_id="crossbill-web-reader",
+        page_views=[shown_from(3)],
     )
 
 
