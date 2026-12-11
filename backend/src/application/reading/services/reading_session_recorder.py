@@ -1,13 +1,22 @@
 """Recording Reading Sessions from every reader through one set of rules."""
 
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+import structlog
+
+from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.reading.placement import stopping_place
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
+from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, UserId
+from src.domain.reading.entities.reading_session import ReadingSession, Refusal
 from src.domain.reading.value_objects.page_view import PageView
+
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -44,4 +53,61 @@ class ReadingSessionRecorder:
         book_locations: BookLocations,
         sessions: Sequence[ReportedSession],
     ) -> RecordedSessions:
-        raise NotImplementedError
+        """Store the sessions worth keeping, each logged with its reason when refused.
+
+        A session whose content hash is already stored counts as a duplicate.
+        """
+        kept = await asyncio.to_thread(
+            lambda: [
+                session_and_stop
+                for reported in sessions
+                if (session_and_stop := self._kept(reported, user_id, book_id, book_locations))
+                is not None
+            ]
+        )
+        created = await self.store.create_sessions(user_id, kept)
+        return RecordedSessions(
+            created=created,
+            duplicates=len(kept) - created,
+            refused=len(sessions) - len(kept),
+        )
+
+    def _kept(
+        self,
+        reported: ReportedSession,
+        user_id: UserId,
+        book_id: BookId,
+        book_locations: BookLocations,
+    ) -> tuple[ReadingSession, Locator] | None:
+        """The session to store with the Locator of where it stopped, or ``None`` when it
+        is refused."""
+        stop = stopping_place(book_locations, reported.page_views)
+        if stop is None:
+            self._log_refused(reported, Refusal.NO_PAGE_VIEW)
+            return None
+        try:
+            session = ReadingSession.create(
+                user_id=user_id,
+                book_id=book_id,
+                start_time=reported.start_time,
+                end_time=reported.end_time,
+                stopped_at=stop.place,
+                device_id=reported.device_id,
+            )
+        except DomainError:
+            self._log_refused(reported, Refusal.END_BEFORE_START)
+            return None
+        session.record_page_views(list(reported.page_views))
+        if (refusal := session.refusal(self.minimum_reading_time)) is not None:
+            self._log_refused(reported, refusal)
+            return None
+        return session, stop.locator
+
+    def _log_refused(self, reported: ReportedSession, reason: Refusal) -> None:
+        logger.info(
+            "refusing_reading_session",
+            reason=reason,
+            start_time=reported.start_time,
+            end_time=reported.end_time,
+            device_id=reported.device_id,
+        )
