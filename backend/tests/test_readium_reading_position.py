@@ -973,7 +973,6 @@ async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_dr
         [
             page_view(-1_000, 500),
             page_view(day_ms + 1, 500),
-            page_view(10**18, 500),
             page_view(30_000, -500),
             page_view(30_000, 10**18),
             page_view(day_ms, 1_000),
@@ -981,6 +980,26 @@ async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_dr
     )
 
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000]
+
+
+@pytest.mark.parametrize("shown_ms_before_send", [10**18, -(10**18)])
+async def test_a_page_view_shown_at_no_possible_time_refuses_the_write(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    readable_book: models.Book,
+    clock: Clock,
+    shown_ms_before_send: int,
+) -> None:
+    response = await write(
+        client,
+        readable_book,
+        locator(CH2_HREF, quote=CH2_QUOTE),
+        recorded_at=clock.now,
+        page_views=[page_view(shown_ms_before_send, 500)],
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+    assert await stored_position(db_session, readable_book) is None
 
 
 async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the_idle_gap(

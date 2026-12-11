@@ -78,6 +78,10 @@ class BrowserLocatorSchema(BaseModel):
     text: BrowserLocatorTextSchema = BrowserLocatorTextSchema()
 
 
+# Far past any real client, and short of where the time it gives overflows a datetime.
+SHOWN_MS_BEFORE_SEND_BOUND = 10 * 365 * 24 * 60 * 60 * 1000
+
+
 class PageViewUpdate(BaseModel):
     """One screen the reader saw since the last accepted write (ADR-0004, Amendment 9)."""
 
@@ -88,7 +92,10 @@ class PageViewUpdate(BaseModel):
         ..., description="A quote of the last words on screen, with their cssSelector"
     )
     shown_ms_before_send: int = Field(
-        ..., description="How long before this request was sent the screen appeared"
+        ...,
+        ge=-SHOWN_MS_BEFORE_SEND_BOUND,
+        le=SHOWN_MS_BEFORE_SEND_BOUND,
+        description="How long before this request was sent the screen appeared",
     )
     duration_ms: int = Field(..., description="Time on screen, not counting time hidden")
 

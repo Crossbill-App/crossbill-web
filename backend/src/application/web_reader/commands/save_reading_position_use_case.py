@@ -18,8 +18,12 @@ from src.application.reading.placement import Stop
 from src.application.reading.protocols.reading_session_repository import (
     ReadingSessionRepositoryProtocol,
 )
+from src.application.reading.services.page_view_placement import (
+    LocatorPageView,
+    PageViewLimits,
+    place_reported_page_views,
+)
 from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
-from src.application.web_reader.page_view_reports import PageViewReport, placed_page_views
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
@@ -46,6 +50,10 @@ logger = structlog.get_logger(__name__)
 # nothing else, so refusing those would refuse to record reading at all. A Locator the
 # book cannot place at all is still refused.
 ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
+
+# A failed batch is resent with the next write, so a screen can wait to be sent
+# while the reader is away, but not for days.
+PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 
 def _drop(book_id: BookId, page_views: list[PageView]) -> None:
@@ -128,7 +136,7 @@ class SaveReadingPositionUseCase:
         stored_locator: Mapping[str, Any],
         recorded_at: datetime,
         now: datetime,
-        page_views: list[PageViewReport],
+        page_views: list[LocatorPageView],
         opening: bool = False,
         closing: bool = False,
     ) -> WebReadingPosition:
@@ -184,7 +192,16 @@ class SaveReadingPositionUseCase:
         # A reading position is a caret rather than a selection, so only the start of the
         # placement means anything.
         xpoint, offset = placement.xpoints.start, placement.offsets.start
-        placed = await placed_page_views(book_locations, book.id, now, page_views, self.idle_gap)
+        placed = await place_reported_page_views(
+            book_locations,
+            book.id,
+            page_views,
+            PageViewLimits(
+                longest=self.idle_gap,
+                shown_after=now - PAGE_VIEW_RESEND_WINDOW,
+                shown_before=now,
+            ),
+        )
 
         recorded = await self.position_repository.record(
             WebReadingPosition.create(

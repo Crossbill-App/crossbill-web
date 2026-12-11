@@ -1,13 +1,14 @@
 """API router for a book's Readium manifest, position list, files and reading position."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from starlette import status
 
+from src.application.reading.services.page_view_placement import LocatorPageView
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
@@ -15,7 +16,6 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
-from src.application.web_reader.page_view_reports import PageViewReport
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,
@@ -344,10 +344,10 @@ async def put_reading_position(
         recorded_at=update.recorded_at,
         now=now,
         page_views=[
-            PageViewReport(
+            LocatorPageView(
                 start=anchor_locator(page_view.start),
                 end=anchor_locator(page_view.end),
-                shown_ms_before_send=page_view.shown_ms_before_send,
+                shown_at=now - timedelta(milliseconds=page_view.shown_ms_before_send),
                 duration_ms=page_view.duration_ms,
             )
             for page_view in update.page_views

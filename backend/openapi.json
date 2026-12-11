@@ -9961,6 +9961,8 @@
           },
           "shown_ms_before_send": {
             "type": "integer",
+            "maximum": 315360000000.0,
+            "minimum": -315360000000.0,
             "title": "Shown Ms Before Send",
             "description": "How long before this request was sent the screen appeared"
           },
