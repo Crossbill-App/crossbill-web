@@ -88,8 +88,6 @@ class SaveReadingPositionUseCase:
         recorded_at: datetime,
         now: datetime,
         page_views: list[LocatorPageView],
-        opening: bool = False,
-        closing: bool = False,
     ) -> WebReadingPosition:
         """Record the reader's position, returning what is now stored for the book.
 
@@ -114,8 +112,6 @@ class SaveReadingPositionUseCase:
             page_views: The screens shown since the last accepted write. One that
                 cannot be placed, that stayed on screen longer than the idle gap, or
                 that was shown before the reader's latest session began, is dropped.
-            opening: Ignored.
-            closing: Ignored.
 
         Raises:
             BookNotFoundError: If the user has no such book.

@@ -4698,7 +4698,7 @@
           "readium"
         ],
         "summary": "Put Reading Position",
-        "description": "Record where the reader has got to, and keep their reading session going.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is converted to the\ncanonical KOReader xpointer before anything is stored and refused if the\nconversion is too weak to say where it is. It also extends -- or begins -- a\nreal reading session, which is how browser reading reaches the progress bar and\nthe reading statistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
+        "description": "Record where the reader has got to, and the screens they saw on the way.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is converted to the\ncanonical KOReader xpointer before anything is stored and refused if the\nconversion is too weak to say where it is. The screens go to real reading\nsessions, which is how browser reading reaches the progress bar and the reading\nstatistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
         "operationId": "put_reading_position",
         "security": [
           {
@@ -10216,25 +10216,13 @@
             },
             "type": "array",
             "title": "Page Views",
-            "description": "The screens seen since the last accepted write, possibly none. They go to the reading session this write continues or ends, or else to the one it begins. One that cannot be placed, or that stayed on screen longer than the idle gap that ends a reading session, is dropped."
+            "description": "The screens seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is dropped."
           },
           "recorded_at": {
             "type": "string",
             "format": "date-time",
             "title": "Recorded At",
             "description": "When the reader was there, by their own clock. Never read as later than the moment the request arrives."
-          },
-          "opening": {
-            "type": "boolean",
-            "title": "Opening",
-            "description": "Whether the book has just been opened at this position. Starts a new reading session even though the reader has not moved.",
-            "default": false
-          },
-          "closing": {
-            "type": "boolean",
-            "title": "Closing",
-            "description": "Whether the reader is leaving the book. The position is stored either way; this ends the reading session rather than leaving it to be extended, and deletes it if its Page Views were on screen for less than the minimum.",
-            "default": false
           }
         },
         "type": "object",
@@ -10244,7 +10232,7 @@
           "recorded_at"
         ],
         "title": "ReadingPositionUpdate",
-        "description": "What the reader sends when they open the book, move, or leave it."
+        "description": "What the reader sends as they read: where they are, and the screens they saw."
       },
       "ReadingSession": {
         "properties": {

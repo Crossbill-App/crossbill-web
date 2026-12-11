@@ -101,16 +101,17 @@ class PageViewUpdate(BaseModel):
 
 
 class ReadingPositionUpdate(BaseModel):
-    """What the reader sends when they open the book, move, or leave it."""
+    """What the reader sends as they read: where they are, and the screens they saw."""
 
     locator: BrowserLocatorSchema = Field(..., description="Where the reader now is")
     page_views: list[PageViewUpdate] = Field(
         ...,
         description=(
-            "The screens seen since the last accepted write, possibly none. They go to "
-            "the reading session this write continues or ends, or else to the one it "
-            "begins. One that cannot be placed, or that stayed on screen longer than "
-            "the idle gap that ends a reading session, is dropped."
+            "The screens seen since the last accepted write, possibly none. Each joins "
+            "the reader's latest reading session when shown within the idle gap after "
+            "it ended, and otherwise begins one. One that cannot be placed, that stayed "
+            "on screen longer than the idle gap, or that was shown before the latest "
+            "reading session began, is dropped."
         ),
     )
     recorded_at: dt = Field(
@@ -118,22 +119,6 @@ class ReadingPositionUpdate(BaseModel):
         description=(
             "When the reader was there, by their own clock. Never read as later "
             "than the moment the request arrives."
-        ),
-    )
-    opening: bool = Field(
-        False,
-        description=(
-            "Whether the book has just been opened at this position. Starts a new "
-            "reading session even though the reader has not moved."
-        ),
-    )
-    closing: bool = Field(
-        False,
-        description=(
-            "Whether the reader is leaving the book. The position is stored either "
-            "way; this ends the reading session rather than leaving it to be "
-            "extended, and deletes it if its Page Views were on screen for less "
-            "than the minimum."
         ),
     )
 
