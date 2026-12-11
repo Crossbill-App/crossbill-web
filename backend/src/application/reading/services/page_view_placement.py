@@ -8,10 +8,15 @@ from enum import StrEnum
 
 import structlog
 
-from src.application.library.locations import Locator
+from src.application.library.locations import (
+    Locator,
+    LocatorNotFoundError,
+    Placement,
+    PlacementConfidence,
+)
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import BookId, XPointRange
+from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
@@ -87,15 +92,11 @@ def _placed(
 ) -> PageView | PageViewDrop:
     if limits is not None and (exceeded := _exceeded(limits, report)) is not None:
         return exceeded
-    match report:
-        case XPointPageView():
-            xpoints = report.xpoints
-            offsets = book_locations.range_of(xpoints)
-            if offsets is None:
-                return PageViewDrop.NOT_IN_BOOK
-        case LocatorPageView():
-            raise NotImplementedError
     try:
+        span = _span(book_locations, report)
+        if isinstance(span, PageViewDrop):
+            return span
+        xpoints, offsets = span
         return PageView(
             xpoints=xpoints,
             offsets=offsets,
@@ -104,6 +105,40 @@ def _placed(
         )
     except DomainError:
         return PageViewDrop.MALFORMED
+
+
+def _span(
+    book_locations: BookLocations, report: ReportedPageView
+) -> tuple[XPointRange, CharacterRange] | PageViewDrop:
+    match report:
+        case XPointPageView():
+            offsets = book_locations.range_of(report.xpoints)
+            if offsets is None:
+                return PageViewDrop.NOT_IN_BOOK
+            return report.xpoints, offsets
+        case LocatorPageView():
+            first_words = _exactly_placed(book_locations, report.start)
+            if isinstance(first_words, PageViewDrop):
+                return first_words
+            last_words = _exactly_placed(book_locations, report.end)
+            if isinstance(last_words, PageViewDrop):
+                return last_words
+            return (
+                XPointRange(first_words.xpoints.start, last_words.xpoints.end),
+                CharacterRange(first_words.offsets.start, last_words.offsets.end),
+            )
+
+
+def _exactly_placed(book_locations: BookLocations, locator: Locator) -> Placement | PageViewDrop:
+    """A Page View is counted in characters, so a progression's approximate place will
+    not do, nor a quote that may name words on another page."""
+    try:
+        placement = book_locations.place(locator)
+    except LocatorNotFoundError:
+        return PageViewDrop.NOT_IN_BOOK
+    if placement.confidence is not PlacementConfidence.EXACT:
+        return PageViewDrop.NOT_EXACT
+    return placement
 
 
 def _exceeded(limits: PageViewLimits, report: ReportedPageView) -> PageViewDrop | None:
