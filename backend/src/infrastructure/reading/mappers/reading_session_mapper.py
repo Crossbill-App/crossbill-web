@@ -4,6 +4,7 @@ from typing import Any
 
 from src.domain.common.value_objects import (
     BookId,
+    ContentHash,
     ReadingSessionId,
     UserId,
     XPoint,
@@ -33,6 +34,7 @@ class ReadingSessionMapper:
             end_time=orm_model.end_time,
             stopped_at=ReadingPlace(XPoint.parse(orm_model.end_xpoint), orm_model.end_offset),
             device_id=orm_model.device_id,
+            content_hash=ContentHash(orm_model.content_hash),
             created_at=orm_model.created_at,
         )
 

@@ -209,12 +209,7 @@ class ReadingSessionRepository:
         stored = await self.db.get(ReadingSessionORM, session.id.value)
         if stored is None:
             raise ReadingSessionNotFoundError(session.id.value)
-        identity = stored.content_hash
         orm = self.mapper.to_orm(session, stored)
-        # None of what identifies a session changes as it is extended, but the entity
-        # recomputes the hash from a `start_time` whose zone the store may have
-        # dropped -- and a rewritten one no longer de-duplicates against anything.
-        orm.content_hash = identity
         if stopped_locator is not None:
             orm.end_locator = stopped_locator.to_dict()
         await self._commit_with_page_views(orm, session)

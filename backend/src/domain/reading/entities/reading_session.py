@@ -52,7 +52,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     stopped_at: ReadingPlace
     device_id: str
 
-    content_hash: ContentHash = field(init=False)
+    content_hash: ContentHash
 
     created_at: datetime | None = None
 
@@ -65,9 +65,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         # the server's clock beside a start time the store handed back without a zone.
         if as_aware(self.end_time) < as_aware(self.start_time):
             raise DomainError("End time must be after start time")
-
-        hash_input = f"{self.book_id}|{self.user_id}|{self.start_time}|{self.device_id}"
-        self.content_hash = ContentHash.compute(hash_input)
 
     @classmethod
     def create(
@@ -102,6 +99,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             end_time=end_time,
             stopped_at=stopped_at,
             device_id=device_id,
+            content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
 
     def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:

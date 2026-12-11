@@ -462,7 +462,9 @@ async def create_test_reading_session(
         end_offset=CharacterOffset(end_offset),
         end_locator=end_locator,
         device_id=device_id,
-        content_hash=f"hash-{start_time.isoformat()}-{book.id}-{user_id}-{device_id}",
+        content_hash=ContentHash.compute(
+            f"{start_time.isoformat()}-{book.id}-{user_id}-{device_id}"
+        ).value,
     )
     db_session.add(session)
     await db_session.commit()
