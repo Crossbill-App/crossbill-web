@@ -14,7 +14,8 @@
   to the highlights on its Page Views; 2026-12-05 — *Amendment 17* gives a Reading
   Session one required stopping place; 2026-12-06 — *Amendment 18* serves a
   highlight's stored Locator without a reason; 2026-12-07 — *Amendment 20* gives
-  a highlight's missing Locator one meaning
+  a highlight's missing Locator one meaning; 2026-12-11 — *Amendment 21* records
+  both readers' sessions through one recorder, by each Page View's own time
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -566,6 +567,12 @@ reports a position:
 > is on one page: the heartbeat is gone, and a Web Reader Page View on screen
 > longer than the idle gap is dropped.
 
+> **Amended by *Amendment 21*.** A session is made from the Page Views the
+> writes carry, by each one's own time: it begins with the first, grows with
+> each shown within the idle gap after its end, and stops where the last one
+> shown starts. There is no `opening` or `closing` write, no open-session
+> pointer, and `ReadingSession.extend_to` is gone.
+
 The session records `device_id = "crossbill-web-reader"`, a name three places
 share (`domain/common/devices.py`, since §6 keeps `reading` from depending on
 the web reader existing). It keeps browser reading distinguishable in the
@@ -610,6 +617,9 @@ precisely where it was (*Amendment 4*), and the open-session pointer.
 > **Amended by *Amendment 6*.** The row carries a `locator_source_hash` as well,
 > so the browser's own stored locator can be told it is stale after an EPUB
 > replace. See *Null is a real answer*.
+
+> **Amended by *Amendment 21*.** The open-session pointer is gone (migration
+> 116). The row holds the locator and where it converted to, nothing else.
 
 ### Endpoints, and where they live
 
@@ -686,6 +696,10 @@ updated_at = :written_at` so only the latest writer may move it. (Residual: two
 genuinely simultaneous *first* writes can each create a session between the two
 statements, leaving one stray zero-second row.)
 
+> **Amended by *Amendment 21*.** Every write's Page Views are recorded, whether
+> or not it won the claim, in the same transaction as the claim. The claim's row
+> lock orders two writes for one reader and book.
+
 **`updated_at` is the server's clock**, and it decides *whether a write happens
 at all*. Ordering on the reader's own clock reads well until a second device is
 five minutes slow, at which point every write it will ever make is older than
@@ -738,7 +752,8 @@ book's length, so a book read only in the browser had no denominator.
   instead of sessions. A second answer to a question that already has one.
 - **Writing a position on open.** It would start a session for opening a book,
   and — once a resume restores a stored position — write that position back.
-  (*Adopted by Amendment 10*, which deletes such a session on close.)
+  (*Adopted by Amendment 10*, which deletes such a session on close; dropped
+  again by *Amendment 21*.)
 - **Any change to the plugin surface.** No `koreader-plugin` minimum bump.
 
 ## Amendment 4: resuming from the latest position of any device
@@ -1284,6 +1299,10 @@ this amendment replaces them.
 > **Amended by *Amendment 11*.** A Page View no longer has to fit inside its
 > session. The three session rules below still hold.
 
+> **Amended by *Amendment 21*.** None of the three holds: a session begins with
+> its first Page View, nothing deletes it on close, and the reader sends neither
+> an `opening` nor a `closing` write.
+
 - **A session starts when the book opens.** The frontend sends an
   `opening: true` write with the position the book opened at, and that write
   starts a session even though the position did not move. Under the old rule
@@ -1351,6 +1370,11 @@ write. A dropped Page View is logged and never fails the request.
 
 > **Amended by *Amendment 19*.** A Web Reader Page View on screen longer than the
 > idle gap is dropped too.
+
+> **Amended by *Amendment 21*.** A Web Reader Page View goes to the session its
+> own time puts it in, whichever write carried it, and one shown before the
+> reader's latest session began is dropped as `late`. The three Web Reader cases
+> above are gone.
 
 ## Amendment 12: the Character Offset is the derived ordering coordinate
 
@@ -1528,6 +1552,10 @@ jump back.
 The session still records where it began (`start_xpoint`, `start_offset`,
 `start_locator`). Nothing reads them, and #1116 drops them.
 
+> **Amended by *Amendment 21*.** A session ends only by going idle, and stops
+> where the last Page View shown starts, not at the position written. No write
+> deletes a Web Reader session.
+
 ## Amendment 16: a Reading Session links the highlights on its Page Views
 
 **Date:** 2026-12-05. **Decided in:** #1115, part of #1063.
@@ -1572,7 +1600,10 @@ stopped.
   resolves the same xpoint, and a caret lies in one spine document, so
   `crossbill-location` always writes its Locator: `Caret.locator` is required.
   The Web Reader stores the Locator the browser sent, in the same write as the
-  session row. An exception from the derivation now fails the sync instead of
+  session row.
+
+  > **Amended by *Amendment 21*.** A Web Reader session stops where a KOReader
+  > one does, and its Locator is derived the same way. An exception from the derivation now fails the sync instead of
   storing a session without a Locator.
 - **The recompute keeps a stop it cannot place.** A session whose stopping
   xpoint the EPUB does not place is a fault, as for a web reading position: it
@@ -1633,6 +1664,9 @@ kept alive while the reader is on one page").
   KOReader sync counts the Page Views the book placed. The Web Reader's closing
   write counts those earlier writes of the session stored and its own. A session
   without a Page View has no time, so it is refused for that reason alone.
+
+  > **Amended by *Amendment 21*.** Only the KOReader sync refuses a session. A
+  > Web Reader session is kept from its first Page View.
 - **The Web Reader's time comes from the browser.** *Amendment 3* kept every
   measure of a Web Reader session on the server's clock, so no client could be
   credited with time it did not spend. Reading time now comes from the browser's
@@ -1644,10 +1678,15 @@ kept alive while the reader is on one page").
   session's span, so the reader writes only when the book opens, when it
   settles on a new place or is hidden with a move still waiting, and when the
   reader leaves.
+
+  > **Amended by *Amendment 21*.** It no longer writes when the book opens.
 - **The idle gap only cuts one session from the next.** A write arriving more
   than `WEB_READING_SESSION_IDLE_SECONDS` (30 minutes) after the open session's
   end begins a new session, and the old one takes the write's Page Views
   without being extended (*Amendment 11*).
+
+  > **Amended by *Amendment 21*.** The gap is measured from each Page View's
+  > own time, and a write's Page Views can fall on both sides of it.
 - **A Web Reader Page View longer than the idle gap is dropped**, and logged
   like one the book cannot place. One exactly as long as the gap is kept.
   KOReader does the same: a page turn more than its own 30-minute gap after the
@@ -1716,3 +1755,95 @@ made the same choice for where a session stopped.
   book's sync when the upload fails, so its reading sessions, flashcards and
   the pull of server changes wait as well. Everything stays on the device and
   arrives with the first sync after the fix.
+
+## Amendment 21: one recorder, and Page Views placed by their own time
+
+**Date:** 2026-12-11. **Decided in:** #1227.
+
+The KOReader sync and the Web Reader each turned Page Views into Reading
+Sessions their own way, and the Web Reader's way followed the order and kind of
+its writes: an opening write began a session, a closing write ended or deleted
+it, and a write's Page Views went to the session that write belonged to. Now one
+recorder records both readers' sessions, and a Web Reader session is made from
+its Page Views' own times. This revises the session rules and the open-session
+pointer of *Amendment 3*, all of *Amendment 10*, the Web Reader cases of
+*Amendment 11*, *Amendment 15*, the Web Reader stop of *Amendment 17*, and the
+Web Reader minimum, the opening write and the idle gap of *Amendment 19*.
+
+### One recorder, one commit
+
+- **`ReadingSessionRecorder` records every session**, through a store that
+  never commits. Each use case commits once, through the `Transaction` port: the
+  KOReader sync after all of a book's sessions, and the position write after the
+  position and its Page Views. A Web Reader write that fails stores neither.
+- **Each reader places its own Page Views first**, through
+  `place_reported_page_views`: KOReader reports xpoint ranges and the Web Reader
+  Locator pairs. The recorder takes only placed Page Views. A Page View that
+  cannot be placed is dropped and logged as `dropping_page_view` with one reason:
+  `not_in_book`, `not_exact`, `outside_shown_window`, `longer_than_limit` or
+  `malformed`, and `late` in the Web Reader (below).
+- **Every session stops where the last Page View shown starts**, and its stop
+  Locator is derived from that place. In the Web Reader it is the last shown of
+  the write that grew the session. The Web Reader no longer stores the Locator the
+  browser sent on a session; that Locator stays on the reading position. Checked
+  on 2026-12-11 across 13 EPUBs: the caret's offset equals the Page View's start
+  offset at all 7,363 places sampled, so a session's end offset and its Locator
+  name one place.
+
+### The KOReader sync is unchanged
+
+It records whole sessions. Each is kept or refused: its end before its start,
+no Page View, or Page Views on screen for less than
+`MINIMUM_READING_SESSION_DURATION` (`TOO_SHORT`). A session whose
+`content_hash` is already stored is a duplicate. The request, the response and
+the plugin minimum do not change.
+
+### The Web Reader: a Page View goes where its time puts it
+
+- **The latest session decides.** A write's Page Views are taken in the order
+  shown. Each joins the reader's latest Web Reader session of the book when shown
+  no more than `WEB_READING_SESSION_IDLE_SECONDS` after that session's end, and
+  moves the end forward; otherwise it begins a new session, which the next ones
+  are measured against. A write that spans a gap is split at it.
+- **A Page View shown before the latest session began is late, and dropped.** A
+  session begun since stands between it and any session it could join. Only two
+  tabs writing out of order produce one.
+- **Which write carried a Page View does not matter.** An overtaken write's Page
+  Views are assigned like any other's. A write without Page Views records no
+  session, so opening a book records nothing until its first screen ends.
+- **A session runs from its first Page View's `shown_at` to its last one's
+  end.** Both are on the server's clock: the server turns each
+  `shown_ms_before_send` into `now − offset`.
+- **No `opening` or `closing`.** The request has neither field, and a client that
+  still sends them is answered as if it had not. The reader writes when it
+  settles on a new place, when it is hidden with a move still waiting, and when
+  the reader leaves, with the position the book opened at if they never moved.
+- **No open-session pointer.** Migration 116 drops
+  `web_reading_positions.reading_session_id`. The latest session is the reader's
+  Web Reader session of the book with the latest `start_time`.
+- **No minimum.** A Web Reader session is kept from its first Page View. A
+  session that can still grow has no moment at which it is finished, so there is
+  none at which to judge it.
+- **Two tabs do not race.** The position upsert locks the reader's row for the
+  book until the commit, even for a write it does not apply, so two writes for
+  one book assign their Page Views one after the other. Verified on Postgres 18.
+
+### Not adopted
+
+- **Comparing a Page View with the end of the latest Page View** to call it late.
+  Each write's `shown_at` comes from that request's arrival, so network latency
+  moves it, and two screens shown back to back can appear to overlap. Comparing
+  with the session's start leaves that noise inside the session.
+- **A stored summary of a session's Page Views** to judge where the next one
+  goes. The session row's `start_time` and `end_time` are enough.
+- **Placement in the recorder.** The two readers report different shapes, and
+  each use case has already opened the book it places them in.
+
+### Accepted costs
+
+- **Progress lags one screen in the Web Reader.** A page turn reports the screen
+  the reader left, so a session stops where that screen starts. The reading
+  position itself is exact.
+- **A late Page View loses its time.**
+- **A book opened and closed at once keeps its one Page View** as a session,
+  however short, now that the Web Reader has no minimum.
