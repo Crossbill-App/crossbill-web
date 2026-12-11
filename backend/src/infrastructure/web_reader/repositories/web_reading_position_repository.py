@@ -3,18 +3,16 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, select, update
+from sqlalchemy import case, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Executable
 
-from src.application.web_reader.protocols.web_reading_position_repository import RecordedPosition
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
-    ReadingSessionId,
     UserId,
     WebReadingPositionId,
     XPoint,
@@ -32,7 +30,6 @@ _RETURNED = (
     WebReadingPositionORM.locator,
     WebReadingPositionORM.xpoint,
     WebReadingPositionORM.offset,
-    WebReadingPositionORM.reading_session_id,
     WebReadingPositionORM.updated_at,
     WebReadingPositionORM.recorded_at,
 )
@@ -42,7 +39,10 @@ _MOVED = ("locator", "xpoint", "offset", "recorded_at")
 
 
 class WebReadingPositionRepository:
-    """Persistence for :class:`WebReadingPosition`, keyed by reader and book."""
+    """Persistence for :class:`WebReadingPosition`, keyed by reader and book.
+
+    Never commits: the caller's transaction does.
+    """
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -56,17 +56,13 @@ class WebReadingPositionRepository:
         row = (await self.db.execute(stmt)).mappings().first()
         return _row_to_domain(row) if row else None
 
-    async def record(self, position: WebReadingPosition) -> RecordedPosition | None:
+    async def record(self, position: WebReadingPosition) -> WebReadingPosition | None:
         """Store the position if it is the newest one, in one upsert.
 
         No decision is taken between reading the row and writing it: an insert
         that becomes an update on conflict, whose update is itself conditional
         on this observation being the newer one, cannot be raced into a
         duplicate-key error or into overwriting a newer position with an older.
-
-        ``reading_session_id`` is left alone by the update, so the row that comes
-        back carries the session that was open *before* this write -- which is
-        what the caller needs to decide whether it is continuing that sitting.
         """
         moved = {
             "locator": dict(position.locator),
@@ -79,42 +75,13 @@ class WebReadingPositionRepository:
             values={
                 "user_id": position.user_id.value,
                 "book_id": position.book_id.value,
-                "reading_session_id": None,
                 "updated_at": position.updated_at,
                 **moved,
             },
             written_at=position.updated_at,
         )
         row = (await self.db.execute(stmt)).mappings().first()
-        await self.db.commit()
-        if row is None:
-            return None
-        stored = _row_to_domain(row)
-        return RecordedPosition(
-            position=stored,
-            advanced=stored.recorded_at == as_aware(position.recorded_at),
-        )
-
-    async def attach_session(
-        self, position: WebReadingPosition, session_id: ReadingSessionId | None
-    ) -> None:
-        """Point the row at its open session, only while this write is still the latest.
-
-        The ``updated_at`` predicate is the whole guard: a writer that has been
-        overtaken silently changes nothing, so a close cannot undo a page turn
-        that landed after it and a page turn cannot reopen a session that was
-        closed after it.
-        """
-        stmt = (
-            update(WebReadingPositionORM)
-            .where(
-                WebReadingPositionORM.id == position.id.value,
-                WebReadingPositionORM.updated_at == position.updated_at,
-            )
-            .values(reading_session_id=session_id.value if session_id else None)
-        )
-        await self.db.execute(stmt)
-        await self.db.commit()
+        return _row_to_domain(row) if row else None
 
 
 def _record_statement(dialect: str, values: dict[str, Any], written_at: datetime) -> Executable:
@@ -149,7 +116,6 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
     SQLite a ``DateTime(timezone=True)`` column comes back with no zone at all,
     and these values are compared against clocks that carry one.
     """
-    session_id = row["reading_session_id"]
     return WebReadingPosition(
         id=WebReadingPositionId(row["id"]),
         user_id=UserId(row["user_id"]),
@@ -159,5 +125,4 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
         offset=row["offset"],
         updated_at=as_aware(row["updated_at"]),
         recorded_at=as_aware(row["recorded_at"]),
-        reading_session_id=ReadingSessionId(session_id) if session_id else None,
     )

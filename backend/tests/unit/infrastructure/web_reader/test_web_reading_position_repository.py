@@ -9,20 +9,16 @@ connection, which is a different bug from the one under test.
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
-    ReadingSessionId,
     UserId,
     XPoint,
 )
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
-from src.infrastructure.reading.orm.reading_session_model import (
-    ReadingSession as ReadingSessionORM,
-)
 from src.infrastructure.web_reader.orm.web_reading_position_model import (
     WebReadingPosition as WebReadingPositionORM,
 )
@@ -30,7 +26,7 @@ from src.infrastructure.web_reader.repositories.web_reading_position_repository 
     WebReadingPositionRepository,
 )
 from src.models import Book, User
-from tests.conftest import create_test_book, create_test_reading_session
+from tests.conftest import create_test_book
 
 FIRST = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 READER = UserId(1)
@@ -45,14 +41,6 @@ async def book(db_session: AsyncSession) -> Book:
 @pytest.fixture
 def positions(db_session: AsyncSession) -> WebReadingPositionRepository:
     return WebReadingPositionRepository(db_session)
-
-
-@pytest.fixture
-async def recorded(positions: WebReadingPositionRepository, book: Book) -> WebReadingPosition:
-    """Stored with its two clocks apart, so a guard on the wrong one cannot pass."""
-    written = await positions.record(a_position(book, FIRST, observed=FIRST - timedelta(minutes=5)))
-    assert written is not None
-    return written.position
 
 
 def a_position(
@@ -77,14 +65,6 @@ def a_position(
         recorded_at=observed or at,
         offset=CharacterOffset(page),
     )
-
-
-async def a_session(db_session: AsyncSession, book: Book, tag: str) -> ReadingSessionId:
-    """A real reading session row, because the pointer is a foreign key."""
-    session = await create_test_reading_session(
-        db_session, book, 1, FIRST, minutes=0, device_id=f"device-{tag}"
-    )
-    return ReadingSessionId(session.id)
 
 
 async def row_count(db_session: AsyncSession) -> int:
@@ -114,8 +94,7 @@ class TestRecordingAPosition:
         recorded = await positions.record(a_position(book, FIRST))
 
         assert recorded is not None
-        assert recorded.position.reading_session_id is None
-        assert recorded.advanced is True
+        assert_is_page(recorded, 1)
         assert await row_count(db_session) == 1
         assert_is_page(await stored_for(positions, book), 1)
 
@@ -124,25 +103,21 @@ class TestRecordingAPosition:
     ) -> None:
         """Two tabs opened together both find nothing stored and both go on to write.
 
-        As a plain insert the second was a unique-constraint violation -- a 500
-        for the reader, and a reading session with nothing left pointing at it.
+        As a plain insert the second would be a unique-constraint violation -- a
+        500 for the reader.
         """
         await positions.record(a_position(book, FIRST))
 
         second = await positions.record(a_position(book, FIRST + timedelta(seconds=1), page=2))
 
         assert second is not None
-        assert_is_page(second.position, 2)
+        assert_is_page(second, 2)
         assert await row_count(db_session) == 1
 
     async def test_a_write_that_is_not_later_than_the_stored_one_changes_nothing(
         self, positions: WebReadingPositionRepository, book: Book
     ) -> None:
-        """``None`` rather than an exception: the caller answers with what is stored.
-
-        What matters is that it hears it *before* writing a reading session,
-        which is why this is the first write the endpoint makes.
-        """
+        """``None`` rather than an exception: the caller answers with what is stored."""
         await positions.record(a_position(book, FIRST, page=9))
 
         overtaken = await positions.record(
@@ -151,21 +126,6 @@ class TestRecordingAPosition:
 
         assert overtaken is None
         assert_is_page(await stored_for(positions, book), 9)
-
-    async def test_the_row_reports_the_session_that_was_open_before_it(
-        self,
-        positions: WebReadingPositionRepository,
-        book: Book,
-        db_session: AsyncSession,
-        recorded: WebReadingPosition,
-    ) -> None:
-        opened = await a_session(db_session, book, "open")
-        await positions.attach_session(recorded, opened)
-
-        later = await positions.record(a_position(book, FIRST + timedelta(minutes=1), page=2))
-
-        assert later is not None
-        assert later.position.reading_session_id == opened
 
     async def test_another_readers_place_in_the_same_book_is_untouched(
         self, positions: WebReadingPositionRepository, book: Book, db_session: AsyncSession
@@ -189,18 +149,17 @@ class TestWhetherAWriteMovesThePosition:
     ) -> None:
         """A tab idling on page 1 is closed while another has read on to page 9.
 
-        Its write arrives last carrying an hour-old sighting. It has to land --
-        it is closing a sitting -- and it must not put page 1 back.
+        Its write arrives last carrying an hour-old sighting. It lands, as the
+        latest arrival, and must not put page 1 back.
         """
         await positions.record(a_position(book, FIRST + timedelta(hours=1), page=9))
 
         arrival = FIRST + timedelta(hours=2)
         stale = await positions.record(a_position(book, arrival, page=1, observed=FIRST))
 
-        assert stale is not None, "the write must land: it has a session to close"
-        assert stale.advanced is False
-        assert stale.position.updated_at == arrival
-        assert_is_page(stale.position, 9)
+        assert stale is not None
+        assert stale.updated_at == arrival
+        assert_is_page(stale, 9)
         assert_is_page(await stored_for(positions, book), 9)
 
     async def test_a_newer_sighting_moves_the_position(
@@ -212,19 +171,13 @@ class TestWhetherAWriteMovesThePosition:
         moved = await positions.record(a_position(book, FIRST + timedelta(minutes=1), page=9))
 
         assert moved is not None
-        assert moved.advanced is True
-        assert_is_page(moved.position, 9)
+        assert_is_page(moved, 9)
         assert_is_page(await stored_for(positions, book), 9)
 
     async def test_a_sighting_tied_with_the_stored_one_moves_the_position(
         self, positions: WebReadingPositionRepository, book: Book
     ) -> None:
-        """A tie carries no information on the reader's clock, so arrival decides.
-
-        Whichever way it is settled, what is stored and what ``advanced`` reports
-        have to agree -- a rule that let them disagree kept page 1 while telling
-        the caller it had moved.
-        """
+        """A tie carries no information on the reader's clock, so arrival decides."""
         await positions.record(a_position(book, FIRST, page=1))
 
         tied = await positions.record(
@@ -232,74 +185,5 @@ class TestWhetherAWriteMovesThePosition:
         )
 
         assert tied is not None
-        assert tied.advanced is True
+        assert_is_page(tied, 7)
         assert_is_page(await stored_for(positions, book), 7)
-
-
-class TestClaimingTheSessionPointer:
-    """Only the writer that is still the latest may move the open-session pointer."""
-
-    async def test_the_latest_writer_may_point_the_row_at_its_session(
-        self,
-        positions: WebReadingPositionRepository,
-        book: Book,
-        db_session: AsyncSession,
-        recorded: WebReadingPosition,
-    ) -> None:
-        mine = await a_session(db_session, book, "mine")
-
-        await positions.attach_session(recorded, mine)
-
-        assert (await stored_for(positions, book)).reading_session_id == mine
-
-    async def test_the_latest_writer_may_close_the_sitting(
-        self,
-        positions: WebReadingPositionRepository,
-        book: Book,
-        db_session: AsyncSession,
-        recorded: WebReadingPosition,
-    ) -> None:
-        mine = await a_session(db_session, book, "mine")
-        await positions.attach_session(recorded, mine)
-
-        await positions.attach_session(recorded, None)
-
-        assert (await stored_for(positions, book)).reading_session_id is None
-
-    async def test_an_overtaken_writer_may_not(
-        self,
-        positions: WebReadingPositionRepository,
-        book: Book,
-        db_session: AsyncSession,
-        recorded: WebReadingPosition,
-    ) -> None:
-        """What stops a close undoing a page turn that arrived after it, and the reverse."""
-        winner = await a_session(db_session, book, "winner")
-        loser = await a_session(db_session, book, "loser")
-        later = await positions.record(a_position(book, FIRST + timedelta(minutes=1), page=2))
-        assert later is not None
-        await positions.attach_session(later.position, winner)
-
-        await positions.attach_session(recorded, loser)
-
-        assert (await stored_for(positions, book)).reading_session_id == winner
-
-    async def test_deleting_the_session_leaves_the_reader_their_place(
-        self,
-        positions: WebReadingPositionRepository,
-        book: Book,
-        db_session: AsyncSession,
-        recorded: WebReadingPosition,
-    ) -> None:
-        """SET NULL, not CASCADE: no open session is a fresh one, not a lost place."""
-        opened = await a_session(db_session, book, "open")
-        await positions.attach_session(recorded, opened)
-
-        await db_session.execute(
-            delete(ReadingSessionORM).where(ReadingSessionORM.id == opened.value)
-        )
-        await db_session.commit()
-
-        stored = await stored_for(positions, book)
-        assert stored.reading_session_id is None
-        assert_is_page(stored, 1)

@@ -160,7 +160,7 @@ class SaveReadingPositionUseCase:
         await self.transaction.commit()
 
         if recorded is not None:
-            return recorded.position
+            return recorded
         # Overtaken, and so answered with what is stored rather than refused: the write
         # a closing tab sends and the one a page turn sends race by design.
         stored = await self.position_repository.find_for_book(book.id, user)
