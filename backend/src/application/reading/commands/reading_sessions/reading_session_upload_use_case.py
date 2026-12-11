@@ -193,10 +193,8 @@ class ReadingSessionUploadUseCase:
             self._log_refused(uploaded, Refusal.END_BEFORE_START)
             return None
         session.record_page_views(page_views)
-        if not session.reading_time_reaches(
-            self.minimum_reading_time, stored_reading_time=timedelta()
-        ):
-            self._log_refused(uploaded, Refusal.TOO_SHORT)
+        if (refusal := session.refusal(self.minimum_reading_time)) is not None:
+            self._log_refused(uploaded, refusal)
             return None
         return session, stop.locator
 
