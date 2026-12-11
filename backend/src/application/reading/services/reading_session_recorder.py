@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 import structlog
@@ -71,6 +71,40 @@ class ReadingSessionRecorder:
             refused=len(sessions) - len(kept),
         )
 
+    async def find_latest_session(
+        self, book_id: BookId, user_id: UserId, device_id: str
+    ) -> ReadingSession | None:
+        """The session of the reader, book and device that started last."""
+        return await self.store.find_latest(book_id, user_id, device_id)
+
+    async def begin_session(
+        self,
+        book_id: BookId,
+        user_id: UserId,
+        device_id: str,
+        book_locations: BookLocations,
+        page_views: Sequence[PageView],
+    ) -> ReadingSession:
+        """Store a new session grown from its first Page Views, and return it with its id.
+
+        No minimum applies: a growing session is stored however short it is so far.
+        """
+        session = ReadingSession.from_page_views(
+            user_id=user_id, book_id=book_id, device_id=device_id, page_views=page_views
+        )
+        session_id = await self.store.insert(session, _locator_of(book_locations, session))
+        return replace(session, id=session_id)
+
+    async def add_page_views(
+        self,
+        session: ReadingSession,
+        book_locations: BookLocations,
+        page_views: Sequence[PageView],
+    ) -> None:
+        """Grow a stored session by Page Views shown since it started."""
+        session.add_page_views(page_views)
+        await self.store.update(session, _locator_of(book_locations, session))
+
     def _kept(
         self,
         reported: ReportedSession,
@@ -99,13 +133,7 @@ class ReadingSessionRecorder:
         if (refusal := session.refusal(self.minimum_reading_time)) is not None:
             self._log_refused(reported, refusal)
             return None
-        caret = book_locations.caret_at(session.stopped_at.xpoint)
-        if caret is None:
-            # Unreachable: the resolve that placed the Page View placed this xpoint.
-            raise ValueError(
-                f"A placed Page View starts where the book has no place: {session.stopped_at.xpoint}"
-            )
-        return session, caret.locator
+        return session, _locator_of(book_locations, session)
 
     def _log_refused(self, reported: ReportedSession, reason: Refusal) -> None:
         logger.info(
@@ -115,3 +143,14 @@ class ReadingSessionRecorder:
             end_time=reported.end_time,
             device_id=reported.device_id,
         )
+
+
+def _locator_of(book_locations: BookLocations, session: ReadingSession) -> Locator:
+    """The Locator of where the session stopped."""
+    caret = book_locations.caret_at(session.stopped_at.xpoint)
+    if caret is None:
+        # Unreachable: the resolve that placed the Page View placed this xpoint.
+        raise ValueError(
+            f"A placed Page View starts where the book has no place: {session.stopped_at.xpoint}"
+        )
+    return caret.locator

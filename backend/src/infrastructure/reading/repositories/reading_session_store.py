@@ -2,14 +2,15 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import and_, insert, select
+from sqlalchemy import and_, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.locations import Locator
-from src.domain.common.value_objects import UserId
+from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.exceptions import ReadingSessionNotFoundError
 from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
@@ -81,15 +82,64 @@ class ReadingSessionStore:
             )
             created = [(row.id, row.content_hash) for row in result]
 
-        page_view_rows = [
-            self.mapper.page_view_values(session_id, page_view)
-            for session_id, content_hash in created
-            for page_view in session_by_hash[content_hash].new_page_views
-        ]
-        if page_view_rows:
-            await self.db.execute(insert(PageViewORM), page_view_rows)
-            await self._link_highlights_on_page_views([session_id for session_id, _ in created])
+        await self._insert_page_views(
+            [(session_id, session_by_hash[content_hash]) for session_id, content_hash in created]
+        )
         return len(created)
+
+    async def find_latest(
+        self, book_id: BookId, user_id: UserId, device_id: str
+    ) -> ReadingSession | None:
+        orm = await self.db.scalar(
+            select(ReadingSessionORM)
+            .where(
+                ReadingSessionORM.book_id == book_id.value,
+                ReadingSessionORM.user_id == user_id.value,
+                ReadingSessionORM.device_id == device_id,
+            )
+            .order_by(ReadingSessionORM.start_time.desc(), ReadingSessionORM.id.desc())
+            .limit(1)
+        )
+        return self.mapper.to_domain(orm) if orm else None
+
+    async def insert(self, session: ReadingSession, stop: Locator) -> ReadingSessionId:
+        session_id = await self.db.scalar(
+            insert(ReadingSessionORM)
+            .values(
+                user_id=session.user_id.value,
+                **self.mapper.row_values(session),
+                end_locator=stop.to_dict(),
+            )
+            .returning(ReadingSessionORM.id)
+        )
+        assert session_id is not None
+        await self._insert_page_views([(session_id, session)])
+        return ReadingSessionId(session_id)
+
+    async def update(self, session: ReadingSession, stop: Locator) -> None:
+        updated = await self.db.scalar(
+            update(ReadingSessionORM)
+            .where(
+                ReadingSessionORM.id == session.id.value,
+                ReadingSessionORM.user_id == session.user_id.value,
+            )
+            .values(**self.mapper.row_values(session), end_locator=stop.to_dict())
+            .returning(ReadingSessionORM.id)
+        )
+        if updated is None:
+            raise ReadingSessionNotFoundError(session.id.value)
+        await self._insert_page_views([(session.id.value, session)])
+
+    async def _insert_page_views(self, sessions: Sequence[tuple[int, ReadingSession]]) -> None:
+        """Insert each stored session's new Page Views, and link it to the highlights on them."""
+        rows = [
+            self.mapper.page_view_values(session_id, page_view)
+            for session_id, session in sessions
+            for page_view in session.new_page_views
+        ]
+        if rows:
+            await self.db.execute(insert(PageViewORM), rows)
+            await self._link_highlights_on_page_views([session_id for session_id, _ in sessions])
 
     async def _link_highlights_on_page_views(self, reading_session_ids: Sequence[int]) -> None:
         """Link each session to its book's highlights whose start lies inside one of its
