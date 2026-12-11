@@ -28,7 +28,7 @@ class XPointPageView:
 
     xpoints: XPointRange
     shown_at: datetime
-    duration: timedelta
+    duration_ms: int
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,7 @@ class LocatorPageView:
     start: Locator
     end: Locator
     shown_at: datetime
-    duration: timedelta
+    duration_ms: int
 
 
 ReportedPageView = XPointPageView | LocatorPageView
@@ -101,7 +101,7 @@ def _placed(
             xpoints=xpoints,
             offsets=offsets,
             shown_at=report.shown_at,
-            duration_ms=report.duration // timedelta(milliseconds=1),
+            duration_ms=report.duration_ms,
         )
     except DomainError:
         return PageViewDrop.MALFORMED
@@ -144,6 +144,6 @@ def _exactly_placed(book_locations: BookLocations, locator: Locator) -> Placemen
 def _exceeded(limits: PageViewLimits, report: ReportedPageView) -> PageViewDrop | None:
     if not limits.shown_after <= report.shown_at <= limits.shown_before:
         return PageViewDrop.OUTSIDE_SHOWN_WINDOW
-    if report.duration > limits.longest:
+    if report.duration_ms > limits.longest / timedelta(milliseconds=1):
         return PageViewDrop.LONGER_THAN_LIMIT
     return None
