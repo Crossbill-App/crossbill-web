@@ -10,6 +10,7 @@ prefix). When adding a repository or query adapter, add its pair here.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
+from src.application.common.transaction import Transaction
 from src.application.identity.protocols.refresh_token_repository import (
     RefreshTokenRepositoryProtocol,
 )
@@ -77,6 +78,7 @@ from src.domain.reading.services.reading_activity_calculator import ReadingActiv
 from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
 from src.infrastructure.ai.ai_service import AIService
 from src.infrastructure.ai.repositories.ai_usage_repository import AIUsageRepository
+from src.infrastructure.common.transaction import SqlAlchemyTransaction
 from src.infrastructure.identity.repositories.refresh_token_repository import (
     RefreshTokenRepository,
 )
@@ -139,6 +141,7 @@ def repositories_satisfy_their_protocols(
     db: AsyncSession,
     label_resolution_service: LabelResolutionService,
 ) -> None:
+    _transaction: Transaction = SqlAlchemyTransaction(db)
     _user: UserRepositoryProtocol = UserRepository(db)
     _refresh_token: RefreshTokenRepositoryProtocol = RefreshTokenRepository(db)
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
