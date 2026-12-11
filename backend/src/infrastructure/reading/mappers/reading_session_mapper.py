@@ -12,7 +12,6 @@ from src.domain.common.value_objects import (
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
-from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.orm.span_columns import span_values
 
@@ -49,21 +48,6 @@ class ReadingSessionMapper:
             "end_offset": domain_entity.stopped_at.offset,
             "device_id": domain_entity.device_id,
         }
-
-    def to_orm(
-        self, domain_entity: ReadingSession, orm_model: ReadingSessionORM | None = None
-    ) -> ReadingSessionORM:
-        """
-        Convert domain entity to ORM model.
-
-        Handles both create (orm_model=None) and update (orm_model provided).
-        """
-        if orm_model is None:
-            orm_model = ReadingSessionORM(id=orm_id(domain_entity.id))
-        orm_model.user_id = domain_entity.user_id.value
-        for column, value in self.row_values(domain_entity).items():
-            setattr(orm_model, column, value)
-        return orm_model
 
     def page_view_values(self, reading_session_id: int, page_view: PageView) -> dict[str, Any]:
         """Convert a Page View to the row it is inserted as."""

@@ -94,7 +94,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             device_id=device_id,
             content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
-        session.record_page_views(list(page_views))
+        session._record_page_views(list(page_views))
         return session
 
     @classmethod
@@ -141,36 +141,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             as_aware(self.end_time), *(as_aware(page_view.ended_at) for page_view in page_views)
         )
         self.stopped_at = _start_of_last_shown(page_views)
-        self.record_page_views(list(page_views))
-
-    def extend_to(self, moment: datetime, place: ReadingPlace | None = None) -> None:
-        """Carry an ongoing session forward to ``moment``, stopped at ``place`` if given.
-
-        The end time only ever moves forward: a write that overtook another can
-        offer an earlier moment, and taking it would shorten a session that really
-        did run that long. Where the reader stopped follows them backwards as well as
-        forwards.
-        """
-        if as_aware(moment) < as_aware(self.start_time):
-            raise DomainError("A reading session cannot be extended to before it started")
-
-        self.end_time = max(as_aware(self.end_time), as_aware(moment))
-
-        if place is not None:
-            self.stopped_at = place
-
-    def reading_time_reaches(
-        self, minimum_reading_time: timedelta, *, stored_reading_time: timedelta
-    ) -> bool:
-        """Whether the session's Reading Time is at least ``minimum_reading_time``.
-
-        ``stored_reading_time`` is that of the Page Views the store already holds; the
-        entity sees only those recorded since loading.
-        """
-        new_reading_time = sum(
-            (page_view.duration for page_view in self._new_page_views), timedelta()
-        )
-        return stored_reading_time + new_reading_time >= minimum_reading_time
+        self._record_page_views(list(page_views))
 
     def refusal(self, minimum_reading_time: timedelta) -> Refusal | None:
         """Why the session is not worth storing, or ``None`` when it is."""
@@ -181,10 +152,10 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     @property
     def new_page_views(self) -> list[PageView]:
-        """The Page Views recorded since the session was loaded, for the repository to insert."""
+        """The Page Views recorded since the session was loaded, for the store to insert."""
         return list(self._new_page_views)
 
-    def record_page_views(self, page_views: list[PageView]) -> None:
+    def _record_page_views(self, page_views: list[PageView]) -> None:
         self._new_page_views.extend(page_views)
 
 

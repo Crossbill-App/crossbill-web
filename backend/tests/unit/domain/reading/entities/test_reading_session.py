@@ -1,8 +1,4 @@
-"""What extending an ongoing session carries forward and what it refuses.
-
-A session synced from an e-reader arrives complete; only the Web Reader, reporting
-its position as it goes, extends one.
-"""
+"""What a Reading Session takes from its Page Views, and what it refuses."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -47,21 +43,15 @@ def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
     )
 
 
-def created_from(*page_views: PageView) -> ReadingSession:
+def created_from(*page_views: PageView, end_time: datetime = STARTED) -> ReadingSession:
     return ReadingSession.create(
         user_id=UserId(1),
         book_id=BookId(2),
         start_time=STARTED,
-        end_time=STARTED,
+        end_time=end_time,
         device_id="kobo-1",
         page_views=page_views,
     )
-
-
-def a_session(stopped_at: int = 1) -> ReadingSession:
-    """A session begun at ``STARTED`` and stopped at the page ``stopped_at``, with no
-    Reading Time yet."""
-    return created_from(shown(stopped_at, seconds=0))
 
 
 class TestCreating:
@@ -80,78 +70,7 @@ class TestCreating:
             created_from()
 
 
-class TestTheEndTime:
-    def test_extending_moves_the_end_time_forward(self) -> None:
-        session = a_session()
-
-        session.extend_to(LATER)
-
-        assert session.end_time == LATER
-
-    def test_an_earlier_moment_leaves_the_end_time(self) -> None:
-        """A write that overtook another must not shorten a session that really ran that long."""
-        session = a_session()
-        session.extend_to(LATER)
-
-        session.extend_to(STARTED + timedelta(minutes=1))
-
-        assert session.end_time == LATER
-
-    def test_a_moment_before_the_session_started_is_refused(self) -> None:
-        session = a_session()
-
-        with pytest.raises(DomainError):
-            session.extend_to(STARTED - timedelta(seconds=1))
-
-    def test_a_naive_moment_is_read_as_utc_rather_than_refused(self) -> None:
-        session = a_session()
-
-        session.extend_to(LATER.replace(tzinfo=None))
-
-        assert session.end_time == LATER
-
-
-class TestWhereTheReaderStopped:
-    def test_a_reader_paging_back_moves_the_stop_back(self) -> None:
-        session = a_session(stopped_at=9)
-
-        session.extend_to(LATER, place=reaching(2))
-
-        assert session.stopped_at == reaching(2)
-
-    def test_a_write_without_a_place_leaves_the_stop(self) -> None:
-        session = a_session(stopped_at=9)
-
-        session.extend_to(LATER)
-
-        assert session.stopped_at == reaching(9)
-
-
 MINIMUM = timedelta(minutes=2)
-
-
-class TestReadingTimeReachesTheMinimum:
-    """A session is kept when its Page Views were on screen for the minimum, however long
-    it ran."""
-
-    def test_a_session_whose_page_views_lasted_the_minimum_is_kept(self) -> None:
-        session = a_session()
-        session.record_page_views([shown(3, seconds=60), shown(4, seconds=60)])
-
-        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
-
-    def test_a_session_that_ran_long_with_too_little_on_screen_falls_short(self) -> None:
-        session = a_session()
-        session.extend_to(LATER)
-        session.record_page_views([shown(3, seconds=119.999)])
-
-        assert not session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta())
-
-    def test_the_stored_page_views_time_counts_with_the_new_ones(self) -> None:
-        session = a_session()
-        session.record_page_views([shown(3, seconds=30)])
-
-        assert session.reading_time_reaches(MINIMUM, stored_reading_time=timedelta(seconds=90))
 
 
 class TestRefusal:
@@ -159,15 +78,12 @@ class TestRefusal:
     it ran; otherwise the refusal says why not."""
 
     def test_a_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
-        session = a_session()
-        session.record_page_views([shown(3, seconds=60), shown(4, seconds=60)])
+        session = created_from(shown(3, seconds=60), shown(4, seconds=60))
 
         assert session.refusal(MINIMUM) is None
 
     def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
-        session = a_session()
-        session.extend_to(LATER)
-        session.record_page_views([shown(3, seconds=119.999)])
+        session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
         assert session.refusal(MINIMUM) == Refusal.TOO_SHORT
 
