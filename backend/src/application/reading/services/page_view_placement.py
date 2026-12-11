@@ -1,13 +1,20 @@
 """Placing the Page Views a reader reports in the book, for every reader that reports them."""
 
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
+
+import structlog
 
 from src.application.library.locations import Locator
 from src.application.library.protocols.book_locations_service import BookLocations
+from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
+
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,16 @@ class PageViewLimits:
     shown_before: datetime
 
 
+class PageViewDrop(StrEnum):
+    """Why a reported Page View is not stored."""
+
+    NOT_IN_BOOK = "not_in_book"
+    NOT_EXACT = "not_exact"
+    OUTSIDE_SHOWN_WINDOW = "outside_shown_window"
+    LONGER_THAN_LIMIT = "longer_than_limit"
+    MALFORMED = "malformed"
+
+
 async def place_reported_page_views(
     book_locations: BookLocations,
     book_id: BookId,
@@ -48,4 +65,50 @@ async def place_reported_page_views(
     limits: PageViewLimits | None = None,
 ) -> list[PageView]:
     """The reported Page Views placed in the book; each one dropped is logged with a reason."""
-    raise NotImplementedError
+    outcomes = await asyncio.to_thread(
+        lambda: [_placed(book_locations, report, limits) for report in reports]
+    )
+    placed: list[PageView] = []
+    for report, outcome in zip(reports, outcomes, strict=True):
+        if isinstance(outcome, PageViewDrop):
+            logger.warning(
+                "dropping_page_view",
+                book_id=book_id.value,
+                reason=outcome,
+                shown_at=report.shown_at,
+            )
+        else:
+            placed.append(outcome)
+    return placed
+
+
+def _placed(
+    book_locations: BookLocations, report: ReportedPageView, limits: PageViewLimits | None
+) -> PageView | PageViewDrop:
+    if limits is not None and (exceeded := _exceeded(limits, report)) is not None:
+        return exceeded
+    match report:
+        case XPointPageView():
+            xpoints = report.xpoints
+            offsets = book_locations.range_of(xpoints)
+            if offsets is None:
+                return PageViewDrop.NOT_IN_BOOK
+        case LocatorPageView():
+            raise NotImplementedError
+    try:
+        return PageView(
+            xpoints=xpoints,
+            offsets=offsets,
+            shown_at=report.shown_at,
+            duration_ms=report.duration // timedelta(milliseconds=1),
+        )
+    except DomainError:
+        return PageViewDrop.MALFORMED
+
+
+def _exceeded(limits: PageViewLimits, report: ReportedPageView) -> PageViewDrop | None:
+    if not limits.shown_after <= report.shown_at <= limits.shown_before:
+        return PageViewDrop.OUTSIDE_SHOWN_WINDOW
+    if report.duration > limits.longest:
+        return PageViewDrop.LONGER_THAN_LIMIT
+    return None
