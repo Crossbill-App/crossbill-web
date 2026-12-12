@@ -11,6 +11,7 @@ import structlog
 
 from src.domain.common.value_objects import BookId, CharacterOffset, CharacterRange, XPointRange
 from src.domain.reading.value_objects.page_view import MAX_PAGE_VIEW_DURATION_MS, PageView
+from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
 
@@ -23,14 +24,6 @@ class ReportedPageView(Protocol):
 
     @property
     def duration_ms(self) -> int: ...
-
-
-@dataclass(frozen=True)
-class PageViewPlace:
-    """Where in the book a reported Page View was placed."""
-
-    xpoints: XPointRange
-    offsets: CharacterRange
 
 
 @dataclass(frozen=True)
@@ -55,17 +48,17 @@ class PageViewRefusal(StrEnum):
 
 def place_between(
     xpoints: XPointRange, start: CharacterOffset, end: CharacterOffset
-) -> PageViewPlace | PageViewRefusal:
+) -> Placement | PageViewRefusal:
     """The place from ``start`` to ``end``, refused when the end comes first."""
     if end < start:
         return PageViewRefusal.END_BEFORE_START
-    return PageViewPlace(xpoints, CharacterRange(start, end))
+    return Placement(xpoints, CharacterRange(start, end))
 
 
 async def place_reported_page_views[R: ReportedPageView](
     book_id: BookId,
     reports: Sequence[R],
-    place: Callable[[R], PageViewPlace | PageViewRefusal],
+    place: Callable[[R], Placement | PageViewRefusal],
     limits: PageViewLimits | None = None,
 ) -> list[PageView]:
     """The reported Page Views placed in the book; each one refused is logged with a reason."""
@@ -87,7 +80,7 @@ async def place_reported_page_views[R: ReportedPageView](
 
 
 def _placed[R: ReportedPageView](
-    place: Callable[[R], PageViewPlace | PageViewRefusal], report: R, limits: PageViewLimits | None
+    place: Callable[[R], Placement | PageViewRefusal], report: R, limits: PageViewLimits | None
 ) -> PageView | PageViewRefusal:
     if (refusal := _refusal_by_time(report, limits)) is not None:
         return refusal

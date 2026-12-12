@@ -11,7 +11,7 @@ from typing import Literal
 import pytest
 
 from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
-from src.application.web_reader.locators import Locator, Placement
+from src.application.web_reader.locators import Locator, LocatorPlacement
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.domain.library.exceptions import StoredEpubMissingError
@@ -223,7 +223,7 @@ class ObservedReadiumBook(ObservedBook[ReadiumBookLocations]):
         self.locator_calls += 1
         return self._answer(Breaks.LOCATORS, lambda: self._book.caret_locator_of(xpoint))
 
-    def place(self, locator: Locator) -> Placement:
+    def place(self, locator: Locator) -> LocatorPlacement:
         return self._book.place(locator)
 
 

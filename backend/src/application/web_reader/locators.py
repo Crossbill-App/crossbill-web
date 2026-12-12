@@ -8,7 +8,7 @@ EPUB resource cannot supply (``position``, ``totalProgression``, ``title``).
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from src.domain.common.value_objects import CharacterRange, XPointRange
+from src.domain.reading.value_objects.placement import Placement
 
 
 class LocatorNotFoundError(Exception):
@@ -113,16 +113,11 @@ class Locator:
 
 
 @dataclass(frozen=True)
-class Placement:
-    """Where a Locator landed: one resolved span, in both of the book's coordinates.
+class LocatorPlacement(Placement):
+    """Where a Locator landed, and how surely.
 
-    Attributes:
-        xpoints: The span as KOReader writes it.
-        offsets: The span's Character Offsets.
-        confidence: How surely the Locator was placed. Nothing is filtered on it
-            here; a caller that stores the placement sets its own floor.
+    Nothing is filtered on ``confidence`` here; a caller that stores the Placement
+    sets its own floor.
     """
 
-    xpoints: XPointRange
-    offsets: CharacterRange
     confidence: PlacementConfidence

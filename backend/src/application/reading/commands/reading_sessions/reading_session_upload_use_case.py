@@ -15,7 +15,6 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
-    PageViewPlace,
     PageViewRefusal,
     place_between,
     place_reported_page_views,
@@ -31,6 +30,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
 
@@ -187,7 +187,7 @@ class ReadingSessionUploadUseCase:
 
 def _place_xpoint_page_view(
     book_locations: BookLocations, report: XPointPageView
-) -> PageViewPlace | PageViewRefusal:
+) -> Placement | PageViewRefusal:
     start = book_locations.offset_of(report.xpoints.start)
     end = book_locations.offset_of(report.xpoints.end)
     if start is None or end is None:

@@ -7,18 +7,18 @@ from datetime import datetime
 import structlog
 
 from src.application.reading.services.page_view_placement import (
-    PageViewPlace,
     PageViewRefusal,
     place_between,
 )
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
-    Placement,
+    LocatorPlacement,
     PlacementConfidence,
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import BookId, XPointRange
+from src.domain.reading.value_objects.placement import Placement
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
@@ -50,7 +50,7 @@ async def place_or_refuse(
     locator: Locator,
     accepted: frozenset[PlacementConfidence],
     book_id: BookId,
-) -> Placement:
+) -> LocatorPlacement:
     """Place a Locator the browser sent, off the event loop, or refuse it.
 
     Raises:
@@ -84,7 +84,7 @@ async def place_or_refuse(
 
 def place_locator_page_view(
     book_locations: ReadiumBookLocations, report: LocatorPageView
-) -> PageViewPlace | PageViewRefusal:
+) -> Placement | PageViewRefusal:
     """Where the book holds a Page View's first and last words, placed exactly."""
     first_words = _placed_for_page_view(book_locations, report.start)
     if isinstance(first_words, PageViewRefusal):
@@ -101,7 +101,7 @@ def place_locator_page_view(
 
 def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
-) -> Placement | PageViewRefusal:
+) -> LocatorPlacement | PageViewRefusal:
     try:
         placement = book_locations.place(locator)
     except LocatorNotFoundError:
