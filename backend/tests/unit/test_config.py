@@ -171,3 +171,9 @@ class TestEmptyEnvironmentVariables:
     ) -> None:
         settings = self._settings(monkeypatch, ADMIN_USERNAME="")
         assert settings.ADMIN_USERNAME == "admin"
+
+
+class TestMinimumReadingTime:
+    def test_retired_name_refuses_to_start_and_names_its_replacement(self) -> None:
+        with pytest.raises(ValueError, match="MINIMUM_READING_TIME_SECONDS"):
+            _build_settings(MINIMUM_READING_SESSION_DURATION="45")

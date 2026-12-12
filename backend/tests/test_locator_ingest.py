@@ -19,7 +19,7 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
     EREADER_CLIENT_BOOK_ID,
     MINIMAL_EPUB,
-    MINIMUM_SESSION_SECONDS,
+    MINIMUM_READING_TIME_SECONDS,
     upload_epub,
 )
 from tests.epub_builders import with_member
@@ -106,7 +106,7 @@ def page_view(
     start_xpoint: str,
     end_xpoint: str,
     shown_at: str = "10:05:00",
-    duration_seconds: int = MINIMUM_SESSION_SECONDS,
+    duration_seconds: int = MINIMUM_READING_TIME_SECONDS,
 ) -> dict[str, Any]:
     """One Page View as the plugin sends it, shown at ``shown_at`` on 2024-01-15."""
     return {

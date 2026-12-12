@@ -136,7 +136,7 @@
       "pagesRead": "{{pages}} read",
       "pagesReadIn": "{{pagesRead}} · {{ranges}}",
       "pageRange": "{{first}} – {{last}}",
-      "duration": "Duration {{duration}}"
+      "readingTime": "Reading time {{readingTime}}"
     }
   }
 }

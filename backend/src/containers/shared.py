@@ -180,7 +180,7 @@ class SharedContainer(containers.DeclarativeContainer):
         ReadingSessionRecorder,
         store=reading_session_store,
         minimum_reading_time=providers.Factory(
-            timedelta, seconds=settings.provided.MINIMUM_READING_SESSION_DURATION
+            timedelta, seconds=settings.provided.MINIMUM_READING_TIME_SECONDS
         ),
     )
 

@@ -47,8 +47,8 @@ export const SessionCard = ({ session }: SessionCardProps) => {
         {pagesLine(t, session)}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {t('book.statistics.sessionCard.duration', {
-          duration: formatSeconds(session.reading_seconds),
+        {t('book.statistics.sessionCard.readingTime', {
+          readingTime: formatSeconds(session.reading_seconds),
         })}
       </Typography>
     </Box>

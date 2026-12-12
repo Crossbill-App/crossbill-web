@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
-from src.application.web_reader.services.session_assigner import SessionAssigner
+from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, UserId, XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
@@ -36,11 +36,11 @@ def book_locations() -> BookLocations:
 
 
 @pytest.fixture
-def assigner(db_session: AsyncSession) -> SessionAssigner:
+def assigner(db_session: AsyncSession) -> ReadingSessionAssigner:
     recorder = ReadingSessionRecorder(
         ReadingSessionStore(db_session), minimum_reading_time=timedelta(minutes=2)
     )
-    return SessionAssigner(recorder, IDLE_GAP)
+    return ReadingSessionAssigner(recorder, IDLE_GAP)
 
 
 def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageView:
@@ -76,7 +76,7 @@ Write = Callable[..., Awaitable[None]]
 def write(
     db_session: AsyncSession,
     test_book: Book,
-    assigner: SessionAssigner,
+    assigner: ReadingSessionAssigner,
     book_locations: BookLocations,
 ) -> Write:
     """One Web Reader write, committed: each Page View given as ``(page, at_minute)``."""

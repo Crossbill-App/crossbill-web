@@ -28,7 +28,7 @@ from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
 from src.application.web_reader.queries.highlight_locators import HighlightLocators
-from src.application.web_reader.services.session_assigner import SessionAssigner
+from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 
 
 class WebReaderContainer(containers.DeclarativeContainer):
@@ -54,8 +54,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
     idle_gap = providers.Factory(
         timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_SECONDS
     )
-    session_assigner = providers.Factory(
-        SessionAssigner, recorder=reading_session_recorder, idle_gap=idle_gap
+    reading_session_assigner = providers.Factory(
+        ReadingSessionAssigner, recorder=reading_session_recorder, idle_gap=idle_gap
     )
 
     # Commands
@@ -72,7 +72,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         SaveReadingPositionUseCase,
         book_repository=book_repository,
         position_store=web_reading_position_store,
-        session_assigner=session_assigner,
+        reading_session_assigner=reading_session_assigner,
         transaction=transaction,
         file_repository=file_repository,
         book_locations_service=book_locations_service,

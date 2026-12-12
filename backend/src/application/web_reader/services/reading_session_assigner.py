@@ -56,7 +56,7 @@ def assign(
     )
 
 
-class SessionAssigner:
+class ReadingSessionAssigner:
     """Gives the Web Reader's Page Views to Reading Sessions, beginning them as needed."""
 
     def __init__(self, recorder: ReadingSessionRecorder, idle_gap: timedelta) -> None:
@@ -71,7 +71,7 @@ class SessionAssigner:
     ) -> None:
         if not page_views:
             return
-        latest = await self.recorder.find_latest_session(book_id, user_id, WEB_READER_DEVICE_ID)
+        latest = await self.recorder.find_latest(book_id, user_id, WEB_READER_DEVICE_ID)
         assignment = assign(latest, page_views, self.idle_gap)
         for page_view in assignment.late:
             logger.warning(
@@ -83,4 +83,4 @@ class SessionAssigner:
         if latest is not None and assignment.joining:
             await self.recorder.add_page_views(latest, assignment.joining)
         for group in assignment.new_sessions:
-            await self.recorder.begin_session(book_id, user_id, WEB_READER_DEVICE_ID, group)
+            await self.recorder.begin(book_id, user_id, WEB_READER_DEVICE_ID, group)

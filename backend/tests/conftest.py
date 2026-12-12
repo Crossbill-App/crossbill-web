@@ -257,7 +257,7 @@ async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int
     return await upload_epub(plugin_client)
 
 
-MINIMUM_SESSION_SECONDS = get_settings().MINIMUM_READING_SESSION_DURATION
+MINIMUM_READING_TIME_SECONDS = get_settings().MINIMUM_READING_TIME_SECONDS
 BOOK_START_XPOINT = "/body/DocFragment[1]/body"
 NO_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(0))
 

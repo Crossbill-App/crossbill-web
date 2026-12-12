@@ -242,7 +242,7 @@ each by its own time:
 - **A Web Reader session is kept from its first Page View.** A session that can
   still grow has no moment at which it is finished. A KOReader session is
   refused when its Page Views add up to less than
-  `MINIMUM_READING_SESSION_DURATION`.
+  `MINIMUM_READING_TIME_SECONDS`.
 
 Rejected:
 
