@@ -1,5 +1,6 @@
 """Use case for uploading reading sessions with deduplication and highlight linking."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -29,7 +30,6 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.reading.exceptions import BookNotFoundError
-from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
@@ -44,13 +44,13 @@ class XPointPageView:
     duration_ms: int
 
 
-@dataclass
+@dataclass(frozen=True)
 class ReadingSessionUploadData:
-    """DTO for session upload from API."""
+    """A session KOReader reports, its Page Views parsed but not yet placed."""
 
     start_time: datetime
     end_time: datetime
-    page_views: list[XPointPageView]
+    page_views: Sequence[XPointPageView]
     device_id: str
 
 
@@ -128,12 +128,13 @@ class ReadingSessionUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
+        place = partial(_place_xpoint_page_view, book_locations)
         placed = [
             PlacedSession(
                 start_time=item.start_time,
                 end_time=item.end_time,
                 device_id=item.device_id,
-                page_views=await self._placed_page_views(item, book.id, book_locations),
+                page_views=await place_reported_page_views(book.id, item.page_views, place),
             )
             for item in sessions
         ]
@@ -156,15 +157,6 @@ class ReadingSessionUploadUseCase:
             created=recorded.created,
             duplicates=recorded.duplicates,
             refused=recorded.refused,
-        )
-
-    async def _placed_page_views(
-        self, uploaded: ReadingSessionUploadData, book_id: BookId, book_locations: BookLocations
-    ) -> list[PageView]:
-        return await place_reported_page_views(
-            book_id,
-            uploaded.page_views,
-            partial(_place_xpoint_page_view, book_locations),
         )
 
 

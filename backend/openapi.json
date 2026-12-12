@@ -10003,7 +10003,7 @@
             "maximum": 315360000000.0,
             "minimum": -315360000000.0,
             "title": "Shown Ms Before Send",
-            "description": "How long before this request was sent the screen appeared"
+            "description": "How long before this request was sent the Page View appeared"
           },
           "duration_ms": {
             "type": "integer",
@@ -10382,7 +10382,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Page Views",
-            "description": "Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is refused; a session left with none is refused. The session stopped at the start of the one shown last."
+            "description": "The session's Page Views. One that does not resolve in the book, or lasts longer than a day, is refused; a session left with none is refused. The session stopped at the start of the one shown last."
           }
         },
         "type": "object",

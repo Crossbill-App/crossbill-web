@@ -94,7 +94,7 @@ class ReadingSessionSyncItem(BaseModel):
         ...,
         min_length=1,
         description=(
-            "Pages on screen during the session. One that does not resolve in the "
+            "The session's Page Views. One that does not resolve in the "
             "book, or lasts longer than a day, is refused; a session left with none "
             "is refused. The session stopped at the start of the one shown last."
         ),

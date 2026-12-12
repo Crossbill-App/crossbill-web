@@ -133,7 +133,7 @@ class ReadingSessionStore:
 
     async def _link_highlights_on_page_views(self, reading_session_ids: Sequence[int]) -> None:
         """Link each session to its book's highlights whose start lies inside one of its
-        Page Views, read or not: a highlight is made on the Page View that is showing."""
+        Page Views, read or not: a highlight is made on the page on screen."""
         starts = HighlightORM.start_offset
         shown = (
             select(PageViewORM.reading_session_id, HighlightORM.id)

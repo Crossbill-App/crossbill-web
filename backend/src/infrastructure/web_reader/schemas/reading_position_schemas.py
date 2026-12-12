@@ -95,7 +95,7 @@ class PageViewUpdate(BaseModel):
         ...,
         ge=-SHOWN_MS_BEFORE_SEND_BOUND,
         le=SHOWN_MS_BEFORE_SEND_BOUND,
-        description="How long before this request was sent the screen appeared",
+        description="How long before this request was sent the Page View appeared",
     )
     duration_ms: int = Field(..., description="Time on screen, not counting time hidden")
 

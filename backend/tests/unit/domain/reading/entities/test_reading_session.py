@@ -34,7 +34,7 @@ def reaching(number: int) -> Caret:
 
 
 def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
-    """A screen of the page ``number``, shown at ``at`` for ``seconds``."""
+    """A Page View of the page ``number``, shown at ``at`` for ``seconds``."""
     return PageView(
         xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
         offsets=CharacterRange(offset_of(number), offset_of(number + 1)),

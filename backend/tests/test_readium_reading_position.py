@@ -445,7 +445,7 @@ def page_view(
 
 
 def in_chapter_two(shown_ms_before_send: int, duration_ms: int) -> dict[str, Any]:
-    """A screen showing chapter two's first paragraph, which starts at 193."""
+    """A Page View showing chapter two's first paragraph, which starts at 193."""
     return page_view(
         shown_ms_before_send,
         duration_ms,
@@ -569,7 +569,7 @@ async def test_page_views_join_the_latest_session_up_to_the_idle_gap_after_it_en
 async def test_a_page_view_shown_before_the_latest_session_began_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    """Another tab's write began a session since: the late screen joins nothing."""
+    """Another tab's write began a session since: the late Page View joins nothing."""
     await send(client, readable_book, clock, [page_view(10_000, 10_000)])
     clock.advance(1)
 
