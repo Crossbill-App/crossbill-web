@@ -6,7 +6,11 @@ from datetime import datetime
 
 import structlog
 
-from src.application.reading.services.page_view_placement import PageViewPlace, PageViewRefusal
+from src.application.reading.services.page_view_placement import (
+    PageViewPlace,
+    PageViewRefusal,
+    place_between,
+)
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
@@ -14,7 +18,7 @@ from src.application.web_reader.locators import (
     PlacementConfidence,
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
-from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
+from src.domain.common.value_objects import BookId, XPointRange
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
@@ -88,11 +92,10 @@ def place_locator_page_view(
     last_words = _placed_for_page_view(book_locations, report.end)
     if isinstance(last_words, PageViewRefusal):
         return last_words
-    if last_words.offsets.end < first_words.offsets.start:
-        return PageViewRefusal.END_BEFORE_START
-    return PageViewPlace(
+    return place_between(
         XPointRange(first_words.xpoints.start, last_words.xpoints.end),
-        CharacterRange(first_words.offsets.start, last_words.offsets.end),
+        first_words.offsets.start,
+        last_words.offsets.end,
     )
 
 

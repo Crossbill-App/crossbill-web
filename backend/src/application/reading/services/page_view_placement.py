@@ -9,7 +9,7 @@ from typing import Protocol
 
 import structlog
 
-from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
+from src.domain.common.value_objects import BookId, CharacterOffset, CharacterRange, XPointRange
 from src.domain.reading.value_objects.page_view import MAX_PAGE_VIEW_DURATION_MS, PageView
 
 logger = structlog.get_logger(__name__)
@@ -51,6 +51,15 @@ class PageViewRefusal(StrEnum):
     OUTSIDE_SHOWN_WINDOW = "outside_shown_window"
     LONGER_THAN_LIMIT = "longer_than_limit"
     LATE = "late"
+
+
+def place_between(
+    xpoints: XPointRange, start: CharacterOffset, end: CharacterOffset
+) -> PageViewPlace | PageViewRefusal:
+    """The place from ``start`` to ``end``, refused when the end comes first."""
+    if end < start:
+        return PageViewRefusal.END_BEFORE_START
+    return PageViewPlace(xpoints, CharacterRange(start, end))
 
 
 async def place_reported_page_views[R: ReportedPageView](

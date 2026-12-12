@@ -13,10 +13,7 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import (
-    ReadingSession,
-    ReadingSessionRefusal,
-)
+from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 

@@ -8,7 +8,7 @@ Every write is driven through an overridden ``reader_now``: the store orders wri
 the server's clock, so two writes a test means to be apart have to be apart.
 """
 
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, TypedDict, Unpack
@@ -32,7 +32,7 @@ from src.main import app
 from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedReadiumBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, refusal_events, refusals_of_page_views
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -307,9 +307,7 @@ async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_position(db_session, readable_book) is None
-    assert [entry["event"] for entry in logs if entry["event"].startswith("refusing")] == [
-        "refusing_weak_placement"
-    ]
+    assert refusal_events(logs) == ["refusing_weak_placement"]
 
 
 async def test_a_textless_locator_naming_only_an_element_is_rejected(
@@ -323,9 +321,7 @@ async def test_a_textless_locator_naming_only_an_element_is_rejected(
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_position(db_session, readable_book) is None
-    assert [entry["event"] for entry in logs if entry["event"].startswith("refusing")] == [
-        "refusing_unplaceable_locator"
-    ]
+    assert refusal_events(logs) == ["refusing_unplaceable_locator"]
 
 
 async def test_a_textless_locator_resolves_through_its_progression_whatever_element_it_names(
@@ -446,10 +442,6 @@ def page_view(
         "shown_ms_before_send": shown_ms_before_send,
         "duration_ms": duration_ms,
     }
-
-
-def refusals_of_page_views(logs: list[MutableMapping[str, Any]]) -> list[str]:
-    return [entry["reason"] for entry in logs if entry["event"] == "refusing_page_view"]
 
 
 def in_chapter_two(shown_ms_before_send: int, duration_ms: int) -> dict[str, Any]:

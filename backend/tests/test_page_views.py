@@ -23,6 +23,7 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_START,
     page_view,
     reading_session,
+    refusals_of_page_views,
     stored_session,
     sync_sessions,
 )
@@ -123,16 +124,12 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_refused_and_the
         )
 
     assert response.status_code == 200, response.text
-    assert [
-        (entry["shown_at"].strftime("%H:%M:%S"), entry["reason"])
-        for entry in logs
-        if entry["event"] == "refusing_page_view"
-    ] == [
-        ("10:30:00", "not_in_book"),
-        ("10:40:00", "end_before_start"),
-        ("10:41:00", "end_before_start"),
-        ("10:43:00", "longer_than_limit"),
-        ("10:44:00", "longer_than_limit"),
+    assert refusals_of_page_views(logs) == [
+        "not_in_book",
+        "end_before_start",
+        "end_before_start",
+        "longer_than_limit",
+        "longer_than_limit",
     ]
     assert response.json()["created_count"] == 1
     assert [

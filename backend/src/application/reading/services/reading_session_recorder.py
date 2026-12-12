@@ -9,10 +9,7 @@ import structlog
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, UserId
-from src.domain.reading.entities.reading_session import (
-    ReadingSession,
-    ReadingSessionRefusal,
-)
+from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)

@@ -17,6 +17,7 @@ from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     PageViewPlace,
     PageViewRefusal,
+    place_between,
     place_reported_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
@@ -187,11 +188,8 @@ class ReadingSessionUploadUseCase:
 def _place_xpoint_page_view(
     book_locations: BookLocations, report: XPointPageView
 ) -> PageViewPlace | PageViewRefusal:
-    offsets = book_locations.range_of(report.xpoints)
-    if offsets is not None:
-        return PageViewPlace(report.xpoints, offsets)
     start = book_locations.offset_of(report.xpoints.start)
     end = book_locations.offset_of(report.xpoints.end)
-    if start is not None and end is not None and end < start:
-        return PageViewRefusal.END_BEFORE_START
-    return PageViewRefusal.NOT_IN_BOOK
+    if start is None or end is None:
+        return PageViewRefusal.NOT_IN_BOOK
+    return place_between(report.xpoints, start, end)
