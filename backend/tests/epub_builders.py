@@ -16,6 +16,8 @@ DOCUMENT = (
 )
 
 NAV_ITEM = '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+CHAPTER_ITEM = '<item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>'
+CHAPTER_SPINE = '<itemref idref="ch1"/>'
 
 
 def container_xml(rootfile: str = '<rootfile full-path="content.opf"/>') -> str:
@@ -97,6 +99,16 @@ def build_epub(
         for name, content in (documents or {}).items():
             archive.writestr(name, content)
     return out.getvalue()
+
+
+def epub_with_nav(nav: str) -> bytes:
+    """A one-chapter EPUB whose navigation document is ``nav``."""
+    return build_epub(
+        f"{CHAPTER_ITEM}{NAV_ITEM}",
+        CHAPTER_SPINE,
+        files=("chapter1.xhtml",),
+        documents={"nav.xhtml": nav},
+    )
 
 
 def with_member(epub: bytes, name: str, rewrite: Callable[[bytes], bytes]) -> bytes:

@@ -25,8 +25,8 @@ from starlette import status
 
 from src import models
 from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
+from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 from src.main import settings as main_settings
 from tests.conftest import store_epub
 from tests.readium_helpers import (
@@ -56,11 +56,7 @@ async def store_indexed_epub(
     content: bytes,
     filename: str = "book.epub",
 ) -> None:
-    """Give a book an EPUB on disk and the index row that names it.
-
-    The endpoint reads the file name off the index row, so a book with only one
-    of the two is a book in mid-upload rather than one ready to be read.
-    """
+    """Give a book an EPUB on disk and the index row that names it."""
     await store_epub(db_session, book, storage_dir, content, filename)
     await store_publication(db_session, book, parse_publication(content), filename)
 
@@ -192,9 +188,9 @@ class TestServingPublicationFiles:
     ) -> None:
         """Should answer 500 rather than 404 when the derived index cannot be kept.
 
-        Serving a file needs the row, which a book uploaded before indexes
-        existed only gets on first read. The book is whole -- the manifest still
-        renders it -- so a 404 would tell the reader its book had gone missing.
+        Serving a file needs the row, which a book only gets on its first read.
+        The book is whole -- the manifest still renders it -- so a 404 would tell
+        the reader its book had gone missing.
         """
         await store_epub(db_session, test_book, storage_dir, fixture_bytes("nested_toc"))
 

@@ -14,13 +14,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.infrastructure.library.repositories import chapter_repository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.routers import epub_upload
-from src.infrastructure.library.services import epub_publication_parser
-from src.infrastructure.web_reader.repositories import publication_repository
+from src.infrastructure.library.services import epub_parser
 from src.main import app
 from tests.conftest import (
     RULE_VERSION,
@@ -28,15 +26,21 @@ from tests.conftest import (
     create_test_book,
     stored_files,
 )
-from tests.epub_builders import NAV_ITEM, UPLOADABLE_CONTAINER, build_epub, nav_document
+from tests.epub_builders import (
+    CHAPTER_ITEM,
+    CHAPTER_SPINE,
+    NAV_ITEM,
+    UPLOADABLE_CONTAINER,
+    build_epub,
+    nav_document,
+)
+from tests.readium_helpers import manifest_url
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
 UPLOADED_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"
 UPLOADED_BOOK_LENGTH = CharacterOffset(44)
 NESTED_TOC_EPUB = (Path(__file__).parent / "fixtures" / "nested_toc.epub").read_bytes()
-CHAPTER_ITEM = '<item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>'
-CHAPTER_SPINE = '<itemref idref="ch1"/>'
 
 
 async def upload(
@@ -67,13 +71,9 @@ async def stored_epub(db_session: AsyncSession, storage_dir: Path, book_id: int)
     return (storage_dir / row.ebook_file).read_bytes()
 
 
-async def assert_chapters_without_publication(db_session: AsyncSession, book_id: int) -> None:
-    chapters = await db_session.execute(select(models.Chapter).filter_by(book_id=book_id))
-    publication = await db_session.execute(
-        select(models.BookPublication).filter_by(book_id=book_id)
-    )
-    assert "Chapter 1" in [chapter.name for chapter in chapters.scalars().all()]
-    assert publication.scalar_one_or_none() is None
+async def has_stored_publication(db_session: AsyncSession, book_id: int) -> bool:
+    result = await db_session.execute(select(models.BookPublication).filter_by(book_id=book_id))
+    return result.scalar_one_or_none() is not None
 
 
 async def library_total(client: AsyncClient) -> int:
@@ -94,20 +94,6 @@ def break_cover_storage(monkeypatch: pytest.MonkeyPatch) -> None:
         raise OSError("disk full")
 
     monkeypatch.setattr(FileRepository, "save_cover", unwritable)
-
-
-@pytest.fixture
-def break_publication_storage(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Makes the real repository fail where it hurts: inside its commit.
-
-    A stub raising before it touches the session would not reproduce the
-    failure that matters -- the one that leaves the session needing a rollback.
-    """
-
-    def unserialisable(publication: ParsedPublication) -> dict[str, object]:
-        return {"reading_order": object()}
-
-    monkeypatch.setattr(publication_repository, "publication_to_json", unserialisable)
 
 
 @pytest.fixture
@@ -147,13 +133,26 @@ class TestCreateBookFromEpub:
         assert [chapter["name"] for chapter in details.json()["chapters"]] == ["Chapter 1"]
 
         assert await stored_epub(db_session, storage_dir, book["id"]) == epub_bytes
-        publication = await db_session.execute(
-            select(models.BookPublication).filter_by(book_id=book["id"])
-        )
         row = await db_session.get(models.Book, book["id"])
         assert row is not None
-        assert publication.scalar_one().file_name == row.ebook_file
         assert (row.total_characters, row.offsets_version) == (UPLOADED_BOOK_LENGTH, RULE_VERSION)
+
+    async def test_an_uploaded_book_serves_its_manifest_from_the_first_read(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        epub_bytes: bytes,
+        storage_dir: Path,
+    ) -> None:
+        book_id = (await upload(client, epub_bytes)).json()["id"]
+        assert not await has_stored_publication(db_session, book_id)
+
+        response = await client.get(manifest_url(book_id))
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()["toc"] == [
+            {"href": "resources/EPUB/chap01.xhtml", "title": "Chapter 1"}
+        ]
 
     async def test_an_upload_opens_the_archive_once_for_all_it_reads_from_the_package(
         self,
@@ -163,13 +162,13 @@ class TestCreateBookFromEpub:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         opened: list[bytes] = []
-        open_archive = epub_publication_parser._epub_archive  # pyright: ignore[reportPrivateUsage]
+        open_archive = epub_parser.open_epub
 
         def counting(epub_content: bytes) -> AbstractContextManager[zipfile.ZipFile]:
             opened.append(epub_content)
             return open_archive(epub_content)
 
-        monkeypatch.setattr(epub_publication_parser, "_epub_archive", counting)
+        monkeypatch.setattr(epub_parser, "open_epub", counting)
 
         response = await upload(client, covered_epub_bytes)
 
@@ -294,8 +293,8 @@ class TestExistingBooks:
         assert theirs.ebook_file == "theirs.epub"
 
 
-class TestUploadDerivesPublication:
-    async def test_an_epub_whose_reading_order_names_no_file_is_rejected(
+class TestUploadReadsTheBook:
+    async def test_an_epub_whose_spine_names_no_file_is_rejected(
         self, client: AsyncClient, storage_dir: Path
     ) -> None:
         unreadable = build_epub(CHAPTER_ITEM, CHAPTER_SPINE, container=UPLOADABLE_CONTAINER)
@@ -306,21 +305,6 @@ class TestUploadDerivesPublication:
         assert await library_total(client) == 0
         assert stored_files(storage_dir) == []
 
-    async def test_upload_succeeds_when_the_index_cannot_be_stored(
-        self,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        epub_bytes: bytes,
-        storage_dir: Path,
-        break_publication_storage: None,
-    ) -> None:
-        response = await upload(client, epub_bytes)
-
-        assert response.status_code == status.HTTP_201_CREATED, response.text
-        # Chapters are synced after the derivation, on the same session: they
-        # are what a failure left needing a rollback would take down with it.
-        await assert_chapters_without_publication(db_session, response.json()["id"])
-
     async def test_deleting_the_book_cascades_the_index_away(
         self,
         client: AsyncClient,
@@ -330,12 +314,13 @@ class TestUploadDerivesPublication:
     ) -> None:
         # No application code deletes the row on book deletion: the FK cascade does.
         book_id = (await upload(client, epub_bytes)).json()["id"]
+        await client.get(manifest_url(book_id))
+        assert await has_stored_publication(db_session, book_id)
 
         response = await client.delete(f"/api/v1/books/{book_id}")
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
-        result = await db_session.execute(select(models.BookPublication).filter_by(book_id=book_id))
-        assert result.scalar_one_or_none() is None
+        assert not await has_stored_publication(db_session, book_id)
 
 
 class TestRejectedUploads:

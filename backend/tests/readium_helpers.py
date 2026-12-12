@@ -28,9 +28,9 @@ from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId
 from src.infrastructure.identity.services.token_service import create_access_token
 from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.services import epub_publication_parser
-from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
+from src.infrastructure.web_reader.services import epub_publication_parser
+from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.services.publication_token_service import (
     PUBLICATION_COOKIE_NAME,
 )
@@ -75,7 +75,7 @@ async def store_publication(
     publication: ParsedPublication,
     file_name: str = "book.epub",
 ) -> None:
-    """Store a book's publication index, the way the upload does."""
+    """Store a book's publication index, as its first read does."""
     await PublicationRepository(db_session).save(BookId(book.id), file_name, publication)
 
 

@@ -46,7 +46,7 @@ from src.infrastructure.library.repositories.file_repository import FileReposito
 from src.infrastructure.library.repositories.file_repository_factory import (
     build_s3_file_repository,
 )
-from src.infrastructure.library.services import epub_publication_parser
+from src.infrastructure.library.services import epub_parser as library_epub_parser
 from src.infrastructure.library.services.cover_image_service import CoverImageService
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -97,6 +97,7 @@ from src.infrastructure.web_reader.repositories.publication_repository import (
 from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
     WebReadingPositionRepository,
 )
+from src.infrastructure.web_reader.services import epub_publication_parser
 from src.infrastructure.web_reader.services.publication_token_service_adapter import (
     PublicationTokenServiceAdapter,
 )
@@ -141,7 +142,8 @@ class SharedContainer(containers.DeclarativeContainer):
     ai_service = providers.Factory(AIService, usage_repository=ai_usage_repository)
 
     # Infrastructure services (no db dependency)
-    epub_parser = providers.Object(epub_publication_parser)
+    epub_parser = providers.Object(library_epub_parser)
+    publication_parser = providers.Object(epub_publication_parser)
     book_locations_service = providers.Factory(CrossbillLocationBookLocationsService)
     cover_image_service = providers.Factory(CoverImageService)
     review_scheduler = providers.Singleton(FsrsReviewScheduler)

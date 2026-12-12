@@ -18,6 +18,8 @@ import hashlib
 from dataclasses import dataclass
 from enum import StrEnum
 
+from src.application.library.parsed_epub import TocEntry
+
 
 def epub_content_hash(content: bytes) -> str:
     """The digest naming the EPUB a publication index was built from."""
@@ -77,23 +79,6 @@ class PublicationResource:
     media_type: str
     size: int
     layout: PublicationLayout | None = None
-
-
-@dataclass(frozen=True)
-class TocEntry:
-    """One line of the table of contents, with the lines nested under it.
-
-    Attributes:
-        title: The entry's text.
-        href: Where it points, in the same form as
-            :attr:`PublicationResource.href` but possibly carrying a fragment.
-            ``None`` for a heading that links nowhere.
-        children: The entries nested below this one, in reading order.
-    """
-
-    title: str
-    href: str | None
-    children: tuple["TocEntry", ...] = ()
 
 
 @dataclass(frozen=True)

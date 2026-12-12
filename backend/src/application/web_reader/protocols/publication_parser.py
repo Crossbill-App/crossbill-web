@@ -9,14 +9,15 @@ class PublicationParserProtocol(Protocol):
     """Turns EPUB bytes into the reading order, resources and TOC a manifest lists.
 
     It keeps the publication's own file paths, because the web reader has to fetch
-    those files. An upload reads the book's chapters from the same TOC.
+    those files.
     """
 
     def parse_publication(self, epub_content: bytes) -> ParsedPublication:
         """Resolve an EPUB into its reading order, resources, TOC and metadata.
 
         Raises:
-            InvalidEbookError: If the bytes are not a readable EPUB, or its
-                package document is missing or unparseable.
+            InvalidEbookError: If the bytes are not a readable EPUB, its package
+                document is missing or unparseable, or its spine names nothing the
+                publication contains.
         """
         ...

@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId, UserId
-from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
+from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

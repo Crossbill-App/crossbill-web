@@ -91,7 +91,7 @@ class RootContainer(containers.DeclarativeContainer):
         publication_repository=shared.publication_repository,
         book_repository=shared.book_repository,
         file_repository=shared.file_repository,
-        publication_parser=shared.epub_parser,
+        publication_parser=shared.publication_parser,
         publication_resource_query=shared.publication_resource_query,
         highlight_locator_query=shared.highlight_locator_query,
         resume_position_query=shared.resume_position_query,
@@ -115,7 +115,6 @@ class RootContainer(containers.DeclarativeContainer):
         epub_parser=shared.epub_parser,
         book_locations_service=shared.book_locations_service,
         cover_image_service=shared.cover_image_service,
-        publication_repository=shared.publication_repository,
         book_details_query=shared.book_details_query,
         book_list_query=shared.book_list_query,
     )

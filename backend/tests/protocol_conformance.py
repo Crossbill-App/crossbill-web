@@ -96,7 +96,7 @@ from src.infrastructure.library.queries.book_details_query import BookDetailsQue
 from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
-from src.infrastructure.library.services import epub_publication_parser
+from src.infrastructure.library.services import epub_parser
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
@@ -147,7 +147,7 @@ def repositories_satisfy_their_protocols(
     _user: UserRepositoryProtocol = UserRepository(db)
     _refresh_token: RefreshTokenRepositoryProtocol = RefreshTokenRepository(db)
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
-    _epub_parser: EpubParserProtocol = epub_publication_parser
+    _epub_parser: EpubParserProtocol = epub_parser
     _book_locations: BookLocationsServiceProtocol = CrossbillLocationBookLocationsService()
     _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)

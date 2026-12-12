@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.application.library.locations import LinkTarget
+from src.application.library.parsed_epub import TocEntry
 from src.application.library.protocols.book_locations_service import BookLocations
-from src.application.web_reader.publications import TocEntry
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.services.chapter_offsets import chapter_offsets
