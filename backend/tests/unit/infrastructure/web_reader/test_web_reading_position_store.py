@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     CharacterOffset,
     UserId,
     XPoint,
@@ -60,10 +61,11 @@ def a_position(
         user_id=reader,
         book_id=BookId(book.id),
         locator={"href": "OEBPS/chapter1.xhtml", "type": "x", "locations": {"position": page}},
-        xpoint=XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"),
+        caret=Caret(
+            XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"), CharacterOffset(page)
+        ),
         written_at=at,
         recorded_at=observed or at,
-        offset=CharacterOffset(page),
     )
 
 
@@ -80,9 +82,10 @@ async def stored_for(
 
 
 def assert_is_page(position: WebReadingPosition, page: int) -> None:
-    assert position.offset == CharacterOffset(page)
+    assert position.caret == Caret(
+        XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"), CharacterOffset(page)
+    )
     assert position.locator["locations"] == {"position": page}
-    assert position.xpoint == XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]")
 
 
 class TestRecordingAPosition:

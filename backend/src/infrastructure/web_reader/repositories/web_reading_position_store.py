@@ -13,6 +13,7 @@ from sqlalchemy.sql import Executable
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     UserId,
     WebReadingPositionId,
     XPoint,
@@ -66,8 +67,8 @@ class WebReadingPositionStore:
         """
         moved = {
             "locator": dict(position.locator),
-            "xpoint": position.xpoint.to_string(),
-            "offset": position.offset,
+            "xpoint": position.caret.xpoint.to_string(),
+            "offset": position.caret.offset,
             "recorded_at": position.recorded_at,
         }
         stmt = _record_statement(
@@ -121,8 +122,7 @@ def _row_to_domain(row: RowMapping) -> WebReadingPosition:
         user_id=UserId(row["user_id"]),
         book_id=BookId(row["book_id"]),
         locator=row["locator"],
-        xpoint=XPoint.parse(row["xpoint"]),
-        offset=row["offset"],
+        caret=Caret(XPoint.parse(row["xpoint"]), row["offset"]),
         updated_at=as_aware(row["updated_at"]),
         recorded_at=as_aware(row["recorded_at"]),
     )

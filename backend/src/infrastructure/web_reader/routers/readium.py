@@ -390,7 +390,7 @@ def _reading_position(stored: WebReadingPosition) -> ReadingPosition:
     """Render a stored position as the browser gets it back."""
     return ReadingPosition(
         locator=BrowserLocatorSchema.model_validate(stored.locator),
-        xpoint=stored.xpoint.to_string(),
+        xpoint=stored.caret.xpoint.to_string(),
         updated_at=stored.updated_at,
     )
 

@@ -9,10 +9,9 @@ from src.domain.common.aggregate_root import AggregateRoot
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
-    CharacterOffset,
+    Caret,
     UserId,
     WebReadingPositionId,
-    XPoint,
 )
 
 
@@ -38,8 +37,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     user_id: UserId
     book_id: BookId
     locator: Mapping[str, Any]
-    xpoint: XPoint
-    offset: CharacterOffset
+    caret: Caret
     updated_at: datetime
     recorded_at: datetime
 
@@ -54,8 +52,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
         user_id: UserId,
         book_id: BookId,
         locator: Mapping[str, Any],
-        xpoint: XPoint,
-        offset: CharacterOffset,
+        caret: Caret,
         written_at: datetime,
         recorded_at: datetime,
     ) -> "WebReadingPosition":
@@ -71,8 +68,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
             user_id=user_id,
             book_id=book_id,
             locator=locator,
-            xpoint=xpoint,
-            offset=offset,
+            caret=caret,
             updated_at=written_at,
             recorded_at=recorded_at,
         )
