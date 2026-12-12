@@ -1,7 +1,8 @@
 """Character Offsets of a book's EPUB, from the crossbill-location library.
 
 The library's types stop here: the application layer sees only the port's
-``BookLocations``.
+``BookLocations``. The module-level functions are this module's public surface for
+other adapters that read the same parsed ``Book``.
 """
 
 from crossbill_location import (
@@ -49,8 +50,33 @@ def parse_book(epub_content: bytes) -> Book:
         raise UnreadableEpubError(str(exc)) from exc
 
 
+def point_of(book: Book, xpoint: XPoint) -> Point | None:
+    """The place the xpoint names, or ``None`` when it names no place in the book.
+    Every resolve counts as exact, however closely it matched."""
+    try:
+        return resolve(book, _xpointer(xpoint)).value
+    except (ParseError, UnresolvedError):
+        return None
+
+
+def span_of(book: Book, xpoints: XPointRange) -> Span:
+    """The text between the two xpoints. Every resolve counts as exact, however closely
+    it matched.
+
+    Raises:
+        ParseError: If either xpoint is malformed.
+        UnresolvedError: If either names no place in the book, or the end comes
+            before the start.
+    """
+    return resolve_range(book, _xpointer_range(xpoints)).value
+
+
+def characters_of(span: Span) -> CharacterRange:
+    return CharacterRange(CharacterOffset(span.start.offset), CharacterOffset(span.end.offset))
+
+
 class CrossbillLocationBookLocations:
-    """One parsed book. Every xpointer resolve counts as exact, however closely it matched."""
+    """One parsed book."""
 
     def __init__(self, book: Book) -> None:
         self._book = book
@@ -59,29 +85,16 @@ class CrossbillLocationBookLocations:
     def length(self) -> CharacterOffset:
         return CharacterOffset(self._book.length)
 
-    def _point(self, xpoint: XPoint) -> Point | None:
-        try:
-            return resolve(self._book, _xpointer(xpoint)).value
-        except (ParseError, UnresolvedError):
-            return None
-
-    def _span(self, xpoints: XPointRange) -> Span:
-        return resolve_range(self._book, _xpointer_range(xpoints)).value
-
-    @staticmethod
-    def _characters(span: Span) -> CharacterRange:
-        return CharacterRange(CharacterOffset(span.start.offset), CharacterOffset(span.end.offset))
-
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
-        point = self._point(xpoint)
+        point = point_of(self._book, xpoint)
         return None if point is None else CharacterOffset(point.offset)
 
     def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
         try:
-            span = self._span(xpoints)
+            span = span_of(self._book, xpoints)
         except (ParseError, UnresolvedError):
             return None
-        return self._characters(span)
+        return characters_of(span)
 
     def text_of(self, characters: CharacterRange) -> str:
         start = self._book.point_at(Offset(characters.start.value))

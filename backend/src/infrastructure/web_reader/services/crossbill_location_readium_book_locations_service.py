@@ -6,6 +6,7 @@ only ``src.application.web_reader.locators``.
 
 import structlog
 from crossbill_location import (
+    Book,
     Confidence,
     ParseError,
     UnformattableError,
@@ -14,6 +15,7 @@ from crossbill_location import (
 )
 from crossbill_location.xpoint import format_range
 
+from src.application.library.protocols.book_locations_service import LinkTarget
 from src.application.web_reader.locators import (
     Locator,
     LocatorLocations,
@@ -22,11 +24,14 @@ from src.application.web_reader.locators import (
     Placement,
     PlacementConfidence,
 )
-from src.domain.common.value_objects import XPoint, XPointRange
+from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocations,
+    characters_of,
     parse_book,
+    point_of,
+    span_of,
 )
 
 logger = structlog.get_logger(__name__)
@@ -74,12 +79,32 @@ def _to_library_locator(locator: Locator) -> readium.Locator:
     )
 
 
-class CrossbillLocationReadiumBookLocations(CrossbillLocationBookLocations):
+class CrossbillLocationReadiumBookLocations:
     """One parsed book, answering in Locators as well as offsets."""
+
+    def __init__(self, book: Book) -> None:
+        self._book = book
+        self._offsets = CrossbillLocationBookLocations(book)
+
+    @property
+    def length(self) -> CharacterOffset:
+        return self._offsets.length
+
+    def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
+        return self._offsets.offset_of(xpoint)
+
+    def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
+        return self._offsets.range_of(xpoints)
+
+    def text_of(self, characters: CharacterRange) -> str:
+        return self._offsets.text_of(characters)
+
+    def target_of(self, href: str) -> LinkTarget | None:
+        return self._offsets.target_of(href)
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
         try:
-            span = self._span(xpoints)
+            span = span_of(self._book, xpoints)
             return _to_locator(readium.format_range(span))
         except _UNPLACEABLE as exc:
             logger.info(
@@ -91,7 +116,7 @@ class CrossbillLocationReadiumBookLocations(CrossbillLocationBookLocations):
             return None
 
     def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
-        point = self._point(xpoint)
+        point = point_of(self._book, xpoint)
         if point is None:
             return None
         # A caret lies in one spine document, so the library always writes its Locator.
@@ -106,7 +131,7 @@ class CrossbillLocationReadiumBookLocations(CrossbillLocationBookLocations):
             raise LocatorNotFoundError(f"Cannot place locator {locator.href!r}: {exc}") from exc
         return Placement(
             xpoints=XPointRange.parse(str(xpointers.start), str(xpointers.end)),
-            offsets=self._characters(span),
+            offsets=characters_of(span),
             confidence=_CONFIDENCE[found.confidence],
         )
 
