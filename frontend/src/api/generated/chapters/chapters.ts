@@ -60,7 +60,7 @@ export const getGetChapterContentQueryKey = (chapterId: number) => {
 
 export const getGetChapterContentQueryOptions = <
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -87,11 +87,11 @@ export const getGetChapterContentQueryOptions = <
 export type GetChapterContentQueryResult = NonNullable<
   Awaited<ReturnType<typeof getChapterContent>>
 >;
-export type GetChapterContentQueryError = HTTPValidationError;
+export type GetChapterContentQueryError = HTTPValidationError | void;
 
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options: {
@@ -109,7 +109,7 @@ export function useGetChapterContent<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -127,7 +127,7 @@ export function useGetChapterContent<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -141,7 +141,7 @@ export function useGetChapterContent<
 
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -160,7 +160,7 @@ export function useGetChapterContent<
 
 export const getGetChapterContentSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -190,11 +190,11 @@ export const getGetChapterContentSuspenseQueryOptions = <
 export type GetChapterContentSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getChapterContent>>
 >;
-export type GetChapterContentSuspenseQueryError = HTTPValidationError;
+export type GetChapterContentSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options: {
@@ -206,7 +206,7 @@ export function useGetChapterContentSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -218,7 +218,7 @@ export function useGetChapterContentSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -234,7 +234,7 @@ export function useGetChapterContentSuspense<
 
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {

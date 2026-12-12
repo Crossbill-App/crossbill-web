@@ -972,6 +972,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1102,7 +1105,7 @@
             "description": "The selected text is not in this book, or is in too many places."
           },
           "503": {
-            "description": "The book's stored file cannot be read, so nothing can be placed in it."
+            "description": "The book's stored EPUB is missing or cannot be read."
           }
         }
       }
@@ -1742,6 +1745,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2256,6 +2262,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2409,6 +2418,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
           },
           "422": {
             "description": "Validation Error",
@@ -3197,6 +3209,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3409,6 +3424,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3514,6 +3532,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
           },
           "422": {
             "description": "Validation Error",
@@ -4574,6 +4595,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4633,6 +4657,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4680,6 +4707,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
           },
           "422": {
             "description": "Validation Error",
@@ -4741,7 +4771,7 @@
             "description": "The locator names no place this book can be shown to have."
           },
           "503": {
-            "description": "The book's stored file cannot be read, so nothing can be placed in it."
+            "description": "The book's stored EPUB is missing or cannot be read."
           }
         }
       }
@@ -4805,6 +4835,9 @@
           "304": {
             "description": "The caller already holds this version."
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4853,6 +4886,9 @@
               }
             }
           },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4900,6 +4936,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
           },
           "422": {
             "description": "Validation Error",

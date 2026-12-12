@@ -74,7 +74,7 @@ export const syncReadingSessions = (
 export const getSyncReadingSessionsMutationKey = () => ['syncReadingSessions'] as const;
 
 export const getSyncReadingSessionsMutationOptions = <
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -112,13 +112,13 @@ export type SyncReadingSessionsMutationResult = NonNullable<
   Awaited<ReturnType<typeof syncReadingSessions>>
 >;
 export type SyncReadingSessionsMutationBody = ReadingSessionSyncRequest;
-export type SyncReadingSessionsMutationError = HTTPValidationError;
+export type SyncReadingSessionsMutationError = HTTPValidationError | void;
 export type SyncReadingSessionsMutationVariables = { data: ReadingSessionSyncRequest };
 
 /**
  * @summary Sync Reading Sessions
  */
-export const useSyncReadingSessions = <TError = HTTPValidationError, TContext = unknown>(
+export const useSyncReadingSessions = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof syncReadingSessions>>,

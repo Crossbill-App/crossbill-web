@@ -22,6 +22,7 @@ from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.identity import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.common.schemas import CollectionResponse
 from src.infrastructure.identity import get_current_user
 from src.infrastructure.reading.schemas.chapter_digest_schemas import (
@@ -71,6 +72,7 @@ async def get_chapter_digest(
     "/{chapter_id}/digest/generate",
     response_model=ChapterDigestResponse,
     status_code=status.HTTP_201_CREATED,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 @require_ai_enabled
 async def generate_chapter_digest(
@@ -80,7 +82,16 @@ async def generate_chapter_digest(
         inject_use_case(container.reading.generate_chapter_digest_use_case)
     ),
 ) -> ChapterDigestResponse:
-    """Generate a chapter's digest."""
+    """Generate a chapter's digest.
+
+    \f
+    Raises:
+        ChapterNotFoundError: If the user has no such chapter (answers 404)
+        BookNotFoundError: If the user has no such book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
+        ChapterTooShortToDigestError: If the chapter has too little text (answers 400)
+        DomainError: If the AI service fails (answers 500)
+    """
     result = await use_case.generate_digest(
         chapter_id=ChapterId(chapter_id),
         user_id=UserId(current_user.id.value),

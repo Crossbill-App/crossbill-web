@@ -152,7 +152,7 @@ export const getGetReadiumManifestQueryKey = (bookId: number) => {
 
 export const getGetReadiumManifestQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -179,11 +179,11 @@ export const getGetReadiumManifestQueryOptions = <
 export type GetReadiumManifestQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadiumManifest>>
 >;
-export type GetReadiumManifestQueryError = HTTPValidationError;
+export type GetReadiumManifestQueryError = HTTPValidationError | void;
 
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -201,7 +201,7 @@ export function useGetReadiumManifest<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -221,7 +221,7 @@ export function useGetReadiumManifest<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -235,7 +235,7 @@ export function useGetReadiumManifest<
 
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -254,7 +254,7 @@ export function useGetReadiumManifest<
 
 export const getGetReadiumManifestSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -284,11 +284,11 @@ export const getGetReadiumManifestSuspenseQueryOptions = <
 export type GetReadiumManifestSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadiumManifest>>
 >;
-export type GetReadiumManifestSuspenseQueryError = HTTPValidationError;
+export type GetReadiumManifestSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -300,7 +300,7 @@ export function useGetReadiumManifestSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -312,7 +312,7 @@ export function useGetReadiumManifestSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -328,7 +328,7 @@ export function useGetReadiumManifestSuspense<
 
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -370,7 +370,7 @@ export const getGetReadiumPositionsQueryKey = (bookId: number) => {
 
 export const getGetReadiumPositionsQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -399,11 +399,11 @@ export const getGetReadiumPositionsQueryOptions = <
 export type GetReadiumPositionsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadiumPositions>>
 >;
-export type GetReadiumPositionsQueryError = HTTPValidationError;
+export type GetReadiumPositionsQueryError = HTTPValidationError | void;
 
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -423,7 +423,7 @@ export function useGetReadiumPositions<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -443,7 +443,7 @@ export function useGetReadiumPositions<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -459,7 +459,7 @@ export function useGetReadiumPositions<
 
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -480,7 +480,7 @@ export function useGetReadiumPositions<
 
 export const getGetReadiumPositionsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -510,11 +510,11 @@ export const getGetReadiumPositionsSuspenseQueryOptions = <
 export type GetReadiumPositionsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadiumPositions>>
 >;
-export type GetReadiumPositionsSuspenseQueryError = HTTPValidationError;
+export type GetReadiumPositionsSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -526,7 +526,7 @@ export function useGetReadiumPositionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -538,7 +538,7 @@ export function useGetReadiumPositionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -554,7 +554,7 @@ export function useGetReadiumPositionsSuspense<
 
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -603,7 +603,7 @@ export const getGetReadingPositionQueryKey = (bookId: number) => {
 
 export const getGetReadingPositionQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -630,11 +630,11 @@ export const getGetReadingPositionQueryOptions = <
 export type GetReadingPositionQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadingPosition>>
 >;
-export type GetReadingPositionQueryError = HTTPValidationError;
+export type GetReadingPositionQueryError = HTTPValidationError | void;
 
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -652,7 +652,7 @@ export function useGetReadingPosition<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -672,7 +672,7 @@ export function useGetReadingPosition<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -686,7 +686,7 @@ export function useGetReadingPosition<
 
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -705,7 +705,7 @@ export function useGetReadingPosition<
 
 export const getGetReadingPositionSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -735,11 +735,11 @@ export const getGetReadingPositionSuspenseQueryOptions = <
 export type GetReadingPositionSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReadingPosition>>
 >;
-export type GetReadingPositionSuspenseQueryError = HTTPValidationError;
+export type GetReadingPositionSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -751,7 +751,7 @@ export function useGetReadingPositionSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -763,7 +763,7 @@ export function useGetReadingPositionSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -779,7 +779,7 @@ export function useGetReadingPositionSuspense<
 
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
