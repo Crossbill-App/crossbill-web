@@ -209,6 +209,55 @@ source_modules = [
 ]
 forbidden_modules = ["src.infrastructure.*.orm"]
 
+[[tool.importlinter.contracts]]
+id = "web-reader-is-a-leaf"
+name = "Only the composition root imports the web reader"
+type = "forbidden"
+# Routers reach the container through src.core at request time; that edge is the
+# composition root's, not the importing module's.
+ignore_imports = ["src.core -> src.containers"]
+source_modules = [
+    "src.config",
+    "src.database",
+    "src.feature_flags",
+    "src.domain.ai",
+    "src.domain.common",
+    "src.domain.identity",
+    "src.domain.jobs",
+    "src.domain.learning",
+    "src.domain.library",
+    "src.domain.notes",
+    "src.domain.reading",
+    "src.domain.reflection",
+    "src.domain.tagging",
+    "src.application.ai",
+    "src.application.common",
+    "src.application.jobs",
+    "src.application.learning",
+    "src.application.library",
+    "src.application.notes",
+    "src.application.reading",
+    "src.application.reflection",
+    "src.application.semantic",
+    "src.application.tagging",
+    "src.infrastructure.ai",
+    "src.infrastructure.common",
+    "src.infrastructure.identity",
+    "src.infrastructure.jobs",
+    "src.infrastructure.learning",
+    "src.infrastructure.library",
+    "src.infrastructure.notes",
+    "src.infrastructure.reading",
+    "src.infrastructure.reflection",
+    "src.infrastructure.semantic",
+    "src.infrastructure.tagging",
+]
+forbidden_modules = [
+    "src.domain.web_reader",
+    "src.application.web_reader",
+    "src.infrastructure.web_reader",
+]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]

@@ -19,7 +19,7 @@ from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import create_test_reading_session
-from tests.fakes import ObservedBookLocations
+from tests.fakes import ObservedReadiumBookLocations
 from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
 from tests.test_locator_ingest import (
     CH1_P4,
@@ -157,7 +157,7 @@ async def test_a_device_session_later_than_the_browser_position_wins_from_one_pa
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    observed_book_locations: ObservedBookLocations,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     await store_browser_position(db_session, readable_book, test_user.id, NOON)
     await store_session(
@@ -177,7 +177,7 @@ async def test_a_browser_position_later_than_the_device_session_wins_without_a_p
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    observed_book_locations: ObservedBookLocations,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
     await store_browser_position(
@@ -353,7 +353,7 @@ async def test_a_derivation_that_raises_fails_the_read(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    broken_locators: ObservedBookLocations,
+    broken_locators: ObservedReadiumBookLocations,
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
 

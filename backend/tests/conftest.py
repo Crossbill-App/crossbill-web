@@ -93,7 +93,7 @@ from tests.fakes import (
     Breaks,
     FakeChapterText,
     FakeJobQueue,
-    ObservedBookLocations,
+    ObservedReadiumBookLocations,
     StubFileRepository,
 )
 
@@ -829,30 +829,32 @@ async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
 
 
 @contextmanager
-def observing_book_locations(service: ObservedBookLocations) -> Iterator[ObservedBookLocations]:
-    """Serve every request's book-locations service from ``service``."""
+def observing_book_locations(
+    service: ObservedReadiumBookLocations,
+) -> Iterator[ObservedReadiumBookLocations]:
+    """Serve every request's Readium book-locations service from ``service``."""
     from src.core import container  # noqa: PLC0415
 
-    container.shared.book_locations_service.override(service)
+    container.shared.readium_book_locations_service.override(service)
     try:
         yield service
     finally:
-        container.shared.book_locations_service.reset_override()
+        container.shared.readium_book_locations_service.reset_override()
 
 
 @pytest.fixture
-def observed_book_locations() -> Iterator[ObservedBookLocations]:
-    """The real book-locations service, counting the EPUBs it opens and the Locators
-    asked of them."""
-    with observing_book_locations(ObservedBookLocations()) as service:
+def observed_book_locations() -> Iterator[ObservedReadiumBookLocations]:
+    """The real Readium book-locations service, counting the EPUBs it opens and the
+    Locators asked of them."""
+    with observing_book_locations(ObservedReadiumBookLocations()) as service:
         yield service
 
 
 @pytest.fixture
-def broken_locators() -> Iterator[ObservedBookLocations]:
-    """The real book-locations service, but every Locator derivation raises, as an
-    unforeseen bug in it would."""
-    with observing_book_locations(ObservedBookLocations(breaks=Breaks.LOCATORS)) as service:
+def broken_locators() -> Iterator[ObservedReadiumBookLocations]:
+    """The real Readium book-locations service, but every Locator derivation raises, as
+    an unforeseen bug in it would."""
+    with observing_book_locations(ObservedReadiumBookLocations(breaks=Breaks.LOCATORS)) as service:
         yield service
 
 

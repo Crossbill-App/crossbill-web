@@ -1,28 +1,14 @@
-"""The vocabulary the book-locations port speaks besides xpointers and Character
-Offsets: the Readium Locator the Web Reader uses, and where one lands in a book.
+"""The Readium Locator the Web Reader speaks, and where one lands in a book.
 
-An anchor is a reference to a place in a book's content. The canonical one is
-the KOReader xpointer (``XPointRange``); a Locator is the Readium form of the
-same anchor, derived from the xpointer and the EPUB and never authoritative.
-See ``docs/adr/0004-web-reader-anchors.md``.
-
-These dataclasses mirror the `Readium Locator
-<https://readium.org/architecture/models/locators/>`_ JSON shape, minus the
-fields a single EPUB resource cannot supply (``position``, ``totalProgression``,
-``title``). They exist so the port speaks in application-layer terms: the
-``crossbill-location`` library's own ``Locator`` and ``Confidence`` stop at the
-adapter, and swapping the library out would not change this module.
+A Locator is derived from the canonical xpoints and the EPUB, never authoritative.
+These dataclasses mirror the Readium Locator JSON shape, minus the fields a single
+EPUB resource cannot supply (``position``, ``totalProgression``, ``title``).
 """
 
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from src.domain.common.value_objects import (
-    CharacterOffset,
-    CharacterRange,
-    XPoint,
-    XPointRange,
-)
+from src.domain.common.value_objects import CharacterRange, XPointRange
 
 
 class LocatorNotFoundError(Exception):
@@ -100,7 +86,7 @@ class LocatorLocations:
 
 @dataclass(frozen=True)
 class Locator:
-    """The Readium form of an anchor, pointing into one resource of a book.
+    """A place or a stretch of text in one resource of a book, in Readium's form.
 
     Attributes:
         href: The resource's path inside the EPUB container, percent-encoded as
@@ -131,8 +117,7 @@ class Placement:
     """Where a Locator landed: one resolved span, in both of the book's coordinates.
 
     Attributes:
-        xpoints: The span as KOReader writes it -- what would be stored, if the
-            caller trusts the confidence.
+        xpoints: The span as KOReader writes it.
         offsets: The span's Character Offsets.
         confidence: How surely the Locator was placed. Nothing is filtered on it
             here; a caller that stores the placement sets its own floor.
@@ -141,21 +126,3 @@ class Placement:
     xpoints: XPointRange
     offsets: CharacterRange
     confidence: PlacementConfidence
-
-
-@dataclass(frozen=True)
-class LinkTarget:
-    """Where a link into the book leads, such as a table-of-contents entry: the start
-    of an element, in both of the book's coordinates."""
-
-    xpoint: XPoint
-    offset: CharacterOffset
-
-
-@dataclass(frozen=True)
-class Caret:
-    """A place in the book with no extent, as a Character Offset and as a Locator with an
-    empty quote."""
-
-    offset: CharacterOffset
-    locator: Locator

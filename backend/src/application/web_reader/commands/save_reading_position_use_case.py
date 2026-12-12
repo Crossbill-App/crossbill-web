@@ -8,11 +8,6 @@ from typing import Any
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.library.locations import (
-    Locator,
-    PlacementConfidence,
-)
-from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.reading.services.page_view_placement import (
@@ -24,6 +19,10 @@ from src.application.web_reader.epub_locations import (
     place_locator_page_view,
     place_or_refuse,
     read_epub_locations,
+)
+from src.application.web_reader.locators import Locator, PlacementConfidence
+from src.application.web_reader.protocols.readium_book_locations import (
+    ReadiumBookLocationsServiceProtocol,
 )
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
@@ -73,7 +72,7 @@ class SaveReadingPositionUseCase:
         session_assigner: SessionAssigner,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_locations_service: ReadiumBookLocationsServiceProtocol,
         idle_gap: timedelta,
     ) -> None:
         self.book_repository = book_repository

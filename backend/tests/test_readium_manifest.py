@@ -35,12 +35,12 @@ from src.application.web_reader.publications import (
 )
 from src.config import get_settings
 from src.domain.common.value_objects import BookId, UserId, XPoint
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
-)
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.schemas.locator_builders import RESOURCE_PATH_PREFIX
 from src.infrastructure.web_reader.services import epub_publication_parser
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from tests.conftest import store_epub
 from tests.readium_helpers import (
     POSITION_LIST_MEDIA_TYPE,
@@ -433,10 +433,9 @@ async def test_manifest_hrefs_match_derived_locators(
     same file.
     """
     await store_fixture(db_session, test_book, "nested_toc")
-    book = CrossbillLocationBookLocationsService().open(fixture_bytes("nested_toc"))
-    caret = book.caret_at(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
-    assert caret is not None
-    locator = caret.locator
+    book = CrossbillLocationReadiumBookLocationsService().open(fixture_bytes("nested_toc"))
+    locator = book.caret_locator_of(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
+    assert locator is not None
 
     response = await client.get(manifest_url(test_book.id))
 

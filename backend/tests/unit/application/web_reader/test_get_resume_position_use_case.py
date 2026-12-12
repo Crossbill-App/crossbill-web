@@ -19,8 +19,8 @@ from src.application.web_reader.queries.resume_position import (
 )
 from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
 )
 from tests.conftest import MINIMAL_EPUB
 from tests.fakes import EpubsByName
@@ -56,7 +56,7 @@ async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> ty
     use_case = GetResumePositionUseCase(
         StoredCandidates(candidates(device_ended_at, browser_recorded_at)),
         EpubsByName({"book.epub": MINIMAL_EPUB}),
-        CrossbillLocationBookLocationsService(),
+        CrossbillLocationReadiumBookLocationsService(),
     )
     resume = await use_case.get_resume_position(BookId(1), UserId(1))
     return type(resume)

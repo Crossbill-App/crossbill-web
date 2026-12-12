@@ -9,12 +9,12 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.common.threads import each_in_thread
-from src.application.library.locations import Locator
-from src.application.library.protocols.book_locations_service import (
-    BookLocationsServiceProtocol,
-)
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.web_reader.epub_locations import read_epub_locations
+from src.application.web_reader.locators import Locator
+from src.application.web_reader.protocols.readium_book_locations import (
+    ReadiumBookLocationsServiceProtocol,
+)
 from src.domain.common.value_objects import XPointRange
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 
@@ -60,7 +60,7 @@ class HighlightLocators:
     def __init__(
         self,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_locations_service: ReadiumBookLocationsServiceProtocol,
     ) -> None:
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service

@@ -100,7 +100,7 @@ class RootContainer(containers.DeclarativeContainer):
         transaction=shared.transaction,
         web_reading_position_repository=shared.web_reading_position_repository,
         settings=settings,
-        book_locations_service=shared.book_locations_service,
+        book_locations_service=shared.readium_book_locations_service,
         chapter_repository=shared.chapter_repository,
         embedding_enqueuer=embedding_enqueuer,
     )

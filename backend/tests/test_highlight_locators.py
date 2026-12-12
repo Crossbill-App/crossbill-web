@@ -15,7 +15,7 @@ from starlette import status
 
 from src import models
 from tests.conftest import create_test_highlight
-from tests.fakes import ObservedBookLocations
+from tests.fakes import ObservedReadiumBookLocations
 from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
 from tests.test_locator_ingest import (
     ACROSS_DOCUMENTS_TEXT,
@@ -104,7 +104,7 @@ async def test_a_book_is_parsed_once_for_all_of_its_highlights(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    observed_book_locations: ObservedBookLocations,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     await add_highlight(db_session, readable_book, test_user.id)
     await add_second(db_session, readable_book, test_user.id)
@@ -139,7 +139,7 @@ async def test_a_derivation_that_raises_fails_the_read(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    broken_locators: ObservedBookLocations,
+    broken_locators: ObservedReadiumBookLocations,
 ) -> None:
     highlight = await add_highlight(db_session, readable_book, test_user.id)
 
@@ -166,7 +166,7 @@ async def test_a_deleted_highlight_is_absent_while_its_live_sibling_is_listed(
 async def test_a_book_with_no_highlights_answers_an_empty_list_without_parsing_it(
     client: AsyncClient,
     readable_book: models.Book,
-    observed_book_locations: ObservedBookLocations,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     assert await items(client, readable_book) == []
     assert observed_book_locations.opens == 0

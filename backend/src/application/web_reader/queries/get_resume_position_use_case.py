@@ -5,11 +5,11 @@ from dataclasses import replace
 
 import structlog
 
-from src.application.library.protocols.book_locations_service import (
-    BookLocationsServiceProtocol,
-)
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.web_reader.epub_locations import read_epub_locations
+from src.application.web_reader.protocols.readium_book_locations import (
+    ReadiumBookLocationsServiceProtocol,
+)
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
     DevicePosition,
@@ -31,7 +31,7 @@ class GetResumePositionUseCase:
         self,
         resume_position_query: ResumePositionQueryProtocol,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_locations_service: ReadiumBookLocationsServiceProtocol,
     ) -> None:
         self.resume_position_query = resume_position_query
         self.file_repository = file_repository
@@ -73,10 +73,10 @@ class GetResumePositionUseCase:
         book_locations = await read_epub_locations(
             candidates, self.file_repository, self.book_locations_service
         )
-        caret = await asyncio.to_thread(book_locations.caret_at, device.xpoint)
-        if caret is None:
+        locator = await asyncio.to_thread(book_locations.caret_locator_of, device.xpoint)
+        if locator is None:
             logger.error(
                 "resume_stop_not_placed", book_id=book_id.value, xpoint=device.xpoint.to_string()
             )
             return None
-        return DevicePosition(locator=caret.locator, ended_at=as_aware(device.ended_at))
+        return DevicePosition(locator=locator, ended_at=as_aware(device.ended_at))

@@ -63,6 +63,9 @@ from src.application.reflection.protocols.book_reflection_repository import (
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.tagging.protocols.tag_repository import TagRepositoryProtocol
+from src.application.web_reader.protocols.readium_book_locations import (
+    ReadiumBookLocationsServiceProtocol,
+)
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
@@ -125,10 +128,15 @@ from src.infrastructure.tagging.repositories import TagRepository
 from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
     WebReadingPositionRepository,
 )
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from tests.fakes import (
     FakeChapterText,
     FakeEmbeddingClient,
     FakeJobQueue,
+    ObservedBookLocations,
+    ObservedReadiumBookLocations,
     StubFileRepository,
 )
 
@@ -143,6 +151,9 @@ def repositories_satisfy_their_protocols(
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
     _epub_parser: EpubParserProtocol = epub_parser
     _book_locations: BookLocationsServiceProtocol = CrossbillLocationBookLocationsService()
+    _readium_book_locations: ReadiumBookLocationsServiceProtocol = (
+        CrossbillLocationReadiumBookLocationsService()
+    )
     _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
@@ -203,4 +214,6 @@ def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
     _chapter_text: BookLocationsServiceProtocol = FakeChapterText()
+    _observed: BookLocationsServiceProtocol = ObservedBookLocations()
+    _observed_readium: ReadiumBookLocationsServiceProtocol = ObservedReadiumBookLocations()
     _files: FileRepositoryProtocol = StubFileRepository()

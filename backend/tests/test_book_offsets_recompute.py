@@ -23,6 +23,9 @@ from src import models
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
     RecomputeBookOffsetsUseCase,
 )
+from src.application.library.protocols.book_locations_service import (
+    BookLocationsServiceProtocol,
+)
 from src.database import Base
 from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.common.transaction import SqlAlchemyTransaction
@@ -79,7 +82,7 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
 
 
 async def recompute_outdated(
-    db_session: AsyncSession, book_locations_service: ObservedBookLocations | None = None
+    db_session: AsyncSession, book_locations_service: BookLocationsServiceProtocol | None = None
 ) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
@@ -400,7 +403,7 @@ async def test_a_book_the_current_rule_recomputed_is_not_recomputed_again(
     assert offsets(await stored(db_session, planted)) == STALE
 
 
-async def test_a_book_an_older_rule_recomputed_gets_new_offsets_without_a_locator(
+async def test_a_book_an_older_rule_recomputed_gets_new_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
     await plant(db_session, minimal_book, offsets_version=RULE_VERSION - 1)
@@ -409,7 +412,7 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets_without_a_locato
     )
     sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
 
-    await recompute_outdated(db_session, ObservedBookLocations(breaks=Breaks.LOCATORS))
+    await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert (await stored(db_session, sitting)).end_offset == CharacterOffset(193)

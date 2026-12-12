@@ -14,7 +14,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from src.application.library.locations import Locator
+from src.application.web_reader.locators import Locator
 from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 

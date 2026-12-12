@@ -93,6 +93,9 @@ from src.infrastructure.web_reader.repositories.web_reading_position_repository 
     WebReadingPositionRepository,
 )
 from src.infrastructure.web_reader.services import epub_publication_parser
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from src.infrastructure.web_reader.services.publication_token_service_adapter import (
     PublicationTokenServiceAdapter,
 )
@@ -140,6 +143,7 @@ class SharedContainer(containers.DeclarativeContainer):
     epub_parser = providers.Object(library_epub_parser)
     publication_parser = providers.Object(epub_publication_parser)
     book_locations_service = providers.Factory(CrossbillLocationBookLocationsService)
+    readium_book_locations_service = providers.Factory(CrossbillLocationReadiumBookLocationsService)
     cover_image_service = providers.Factory(CoverImageService)
     review_scheduler = providers.Singleton(FsrsReviewScheduler)
 

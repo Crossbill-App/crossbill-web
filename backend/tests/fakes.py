@@ -6,21 +6,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from types import SimpleNamespace
+from typing import Literal
 
 import pytest
 
-from src.application.library.locations import (
-    Caret,
-    LinkTarget,
-    Locator,
-    LocatorNotFoundError,
-    Placement,
-)
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
 from src.application.library.protocols.file_repository import StoredEpubMissingError
+from src.application.web_reader.locators import Locator, Placement
+from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
+)
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
 )
 
 PLACEHOLDER_EPUB = b"PK\x03\x04 not really an EPUB"
@@ -105,8 +104,8 @@ class FakeEmbeddingClient:
 
 @dataclass(frozen=True)
 class TextOnlyBook:
-    """A book that reads ``text`` for any range of it and holds no place an xpoint or
-    a Locator could name."""
+    """A book that reads ``text`` for any range of it and holds no place an xpoint
+    could name."""
 
     text: str
 
@@ -120,17 +119,8 @@ class TextOnlyBook:
     def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
         return None
 
-    def locator_of(self, xpoints: XPointRange) -> Locator | None:
-        return None
-
-    def caret_at(self, xpoint: XPoint) -> Caret | None:
-        return None
-
     def text_of(self, characters: CharacterRange) -> str:
         return self.text
-
-    def place(self, locator: Locator) -> Placement:
-        raise LocatorNotFoundError("A text-only book holds no place")
 
     def target_of(self, href: str) -> LinkTarget | None:
         return None
@@ -188,14 +178,12 @@ class Breaks(Enum):
     OFFSETS = auto()
 
 
-class ObservedBook:
-    """An opened book that answers as the real one does, counting the Locators it is
-    asked for, and raising where ``breaks`` says."""
+class ObservedBook[B: BookLocations]:
+    """An opened book that answers as the real one does, raising where ``breaks`` says."""
 
-    def __init__(self, book: BookLocations, *, breaks: Breaks | None) -> None:
+    def __init__(self, book: B, *, breaks: Breaks | None) -> None:
         self._book = book
         self._breaks = breaks
-        self.locator_calls = 0
 
     @property
     def length(self) -> CharacterOffset:
@@ -207,19 +195,8 @@ class ObservedBook:
     def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
         return self._answer(Breaks.OFFSETS, lambda: self._book.range_of(xpoints))
 
-    def locator_of(self, xpoints: XPointRange) -> Locator | None:
-        self.locator_calls += 1
-        return self._answer(Breaks.LOCATORS, lambda: self._book.locator_of(xpoints))
-
-    def caret_at(self, xpoint: XPoint) -> Caret | None:
-        self.locator_calls += 1
-        return self._answer(Breaks.LOCATORS, lambda: self._book.caret_at(xpoint))
-
     def text_of(self, characters: CharacterRange) -> str:
         return self._book.text_of(characters)
-
-    def place(self, locator: Locator) -> Placement:
-        return self._book.place(locator)
 
     def target_of(self, href: str) -> LinkTarget | None:
         return self._book.target_of(href)
@@ -230,12 +207,43 @@ class ObservedBook:
         return answer()
 
 
-class ObservedBookLocations(CrossbillLocationBookLocationsService):
-    """The real service, counting the EPUBs it opens and the Locators asked of them."""
+class ObservedReadiumBook(ObservedBook[ReadiumBookLocations]):
+    """An opened book that answers in Locators as the real one does, counting the
+    Locators it is asked for."""
 
-    def __init__(self, *, breaks: Breaks | None = None) -> None:
+    def __init__(self, book: ReadiumBookLocations, *, breaks: Breaks | None) -> None:
+        super().__init__(book, breaks=breaks)
+        self.locator_calls = 0
+
+    def locator_of(self, xpoints: XPointRange) -> Locator | None:
+        self.locator_calls += 1
+        return self._answer(Breaks.LOCATORS, lambda: self._book.locator_of(xpoints))
+
+    def caret_locator_of(self, xpoint: XPoint) -> Locator | None:
+        self.locator_calls += 1
+        return self._answer(Breaks.LOCATORS, lambda: self._book.caret_locator_of(xpoint))
+
+    def place(self, locator: Locator) -> Placement:
+        return self._book.place(locator)
+
+
+class ObservedBookLocations(CrossbillLocationBookLocationsService):
+    """The real service, its books raising where ``breaks`` says."""
+
+    def __init__(self, *, breaks: Literal[Breaks.OFFSETS] | None = None) -> None:
         self._breaks = breaks
-        self.opened: list[ObservedBook] = []
+
+    def open(self, epub_content: bytes) -> ObservedBook[BookLocations]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return ObservedBook(super().open(epub_content), breaks=self._breaks)
+
+
+class ObservedReadiumBookLocations(CrossbillLocationReadiumBookLocationsService):
+    """The real Readium service, counting the EPUBs it opens and the Locators asked of
+    them."""
+
+    def __init__(self, *, breaks: Literal[Breaks.LOCATORS] | None = None) -> None:
+        self._breaks = breaks
+        self.opened: list[ObservedReadiumBook] = []
 
     @property
     def opens(self) -> int:
@@ -245,7 +253,7 @@ class ObservedBookLocations(CrossbillLocationBookLocationsService):
     def locator_calls(self) -> int:
         return sum(book.locator_calls for book in self.opened)
 
-    def open(self, epub_content: bytes) -> ObservedBook:  # pyright: ignore[reportIncompatibleMethodOverride]
-        book = ObservedBook(super().open(epub_content), breaks=self._breaks)
+    def open(self, epub_content: bytes) -> ObservedReadiumBook:  # pyright: ignore[reportIncompatibleMethodOverride]
+        book = ObservedReadiumBook(super().open(epub_content), breaks=self._breaks)
         self.opened.append(book)
         return book

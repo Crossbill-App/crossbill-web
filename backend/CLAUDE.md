@@ -31,6 +31,9 @@ show:
   import other modules' protocols and entities to compose read models. When
   adding a domain module, add it to the `domain-module-independence` contract's
   module list.
+- **`web_reader` is a leaf**: add each new top-level module under
+  `src/domain`, `src/application` or `src/infrastructure` to the
+  `web-reader-is-a-leaf` contract's source list.
 - **Raise specific NotFound subclasses** (`BookNotFoundError`), not
   `EntityNotFoundError("Book", id)`. Base exceptions are in
   `src/domain/common/exceptions.py`; each subdomain has its own

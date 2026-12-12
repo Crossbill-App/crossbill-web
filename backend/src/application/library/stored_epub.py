@@ -5,7 +5,7 @@ from typing import Protocol
 
 from src.application.library.protocols.book_locations_service import (
     BookLocations,
-    BookLocationsServiceProtocol,
+    BookLocationsOpener,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 
@@ -15,11 +15,11 @@ class BookWithEpubFile(Protocol):
     def ebook_file(self) -> str: ...
 
 
-async def read_stored_epub(
+async def read_stored_epub[B: BookLocations](
     book: BookWithEpubFile,
     file_repository: FileRepositoryProtocol,
-    book_locations_service: BookLocationsServiceProtocol,
-) -> BookLocations:
+    book_locations_service: BookLocationsOpener[B],
+) -> B:
     """Fetch and open the book's EPUB.
 
     Raises:
