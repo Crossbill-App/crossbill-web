@@ -55,7 +55,7 @@ class ReadingSessionRecorder:
         kept = [
             session
             for placed in sessions
-            if (session := self._kept(placed, user_id, book_id)) is not None
+            if (session := self._kept(placed, book_id, user_id)) is not None
         ]
         created = await self.store.create_sessions(user_id, kept)
         return RecordedSessions(
@@ -98,8 +98,8 @@ class ReadingSessionRecorder:
     def _kept(
         self,
         placed: PlacedSession,
-        user_id: UserId,
         book_id: BookId,
+        user_id: UserId,
     ) -> ReadingSession | None:
         """The session to store, or ``None`` when it is refused."""
         # Checked here too, though create refuses it, so the log names the right reason.

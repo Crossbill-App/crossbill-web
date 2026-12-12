@@ -33,7 +33,7 @@ class ReadingSessionStore:
         """Insert the sessions whose content hash is new, with their Page Views.
 
         Postgres skips a stored hash with ON CONFLICT DO NOTHING, SQLite with INSERT OR
-        IGNORE. A skipped session's Page Views are not stored.
+        IGNORE. A Duplicate's Page Views are not stored.
         """
         if not sessions:
             return 0

@@ -125,12 +125,8 @@ async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
 
     recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=False)])
 
-    assert (recorded.created, recorded.duplicates, recorded.revived, recorded.to_embed) == (
-        [],
-        1,
-        0,
-        [],
-    )
+    assert (recorded.created, recorded.to_embed) == ([], [])
+    assert (recorded.duplicates, recorded.revived) == (1, 0)
     [matched] = recorded.matched
     assert (matched.is_deleted(), matched.is_removed_from_devices()) == (deleted, withheld)
     stored = await reread(db_session, row)
@@ -147,12 +143,8 @@ async def test_a_live_copy_marked_again_is_matched_as_it_is(
 
     recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=True)])
 
-    assert (recorded.created, recorded.duplicates, recorded.revived, recorded.to_embed) == (
-        [],
-        1,
-        0,
-        [],
-    )
+    assert (recorded.created, recorded.to_embed) == ([], [])
+    assert (recorded.duplicates, recorded.revived) == (1, 0)
     assert [highlight.id.value for highlight in recorded.matched] == [live.id]
 
 

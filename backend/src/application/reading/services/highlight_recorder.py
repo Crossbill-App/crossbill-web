@@ -99,7 +99,7 @@ class HighlightRecorder:
         revival = await self._revive(
             book_id, stored, {made.content_hash for made in placed if made.revive}
         )
-        created = await self.store.insert(await self._created(user_id, book_id, unique))
+        created = await self.store.insert(await self._created(book_id, user_id, unique))
         return RecordedHighlights(
             created=created,
             matched=revival.highlights,
@@ -126,7 +126,7 @@ class HighlightRecorder:
         )
 
     async def _created(
-        self, user_id: UserId, book_id: BookId, placed: Sequence[PlacedHighlight]
+        self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
     ) -> list[Highlight]:
         """Each new highlight under the Chapter whose range holds its start."""
         if not placed:
