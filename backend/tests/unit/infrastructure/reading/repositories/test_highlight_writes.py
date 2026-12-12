@@ -164,6 +164,8 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     test_tag: Tag,
 ) -> None:
     first, second = await store.insert([a_highlight(test_book, 1), a_highlight(test_book, 2)])
+    tag = TagId(test_tag.id)
+    await store.add_tag_to_highlight(second.id, tag, READER)
     await db_session.commit()
     book_id = BookId(test_book.id)
     third = a_highlight(test_book, 3)
@@ -173,7 +175,8 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     await store.save_all([second])
     await store.mark_removed_from_devices([first.id], READER, book_id)
     await store.apply_device_edits([DeviceEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
-    assert await store.add_tag_to_highlight(first.id, TagId(test_tag.id), READER)
+    assert await store.add_tag_to_highlight(first.id, tag, READER)
+    assert await store.remove_tag_from_highlight(second.id, tag, READER)
     assert await store.soft_delete_by_ids([first.id], READER, book_id) == [first.id]
     await db_session.rollback()
 
@@ -184,6 +187,9 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
         assert stored is not None
         assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
         assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")
-    with_relations = await highlights.find_by_id_with_relations(first.id, READER)
-    assert with_relations is not None
-    assert with_relations[2] == []
+    tag_ids = {}
+    for highlight in (first, second):
+        with_relations = await highlights.find_by_id_with_relations(highlight.id, READER)
+        assert with_relations is not None
+        tag_ids[highlight.id] = [t.id.value for t in with_relations[2]]
+    assert tag_ids == {first.id: [], second.id: [test_tag.id]}
