@@ -806,9 +806,9 @@ The comparison above puts a device's clock against a browser's, so **session
 moments must carry a UTC offset** and are normalised to UTC at the schema — a
 rule `main` does not yet enforce (`reading_session_schemas.py:43-44` takes a
 bare `datetime`), and R4.4 (#830) now carries it. The related rule — the sync
-refusing `crossbill-web-reader` as a `device_id` — has no ticket yet; it touches
-`/reading_sessions/sync`, so whoever adds it weighs a `koreader-plugin` minimum
-bump. A naive value handed to a
+refusing `crossbill-web-reader` as a `device_id` — holds on `/reading_sessions/sync`
+and on the origin device of `/highlights/sync`; no plugin release builds that id,
+so it needs no `koreader-plugin` minimum bump. A naive value handed to a
 `timestamptz` column is read in the connection's time zone, so the same request
 denotes different instants on different deployments and would put a device in
 Helsinki three hours into its own future.

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
+from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from tests.conftest import (
     MINIMUM_SESSION_SECONDS,
@@ -298,6 +299,11 @@ class TestUploadReadingSessions:
             ],
             [upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="")],
             [
+                upload(
+                    "2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id=WEB_READER_DEVICE_ID
+                )
+            ],
+            [
                 upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"),
                 {"start_time": "2024-01-16T10:00:00Z", "end_time": "2024-01-16T11:00:00Z"},
             ],
@@ -309,6 +315,7 @@ class TestUploadReadingSessions:
             "invalid_datetime",
             "missing_device_id",
             "empty_device_id",
+            "web_reader_device_id",
             "mixed_valid_invalid",
         ],
     )
