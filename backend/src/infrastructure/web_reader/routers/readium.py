@@ -362,7 +362,7 @@ async def put_reading_position(
         BookNotFoundError: If the user has no such book (answers 404)
         UnplaceableLocatorError: If the book does not hold the place the Locator
             names, or holds it too weakly (answers 422)
-        UnresolvablePositionError: If the write was overtaken by another whose
+        OvertakenReadingPositionError: If the write was overtaken by another whose
             position was then removed (answers 422)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """

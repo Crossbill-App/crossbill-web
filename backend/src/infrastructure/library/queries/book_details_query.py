@@ -93,7 +93,7 @@ class BookDetailsQuery:
     async def _fetch_book(
         self, book_id: BookId, user_id: UserId
     ) -> tuple[BookORM, CharacterOffset | None] | None:
-        """Load the book row plus the end offset of its latest reading session."""
+        """Load the book row plus the Stop offset of its latest reading session."""
         stmt = (
             select(BookORM, latest_reading_offset(book_id.value, user_id.value))
             # Book.tag_groups is lazy="selectin"; the view loads groups itself.

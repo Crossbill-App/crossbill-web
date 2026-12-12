@@ -21,7 +21,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     """One book's last web-reader position, for one reader.
 
     Not where "how far through the book am I" is answered -- that stays the
-    latest reading session's end offset (ADR-0004, Amendments 3 and 12). What
+    latest reading session's Stop (ADR-0004, Amendments 3 and 12). What
     lives here is the locator a browser can be put back from.
 
     The two clocks are the reason there are two timestamps. ``updated_at`` is

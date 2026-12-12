@@ -19,7 +19,7 @@ class UnplaceableLocatorError(DomainError):
     """
 
 
-class UnresolvablePositionError(DomainError):
+class OvertakenReadingPositionError(DomainError):
     """Raised when a Reading Position write was overtaken by another whose position
     was then removed, so neither is left to answer with."""
 
