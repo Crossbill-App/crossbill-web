@@ -46,11 +46,10 @@ from src.domain.library.exceptions import InvalidEbookError
 # reads it cut the book the same way whoever wrote it did.
 POSITION_LENGTH = 1024
 
-# The most positions one publication may be cut into. It also bounds the page
-# a browser may label a reading position with (ADR-0004), so it is a ceiling on
-# a sane book rather than a defence: four times the 50 MiB upload cap, XHTML
-# deflating at roughly four to one. The longest novel ever published runs to
-# about 4 MB of text, some four thousand positions.
+# The most positions one publication may be cut into: a ceiling on a sane book
+# rather than a defence, four times the 50 MiB upload cap, XHTML deflating at
+# roughly four to one. The longest novel ever published runs to about 4 MB of
+# text, some four thousand positions.
 MAX_PUBLICATION_POSITIONS = 4 * 50 * 1024 * 1024 // POSITION_LENGTH
 
 

@@ -2,8 +2,8 @@
 
 Outside the ``/readium`` prefix, like the highlight-locator reads it answers for:
 that prefix is the publication cookie's path scope, and a credential a book's own
-markup can make the browser spend must never reach a write (ADR-0004, *Amendment
-1*). This is Bearer-only, and not version-gated -- no plugin calls it.
+markup can make the browser spend must never reach a write (ADR-0004 §8). This is
+Bearer-only, and not version-gated -- no plugin calls it.
 """
 
 from typing import Annotated

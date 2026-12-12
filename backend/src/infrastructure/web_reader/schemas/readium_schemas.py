@@ -52,7 +52,7 @@ class ReadiumLocations(BaseModel):
     """A Locator's ``locations``: where a position is, in every way it can be said.
 
     Only the three a position list carries are modelled. A derived highlight
-    locator (ADR-0004 §2) says where it is with a CSS selector and a text quote
+    locator (ADR-0004 §4) says where it is with a CSS selector and a text quote
     instead, and gets its own shape when it arrives.
     """
 

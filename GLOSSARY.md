@@ -129,8 +129,9 @@ _Avoid_: anchor, CFI, position (bare)
 **Placement**:
 Where in a Book something a reader sent lies, found as xpoints and Character
 Offsets: a Highlight's passage, a Page View's text, a Reading Position. A
-Locator from the Web Reader can place only approximately; a Highlight and a
-Page View accept only an exact placement. What cannot be placed is refused.
+Locator from the Web Reader places exactly by its quote, or only approximately
+when it carries no text; a Highlight and a Page View accept only an exact
+placement. What cannot be placed is refused.
 _Avoid_: resolution, anchoring, location, position (bare)
 
 **Caret**:

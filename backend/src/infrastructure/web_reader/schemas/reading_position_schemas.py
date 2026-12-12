@@ -83,7 +83,7 @@ SHOWN_MS_BEFORE_SEND_BOUND = 10 * 365 * 24 * 60 * 60 * 1000
 
 
 class PageViewUpdate(BaseModel):
-    """One Page View the reader saw since the last accepted write (ADR-0004, Amendment 9)."""
+    """One Page View the reader saw since the last accepted write (ADR-0004 §11)."""
 
     start: BrowserLocatorSchema = Field(
         ..., description="A quote of the first words on screen, with their cssSelector"
