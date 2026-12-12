@@ -63,6 +63,15 @@ class RecordedHighlights:
 
 
 @dataclass(frozen=True)
+class MatchedHighlight:
+    """The stored highlight a Duplicate matched, as it is after any revival."""
+
+    highlight: Highlight
+    # Holds the highlight when the revival undid a web delete, which took its embedding.
+    to_embed: list[HighlightId]
+
+
+@dataclass(frozen=True)
 class _Revival:
     highlights: list[Highlight]
     revived: int
@@ -110,20 +119,15 @@ class HighlightRecorder:
 
     async def revive_stored_highlight_of(
         self, book_id: BookId, user_id: UserId, text: str
-    ) -> RecordedHighlights | None:
+    ) -> MatchedHighlight | None:
         """The book's stored highlight of this text, revived, or ``None`` if it has none."""
         content_hash = Highlight.content_hash_of(text)
         stored = await self.store.find_by_content_hashes(user_id, book_id, [content_hash])
         if not stored:
             return None
         revival = await self._revive(book_id, stored, {content_hash})
-        return RecordedHighlights(
-            created=[],
-            matched=revival.highlights,
-            duplicates=1,
-            revived=revival.revived,
-            to_embed=revival.undeleted,
-        )
+        [highlight] = revival.highlights
+        return MatchedHighlight(highlight=highlight, to_embed=revival.undeleted)
 
     async def _created(
         self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]

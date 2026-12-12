@@ -13,7 +13,6 @@ from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.highlight_recorder import (
     HighlightRecorder,
     PlacedHighlight,
-    RecordedHighlights,
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
@@ -24,7 +23,7 @@ from src.application.web_reader.protocols.readium_book_locations import (
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.exceptions import ValidationError
-from src.domain.common.value_objects import BookId, UserId
+from src.domain.common.value_objects import BookId, HighlightId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
@@ -125,9 +124,10 @@ class CreateHighlightFromLocatorUseCase:
                 "A highlight needs the text it was made from", field="locator.text.highlight"
             )
 
-        stored = await self.highlight_recorder.revive_stored_highlight_of(book_id_vo, user, text)
-        if stored is not None:
-            return await self._committed(stored, user_id)
+        matched = await self.highlight_recorder.revive_stored_highlight_of(book_id_vo, user, text)
+        if matched is not None:
+            await self._commit_and_embed(matched.to_embed, user_id)
+            return CreatedHighlight(matched.highlight, created=False)
 
         book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service
@@ -157,16 +157,7 @@ class CreateHighlightFromLocatorUseCase:
                 )
             ],
         )
-        return await self._committed(recorded, user_id)
-
-    async def _committed(self, recorded: RecordedHighlights, user_id: int) -> CreatedHighlight:
-        """Commit what the Recorder wrote, then enqueue the embeddings it calls for."""
-        await self.transaction.commit()
-        for highlight_id in recorded.to_embed:
-            await self.embedding_enqueuer.enqueue_for(
-                ContentType.HIGHLIGHT, highlight_id.value, user_id
-            )
-
+        await self._commit_and_embed(recorded.to_embed, user_id)
         if recorded.created:
             [highlight] = recorded.created
             logger.info(
@@ -176,5 +167,14 @@ class CreateHighlightFromLocatorUseCase:
                 chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
             )
             return CreatedHighlight(highlight, created=True)
+        # Reached only when another request stored the passage since the lookup above.
         [highlight] = recorded.matched
         return CreatedHighlight(highlight, created=False)
+
+    async def _commit_and_embed(self, to_embed: list[HighlightId], user_id: int) -> None:
+        """Commit what the Recorder wrote, then enqueue the embeddings it calls for."""
+        await self.transaction.commit()
+        for highlight_id in to_embed:
+            await self.embedding_enqueuer.enqueue_for(
+                ContentType.HIGHLIGHT, highlight_id.value, user_id
+            )
