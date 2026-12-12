@@ -30,7 +30,7 @@ from src.domain.common.exceptions import (
     ValidationError,
 )
 from src.domain.library.exceptions import EpubUnavailableError, InvalidEbookError
-from src.domain.web_reader.exceptions import UnresolvablePositionError
+from src.domain.web_reader.exceptions import OvertakenReadingPositionError, UnplaceableLocatorError
 from src.infrastructure.common.client_ip import client_ip, client_ip_from_scope, proxy_chain
 from src.infrastructure.common.openapi import operation_id
 from src.infrastructure.common.rate_limit import RateLimitMiddleware, limiter
@@ -360,7 +360,8 @@ DOMAIN_ERROR_STATUS_MAP: list[tuple[type[DomainError], int, str]] = [
     (AuthenticationError, 401, "authentication_error"),
     (AuthorizationError, 403, "authorization_error"),
     (BusinessRuleViolationError, 400, "bad_request"),
-    (UnresolvablePositionError, 422, "unprocessable_entity"),
+    (UnplaceableLocatorError, 422, "unprocessable_entity"),
+    (OvertakenReadingPositionError, 422, "unprocessable_entity"),
     (EpubUnavailableError, 503, "service_unavailable"),
 ]
 

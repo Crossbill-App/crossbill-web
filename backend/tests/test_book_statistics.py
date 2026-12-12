@@ -85,7 +85,7 @@ class TestGetBookStatistics:
             DEFAULT_USER_ID,
             datetime(2024, 3, 4, 20, tzinfo=UTC),
             minutes=50,
-            end_offset=3000,
+            stop_offset=3000,
         )
         await create_test_page_view(db_session, second, 1500, 3000, seconds=50 * 60)
 

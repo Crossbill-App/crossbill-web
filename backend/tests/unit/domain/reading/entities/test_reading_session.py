@@ -14,8 +14,8 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
+from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.reading_place import ReadingPlace
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 LATER = STARTED + timedelta(minutes=10)
@@ -29,8 +29,8 @@ def offset_of(number: int) -> CharacterOffset:
     return CharacterOffset(number * 100)
 
 
-def reaching(number: int) -> ReadingPlace:
-    return ReadingPlace(a_page(number), offset=offset_of(number))
+def reaching(number: int) -> Caret:
+    return Caret(a_page(number), offset=offset_of(number))
 
 
 def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
@@ -63,7 +63,7 @@ class TestCreating:
             shown(9, seconds=30, at=STARTED + timedelta(minutes=1)),
         )
 
-        assert session.stopped_at == reaching(2)
+        assert session.stop == reaching(2)
 
     def test_a_session_without_a_page_view_cannot_be_created(self) -> None:
         with pytest.raises(DomainError):
@@ -111,7 +111,7 @@ class TestGrowingSession:
 
         assert session.start_time == minutes_in(1)
         assert session.end_time == minutes_in(3.5)
-        assert session.stopped_at == reaching(5)
+        assert session.stop == reaching(5)
 
     def test_a_session_cannot_be_begun_without_a_page_view(self) -> None:
         with pytest.raises(DomainError):
@@ -126,7 +126,7 @@ class TestGrowingSession:
 
         assert session.start_time == minutes_in(0)
         assert session.end_time == minutes_in(6)
-        assert session.stopped_at == reaching(2)
+        assert session.stop == reaching(2)
 
     def test_a_page_view_ending_before_the_session_does_leaves_its_end(self) -> None:
         """Two writes' times drift by their network delay, so back-to-back pages can seem
@@ -136,7 +136,7 @@ class TestGrowingSession:
         session.add_page_views([shown(5, seconds=30, at=minutes_in(1))])
 
         assert session.end_time == minutes_in(2)
-        assert session.stopped_at == reaching(5)
+        assert session.stop == reaching(5)
 
     def test_a_page_view_shown_before_the_session_started_is_refused(self) -> None:
         session = growing_from(shown(4, seconds=60, at=minutes_in(10)))

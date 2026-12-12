@@ -10,12 +10,18 @@ class PublicationResourceNotFoundError(EntityNotFoundError):
         super().__init__("Publication resource", path)
 
 
-class UnresolvablePositionError(DomainError):
-    """Raised when the book's EPUB does not hold the place a browser's locator names.
+class UnplaceableLocatorError(DomainError):
+    """Raised when the book's EPUB does not hold the place a browser's Locator names.
 
-    The writer's own problem rather than the book's: a locator from a different
-    edition, or one matched too weakly to store as where the reader is.
+    The writer's own problem rather than the book's: a Locator from a different
+    edition, one matched too weakly for what it is stored as, or a selection that
+    covers no text.
     """
+
+
+class OvertakenReadingPositionError(DomainError):
+    """Raised when a Reading Position write was overtaken by another whose position
+    was then removed, so neither is left to answer with."""
 
 
 class PublicationIndexUnavailableError(DomainError):

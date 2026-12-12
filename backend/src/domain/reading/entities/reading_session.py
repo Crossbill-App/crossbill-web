@@ -16,8 +16,8 @@ from src.domain.common.value_objects import (
     ReadingSessionId,
     UserId,
 )
+from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.reading_place import ReadingPlace
 
 
 class ReadingSessionRefusal(StrEnum):
@@ -33,8 +33,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     """
     Reading session aggregate root.
 
-    Represents one continuous stretch of reading: its Page Views and where the reader
-    stopped.
+    Represents one continuous stretch of reading: its Page Views and its Stop.
 
     Business Rules:
     - Start time must be before end time
@@ -51,7 +50,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     start_time: datetime
     end_time: datetime
 
-    stopped_at: ReadingPlace
+    stop: Caret
     device_id: str
 
     content_hash: ContentHash
@@ -90,7 +89,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            stopped_at=_start_of_last_shown(page_views),
+            stop=_start_of_last_shown(page_views),
             device_id=device_id,
             content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
@@ -140,7 +139,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         self.end_time = max(
             as_aware(self.end_time), *(as_aware(page_view.ended_at) for page_view in page_views)
         )
-        self.stopped_at = _start_of_last_shown(page_views)
+        self.stop = _start_of_last_shown(page_views)
         self._record_page_views(list(page_views))
 
     def refusal(self, minimum_reading_time: timedelta) -> ReadingSessionRefusal | None:
@@ -159,8 +158,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         self._new_page_views.extend(page_views)
 
 
-def _start_of_last_shown(page_views: Sequence[PageView]) -> ReadingPlace:
+def _start_of_last_shown(page_views: Sequence[PageView]) -> Caret:
     """The last shown rather than the furthest in the book: a reader can stop behind
     where they began."""
     last = max(page_views, key=lambda page_view: page_view.shown_at)
-    return ReadingPlace(last.xpoints.start, last.offsets.start)
+    return Caret(last.xpoints.start, last.offsets.start)

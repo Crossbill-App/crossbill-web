@@ -7,19 +7,18 @@ from datetime import datetime
 import structlog
 
 from src.application.reading.services.page_view_placement import (
-    PageViewPlace,
     PageViewRefusal,
     place_between,
 )
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
-    Placement,
     PlacementConfidence,
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import BookId, XPointRange
-from src.domain.web_reader.exceptions import UnresolvablePositionError
+from src.domain.reading.value_objects.placement import Placement
+from src.domain.web_reader.exceptions import UnplaceableLocatorError
 
 logger = structlog.get_logger(__name__)
 
@@ -54,7 +53,7 @@ async def place_or_refuse(
     """Place a Locator the browser sent, off the event loop, or refuse it.
 
     Raises:
-        UnresolvablePositionError: If the book does not hold the place the Locator
+        UnplaceableLocatorError: If the book does not hold the place the Locator
             names, or the placement's confidence is not one the caller accepts.
     """
     try:
@@ -68,7 +67,7 @@ async def place_or_refuse(
             # The cause's type, not its message: the message quotes the book.
             reason=type(exc.__cause__).__name__,
         )
-        raise UnresolvablePositionError(str(exc)) from exc
+        raise UnplaceableLocatorError(str(exc)) from exc
     if placement.confidence not in accepted:
         logger.info(
             "refusing_weak_placement",
@@ -76,7 +75,7 @@ async def place_or_refuse(
             href=locator.href,
             confidence=placement.confidence.value,
         )
-        raise UnresolvablePositionError(
+        raise UnplaceableLocatorError(
             f"the Locator matched too weakly ({placement.confidence.value})"
         )
     return placement
@@ -84,7 +83,7 @@ async def place_or_refuse(
 
 def place_locator_page_view(
     book_locations: ReadiumBookLocations, report: LocatorPageView
-) -> PageViewPlace | PageViewRefusal:
+) -> Placement | PageViewRefusal:
     """Where the book holds a Page View's first and last words, placed exactly."""
     first_words = _placed_for_page_view(book_locations, report.start)
     if isinstance(first_words, PageViewRefusal):

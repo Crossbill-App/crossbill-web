@@ -45,7 +45,7 @@ class ResumePositionQuery:
         row = result.one_or_none()
         if row is None:
             return None
-        return DeviceStop(xpoint=XPoint.parse(row.end_xpoint), ended_at=row.end_time)
+        return DeviceStop(xpoint=XPoint.parse(row.stop_xpoint), ended_at=row.end_time)
 
 
 def _browser_position(row: Row[Any]) -> BrowserPosition | None:
@@ -84,7 +84,7 @@ def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
     return (
-        select(ReadingSessionORM.end_xpoint, ReadingSessionORM.end_time)
+        select(ReadingSessionORM.stop_xpoint, ReadingSessionORM.end_time)
         .where(
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,

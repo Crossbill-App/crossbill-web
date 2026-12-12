@@ -20,8 +20,8 @@ from src.application.web_reader.locators import (
     Locator,
     LocatorLocations,
     LocatorNotFoundError,
+    LocatorPlacement,
     LocatorText,
-    Placement,
     PlacementConfidence,
 )
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
@@ -122,14 +122,14 @@ class CrossbillLocationReadiumBookLocations:
         # A caret lies in one spine document, so the library always writes its Locator.
         return _to_locator(readium.format(point))
 
-    def place(self, locator: Locator) -> Placement:
+    def place(self, locator: Locator) -> LocatorPlacement:
         try:
             found = readium.resolve_range(self._book, _to_library_locator(locator))
             span = found.value
             xpointers = format_range(span)
         except _UNPLACEABLE as exc:
             raise LocatorNotFoundError(f"Cannot place locator {locator.href!r}: {exc}") from exc
-        return Placement(
+        return LocatorPlacement(
             xpoints=XPointRange.parse(str(xpointers.start), str(xpointers.end)),
             offsets=characters_of(span),
             confidence=_CONFIDENCE[found.confidence],

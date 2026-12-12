@@ -36,9 +36,8 @@ class ReadingSession(Base):
     )
     start_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     end_time: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
-    # Where the reader stopped.
-    end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
-    end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
+    stop_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
+    stop_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     device_id: Mapped[str] = mapped_column(String(100), nullable=False)
     content_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, index=True

@@ -33,7 +33,7 @@ from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
-from src.domain.web_reader.exceptions import UnresolvablePositionError
+from src.domain.web_reader.exceptions import OvertakenReadingPositionError
 
 logger = structlog.get_logger(__name__)
 
@@ -109,8 +109,10 @@ class SaveReadingPositionUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            UnresolvablePositionError: If the EPUB does not hold the place the locator
+            UnplaceableLocatorError: If the EPUB does not hold the place the Locator
                 names, or holds it too weakly.
+            OvertakenReadingPositionError: If the write was overtaken by another whose
+                position was then removed.
             EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
@@ -155,5 +157,5 @@ class SaveReadingPositionUseCase:
         # a closing tab sends and the one a page turn sends race by design.
         stored = await self.position_repository.find_for_book(book.id, user)
         if stored is None:
-            raise UnresolvablePositionError("the position was overtaken and then removed")
+            raise OvertakenReadingPositionError("the position was overtaken and then removed")
         return stored

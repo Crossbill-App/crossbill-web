@@ -154,7 +154,7 @@ class TestUploadReadingSessions:
         assert session.device_id == "kindle-123"
         assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 10, tzinfo=UTC)
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, tzinfo=UTC)
-        assert (session.end_xpoint, session.end_offset) == (CH1_P1, CharacterOffset(11))
+        assert (session.stop_xpoint, session.stop_offset) == (CH1_P1, CharacterOffset(11))
 
     async def test_a_session_whose_page_views_run_backward_is_stored_with_all_of_them(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
@@ -176,7 +176,7 @@ class TestUploadReadingSessions:
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["created_count"] == 1
         [session] = await stored_sessions(db_session)
-        assert (session.end_xpoint, session.end_offset) == (CH1_P1, CharacterOffset(11))
+        assert (session.stop_xpoint, session.stop_offset) == (CH1_P1, CharacterOffset(11))
         page_view_starts = await db_session.scalars(
             select(models.PageView.start_offset)
             .filter_by(reading_session_id=session.id)

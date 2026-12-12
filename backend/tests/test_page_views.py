@@ -153,7 +153,7 @@ async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
     assert (response.json()["created_count"], response.json()["skipped_duplicate_count"]) == (1, 1)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [420_000]
     stored = await stored_session(db_session, "kobo-1")
-    assert stored.end_xpoint == CH1_P1
+    assert stored.stop_xpoint == CH1_P1
 
 
 @pytest.mark.parametrize(

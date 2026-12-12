@@ -7,7 +7,7 @@ from src.application.library.protocols.book_locations_service import (
     BookLocations,
     BookLocationsOpener,
 )
-from src.application.web_reader.locators import Locator, Placement
+from src.application.web_reader.locators import Locator, LocatorPlacement
 from src.domain.common.value_objects import XPoint, XPointRange
 
 
@@ -25,7 +25,7 @@ class ReadiumBookLocations(BookLocations, Protocol):
         ``None`` when the xpoint names no place in this book."""
         ...
 
-    def place(self, locator: Locator) -> Placement:
+    def place(self, locator: Locator) -> LocatorPlacement:
         """Where a Locator lands: found by its quote, or by its progression when it has
         no text. ``cssSelector`` and ``fragments`` are ignored.
 
