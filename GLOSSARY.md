@@ -99,10 +99,11 @@ _Avoid_: position (bare), char index
 **Locator**:
 A place or a stretch of text in a Book in the form the Web Reader can open: the
 file inside the EPUB and, where known, an element in that file and the text at
-the place with the text either side of it. It is Readium's term. The Locator of
-what an e-reader sent is derived from the xpoint, which stays the canonical
-position, and stored beside it. The Web Reader makes its own, and that one is
-converted to an xpoint before anything is stored. A Highlight whose two ends
+the place with the text either side of it. It is Readium's term. A Locator is
+derived from the xpoint, which stays the canonical position, whenever the Web
+Reader asks for one, and is never stored. The Web Reader makes its own to say
+where the reader is or what they selected; that one is converted to an xpoint,
+and only the browser's own reading position keeps it. A Highlight whose two ends
 lie in different files of the EPUB has no Locator.
 _Avoid_: anchor, CFI, position (bare)
 

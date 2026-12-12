@@ -1,7 +1,7 @@
 """SQLAlchemy ORM model for reading sessions."""
 
 from datetime import datetime as dt
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     DateTime,
@@ -16,7 +16,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.database import Base
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.infrastructure.common.character_offset_type import CharacterOffsetType
-from src.infrastructure.common.json_type import jsonb_type
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 
 if TYPE_CHECKING:
@@ -40,10 +39,6 @@ class ReadingSession(Base):
     # Where the reader stopped.
     end_xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
-    end_locator: Mapped[dict[str, Any]] = mapped_column(
-        jsonb_type(),
-        nullable=False,
-    )
     device_id: Mapped[str] = mapped_column(String(100), nullable=False)
     content_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, index=True

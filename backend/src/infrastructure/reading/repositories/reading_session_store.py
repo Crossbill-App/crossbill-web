@@ -7,7 +7,6 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.locations import Locator
 from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
@@ -29,7 +28,7 @@ class ReadingSessionStore:
     async def create_sessions(
         self,
         user_id: UserId,
-        sessions: Sequence[tuple[ReadingSession, Locator]],
+        sessions: Sequence[ReadingSession],
     ) -> int:
         """Insert the sessions whose content hash is new, with their Page Views.
 
@@ -40,18 +39,13 @@ class ReadingSessionStore:
             return 0
 
         # First wins, as the insert keeps the first row of a hash.
-        stop_by_hash: dict[str, tuple[ReadingSession, Locator]] = {}
-        for session, end_locator in sessions:
-            stop_by_hash.setdefault(session.content_hash.value, (session, end_locator))
-        session_by_hash = {key: session for key, (session, _) in stop_by_hash.items()}
+        session_by_hash: dict[str, ReadingSession] = {}
+        for session in sessions:
+            session_by_hash.setdefault(session.content_hash.value, session)
 
         values = [
-            {
-                "user_id": user_id.value,
-                **self.mapper.row_values(session),
-                "end_locator": end_locator.to_dict(),
-            }
-            for session, end_locator in stop_by_hash.values()
+            {"user_id": user_id.value, **self.mapper.row_values(session)}
+            for session in session_by_hash.values()
         ]
 
         if is_postgres(self.db):
@@ -102,28 +96,24 @@ class ReadingSessionStore:
         )
         return self.mapper.to_domain(orm) if orm else None
 
-    async def insert(self, session: ReadingSession, stop: Locator) -> ReadingSessionId:
+    async def insert(self, session: ReadingSession) -> ReadingSessionId:
         session_id = await self.db.scalar(
             insert(ReadingSessionORM)
-            .values(
-                user_id=session.user_id.value,
-                **self.mapper.row_values(session),
-                end_locator=stop.to_dict(),
-            )
+            .values(user_id=session.user_id.value, **self.mapper.row_values(session))
             .returning(ReadingSessionORM.id)
         )
         assert session_id is not None
         await self._insert_page_views([(session_id, session)])
         return ReadingSessionId(session_id)
 
-    async def update(self, session: ReadingSession, stop: Locator) -> None:
+    async def update(self, session: ReadingSession) -> None:
         updated = await self.db.scalar(
             update(ReadingSessionORM)
             .where(
                 ReadingSessionORM.id == session.id.value,
                 ReadingSessionORM.user_id == session.user_id.value,
             )
-            .values(**self.mapper.row_values(session), end_locator=stop.to_dict())
+            .values(**self.mapper.row_values(session))
             .returning(ReadingSessionORM.id)
         )
         if updated is None:

@@ -6,17 +6,15 @@ Uses HighlightMapper internally for conversions.
 """
 
 import logging
-from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import Any
 
-from sqlalchemy import Table, bindparam, delete, insert, inspect, select, update
+from sqlalchemy import delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, raiseload, selectinload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
-from src.application.library.locations import Locator
-from src.application.reading.protocols.highlight_repository import DeviceEdit, NewHighlight
+from src.application.reading.protocols.highlight_repository import DeviceEdit
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,
@@ -132,7 +130,7 @@ class HighlightRepository:
         return highlight, flashcards, tags
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """Write changes to a highlight its user owns; its Locator is left as it is."""
+        """Write changes to a highlight its user owns."""
         # populate_existing makes the returned row, not a copy already in the session, the
         # answer; raiseload leaves the collections the domain entity does not carry unloaded.
         result = await self.db.scalars(
@@ -253,8 +251,8 @@ class HighlightRepository:
         result = await self.db.execute(stmt)
         return [self.mapper.to_domain(orm) for orm in result.scalars().all()]
 
-    async def insert(self, highlights: list[NewHighlight]) -> list[Highlight]:
-        """Insert new highlights, each with its Locator, in one statement and one commit.
+    async def insert(self, highlights: list[Highlight]) -> list[Highlight]:
+        """Insert new highlights in one statement and one commit.
 
         Returns them as stored, in the order given.
         """
@@ -275,18 +273,16 @@ class HighlightRepository:
         stored = {(orm.user_id, orm.book_id, orm.content_hash): orm for orm in result.all()}
         saved = [
             self.mapper.to_domain(stored[(h.user_id.value, h.book_id.value, h.content_hash.value)])
-            for h in (new.highlight for new in highlights)
+            for h in highlights
         ]
         await self.db.commit()
         return saved
 
-    def _insert_values(self, new: NewHighlight) -> dict[str, Any]:
-        """The columns the mapper sets for a new highlight, and its Locator; the database
-        fills in the rest."""
-        values = _column_values(self.mapper.to_orm(new.highlight))
+    def _insert_values(self, highlight: Highlight) -> dict[str, Any]:
+        """The columns the mapper sets for a new highlight; the database fills in the rest."""
+        values = _column_values(self.mapper.to_orm(highlight))
         if values["id"] is None:
             del values["id"]
-        values["locator"] = new.locator.to_dict() if new.locator else None
         return values
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
@@ -316,37 +312,6 @@ class HighlightRepository:
         )
         await self.db.commit()
         return len(edits)
-
-    async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the Locator derived again from each stored highlight's xpointers.
-
-        Leaves ``updated_at`` alone: a derived Locator is not an edit.
-
-        Alone among this class's writes, a failure here is rolled back before it
-        is re-raised: the caller carries on after one, and an uncleared failed
-        statement would fail its next one instead.
-        """
-        if not locators:
-            return
-
-        highlights = cast(Table, HighlightORM.__table__)
-        try:
-            await self.db.execute(
-                update(highlights)
-                .where(highlights.c.id == bindparam("row_id"))
-                .values(locator=bindparam("new_locator"), updated_at=highlights.c.updated_at),
-                [
-                    {
-                        "row_id": highlight_id.value,
-                        "new_locator": locator.to_dict() if locator else None,
-                    }
-                    for highlight_id, locator in locators.items()
-                ],
-            )
-            await self.db.commit()
-        except Exception:
-            await self.db.rollback()
-            raise
 
     async def mark_removed_from_devices(
         self,
@@ -550,28 +515,6 @@ class HighlightRepository:
             f"and {flashcards_deleted} associated flashcards for book_id={book_id.value}, user_id={user_id.value}"
         )
         return [HighlightId(hid) for hid in valid_ids]
-
-    async def find_by_book_id(self, book_id: BookId, user_id: UserId) -> list[Highlight]:
-        """
-        Get all non-deleted highlights for a book.
-
-        Args:
-            book_id: Book ID value object
-            user_id: User ID value object
-
-        Returns:
-            List of Highlight domain entities
-        """
-        stmt = select(HighlightORM).where(
-            HighlightORM.book_id == book_id.value,
-            HighlightORM.user_id == user_id.value,
-            HighlightORM.deleted_at.is_(None),
-        )
-        result = await self.db.execute(stmt)
-        orms = result.scalars().all()
-        return [self.mapper.to_domain(orm) for orm in orms]
-
-    # Tag-Highlight association methods
 
     async def add_tag_to_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId

@@ -3,6 +3,9 @@ from dependency_injector import containers, providers
 from src.application.library.commands.book_files.ebook_deletion_use_case import (
     EbookDeletionUseCase,
 )
+from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
+    RecomputeBookOffsetsUseCase,
+)
 from src.application.library.commands.book_management.create_book_from_epub_use_case import (
     CreateBookFromEpubUseCase,
 )
@@ -40,7 +43,8 @@ class LibraryContainer(containers.DeclarativeContainer):
     epub_parser = providers.Dependency()
     book_locations_service = providers.Dependency()
     cover_image_service = providers.Dependency()
-    publication_repository = providers.Dependency()
+    book_offsets_store = providers.Dependency()
+    transaction = providers.Dependency()
 
     # Read models: the query adapters (port implementations) plus the read use
     # cases that routers call, mirroring how commands are exposed.
@@ -52,6 +56,13 @@ class LibraryContainer(containers.DeclarativeContainer):
         EbookDeletionUseCase,
         file_repository=file_repository,
     )
+    recompute_book_offsets_use_case = providers.Factory(
+        RecomputeBookOffsetsUseCase,
+        store=book_offsets_store,
+        transaction=transaction,
+        file_repository=file_repository,
+        book_locations_service=book_locations_service,
+    )
 
     # Book management
     create_book_from_epub_use_case = providers.Factory(
@@ -62,7 +73,6 @@ class LibraryContainer(containers.DeclarativeContainer):
         file_repository=file_repository,
         cover_image_service=cover_image_service,
         book_locations_service=book_locations_service,
-        publication_repository=publication_repository,
     )
     mark_book_viewed_use_case = providers.Factory(
         MarkBookViewedUseCase,

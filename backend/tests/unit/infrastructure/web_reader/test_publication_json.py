@@ -7,15 +7,15 @@ pinned.
 
 from pathlib import Path
 
+from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationLayout,
     PublicationMetadata,
     PublicationResource,
-    TocEntry,
 )
-from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.mappers.publication_json import publication_to_json
+from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 
 FIXTURES = Path(__file__).parents[3] / "fixtures"
 

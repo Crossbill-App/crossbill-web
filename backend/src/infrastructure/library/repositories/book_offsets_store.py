@@ -105,6 +105,8 @@ def _pair_values(key: EntityId, pair: OffsetPair) -> dict[str, Any]:
 
 
 class BookOffsetsStore:
+    """No method commits: the caller's transaction does."""
+
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
@@ -169,13 +171,11 @@ class BookOffsetsStore:
             .where(_books.c.id == book_id.value)
             .values(total_characters=offsets.length)
         )
-        await self.db.commit()
 
     async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:
         await self.db.execute(
             update(_books).where(_books.c.id == book_id.value).values(offsets_version=rule_version)
         )
-        await self.db.commit()
 
     async def _delete(self, rows_of: TableClause, ids: Sequence[EntityId]) -> None:
         """Delete the rows; the database cascades to what references them."""

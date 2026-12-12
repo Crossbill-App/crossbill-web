@@ -36,9 +36,8 @@ class GetPublicationResourceUseCase:
         )
         if resource is not None:
             return resource
-        # A book uploaded before indexes existed has no row until one is derived,
-        # and deriving raises BookNotFoundError itself for a book the user does
-        # not own -- so past this point the book exists.
+        # Deriving raises BookNotFoundError itself for a book the user does not
+        # own, so past this point the book exists.
         await self.get_publication_use_case.get_publication(book_id, user_id)
         resource = await self.publication_resource_query.get_publication_resource(
             BookId(book_id), UserId(user_id), path, known_versions

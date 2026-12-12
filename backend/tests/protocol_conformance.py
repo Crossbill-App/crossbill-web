@@ -46,9 +46,6 @@ from src.application.reading.protocols.highlight_label_repository import (
     HighlightLabelRepositoryProtocol,
 )
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
-from src.application.reading.protocols.reading_session_repository import (
-    ReadingSessionRepositoryProtocol,
-)
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.application.reading.queries.book_statistics import BookStatisticsQueryProtocol
 from src.application.reading.queries.bookmarks import BookmarkQueryProtocol
@@ -66,6 +63,9 @@ from src.application.reflection.protocols.book_reflection_repository import (
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.tagging.protocols.tag_repository import TagRepositoryProtocol
+from src.application.web_reader.protocols.readium_book_locations import (
+    ReadiumBookLocationsServiceProtocol,
+)
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
@@ -96,7 +96,7 @@ from src.infrastructure.library.queries.book_details_query import BookDetailsQue
 from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
-from src.infrastructure.library.services import epub_publication_parser
+from src.infrastructure.library.services import epub_parser
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
@@ -120,9 +120,6 @@ from src.infrastructure.reading.repositories import (
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
 )
-from src.infrastructure.reading.repositories.reading_session_repository import (
-    ReadingSessionRepository,
-)
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
@@ -131,10 +128,15 @@ from src.infrastructure.tagging.repositories import TagRepository
 from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
     WebReadingPositionRepository,
 )
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from tests.fakes import (
     FakeChapterText,
     FakeEmbeddingClient,
     FakeJobQueue,
+    ObservedBookLocations,
+    ObservedReadiumBookLocations,
     StubFileRepository,
 )
 
@@ -147,15 +149,17 @@ def repositories_satisfy_their_protocols(
     _user: UserRepositoryProtocol = UserRepository(db)
     _refresh_token: RefreshTokenRepositoryProtocol = RefreshTokenRepository(db)
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
-    _epub_parser: EpubParserProtocol = epub_publication_parser
+    _epub_parser: EpubParserProtocol = epub_parser
     _book_locations: BookLocationsServiceProtocol = CrossbillLocationBookLocationsService()
+    _readium_book_locations: ReadiumBookLocationsServiceProtocol = (
+        CrossbillLocationReadiumBookLocationsService()
+    )
     _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
     _bookmark: BookmarkRepositoryProtocol = BookmarkRepository(db)
     _highlight: HighlightRepositoryProtocol = HighlightRepository(db)
     _highlight_label: HighlightLabelRepositoryProtocol = HighlightLabelRepository(db)
-    _reading_session: ReadingSessionRepositoryProtocol = ReadingSessionRepository(db)
     _reading_session_store: ReadingSessionStoreProtocol = ReadingSessionStore(db)
     _chapter_digest: ChapterDigestRepositoryProtocol = ChapterDigestRepository(db)
     _tag: TagRepositoryProtocol = TagRepository(db)
@@ -210,4 +214,6 @@ def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
     _chapter_text: BookLocationsServiceProtocol = FakeChapterText()
+    _observed: BookLocationsServiceProtocol = ObservedBookLocations()
+    _observed_readium: ReadiumBookLocationsServiceProtocol = ObservedReadiumBookLocations()
     _files: FileRepositoryProtocol = StubFileRepository()

@@ -15,7 +15,8 @@
   Session one required stopping place; 2026-12-06 — *Amendment 18* serves a
   highlight's stored Locator without a reason; 2026-12-07 — *Amendment 20* gives
   a highlight's missing Locator one meaning; 2026-12-11 — *Amendment 21* records
-  both readers' sessions through one recorder, by each Page View's own time
+  both readers' sessions through one recorder, by each Page View's own time;
+  2026-12-12 — *Amendment 22* derives Locators on read and stores none
 - **Applies to:** `backend/`, `frontend/`, and the `crossbill-location` library
   (the `xpoint-cfi` library until *Amendment 14*)
 - **Resolves:** #730 (M0.1, part of the web reader epic #729)
@@ -959,6 +960,9 @@ per-book cache had been quietly hiding. That holds for the ingest paths
 §4 said a locator is computed at request time and nothing is persisted. **It is
 now computed when a position arrives, and written to a column.**
 
+> **Amended by *Amendment 22*.** No Locator is stored. The Web Reader derives each one from
+> the xpoints when it reads it; only the browser's own reading position keeps one.
+
 ### §1 still holds, and that is why the reversal is small
 
 The xpointer remains the canonical position for everything KOReader syncs. A
@@ -1070,6 +1074,8 @@ cache amortised ~1 ms" understates what the seam is actually for.
 A missing locator, or one whose `locator_source_hash` no longer matches the
 book's EPUB, is answered as **unplaceable**. No read path falls back to deriving
 one.
+
+> **Amended by *Amendment 22*.** Every read path derives the Locator it serves.
 
 > **Amended by *Amendment 20*.** A highlight's missing Locator means only that
 > its range has no single Locator, not that the book cannot place the highlight.
@@ -1510,6 +1516,9 @@ collapsed text.
 > along. Migration 094 marks every book for that recompute in place of 091's
 > backfill, and a Locator the Web Reader wrote is left as the browser sent it.
 
+> **Amended by *Amendment 22*.** The recompute derives no Locator, and a Web Reader
+> highlight's Locator is derived from its xpoints like any other's.
+
 ## Amendment 15: a Web Reader session ends only by closing or going idle
 
 **Date:** 2026-12-05. **Decided in:** #1114, part of #1063.
@@ -1605,6 +1614,9 @@ stopped.
   > **Amended by *Amendment 21*.** A Web Reader session stops where a KOReader
   > one does, and its Locator is derived the same way. An exception from the derivation now fails the sync instead of
   storing a session without a Locator.
+
+  > **Amended by *Amendment 22*.** No sync derives the stop's Locator; resume
+  > derives it when it serves the stop.
 - **The recompute keeps a stop it cannot place.** A session whose stopping
   xpoint the EPUB does not place is a fault, as for a web reading position: it
   is logged as `session_not_placed` and keeps its offset and Locator.
@@ -1614,6 +1626,9 @@ stopped.
   Locator. The resume response loses `unresolved`: no stored place lacks its
   Locator, so the reader is told their place was lost only when the navigator
   cannot place it.
+
+> **Amended by *Amendment 22*.** `end_locator` is dropped. Resume derives the caret Locator of
+> the latest session's stop when that session wins.
 
 ## Amendment 18: a highlight's stored Locator is served without a reason
 
@@ -1637,6 +1652,9 @@ them in line with the resume read under *Amendment 13*.
   > **Amended by *Amendment 20*.** The `locator` is absent only when the
   > highlight's range has no single Locator.
 - **An unknown book or highlight still answers 404.**
+
+> **Amended by *Amendment 22*.** Both reads derive each Locator from the highlight's
+> xpoints against the book's EPUB.
 
 ## Amendment 19: reading time is the sum of a session's Page View durations
 
@@ -1748,6 +1766,10 @@ made the same choice for where a session stopped.
 - **No read derives a Locator.** The highlight Locator reads serve the column
   and never open the EPUB.
 
+> **Amended by *Amendment 22*.** The column is dropped and the reads derive. A missing
+> Locator still means only that the range has no single Locator, and a derivation
+> that raises fails the read rather than the sync.
+
 ### Accepted cost
 
 - **A defect in the derivation blocks a book's whole sync** until it is fixed.
@@ -1789,6 +1811,9 @@ Web Reader minimum, the opening write and the idle gap of *Amendment 19*.
   on 2026-12-11 across 13 EPUBs: the caret's offset equals the Page View's start
   offset at all 7,363 places sampled, so a session's end offset and its Locator
   name one place.
+
+  > **Amended by *Amendment 22*.** The recorder derives no stop Locator and the
+  > session stores none.
 
 ### The KOReader sync is unchanged
 
@@ -1847,3 +1872,48 @@ the plugin minimum do not change.
 - **A late Page View loses its time.**
 - **A book opened and closed at once keeps its one Page View** as a session,
   however short, now that the Web Reader has no minimum.
+
+## Amendment 22: Locators are derived on read and never stored
+
+**Date:** 2026-12-12. **Decided in:** #1228.
+
+Storing Locators (*Amendment 6*) was justified by *Amendment 5*'s 561 ms for the
+worst book, a cost inside `xpoint-cfi`'s Locator generation. `crossbill-location`
+does not have it, and storing them needed a whole-book backfill in the recompute,
+Locators landing in three commits and a stop Locator derived in two places.
+This reverses *Amendment 6*, restates *Amendments 18* and *20* for a derived
+Locator, drops the stop Locator of *Amendments 17* and *21*, and supersedes the
+browser-Locator note under *Amendment 14*.
+
+- **No Locator is stored.** Migration 117 drops `highlights.locator` and
+  `reading_sessions.end_locator`, copying nothing: every one can be derived again
+  from the xpoints.
+- **The reads derive.** `GET /books/{book_id}/highlight-locators` and
+  `GET /highlights/{highlight_id}/locator` read the book's EPUB once and derive
+  each highlight's Locator from its xpoints. Resume derives the caret Locator of
+  the latest KOReader session's stop, and reads the EPUB only when that session
+  is later than the browser's position. Response shapes do not change.
+- **Every highlight's Locator is derived from its xpoints**, Web Reader
+  highlights included. The Locator the browser sent places the selection and is
+  then discarded; *Amendment 14* confirmed Readium draws from the derived,
+  whitespace-collapsed text.
+- **The browser's reading position keeps its Locator.**
+  `web_reading_positions.locator` is the browser's input, not a derived value.
+- **A missing Locator keeps one meaning** (*Amendment 20*): the range has no
+  single Locator, and the response carries none. A derivation that raises is a
+  defect and fails the read, not the KOReader sync.
+- **A stop that no longer resolves gives way.** Resume logs
+  `resume_stop_not_placed` and answers the browser's position, or none.
+- **No sync and no recompute derives a Locator.** The recompute derives offsets
+  and Chapters, and commits them with the rule once per book.
+
+### Accepted cost
+
+Each highlight-Locator read, and each resume from a KOReader stop, parses the
+book. Measured 2026-12-12 on the 41 dev EPUBs, single cold runs: `open()` takes
+~90 ms median and 387 ms at worst (6.9 MB); `locator_of` for every highlight of
+a book ~2 ms median and 15 ms at worst (159 highlights); `caret_locator_of`
+0.1 ms. The EPUB fetch from storage is not measured. A defect in the derivation
+breaks the Web Reader's drawing for that book instead of the KOReader sync. A
+cache owned by `web_reader`, behind the same query ports, is the follow-up if
+the cost is felt.

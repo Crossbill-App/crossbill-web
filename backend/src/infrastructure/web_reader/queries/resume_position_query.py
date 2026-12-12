@@ -5,13 +5,13 @@ from typing import Any
 from sqlalchemy import Row, Select, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.locations import Locator
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
-    DevicePosition,
+    DeviceStop,
     ResumeCandidates,
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
+from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import (
@@ -23,7 +23,7 @@ from src.infrastructure.web_reader.orm.web_reading_position_model import (
 
 
 class ResumePositionQuery:
-    """Reads stored position columns and nothing else -- no EPUB, no parser, no derivation."""
+    """Reads the browser's stored position and where the latest KOReader session stopped."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -35,19 +35,17 @@ class ResumePositionQuery:
         if row is None:
             return None
         return ResumeCandidates(
+            ebook_file=row.ebook_file,
             browser=_browser_position(row),
-            device=await self._device_position(book_id, user_id),
+            device=await self._device_stop(book_id, user_id),
         )
 
-    async def _device_position(self, book_id: BookId, user_id: UserId) -> DevicePosition | None:
+    async def _device_stop(self, book_id: BookId, user_id: UserId) -> DeviceStop | None:
         result = await self.db.execute(_device_row(book_id, user_id))
         row = result.one_or_none()
         if row is None:
             return None
-        return DevicePosition(
-            locator=Locator.from_dict(row.end_locator),
-            ended_at=row.end_time,
-        )
+        return DeviceStop(xpoint=XPoint.parse(row.end_xpoint), ended_at=row.end_time)
 
 
 def _browser_position(row: Row[Any]) -> BrowserPosition | None:
@@ -65,6 +63,7 @@ def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # with nothing stored against it must not be answered with a 404.
     return (
         select(
+            BookORM.ebook_file,
             WebReadingPositionORM.locator,
             WebReadingPositionORM.recorded_at,
         )
@@ -85,7 +84,7 @@ def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
     return (
-        select(ReadingSessionORM.end_locator, ReadingSessionORM.end_time)
+        select(ReadingSessionORM.end_xpoint, ReadingSessionORM.end_time)
         .where(
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,

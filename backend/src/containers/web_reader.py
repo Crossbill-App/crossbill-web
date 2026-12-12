@@ -2,9 +2,6 @@ from datetime import timedelta
 
 from dependency_injector import containers, providers
 
-from src.application.web_reader.commands.backfill_book_locators_use_case import (
-    BackfillBookLocatorsUseCase,
-)
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
     CreateHighlightFromLocatorUseCase,
 )
@@ -30,6 +27,7 @@ from src.application.web_reader.queries.get_publication_use_case import GetPubli
 from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
+from src.application.web_reader.queries.highlight_locators import HighlightLocators
 from src.application.web_reader.services.session_assigner import SessionAssigner
 
 
@@ -46,7 +44,6 @@ class WebReaderContainer(containers.DeclarativeContainer):
     resume_position_query = providers.Dependency()
     publication_token_service = providers.Dependency()
     highlight_repository = providers.Dependency()
-    reading_session_repository = providers.Dependency()
     reading_session_recorder = providers.Dependency()
     transaction = providers.Dependency()
     web_reading_position_repository = providers.Dependency()
@@ -54,14 +51,6 @@ class WebReaderContainer(containers.DeclarativeContainer):
     book_locations_service = providers.Dependency()
     chapter_repository = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
-
-    # Ingest rather than a read: driven by the library module's EPUB upload, and by
-    # the worker's offsets recompute, which wires its own
-    backfill_book_locators_use_case = providers.Factory(
-        BackfillBookLocatorsUseCase,
-        highlight_repository=highlight_repository,
-        session_repository=reading_session_repository,
-    )
 
     idle_gap = providers.Factory(
         timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_SECONDS
@@ -108,17 +97,26 @@ class WebReaderContainer(containers.DeclarativeContainer):
         publication_resource_query=publication_resource_query,
         get_publication_use_case=get_publication_use_case,
     )
+    highlight_locators = providers.Factory(
+        HighlightLocators,
+        file_repository=file_repository,
+        book_locations_service=book_locations_service,
+    )
     get_book_highlight_locators_use_case = providers.Factory(
         GetBookHighlightLocatorsUseCase,
         highlight_locator_query=highlight_locator_query,
+        highlight_locators=highlight_locators,
     )
     get_highlight_locator_use_case = providers.Factory(
         GetHighlightLocatorUseCase,
         highlight_locator_query=highlight_locator_query,
+        highlight_locators=highlight_locators,
     )
     get_resume_position_use_case = providers.Factory(
         GetResumePositionUseCase,
         resume_position_query=resume_position_query,
+        file_repository=file_repository,
+        book_locations_service=book_locations_service,
     )
     start_publication_session_use_case = providers.Factory(
         StartPublicationSessionUseCase,

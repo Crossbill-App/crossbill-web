@@ -7,16 +7,10 @@ from saq import Queue, Worker
 from saq.types import Context
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
-    RecomputeBookOffsetsUseCase,
-)
 from src.application.semantic.commands.generate_content_embeddings_use_case import (
     GenerateContentEmbeddingsUseCase,
 )
 from src.application.semantic.content_type import ContentType
-from src.application.web_reader.commands.backfill_book_locators_use_case import (
-    BackfillBookLocatorsUseCase,
-)
 from src.config import get_settings
 from src.core import container
 from src.database import bind_db_session, get_session_factory
@@ -24,15 +18,6 @@ from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRe
 from src.infrastructure.jobs.tasks.digest_task_handler import DigestTaskHandler
 from src.infrastructure.jobs.tasks.embedding_task_handler import EmbeddingTaskHandler
 from src.infrastructure.jobs.tasks.job_lifecycle_handler import JobLifecycleHandler
-from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
-from src.infrastructure.library.repositories.file_repository_factory import build_file_repository
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
-)
-from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
-from src.infrastructure.reading.repositories.reading_session_repository import (
-    ReadingSessionRepository,
-)
 from src.infrastructure.semantic.clients.openai_embedding_client import build_embedding_client
 from src.infrastructure.semantic.content.content_source import ContentSource
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
@@ -96,15 +81,9 @@ async def recompute_book_offsets(ctx: Context) -> None:
     is skipped, so a run after the first does nothing.
     """
     async with _new_session() as db:
-        await RecomputeBookOffsetsUseCase(
-            store=BookOffsetsStore(db=db),
-            file_repository=build_file_repository(get_settings()),
-            book_locations_service=CrossbillLocationBookLocationsService(),
-            backfill_book_locators_use_case=BackfillBookLocatorsUseCase(
-                highlight_repository=HighlightRepository(db=db),
-                session_repository=ReadingSessionRepository(db=db),
-            ),
-        ).recompute_outdated()
+        with bind_db_session(db):
+            use_case = container.library.recompute_book_offsets_use_case()
+        await use_case.recompute_outdated()
 
 
 async def after_process(ctx: Context) -> None:

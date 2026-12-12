@@ -10,12 +10,12 @@ column, which is the single source, and is handed back in on load.
 
 from typing import Any
 
+from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationLayout,
     PublicationMetadata,
     PublicationResource,
-    TocEntry,
 )
 
 

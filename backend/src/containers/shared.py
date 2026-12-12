@@ -40,13 +40,11 @@ from src.infrastructure.learning.repositories.flashcard_repository import Flashc
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
-from src.infrastructure.library.repositories import BookRepository
+from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.repositories.file_repository_factory import (
-    build_s3_file_repository,
-)
-from src.infrastructure.library.services import epub_publication_parser
+from src.infrastructure.library.repositories.s3_file_repository import build_s3_file_repository
+from src.infrastructure.library.services import epub_parser as library_epub_parser
 from src.infrastructure.library.services.cover_image_service import CoverImageService
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -73,9 +71,6 @@ from src.infrastructure.reading.repositories import (
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
 )
-from src.infrastructure.reading.repositories.reading_session_repository import (
-    ReadingSessionRepository,
-)
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
@@ -97,6 +92,10 @@ from src.infrastructure.web_reader.repositories.publication_repository import (
 from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
     WebReadingPositionRepository,
 )
+from src.infrastructure.web_reader.services import epub_publication_parser
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from src.infrastructure.web_reader.services.publication_token_service_adapter import (
     PublicationTokenServiceAdapter,
 )
@@ -116,9 +115,9 @@ class SharedContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Factory(HighlightRepository, db=db)
     tag_repository = providers.Factory(TagRepository, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
+    book_offsets_store = providers.Factory(BookOffsetsStore, db=db)
     note_repository = providers.Factory(NoteRepository, db=db)
     book_reflection_repository = providers.Factory(BookReflectionRepository, db=db)
-    reading_session_repository = providers.Factory(ReadingSessionRepository, db=db)
     reading_session_store = providers.Factory(ReadingSessionStore, db=db)
     flashcard_repository = providers.Factory(FlashcardRepository, db=db)
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
@@ -141,8 +140,10 @@ class SharedContainer(containers.DeclarativeContainer):
     ai_service = providers.Factory(AIService, usage_repository=ai_usage_repository)
 
     # Infrastructure services (no db dependency)
-    epub_parser = providers.Object(epub_publication_parser)
+    epub_parser = providers.Object(library_epub_parser)
+    publication_parser = providers.Object(epub_publication_parser)
     book_locations_service = providers.Factory(CrossbillLocationBookLocationsService)
+    readium_book_locations_service = providers.Factory(CrossbillLocationReadiumBookLocationsService)
     cover_image_service = providers.Factory(CoverImageService)
     review_scheduler = providers.Singleton(FsrsReviewScheduler)
 

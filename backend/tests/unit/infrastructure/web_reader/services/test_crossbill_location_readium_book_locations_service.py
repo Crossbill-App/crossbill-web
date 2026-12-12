@@ -1,5 +1,5 @@
-"""The Locator half of the book-locations adapter: stored xpointers to Readium
-Locators and back, through crossbill-location.
+"""The Readium book-locations adapter: stored xpointers to Readium Locators and
+back, through crossbill-location.
 
 It needs no mocking to exercise: EPUB bytes in, Locators out and back, with the
 real parse and the real locator maths in between.
@@ -15,19 +15,19 @@ import zipfile
 
 import pytest
 
-from src.application.library.locations import (
+from src.application.web_reader.locators import (
     Locator,
     LocatorLocations,
     LocatorNotFoundError,
     LocatorText,
     PlacementConfidence,
 )
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.domain.library.exceptions import UnreadableEpubError
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
 )
 from tests.epub_builders import with_member
 from tests.readium_helpers import fixture_bytes
@@ -135,25 +135,25 @@ def epub() -> bytes:
 
 
 @pytest.fixture(scope="module")
-def book(epub: bytes) -> BookLocations:
-    return CrossbillLocationBookLocationsService().open(epub)
+def book(epub: bytes) -> ReadiumBookLocations:
+    return CrossbillLocationReadiumBookLocationsService().open(epub)
 
 
-def derived(book: BookLocations, xpoints: XPointRange) -> Locator:
+def derived(book: ReadiumBookLocations, xpoints: XPointRange) -> Locator:
     locator = book.locator_of(xpoints)
     assert locator is not None
     return locator
 
 
-def caret(book: BookLocations, xpoint: XPoint) -> Locator:
-    placed = book.caret_at(xpoint)
-    assert placed is not None
-    return placed.locator
+def caret(book: ReadiumBookLocations, xpoint: XPoint) -> Locator:
+    locator = book.caret_locator_of(xpoint)
+    assert locator is not None
+    return locator
 
 
 class TestXPointToLocator:
     def test_a_range_becomes_a_locator_quoting_the_highlighted_text(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         locator = derived(book, REPEATED_SENTENCE)
 
@@ -166,14 +166,16 @@ class TestXPointToLocator:
         assert locator.text.before is not None
         assert locator.text.before.endswith(BEFORE_SECOND)
 
-    def test_a_range_inside_inline_markup_selects_that_element(self, book: BookLocations) -> None:
+    def test_a_range_inside_inline_markup_selects_that_element(
+        self, book: ReadiumBookLocations
+    ) -> None:
         locator = derived(book, NESTED_EMPHASIS)
 
         assert locator.text.highlight == "the same sentence"
         assert locator.locations.css_selector == "#intro > p:nth-child(3) > em:nth-child(1)"
 
     def test_a_range_over_two_blocks_quotes_them_with_one_newline_between(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         """The rendered text, whitespace collapsed, not the document's own spacing."""
         locator = derived(book, TWO_PARAGRAPHS)
@@ -182,7 +184,7 @@ class TestXPointToLocator:
         assert locator.locations.css_selector == "#intro"
 
     def test_a_single_position_is_a_caret_with_context_but_no_quote(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         locator = caret(book, CHAPTER_TWO_POINT)
 
@@ -196,7 +198,7 @@ class TestXPointToLocator:
         assert 0.0 < locator.locations.progression < 1.0
 
     def test_a_position_at_the_start_of_a_paragraph_is_a_caret_too(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         locator = caret(book, PARAGRAPH_START)
 
@@ -206,7 +208,9 @@ class TestXPointToLocator:
 
 
 class TestReadiumJsonShape:
-    def test_a_derived_locator_serializes_with_camel_case_keys(self, book: BookLocations) -> None:
+    def test_a_derived_locator_serializes_with_camel_case_keys(
+        self, book: ReadiumBookLocations
+    ) -> None:
         locator = derived(book, REPEATED_SENTENCE)
 
         payload = locator.to_dict()
@@ -222,7 +226,7 @@ class TestReadiumJsonShape:
             "after": locator.text.after,
         }
 
-    def test_a_caret_serializes_its_empty_highlight(self, book: BookLocations) -> None:
+    def test_a_caret_serializes_its_empty_highlight(self, book: ReadiumBookLocations) -> None:
         locator = caret(book, CHAPTER_TWO_POINT)
 
         assert locator.to_dict()["text"] == {  # pyright: ignore[reportUnknownMemberType]
@@ -239,49 +243,43 @@ class TestReadiumJsonShape:
     def test_a_progression_at_the_start_of_a_resource_is_serialized(self) -> None:
         assert LocatorLocations(progression=0.0).to_dict() == {"progression": 0.0}
 
-    def test_browser_position_fields_round_trip_through_readium_json(self) -> None:
-        payload = {
-            "href": "OEBPS/chapter1.xhtml",
-            "type": "application/xhtml+xml",
-            "locations": {
-                "cssSelector": "#intro",
-                "fragments": ["#intro", "chapter-one"],
-            },
-        }
-
-        locator = Locator.from_dict(payload)
-
-        assert locator.locations.fragments == ("#intro", "chapter-one")
-        assert locator.to_dict() == payload
-
 
 class TestXPointToLocatorFailure:
-    def test_a_range_naming_a_missing_spine_item_is_none(self, book: BookLocations) -> None:
+    def test_a_range_naming_a_missing_spine_item_is_none(self, book: ReadiumBookLocations) -> None:
         assert book.locator_of(MISSING_SPINE_ITEM) is None
 
-    def test_a_range_across_two_resources_is_none(self, book: BookLocations) -> None:
+    def test_a_range_across_two_resources_is_none(self, book: ReadiumBookLocations) -> None:
         """A Locator names one resource, so no Locator holds both ends."""
         assert book.locator_of(ACROSS_CHAPTERS) is None
 
-    def test_a_point_that_does_not_resolve_is_none(self, book: BookLocations) -> None:
+    def test_a_point_that_does_not_resolve_is_none(self, book: ReadiumBookLocations) -> None:
         nowhere = XPoint.parse("/body/DocFragment[1]/body/div/p[99]/text().0")
 
-        assert book.caret_at(nowhere) is None
+        assert book.caret_locator_of(nowhere) is None
 
-    def test_an_xpointer_into_an_older_dom_is_none(self, book: BookLocations) -> None:
-        assert book.caret_at(BOXED_POINT) is None
+    def test_an_xpointer_into_an_older_dom_is_none(self, book: ReadiumBookLocations) -> None:
+        assert book.caret_locator_of(BOXED_POINT) is None
+
+    @pytest.mark.parametrize("spelling", ["", "not an xpoint", "/body/DocFragment[1]/body/p_1"])
+    def test_an_xpoint_the_library_cannot_read_is_none(
+        self, book: ReadiumBookLocations, spelling: str
+    ) -> None:
+        unreadable = XPoint.parse(spelling)
+
+        assert book.locator_of(XPointRange(unreadable, CHAPTER_TWO_POINT)) is None
+        assert book.caret_locator_of(unreadable) is None
 
 
 class TestUnreadableEpub:
     def test_bytes_that_are_not_an_epub_cannot_be_opened(self) -> None:
         with pytest.raises(UnreadableEpubError):
-            CrossbillLocationBookLocationsService().open(b"not a zip archive at all")
+            CrossbillLocationReadiumBookLocationsService().open(b"not a zip archive at all")
 
     def test_an_archive_whose_container_is_damaged_cannot_be_opened(self, epub: bytes) -> None:
         broken = with_corrupt_stream(epub, "META-INF/container.xml")
 
         with pytest.raises(UnreadableEpubError):
-            CrossbillLocationBookLocationsService().open(broken)
+            CrossbillLocationReadiumBookLocationsService().open(broken)
 
     def test_one_damaged_document_makes_the_whole_book_unreadable(self, epub: bytes) -> None:
         """Every document is parsed when the book is opened, so no position is placed
@@ -289,18 +287,18 @@ class TestUnreadableEpub:
         broken = with_corrupt_stream(epub, "OEBPS/chapter1.xhtml")
 
         with pytest.raises(UnreadableEpubError):
-            CrossbillLocationBookLocationsService().open(broken)
+            CrossbillLocationReadiumBookLocationsService().open(broken)
 
     def test_a_document_that_is_not_xml_makes_the_whole_book_unreadable(self, epub: bytes) -> None:
         broken = with_member(epub, "OEBPS/chapter1.xhtml", lambda _: b"plain text, not markup")
 
         with pytest.raises(UnreadableEpubError):
-            CrossbillLocationBookLocationsService().open(broken)
+            CrossbillLocationReadiumBookLocationsService().open(broken)
 
 
 class TestLocatorToPlacement:
     def test_a_derived_locator_round_trips_to_the_range_it_came_from(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         placement = book.place(derived(book, REPEATED_SENTENCE))
 
@@ -309,7 +307,7 @@ class TestLocatorToPlacement:
         assert placement.offsets == book.range_of(REPEATED_SENTENCE)
         assert placement.confidence is PlacementConfidence.EXACT
 
-    def test_xpointers_are_written_in_crengines_spelling(self, book: BookLocations) -> None:
+    def test_xpointers_are_written_in_crengines_spelling(self, book: ReadiumBookLocations) -> None:
         """``text()`` takes an index only where its element has more than one text node."""
         spanning = derived(book, SPANNING_EMPHASIS)
         assert spanning.text.highlight == SPANNING_EMPHASIS_TEXT
@@ -323,7 +321,7 @@ class TestLocatorToPlacement:
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_a_caret_locator_round_trips_to_the_position_it_came_from(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         """A caret has no quote, only the two contexts meeting at it."""
         placement = book.place(caret(book, CHAPTER_TWO_POINT))
@@ -333,7 +331,7 @@ class TestLocatorToPlacement:
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_leading_context_decides_which_occurrence_of_the_sentence_wins(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         locator = chapter_one_locator(before=BEFORE_SECOND, highlight=REPEATED_SENTENCE_TEXT)
 
@@ -342,7 +340,7 @@ class TestLocatorToPlacement:
         assert placement.xpoints == REPEATED_SENTENCE
         assert placement.confidence is PlacementConfidence.EXACT
 
-    def test_trailing_context_decides_it_just_as_well(self, book: BookLocations) -> None:
+    def test_trailing_context_decides_it_just_as_well(self, book: ReadiumBookLocations) -> None:
         locator = chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT, after=AFTER_SECOND)
 
         placement = book.place(locator)
@@ -351,7 +349,7 @@ class TestLocatorToPlacement:
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_the_same_quote_with_no_context_lands_on_the_first_occurrence(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         """What the two context tests above are measured against."""
         placement = book.place(chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT))
@@ -359,14 +357,16 @@ class TestLocatorToPlacement:
         assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
         assert placement.confidence is PlacementConfidence.AMBIGUOUS
 
-    def test_a_quote_that_occurs_once_is_exact_without_context(self, book: BookLocations) -> None:
+    def test_a_quote_that_occurs_once_is_exact_without_context(
+        self, book: ReadiumBookLocations
+    ) -> None:
         placement = book.place(chapter_one_locator(highlight=UNIQUE_SENTENCE))
 
         assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[4]/")
         assert placement.confidence is PlacementConfidence.EXACT
 
     def test_the_css_selector_does_not_narrow_where_a_quote_may_land(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         # #intro's children are h1, p, p, p, p, so the second occurrence is nth-child(4).
         scoped = Locator(
@@ -381,7 +381,9 @@ class TestLocatorToPlacement:
         assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
         assert placement.confidence is PlacementConfidence.AMBIGUOUS
 
-    def test_a_textless_locator_is_placed_by_its_progression(self, book: BookLocations) -> None:
+    def test_a_textless_locator_is_placed_by_its_progression(
+        self, book: ReadiumBookLocations
+    ) -> None:
         start = book.place(chapter_two_at(0.0))
         end = book.place(chapter_two_at(1.0))
 
@@ -395,14 +397,14 @@ class TestLocatorToPlacement:
         assert halfway.confidence is PlacementConfidence.APPROXIMATE
 
     def test_a_progression_at_the_end_lands_in_the_last_paragraph(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         placement = book.place(chapter_two_at(1.0))
 
         assert placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/body/div/p[2]/")
 
     def test_a_progression_below_zero_lands_where_the_resource_begins(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         placement = book.place(chapter_two_at(-0.5))
 
@@ -412,7 +414,7 @@ class TestLocatorToPlacement:
 
 class TestLocatorToPlacementFailure:
     def test_a_locator_naming_no_resource_of_this_book_is_not_found(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         elsewhere = chapter_one_locator(
             highlight=REPEATED_SENTENCE_TEXT, href="OEBPS/chapter9.xhtml"
@@ -421,36 +423,38 @@ class TestLocatorToPlacementFailure:
         with pytest.raises(LocatorNotFoundError, match="Cannot place locator"):
             book.place(elsewhere)
 
-    def test_a_bare_file_name_names_no_resource(self, book: BookLocations) -> None:
+    def test_a_bare_file_name_names_no_resource(self, book: ReadiumBookLocations) -> None:
         """The href is the container path; a suffix of it is not matched."""
         bare_name = chapter_one_locator(highlight=UNIQUE_SENTENCE, href="chapter1.xhtml")
 
         with pytest.raises(LocatorNotFoundError):
             book.place(bare_name)
 
-    def test_a_quote_that_is_nowhere_in_the_book_is_not_found(self, book: BookLocations) -> None:
+    def test_a_quote_that_is_nowhere_in_the_book_is_not_found(
+        self, book: ReadiumBookLocations
+    ) -> None:
         absent = chapter_one_locator(highlight="a phrase this book has never contained anywhere")
 
         with pytest.raises(LocatorNotFoundError):
             book.place(absent)
 
     def test_a_misspelled_quote_is_not_found_rather_than_matched_fuzzily(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         with pytest.raises(LocatorNotFoundError):
             book.place(chapter_one_locator(highlight=MISSPELLED_SENTENCE))
 
-    def test_an_entirely_anchorless_locator_is_not_found(self, book: BookLocations) -> None:
+    def test_an_entirely_anchorless_locator_is_not_found(self, book: ReadiumBookLocations) -> None:
         with pytest.raises(LocatorNotFoundError):
             book.place(Locator(href="OEBPS/chapter1.xhtml", type="application/xhtml+xml"))
 
     def test_whitespace_only_text_is_treated_as_an_anchorless_locator(
-        self, book: BookLocations
+        self, book: ReadiumBookLocations
     ) -> None:
         with pytest.raises(LocatorNotFoundError):
             book.place(chapter_one_locator(before="\n  ", highlight="   ", after=" "))
 
-    def test_an_element_alone_places_nothing(self, book: BookLocations) -> None:
+    def test_an_element_alone_places_nothing(self, book: ReadiumBookLocations) -> None:
         """No element fallback: ``cssSelector`` and ``fragments`` are ignored."""
         element_only = Locator(
             href="OEBPS/chapter1.xhtml",
@@ -465,14 +469,16 @@ class TestLocatorToPlacementFailure:
 
     @pytest.mark.parametrize("progression", [float("nan"), float("inf"), float("-inf")])
     def test_a_non_finite_progression_places_nothing(
-        self, book: BookLocations, progression: float
+        self, book: ReadiumBookLocations, progression: float
     ) -> None:
         """Read as no evidence rather than clamped, which would resume at a place
         the reader never was."""
         with pytest.raises(LocatorNotFoundError):
             book.place(chapter_two_at(progression))
 
-    def test_a_textless_locator_naming_no_resource_is_not_found(self, book: BookLocations) -> None:
+    def test_a_textless_locator_naming_no_resource_is_not_found(
+        self, book: ReadiumBookLocations
+    ) -> None:
         locator = Locator(
             href="OEBPS/chapter9.xhtml",
             type="application/xhtml+xml",

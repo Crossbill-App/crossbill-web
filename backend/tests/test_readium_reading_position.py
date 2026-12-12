@@ -29,7 +29,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 )
 from src.main import app
 from tests.conftest import create_test_book, store_epub
-from tests.fakes import ObservedBookLocations
+from tests.fakes import ObservedReadiumBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
@@ -286,7 +286,7 @@ async def test_a_write_and_its_page_views_read_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
     clock: Clock,
-    observed_book_locations: ObservedBookLocations,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     await accepted(
         client,
@@ -526,8 +526,6 @@ async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the
         START - timedelta(seconds=5),
     )
     assert (session.end_xpoint, session.end_offset) == (CH2_XPOINT, CharacterOffset(193))
-    # Stored in the EPUB's own coordinates, as derived Locators are.
-    assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
 
 
 async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(

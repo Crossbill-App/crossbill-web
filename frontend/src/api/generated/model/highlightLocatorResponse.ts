@@ -12,6 +12,6 @@ import type { LocatorSchema } from './locatorSchema.ts';
 export interface HighlightLocatorResponse {
   /** The highlight this answers for */
   highlight_id: number;
-  /** The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when the highlight's range has no single locator: its ends lie in two documents of the book. */
+  /** The Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when the highlight's range has no single locator: its ends lie in two documents of the book. */
   locator?: LocatorSchema | null;
 }

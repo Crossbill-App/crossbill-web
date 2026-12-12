@@ -6,8 +6,7 @@ whitespace run inside it collapses) then "Some years ago" (14).
 
 import pytest
 
-from src.application.library.locations import LinkTarget
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
 from src.domain.library.exceptions import UnreadableEpubError
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
@@ -68,8 +67,6 @@ def test_an_xpoint_the_library_cannot_read_names_no_place(
 
     assert book.offset_of(unreadable) is None
     assert book.range_of(XPointRange(readable, unreadable)) is None
-    assert book.locator_of(XPointRange(unreadable, readable)) is None
-    assert book.caret_at(unreadable) is None
 
 
 def test_a_range_that_ends_before_it_starts_has_no_offsets(book: BookLocations) -> None:

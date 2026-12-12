@@ -4,7 +4,10 @@ import asyncio
 import logging
 from typing import Any
 
+import boto3
+
 from src.application.library.protocols.file_repository import StoredEpubMissingError
+from src.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -132,3 +135,15 @@ class S3FileRepository:
             return await asyncio.to_thread(self._get_object, f"book-covers/{filename}")
         except self._client.exceptions.NoSuchKey:
             return None
+
+
+def build_s3_file_repository(settings: Settings) -> S3FileRepository:
+    """Build the S3-backed store with a client for the configured bucket."""
+    client: Any = boto3.client(
+        "s3",
+        endpoint_url=settings.S3_ENDPOINT_URL,
+        aws_access_key_id=settings.S3_ACCESS_KEY_ID,
+        aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
+        region_name=settings.S3_REGION,
+    )
+    return S3FileRepository(s3_client=client, bucket_name=settings.S3_BUCKET_NAME)  # type: ignore[arg-type]

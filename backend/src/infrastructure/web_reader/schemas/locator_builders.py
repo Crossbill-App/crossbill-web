@@ -9,7 +9,7 @@ and each of them naming a file differently is exactly the bug that would surface
 much later as a highlight rendering nowhere.
 """
 
-from src.application.library.locations import Locator, LocatorLocations, LocatorText
+from src.application.web_reader.locators import Locator, LocatorLocations, LocatorText
 from src.infrastructure.web_reader.schemas.locator_schemas import (
     LocatorLocationsSchema,
     LocatorSchema,

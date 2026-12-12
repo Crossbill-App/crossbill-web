@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from starlette import status
 
-from src.application.reading.services.page_view_placement import LocatorPageView
+from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
@@ -16,10 +16,10 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
+from src.application.web_reader.epub_locations import LocatorPageView
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,
-    TocEntry,
 )
 from src.application.web_reader.queries.get_publication_positions_use_case import (
     GetPublicationPositionsUseCase,
@@ -261,9 +261,9 @@ async def get_reading_position(
     """Get where the browser should open this book, whichever device was there last.
 
     Not merely what the browser itself last stored: a reader who left off on their
-    e-reader is answered with that place instead, if they were there later. Both
-    places were stored when they were reached, so nothing is derived to answer
-    this and no EPUB is read.
+    e-reader is answered with that place instead, if they were there later. The
+    browser's place is answered as it stored it; an e-reader's is derived from the
+    book's EPUB.
 
     Always an object, never null: a book nobody has opened is an ordinary state.
     A book that does not exist, or belongs to another user, answers 404.

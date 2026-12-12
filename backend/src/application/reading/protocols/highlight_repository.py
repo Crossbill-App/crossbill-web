@@ -1,9 +1,7 @@
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime as dt
 from typing import Protocol
 
-from src.application.library.locations import Locator
 from src.domain.common.value_objects import ContentHash
 from src.domain.common.value_objects.ids import (
     BookId,
@@ -32,17 +30,6 @@ class DeviceEdit:
     koreader_updated_at: dt
 
 
-@dataclass(frozen=True)
-class NewHighlight:
-    """A highlight to insert, with the Readium Locator stored in the same write.
-
-    ``locator`` is ``None`` when the highlight's range has no single Locator.
-    """
-
-    highlight: Highlight
-    locator: Locator | None
-
-
 class HighlightRepositoryProtocol(Protocol):
     async def find_by_id(self, highlight_id: HighlightId, user_id: UserId) -> Highlight | None: ...
 
@@ -51,8 +38,6 @@ class HighlightRepositoryProtocol(Protocol):
     async def find_by_id_with_relations(
         self, highlight_id: HighlightId, user_id: UserId
     ) -> tuple[Highlight, list[Flashcard], list[Tag]] | None: ...
-
-    async def find_by_book_id(self, book_id: BookId, user_id: UserId) -> list[Highlight]: ...
 
     async def get_existing_hashes(
         self, user_id: UserId, book_id: BookId, hashes: list[ContentHash]
@@ -91,19 +76,12 @@ class HighlightRepositoryProtocol(Protocol):
         """
         ...
 
-    async def insert(self, highlights: list[NewHighlight]) -> list[Highlight]:
-        """Insert new highlights, each with its Locator, in one commit."""
+    async def insert(self, highlights: list[Highlight]) -> list[Highlight]:
+        """Insert new highlights in one commit."""
         ...
 
     async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
         """Write the e-reader's note, colour, drawer and edit time onto stored highlights."""
-        ...
-
-    async def bulk_update_locators(self, locators: Mapping[HighlightId, Locator | None]) -> None:
-        """Write the Locator derived again from each stored highlight's xpointers.
-
-        ``None`` records that the highlight's range has no single Locator.
-        """
         ...
 
     async def mark_removed_from_devices(

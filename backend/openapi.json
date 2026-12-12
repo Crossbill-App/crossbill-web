@@ -4652,7 +4652,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. Both\nplaces were stored when they were reached, so nothing is derived to answer\nthis and no EPUB is read.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
+        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. The\nbrowser's place is answered as it stored it; an e-reader's is derived from the\nbook's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -4824,7 +4824,7 @@
           "highlights"
         ],
         "summary": "Get Book Highlight Locators",
-        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, with its locator unless the highlight's\nrange has no single locator -- so a reader can tell a highlight it must not\ndraw from one it was never told about. Deleted highlights are simply absent.\n\nA locator here is the one stored on the highlight. Nothing is derived to\nanswer this request.\n\nA book that does not exist, or belongs to another user, answers 404.",
+        "description": "Get where every one of a book's live highlights is in its EPUB.\n\nOne entry per highlight, in id order, with its locator unless the highlight's\nrange has no single locator -- so a reader can tell a highlight it must not\ndraw from one it was never told about. Deleted highlights are simply absent.\n\nEach locator is derived from where the highlight lies in the book's EPUB.\n\nA book that does not exist, or belongs to another user, answers 404.",
         "operationId": "get_book_highlight_locators",
         "security": [
           {
@@ -4872,7 +4872,7 @@
           "highlights"
         ],
         "summary": "Get Highlight Locator",
-        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nThe locator is absent when the highlight's range has no single locator. It is\nthe one stored on the highlight; nothing is derived to answer this request.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
+        "description": "Get where one highlight is in its book's EPUB, for opening the reader at it.\n\nThe locator is absent when the highlight's range has no single locator. It is\nderived from where the highlight lies in the book's EPUB.\n\nA highlight that does not exist, has been deleted, or belongs to another\nuser, answers 404.",
         "operationId": "get_highlight_locator",
         "security": [
           {
@@ -8760,7 +8760,7 @@
                 "type": "null"
               }
             ],
-            "description": "The stored Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when the highlight's range has no single locator: its ends lie in two documents of the book."
+            "description": "The Readium locator, with hrefs in the same coordinates the manifest publishes. Absent when the highlight's range has no single locator: its ends lie in two documents of the book."
           }
         },
         "type": "object",

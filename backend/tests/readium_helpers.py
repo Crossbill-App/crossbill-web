@@ -17,20 +17,19 @@ manifest links to. Both sets read the same fixture EPUBs:
 fixture on disk has.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
-import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.status import HTTP_404_NOT_FOUND
 
 from src import models
 from src.application.web_reader.publications import ParsedPublication
 from src.domain.common.value_objects import BookId
 from src.infrastructure.identity.services.token_service import create_access_token
-from src.infrastructure.library.repositories.file_repository import FileRepository
-from src.infrastructure.library.services import epub_publication_parser
-from src.infrastructure.library.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
+from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 from src.infrastructure.web_reader.services.publication_token_service import (
     PUBLICATION_COOKIE_NAME,
 )
@@ -75,7 +74,7 @@ async def store_publication(
     publication: ParsedPublication,
     file_name: str = "book.epub",
 ) -> None:
-    """Store a book's publication index, the way the upload does."""
+    """Store a book's publication index, as its first read does."""
     await PublicationRepository(db_session).save(BookId(book.id), file_name, publication)
 
 
@@ -108,16 +107,6 @@ LITERAL_PERCENT_EPUB = build_epub(
 )
 
 
-def refuse_epub_reads(monkeypatch: pytest.MonkeyPatch, reader: str) -> None:
-    """Fail the test if anything opens or parses a stored EPUB; ``reader`` names the culprit."""
-
-    def refuse(*_: object, **__: object) -> None:
-        pytest.fail(f"{reader} touched the book's EPUB")
-
-    monkeypatch.setattr(FileRepository, "get_epub", refuse)
-    monkeypatch.setattr(epub_publication_parser, "parse_publication", refuse)
-
-
 async def another_users_book(db_session: AsyncSession) -> models.Book:
     intruder = models.User(email="intruder@test.com")
     db_session.add(intruder)
@@ -133,6 +122,18 @@ async def another_users_indexed_book(db_session: AsyncSession) -> models.Book:
     theirs = await another_users_book(db_session)
     await store_fixture(db_session, theirs, "minimal")
     return theirs
+
+
+async def assert_another_users_book_is_not_found(
+    client: AsyncClient, db_session: AsyncSession, url_of: Callable[[int], str]
+) -> None:
+    """A GET of ``url_of`` another user's indexed book answers 404."""
+    theirs = await another_users_indexed_book(db_session)
+
+    response = await client.get(url_of(theirs.id))
+
+    assert response.status_code == HTTP_404_NOT_FOUND, response.text
+    assert response.json()["error"] == "not_found"
 
 
 async def start_session(browser_client: AsyncClient, user_id: int, book_id: int) -> Response:

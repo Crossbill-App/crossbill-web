@@ -1,10 +1,9 @@
 """Tests for the Readium Web Publication Manifest endpoint.
 
-The endpoint renders the index stored beside a book at upload, so most tests
-here write a row rather than an EPUB: the archives on disk are only a
-convenient way to produce a realistic one. ``TestLazyDerivation`` covers the
-books that have no row, whose index is derived from the stored EPUB on first
-read.
+The endpoint renders the index stored beside a book, so most tests here write
+a row rather than an EPUB: the archives on disk are only a convenient way to
+produce a realistic one. ``TestLazyDerivation`` covers the books that have no
+row yet, whose index is derived from the stored EPUB on first read.
 
 The three fixture EPUBs behind these are described in ``tests.readium_helpers``;
 ``fixed_layout.epub`` is the only source of Readium's ``properties.layout``.
@@ -28,20 +27,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
+from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationMetadata,
     PublicationResource,
-    TocEntry,
 )
 from src.config import get_settings
 from src.domain.common.value_objects import BookId, UserId, XPoint
-from src.infrastructure.library.services import epub_publication_parser
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
-)
 from src.infrastructure.web_reader.repositories.publication_repository import PublicationRepository
 from src.infrastructure.web_reader.schemas.locator_builders import RESOURCE_PATH_PREFIX
+from src.infrastructure.web_reader.services import epub_publication_parser
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
+    CrossbillLocationReadiumBookLocationsService,
+)
 from tests.conftest import store_epub
 from tests.readium_helpers import (
     POSITION_LIST_MEDIA_TYPE,
@@ -83,8 +82,8 @@ async def stored_publication(
 async def assert_serves_minimal_manifest(client: AsyncClient, book_id: int) -> None:
     """Pin the whole document ``minimal.epub`` renders as, however its index got there.
 
-    Both routes to an index -- stored at upload, derived on first read -- owe
-    the reader this same document, so one place says what it is.
+    Both routes to an index -- already stored, derived on this read -- owe the
+    reader this same document, so one place says what it is.
     """
     response = await client.get(manifest_url(book_id))
 
@@ -318,7 +317,7 @@ def spy_on_parsing(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
 
 
 class TestLazyDerivation:
-    """Books stored before the index existed, whose EPUB is parsed on the first read."""
+    """Books with no stored index, whose EPUB is parsed on the first read."""
 
     async def test_derives_the_whole_publication_from_the_stored_epub(
         self,
@@ -434,10 +433,9 @@ async def test_manifest_hrefs_match_derived_locators(
     same file.
     """
     await store_fixture(db_session, test_book, "nested_toc")
-    book = CrossbillLocationBookLocationsService().open(fixture_bytes("nested_toc"))
-    caret = book.caret_at(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
-    assert caret is not None
-    locator = caret.locator
+    book = CrossbillLocationReadiumBookLocationsService().open(fixture_bytes("nested_toc"))
+    locator = book.caret_locator_of(XPoint.parse("/body/DocFragment[1]/body/div/p[1]/text().0"))
+    assert locator is not None
 
     response = await client.get(manifest_url(test_book.id))
 

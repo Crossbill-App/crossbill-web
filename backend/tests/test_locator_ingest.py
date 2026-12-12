@@ -1,19 +1,16 @@
-"""Tests for the two ingest paths that derive a Readium Locator and store it.
-
-The KOReader highlight sync and the reading-session sync. A locator has no read
-route until R4.3 (#829), so every assertion here is against the stored row.
+"""The two KOReader syncs place what they store against the book's EPUB, and derive
+no Readium Locator: the Web Reader derives one when it reads.
 
 The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
 the ones the adapter's own tests verified against it.
 """
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
@@ -22,11 +19,9 @@ from tests.conftest import (
     EREADER_CLIENT_BOOK_ID,
     MINIMAL_EPUB,
     MINIMUM_SESSION_SECONDS,
-    observing_book_locations,
     upload_epub,
 )
 from tests.epub_builders import with_member
-from tests.fakes import ObservedBookLocations
 
 # An HTML-style <br> in chapter two: ebooklib and the Readium parser read past it,
 # and the Character Offset library refuses the book.
@@ -45,12 +40,9 @@ UNPLACEABLE_TEXT = "A passage of a chapter this book does not have"
 UNPLACEABLE_START = "/body/DocFragment[9]/body/div/p[1]/text().0"
 UNPLACEABLE_END = "/body/DocFragment[9]/body/div/p[1]/text().5"
 
-PAGELESS_TEXT = "Nothing else in the house moved"
-
 # The starts of chapter one's and chapter two's first paragraphs. Where a session
 # stopped is a caret at one of them rather than a selection.
 SESSION_START = "/body/DocFragment[1]/body/div/p[1]/text().0"
-SESSION_START_SELECTOR = "#intro > p:nth-child(2)"
 SESSION_END = "/body/DocFragment[2]/body/div/p[1]/text().0"
 SESSION_END_SELECTOR = "#second > p:nth-child(2)"
 CH2_P1_END = "/body/DocFragment[2]/body/div/p[1]/text().32"
@@ -59,6 +51,7 @@ CH2_P1_END = "/body/DocFragment[2]/body/div/p[1]/text().32"
 CH1_P1 = "/body/DocFragment[1]/body/div/p[1]/text().0"
 CH1_P4 = "/body/DocFragment[1]/body/div/p[4]/text().0"
 CH1_P4_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
+CH1_P4_SELECTOR = "#intro > p:nth-child(5)"
 
 # From chapter one's last paragraph into chapter two: offsets 136 to 225, and no
 # single Locator, since a Locator addresses one document.
@@ -73,47 +66,6 @@ def offsets(
 
 def at(start: int, end: int) -> tuple[CharacterOffset, CharacterOffset]:
     return CharacterOffset(start), CharacterOffset(end)
-
-
-# Three sessions that no two of stop at the same place, so a write that crossed one
-# session's key with another's would land a selector these assertions reject.
-THREE_STOPS = [
-    ("kobo-1", PLACEABLE_START, PLACEABLE_END, "#intro > p:nth-child(4)"),
-    (
-        "kobo-2",
-        CH1_P4,
-        CH1_P4_END,
-        "#intro > p:nth-child(5)",
-    ),
-    ("kobo-3", SESSION_END, CH2_P1_END, SESSION_END_SELECTOR),
-]
-
-# Four ranges spread over both chapters, which one parse of the book covers.
-FOUR_PLACEABLE = [
-    (PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
-    (
-        PAGELESS_TEXT,
-        CH1_P4,
-        CH1_P4_END,
-    ),
-    (
-        "Morning arrived without ceremony",
-        "/body/DocFragment[2]/body/div/p[1]/text().0",
-        "/body/DocFragment[2]/body/div/p[1]/text().32",
-    ),
-    (
-        "Chapter Two",
-        "/body/DocFragment[2]/body/div/h1/text().0",
-        "/body/DocFragment[2]/body/div/h1/text().11",
-    ),
-]
-
-
-@pytest.fixture
-def broken_locators() -> Iterator[ObservedBookLocations]:
-    """Every Locator derivation raises, as an unforeseen bug in it would."""
-    with observing_book_locations(ObservedBookLocations(failing=True)) as service:
-        yield service
 
 
 def highlight(text: str, start: str, end: str) -> dict[str, Any]:
@@ -137,14 +89,6 @@ async def stored(db_session: AsyncSession, text: str) -> models.Highlight:
     db_session.expire_all()
     result = await db_session.execute(select(models.Highlight).filter_by(text=text))
     return result.scalar_one()
-
-
-async def ids_without_locator(db_session: AsyncSession) -> list[int]:
-    """The highlights whose Locator is SQL NULL, which a JSON null is not."""
-    rows = await db_session.scalars(
-        select(models.Highlight.id).where(models.Highlight.locator.is_(None))
-    )
-    return list(rows)
 
 
 def page_view(
@@ -190,89 +134,12 @@ async def stored_session(db_session: AsyncSession, device_id: str) -> models.Rea
     return result.scalar_one()
 
 
-async def test_a_synced_highlight_is_placed_against_the_books_epub(
+@pytest.mark.usefixtures("broken_locators")
+async def test_a_highlight_sync_succeeds_while_locator_derivation_is_broken(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
 ) -> None:
-    await upload_epub(plugin_client)
-
-    response = await sync(
-        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
-    )
-
-    assert response.status_code == 200, response.text
-    row = await stored(db_session, PLACEABLE_TEXT)
-    assert row.locator is not None
-    assert row.locator["href"] == "OEBPS/chapter1.xhtml"
-    assert row.locator["type"] == "application/xhtml+xml"
-    assert row.locator["locations"]["cssSelector"] == PLACEABLE_SELECTOR
-    assert 0.0 < row.locator["locations"]["progression"] < 1.0
-    assert row.locator["text"]["highlight"] == PLACEABLE_TEXT
-
-
-async def test_a_sync_parses_the_book_once_for_all_of_its_highlights(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-    observed_book_locations: ObservedBookLocations,
-) -> None:
-    await upload_epub(plugin_client)
-    observed_book_locations.opened.clear()
-
-    response = await sync(
-        plugin_client, [highlight(text, start, end) for text, start, end in FOUR_PLACEABLE]
-    )
-
-    assert response.status_code == 200, response.text
-    assert observed_book_locations.opens == 1
-    for text, _, _ in FOUR_PLACEABLE:
-        assert (await stored(db_session, text)).locator is not None
-
-
-async def test_a_derivation_that_raises_fails_the_sync_and_stores_no_highlight(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-    broken_locators: ObservedBookLocations,
-) -> None:
-    await upload_epub(plugin_client)
-
-    with pytest.raises(RuntimeError, match="the derivation broke"):
-        await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
-
-    count = await db_session.scalar(select(func.count()).select_from(models.Highlight))
-    assert count == 0
-
-
-async def test_a_failed_sync_leaves_the_stored_highlights_as_they_were(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-) -> None:
-    """The Locators are derived before the sync applies the device's edits."""
-    await upload_epub(plugin_client)
-    await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
-    edited = highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END) | {
-        "note": "Written on the device since",
-        "datetime_updated": "2024-01-16 09:00:00",
-    }
-
-    with (
-        observing_book_locations(ObservedBookLocations(failing=True)),
-        pytest.raises(RuntimeError, match="the derivation broke"),
-    ):
-        await sync(plugin_client, [edited, highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
-
-    assert (await stored(db_session, PLACEABLE_TEXT)).koreader_note is None
-
-
-async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_its_offsets_and_no_locator(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-) -> None:
-    """Synced beside one that has a Locator, and it alone is stored without."""
     await upload_epub(plugin_client)
 
     response = await sync(
@@ -285,77 +152,25 @@ async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_stored_with_
 
     assert response.status_code == 200, response.text
     assert response.json()["highlights_created"] == 2
-    row = await stored(db_session, ACROSS_DOCUMENTS_TEXT)
-    assert offsets(row) == at(136, 225)
-    assert await ids_without_locator(db_session) == [row.id]
+    assert offsets(await stored(db_session, ACROSS_DOCUMENTS_TEXT)) == at(136, 225)
 
 
-async def test_a_resynced_highlight_without_a_locator_is_not_derived_again(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-    observed_book_locations: ObservedBookLocations,
-) -> None:
-    await upload_epub(plugin_client)
-    await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
-    observed_book_locations.opened.clear()
-
-    response = await sync(plugin_client, [highlight(ACROSS_DOCUMENTS_TEXT, CH1_P4, CH2_P1_END)])
-
-    assert response.status_code == 200, response.text
-    assert response.json()["highlights_skipped"] == 1
-    assert observed_book_locations.locator_calls == 0
-    assert (await stored(db_session, ACROSS_DOCUMENTS_TEXT)).locator is None
-
-
-async def test_where_a_synced_session_stopped_is_placed(
+@pytest.mark.usefixtures("broken_locators")
+async def test_a_session_sync_succeeds_while_locator_derivation_is_broken(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
 ) -> None:
-    """The stop is the start of the Page View shown last, not of the one sent last."""
     await upload_epub(plugin_client)
 
     response = await sync_sessions(
         plugin_client,
-        [
-            reading_session(
-                "kobo-1",
-                page_view(SESSION_END, CH2_P1_END, shown_at="10:40:00"),
-                page_view(SESSION_START, PLACEABLE_END, shown_at="10:10:00"),
-            )
-        ],
+        [reading_session("kobo-1"), reading_session("kobo-2", page_view(SESSION_END, CH2_P1_END))],
     )
 
     assert response.status_code == 200, response.text
-    row = await stored_session(db_session, "kobo-1")
-    assert row.end_locator["href"] == "OEBPS/chapter2.xhtml"
-    assert row.end_locator["locations"]["cssSelector"] == SESSION_END_SELECTOR
-    assert 0.0 < row.end_locator["locations"]["progression"] < 1.0
-    assert row.end_locator["text"]["highlight"] == ""
-
-
-async def test_a_sync_parses_the_book_once_for_where_every_session_stopped(
-    plugin_client: AsyncClient,
-    db_session: AsyncSession,
-    storage_dir: Path,
-    observed_book_locations: ObservedBookLocations,
-) -> None:
-    await upload_epub(plugin_client)
-    observed_book_locations.opened.clear()
-
-    response = await sync_sessions(
-        plugin_client,
-        [reading_session(device, page_view(start, end)) for device, start, end, _ in THREE_STOPS],
-    )
-
-    assert response.status_code == 200, response.text
-    assert response.json()["created_count"] == 3
-    assert observed_book_locations.opens == 1
-    for device, _, _, selector in THREE_STOPS:
-        row = await stored_session(db_session, device)
-        assert row.end_locator is not None
-        assert row.end_locator["locations"]["cssSelector"] == selector
+    assert response.json()["created_count"] == 2
+    assert (await stored_session(db_session, "kobo-2")).end_offset == CharacterOffset(193)
 
 
 async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_beside_one_that_is(
@@ -375,6 +190,5 @@ async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_besid
 
     assert response.status_code == 200, response.text
     assert (response.json()["created_count"], response.json()["refused_count"]) == (1, 1)
-    assert (await stored_session(db_session, "kobo-1")).end_locator is not None
     devices = (await db_session.scalars(select(models.ReadingSession.device_id))).all()
     assert devices == ["kobo-1"]

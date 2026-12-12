@@ -41,9 +41,9 @@ class GetPublicationUseCase:
     async def get_publication(self, book_id: int, user_id: int) -> ParsedPublication:
         """Return the publication the manifest renders.
 
-        A book with no stored index -- uploaded before the index existed -- has
-        one derived from its stored EPUB and kept. A publication whose package
-        document states no title is titled from the book row instead.
+        A book's index is derived from its stored EPUB on its first read and
+        kept. A publication whose package document states no title is titled
+        from the book row instead.
 
         Raises:
             BookNotFoundError: If the user has no such book.

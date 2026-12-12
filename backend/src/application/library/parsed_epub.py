@@ -2,8 +2,24 @@
 
 from dataclasses import dataclass
 
-from src.application.web_reader.publications import ParsedPublication
 from src.domain.library.entities.epub_metadata import EpubMetadata
+
+
+@dataclass(frozen=True)
+class TocEntry:
+    """One line of the EPUB's table of contents, with the lines nested under it.
+
+    Attributes:
+        title: The entry's text.
+        href: Where it points: a path inside the EPUB container, relative to the
+            container root and percent-encoded, possibly carrying a fragment.
+            ``None`` for a heading that links nowhere.
+        children: The entries nested below this one, in reading order.
+    """
+
+    title: str
+    href: str | None
+    children: tuple["TocEntry", ...] = ()
 
 
 @dataclass(frozen=True)
@@ -14,10 +30,9 @@ class ParsedEpub:
         metadata: The fields the book is named by.
         cover: The cover image's bytes, or ``None`` when the EPUB names none or
             the one it names cannot be read.
-        publication: The web reader's index, whose table of contents the book's
-            chapters are read from.
+        toc: The table of contents the book's chapters are read from, nested.
     """
 
     metadata: EpubMetadata
     cover: bytes | None
-    publication: ParsedPublication
+    toc: tuple[TocEntry, ...]

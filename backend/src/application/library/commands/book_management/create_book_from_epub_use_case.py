@@ -16,11 +16,7 @@ from src.application.library.protocols.cover_image_service import CoverImageServ
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.toc_chapters import chapters_from_toc
-from src.application.web_reader.protocols.publication_repository import (
-    PublicationRepositoryProtocol,
-)
-from src.application.web_reader.publications import ParsedPublication
-from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import (
@@ -60,7 +56,6 @@ class CreateBookFromEpubUseCase:
         file_repository: FileRepositoryProtocol,
         cover_image_service: CoverImageServiceProtocol,
         book_locations_service: BookLocationsServiceProtocol,
-        publication_repository: PublicationRepositoryProtocol,
     ) -> None:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
@@ -68,7 +63,6 @@ class CreateBookFromEpubUseCase:
         self.file_repository = file_repository
         self.cover_image_service = cover_image_service
         self.book_locations_service = book_locations_service
-        self.publication_repository = publication_repository
 
     async def create_book_from_epub(
         self,
@@ -123,7 +117,6 @@ class CreateBookFromEpubUseCase:
             await self.book_repository.delete(book)
             await self._delete_files(book)
             raise
-        await self._store_publication(book.id, book.ebook_file, parsed.publication)
         return book
 
     def _derive(self, content: bytes, parsed: ParsedEpub) -> _DerivedEpub:
@@ -141,7 +134,7 @@ class CreateBookFromEpubUseCase:
             except Exception:
                 logger.exception("cover_derivation_failed")
 
-        toc_chapters = chapters_from_toc(parsed.publication.toc, book_locations)
+        toc_chapters = chapters_from_toc(parsed.toc, book_locations)
         if not toc_chapters:
             raise InvalidEbookError(
                 "its table of contents names no chapter in the book", ebook_type="EPUB"
@@ -156,19 +149,6 @@ class CreateBookFromEpubUseCase:
     async def _delete_files(self, book: Book) -> None:
         await self.file_repository.delete_epub(book.ebook_file)
         await self.file_repository.delete_cover(book.cover_file)
-
-    async def _store_publication(
-        self, book_id: BookId, file_name: str, publication: ParsedPublication
-    ) -> None:
-        """Store the web reader's index.
-
-        The index is a cache: a missing one is derived again by the first read that
-        needs it, so its failure must not fail the upload.
-        """
-        try:
-            await self.publication_repository.save(book_id, file_name, publication)
-        except Exception:
-            logger.exception("publication_index_store_failed", book_id=book_id.value)
 
     @staticmethod
     def _resolve_client_book_id(device_id: str | None, file_id: str) -> str:
