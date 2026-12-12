@@ -22,8 +22,8 @@ from src.domain.web_reader.entities.web_reading_position import WebReadingPositi
 from src.infrastructure.web_reader.orm.web_reading_position_model import (
     WebReadingPosition as WebReadingPositionORM,
 )
-from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
-    WebReadingPositionRepository,
+from src.infrastructure.web_reader.repositories.web_reading_position_store import (
+    WebReadingPositionStore,
 )
 from src.models import Book, User
 from tests.conftest import create_test_book
@@ -39,8 +39,8 @@ async def book(db_session: AsyncSession) -> Book:
 
 
 @pytest.fixture
-def positions(db_session: AsyncSession) -> WebReadingPositionRepository:
-    return WebReadingPositionRepository(db_session)
+def positions(db_session: AsyncSession) -> WebReadingPositionStore:
+    return WebReadingPositionStore(db_session)
 
 
 def a_position(
@@ -72,7 +72,7 @@ async def row_count(db_session: AsyncSession) -> int:
 
 
 async def stored_for(
-    positions: WebReadingPositionRepository, book: Book, reader: UserId = READER
+    positions: WebReadingPositionStore, book: Book, reader: UserId = READER
 ) -> WebReadingPosition:
     found = await positions.find_for_book(BookId(book.id), reader)
     assert found is not None
@@ -89,7 +89,7 @@ class TestRecordingAPosition:
     """One row per reader and book, however many writers there are."""
 
     async def test_the_first_write_creates_the_row(
-        self, positions: WebReadingPositionRepository, book: Book, db_session: AsyncSession
+        self, positions: WebReadingPositionStore, book: Book, db_session: AsyncSession
     ) -> None:
         recorded = await positions.record(a_position(book, FIRST))
 
@@ -99,7 +99,7 @@ class TestRecordingAPosition:
         assert_is_page(await stored_for(positions, book), 1)
 
     async def test_a_second_first_write_updates_rather_than_collides(
-        self, positions: WebReadingPositionRepository, book: Book, db_session: AsyncSession
+        self, positions: WebReadingPositionStore, book: Book, db_session: AsyncSession
     ) -> None:
         """Two tabs opened together both find nothing stored and both go on to write.
 
@@ -115,7 +115,7 @@ class TestRecordingAPosition:
         assert await row_count(db_session) == 1
 
     async def test_a_write_that_is_not_later_than_the_stored_one_changes_nothing(
-        self, positions: WebReadingPositionRepository, book: Book
+        self, positions: WebReadingPositionStore, book: Book
     ) -> None:
         """``None`` rather than an exception: the caller answers with what is stored."""
         await positions.record(a_position(book, FIRST, page=9))
@@ -128,7 +128,7 @@ class TestRecordingAPosition:
         assert_is_page(await stored_for(positions, book), 9)
 
     async def test_another_readers_place_in_the_same_book_is_untouched(
-        self, positions: WebReadingPositionRepository, book: Book, db_session: AsyncSession
+        self, positions: WebReadingPositionStore, book: Book, db_session: AsyncSession
     ) -> None:
         db_session.add(User(id=OTHER_READER.value, email="other@test.com"))
         await db_session.commit()
@@ -145,7 +145,7 @@ class TestWhetherAWriteMovesThePosition:
     """Arrival says whether a write lands; the reader's clock says whether it moves."""
 
     async def test_a_write_carrying_an_older_sighting_lands_without_moving_anything(
-        self, positions: WebReadingPositionRepository, book: Book
+        self, positions: WebReadingPositionStore, book: Book
     ) -> None:
         """A tab idling on page 1 is closed while another has read on to page 9.
 
@@ -163,7 +163,7 @@ class TestWhetherAWriteMovesThePosition:
         assert_is_page(await stored_for(positions, book), 9)
 
     async def test_a_newer_sighting_moves_the_position(
-        self, positions: WebReadingPositionRepository, book: Book
+        self, positions: WebReadingPositionStore, book: Book
     ) -> None:
         """Paired with the test above: a rule that never moved anything would pass that."""
         await positions.record(a_position(book, FIRST, page=1))
@@ -175,7 +175,7 @@ class TestWhetherAWriteMovesThePosition:
         assert_is_page(await stored_for(positions, book), 9)
 
     async def test_a_sighting_tied_with_the_stored_one_moves_the_position(
-        self, positions: WebReadingPositionRepository, book: Book
+        self, positions: WebReadingPositionStore, book: Book
     ) -> None:
         """A tie carries no information on the reader's clock, so arrival decides."""
         await positions.record(a_position(book, FIRST, page=1))

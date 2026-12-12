@@ -46,7 +46,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     highlight_recorder = providers.Dependency()
     reading_session_recorder = providers.Dependency()
     transaction = providers.Dependency()
-    web_reading_position_repository = providers.Dependency()
+    web_reading_position_store = providers.Dependency()
     settings = providers.Dependency()
     book_locations_service = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
@@ -71,7 +71,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     save_reading_position_use_case = providers.Factory(
         SaveReadingPositionUseCase,
         book_repository=book_repository,
-        position_repository=web_reading_position_repository,
+        position_store=web_reading_position_store,
         session_assigner=session_assigner,
         transaction=transaction,
         file_repository=file_repository,

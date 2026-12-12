@@ -90,8 +90,8 @@ from src.infrastructure.web_reader.queries.resume_position_query import ResumePo
 from src.infrastructure.web_reader.repositories.publication_repository import (
     PublicationRepository,
 )
-from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
-    WebReadingPositionRepository,
+from src.infrastructure.web_reader.repositories.web_reading_position_store import (
+    WebReadingPositionStore,
 )
 from src.infrastructure.web_reader.services import epub_publication_parser
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
@@ -125,7 +125,7 @@ class SharedContainer(containers.DeclarativeContainer):
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
     highlight_label_repository = providers.Factory(HighlightLabelRepository, db=db)
     publication_repository = providers.Factory(PublicationRepository, db=db)
-    web_reading_position_repository = providers.Factory(WebReadingPositionRepository, db=db)
+    web_reading_position_store = providers.Factory(WebReadingPositionStore, db=db)
     file_repository = providers.Selector(
         providers.Callable(
             lambda settings: "s3" if settings.s3_enabled else "local", settings=settings

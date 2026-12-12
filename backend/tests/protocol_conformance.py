@@ -67,8 +67,8 @@ from src.application.tagging.protocols.tag_repository import TagRepositoryProtoc
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
-from src.application.web_reader.protocols.web_reading_position_repository import (
-    WebReadingPositionRepositoryProtocol,
+from src.application.web_reader.protocols.web_reading_position_store import (
+    WebReadingPositionStoreProtocol,
 )
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
@@ -127,8 +127,8 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
     BookReflectionRepository,
 )
 from src.infrastructure.tagging.repositories import TagRepository
-from src.infrastructure.web_reader.repositories.web_reading_position_repository import (
-    WebReadingPositionRepository,
+from src.infrastructure.web_reader.repositories.web_reading_position_store import (
+    WebReadingPositionStore,
 )
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
     CrossbillLocationReadiumBookLocationsService,
@@ -200,7 +200,7 @@ def repositories_satisfy_their_protocols(
         LibraryReadingActivityCalculator(activity_calculator=ReadingActivityCalculator()),
         LibraryReadingStatsCalculator(),
     )
-    _web_reading_position: WebReadingPositionRepositoryProtocol = WebReadingPositionRepository(db)
+    _web_reading_position: WebReadingPositionStoreProtocol = WebReadingPositionStore(db)
 
 
 def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:

@@ -6,7 +6,7 @@ from src.domain.common.value_objects import BookId, UserId
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 
 
-class WebReadingPositionRepositoryProtocol(Protocol):
+class WebReadingPositionStoreProtocol(Protocol):
     """Persistence for :class:`WebReadingPosition`, one row per reader and book.
 
     Nothing here commits: a write is committed with the Page Views it carries.
