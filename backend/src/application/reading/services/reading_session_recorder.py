@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import structlog
@@ -84,16 +84,15 @@ class ReadingSessionRecorder:
         device_id: str,
         book_locations: BookLocations,
         page_views: Sequence[PageView],
-    ) -> ReadingSession:
-        """Store a new session grown from its first Page Views, and return it with its id.
+    ) -> None:
+        """Store a new session grown from its first Page Views.
 
         No minimum applies: a growing session is stored however short it is so far.
         """
         session = ReadingSession.from_page_views(
             user_id=user_id, book_id=book_id, device_id=device_id, page_views=page_views
         )
-        session_id = await self.store.insert(session, _locator_of(book_locations, session))
-        return replace(session, id=session_id)
+        await self.store.insert(session, _locator_of(book_locations, session))
 
     async def add_page_views(
         self,
