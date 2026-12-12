@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
+from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.reading.schemas.bookmark_schemas import Bookmark
 from src.infrastructure.tagging.schemas.tag_schemas import (
@@ -37,6 +38,17 @@ DeviceDatetime = Annotated[dt, AfterValidator(_drop_offset)]
 
 # A device colour or drawer name, as wide as the column it is stored in.
 DeviceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+
+
+def _not_the_web_reader(device_id: str) -> str:
+    if device_id == WEB_READER_DEVICE_ID:
+        raise ValueError(f"{WEB_READER_DEVICE_ID!r} is reserved for Crossbill's web reader")
+    return device_id
+
+
+SyncDeviceId = Annotated[
+    str, StringConstraints(max_length=100), AfterValidator(_not_the_web_reader)
+]
 
 
 class HighlightBase(BaseModel):
@@ -185,8 +197,8 @@ class HighlightSyncRequest(BaseModel):
         max_length=255,
         description="Client-provided stable book identifier for deduplication",
     )
-    device_id: str | None = Field(
-        None, max_length=100, description="Identifier of the device the highlights come from"
+    device_id: SyncDeviceId | None = Field(
+        None, description="Identifier of the device the highlights come from"
     )
     highlights: list[HighlightCreate] = Field(..., description="List of highlights to sync")
     removed_ids: list[Annotated[int, Field(ge=0)]] = Field(

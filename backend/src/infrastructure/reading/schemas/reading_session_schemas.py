@@ -38,7 +38,10 @@ class StandardPageRange(BaseModel):
 
 
 # Import Highlight after ReadingSessionBase is defined to avoid circular import issues
-from src.infrastructure.reading.schemas.highlight_schemas import Highlight  # noqa: E402
+from src.infrastructure.reading.schemas.highlight_schemas import (  # noqa: E402
+    Highlight,
+    SyncDeviceId,
+)
 
 
 class ReadingSession(ReadingSessionBase):
@@ -86,7 +89,7 @@ class ReadingSessionSyncItem(BaseModel):
 
     start_time: _SyncDatetime = Field(..., description="Session start timestamp")
     end_time: _SyncDatetime = Field(..., description="Session end timestamp")
-    device_id: str = Field(..., min_length=1, max_length=100, description="Device identifier")
+    device_id: SyncDeviceId = Field(..., min_length=1, description="Device identifier")
     page_views: list[PageViewSyncItem] = Field(
         ...,
         min_length=1,

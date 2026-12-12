@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from src.domain.common.devices import WEB_READER_DEVICE_ID
 from tests.conftest import (
     MINIMAL_EPUB_TEXT,
     CreateBookFunc,
@@ -396,6 +397,35 @@ class TestHighlightsUpload:
             select(models.Highlight).filter_by(text="From an unnamed device")
         )
         assert result.scalar_one().origin_device_id is None
+
+    async def test_upload_naming_the_web_readers_device_is_refused(
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        create_book: CreateBookFunc,
+    ) -> None:
+        """Crossbill reserves that id for highlights made in the browser."""
+        await create_book({"client_book_id": "test-client-book-web-device", "title": "Web Device"})
+
+        response = await plugin_client.post(
+            "/api/v1/highlights/sync",
+            json={
+                "client_book_id": "test-client-book-web-device",
+                "device_id": WEB_READER_DEVICE_ID,
+                "highlights": [
+                    {
+                        "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
+                        "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
+                        "text": "Claims to come from the browser",
+                        "datetime": "2019-06-01 08:15:30",
+                    }
+                ],
+            },
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        result = await db_session.execute(select(models.Highlight))
+        assert result.scalars().all() == []
 
     async def test_reupload_applies_a_newer_note_edit(
         self,
