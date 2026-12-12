@@ -84,7 +84,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Dependency()
     tag_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
-    highlight_intake = providers.Dependency()
+    highlight_recorder = providers.Dependency()
     highlight_store = providers.Dependency()
     reading_session_recorder = providers.Dependency()
     transaction = providers.Dependency()
@@ -145,7 +145,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     )
     highlight_upload_use_case = providers.Factory(
         HighlightUploadUseCase,
-        highlight_intake=highlight_intake,
+        highlight_recorder=highlight_recorder,
         highlight_store=highlight_store,
         transaction=transaction,
         book_repository=book_repository,

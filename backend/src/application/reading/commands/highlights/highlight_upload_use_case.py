@@ -16,7 +16,7 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.protocols.highlight_store import DeviceEdit, HighlightStoreProtocol
-from src.application.reading.services.highlight_intake import HighlightIntake, PlacedHighlight
+from src.application.reading.services.highlight_recorder import HighlightRecorder, PlacedHighlight
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.domain.common.value_objects import (
@@ -54,10 +54,10 @@ class HighlightUploadData:
 
 @dataclass(frozen=True)
 class HighlightUploadResult:
-    """What one sync did: the highlights it stored, skipped, refused and withheld."""
+    """What one sync did: what it created, its Duplicates, what it refused and withheld."""
 
     created: int
-    skipped: int
+    duplicates: int
     removed_from_devices: int
     # Highlights whose xpoints name no place in the book's EPUB, so none were stored.
     refused: int
@@ -68,7 +68,7 @@ class HighlightUploadUseCase:
 
     def __init__(
         self,
-        highlight_intake: HighlightIntake,
+        highlight_recorder: HighlightRecorder,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
         book_repository: BookRepositoryProtocol,
@@ -76,7 +76,7 @@ class HighlightUploadUseCase:
         file_repository: FileRepositoryProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
-        self.highlight_intake = highlight_intake
+        self.highlight_recorder = highlight_recorder
         self.highlight_store = highlight_store
         self.transaction = transaction
         self.book_repository = book_repository
@@ -103,7 +103,7 @@ class HighlightUploadUseCase:
             removed_ids: Highlights the reader deleted on a device, to withhold from every device
 
         Returns:
-            HighlightUploadResult with the created, skipped, refused and withheld counts
+            HighlightUploadResult with the created, duplicate, refused and withheld counts
 
         Raises:
             BookNotFoundError: If book doesn't exist
@@ -130,7 +130,7 @@ class HighlightUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        # Before the intake, so this push's edits skip what it removes and a flagged
+        # Before recording, so this push's edits skip what it removes and a flagged
         # re-mark of it wins.
         removed_count = await self._remove_deleted_from_devices(
             removed_ids or [], user_id_vo, book_id
@@ -153,18 +153,18 @@ class HighlightUploadUseCase:
             placed.append(_placed(data, xpoints, offsets, device_id))
         refused = len(highlight_data_list) - len(placed)
 
-        taken = await self.highlight_intake.take_in(user_id_vo, book_id, placed)
-        await self._sync_device_edits_of_duplicates(placed, taken.matched, book_id)
+        recorded = await self.highlight_recorder.record_highlights(book_id, user_id_vo, placed)
+        await self._sync_device_edits_of_duplicates(placed, recorded.matched, book_id)
         await self.transaction.commit()
 
         # Last, so the stamp says the push landed rather than that it was attempted
         book.mark_as_synced()
         await self.book_repository.save(book)
 
-        if taken.to_embed:
+        if recorded.to_embed:
             await self._embedding_enqueuer.enqueue_many(
                 ContentType.HIGHLIGHT,
-                [highlight_id.value for highlight_id in taken.to_embed],
+                [highlight_id.value for highlight_id in recorded.to_embed],
                 user_id,
                 reference_id=str(book_id.value),
             )
@@ -173,16 +173,16 @@ class HighlightUploadUseCase:
             "upload_complete",
             book_id=book.id.value,
             book_title=book.title,
-            highlights_created=len(taken.inserted),
-            highlights_skipped=taken.skipped,
+            highlights_created=len(recorded.created),
+            highlights_duplicates=recorded.duplicates,
             highlights_removed=removed_count,
-            highlights_revived=taken.revived,
+            highlights_revived=recorded.revived,
             highlights_refused=refused,
         )
 
         return HighlightUploadResult(
-            created=len(taken.inserted),
-            skipped=taken.skipped,
+            created=len(recorded.created),
+            duplicates=recorded.duplicates,
             removed_from_devices=removed_count,
             refused=refused,
         )
@@ -234,7 +234,7 @@ class HighlightUploadUseCase:
         book_id: BookId,
     ) -> None:
         """
-        Carry the e-reader's note, colour and drawer edits onto skipped duplicates.
+        Carry the e-reader's note, colour and drawer edits onto Duplicates.
 
         A note or highlighter changed on the device after its highlight was
         first uploaded arrives inside a duplicate, which deduplication

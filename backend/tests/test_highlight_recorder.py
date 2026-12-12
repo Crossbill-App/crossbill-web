@@ -1,6 +1,6 @@
-"""Taking in the highlights both readers make: deduplication and revival.
+"""Recording the highlights both readers make: Duplicates and revival.
 
-The revival rules are pinned on the intake both readers share, driven with its real
+The revival rules are pinned on the Recorder both readers share, driven with its real
 adapters; one API test pins that a passage re-made on the e-reader and one re-made
 in the Web Reader come back the same way.
 """
@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from src.application.reading.services.highlight_intake import HighlightIntake, PlacedHighlight
+from src.application.reading.services.highlight_recorder import HighlightRecorder, PlacedHighlight
 from src.domain.common.value_objects import BookId, UserId, XPointRange
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
@@ -51,8 +51,8 @@ def made(text: str = PASSAGE, *, revive: bool, note: str | None = None) -> Place
 
 
 @pytest.fixture
-def intake(db_session: AsyncSession) -> HighlightIntake:
-    return HighlightIntake(HighlightStore(db_session), ChapterRepository(db_session))
+def recorder(db_session: AsyncSession) -> HighlightRecorder:
+    return HighlightRecorder(HighlightStore(db_session), ChapterRepository(db_session))
 
 
 async def stored_copy(
@@ -76,8 +76,8 @@ async def reread(db_session: AsyncSession, row: models.Highlight) -> models.High
     return result.scalar_one()
 
 
-def ids_of(book: models.Book) -> tuple[UserId, BookId]:
-    return UserId(book.user_id), BookId(book.id)
+def ids_of(book: models.Book) -> tuple[BookId, UserId]:
+    return BookId(book.id), UserId(book.user_id)
 
 
 @pytest.fixture(
@@ -95,36 +95,43 @@ async def gone(
 
 async def test_a_passage_marked_again_on_purpose_brings_its_stored_copy_back(
     db_session: AsyncSession,
-    intake: HighlightIntake,
+    recorder: HighlightRecorder,
     test_book: models.Book,
     gone: tuple[models.Highlight, bool, bool],
 ) -> None:
     row, deleted, _ = gone
 
-    taken = await intake.take_in(*ids_of(test_book), [made(revive=True)])
+    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=True)])
 
-    assert (taken.inserted, taken.skipped, taken.revived) == ([], 1, 1)
-    [matched] = taken.matched
+    assert (recorded.created, recorded.duplicates, recorded.revived) == ([], 1, 1)
+    [matched] = recorded.matched
     assert matched.id.value == row.id
     assert (matched.is_deleted(), matched.is_removed_from_devices()) == (False, False)
     # Only a web delete took the embedding with it.
-    assert [highlight_id.value for highlight_id in taken.to_embed] == ([row.id] if deleted else [])
+    assert [highlight_id.value for highlight_id in recorded.to_embed] == (
+        [row.id] if deleted else []
+    )
     stored = await reread(db_session, row)
     assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
 
 
 async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
     db_session: AsyncSession,
-    intake: HighlightIntake,
+    recorder: HighlightRecorder,
     test_book: models.Book,
     gone: tuple[models.Highlight, bool, bool],
 ) -> None:
     row, deleted, withheld = gone
 
-    taken = await intake.take_in(*ids_of(test_book), [made(revive=False)])
+    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=False)])
 
-    assert (taken.inserted, taken.skipped, taken.revived, taken.to_embed) == ([], 1, 0, [])
-    [matched] = taken.matched
+    assert (recorded.created, recorded.duplicates, recorded.revived, recorded.to_embed) == (
+        [],
+        1,
+        0,
+        [],
+    )
+    [matched] = recorded.matched
     assert (matched.is_deleted(), matched.is_removed_from_devices()) == (deleted, withheld)
     stored = await reread(db_session, row)
     assert (stored.deleted_at is not None, stored.removed_from_devices_at is not None) == (
@@ -134,31 +141,38 @@ async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
 
 
 async def test_a_live_copy_marked_again_is_matched_as_it_is(
-    db_session: AsyncSession, intake: HighlightIntake, test_book: models.Book
+    db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     live = await stored_copy(db_session, test_book, deleted=False, withheld=False)
 
-    taken = await intake.take_in(*ids_of(test_book), [made(revive=True)])
+    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=True)])
 
-    assert (taken.inserted, taken.skipped, taken.revived, taken.to_embed) == ([], 1, 0, [])
-    assert [highlight.id.value for highlight in taken.matched] == [live.id]
+    assert (recorded.created, recorded.duplicates, recorded.revived, recorded.to_embed) == (
+        [],
+        1,
+        0,
+        [],
+    )
+    assert [highlight.id.value for highlight in recorded.matched] == [live.id]
 
 
 async def test_one_deliberate_copy_in_a_batch_is_enough_to_revive_the_passage(
-    db_session: AsyncSession, intake: HighlightIntake, test_book: models.Book
+    db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     gone = await stored_copy(db_session, test_book, deleted=True, withheld=True)
 
-    taken = await intake.take_in(*ids_of(test_book), [made(revive=False), made(revive=True)])
+    recorded = await recorder.record_highlights(
+        *ids_of(test_book), [made(revive=False), made(revive=True)]
+    )
 
-    assert (taken.skipped, taken.revived) == (2, 1)
-    assert [highlight_id.value for highlight_id in taken.to_embed] == [gone.id]
+    assert (recorded.duplicates, recorded.revived) == (2, 1)
+    assert [highlight_id.value for highlight_id in recorded.to_embed] == [gone.id]
 
 
 async def test_of_one_new_passage_in_a_batch_the_first_is_stored_and_embedded(
-    db_session: AsyncSession, intake: HighlightIntake, test_book: models.Book
+    db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
-    taken = await intake.take_in(
+    recorded = await recorder.record_highlights(
         *ids_of(test_book),
         [
             made(revive=False, note="first"),
@@ -167,39 +181,39 @@ async def test_of_one_new_passage_in_a_batch_the_first_is_stored_and_embedded(
         ],
     )
 
-    assert [(h.text, h.koreader_note) for h in taken.inserted] == [
+    assert [(h.text, h.koreader_note) for h in recorded.created] == [
         (PASSAGE, "first"),
         ("Another passage", None),
     ]
-    assert (taken.matched, taken.skipped, taken.revived) == ([], 1, 0)
-    assert taken.to_embed == [highlight.id for highlight in taken.inserted]
+    assert (recorded.matched, recorded.duplicates, recorded.revived) == ([], 1, 0)
+    assert recorded.to_embed == [highlight.id for highlight in recorded.created]
 
 
-async def test_taking_back_a_passage_the_book_does_not_hold_finds_nothing(
-    db_session: AsyncSession, intake: HighlightIntake, test_book: models.Book
+async def test_reviving_the_stored_highlight_of_text_the_book_does_not_hold_finds_nothing(
+    db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     await stored_copy(db_session, test_book, deleted=False, withheld=False)
 
-    assert await intake.take_back(*ids_of(test_book), "Never marked") is None
+    assert await recorder.revive_stored_highlight_of(*ids_of(test_book), "Never marked") is None
 
 
 @pytest.mark.parametrize(("deleted", "withheld"), [(True, True), (False, False)])
-async def test_taking_back_a_stored_passage_answers_with_it_revived(
+async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revived(
     db_session: AsyncSession,
-    intake: HighlightIntake,
+    recorder: HighlightRecorder,
     test_book: models.Book,
     deleted: bool,
     withheld: bool,
 ) -> None:
     stored = await stored_copy(db_session, test_book, deleted=deleted, withheld=withheld)
 
-    taken = await intake.take_back(*ids_of(test_book), PASSAGE)
+    recorded = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
 
-    assert taken is not None
-    [matched] = taken.matched
+    assert recorded is not None
+    [matched] = recorded.matched
     assert matched.id.value == stored.id
     assert (matched.is_deleted(), matched.is_removed_from_devices()) == (False, False)
-    assert (taken.revived, [i.value for i in taken.to_embed]) == (
+    assert (recorded.revived, [i.value for i in recorded.to_embed]) == (
         (1, [stored.id]) if deleted else (0, [])
     )
     row = await reread(db_session, stored)
