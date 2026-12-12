@@ -109,8 +109,10 @@ class SaveReadingPositionUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            UnresolvablePositionError: If the EPUB does not hold the place the locator
+            UnplaceableLocatorError: If the EPUB does not hold the place the Locator
                 names, or holds it too weakly.
+            UnresolvablePositionError: If the write was overtaken by another whose
+                position was then removed.
             EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
