@@ -13,7 +13,6 @@ from src.application.reading.services.page_view_placement import (
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
-    LocatorPlacement,
     PlacementConfidence,
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
@@ -50,7 +49,7 @@ async def place_or_refuse(
     locator: Locator,
     accepted: frozenset[PlacementConfidence],
     book_id: BookId,
-) -> LocatorPlacement:
+) -> Placement:
     """Place a Locator the browser sent, off the event loop, or refuse it.
 
     Raises:
@@ -101,7 +100,7 @@ def place_locator_page_view(
 
 def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
-) -> LocatorPlacement | PageViewRefusal:
+) -> Placement | PageViewRefusal:
     try:
         placement = book_locations.place(locator)
     except LocatorNotFoundError:
