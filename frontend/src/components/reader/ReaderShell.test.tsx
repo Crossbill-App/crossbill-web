@@ -2096,7 +2096,7 @@ test('a passage the browser no longer shows as selected is drawn, and Highlight 
   await expect.poll(drawnIds).toEqual(['selection-1']);
 });
 
-/** Highlight 400 stored with its Locator when made, over the handlers given, with a selection up. */
+/** Highlight 400 served with its Locator once made, over the handlers given, with a selection up. */
 const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.use>) => {
   worker.use(...readiumApi());
   const details = bookApi();
