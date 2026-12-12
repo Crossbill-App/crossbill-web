@@ -7,7 +7,7 @@
 import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
 
 /**
- * One screen the reader saw since the last accepted write (ADR-0004, Amendment 9).
+ * One Page View the reader saw since the last accepted write (ADR-0004, Amendment 9).
  */
 export interface PageViewUpdate {
   /** A quote of the first words on screen, with their cssSelector */
@@ -15,7 +15,7 @@ export interface PageViewUpdate {
   /** A quote of the last words on screen, with their cssSelector */
   end: BrowserLocatorSchema;
   /**
-   * How long before this request was sent the screen appeared
+   * How long before this request was sent the Page View appeared
    * @minimum -315360000000
    * @maximum 315360000000
    */

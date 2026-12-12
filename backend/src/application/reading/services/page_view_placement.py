@@ -17,7 +17,7 @@ logger = structlog.get_logger(__name__)
 
 
 class ReportedPageView(Protocol):
-    """A screen a reader reports, before it is placed in the book."""
+    """A Page View a reader reports, before it is placed in the book."""
 
     @property
     def shown_at(self) -> datetime: ...

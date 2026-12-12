@@ -44,7 +44,7 @@ def assigner(db_session: AsyncSession) -> SessionAssigner:
 
 
 def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageView:
-    """The screen from paragraph ``page`` to the next, shown for a minute."""
+    """The Page View from paragraph ``page`` to the next, shown for a minute."""
     xpoints = XPointRange(paragraph(page), paragraph(page + 1))
     offsets = book_locations.range_of(xpoints)
     assert offsets is not None
@@ -79,13 +79,13 @@ def write(
     assigner: SessionAssigner,
     book_locations: BookLocations,
 ) -> Write:
-    """One Web Reader write, committed: each screen given as ``(page, at_minute)``."""
+    """One Web Reader write, committed: each Page View given as ``(page, at_minute)``."""
 
-    async def written(*screens: tuple[int, float]) -> None:
+    async def written(*page_views: tuple[int, float]) -> None:
         await assigner.assign_page_views(
             BookId(test_book.id),
             UserId(test_book.user_id),
-            [shown(book_locations, page, at_minute) for page, at_minute in screens],
+            [shown(book_locations, page, at_minute) for page, at_minute in page_views],
         )
         await db_session.commit()
 

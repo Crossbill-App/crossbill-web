@@ -37,7 +37,7 @@ from src.domain.web_reader.exceptions import OvertakenReadingPositionError
 
 logger = structlog.get_logger(__name__)
 
-# A failed batch is resent with the next write, so a screen can wait to be sent
+# A failed batch is resent with the next write, so a Page View can wait to be sent
 # while the reader is away, but not for days.
 PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
@@ -103,7 +103,7 @@ class SaveReadingPositionUseCase:
                 race rather than freezing the position until it catches up.
             now: The server's clock, read once at the edge. Decides which of two
                 writes is later.
-            page_views: The screens shown since the last accepted write. One that
+            page_views: The Page Views shown since the last accepted write. One that
                 cannot be placed, that stayed on screen longer than the idle gap, or
                 that was shown before the reader's latest session began, is refused.
 

@@ -92,17 +92,17 @@ async def hour_of_reading(
 
 
 # Chapter one's first paragraph to its third; a session of it alone stops at offset 11.
-SCREEN = page_view(CH1_P1, PLACEABLE_END)
+PAGE_VIEW = page_view(CH1_P1, PLACEABLE_END)
 
 
 def upload(start_time: str, end_time: str, **fields: object) -> dict[str, object]:
-    """One session as the plugin sends it, showing ``SCREEN`` on ``kobo-1`` unless told
+    """One session as the plugin sends it, showing ``PAGE_VIEW`` on ``kobo-1`` unless told
     otherwise."""
     return {
         "start_time": start_time,
         "end_time": end_time,
         "device_id": "kobo-1",
-        "page_views": [SCREEN],
+        "page_views": [PAGE_VIEW],
         **fields,
     }
 
@@ -286,7 +286,7 @@ class TestUploadReadingSessions:
     @pytest.mark.parametrize(
         "sessions",
         [
-            [{"end_time": "2024-01-15T11:00:00Z", "page_views": [SCREEN]}],
+            [{"end_time": "2024-01-15T11:00:00Z", "page_views": [PAGE_VIEW]}],
             [{"start_time": "2024-01-15T10:00:00Z", "end_time": "2024-01-15T11:00:00Z"}],
             [upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", page_views=[])],
             [upload("invalid-date", "2024-01-15T11:00:00Z")],
@@ -536,10 +536,10 @@ async def session_highlights(client: AsyncClient, book: models.Book) -> dict[int
     }
 
 
-# Screens of minimal.epub, as [start, end) Character Offsets.
-CH1_P1_SCREEN = (CH1_P1, "/body/DocFragment[1]/body/div/p[2]/text().0")  # [11, 44)
-CH1_P2_SCREEN = ("/body/DocFragment[1]/body/div/p[2]/text().0", PLACEABLE_START)  # [44, 103)
-CH2_P1_SCREEN = ("/body/DocFragment[2]/body/div/p[1]/text().0", CH2_P1_END)  # [193, 225)
+# Pages of minimal.epub, as [start, end) Character Offsets.
+CH1_P1_PAGE = (CH1_P1, "/body/DocFragment[1]/body/div/p[2]/text().0")  # [11, 44)
+CH1_P2_PAGE = ("/body/DocFragment[1]/body/div/p[2]/text().0", PLACEABLE_START)  # [44, 103)
+CH2_P1_PAGE = ("/body/DocFragment[2]/body/div/p[1]/text().0", CH2_P1_END)  # [193, 225)
 
 
 class TestLinkingHighlightsToSyncedSessions:
@@ -557,7 +557,7 @@ class TestLinkingHighlightsToSyncedSessions:
         [highlights] = (await session_highlights(client, book)).values()
         return highlights
 
-    async def test_a_session_that_flips_back_links_only_the_screens_it_showed(
+    async def test_a_session_that_flips_back_links_only_the_page_views_it_showed(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
@@ -568,13 +568,13 @@ class TestLinkingHighlightsToSyncedSessions:
 
         await self.sync_session(
             plugin_client,
-            page_view(*CH2_P1_SCREEN, shown_at="10:05:00"),
-            page_view(*CH1_P1_SCREEN, shown_at="10:40:00"),
+            page_view(*CH2_P1_PAGE, shown_at="10:05:00"),
+            page_view(*CH1_P1_PAGE, shown_at="10:40:00"),
         )
 
         assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
 
-    async def test_a_screen_holds_the_highlight_starting_at_its_start_not_at_its_end(
+    async def test_a_page_view_holds_the_highlight_starting_at_its_start_not_at_its_end(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
@@ -583,11 +583,11 @@ class TestLinkingHighlightsToSyncedSessions:
     ) -> None:
         await highlights_starting_at(db_session, test_book, 43, 44, 102, 103)
 
-        await self.sync_session(plugin_client, page_view(*CH1_P2_SCREEN))
+        await self.sync_session(plugin_client, page_view(*CH1_P2_PAGE))
 
         assert await self.linked(client, test_book) == ["Starts at 44", "Starts at 102"]
 
-    async def test_a_screen_flicked_past_still_links_its_highlights(
+    async def test_a_page_view_flicked_past_still_links_its_highlights(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
@@ -598,8 +598,8 @@ class TestLinkingHighlightsToSyncedSessions:
 
         await self.sync_session(
             plugin_client,
-            page_view(*CH1_P1_SCREEN, shown_at="10:05:00", duration_seconds=600),
-            page_view(*CH2_P1_SCREEN, shown_at="10:20:00", duration_seconds=0),
+            page_view(*CH1_P1_PAGE, shown_at="10:05:00", duration_seconds=600),
+            page_view(*CH2_P1_PAGE, shown_at="10:20:00", duration_seconds=0),
         )
 
         assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
@@ -620,7 +620,7 @@ class TestLinkingHighlightsToSyncedSessions:
             deleted_at=datetime(2024, 1, 15, 10, 45, tzinfo=UTC),
             offsets=CharacterRange(CharacterOffset(20), CharacterOffset(25)),
         )
-        await self.sync_session(plugin_client, page_view(*CH1_P1_SCREEN))
+        await self.sync_session(plugin_client, page_view(*CH1_P1_PAGE))
         assert await self.linked(client, test_book) == []
 
         deleted.deleted_at = None
@@ -641,6 +641,6 @@ class TestLinkingHighlightsToSyncedSessions:
         await highlights_starting_at(db_session, other_book, 20)
         await highlights_starting_at(db_session, test_book, 30)
 
-        await self.sync_session(plugin_client, page_view(*CH1_P1_SCREEN))
+        await self.sync_session(plugin_client, page_view(*CH1_P1_PAGE))
 
         assert await self.linked(client, test_book) == ["Starts at 30"]

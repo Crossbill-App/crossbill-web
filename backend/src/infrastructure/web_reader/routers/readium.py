@@ -344,12 +344,12 @@ async def put_reading_position(
         inject_use_case(container.web_reader.save_reading_position_use_case)
     ),
 ) -> ReadingPosition:
-    """Record where the reader has got to, and the screens they saw on the way.
+    """Record where the reader has got to, and the Page Views they saw on the way.
 
     Bearer-only, though the publication cookie's path scope contains this route: the
     cookie is a read credential and stays one. The position is converted to the
     canonical KOReader xpointer before anything is stored and refused if the
-    conversion is too weak to say where it is. The screens go to real reading
+    conversion is too weak to say where it is. The Page Views go to real reading
     sessions, which is how browser reading reaches the progress bar and the reading
     statistics.
 

@@ -210,7 +210,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
     sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
-    screen = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
+    viewed = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
     await recompute_outdated(db_session)
@@ -222,7 +222,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert (await stored(db_session, sitting)).stop_offset == CharacterOffset(193)
-    assert offsets(await stored(db_session, screen)) == at(11, 135)
+    assert offsets(await stored(db_session, viewed)) == at(11, 135)
     assert (await stored(db_session, reached)).offset == CharacterOffset(136)
 
 

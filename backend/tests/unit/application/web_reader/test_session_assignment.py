@@ -20,7 +20,7 @@ IDLE_GAP = timedelta(minutes=30)
 
 
 def shown(at_minute: float, minutes: float = 1) -> PageView:
-    """A screen shown ``at_minute`` minutes after ``STARTED``, for ``minutes``."""
+    """A Page View shown ``at_minute`` minutes after ``STARTED``, for ``minutes``."""
     page = round(at_minute)
     return PageView(
         xpoints=XPointRange(
@@ -67,7 +67,7 @@ def test_a_page_view_past_the_idle_gap_begins_a_new_session() -> None:
 
 
 def test_a_batch_spanning_the_idle_gap_is_split_at_it() -> None:
-    """A write held back while the reader was away carries screens from both sides."""
+    """A write held back while the reader was away carries Page Views from both sides."""
     latest = session_of(shown(0))
 
     assignment = assign(latest, [shown(2), shown(40), shown(41), shown(100)], IDLE_GAP)

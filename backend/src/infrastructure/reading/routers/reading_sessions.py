@@ -5,15 +5,16 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from src.application.reading.commands.reading_sessions.reading_session_upload_use_case import (
-    PageViewUploadData,
     ReadingSessionUploadData,
     ReadingSessionUploadUseCase,
+    XPointPageView,
 )
 from src.application.reading.queries.get_book_reading_sessions_use_case import (
     ReadingSessionQueryUseCase,
 )
 from src.application.reading.queries.reading_sessions import ReadingSessionView
 from src.core import container
+from src.domain.common.value_objects import XPointRange
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.client_version import (
     UPGRADE_REQUIRED_RESPONSES,
@@ -119,11 +120,10 @@ async def sync_reading_sessions(
             end_time=s.end_time,
             device_id=s.device_id,
             page_views=[
-                PageViewUploadData(
-                    start_xpoint=p.start_xpoint,
-                    end_xpoint=p.end_xpoint,
+                XPointPageView(
+                    xpoints=XPointRange.parse(p.start_xpoint, p.end_xpoint),
                     shown_at=p.shown_at,
-                    duration_seconds=p.duration_seconds,
+                    duration_ms=p.duration_seconds * 1000,
                 )
                 for p in s.page_views
             ],
