@@ -42,7 +42,7 @@ class ReadingSessionRecorder:
         self.store = store
         self.minimum_reading_time = minimum_reading_time
 
-    async def record_sessions(
+    async def record(
         self,
         book_id: BookId,
         user_id: UserId,
@@ -64,13 +64,13 @@ class ReadingSessionRecorder:
             refused=len(sessions) - len(kept),
         )
 
-    async def find_latest_session(
+    async def find_latest(
         self, book_id: BookId, user_id: UserId, device_id: str
     ) -> ReadingSession | None:
         """The session of the reader, book and device that started last."""
         return await self.store.find_latest(book_id, user_id, device_id)
 
-    async def begin_session(
+    async def begin(
         self,
         book_id: BookId,
         user_id: UserId,

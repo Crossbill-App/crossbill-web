@@ -17,18 +17,18 @@ export interface HighlightCreate {
   /** When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
   datetime: string;
   /**
-   * KOReader xpointer where the highlight starts
+   * KOReader xpoint where the highlight starts
    * @minLength 1
    */
   start_xpoint: string;
   /**
-   * KOReader xpointer where it ends
+   * KOReader xpoint where it ends
    * @minLength 1
    */
   end_xpoint: string;
   /** Highlight color from KOReader (e.g. 'gray', 'yellow') */
   color?: string | null;
-  /** Highlight drawer/style from KOReader (e.g. 'lighten', 'strikethrough') */
+  /** The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout') */
   drawer?: string | null;
   /** Note attached to the highlight in KOReader */
   note?: string | null;

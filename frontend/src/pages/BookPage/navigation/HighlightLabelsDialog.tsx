@@ -6,7 +6,7 @@ import { LabelNameField } from '@/components/highlights/LabelNameField.tsx';
 import { useHighlightLabelSave } from '@/components/highlights/useHighlightLabelSave.ts';
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
-import { deviceColorName, isLabelableColor } from '@/utils/colorUtils.ts';
+import { colorName, isLabelableColor } from '@/utils/colorUtils.ts';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
   const edits = useHighlightLabelSave(bookId, saveStatus);
 
   const { color } = label;
-  const colour = deviceColorName(color);
+  const colour = colorName(color);
 
   const submitName = () => {
     if (edits.isSaving || !isLabelableColor(color)) return;

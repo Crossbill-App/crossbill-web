@@ -1,4 +1,4 @@
-"""The Readium book-locations adapter: stored xpointers to Readium Locators and
+"""The Readium book-locations adapter: stored xpoints to Readium Locators and
 back, through crossbill-location.
 
 It needs no mocking to exercise: EPUB bytes in, Locators out and back, with the
@@ -257,7 +257,7 @@ class TestXPointToLocatorFailure:
 
         assert book.caret_locator_of(nowhere) is None
 
-    def test_an_xpointer_into_an_older_dom_is_none(self, book: ReadiumBookLocations) -> None:
+    def test_an_xpoint_into_an_older_dom_is_none(self, book: ReadiumBookLocations) -> None:
         assert book.caret_locator_of(BOXED_POINT) is None
 
     @pytest.mark.parametrize("spelling", ["", "not an xpoint", "/body/DocFragment[1]/body/p_1"])
@@ -307,7 +307,7 @@ class TestLocatorToPlacement:
         assert placement.offsets == book.range_of(REPEATED_SENTENCE)
         assert placement.confidence is PlacementConfidence.EXACT
 
-    def test_xpointers_are_written_in_crengines_spelling(self, book: ReadiumBookLocations) -> None:
+    def test_xpoints_are_written_in_crengines_spelling(self, book: ReadiumBookLocations) -> None:
         """``text()`` takes an index only where its element has more than one text node."""
         spanning = derived(book, SPANNING_EMPHASIS)
         assert spanning.text.highlight == SPANNING_EMPHASIS_TEXT

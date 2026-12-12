@@ -16,7 +16,7 @@ from structlog.testing import capture_logs
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset
-from tests.conftest import MINIMUM_SESSION_SECONDS
+from tests.conftest import MINIMUM_READING_TIME_SECONDS
 from tests.test_locator_ingest import (
     CH1_P1,
     NOT_WELL_FORMED_EPUB,
@@ -159,10 +159,13 @@ async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
 @pytest.mark.parametrize(
     ("seconds_on_screen", "created", "refused"),
     [
-        ((MINIMUM_SESSION_SECONDS - 1,), 0, 1),
-        ((MINIMUM_SESSION_SECONDS,), 1, 0),
+        ((MINIMUM_READING_TIME_SECONDS - 1,), 0, 1),
+        ((MINIMUM_READING_TIME_SECONDS,), 1, 0),
         (
-            (MINIMUM_SESSION_SECONDS // 2, MINIMUM_SESSION_SECONDS - MINIMUM_SESSION_SECONDS // 2),
+            (
+                MINIMUM_READING_TIME_SECONDS // 2,
+                MINIMUM_READING_TIME_SECONDS - MINIMUM_READING_TIME_SECONDS // 2,
+            ),
             1,
             0,
         ),
@@ -197,7 +200,7 @@ async def test_a_page_view_the_book_cannot_place_adds_no_time_on_screen(
 ) -> None:
     session = reading_session(
         "kobo-1",
-        page_view(CH1_P1, CH1_P3_END, "10:05:00", MINIMUM_SESSION_SECONDS - 1),
+        page_view(CH1_P1, CH1_P3_END, "10:05:00", MINIMUM_READING_TIME_SECONDS - 1),
         page_view(UNPLACEABLE_START, CH1_P4, "10:30:00", DAY_SECONDS),
     )
 

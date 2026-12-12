@@ -14,7 +14,7 @@ from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from tests.conftest import (
-    MINIMUM_SESSION_SECONDS,
+    MINIMUM_READING_TIME_SECONDS,
     attach_minimal_epub,
     create_test_book,
     create_test_highlight,
@@ -197,7 +197,9 @@ class TestUploadReadingSessions:
                 "2024-01-17T11:00:00Z",
                 device_id="too-short",
                 page_views=[
-                    page_view(CH1_P1, PLACEABLE_END, duration_seconds=MINIMUM_SESSION_SECONDS - 1)
+                    page_view(
+                        CH1_P1, PLACEABLE_END, duration_seconds=MINIMUM_READING_TIME_SECONDS - 1
+                    )
                 ],
             ),
             upload(

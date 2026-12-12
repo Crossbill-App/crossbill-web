@@ -106,7 +106,7 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
     assert unedited["datetime_updated"] is None
-    # Synced without a colour or a drawer, so it took the defaults.
+    # Synced without a colour or a drawing style, so it took the defaults.
     assert (unedited["device_color"], unedited["device_style"]) == ("gray", "lighten")
 
 
@@ -164,7 +164,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
 
     recoloured = await client.patch(
         f"/api/v1/books/{ereader_book.id}/highlights/{item['id']}/color",
-        json={"device_color": "red", "device_style": "lighten"},
+        json={"color": "red", "drawing_style": "lighten"},
     )
     assert recoloured.status_code == 200, recoloured.text
 

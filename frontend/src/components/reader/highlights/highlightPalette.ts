@@ -4,7 +4,7 @@ import { LABEL_COLORS } from '@/utils/colorUtils.ts';
 /** One colour a highlight can be made in, as the popover offers it. */
 export interface HighlightColor {
   /** The name KOReader stores, which is what the server draws the highlight in. */
-  device_color: LabelableColor;
+  color: LabelableColor;
   name: string;
   tint: string;
 }
@@ -12,12 +12,12 @@ export interface HighlightColor {
 /** The nine KOReader colours, each wearing the label it has in the book where it has one. */
 export const paletteFor = (labels: HighlightLabelInBook[]): HighlightColor[] =>
   LABEL_COLORS.flatMap((option) => {
-    const device_color = option.device_color;
-    if (!device_color) return [];
-    const label = labels.find((candidate) => candidate.color === device_color);
+    const color = option.color;
+    if (!color) return [];
+    const label = labels.find((candidate) => candidate.color === color);
     return [
       {
-        device_color,
+        color,
         name: label?.label || label?.global_label || option.name,
         tint: option.value,
       },

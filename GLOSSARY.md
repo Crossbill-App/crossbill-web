@@ -96,50 +96,51 @@ Where a user left off in a book. The Web Reader opens a book at the later of
 two: the position it last stored itself, and the Stop of the latest Reading
 Session another device recorded. The e-reader keeps its own place and never
 reads this.
-_Avoid_: progress (see Reading Stage), bookmark, last page
+_Avoid_: progress (see Progress), bookmark, last page
+
+**Progress**:
+How far through a Book the reader has got: where the latest Reading Session's
+Stop lies, as a share of the book's text. Inferred from reading, unlike the
+Reading Stage, which the user declares.
+_Avoid_: completion
 
 **xpoint**:
 A place in a Book as KOReader writes it: a path to an element in one of the
-EPUB's files and a count of characters into its text. It is KOReader's term. A
-Highlight and a Chapter store the xpoints they start and end at, and a Reading
-Session its Stop. The xpoint is the canonical position: the
-Character Offset and the Locator are derived from it, and where one of them
-disagrees with it the xpoint is right. It is kept exactly as the e-reader sent
-it, because KOReader recognises its own highlights by comparing the strings.
+EPUB's files and a count of characters into its text. It is KOReader's term.
+The xpoint is the canonical position: the Character Offset and the Locator are
+derived from it, and where one of them disagrees with it the xpoint is right.
+KOReader recognises its own highlights by their xpoints, so Crossbill keeps
+each one exactly as the e-reader sent it.
 _Avoid_: xpointer, XPath, position (bare)
 
 **Character Offset**:
 The number of characters of rendered text from the start of a Book to a place
-in it. It is the one coordinate that order, containment and progress are
-computed on. It is always derived from the xpoint, which stays the canonical
-position, and never stands in for it.
+in it, derived from the xpoint. It is what puts places in order and measures
+the text between them.
 _Avoid_: position (bare), char index
 
 **Locator**:
 A place or a stretch of text in a Book in the form the Web Reader can open: the
 file inside the EPUB and, where known, an element in that file and the text at
 the place with the text either side of it. It is Readium's term. A Locator is
-derived from the xpoint, which stays the canonical position, whenever the Web
-Reader asks for one, and is never stored. The Web Reader makes its own to say
-where the reader is or what they selected; that one is converted to an xpoint,
-and only the browser's own reading position keeps it. A Highlight whose two ends
-lie in different files of the EPUB has no Locator.
+derived from the xpoint, and one the Web Reader sends is placed before anything
+is stored. A Highlight whose two ends lie in different files of the EPUB has no
+Locator.
 _Avoid_: anchor, CFI, position (bare)
 
 **Placement**:
-Where in a Book something a reader sent lies, found as xpoints and Character
+Where in a Book something a reader sent lies, as xpoints and Character
 Offsets: a Highlight's passage, a Page View's text, a Reading Position. A
 Locator from the Web Reader places exactly by its quote, or only approximately
 when it carries no text; a Highlight and a Page View accept only an exact
-placement. What cannot be placed is refused.
-_Avoid_: resolution, anchoring, location, position (bare)
+placement. What cannot be placed is not stored.
+_Avoid_: resolution, anchoring, anchor, location, position (bare)
 
 **Caret**:
 A place in a Book with no extent: the point between two characters, where a
 stretch of text would start or end. A Reading Session stops at a Caret, and a
-tap in the Web Reader lands on one. It has an xpoint, a Character Offset and a
-Locator like any place in a Book, and its Locator quotes no text. A Caret lies
-in one file of the EPUB, so unlike a Highlight it always has a Locator.
+tap in the Web Reader lands on one. A Caret lies in one file of the EPUB, so
+unlike a Highlight it always has a Locator, which quotes no text.
 _Avoid_: point, cursor, position (bare)
 
 **Page View**:
@@ -244,8 +245,8 @@ _Avoid_: card, quiz item, cloze
 
 **Flashcard Review**:
 One grading of a flashcard — _again_, _hard_, _good_ or _easy_ — at the time
-the client gave it. A flashcard's reviews are the source of truth for its
-schedule; the schedule is recomputed from them when a review arrives late.
+the user gave it. A flashcard's schedule follows from its reviews alone, in the
+order they were given, whatever order they arrive in.
 _Avoid_: repetition, answer, attempt
 
 **Due Flashcard**:
@@ -286,8 +287,14 @@ drawing styles are the ones a highlight stores. It can pull chapter digests
 back down for reading on the device, as well as the server's copy of a book's
 highlights.
 When two e-readers edit the same highlight, the newer edit wins.
-_Avoid_: client, device, KOReader (when speaking of the role rather than the
-software)
+_Avoid_: client, device (that is any reader, see Device), KOReader (when
+speaking of the role rather than the software)
+
+**Device**:
+Whichever reader sent something: an e-reader, told apart from the others by
+its own id, or the Web Reader. A Highlight records the device it was made on,
+and a Reading Session the device that recorded it.
+_Avoid_: client
 
 **Web Reader**:
 The reader built into Crossbill that shows a book's EPUB in the browser. Like

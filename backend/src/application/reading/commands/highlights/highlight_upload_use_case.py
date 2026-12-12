@@ -44,7 +44,7 @@ class HighlightUploadData:
     start_xpoint: str
     end_xpoint: str
     color: str | None = None
-    drawer: str | None = None
+    drawing_style: str | None = None
     datetime_updated: dt | None = None
     koreader_note: str | None = None
     # Set by the device for a highlight it created after its last pull; tells a
@@ -232,11 +232,11 @@ class HighlightUploadUseCase:
         book_id: BookId,
     ) -> None:
         """
-        Carry the e-reader's note, colour and drawer edits onto Duplicates.
+        Carry the e-reader's note, colour and drawing style edits onto Duplicates.
 
         A note or highlighter changed on the device after its highlight was
-        first uploaded arrives inside a duplicate, which deduplication
-        otherwise drops whole. Two devices can edit the same highlight, so the
+        first uploaded arrives inside a Duplicate, of which nothing else is
+        stored. Two devices can edit the same highlight, so the
         newest edit wins, as it does in KOReader itself: the device's
         ``datetime_updated`` (its creation ``datetime`` until it is first
         edited) is compared against the one stored, and the incoming edit is
@@ -250,7 +250,7 @@ class HighlightUploadUseCase:
         before that upload would never beat.
 
         An applied edit takes the incoming note, an empty one clearing the
-        stored note, and the colour and drawer the device sent; where it sent
+        stored note, and the colour and drawing style the device sent; where it sent
         none, the stored one stays. A soft-deleted highlight, or a Withheld
         one, takes no edits: what the reader deleted stays as it was.
 
@@ -306,7 +306,7 @@ def _placed(
         origin_device_id=device_id,
         revive=data.is_new,
         color=data.color,
-        drawing_style=data.drawer,
+        drawing_style=data.drawing_style,
         koreader_updated_at=data.datetime_updated,
         koreader_note=data.koreader_note,
     )

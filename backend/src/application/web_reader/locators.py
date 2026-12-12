@@ -16,7 +16,7 @@ class LocatorNotFoundError(Exception):
 
     The quote is not in the resource the ``href`` names, the ``href`` names no
     document of the book, the Locator carries neither text nor a progression, or
-    the place holds no text an xpointer can name.
+    the place holds no text an xpoint can name.
     """
 
 

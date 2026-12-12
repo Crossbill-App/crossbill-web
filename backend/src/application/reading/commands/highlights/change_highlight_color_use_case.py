@@ -52,7 +52,7 @@ class ChangeHighlightColorUseCase:
             highlight_id: The highlight to recolour.
             user_id: Whose highlight it is.
             color: The colour to draw it in.
-            drawing_style: The drawer to draw it with; the highlight keeps its
+            drawing_style: The drawing style to draw it with; the highlight keeps its
                 own when this is omitted.
 
         Returns:

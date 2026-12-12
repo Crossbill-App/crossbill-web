@@ -72,7 +72,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   // Never undefined: the palette is the nine colours, and a stored colour
   // outside them is read back as the default.
   const selectedColor =
-    palette.find((color) => color.device_color === preferences.highlightColor) ?? palette[0];
+    palette.find((option) => option.color === preferences.highlightColor) ?? palette[0];
   const [appearanceAnchor, setAppearanceAnchor] = useState<Element | null>(null);
   const theme = useTheme();
   const pageColors = readerPageColors(theme, preferences.pageColor);
@@ -260,7 +260,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
         rect={book.selection?.rect ?? null}
         palette={palette}
         selected={selectedColor}
-        onSelect={(color) => setPreferences({ ...preferences, highlightColor: color.device_color })}
+        onSelect={(option) => setPreferences({ ...preferences, highlightColor: option.color })}
         onHighlight={() => workflow.highlight(selectedColor)}
         onExtend={workflow.extend}
         onCancel={book.clearSelection}

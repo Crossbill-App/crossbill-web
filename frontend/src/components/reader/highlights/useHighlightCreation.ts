@@ -60,10 +60,10 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
     }
   };
 
-  const create = (location: EbookLocation, color: HighlightColor) => {
+  const create = (location: EbookLocation, option: HighlightColor) => {
     sequence.current += 1;
     const madeAt = DateTime.now().toISO();
-    const standIn = standInDecoration(sequence.current, location, color.tint);
+    const standIn = standInDecoration(sequence.current, location, option.tint);
     setStandIns((current) => [...current, standIn]);
 
     void (async () => {
@@ -71,7 +71,7 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
         const created = await createHighlight(bookId, {
           locator: location,
           datetime: madeAt,
-          device_color: color.device_color,
+          color: option.color,
         });
         await placeLocator(created.id);
         // Awaited so the stand-in stays until the saved highlight can be drawn.

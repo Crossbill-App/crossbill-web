@@ -11,7 +11,7 @@ import type { LabelableColor } from './labelableColor.ts';
  */
 export interface HighlightColorChange {
   /** One of the nine KOReader colours */
-  device_color: LabelableColor;
-  /** The drawer to draw it with; the highlight keeps its own when omitted */
-  device_style?: string | null;
+  color: LabelableColor;
+  /** The drawing style to draw it with; the highlight keeps its own when omitted */
+  drawing_style?: string | null;
 }

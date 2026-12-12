@@ -2,7 +2,7 @@ import { useGetBookHighlightLabels } from '@/api/generated/highlight-labels/high
 import type { HighlightLabelInBook } from '@/api/generated/model';
 import { LabelChip } from '@/components/highlights/LabelChip.tsx';
 import { EditIcon, PaletteIcon } from '@/theme/Icons.tsx';
-import { deviceColorName } from '@/utils/colorUtils.ts';
+import { colorName } from '@/utils/colorUtils.ts';
 import { Box, Button } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ interface HighlightLabelsListProps {
 }
 
 const getLabelDisplayName = (label: HighlightLabelInBook): string =>
-  label.label || label.global_label || deviceColorName(label.color);
+  label.label || label.global_label || colorName(label.color);
 
 export const HighlightLabelsList = ({
   bookId,

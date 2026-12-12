@@ -23,7 +23,7 @@ export interface SelectionHighlightCreate {
   /** What the reader wrote about the passage. Stored as the highlight's device-side note, which is the one an e-reader shows and edits. */
   note?: string | null;
   /** The colour to draw the highlight in: one of the nine KOReader colours. It wears the label that colour has in the book. Defaults to `gray`. */
-  device_color?: LabelableColor | null;
-  /** The drawer the colour is drawn with. Sent alongside `device_color`, and defaults to KOReader's `lighten` when it is omitted. */
-  device_style?: string | null;
+  color?: LabelableColor | null;
+  /** The drawing style the colour is drawn with. Sent alongside `color`, and defaults to KOReader's `lighten` when it is omitted. */
+  drawing_style?: string | null;
 }

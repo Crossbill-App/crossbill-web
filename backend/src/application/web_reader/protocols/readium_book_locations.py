@@ -33,7 +33,7 @@ class ReadiumBookLocations(BookLocations, Protocol):
 
         Raises:
             LocatorNotFoundError: If this book does not hold the place the Locator
-                names, or the place holds no text an xpointer can name.
+                names, or the place holds no text an xpoint can name.
         """
         ...
 

@@ -8,24 +8,19 @@ import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
-import {
-  deviceColorName,
-  isLabelableColor,
-  LABEL_COLORS,
-  type ColorOption,
-} from '@/utils/colorUtils.ts';
+import { colorName, isLabelableColor, LABEL_COLORS, type ColorOption } from '@/utils/colorUtils.ts';
 import { Box, Divider, Popover, Typography } from '@mui/material';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The nine colours KOReader draws with, the ones a highlight can be marked in. */
-const DEVICE_COLOR_OPTIONS: readonly ColorOption[] = LABEL_COLORS.filter(
-  (option) => option.device_color
+const LABELABLE_COLOR_OPTIONS: readonly ColorOption[] = LABEL_COLORS.filter(
+  (option) => option.color
 );
 
 /** The swatch standing for a KOReader colour, which is how the picker marks it chosen. */
-const deviceColorSwatch = (device_color: string): string | null =>
-  DEVICE_COLOR_OPTIONS.find((option) => option.device_color === device_color)?.value ?? null;
+const swatchFor = (color: string): string | null =>
+  LABELABLE_COLOR_OPTIONS.find((option) => option.color === color)?.value ?? null;
 
 interface HighlightStyleContentProps {
   bookId: number;
@@ -86,15 +81,15 @@ const HighlightStyleContent = ({
     submitRef.current = handleLabelSubmit;
   });
 
-  const handleDeviceColorChange = (swatch: string) => {
-    const chosen = DEVICE_COLOR_OPTIONS.find((option) => option.value === swatch)?.device_color;
+  const handleColorChange = (swatch: string) => {
+    const chosen = LABELABLE_COLOR_OPTIONS.find((option) => option.value === swatch)?.color;
     if (!chosen || chosen === color) return;
     saveStatus.saving();
-    // No drawer is sent, so the server keeps the one the highlight has.
-    colorMutation.mutate({ bookId, highlightId, data: { device_color: chosen } });
+    // No drawing style is sent, so the server keeps the one the highlight has.
+    colorMutation.mutate({ bookId, highlightId, data: { color: chosen } });
   };
 
-  const labelFor = t('highlights.stylePopover.labelFor', { colour: deviceColorName(color) });
+  const labelFor = t('highlights.stylePopover.labelFor', { colour: colorName(color) });
 
   return (
     <Box sx={{ p: 2, width: 300 }}>
@@ -103,9 +98,9 @@ const HighlightStyleContent = ({
       </Typography>
       <ColorSwatchPicker
         label={t('common.labels.highlightColour')}
-        colors={DEVICE_COLOR_OPTIONS}
-        value={deviceColorSwatch(color)}
-        onChange={handleDeviceColorChange}
+        colors={LABELABLE_COLOR_OPTIONS}
+        value={swatchFor(color)}
+        onChange={handleColorChange}
       />
 
       <Divider sx={{ my: 2 }} />

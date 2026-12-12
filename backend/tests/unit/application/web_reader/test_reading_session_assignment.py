@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
-from src.application.web_reader.services.session_assigner import assign
+from src.application.web_reader.services.reading_session_assigner import assign
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,

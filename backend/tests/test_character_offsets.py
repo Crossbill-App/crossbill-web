@@ -55,7 +55,7 @@ async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
     row = await stored(db_session, PLACEABLE_TEXT)
 
     response = await client.patch(
-        f"/api/v1/books/{uploaded_book_id}/highlights/{row.id}/color", json={"device_color": "red"}
+        f"/api/v1/books/{uploaded_book_id}/highlights/{row.id}/color", json={"color": "red"}
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
@@ -64,7 +64,7 @@ async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
 
 @pytest.mark.parametrize(
     ("start", "end"),
-    [(UNPLACEABLE_START, UNPLACEABLE_END), ("not an xpointer", PLACEABLE_END)],
+    [(UNPLACEABLE_START, UNPLACEABLE_END), ("not an xpoint", PLACEABLE_END)],
     ids=["names-no-place", "malformed"],
 )
 async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
@@ -74,7 +74,7 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     start: str,
     end: str,
 ) -> None:
-    """The rest of the sync is stored beside it, a malformed xpointer included."""
+    """The rest of the sync is stored beside it, a malformed xpoint included."""
     response = await sync(
         plugin_client,
         [

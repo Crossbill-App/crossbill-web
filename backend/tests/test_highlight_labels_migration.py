@@ -49,13 +49,19 @@ def connection() -> Iterator[sa.Connection]:
         yield connection
 
 
-def style(id: int, color: str | None, drawer: str | None, label: str | None, **columns: Any) -> Any:  # noqa: ANN401
+def style(
+    id: int,
+    color: str | None,
+    drawing_style: str | None,
+    label: str | None,
+    **columns: Any,  # noqa: ANN401
+) -> Any:  # noqa: ANN401
     return {
         "id": id,
         "user_id": USER,
         "book_id": BOOK,
         "device_color": color,
-        "device_style": drawer,
+        "device_style": drawing_style,
         "label": label,
         "ui_color": None,
         **columns,

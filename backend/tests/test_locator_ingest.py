@@ -1,7 +1,7 @@
 """The two KOReader syncs place what they store against the book's EPUB, and derive
 no Readium Locator: the Web Reader derives one when it reads.
 
-The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
+The fixture book is ``tests/fixtures/minimal.epub``, and the xpoints below are
 the ones the adapter's own tests verified against it.
 """
 
@@ -19,7 +19,7 @@ from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
     EREADER_CLIENT_BOOK_ID,
     MINIMAL_EPUB,
-    MINIMUM_SESSION_SECONDS,
+    MINIMUM_READING_TIME_SECONDS,
     upload_epub,
 )
 from tests.epub_builders import with_member
@@ -106,7 +106,7 @@ def page_view(
     start_xpoint: str,
     end_xpoint: str,
     shown_at: str = "10:05:00",
-    duration_seconds: int = MINIMUM_SESSION_SECONDS,
+    duration_seconds: int = MINIMUM_READING_TIME_SECONDS,
 ) -> dict[str, Any]:
     """One Page View as the plugin sends it, shown at ``shown_at`` on 2024-01-15."""
     return {

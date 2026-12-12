@@ -163,8 +163,11 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOW_USER_REGISTRATIONS", "ALLOW_USER_REGISTRATION"),
     )
 
-    # The least Reading Time, in seconds, a session synced from KOReader needs to be kept.
-    MINIMUM_READING_SESSION_DURATION: int = 120
+    # The least Reading Time a Reading Session synced from KOReader needs to be kept.
+    MINIMUM_READING_TIME_SECONDS: int = 120
+    # A retired name of MINIMUM_READING_TIME_SECONDS. Setting it refuses to start, so a
+    # deployment that sets it is not given the default unnoticed.
+    MINIMUM_READING_SESSION_DURATION: str | None = None
 
     # A Web Reader Page View shown more than this many seconds after the latest session
     # ended begins a new session; one longer than this is refused, so a tab left open
@@ -282,6 +285,13 @@ class Settings(BaseSettings):
             )
             raise ValueError(msg)
         return normalized
+
+    @field_validator("MINIMUM_READING_SESSION_DURATION", mode="after")
+    @classmethod
+    def refuse_minimum_reading_session_duration(cls, value: str | None) -> None:
+        if value is not None:
+            msg = "MINIMUM_READING_SESSION_DURATION is now MINIMUM_READING_TIME_SECONDS: rename it"
+            raise ValueError(msg)
 
     @model_validator(mode="after")
     def validate_jwt_secret_keys(self) -> "Settings":

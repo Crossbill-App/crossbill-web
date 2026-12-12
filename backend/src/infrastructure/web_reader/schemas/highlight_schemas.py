@@ -52,26 +52,26 @@ class SelectionHighlightCreate(BaseModel):
             "device-side note, which is the one an e-reader shows and edits."
         ),
     )
-    device_color: LabelableColor | None = Field(
+    color: LabelableColor | None = Field(
         None,
         description=(
             "The colour to draw the highlight in: one of the nine KOReader colours. "
             f"It wears the label that colour has in the book. Defaults to `{DEFAULT_COLOR}`."
         ),
     )
-    device_style: DeviceField | None = Field(
+    drawing_style: DeviceField | None = Field(
         None,
         description=(
-            "The drawer the colour is drawn with. Sent alongside `device_color`, and "
+            "The drawing style the colour is drawn with. Sent alongside `color`, and "
             f"defaults to KOReader's `{DEFAULT_DRAWING_STYLE}` when it is omitted."
         ),
     )
 
     @model_validator(mode="after")
-    def require_a_colour_for_a_drawer(self) -> "SelectionHighlightCreate":
-        """Refuse a drawer that arrives with no colour to draw."""
-        if self.device_style is not None and self.device_color is None:
-            raise ValueError("device_style needs the device_color it draws")
+    def require_a_colour_for_a_drawing_style(self) -> "SelectionHighlightCreate":
+        """Refuse a drawing style that arrives with no colour to draw."""
+        if self.drawing_style is not None and self.color is None:
+            raise ValueError("drawing_style needs the color it draws")
         return self
 
     @model_validator(mode="after")

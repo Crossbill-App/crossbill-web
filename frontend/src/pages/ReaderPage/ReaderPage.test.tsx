@@ -812,7 +812,7 @@ test('a book opens where the reader left off', async () => {
 });
 
 test('a place the e-reader recorded opens the same way', async () => {
-  // A place derived from an xpointer carries no position number: the server
+  // A place derived from an xpoint carries no position number: the server
   // computes a progression against the EPUB and leaves the position list to
   // whoever holds one.
   const { screen } = await aBookResumingAt(

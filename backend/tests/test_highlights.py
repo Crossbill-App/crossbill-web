@@ -179,7 +179,7 @@ class TestHighlightsUpload:
     @pytest.mark.parametrize(
         "page",
         [214, "/body/DocFragment[1]/body/div/p[1]/text().0"],
-        ids=["page number", "xpointer"],
+        ids=["page number", "xpoint"],
     )
     async def test_upload_ignores_the_page_the_plugin_sends(
         self,
@@ -188,7 +188,7 @@ class TestHighlightsUpload:
         create_book: CreateBookFunc,
         page: int | str,
     ) -> None:
-        """KOReader sends its page number, or the xpointer when it has none."""
+        """KOReader sends its page number, or the xpoint when it has none."""
         book = await create_book({"client_book_id": "client-with-page", "title": "With Page"})
 
         response = await plugin_client.post(
@@ -607,7 +607,7 @@ class TestHighlightsUpload:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """An edit from a device that sends no colour or drawer leaves both as stored."""
+        """An edit from a device that sends no colour or drawing style leaves both as stored."""
         highlight = {
             "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",

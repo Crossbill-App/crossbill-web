@@ -28,7 +28,7 @@ from src.application.web_reader.protocols.readium_book_locations import (
 from src.application.web_reader.protocols.web_reading_position_store import (
     WebReadingPositionStoreProtocol,
 )
-from src.application.web_reader.services.session_assigner import SessionAssigner
+from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
@@ -46,12 +46,12 @@ class SaveReadingPositionUseCase:
     """Store a reading position from the browser, and give its Page Views to sessions.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointer (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
+    xpoint (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
     it so the browser can be put back exactly where it was.
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser
     reading reach the progress bar and the reading statistics without either knowing
-    the web reader exists. Which session each joins is the :class:`SessionAssigner`'s
+    the web reader exists. Which session each joins is the :class:`ReadingSessionAssigner`'s
     to decide, by the Page View's own time.
     """
 
@@ -59,7 +59,7 @@ class SaveReadingPositionUseCase:
         self,
         book_repository: BookRepositoryProtocol,
         position_store: WebReadingPositionStoreProtocol,
-        session_assigner: SessionAssigner,
+        reading_session_assigner: ReadingSessionAssigner,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
         book_locations_service: ReadiumBookLocationsServiceProtocol,
@@ -67,7 +67,7 @@ class SaveReadingPositionUseCase:
     ) -> None:
         self.book_repository = book_repository
         self.position_store = position_store
-        self.session_assigner = session_assigner
+        self.reading_session_assigner = reading_session_assigner
         self.transaction = transaction
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
@@ -148,7 +148,7 @@ class SaveReadingPositionUseCase:
                 recorded_at=min(as_aware(recorded_at), now),
             )
         )
-        await self.session_assigner.assign_page_views(book.id, user, placed)
+        await self.reading_session_assigner.assign_page_views(book.id, user, placed)
         await self.transaction.commit()
 
         if recorded is not None:

@@ -36,7 +36,7 @@ def _drop_offset(value: dt) -> dt:
 
 DeviceDatetime = Annotated[dt, AfterValidator(_drop_offset)]
 
-# A device colour or drawer name, as wide as the column it is stored in.
+# An e-reader's name for a Colour or a Drawing Style, as wide as the column it is stored in.
 DeviceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
@@ -69,14 +69,15 @@ class HighlightCreate(HighlightBase):
     """Schema for creating a Highlight."""
 
     start_xpoint: str = Field(
-        ..., min_length=1, description="KOReader xpointer where the highlight starts"
+        ..., min_length=1, description="KOReader xpoint where the highlight starts"
     )
-    end_xpoint: str = Field(..., min_length=1, description="KOReader xpointer where it ends")
+    end_xpoint: str = Field(..., min_length=1, description="KOReader xpoint where it ends")
     color: str | None = Field(
         None, description="Highlight color from KOReader (e.g. 'gray', 'yellow')"
     )
     drawer: str | None = Field(
-        None, description="Highlight drawer/style from KOReader (e.g. 'lighten', 'strikethrough')"
+        None,
+        description="The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')",
     )
     note: str | None = Field(None, description="Note attached to the highlight in KOReader")
     datetime_updated: DeviceDatetime | None = Field(
@@ -343,10 +344,10 @@ class HighlightColorLabel(BaseModel):
 class HighlightColorChange(BaseModel):
     """The colour one highlight should be drawn in from now on."""
 
-    device_color: LabelableColor = Field(..., description="One of the nine KOReader colours")
-    device_style: DeviceName | None = Field(
+    color: LabelableColor = Field(..., description="One of the nine KOReader colours")
+    drawing_style: DeviceName | None = Field(
         None,
-        description="The drawer to draw it with; the highlight keeps its own when omitted",
+        description="The drawing style to draw it with; the highlight keeps its own when omitted",
     )
 
 
