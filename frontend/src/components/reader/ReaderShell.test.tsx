@@ -168,11 +168,11 @@ const A_TOC: EbookTocEntry[] = [
 
 const aBookWithContents = (): Partial<OpenedEbook> => ({ toc: A_TOC, tocHref: A_TOC[0].href });
 
-/** The shell with the book on screen at its first page. */
 /** The footer's share of the book read, shown once the book is up. */
 const expectTheBookOpen = (screen: Screen, timeout?: number) =>
   expect.element(screen.getByText(/^\d+%$/), { timeout }).toBeVisible();
 
+/** The shell with the book on screen at its first page. */
 const anOpenBook = async (
   opened: Partial<OpenedEbook> = {},
   props: Partial<ReaderShellProps> = {}

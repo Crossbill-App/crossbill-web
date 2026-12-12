@@ -33,7 +33,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     """
     Reading session aggregate root.
 
-    Represents one sitting of reading: its Page Views and where the reader stopped.
+    Represents one continuous stretch of reading: its Page Views and where the reader
+    stopped.
 
     Business Rules:
     - Start time must be before end time
@@ -62,8 +63,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def __post_init__(self) -> None:
         """Validate invariants."""
-        # Read as instants, because a session extended in place carries an end time from
-        # the server's clock beside a start time the store handed back without a zone.
+        # Read as instants, so a time without a zone compares as the UTC every store records.
         if as_aware(self.end_time) < as_aware(self.start_time):
             raise DomainError("End time must be after start time")
 

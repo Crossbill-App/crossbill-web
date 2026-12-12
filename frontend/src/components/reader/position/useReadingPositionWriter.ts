@@ -122,8 +122,7 @@ export const useReadingPositionWriter = (bookId: number) => {
   }, [pageViews]);
 
   useEffect(() => {
-    // Coming back to a hidden tab is the same sitting, so it flushes what is
-    // pending and leaves the session open; the page on screen only pauses.
+    // Hiding the tab flushes what is pending; the page on screen only pauses.
     const flushIfHidden = () => {
       if (document.visibilityState !== 'hidden') {
         pageViews.shown();
@@ -133,7 +132,7 @@ export const useReadingPositionWriter = (bookId: number) => {
       sendPending(true);
     };
     document.addEventListener('visibilitychange', flushIfHidden);
-    // Closing the tab or reloading unmounts nothing, so the sitting is ended here.
+    // Closing the tab or reloading unmounts nothing, so the last write is sent here.
     window.addEventListener('pagehide', close);
     // A page brought back from the back-forward cache was closed by its pagehide.
     const reopen = (event: PageTransitionEvent) => {
