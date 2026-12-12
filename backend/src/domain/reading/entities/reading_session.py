@@ -20,8 +20,8 @@ from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
 
-class Refusal(StrEnum):
-    """Why a session is not stored. Each is permanent: no later send changes it."""
+class ReadingSessionRefusal(StrEnum):
+    """Why a Reading Session is not stored. Each is permanent: no later send changes it."""
 
     END_BEFORE_START = "end_before_start"
     TOO_SHORT = "too_short"
@@ -143,11 +143,11 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         self.stopped_at = _start_of_last_shown(page_views)
         self._record_page_views(list(page_views))
 
-    def refusal(self, minimum_reading_time: timedelta) -> Refusal | None:
+    def refusal(self, minimum_reading_time: timedelta) -> ReadingSessionRefusal | None:
         """Why the session is not worth storing, or ``None`` when it is."""
         reading_time = sum((page_view.duration for page_view in self._new_page_views), timedelta())
         if reading_time < minimum_reading_time:
-            return Refusal.TOO_SHORT
+            return ReadingSessionRefusal.TOO_SHORT
         return None
 
     @property

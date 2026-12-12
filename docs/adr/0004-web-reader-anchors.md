@@ -1801,9 +1801,9 @@ Web Reader minimum, the opening write and the idle gap of *Amendment 19*.
 - **Each reader places its own Page Views first**, through
   `place_reported_page_views`: KOReader reports xpoint ranges and the Web Reader
   Locator pairs. The recorder takes only placed Page Views. A Page View that
-  cannot be placed is dropped and logged as `dropping_page_view` with one reason:
-  `not_in_book`, `not_exact`, `outside_shown_window`, `longer_than_limit` or
-  `malformed`, and `late` in the Web Reader (below).
+  cannot be placed is refused and logged as `refusing_page_view` with one reason:
+  `not_in_book`, `not_exact`, `end_before_start`, `outside_shown_window` or
+  `longer_than_limit`, and `late` in the Web Reader (below).
 - **Every session stops where the last Page View shown starts**, and its stop
   Locator is derived from that place. In the Web Reader it is the last shown of
   the write that grew the session. The Web Reader no longer stores the Locator the
@@ -1830,7 +1830,7 @@ the plugin minimum do not change.
   no more than `WEB_READING_SESSION_IDLE_SECONDS` after that session's end, and
   moves the end forward; otherwise it begins a new session, which the next ones
   are measured against. A write that spans a gap is split at it.
-- **A Page View shown before the latest session began is late, and dropped.** A
+- **A Page View shown before the latest session began is late, and refused.** A
   session begun since stands between it and any session it could join. Only two
   tabs writing out of order produce one.
 - **Which write carried a Page View does not matter.** An overtaken write's Page

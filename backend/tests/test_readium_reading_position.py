@@ -18,6 +18,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
+from structlog.testing import capture_logs
 
 from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
@@ -31,7 +32,7 @@ from src.main import app
 from tests.conftest import create_test_book, store_epub
 from tests.fakes import ObservedReadiumBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes, present
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
+from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, refusal_events, refusals_of_page_views
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -301,22 +302,26 @@ async def test_a_write_and_its_page_views_read_the_book_once(
 async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    response = await write(client, readable_book, locator(CH1_HREF, quote=THE_SAME_TWICE))
+    with capture_logs() as logs:
+        response = await write(client, readable_book, locator(CH1_HREF, quote=THE_SAME_TWICE))
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_position(db_session, readable_book) is None
+    assert refusal_events(logs) == ["refusing_weak_placement"]
 
 
 async def test_a_textless_locator_naming_only_an_element_is_rejected(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     """No element fallback: ``cssSelector`` and ``fragments`` place nothing."""
-    response = await write(
-        client, readable_book, locator(CH1_HREF, selector=CH1_SELECTOR, fragments=["#intro"])
-    )
+    with capture_logs() as logs:
+        response = await write(
+            client, readable_book, locator(CH1_HREF, selector=CH1_SELECTOR, fragments=["#intro"])
+        )
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_position(db_session, readable_book) is None
+    assert refusal_events(logs) == ["refusing_unplaceable_locator"]
 
 
 async def test_a_textless_locator_resolves_through_its_progression_whatever_element_it_names(
@@ -561,18 +566,20 @@ async def test_page_views_join_the_latest_session_up_to_the_idle_gap_after_it_en
     assert len(await stored_page_views(db_session)) == 2
 
 
-async def test_a_page_view_shown_before_the_latest_session_began_is_dropped(
+async def test_a_page_view_shown_before_the_latest_session_began_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     """Another tab's write began a session since: the late screen joins nothing."""
     await send(client, readable_book, clock, [page_view(10_000, 10_000)])
     clock.advance(1)
 
-    await send(client, readable_book, clock, [page_view(30_000, 2_000)])
+    with capture_logs() as logs:
+        await send(client, readable_book, clock, [page_view(30_000, 2_000)])
 
     [session] = await stored_sessions(db_session, readable_book)
     assert as_aware(session.start_time) == START - timedelta(seconds=10)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [10_000]
+    assert refusals_of_page_views(logs) == ["late"]
 
 
 async def test_an_overtaken_write_still_records_its_page_views(
@@ -595,7 +602,7 @@ async def test_an_overtaken_write_still_records_its_page_views(
     assert shown_at(stored) == START + timedelta(seconds=30)
 
 
-async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
+async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_refused(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     body = await send(
@@ -630,24 +637,53 @@ async def test_a_write_missing_the_page_views_field_is_refused(
     assert await stored_sessions(db_session, readable_book) == []
 
 
-async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_dropped(
+async def test_page_views_shown_outside_a_day_or_lasting_no_possible_time_are_refused(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     day_ms = 24 * 60 * 60 * 1000
-    await send(
-        client,
-        a_minute_in,
-        clock,
-        [
-            page_view(-1_000, 500),
-            page_view(day_ms + 1, 500),
-            page_view(30_000, -500),
-            page_view(30_000, 10**18),
-            page_view(day_ms, 1_000),
-        ],
-    )
+    with capture_logs() as logs:
+        await send(
+            client,
+            a_minute_in,
+            clock,
+            [
+                page_view(-1_000, 500),
+                page_view(day_ms + 1, 500),
+                page_view(30_000, -500),
+                page_view(30_000, 10**18),
+                page_view(day_ms, 1_000),
+            ],
+        )
 
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [1_000]
+    assert refusals_of_page_views(logs) == [
+        "outside_shown_window",
+        "outside_shown_window",
+        "end_before_start",
+        "longer_than_limit",
+    ]
+
+
+async def test_a_page_view_whose_last_words_come_before_its_first_is_refused(
+    client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
+) -> None:
+    with capture_logs() as logs:
+        await send(
+            client,
+            a_minute_in,
+            clock,
+            [
+                page_view(
+                    30_000,
+                    1_000,
+                    start=locator(CH1_HREF, quote=LAST_WORDS),
+                    end=locator(CH1_HREF, quote=FIRST_WORDS),
+                )
+            ],
+        )
+
+    assert await stored_page_views(db_session) == []
+    assert refusals_of_page_views(logs) == ["end_before_start"]
 
 
 @pytest.mark.parametrize("shown_ms_before_send", [10**18, -(10**18)])

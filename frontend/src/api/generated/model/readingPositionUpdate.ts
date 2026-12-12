@@ -13,7 +13,7 @@ import type { PageViewUpdate } from './pageViewUpdate.ts';
 export interface ReadingPositionUpdate {
   /** Where the reader now is */
   locator: BrowserLocatorSchema;
-  /** The screens seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is dropped. */
+  /** The screens seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is refused. */
   page_views: PageViewUpdate[];
   /** When the reader was there, by their own clock. Never read as later than the moment the request arrives. */
   recorded_at: string;

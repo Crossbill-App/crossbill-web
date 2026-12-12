@@ -5,6 +5,7 @@ The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
 the ones the adapter's own tests verified against it.
 """
 
+from collections.abc import MutableMapping
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +90,16 @@ async def stored(db_session: AsyncSession, text: str) -> models.Highlight:
     db_session.expire_all()
     result = await db_session.execute(select(models.Highlight).filter_by(text=text))
     return result.scalar_one()
+
+
+def refusal_events(logs: list[MutableMapping[str, Any]]) -> list[str]:
+    """The events logged for each Refusal, in the order logged."""
+    return [entry["event"] for entry in logs if entry["event"].startswith("refusing_")]
+
+
+def refusals_of_page_views(logs: list[MutableMapping[str, Any]]) -> list[str]:
+    """The reason logged for each refused Page View, in the order refused."""
+    return [entry["reason"] for entry in logs if entry["event"] == "refusing_page_view"]
 
 
 def page_view(

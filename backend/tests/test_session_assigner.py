@@ -109,7 +109,7 @@ async def test_writes_join_the_latest_session_and_begin_a_new_one_after_the_idle
     assert await page_view_count(db_session) == 3
 
 
-async def test_a_late_page_view_is_dropped_rather_than_stored(
+async def test_a_late_page_view_is_refused_rather_than_stored(
     db_session: AsyncSession, write: Write
 ) -> None:
     await write((2, 60))

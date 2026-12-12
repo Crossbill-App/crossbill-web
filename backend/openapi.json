@@ -10255,7 +10255,7 @@
             },
             "type": "array",
             "title": "Page Views",
-            "description": "The screens seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is dropped."
+            "description": "The screens seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is refused."
           },
           "recorded_at": {
             "type": "string",
@@ -10382,7 +10382,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Page Views",
-            "description": "Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is dropped; a session left with none is refused. The session stopped at the start of the one shown last."
+            "description": "Pages on screen during the session. One that does not resolve in the book, or lasts longer than a day, is refused; a session left with none is refused. The session stopped at the start of the one shown last."
           }
         },
         "type": "object",

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.reading.services.page_view_placement import PageViewDrop
+from src.application.reading.services.page_view_placement import PageViewRefusal
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
@@ -75,9 +75,9 @@ class SessionAssigner:
         assignment = assign(latest, page_views, self.idle_gap)
         for page_view in assignment.late:
             logger.warning(
-                "dropping_page_view",
+                "refusing_page_view",
                 book_id=book_id.value,
-                reason=PageViewDrop.LATE,
+                reason=PageViewRefusal.LATE,
                 shown_at=page_view.shown_at,
             )
         if latest is not None and assignment.joining:
