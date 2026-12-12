@@ -48,7 +48,7 @@ class BookXPoints:
 
 
 @dataclass(frozen=True)
-class PlacedHighlight:
+class HighlightPlacement:
     """Where a highlight lies in its book, and the chapter holding its start, if any."""
 
     offsets: CharacterRange
@@ -67,7 +67,7 @@ class BookOffsetsUpdate:
 
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterRange]
-    highlights: dict[HighlightId, PlacedHighlight]
+    highlights: dict[HighlightId, HighlightPlacement]
     sessions: dict[ReadingSessionId, CharacterOffset]
     positions: dict[WebReadingPositionId, CharacterOffset]
     page_views: dict[PageViewId, CharacterRange]

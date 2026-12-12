@@ -15,7 +15,7 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsStoreProtocol,
     BookOffsetsUpdate,
     BookXPoints,
-    PlacedHighlight,
+    HighlightPlacement,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
@@ -85,7 +85,7 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
         length=book_locations.length,
         chapters=chapters,
         highlights={
-            highlight_id: PlacedHighlight(span, chapter_at(chapters, span.start))
+            highlight_id: HighlightPlacement(span, chapter_at(chapters, span.start))
             for highlight_id, span in highlights.items()
         },
         sessions=_points(book_locations, rows.sessions),
