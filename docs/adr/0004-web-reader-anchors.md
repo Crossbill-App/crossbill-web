@@ -1912,7 +1912,8 @@ browser-Locator note under *Amendment 14*.
 Each highlight-Locator read, and each resume from a KOReader stop, parses the
 book. Measured 2026-12-12 on the 41 dev EPUBs, single cold runs: `open()` takes
 ~90 ms median and 387 ms at worst (6.9 MB); `locator_of` for every highlight of
-a book ~2 ms median and 15 ms at worst (159 highlights); `caret_at` 0.1 ms. The
-EPUB fetch from storage is not measured. A defect in the derivation breaks the
-Web Reader's drawing for that book instead of the KOReader sync. A cache owned by
-`web_reader`, behind the same query ports, is the follow-up if the cost is felt.
+a book ~2 ms median and 15 ms at worst (159 highlights); `caret_locator_of`
+0.1 ms. The EPUB fetch from storage is not measured. A defect in the derivation
+breaks the Web Reader's drawing for that book instead of the KOReader sync. A
+cache owned by `web_reader`, behind the same query ports, is the follow-up if
+the cost is felt.
