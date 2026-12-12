@@ -83,7 +83,7 @@ SHOWN_MS_BEFORE_SEND_BOUND = 10 * 365 * 24 * 60 * 60 * 1000
 
 
 class PageViewUpdate(BaseModel):
-    """One screen the reader saw since the last accepted write (ADR-0004, Amendment 9)."""
+    """One Page View the reader saw since the last accepted write (ADR-0004, Amendment 9)."""
 
     start: BrowserLocatorSchema = Field(
         ..., description="A quote of the first words on screen, with their cssSelector"
@@ -101,13 +101,13 @@ class PageViewUpdate(BaseModel):
 
 
 class ReadingPositionUpdate(BaseModel):
-    """What the reader sends as they read: where they are, and the screens they saw."""
+    """What the reader sends as they read: where they are, and the Page Views they saw."""
 
     locator: BrowserLocatorSchema = Field(..., description="Where the reader now is")
     page_views: list[PageViewUpdate] = Field(
         ...,
         description=(
-            "The screens seen since the last accepted write, possibly none. Each joins "
+            "The Page Views seen since the last accepted write, possibly none. Each joins "
             "the reader's latest reading session when shown within the idle gap after "
             "it ended, and otherwise begins one. One that cannot be placed, that stayed "
             "on screen longer than the idle gap, or that was shown before the latest "

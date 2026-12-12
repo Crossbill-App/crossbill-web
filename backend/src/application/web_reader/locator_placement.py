@@ -36,7 +36,7 @@ ACCEPTED_FOR_PAGE_VIEW = frozenset({PlacementConfidence.EXACT})
 
 @dataclass(frozen=True)
 class LocatorPageView:
-    """A screen the Web Reader reports: quotes of its first and last words."""
+    """A Page View the Web Reader reports: quotes of its first and last words."""
 
     start: Locator
     end: Locator
