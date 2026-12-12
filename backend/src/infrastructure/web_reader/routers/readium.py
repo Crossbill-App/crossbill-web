@@ -16,7 +16,7 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
-from src.application.web_reader.epub_locations import LocatorPageView
+from src.application.web_reader.locator_placement import LocatorPageView
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,

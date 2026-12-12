@@ -19,6 +19,17 @@ from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
 
+# A page turn arrives as a progression alone, which only ever places approximately;
+# a quote found in several places says nothing of where the reader is.
+ACCEPTED_FOR_POSITION = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
+
+# A highlight names one place: a quote found in several could anchor it over words never selected.
+ACCEPTED_FOR_HIGHLIGHT = frozenset({PlacementConfidence.EXACT})
+
+# A Page View is counted in characters: an approximate place miscounts them, and a quote
+# found in several places may name words on another page.
+ACCEPTED_FOR_PAGE_VIEW = frozenset({PlacementConfidence.EXACT})
+
 
 @dataclass(frozen=True)
 class LocatorPageView:
@@ -71,10 +82,10 @@ def place_locator_page_view(
     book_locations: ReadiumBookLocations, report: LocatorPageView
 ) -> PageViewPlace | PageViewDrop:
     """Where the book holds a Page View's first and last words, placed exactly."""
-    first_words = _exactly_placed(book_locations, report.start)
+    first_words = _placed_for_page_view(book_locations, report.start)
     if isinstance(first_words, PageViewDrop):
         return first_words
-    last_words = _exactly_placed(book_locations, report.end)
+    last_words = _placed_for_page_view(book_locations, report.end)
     if isinstance(last_words, PageViewDrop):
         return last_words
     return PageViewPlace(
@@ -83,16 +94,14 @@ def place_locator_page_view(
     )
 
 
-def _exactly_placed(
+def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
 ) -> Placement | PageViewDrop:
-    """A Page View is counted in characters, so a progression's approximate place will
-    not do, nor a quote that may name words on another page."""
     try:
         placement = book_locations.place(locator)
     except LocatorNotFoundError:
         return PageViewDrop.NOT_IN_BOOK
-    if placement.confidence is not PlacementConfidence.EXACT:
+    if placement.confidence not in ACCEPTED_FOR_PAGE_VIEW:
         return PageViewDrop.NOT_EXACT
     return placement
 
