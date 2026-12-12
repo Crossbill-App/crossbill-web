@@ -11,6 +11,7 @@ from src.domain.common.value_objects import (
     ChapterId,
     CharacterRange,
     HighlightId,
+    Placement,
     UserId,
     XPointRange,
 )
@@ -44,8 +45,10 @@ class HighlightMapper:
             created_at=orm_model.created_at,
             updated_at=orm_model.updated_at,
             chapter_id=ChapterId(orm_model.chapter_id) if orm_model.chapter_id else None,
-            xpoints=XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
-            offsets=CharacterRange(orm_model.start_offset, orm_model.end_offset),
+            placement=Placement(
+                XPointRange.parse(orm_model.start_xpoint, orm_model.end_xpoint),
+                CharacterRange(orm_model.start_offset, orm_model.end_offset),
+            ),
             color=orm_model.color,
             drawing_style=orm_model.drawing_style,
             deleted_at=orm_model.deleted_at,
@@ -82,10 +85,11 @@ class HighlightMapper:
         orm_model.chapter_id = domain_entity.chapter_id.value if domain_entity.chapter_id else None
         orm_model.text = domain_entity.text
         orm_model.content_hash = domain_entity.content_hash.value
-        orm_model.start_xpoint = domain_entity.xpoints.start.to_string()
-        orm_model.end_xpoint = domain_entity.xpoints.end.to_string()
-        orm_model.start_offset = domain_entity.offsets.start
-        orm_model.end_offset = domain_entity.offsets.end
+        xpoints, offsets = domain_entity.placement.xpoints, domain_entity.placement.offsets
+        orm_model.start_xpoint = xpoints.start.to_string()
+        orm_model.end_xpoint = xpoints.end.to_string()
+        orm_model.start_offset = offsets.start
+        orm_model.end_offset = offsets.end
         orm_model.color = domain_entity.color
         orm_model.drawing_style = domain_entity.drawing_style
         orm_model.deleted_at = domain_entity.deleted_at

@@ -11,6 +11,7 @@ from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
     CharacterRange,
+    Placement,
     ReadingSessionId,
     UserId,
     XPoint,
@@ -35,8 +36,12 @@ def paragraph(number: int) -> XPoint:
 
 def shown(number: int, at: datetime = STARTED) -> PageView:
     return PageView(
-        xpoints=XPointRange(paragraph(number), paragraph(number + 1)),
-        offsets=CharacterRange(CharacterOffset(number * 100), CharacterOffset(number * 100 + 100)),
+        placement=Placement(
+            xpoints=XPointRange(paragraph(number), paragraph(number + 1)),
+            offsets=CharacterRange(
+                CharacterOffset(number * 100), CharacterOffset(number * 100 + 100)
+            ),
+        ),
         shown_at=at,
         duration_ms=60_000,
     )

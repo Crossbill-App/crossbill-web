@@ -21,9 +21,9 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.domain.common.value_objects import (
     BookId,
-    CharacterRange,
     ContentHash,
     HighlightId,
+    Placement,
     UserId,
     XPointRange,
 )
@@ -148,7 +148,7 @@ class HighlightUploadUseCase:
                     end_xpoint=data.end_xpoint,
                 )
                 continue
-            placed.append(_placed(data, xpoints, offsets, device_id))
+            placed.append(_placed(data, Placement(xpoints, offsets), device_id))
         refused = len(highlight_data_list) - len(placed)
 
         recorded = await self.highlight_recorder.record_highlights(book_id, user_id_vo, placed)
@@ -296,12 +296,11 @@ class HighlightUploadUseCase:
 
 
 def _placed(
-    data: HighlightUploadData, xpoints: XPointRange, offsets: CharacterRange, device_id: str | None
+    data: HighlightUploadData, placement: Placement, device_id: str | None
 ) -> PlacedHighlight:
     return PlacedHighlight(
         text=data.text,
-        xpoints=xpoints,
-        offsets=offsets,
+        placement=placement,
         device_datetime=data.datetime,
         origin_device_id=device_id,
         revive=data.is_new,

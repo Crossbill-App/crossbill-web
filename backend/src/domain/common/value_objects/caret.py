@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 
-from src.domain.common.value_objects import CharacterOffset, XPoint
+from .character_offset import CharacterOffset
+from .xpoint import XPoint
 
 
 @dataclass(frozen=True)

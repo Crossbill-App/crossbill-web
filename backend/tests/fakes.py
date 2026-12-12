@@ -10,10 +10,16 @@ from typing import Literal
 
 import pytest
 
-from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
+from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.web_reader.locators import Locator, LocatorPlacement
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.domain.common.value_objects import (
+    Caret,
+    CharacterOffset,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 from src.domain.library.exceptions import StoredEpubMissingError
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -122,7 +128,7 @@ class TextOnlyBook:
     def text_of(self, characters: CharacterRange) -> str:
         return self.text
 
-    def target_of(self, href: str) -> LinkTarget | None:
+    def target_of(self, href: str) -> Caret | None:
         return None
 
 
@@ -198,7 +204,7 @@ class ObservedBook[B: BookLocations]:
     def text_of(self, characters: CharacterRange) -> str:
         return self._book.text_of(characters)
 
-    def target_of(self, href: str) -> LinkTarget | None:
+    def target_of(self, href: str) -> Caret | None:
         return self._book.target_of(href)
 
     def _answer[T](self, kind: Breaks, answer: Callable[[], T]) -> T:

@@ -12,11 +12,11 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     ContentHash,
     ReadingSessionId,
     UserId,
 )
-from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
 
 
@@ -183,4 +183,4 @@ def _start_of_last_shown(page_views: Sequence[PageView]) -> Caret:
     """The last shown rather than the furthest in the book: a reader can stop behind
     where they began."""
     last = max(page_views, key=lambda page_view: page_view.shown_at)
-    return Caret(last.xpoints.start, last.offsets.start)
+    return last.placement.start

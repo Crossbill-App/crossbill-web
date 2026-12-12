@@ -8,7 +8,7 @@ EPUB resource cannot supply (``position``, ``totalProgression``, ``title``).
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from src.domain.reading.value_objects.placement import Placement
+from src.domain.common.value_objects import Placement
 
 
 class LocatorNotFoundError(Exception):
@@ -113,11 +113,12 @@ class Locator:
 
 
 @dataclass(frozen=True)
-class LocatorPlacement(Placement):
+class LocatorPlacement:
     """Where a Locator landed, and how surely.
 
     Nothing is filtered on ``confidence`` here; a caller that stores the Placement
     sets its own floor.
     """
 
+    placement: Placement
     confidence: PlacementConfidence

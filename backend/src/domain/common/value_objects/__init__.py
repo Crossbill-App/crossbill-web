@@ -1,5 +1,6 @@
 """Common value objects shared across all domain modules."""
 
+from .caret import Caret
 from .character_offset import CharacterOffset, CharacterRange
 from .content_hash import ContentHash
 from .ids import (
@@ -15,11 +16,13 @@ from .ids import (
     UserId,
     WebReadingPositionId,
 )
+from .placement import Placement
 from .xpoint import XPoint, XPointRange
 
 __all__ = [
     "BookId",
     "BookReflectionId",
+    "Caret",
     "ChapterDigestId",
     "ChapterId",
     "CharacterOffset",
@@ -28,6 +31,7 @@ __all__ = [
     "FlashcardId",
     "HighlightId",
     "NoteId",
+    "Placement",
     "ReadingSessionId",
     "TagId",
     "UserId",

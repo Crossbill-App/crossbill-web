@@ -17,6 +17,7 @@ from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
     CharacterRange,
+    Placement,
     TagId,
     UserId,
     XPointRange,
@@ -40,12 +41,12 @@ def a_highlight(book: Book, paragraph: int) -> Highlight:
         book_id=BookId(book.id),
         text=f"Paragraph {paragraph}",
         device_datetime=MADE_AT,
-        xpoints=XPointRange.parse(
-            f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().0",
-            f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().9",
-        ),
-        offsets=CharacterRange(
-            CharacterOffset(paragraph * 100), CharacterOffset(paragraph * 100 + 9)
+        placement=Placement(
+            XPointRange.parse(
+                f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().0",
+                f"/body/DocFragment[1]/body/div/p[{paragraph}]/text().9",
+            ),
+            CharacterRange(CharacterOffset(paragraph * 100), CharacterOffset(paragraph * 100 + 9)),
         ),
         koreader_note=f"Note {paragraph}" if paragraph % 2 else None,
     )

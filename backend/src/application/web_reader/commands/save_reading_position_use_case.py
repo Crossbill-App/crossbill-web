@@ -123,9 +123,6 @@ class SaveReadingPositionUseCase:
             book, self.file_repository, self.book_locations_service
         )
         placement = await place_or_refuse(book_locations, locator, ACCEPTED_FOR_POSITION, book.id)
-        # A reading position is a caret rather than a selection, so only the start of the
-        # placement means anything.
-        xpoint, offset = placement.xpoints.start, placement.offsets.start
         placed = await place_reported_page_views(
             book.id,
             page_views,
@@ -142,8 +139,7 @@ class SaveReadingPositionUseCase:
                 user_id=user,
                 book_id=book.id,
                 locator=stored_locator,
-                xpoint=xpoint,
-                offset=offset,
+                caret=placement.start,
                 written_at=now,
                 recorded_at=min(as_aware(recorded_at), now),
             )

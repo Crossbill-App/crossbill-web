@@ -24,8 +24,13 @@ from crossbill_location.xpoint import (
     resolve_range,
 )
 
-from src.application.library.protocols.book_locations_service import LinkTarget
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.domain.common.value_objects import (
+    Caret,
+    CharacterOffset,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 from src.domain.library.exceptions import UnreadableEpubError
 from src.infrastructure.common.memory import trims_memory
 
@@ -101,7 +106,7 @@ class CrossbillLocationBookLocations:
         end = self._book.point_at(Offset(characters.end.value))
         return Span(start, end).text()
 
-    def target_of(self, href: str) -> LinkTarget | None:
+    def target_of(self, href: str) -> Caret | None:
         # The element a fragment names, or else the start of its document when an
         # xpoint cannot name that element.
         for candidate in dict.fromkeys((href, href.partition("#")[0])):
@@ -112,7 +117,7 @@ class CrossbillLocationBookLocations:
                 return None
             except UnformattableError:
                 continue
-            return LinkTarget(XPoint.parse(str(written)), CharacterOffset(point.offset))
+            return Caret(XPoint.parse(str(written)), CharacterOffset(point.offset))
         return None
 
 

@@ -7,14 +7,15 @@ import pytest
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     CharacterOffset,
     CharacterRange,
+    Placement,
     UserId,
     XPoint,
     XPointRange,
 )
 from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
-from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
@@ -37,8 +38,10 @@ def reaching(number: int) -> Caret:
 def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
     """A Page View of the page ``number``, shown at ``at`` for ``seconds``."""
     return PageView(
-        xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
-        offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
+        placement=Placement(
+            xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
+            offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
+        ),
         shown_at=at,
         duration_ms=round(seconds * 1000),
     )

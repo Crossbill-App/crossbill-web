@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-from src.domain.common.value_objects import CharacterRange, XPointRange
+from .caret import Caret
+from .character_offset import CharacterRange
+from .xpoint import XPointRange
 
 
 @dataclass(frozen=True)
@@ -11,3 +13,8 @@ class Placement:
 
     xpoints: XPointRange
     offsets: CharacterRange
+
+    @property
+    def start(self) -> Caret:
+        """Where the span starts."""
+        return Caret(self.xpoints.start, self.offsets.start)

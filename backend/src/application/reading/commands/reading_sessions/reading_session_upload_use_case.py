@@ -25,12 +25,12 @@ from src.application.reading.services.reading_session_recorder import (
 )
 from src.domain.common.value_objects import (
     BookId,
+    Placement,
     UserId,
     XPointRange,
 )
 from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageViewRefusal
-from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
 
