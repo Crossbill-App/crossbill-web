@@ -61,7 +61,6 @@ class RemoveTagFromHighlightUseCase:
             self.highlight_repository, BookId(book_id), highlight_id_vo, user_id_vo
         )
 
-        # Remove association via repository
         removed = await self.highlight_store.remove_tag_from_highlight(
             highlight_id_vo, tag_id_vo, user_id_vo
         )

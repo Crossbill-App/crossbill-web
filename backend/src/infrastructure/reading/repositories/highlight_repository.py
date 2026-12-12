@@ -1,9 +1,4 @@
-"""
-Domain-centric repository for Highlight aggregate.
-
-Returns domain entities instead of ORM models.
-Uses HighlightMapper internally for conversions.
-"""
+"""Reads of the Highlight aggregate as domain entities; its writes go through the HighlightStore."""
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +18,7 @@ from src.infrastructure.tagging.mappers.tag_mapper import TagMapper
 
 
 class HighlightRepository:
-    """Repository for Highlight persistence (domain-centric)."""
+    """Finds a user's highlights; writes go through the HighlightStore."""
 
     def __init__(self, db: AsyncSession) -> None:
         """

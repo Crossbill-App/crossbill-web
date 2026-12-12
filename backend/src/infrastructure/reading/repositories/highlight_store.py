@@ -1,6 +1,5 @@
 """Writes of highlights inside a transaction the calling use case commits."""
 
-import logging
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -19,7 +18,6 @@ from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkOR
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
-logger = logging.getLogger(__name__)
 _mapper = HighlightMapper()
 # The domain entity carries neither collection; raiseload keeps a write from loading them.
 _UNLOADED_COLLECTIONS = (raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions))
@@ -31,7 +29,7 @@ def _column_values(orm: HighlightORM) -> dict[str, Any]:
     return {key: value for key, value in vars(orm).items() if key in columns}
 
 
-async def update_highlight(db: AsyncSession, highlight: Highlight) -> Highlight:
+async def _update_highlight(db: AsyncSession, highlight: Highlight) -> Highlight:
     """Write changes to a highlight its user owns, without committing.
 
     Raises:
@@ -105,7 +103,7 @@ class HighlightStore:
         ]
 
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
-        return [await update_highlight(self.db, highlight) for highlight in highlights]
+        return [await _update_highlight(self.db, highlight) for highlight in highlights]
 
     async def mark_removed_from_devices(
         self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
@@ -187,16 +185,10 @@ class HighlightStore:
             return []
 
         # Bulk delete all bookmarks for valid highlights
-        stmt_delete_bookmarks = delete(BookmarkORM).where(BookmarkORM.highlight_id.in_(valid_ids))
-        result = await self.db.execute(stmt_delete_bookmarks)
-        bookmarks_deleted = getattr(result, "rowcount", 0) or 0
+        await self.db.execute(delete(BookmarkORM).where(BookmarkORM.highlight_id.in_(valid_ids)))
 
         # Bulk delete all flashcards for valid highlights
-        stmt_delete_flashcards = delete(FlashcardORM).where(
-            FlashcardORM.highlight_id.in_(valid_ids)
-        )
-        result = await self.db.execute(stmt_delete_flashcards)
-        flashcards_deleted = getattr(result, "rowcount", 0) or 0
+        await self.db.execute(delete(FlashcardORM).where(FlashcardORM.highlight_id.in_(valid_ids)))
 
         # Bulk soft delete all valid highlights in a single query
         stmt_soft_delete = (
@@ -205,98 +197,49 @@ class HighlightStore:
             .values(deleted_at=datetime.now(UTC))
         )
         await self.db.execute(stmt_soft_delete)
-
-        logger.info(
-            f"Soft deleted {len(valid_ids)} highlights, {bookmarks_deleted} associated bookmarks, "
-            f"and {flashcards_deleted} associated flashcards for book_id={book_id.value}, user_id={user_id.value}"
-        )
         return [HighlightId(hid) for hid in valid_ids]
 
     async def add_tag_to_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
-        """
-        Add a tag to a highlight (manages the many-to-many association).
-
-        Args:
-            highlight_id: The highlight ID
-            tag_id: The tag ID
-            user_id: The user ID for authorization check
-
-        Returns:
-            True if added, False if already associated or not found
-        """
-        # Verify ownership and get ORM models
-        result = await self.db.execute(
-            select(HighlightORM)
-            .options(selectinload(HighlightORM.tags))
-            .where(
-                HighlightORM.id == highlight_id.value,
-                HighlightORM.user_id == user_id.value,
-            )
-        )
-        highlight_orm = result.scalar_one_or_none()
-
-        result = await self.db.execute(
-            select(TagORM).where(
-                TagORM.id == tag_id.value,
-                TagORM.user_id == user_id.value,
-            )
-        )
-        tag_orm = result.scalar_one_or_none()
-
-        if not highlight_orm or not tag_orm:
+        """Link the tag to the highlight; False if either is not the user's or they are linked."""
+        found = await self._owned_highlight_and_tag(highlight_id, tag_id, user_id)
+        if found is None:
             return False
-
-        # Add association if not already present
-        if tag_orm not in highlight_orm.tags:
-            highlight_orm.tags.append(tag_orm)
-            return True
-
-        return False
+        highlight, tag = found
+        if tag in highlight.tags:
+            return False
+        highlight.tags.append(tag)
+        return True
 
     async def remove_tag_from_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
-        """
-        Remove a tag from a highlight (removes the many-to-many association).
+        """Unlink the tag from the highlight; False if either is not the user's or they are not linked."""
+        found = await self._owned_highlight_and_tag(highlight_id, tag_id, user_id)
+        if found is None:
+            return False
+        highlight, tag = found
+        if tag not in highlight.tags:
+            return False
+        highlight.tags.remove(tag)
+        return True
 
-        Args:
-            highlight_id: The highlight ID
-            tag_id: The tag ID
-            user_id: The user ID for authorization check
-
-        Returns:
-            True if removed, False if not found or not associated
-        """
-        # Verify ownership and get ORM models
-        result = await self.db.execute(
+    async def _owned_highlight_and_tag(
+        self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
+    ) -> tuple[HighlightORM, TagORM] | None:
+        """The user's highlight, its tags loaded, and their tag; None if either is not theirs."""
+        highlight_orm = await self.db.scalar(
             select(HighlightORM)
             .options(selectinload(HighlightORM.tags))
-            .where(
-                HighlightORM.id == highlight_id.value,
-                HighlightORM.user_id == user_id.value,
-            )
+            .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
         )
-        highlight_orm = result.scalar_one_or_none()
-
-        result = await self.db.execute(
-            select(TagORM).where(
-                TagORM.id == tag_id.value,
-                TagORM.user_id == user_id.value,
-            )
+        tag_orm = await self.db.scalar(
+            select(TagORM).where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
         )
-        tag_orm = result.scalar_one_or_none()
-
-        if not highlight_orm or not tag_orm:
-            return False
-
-        # Remove association if present
-        if tag_orm in highlight_orm.tags:
-            highlight_orm.tags.remove(tag_orm)
-            return True
-
-        return False
+        if highlight_orm is None or tag_orm is None:
+            return None
+        return highlight_orm, tag_orm
 
 
 def _insert_values(highlight: Highlight) -> dict[str, Any]:

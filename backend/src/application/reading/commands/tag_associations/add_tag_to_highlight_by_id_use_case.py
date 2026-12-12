@@ -76,7 +76,6 @@ class AddTagToHighlightByIdUseCase:
         # Use domain entity to validate
         highlight.add_tag(tag.book_id)
 
-        # Persist association via repository
         added = await self.highlight_store.add_tag_to_highlight(
             highlight_id_vo, tag_id_vo, user_id_vo
         )

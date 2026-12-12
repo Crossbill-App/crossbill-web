@@ -58,10 +58,11 @@ class HighlightDeleteUseCase:
             user_id=user_id_vo,
             book_id=book_id_vo,
         )
-        await self.transaction.commit()
         if not deleted_ids:
             await require_book(self.book_repository, book_id_vo, user_id_vo)
             return 0
+        await self.transaction.commit()
+        logger.info("highlights_soft_deleted", book_id=book_id, count=len(deleted_ids))
 
         await self._delete_embeddings_for(deleted_ids)
 
@@ -71,7 +72,7 @@ class HighlightDeleteUseCase:
         """Remove the embeddings of highlights this call actually soft deleted.
 
         A soft delete is an UPDATE, so no foreign key cascades the embeddings
-        away; they have to be removed here. Only the IDs the repository
+        away; they have to be removed here. Only the IDs the store
         confirmed -- the requested IDs are unverified and could name another
         user's highlight, whose embedding must not be touched.
 
