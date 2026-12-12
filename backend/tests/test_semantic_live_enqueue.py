@@ -282,14 +282,14 @@ class TestHighlightUpload:
         assert revived["highlights_created"] == 0
         assert [call["content_ids"] for call in embedding_calls(job_queue)] == [[stored.id]]
 
-    async def test_a_highlight_only_returned_to_devices_is_not_enqueued_again(
+    async def test_a_highlight_only_returned_to_e_readers_is_not_enqueued_again(
         self,
         plugin_client: AsyncClient,
         job_queue: FakeJobQueue,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Removing a highlight from devices never touched its embedding."""
+        """Withholding a highlight never touched its embedding."""
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():

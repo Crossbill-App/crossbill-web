@@ -48,7 +48,7 @@ class HighlightUploadData:
     datetime_updated: dt | None = None
     koreader_note: str | None = None
     # Set by the device for a highlight it created after its last pull; tells a
-    # deliberate re-highlight from a stale echo of one already removed or deleted.
+    # deliberate re-highlight from a stale echo of one already Withheld or deleted.
     is_new: bool = False
 
 
@@ -130,11 +130,9 @@ class HighlightUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        # Before recording, so this push's edits skip what it removes and a flagged
+        # Before recording, so this push's edits skip what it withholds and a flagged
         # re-mark of it wins.
-        removed_count = await self._remove_deleted_from_devices(
-            removed_ids or [], user_id_vo, book_id
-        )
+        withheld_count = await self._withhold_deleted(removed_ids or [], user_id_vo, book_id)
 
         placed: list[PlacedHighlight] = []
         for data in highlight_data_list:
@@ -175,7 +173,7 @@ class HighlightUploadUseCase:
             book_title=book.title,
             highlights_created=len(recorded.created),
             highlights_duplicates=recorded.duplicates,
-            highlights_removed=removed_count,
+            highlights_withheld=withheld_count,
             highlights_revived=recorded.revived,
             highlights_refused=refused,
         )
@@ -183,11 +181,11 @@ class HighlightUploadUseCase:
         return HighlightUploadResult(
             created=len(recorded.created),
             duplicates=recorded.duplicates,
-            withheld=removed_count,
+            withheld=withheld_count,
             refused=refused,
         )
 
-    async def _remove_deleted_from_devices(
+    async def _withhold_deleted(
         self,
         removed_ids: list[int],
         user_id: UserId,
@@ -216,16 +214,16 @@ class HighlightUploadUseCase:
         # unbounded caller input, so collapse them before it reaches the query.
         unique_ids = list(dict.fromkeys(HighlightId(highlight_id) for highlight_id in removed_ids))
 
-        removed = await self.highlight_store.withhold(unique_ids, user_id, book_id)
+        withheld = await self.highlight_store.withhold(unique_ids, user_id, book_id)
 
         logger.info(
             "highlights_withheld",
             book_id=book_id.value,
             requested=len(removed_ids),
-            removed=len(removed),
+            withheld=len(withheld),
         )
 
-        return len(removed)
+        return len(withheld)
 
     async def _sync_device_edits_of_duplicates(
         self,

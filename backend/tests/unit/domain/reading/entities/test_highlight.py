@@ -1,7 +1,7 @@
-"""Unit tests for the Highlight aggregate's device-removal and revival state.
+"""Unit tests for the Highlight aggregate's Withheld and revival state.
 
-Removal from devices is a second, non-destructive lifecycle alongside soft
-deletion: the highlight stays on the web and only disappears from e-readers.
+Withholding is a second, non-destructive lifecycle alongside soft deletion:
+the highlight stays on the web and only disappears from e-readers.
 No endpoint sets it yet, so these guards are unreachable from the API tier.
 """
 
@@ -54,7 +54,7 @@ def test_withholding_does_not_soft_delete() -> None:
     assert highlight.deleted_at is None
 
 
-def test_removing_twice_raises() -> None:
+def test_withholding_twice_raises() -> None:
     highlight = _create()
     highlight.withhold()
 
@@ -62,7 +62,7 @@ def test_removing_twice_raises() -> None:
         highlight.withhold()
 
 
-def test_soft_delete_leaves_the_device_state_alone() -> None:
+def test_soft_delete_does_not_withhold() -> None:
     highlight = _create()
 
     highlight.soft_delete()
@@ -72,15 +72,15 @@ def test_soft_delete_leaves_the_device_state_alone() -> None:
 
 
 @pytest.mark.parametrize(
-    ("deleted", "removed"), [(True, False), (False, True), (True, True)], ids=str
+    ("deleted", "withheld"), [(True, False), (False, True), (True, True)], ids=str
 )
-def test_revive_brings_a_highlight_back_to_the_web_and_to_devices(
-    deleted: bool, removed: bool
+def test_revive_brings_a_highlight_back_to_the_web_and_to_e_readers(
+    deleted: bool, withheld: bool
 ) -> None:
     highlight = _create()
     if deleted:
         highlight.soft_delete()
-    if removed:
+    if withheld:
         highlight.withhold()
 
     highlight.revive()

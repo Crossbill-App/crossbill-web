@@ -88,7 +88,7 @@ async def sync_highlights(
     they are withheld from every e-reader's pull and stay whole on the web.
 
     A highlight flagged ``is_new`` was created on the device after its last
-    pull, so a duplicate of a removed or deleted highlight is a deliberate
+    pull, so a duplicate of a Withheld or deleted highlight is a deliberate
     re-highlight and brings that highlight back.
 
     \f

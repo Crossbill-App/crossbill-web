@@ -92,7 +92,7 @@ class HighlightCreate(HighlightBase):
         description=(
             "True when the device created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
-            "push of a Withheld text or one deleted on the web brings that "
+            "push of the text of a Withheld highlight, or of one deleted on the web, brings that "
             "highlight back; an unflagged one is skipped, as it always was."
         ),
     )
@@ -121,7 +121,7 @@ class HighlightResponseBase(HighlightBase):
     withheld: bool = Field(
         default=False,
         description=(
-            "True when the reader deleted this highlight on an e-reader. It is kept "
+            "Withheld: the reader deleted this highlight on an e-reader. It is kept "
             "whole on the web but withheld from every e-reader's pull."
         ),
     )

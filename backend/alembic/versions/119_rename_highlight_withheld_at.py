@@ -17,16 +17,17 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def _rename(old: str, new: str) -> None:
-    op.alter_column("highlights", f"{old}_at", new_column_name=f"{new}_at")
-    op.execute(f"ALTER INDEX ix_highlights_{old}_at RENAME TO ix_highlights_{new}_at")
-
-
 def upgrade() -> None:
     """Upgrade schema."""
-    _rename("removed_from_devices", "withheld")
+    op.alter_column("highlights", "removed_from_devices_at", new_column_name="withheld_at")
+    op.execute(
+        "ALTER INDEX ix_highlights_removed_from_devices_at RENAME TO ix_highlights_withheld_at"
+    )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    _rename("withheld", "removed_from_devices")
+    op.execute(
+        "ALTER INDEX ix_highlights_withheld_at RENAME TO ix_highlights_removed_from_devices_at"
+    )
+    op.alter_column("highlights", "withheld_at", new_column_name="removed_from_devices_at")

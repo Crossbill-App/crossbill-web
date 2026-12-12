@@ -127,7 +127,7 @@ class Highlight(AggregateRoot[HighlightId]):
             DomainError: If highlight is already Withheld
         """
         if self.is_withheld():
-            raise DomainError(f"Highlight {self.id} is already withheld")
+            raise DomainError(f"Highlight {self.id} is already Withheld")
 
         self.withheld_at = dt_module.datetime.now(UTC)
 
@@ -139,7 +139,7 @@ class Highlight(AggregateRoot[HighlightId]):
             DomainError: If highlight is neither deleted nor Withheld
         """
         if self.is_live():
-            raise DomainError(f"Highlight {self.id} is neither deleted nor withheld")
+            raise DomainError(f"Highlight {self.id} is neither deleted nor Withheld")
 
         self.deleted_at = None
         self.withheld_at = None

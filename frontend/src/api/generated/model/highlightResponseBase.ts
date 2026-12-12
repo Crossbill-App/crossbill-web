@@ -29,7 +29,7 @@ export interface HighlightResponseBase {
   chapter_number?: number | null;
   /** Resolved label for this highlight */
   label?: HighlightLabel | null;
-  /** True when the reader deleted this highlight on an e-reader. It is kept whole on the web but withheld from every e-reader's pull. */
+  /** Withheld: the reader deleted this highlight on an e-reader. It is kept whole on the web but withheld from every e-reader's pull. */
   withheld?: boolean;
   /** List of tags for this highlight */
   tags: TagInBook[];

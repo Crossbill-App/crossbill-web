@@ -1049,7 +1049,7 @@ class TestHighlightsUpload:
 class TestWithheldHighlight:
     """A highlight withheld from e-readers is untouched everywhere else."""
 
-    async def _removed_highlight(
+    async def _withheld_highlight(
         self, db_session: AsyncSession, test_user: models.User
     ) -> tuple[models.Book, models.Highlight]:
         book = await create_test_book(db_session=db_session, user_id=test_user.id, title="Web Book")
@@ -1067,10 +1067,10 @@ class TestWithheldHighlight:
         )
         return book, highlight
 
-    async def test_removed_highlight_still_appears_in_the_web_reads(
+    async def test_withheld_highlight_still_appears_in_the_web_reads(
         self, client: AsyncClient, db_session: AsyncSession, test_user: models.User
     ) -> None:
-        book, highlight = await self._removed_highlight(db_session, test_user)
+        book, highlight = await self._withheld_highlight(db_session, test_user)
 
         search = await client.get(
             f"/api/v1/books/{book.id}/highlights", params={"searchText": "e-reader"}
@@ -1085,17 +1085,17 @@ class TestWithheldHighlight:
         listed = [h["id"] for c in details.json()["chapters"] for h in c["highlights"]]
         assert listed == [highlight.id]
 
-    async def test_web_reads_flag_only_the_removed_highlight(
+    async def test_web_reads_flag_only_the_withheld_highlight(
         self, client: AsyncClient, db_session: AsyncSession, test_user: models.User
     ) -> None:
-        book, removed = await self._removed_highlight(db_session, test_user)
+        book, withheld = await self._withheld_highlight(db_session, test_user)
         kept = await create_test_highlight(
             db_session=db_session,
             book=book,
             user_id=test_user.id,
             text="Still on the e-reader",
             datetime_str="2024-01-16 14:00:00",
-            chapter_id=removed.chapter_id,
+            chapter_id=withheld.chapter_id,
         )
 
         details = await client.get(f"/api/v1/books/{book.id}")
@@ -1103,7 +1103,7 @@ class TestWithheldHighlight:
         by_id = {
             h["id"]: h["withheld"] for c in details.json()["chapters"] for h in c["highlights"]
         }
-        assert by_id == {removed.id: True, kept.id: False}
+        assert by_id == {withheld.id: True, kept.id: False}
 
         search = await client.get(
             f"/api/v1/books/{book.id}/highlights", params={"searchText": "e-reader"}
@@ -1112,12 +1112,12 @@ class TestWithheldHighlight:
         searched = {
             h["id"]: h["withheld"] for c in search.json()["chapters"] for h in c["highlights"]
         }
-        assert searched == {removed.id: True, kept.id: False}
+        assert searched == {withheld.id: True, kept.id: False}
 
-    async def test_deleting_a_removed_highlight_still_soft_deletes_it(
+    async def test_deleting_a_withheld_highlight_still_soft_deletes_it(
         self, client: AsyncClient, db_session: AsyncSession, test_user: models.User
     ) -> None:
-        book, highlight = await self._removed_highlight(db_session, test_user)
+        book, highlight = await self._withheld_highlight(db_session, test_user)
         before = await client.get(
             f"/api/v1/books/{book.id}/highlights", params={"searchText": "e-reader"}
         )
@@ -1259,12 +1259,12 @@ async def synced_book(
 class TestHighlightUploadRemovals:
     """A highlight deleted on an e-reader rides out in the next upload request."""
 
-    async def test_removed_highlight_leaves_the_pull_but_stays_on_the_web(
+    async def test_withheld_highlight_leaves_the_pull_but_stays_on_the_web(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         book, ids = synced_book
 
-        # The device pushes its whole set again, so the removed highlight's own
+        # The device pushes its whole set again, so the Withheld highlight's own
         # text arrives alongside the removal. Removals run first, so the push is
         # skipped as the duplicate it is instead of resurrecting the highlight.
         result = await sync(plugin_client, removed_ids=[ids["Deleted on the device"]])
@@ -1279,7 +1279,7 @@ class TestHighlightUploadRemovals:
         on_the_web = [h["text"] for c in details.json()["chapters"] for h in c["highlights"]]
         assert sorted(on_the_web) == ["Deleted on the device", "Kept on the device"]
 
-    async def test_flashcards_and_bookmarks_of_a_removed_highlight_survive(
+    async def test_flashcards_and_bookmarks_of_a_withheld_highlight_survive(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """The reason a device deletion cannot become a real delete."""
@@ -1442,7 +1442,7 @@ class TestHighlightUploadRehighlights:
         assert deletion.status_code == status.HTTP_200_OK
         assert deletion.json()["deleted_count"] == len(ids)
 
-    async def test_a_flagged_rehighlight_returns_a_removed_highlight_to_devices(
+    async def test_a_flagged_rehighlight_returns_a_withheld_highlight_to_e_readers(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         _, ids = synced_book
@@ -1511,7 +1511,7 @@ class TestHighlightUploadRehighlights:
         assert stored.koreader_note == "Marked it again"
         assert stored.withheld_at is None
 
-    async def test_an_unflagged_push_leaves_a_removed_highlight_removed(
+    async def test_an_unflagged_push_leaves_a_withheld_highlight_withheld(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A device that never learned the flag keeps today's behaviour."""
@@ -1583,7 +1583,7 @@ class TestHighlightUploadRehighlights:
         assert result["highlights_removed"] == 1
         assert await pulled_ids(plugin_client) == ids
 
-    async def test_another_users_removed_highlight_is_not_revived(
+    async def test_another_users_withheld_highlight_is_not_revived(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
