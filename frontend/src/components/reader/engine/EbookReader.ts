@@ -32,8 +32,8 @@ export interface EbookLocation {
   text?: { before?: string; highlight?: string; after?: string };
 }
 
-/** The text on one screen: a quote of its first words, and one of its last. */
-export interface EbookScreen {
+/** The text of one Page View: a quote of its first words, and one of its last. */
+export interface EbookPageView {
   start: EbookLocation;
   end: EbookLocation;
 }
@@ -187,7 +187,7 @@ export interface EbookReader {
   onTocEntryChanged(listener: (href: string | null) => void): () => void;
   /** A page turn or a reflow moved the reader; `OpenedEbook.chapterProgress` is the first. */
   onChapterProgressChanged(listener: (progress: EbookChapterProgress | null) => void): () => void;
-  /** Once per appearance of a screen, a relayout included; `null` for one with no text to measure. */
-  onScreenShown(listener: (screen: EbookScreen | null) => void): () => void;
+  /** Once per Page View, a relayout included; `null` for a page with no text to measure. */
+  onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void;
   destroy(): Promise<void>;
 }

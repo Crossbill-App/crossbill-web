@@ -8,7 +8,7 @@ import type {
 } from '@/api/generated/model';
 import type {
   EbookDecoration,
-  EbookScreen,
+  EbookPageView,
   EbookTocEntry,
   OpenedEbook,
 } from '@/components/reader/engine/EbookReader.ts';
@@ -26,7 +26,7 @@ import {
   createRouter,
   type AnyRouter,
 } from '@tanstack/react-router';
-import { aFakeLocation, aFakeScreen, type FakeEbookReader } from '@tests/fakes/FakeEbookReader';
+import { aFakeLocation, aFakePageView, type FakeEbookReader } from '@tests/fakes/FakeEbookReader';
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import {
   aHighlightLocator,
@@ -844,13 +844,13 @@ test('a book that never came up writes nothing on the way out', async () => {
 
 /**
  * Every write carries the Page Views ended since the last one that landed: each
- * screen the reader saw, and for how long.
+ * page the reader saw, and for how long.
  */
 
-/** The shell open on the last of `screens`, each shown while the book came up. */
-const aBookShowing = async (...screens: EbookScreen[]) => {
+/** The shell open on the last of `pageViews`, each shown while the book came up. */
+const aBookShowing = async (...pageViews: EbookPageView[]) => {
   const { screen, positions } = await aShellRecordingPositions();
-  for (const shown of screens) readers[0].showScreen(shown);
+  for (const shown of pageViews) readers[0].showPageView(shown);
   readers[0].resolveOpen();
   await expectTheBookOpen(screen);
   return { screen, ...positions };
@@ -865,26 +865,26 @@ const theClosingWrite = async (screen: Screen, writes: ReadingPositionUpdate[]) 
   return writes[writes.length - 1];
 };
 
-test('the closing write carries the screen on show', async () => {
-  const { screen, writes } = await aBookShowing(aFakeScreen(1));
+test('the closing write carries the Page View on show', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
 
   const closing = await theClosingWrite(screen, writes);
   expect(closing.page_views).toEqual([
-    expect.objectContaining({ start: aFakeScreen(1).start, end: aFakeScreen(1).end }),
+    expect.objectContaining({ start: aFakePageView(1).start, end: aFakePageView(1).end }),
   ]);
 });
 
-test('screens shown while the book comes up are not Page Views', async () => {
-  const { screen, writes } = await aBookShowing(aFakeScreen(1), aFakeScreen(2));
+test('Page Views shown while the book comes up are not recorded', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1), aFakePageView(2));
 
   const closing = await theClosingWrite(screen, writes);
 
   expect(startsOf(closing)).toEqual(['Page 2 opens']);
 });
 
-test('a page brought back from the back-forward cache records its screen again', async () => {
+test('a page brought back from the back-forward cache records its Page View again', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookShowing(aFakeScreen(1));
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
   window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
   await expect.poll(() => writes.length).toBe(1);
 
@@ -896,12 +896,12 @@ test('a page brought back from the back-forward cache records its screen again',
   expect(closing.page_views[0].duration_ms).toBeGreaterThanOrEqual(60_000);
 });
 
-test('a move write carries the screens that ended before it', async () => {
+test('a move write carries the Page Views that ended before it', async () => {
   fakeTheClock();
-  const { writes } = await aBookShowing(aFakeScreen(1));
+  const { writes } = await aBookShowing(aFakePageView(1));
   await vi.advanceTimersByTimeAsync(3_000);
 
-  readers[0].showScreen(aFakeScreen(2));
+  readers[0].showPageView(aFakePageView(2));
   readers[0].reportLocation(aFakeLocation(2));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
@@ -913,14 +913,14 @@ test('a move write carries the screens that ended before it', async () => {
 
 test('time the tab spends hidden is not counted as time on the page', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookShowing(aFakeScreen(1));
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
   await vi.advanceTimersByTimeAsync(2_000);
   hideTheTab();
   await vi.advanceTimersByTimeAsync(60_000);
   showTheTab();
   await vi.advanceTimersByTimeAsync(3_000);
 
-  readers[0].showScreen(aFakeScreen(2));
+  readers[0].showPageView(aFakePageView(2));
 
   const closing = await theClosingWrite(screen, writes);
   expect(startsOf(closing)).toEqual(['Page 1 opens', 'Page 2 opens']);
@@ -932,7 +932,7 @@ test('time the tab spends hidden is not counted as time on the page', async () =
 
 test('the Page Views of a refused write go with the next one', async () => {
   fakeTheClock();
-  const { writes } = await aBookShowing(aFakeScreen(1));
+  const { writes } = await aBookShowing(aFakePageView(1));
   const refused: ReadingPositionUpdate[] = [];
   worker.use(
     http.put(
@@ -944,7 +944,7 @@ test('the Page Views of a refused write go with the next one', async () => {
       { once: true }
     )
   );
-  readers[0].showScreen(aFakeScreen(2));
+  readers[0].showPageView(aFakePageView(2));
   readers[0].reportLocation(aFakeLocation(2));
   await expect
     .poll(async () => {
@@ -954,7 +954,7 @@ test('the Page Views of a refused write go with the next one', async () => {
     .toBe(1);
 
   await vi.advanceTimersByTimeAsync(10_000);
-  readers[0].showScreen(aFakeScreen(3));
+  readers[0].showPageView(aFakePageView(3));
   readers[0].reportLocation(aFakeLocation(3));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
@@ -968,8 +968,8 @@ test('the Page Views of a refused write go with the next one', async () => {
 
 test('a Page View a write delivered is not sent again', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookShowing(aFakeScreen(1));
-  readers[0].showScreen(aFakeScreen(2));
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
+  readers[0].showPageView(aFakePageView(2));
   readers[0].reportLocation(aFakeLocation(2));
   await expectAWriteOnceTheDebounceRunsOut(writes);
 
@@ -978,10 +978,10 @@ test('a Page View a write delivered is not sent again', async () => {
   expect(startsOf(closing)).toEqual(['Page 2 opens']);
 });
 
-test('a screen with nothing to measure ends the Page View and starts none', async () => {
-  const { screen, writes } = await aBookShowing(aFakeScreen(1));
+test('a page with nothing to measure ends the Page View and starts none', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
 
-  readers[0].showScreen(null);
+  readers[0].showPageView(null);
 
   const closing = await theClosingWrite(screen, writes);
   expect(startsOf(closing)).toEqual(['Page 1 opens']);

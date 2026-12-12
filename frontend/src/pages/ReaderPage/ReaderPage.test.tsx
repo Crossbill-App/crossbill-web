@@ -768,7 +768,7 @@ test('the departing write carries the access token', async () => {
   await readAPageAndLeave(screen);
 
   // A Bearer-only route, and a `fetch` sends no interceptor's header for us:
-  // without this the screens read last never reach the server.
+  // without this the Page Views read last never reach the server.
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].keepalive).toBe(true);
   expect(requests[0].headers.get('Authorization')).toBe('Bearer test-access-token');

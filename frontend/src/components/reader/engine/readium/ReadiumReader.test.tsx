@@ -3,7 +3,7 @@ import {
   type EbookAppearance,
   type EbookDecoration,
   type EbookLocation,
-  type EbookScreen,
+  type EbookPageView,
   type EbookSelection,
   type PageTurnDirection,
 } from '@/components/reader/engine/EbookReader.ts';
@@ -1146,8 +1146,8 @@ test('destroying while the host has no size settles the open', { timeout: 3_000 
 });
 
 /**
- * Each screen is reported by where its text starts and ends, for the Page Views
- * the reader sends.
+ * Each Page View is reported by where its text starts and ends, for the reader
+ * to send.
  */
 
 /** The counting chapter's words wholly on screen, in reading order. */
@@ -1167,21 +1167,21 @@ const wordsOnScreen = (): string[] => {
   });
 };
 
-const recordScreens = () => {
-  const screens: (EbookScreen | null)[] = [];
-  reader.onScreenShown((screen) => screens.push(screen));
-  return screens;
+const recordPageViews = () => {
+  const pageViews: (EbookPageView | null)[] = [];
+  reader.onPageViewShown((pageView) => pageViews.push(pageView));
+  return pageViews;
 };
 
-/** The book open on its first screen, and every screen it reports from that one on. */
-const theScreensOfAnOpenBook = async (
+/** The book open on its first page, and every Page View it reports from that one on. */
+const thePageViewsOfAnOpenBook = async (
   options: Parameters<typeof readiumApi>[0] = { counting: true }
 ) => {
   worker.use(...readiumApi(options));
-  const screens = recordScreens();
+  const pageViews = recordPageViews();
   await openTheBook();
-  await expect.poll(() => screens.length).toBe(1);
-  return screens;
+  await expect.poll(() => pageViews.length).toBe(1);
+  return pageViews;
 };
 
 const firstWordOf = (location: EbookLocation | undefined) =>
@@ -1190,111 +1190,111 @@ const firstWordOf = (location: EbookLocation | undefined) =>
 const lastWordOf = (location: EbookLocation | undefined) =>
   location?.text?.highlight?.split(' ').pop();
 
-test('a screen is reported by the first and the last words on it', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('a Page View is reported by the first and the last words on it', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
 
   await reader.next();
 
-  await expect.poll(() => firstWordOf(last(screens)?.start)).toBe(wordsOnScreen()[0]);
-  expect(lastWordOf(last(screens)?.end)).toBe(last(wordsOnScreen()));
-  expect(last(screens)?.start.locations.cssSelector).toMatch(/^body > p:nth-child\(\d+\)$/);
+  await expect.poll(() => firstWordOf(last(pageViews)?.start)).toBe(wordsOnScreen()[0]);
+  expect(lastWordOf(last(pageViews)?.end)).toBe(last(wordsOnScreen()));
+  expect(last(pageViews)?.start.locations.cssSelector).toMatch(/^body > p:nth-child\(\d+\)$/);
 });
 
-test('the first screen of a chapter starts at its heading', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('the first Page View of a chapter starts at its heading', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
 
-  expect(last(screens)?.start.text?.highlight).toMatch(/^On Counting word1 /);
-  expect(lastWordOf(last(screens)?.end)).toBe(last(wordsOnScreen()));
+  expect(last(pageViews)?.start.text?.highlight).toMatch(/^On Counting word1 /);
+  expect(lastWordOf(last(pageViews)?.end)).toBe(last(wordsOnScreen()));
 });
 
-test('a page Readium reports more than once is one screen', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('a page Readium reports more than once is one Page View', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
   const recorded = recordEvents();
 
   await reader.next();
-  await expect.poll(() => screens.length).toBe(2);
+  await expect.poll(() => pageViews.length).toBe(2);
   await afterFrames(4);
 
   expect(recorded.positions.length).toBeGreaterThan(0);
-  expect(screens).toHaveLength(2);
+  expect(pageViews).toHaveLength(2);
 });
 
-test('going back to a page is another screen', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('going back to a page is another Page View', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
 
   await reader.next();
-  await expect.poll(() => screens.length).toBe(2);
+  await expect.poll(() => pageViews.length).toBe(2);
   await reader.previous();
 
-  await expect.poll(() => screens.length).toBe(3);
-  expect(screens[2]).toEqual(screens[0]);
+  await expect.poll(() => pageViews.length).toBe(3);
+  expect(pageViews[2]).toEqual(pageViews[0]);
 });
 
-test('a new font size is another screen, even of the same words', async () => {
+test('a new font size is another Page View, even of the same words', async () => {
   // Chapter one is a heading and one paragraph, on screen whole at either size.
-  const screens = await theScreensOfAnOpenBook({});
+  const pageViews = await thePageViewsOfAnOpenBook({});
 
   await reader.setAppearance({ ...AN_APPEARANCE, fontSize: 1.25 });
 
-  await expect.poll(() => screens.length).toBe(2);
-  expect(screens[1]).toEqual(screens[0]);
+  await expect.poll(() => pageViews.length).toBe(2);
+  expect(pageViews[1]).toEqual(pageViews[0]);
   await afterFrames(4);
-  expect(screens).toHaveLength(2);
+  expect(pageViews).toHaveLength(2);
 });
 
-test('the screen after a new font size ends where the larger text does', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('the Page View after a new font size ends where the larger text does', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
 
   await reader.setAppearance({ ...AN_APPEARANCE, fontSize: 1.25 });
 
-  await expect.poll(() => screens.length).toBe(2);
-  expect(lastWordOf(screens[1]?.end)).toBe(last(wordsOnScreen()));
-  expect(lastWordOf(screens[1]?.end)).not.toBe(lastWordOf(screens[0]?.end));
+  await expect.poll(() => pageViews.length).toBe(2);
+  expect(lastWordOf(pageViews[1]?.end)).toBe(last(wordsOnScreen()));
+  expect(lastWordOf(pageViews[1]?.end)).not.toBe(lastWordOf(pageViews[0]?.end));
 });
 
-test('two columns side by side are one screen, from the left one to the right one', async () => {
+test('two columns side by side are one Page View, from the left one to the right one', async () => {
   host.style.width = '1400px';
   worker.use(...readiumApi({ counting: true }));
-  const screens = recordScreens();
+  const pageViews = recordPageViews();
   await reader.open(MANIFEST_URL, { appearance: { ...AN_APPEARANCE, columnCount: 2 } });
-  await expect.poll(() => screens.length).toBe(1);
+  await expect.poll(() => pageViews.length).toBe(1);
 
   await reader.next();
-  await expect.poll(() => screens.length).toBe(2);
+  await expect.poll(() => pageViews.length).toBe(2);
   await afterFrames(4);
 
   const chapter = visibleFrame()!.contentDocument!;
-  const end = rangeOver(chapter, lastWordOf(screens[1]?.end)!);
+  const end = rangeOver(chapter, lastWordOf(pageViews[1]?.end)!);
   expect(end.getBoundingClientRect().left).toBeGreaterThan(chapter.defaultView!.innerWidth / 2);
-  expect(firstWordOf(screens[1]?.start)).toBe(wordsOnScreen()[0]);
-  expect(lastWordOf(screens[1]?.end)).toBe(last(wordsOnScreen()));
-  expect(screens).toHaveLength(2);
+  expect(firstWordOf(pageViews[1]?.start)).toBe(wordsOnScreen()[0]);
+  expect(lastWordOf(pageViews[1]?.end)).toBe(last(wordsOnScreen()));
+  expect(pageViews).toHaveLength(2);
 });
 
-test('a page colour changes no screen', async () => {
-  const screens = await theScreensOfAnOpenBook();
+test('a page colour starts no Page View', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
 
   await reader.setAppearance({ ...AN_APPEARANCE, pageBackgroundColor: '#1c1917' });
   await expect.poll(() => userProperty('backgroundColor')).toBe('#1c1917');
   await afterFrames(4);
 
-  expect(screens).toHaveLength(1);
+  expect(pageViews).toHaveLength(1);
 });
 
 test('the last page of a chapter ends at its last word', async () => {
-  const screens = await theScreensOfAnOpenBook();
+  const pageViews = await thePageViewsOfAnOpenBook();
 
   await reader.goTo({ ...aPositionList().positions[0], locations: { progression: 1 } });
 
-  await expect.poll(() => lastWordOf(last(screens)?.end)).toBe('word2400');
-  expect(firstWordOf(last(screens)?.start)).toBe(wordsOnScreen()[0]);
+  await expect.poll(() => lastWordOf(last(pageViews)?.end)).toBe('word2400');
+  expect(firstWordOf(last(pageViews)?.start)).toBe(wordsOnScreen()[0]);
 });
 
 test('a page with no text on it is reported as nothing to measure', async () => {
   worker.use(...readiumApi({ picture: true }));
-  const screens = recordScreens();
+  const pageViews = recordPageViews();
 
   await openTheBook();
 
-  await expect.poll(() => screens).toEqual([null]);
+  await expect.poll(() => pageViews).toEqual([null]);
 });
