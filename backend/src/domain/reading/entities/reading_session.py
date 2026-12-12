@@ -74,12 +74,15 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         end_time: datetime,
         device_id: str,
         page_views: Sequence[PageView],
+        minimum_reading_time: timedelta,
     ) -> "ReadingSession | ReadingSessionRefusal":
         """A new session stopped where its last shown Page View starts, or why it is refused."""
         if not page_views:
             return ReadingSessionRefusal.NO_PAGE_VIEW
         if _ends_before_it_starts(start_time, end_time):
             return ReadingSessionRefusal.END_BEFORE_START
+        if _reading_time(page_views) < minimum_reading_time:
+            return ReadingSessionRefusal.TOO_SHORT
         return cls._new(
             user_id=user_id,
             book_id=book_id,
@@ -158,13 +161,6 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         self.stop = _start_of_last_shown(page_views)
         self._record_page_views(list(page_views))
 
-    def refusal(self, minimum_reading_time: timedelta) -> ReadingSessionRefusal | None:
-        """Why the session is not worth storing, or ``None`` when it is."""
-        reading_time = sum((page_view.duration for page_view in self._new_page_views), timedelta())
-        if reading_time < minimum_reading_time:
-            return ReadingSessionRefusal.TOO_SHORT
-        return None
-
     @property
     def new_page_views(self) -> list[PageView]:
         """The Page Views recorded since the session was loaded, for the store to insert."""
@@ -172,6 +168,10 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def _record_page_views(self, page_views: list[PageView]) -> None:
         self._new_page_views.extend(page_views)
+
+
+def _reading_time(page_views: Sequence[PageView]) -> timedelta:
+    return sum((page_view.duration for page_view in page_views), timedelta())
 
 
 def _ends_before_it_starts(start_time: datetime, end_time: datetime) -> bool:

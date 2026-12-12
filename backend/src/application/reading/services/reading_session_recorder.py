@@ -108,12 +108,10 @@ class ReadingSessionRecorder:
             end_time=placed.end_time,
             device_id=placed.device_id,
             page_views=placed.page_views,
+            minimum_reading_time=self.minimum_reading_time,
         )
         if isinstance(session, ReadingSessionRefusal):
             self._log_refused(placed, session)
-            return None
-        if (refusal := session.refusal(self.minimum_reading_time)) is not None:
-            self._log_refused(placed, refusal)
             return None
         return session
 

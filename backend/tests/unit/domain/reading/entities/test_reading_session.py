@@ -19,6 +19,7 @@ from src.domain.reading.value_objects.page_view import PageView
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 LATER = STARTED + timedelta(minutes=10)
+MINIMUM = timedelta(minutes=2)
 
 
 def a_page(number: int) -> XPoint:
@@ -53,6 +54,7 @@ def created_from(
         end_time=end_time,
         device_id="kobo-1",
         page_views=page_views,
+        minimum_reading_time=MINIMUM,
     )
 
 
@@ -61,8 +63,8 @@ class TestCreating:
         """Not the furthest in the book, nor the last in the list: a reader can page back,
         and a reader's report can arrive out of order."""
         session = created_from(
-            shown(2, seconds=30, at=STARTED + timedelta(minutes=5)),
-            shown(9, seconds=30, at=STARTED + timedelta(minutes=1)),
+            shown(2, seconds=60, at=STARTED + timedelta(minutes=5)),
+            shown(9, seconds=60, at=STARTED + timedelta(minutes=1)),
         )
 
         assert isinstance(session, ReadingSession)
@@ -74,9 +76,6 @@ class TestCreating:
         assert created_from(end_time=ended) == ReadingSessionRefusal.NO_PAGE_VIEW
 
 
-MINIMUM = timedelta(minutes=2)
-
-
 class TestRefusal:
     """A session is kept when its Page Views were on screen for the minimum, however long
     it ran; otherwise the refusal says why not."""
@@ -85,13 +84,18 @@ class TestRefusal:
         session = created_from(shown(3, seconds=60), shown(4, seconds=60))
 
         assert isinstance(session, ReadingSession)
-        assert session.refusal(MINIMUM) is None
 
     def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
         session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
-        assert isinstance(session, ReadingSession)
-        assert session.refusal(MINIMUM) == ReadingSessionRefusal.TOO_SHORT
+        assert session == ReadingSessionRefusal.TOO_SHORT
+
+    def test_a_short_session_that_ends_before_it_starts_is_refused_for_its_times(self) -> None:
+        ended = STARTED - timedelta(seconds=1)
+
+        assert created_from(shown(3, seconds=1), end_time=ended) == (
+            ReadingSessionRefusal.END_BEFORE_START
+        )
 
 
 def growing_from(*page_views: PageView) -> ReadingSession:
