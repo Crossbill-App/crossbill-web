@@ -1,5 +1,6 @@
 """Which Reading Session each Page View the Web Reader reports joins, by its time alone."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from src.application.web_reader.services.session_assigner import assign
@@ -36,14 +37,14 @@ def session_of(*page_views: PageView) -> ReadingSession:
     return ReadingSession.from_page_views(UserId(1), BookId(2), "web", page_views)
 
 
-def minutes_of(page_views: list[PageView]) -> list[float]:
+def minutes_of(page_views: Sequence[PageView]) -> list[float]:
     return [(page_view.shown_at - STARTED) / timedelta(minutes=1) for page_view in page_views]
 
 
 def test_with_no_session_the_page_views_begin_one() -> None:
     assignment = assign(None, [shown(0), shown(1)], IDLE_GAP)
 
-    assert assignment.joining == []
+    assert assignment.joining == ()
     assert [minutes_of(group) for group in assignment.new_sessions] == [[0, 1]]
 
 
@@ -53,7 +54,7 @@ def test_a_page_view_within_the_idle_gap_of_the_latest_session_joins_it() -> Non
     assignment = assign(latest, [shown(31)], IDLE_GAP)
 
     assert minutes_of(assignment.joining) == [31]
-    assert assignment.new_sessions == []
+    assert assignment.new_sessions == ()
 
 
 def test_a_page_view_past_the_idle_gap_begins_a_new_session() -> None:
@@ -61,7 +62,7 @@ def test_a_page_view_past_the_idle_gap_begins_a_new_session() -> None:
 
     assignment = assign(latest, [shown(31.5)], IDLE_GAP)
 
-    assert assignment.joining == []
+    assert assignment.joining == ()
     assert [minutes_of(group) for group in assignment.new_sessions] == [[31.5]]
 
 
@@ -95,4 +96,4 @@ def test_a_page_view_shown_before_the_latest_session_started_is_late() -> None:
 
     assert minutes_of(assignment.late) == [10]
     assert minutes_of(assignment.joining) == [61]
-    assert assignment.new_sessions == []
+    assert assignment.new_sessions == ()

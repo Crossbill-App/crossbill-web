@@ -61,6 +61,7 @@ class PageViewDrop(StrEnum):
     OUTSIDE_SHOWN_WINDOW = "outside_shown_window"
     LONGER_THAN_LIMIT = "longer_than_limit"
     MALFORMED = "malformed"
+    LATE = "late"
 
 
 async def place_reported_page_views(
