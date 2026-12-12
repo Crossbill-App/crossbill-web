@@ -103,7 +103,7 @@ class CrossbillLocationBookLocations:
 
     def target_of(self, href: str) -> LinkTarget | None:
         # The element a fragment names, or else the start of its document when an
-        # xpointer cannot name that element.
+        # xpoint cannot name that element.
         for candidate in dict.fromkeys((href, href.partition("#")[0])):
             try:
                 point = link.resolve(self._book, candidate).value

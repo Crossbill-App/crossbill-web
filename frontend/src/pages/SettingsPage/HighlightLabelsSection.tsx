@@ -7,7 +7,7 @@ import { useGlobalHighlightLabelSave } from '@/components/highlights/useHighligh
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
-import { deviceColorName, isLabelableColor } from '@/utils/colorUtils.ts';
+import { colorName, isLabelableColor } from '@/utils/colorUtils.ts';
 import { Box, Stack, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ const GlobalLabelRow = ({ label }: { label: GlobalHighlightLabel }) => {
   const [name, setName] = useState(stored);
   const saveStatus = useSaveStatus();
   const edits = useGlobalHighlightLabelSave(saveStatus);
-  const colour = deviceColorName(label.color);
+  const colour = colorName(label.color);
 
   const submitName = () => {
     const trimmed = name.trim();

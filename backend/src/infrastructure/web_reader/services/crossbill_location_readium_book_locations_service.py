@@ -36,7 +36,7 @@ from src.infrastructure.library.services.crossbill_location_book_locations_servi
 
 logger = structlog.get_logger(__name__)
 
-# What the library raises for an xpointer or a Locator that names no place it can
+# What the library raises for an xpoint or a Locator that names no place it can
 # resolve or write: one position lost, never the book.
 _UNPLACEABLE = (ParseError, UnresolvedError, UnformattableError)
 

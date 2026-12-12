@@ -27,7 +27,7 @@ from src.domain.reading.value_objects.highlight_label import LabelableColor
 
 # What a highlight is drawn in when whoever made it named no colour or drawing style.
 DEFAULT_COLOR: Final = "gray"
-# The drawer KOReader uses unless the reader picked another.
+# The drawing style KOReader uses unless the reader picked another.
 DEFAULT_DRAWING_STYLE: Final = "lighten"
 
 
@@ -202,7 +202,7 @@ class Highlight(AggregateRoot[HighlightId]):
             offsets: The characters the xpoints span in the book's EPUB
             chapter_id: Optional chapter reference
             color: The e-reader's name for the colour, stored as sent
-            drawing_style: The e-reader's name for the drawer, stored as sent
+            drawing_style: The e-reader's name for the drawing style, stored as sent
             koreader_updated_at: Device-side time of the last edit; None until first edited
             koreader_note: Note attached to the highlight on the e-reader
             origin_device_id: Device the upload batch came from

@@ -84,8 +84,8 @@ def selection(
 class Fields(TypedDict, total=False):
     datetime: str
     note: str | None
-    device_color: str | None
-    device_style: str | None
+    color: str | None
+    drawing_style: str | None
 
 
 async def post(
@@ -194,7 +194,7 @@ async def test_a_selection_reads_the_book_once(
     readable_book: models.Book,
     observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
-    """The xpointers and the Character Offsets come from one placement."""
+    """The xpoints and the Character Offsets come from one placement."""
     await created(client, readable_book)
 
     assert observed_book_locations.opens == 1
@@ -291,7 +291,7 @@ async def test_a_highlight_made_in_a_colour_is_drawn_in_it_and_wears_its_label(
 ) -> None:
     await create_test_highlight_label(db_session, test_user.id, None, "yellow", "Important")
 
-    body = await created(client, readable_book, device_color="yellow")
+    body = await created(client, readable_book, color="yellow")
 
     assert body["color"] == "yellow"
     (row,) = await stored_highlights(db_session, readable_book)
@@ -302,10 +302,10 @@ async def test_a_highlight_made_in_a_colour_is_drawn_in_it_and_wears_its_label(
     ] == [("yellow", "Important", 1)]
 
 
-async def test_a_drawer_sent_with_the_colour_is_what_the_highlight_is_drawn_with(
+async def test_a_drawing_style_sent_with_the_colour_is_what_the_highlight_is_drawn_with(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    await created(client, readable_book, device_color="yellow", device_style="underscore")
+    await created(client, readable_book, color="yellow", drawing_style="underscore")
 
     (row,) = await stored_highlights(db_session, readable_book)
     assert (row.color, row.drawing_style) == ("yellow", "underscore")
@@ -326,7 +326,7 @@ async def test_a_duplicate_passage_sent_with_a_colour_keeps_the_colour_it_had(
         color="red",
     )
 
-    response = await post(client, readable_book, device_color="yellow")
+    response = await post(client, readable_book, color="yellow")
 
     assert response.status_code == status.HTTP_200_OK, response.text
     assert (response.json()["id"], response.json()["color"]) == (stored.id, "red")
@@ -335,13 +335,13 @@ async def test_a_duplicate_passage_sent_with_a_colour_keeps_the_colour_it_had(
 @pytest.mark.parametrize(
     "fields",
     [
-        {"device_style": "lighten"},
-        {"device_color": "  "},
-        {"device_color": "magenta"},
-        {"device_color": "yellow", "device_style": "  "},
+        {"drawing_style": "lighten"},
+        {"color": "  "},
+        {"color": "magenta"},
+        {"color": "yellow", "drawing_style": "  "},
     ],
 )
-async def test_a_colour_outside_the_nine_or_a_drawer_without_one_is_refused(
+async def test_a_colour_outside_the_nine_or_a_drawing_style_without_one_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, fields: Fields
 ) -> None:
     response = await post(client, readable_book, **fields)

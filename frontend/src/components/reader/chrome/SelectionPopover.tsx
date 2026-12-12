@@ -96,7 +96,7 @@ const SelectionActions = ({
         <Select
           size="small"
           sx={{ maxWidth: COLOR_WIDTH_PX, minWidth: 0 }}
-          value={selected.device_color}
+          value={selected.color}
           // MUI puts this on the display element, which is what carries the
           // combobox role; `slotProps.htmlInput` would label the hidden input.
           inputProps={{ 'aria-label': t('common.labels.highlightColour') }}
@@ -116,13 +116,9 @@ const SelectionActions = ({
             },
           }}
         >
-          {palette.map((color) => (
-            <MenuItem
-              key={color.device_color}
-              value={color.device_color}
-              onClick={() => onSelect(color)}
-            >
-              <ColorChoice color={color} />
+          {palette.map((option) => (
+            <MenuItem key={option.color} value={option.color} onClick={() => onSelect(option)}>
+              <ColorChoice color={option} />
             </MenuItem>
           ))}
         </Select>

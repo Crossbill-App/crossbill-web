@@ -84,7 +84,7 @@ async def synced(
     return {row.text: row.chapter_id for row in rows}
 
 
-async def test_a_synced_highlight_is_stored_under_the_chapter_its_xpointer_falls_in(
+async def test_a_synced_highlight_is_stored_under_the_chapter_its_xpoint_falls_in(
     plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
 ) -> None:
     stored = await synced(

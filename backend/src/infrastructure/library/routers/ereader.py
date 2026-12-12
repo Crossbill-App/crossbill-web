@@ -223,8 +223,8 @@ async def get_ereader_book_highlights(
                 datetime_updated=item.datetime_updated,
                 chapter_number=item.chapter_number,
                 chapter_name=item.chapter_name,
-                device_color=item.device_color,
-                device_style=item.device_style,
+                device_color=item.color,
+                device_style=item.drawing_style,
                 note=item.note,
                 origin_device_id=item.origin_device_id,
             )

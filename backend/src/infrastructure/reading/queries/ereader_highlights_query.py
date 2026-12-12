@@ -69,8 +69,8 @@ class EreaderHighlightsQuery:
                 datetime_updated=row.koreader_updated_at,
                 chapter_number=row.chapter_number,
                 chapter_name=row.chapter_name,
-                device_color=row.color,
-                device_style=row.drawing_style,
+                color=row.color,
+                drawing_style=row.drawing_style,
                 note=row.koreader_note,
                 origin_device_id=row.origin_device_id,
             )

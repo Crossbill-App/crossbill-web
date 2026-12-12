@@ -183,7 +183,7 @@ async def stored_sessions(
     return list(rows.scalars().all())
 
 
-async def test_a_write_stores_the_locator_and_the_xpointer(
+async def test_a_write_stores_the_locator_and_the_xpoint(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     body = await accepted(

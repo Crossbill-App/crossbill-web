@@ -18,7 +18,7 @@ export interface ColorOption {
   /** Human-readable name, used as the accessible label of a swatch. */
   name: string;
   /** The name KOReader stores for this colour, on the nine colours it offers. */
-  device_color?: LabelableColor;
+  color?: LabelableColor;
 }
 
 /** The colour of a highlight the server gave no display colour for. */
@@ -28,16 +28,12 @@ type ColorName = keyof typeof en.components.colors;
 
 // `name` is a getter, so each read resolves the copy in the current language
 // rather than freezing whatever it was when this module loaded.
-const colorOption = (
-  value: string,
-  nameKey: ColorName,
-  device_color?: LabelableColor
-): ColorOption => ({
+const colorOption = (value: string, nameKey: ColorName, color?: LabelableColor): ColorOption => ({
   value,
   get name() {
     return i18n.t(`components.colors.${nameKey}`);
   },
-  ...(device_color && { device_color }),
+  ...(color && { color }),
 });
 
 export const LABEL_COLORS: readonly ColorOption[] = [
@@ -58,14 +54,14 @@ export const LABEL_COLORS: readonly ColorOption[] = [
 ];
 
 /** The names KOReader stores for the nine colours it offers. */
-export const DEVICE_COLORS: readonly LabelableColor[] = LABEL_COLORS.flatMap(
-  (option) => option.device_color ?? []
+export const LABELABLE_COLORS: readonly LabelableColor[] = LABEL_COLORS.flatMap(
+  (option) => option.color ?? []
 );
 
 /** What a KOReader colour is called before the reader names it; its own name when it is not one of the nine. */
-export const deviceColorName = (device_color: string): string =>
-  LABEL_COLORS.find((option) => option.device_color === device_color)?.name ?? device_color;
+export const colorName = (color: string): string =>
+  LABEL_COLORS.find((option) => option.color === color)?.name ?? color;
 
 /** Whether a colour is one of KOReader's nine, the only ones that take a label. */
 export const isLabelableColor = (color: string): color is LabelableColor =>
-  DEVICE_COLORS.some((known) => known === color);
+  LABELABLE_COLORS.some((known) => known === color);

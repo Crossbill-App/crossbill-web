@@ -109,7 +109,7 @@ async def sync_highlights(
             start_xpoint=h.start_xpoint,
             end_xpoint=h.end_xpoint,
             color=h.color,
-            drawer=h.drawer,
+            drawing_style=h.drawer,
             datetime=h.datetime,
             datetime_updated=h.datetime_updated,
             koreader_note=h.note,
@@ -244,7 +244,7 @@ async def change_highlight_color(
     Args:
         book_id: ID of the book
         highlight_id: ID of the highlight to recolour
-        request: The colour, and optionally the drawer, to draw the highlight with
+        request: The colour, and optionally the drawing style, to draw the highlight with
         use_case: ChangeHighlightColorUseCase injected via dependency container
 
     Returns:
@@ -258,8 +258,8 @@ async def change_highlight_color(
         book_id=book_id,
         highlight_id=highlight_id,
         user_id=current_user.id.value,
-        color=request.device_color,
-        drawing_style=request.device_style,
+        color=request.color,
+        drawing_style=request.drawing_style,
     )
     return HighlightLabel(
         color=highlight.color, text=label, display_color=display_color_for(highlight.color)

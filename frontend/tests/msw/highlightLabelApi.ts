@@ -85,9 +85,9 @@ export function highlightLabelApi(
       '/api/v1/books/:bookId/highlights/:highlightId/color',
       async ({ params, request }) => {
         const body = await record(recolours, request);
-        const landed = servedLabels.find((label) => label.color === body.device_color);
+        const landed = servedLabels.find((label) => label.color === body.color);
         const moved: HighlightLabel = {
-          color: body.device_color,
+          color: body.color,
           text: landed?.label ?? null,
           display_color: landed?.display_color ?? KOREADER_HUE.red,
         };

@@ -104,8 +104,8 @@ test('choosing another colour moves only the highlight it was opened on', async 
   await expect.poll(() => recolours).toHaveLength(1);
   // The one highlight, by id -- not the label the other one shares with it.
   expect(recolours[0].url).toBe('/api/v1/books/1/highlights/301/color');
-  // The colour alone: the server keeps the drawer the highlight has.
-  expect(recolours[0].body).toEqual({ device_color: 'red' });
+  // The colour alone: the server keeps the drawing style the highlight has.
+  expect(recolours[0].body).toEqual({ color: 'red' });
   expect(relabels).toHaveLength(0);
 });
 

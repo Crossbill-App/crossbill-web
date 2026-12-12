@@ -398,7 +398,7 @@ export function useSearchBookHighlightsSuspense<
 /**
  * Store a passage the reader selected in the browser.
  *
- * The selection is converted to the canonical KOReader xpointers before anything
+ * The selection is converted to the canonical KOReader xpoints before anything
  * is stored and refused with 422 if the book does not hold the selected text, or
  * holds it in so many places that which one was meant cannot be said. What is
  * stored is an ordinary highlight, so it reaches the e-reader through the sync
@@ -411,7 +411,7 @@ export function useSearchBookHighlightsSuspense<
  * needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
  * than assume it is where this selection was.
  *
- * A selection may name a ``device_color``, one of the nine KOReader colours, and
+ * A selection may name a ``color``, one of the nine KOReader colours, and
  * is then drawn in it and wears the label that colour has in the book.
  * @summary Create Highlight
  */

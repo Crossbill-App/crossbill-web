@@ -1,7 +1,7 @@
 """The two KOReader syncs place what they store against the book's EPUB, and derive
 no Readium Locator: the Web Reader derives one when it reads.
 
-The fixture book is ``tests/fixtures/minimal.epub``, and the xpointers below are
+The fixture book is ``tests/fixtures/minimal.epub``, and the xpoints below are
 the ones the adapter's own tests verified against it.
 """
 

@@ -48,14 +48,14 @@ class CreateHighlightFromLocatorUseCase:
     """Turn a browser selection into a highlight both readers can see.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointers (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
+    xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
     the KOReader sync writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
     The locator only places the selection and is not stored: the one the reader is
-    served is derived from the stored xpointers, as every highlight's is.
+    served is derived from the stored xpoints, as every highlight's is.
     """
 
     def __init__(
@@ -81,15 +81,15 @@ class CreateHighlightFromLocatorUseCase:
         locator: Locator,
         device_datetime: datetime,
         note: str | None = None,
-        device_color: LabelableColor | None = None,
-        device_style: str | None = None,
+        color: LabelableColor | None = None,
+        drawing_style: str | None = None,
     ) -> CreatedHighlight:
         """Store what the reader selected, or hand back the highlight already there.
 
         The passage is looked up by its text before the EPUB is read, so marking one
         the book already holds costs two queries rather than a parse -- and answers
         with the stored highlight whatever this selection would have resolved to. A
-        note or colour sent with such a selection is dropped: this creates a
+        note or colour sent with such a selection is ignored: this creates a
         highlight, and changing one that exists is an edit (M4.4).
 
         Args:
@@ -102,9 +102,9 @@ class CreateHighlightFromLocatorUseCase:
                 clock with no offset -- what an e-reader sends.
             note: What the reader wrote about the passage, if anything. Stored as the
                 highlight's device-side note, which is the one an e-reader shows.
-            device_color: The colour to draw the highlight in, the default colour
+            color: The colour to draw the highlight in, the default colour
                 when it is omitted.
-            device_style: The drawer that colour is drawn with, KOReader's own default
+            drawing_style: The drawing style that colour is drawn with, KOReader's own default
                 when a colour arrives without one.
 
         Raises:
@@ -151,8 +151,8 @@ class CreateHighlightFromLocatorUseCase:
                     origin_device_id=WEB_READER_DEVICE_ID,
                     # Selecting a passage is as deliberate as a KOReader push flagged new.
                     revive=True,
-                    color=device_color,
-                    drawing_style=device_style,
+                    color=color,
+                    drawing_style=drawing_style,
                     koreader_note=note or None,
                 )
             ],

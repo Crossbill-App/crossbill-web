@@ -16,7 +16,8 @@ class EreaderHighlightItem(BaseModel):
 
     ``note`` is the note written on the e-reader, not a Crossbill note.
     ``datetime_updated`` is when it was last edited on a device, null until it
-    has been.
+    has been. ``device_color`` and ``device_style`` are the highlight's Colour and
+    Drawing Style, under the names released plugins read.
     """
 
     id: int

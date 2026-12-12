@@ -1719,7 +1719,7 @@ test('pressing Highlight lets go of the selection and draws it at once', async (
     },
   ]);
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0].device_color).toBe('yellow');
+  expect(bodies[0].color).toBe('yellow');
 });
 
 test('a highlight is stamped with the time on the reader’s own clock', async () => {
@@ -1863,7 +1863,7 @@ test('Highlight stores the passage in the chosen colour and draws it in that hue
   expect(readers[0].clearSelectionCalls).toBe(1);
   await expect.poll(standInTints).toEqual(['#10B981']);
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0].device_color).toBe('green');
+  expect(bodies[0].color).toBe('green');
 });
 
 test('choosing a colour stores it as the one to offer next', async () => {
@@ -1898,7 +1898,7 @@ test('the colour left in storage is the one the popover highlights in', async ()
   await pressHighlight();
 
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0].device_color).toBe('blue');
+  expect(bodies[0].color).toBe('blue');
 });
 
 test('a colour the book has labelled wears the label', async () => {
@@ -1914,7 +1914,7 @@ test('a colour the book has labelled wears the label', async () => {
 
   await expect.poll(standInTints).toEqual(['#F59E0B']);
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0].device_color).toBe('yellow');
+  expect(bodies[0].color).toBe('yellow');
 });
 
 test('a colour the book has not named wears its global label', async () => {

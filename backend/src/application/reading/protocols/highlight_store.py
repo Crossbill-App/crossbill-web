@@ -57,7 +57,7 @@ class HighlightStoreProtocol(Protocol):
         ...
 
     async def apply_device_edits(self, edits: Sequence[DeviceEdit]) -> None:
-        """Write the e-reader's note, colour, drawer and edit time onto stored highlights."""
+        """Write the e-reader's note, colour, drawing style and edit time onto stored highlights."""
         ...
 
     async def soft_delete_by_ids(
