@@ -4,6 +4,7 @@ import inspect
 import itertools
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from enum import Enum, auto
 from types import SimpleNamespace
 
 import pytest
@@ -180,13 +181,20 @@ class EpubsByName(StubFileRepository):
         return self._epubs[filename]
 
 
+class Breaks(Enum):
+    """Which answers of an opened book raise, as an unforeseen bug in them would."""
+
+    LOCATORS = auto()
+    OFFSETS = auto()
+
+
 class ObservedBook:
     """An opened book that answers as the real one does, counting the Locators it is
-    asked for, and raising for each when ``failing`` is set."""
+    asked for, and raising where ``breaks`` says."""
 
-    def __init__(self, book: BookLocations, *, failing: bool) -> None:
+    def __init__(self, book: BookLocations, *, breaks: Breaks | None) -> None:
         self._book = book
-        self._failing = failing
+        self._breaks = breaks
         self.locator_calls = 0
 
     @property
@@ -194,16 +202,18 @@ class ObservedBook:
         return self._book.length
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
-        return self._book.offset_of(xpoint)
+        return self._answer(Breaks.OFFSETS, lambda: self._book.offset_of(xpoint))
 
     def range_of(self, xpoints: XPointRange) -> CharacterRange | None:
-        return self._book.range_of(xpoints)
+        return self._answer(Breaks.OFFSETS, lambda: self._book.range_of(xpoints))
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
-        return self._derived(lambda: self._book.locator_of(xpoints))
+        self.locator_calls += 1
+        return self._answer(Breaks.LOCATORS, lambda: self._book.locator_of(xpoints))
 
     def caret_at(self, xpoint: XPoint) -> Caret | None:
-        return self._derived(lambda: self._book.caret_at(xpoint))
+        self.locator_calls += 1
+        return self._answer(Breaks.LOCATORS, lambda: self._book.caret_at(xpoint))
 
     def text_of(self, characters: CharacterRange) -> str:
         return self._book.text_of(characters)
@@ -214,18 +224,17 @@ class ObservedBook:
     def target_of(self, href: str) -> LinkTarget | None:
         return self._book.target_of(href)
 
-    def _derived[T](self, derive: Callable[[], T]) -> T:
-        self.locator_calls += 1
-        if self._failing:
-            raise RuntimeError("the derivation broke")
-        return derive()
+    def _answer[T](self, kind: Breaks, answer: Callable[[], T]) -> T:
+        if self._breaks is kind:
+            raise RuntimeError(f"the {kind.name.lower()} broke")
+        return answer()
 
 
 class ObservedBookLocations(CrossbillLocationBookLocationsService):
     """The real service, counting the EPUBs it opens and the Locators asked of them."""
 
-    def __init__(self, *, failing: bool = False) -> None:
-        self._failing = failing
+    def __init__(self, *, breaks: Breaks | None = None) -> None:
+        self._breaks = breaks
         self.opened: list[ObservedBook] = []
 
     @property
@@ -237,6 +246,6 @@ class ObservedBookLocations(CrossbillLocationBookLocationsService):
         return sum(book.locator_calls for book in self.opened)
 
     def open(self, epub_content: bytes) -> ObservedBook:  # pyright: ignore[reportIncompatibleMethodOverride]
-        book = ObservedBook(super().open(epub_content), failing=self._failing)
+        book = ObservedBook(super().open(epub_content), breaks=self._breaks)
         self.opened.append(book)
         return book

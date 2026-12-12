@@ -146,9 +146,7 @@ class ReadingSessionUploadUseCase:
             )
             for item in sessions
         ]
-        recorded = await self.recorder.record_sessions(
-            book.id, user_id_vo, book_locations, reported
-        )
+        recorded = await self.recorder.record_sessions(book.id, user_id_vo, reported)
         await self.transaction.commit()
 
         # Last, so the stamp says the push landed rather than that it was attempted

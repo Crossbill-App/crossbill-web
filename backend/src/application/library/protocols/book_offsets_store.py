@@ -76,6 +76,8 @@ class BookOffsetsUpdate:
 
 
 class BookOffsetsStoreProtocol(Protocol):
+    """Writes inside a transaction the calling use case commits; no method commits."""
+
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
         """Every book whose offsets another rule, or no rule, last recomputed."""
         ...
@@ -83,8 +85,7 @@ class BookOffsetsStoreProtocol(Protocol):
     async def xpoints_of(self, book_id: BookId) -> BookXPoints: ...
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
-        """Write the offsets and each highlight's chapter and delete the unplaced rows,
-        in one commit.
+        """Write the offsets and each highlight's chapter and delete the unplaced rows.
 
         Leaves every row's ``updated_at`` alone: a recomputation is not an edit.
         """

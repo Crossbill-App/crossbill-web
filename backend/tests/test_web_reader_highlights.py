@@ -27,6 +27,7 @@ from tests.conftest import (
 )
 from tests.fakes import ObservedBookLocations
 from tests.readium_helpers import another_users_book, fixture_bytes
+from tests.test_locator_ingest import CH1_P4_SELECTOR
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
@@ -228,26 +229,28 @@ async def test_a_timestamp_without_an_offset_is_refused(
     assert [error["loc"][-1] for error in response.json()["detail"]] == ["datetime"]
 
 
-async def test_the_selection_locator_is_stored_in_the_epubs_coordinates(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+async def test_a_selections_locator_is_served_as_derived_from_its_xpoints(
+    client: AsyncClient, readable_book: models.Book
 ) -> None:
-    await created(
+    """The selection's own Locator only places it: the one served is derived again."""
+    body = await created(
         client,
         readable_book,
         selection(
             quote=CH1_QUOTE,
             before=BEFORE_CH1_QUOTE,
             after=AFTER_CH1_QUOTE,
-            selector="#intro > p:nth-child(5)",
+            selector="#intro > p:nth-child(9)",
         ),
     )
 
-    row = (await stored_highlights(db_session, readable_book))[0]
-    # In the EPUB's own coordinates, as every other stored locator is.
-    assert row.locator is not None
-    assert row.locator["href"] == "OEBPS/chapter1.xhtml"
-    assert row.locator["text"]["highlight"] == CH1_QUOTE
-    assert row.locator["locations"]["cssSelector"] == "#intro > p:nth-child(5)"
+    response = await client.get(f"/api/v1/highlights/{body['id']}/locator")
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    locator = response.json()["locator"]
+    assert locator["href"] == CH1_HREF
+    assert locator["text"]["highlight"] == CH1_QUOTE
+    assert locator["locations"]["cssSelector"] == CH1_P4_SELECTOR
 
 
 async def test_a_selection_is_attributed_to_the_chapter_whose_range_holds_it(
@@ -388,23 +391,22 @@ async def test_marking_a_passage_again_brings_back_the_highlight_that_was_delete
     assert rows[0].removed_from_devices_at is None
 
 
-async def test_a_highlight_brought_back_keeps_the_locator_it_was_stored_with(
+async def test_a_highlight_brought_back_keeps_the_place_it_was_stored_at(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    first = await created(client, readable_book, selection(selector="#intro > p:nth-child(5)"))
+    first = await created(client, readable_book)
     [row] = await stored_highlights(db_session, readable_book)
-    stored_locator = row.locator
-    assert stored_locator is not None
+    stored_place = (row.start_xpoint, row.end_xpoint, row.start_offset, row.end_offset)
     row.deleted_at = DELETED_AT
     await db_session.commit()
 
-    response = await post(client, readable_book, selection(selector="#intro > p:nth-child(9)"))
+    response = await post(client, readable_book, selection(before=BEFORE_CH1_QUOTE))
 
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json()["id"] == first["id"]
     [row] = await stored_highlights(db_session, readable_book)
     assert row.deleted_at is None
-    assert row.locator == stored_locator
+    assert (row.start_xpoint, row.end_xpoint, row.start_offset, row.end_offset) == stored_place
 
 
 async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(

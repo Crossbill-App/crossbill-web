@@ -8,16 +8,22 @@ no API test can construct.
 
 from datetime import UTC, datetime, timedelta
 
-from src.application.library.locations import Locator, LocatorLocations
 from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
     DevicePosition,
+    DeviceStop,
     ResumeCandidates,
 )
+from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.infrastructure.library.services.crossbill_location_book_locations_service import (
+    CrossbillLocationBookLocationsService,
+)
+from tests.conftest import MINIMAL_EPUB
+from tests.fakes import EpubsByName
 
 NOON = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 
@@ -34,16 +40,13 @@ class StoredCandidates:
 
 def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> ResumeCandidates:
     return ResumeCandidates(
+        ebook_file="book.epub",
         browser=BrowserPosition(
             locator={"href": "resources/OEBPS/chapter2.xhtml", "type": "application/xhtml+xml"},
             recorded_at=browser_recorded_at,
         ),
-        device=DevicePosition(
-            locator=Locator(
-                href="OEBPS/chapter1.xhtml",
-                type="application/xhtml+xml",
-                locations=LocatorLocations(progression=0.25),
-            ),
+        device=DeviceStop(
+            xpoint=XPoint.parse("/body/DocFragment[1]/body/div/p[4]/text().0"),
             ended_at=device_ended_at,
         ),
     )
@@ -51,7 +54,9 @@ def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> Resu
 
 async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> type:
     use_case = GetResumePositionUseCase(
-        StoredCandidates(candidates(device_ended_at, browser_recorded_at))
+        StoredCandidates(candidates(device_ended_at, browser_recorded_at)),
+        EpubsByName({"book.epub": MINIMAL_EPUB}),
+        CrossbillLocationBookLocationsService(),
     )
     resume = await use_case.get_resume_position(BookId(1), UserId(1))
     return type(resume)

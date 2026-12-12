@@ -41,7 +41,7 @@ class HighlightLocatorResponse(BaseModel):
     locator: LocatorSchema | None = Field(
         default=None,
         description=(
-            "The stored Readium locator, with hrefs in the same coordinates the "
+            "The Readium locator, with hrefs in the same coordinates the "
             "manifest publishes. Absent when the highlight's range has no single "
             "locator: its ends lie in two documents of the book."
         ),

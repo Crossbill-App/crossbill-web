@@ -1,7 +1,7 @@
 """SQLAlchemy ORM model for highlights."""
 
 from datetime import datetime as dt
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -18,7 +18,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
 from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
-from src.infrastructure.common.json_type import jsonb_type
 from src.infrastructure.reading.orm.associations import (
     highlight_tags,
     reading_session_highlights,
@@ -49,11 +48,6 @@ class Highlight(SpanColumns, Base):
         ForeignKey("chapters.id", ondelete="SET NULL"), index=True, nullable=True
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
-    # Null when the highlight's range has no single Locator.
-    locator: Mapped[dict[str, Any] | None] = mapped_column(
-        jsonb_type(),
-        nullable=True,
-    )
     color: Mapped[str] = mapped_column(String(50), nullable=False, server_default=DEFAULT_COLOR)
     drawing_style: Mapped[str] = mapped_column(
         String(50), nullable=False, server_default=DEFAULT_DRAWING_STYLE

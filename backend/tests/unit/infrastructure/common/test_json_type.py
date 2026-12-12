@@ -20,7 +20,7 @@ def test_every_json_column_stores_none_as_sql_null() -> None:
         if isinstance(json_type := column.type.dialect_impl(dialect), JSON)
     }
 
-    assert "highlights.locator (postgresql)" in json_types
+    assert "ai_chat_sessions.message_history (postgresql)" in json_types
     assert [name for name, json_type in json_types.items() if not json_type.none_as_null] == []
 
 

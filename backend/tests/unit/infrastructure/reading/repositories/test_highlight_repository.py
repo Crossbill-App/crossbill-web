@@ -11,7 +11,6 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.reading.protocols.highlight_repository import NewHighlight
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
@@ -58,9 +57,7 @@ async def test_an_insert_takes_one_statement_however_many_highlights(
 ) -> None:
     """Some with a note and some without, which must not split the batch."""
     with recorded_statements(db_session) as statements:
-        await highlights.insert(
-            [NewHighlight(a_highlight(test_book, paragraph), None) for paragraph in (1, 2, 3)]
-        )
+        await highlights.insert([a_highlight(test_book, paragraph) for paragraph in (1, 2, 3)])
 
     assert len(statements) == 1
     assert statements[0].startswith("INSERT INTO highlights")
@@ -69,9 +66,7 @@ async def test_an_insert_takes_one_statement_however_many_highlights(
 async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
     db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
 ) -> None:
-    saved = await highlights.insert(
-        [NewHighlight(a_highlight(test_book, paragraph), None) for paragraph in (3, 1, 2)]
-    )
+    saved = await highlights.insert([a_highlight(test_book, paragraph) for paragraph in (3, 1, 2)])
 
     assert [highlight.text for highlight in saved] == ["Paragraph 3", "Paragraph 1", "Paragraph 2"]
     assert len({highlight.id for highlight in saved}) == 3
@@ -86,7 +81,7 @@ async def a_stored_highlight(
     db_session: AsyncSession, highlights: HighlightRepository, book: Book
 ) -> Highlight:
     """Last written long ago, so that a later write's time cannot coincide with it."""
-    [inserted] = await highlights.insert([NewHighlight(a_highlight(book, 1), None)])
+    [inserted] = await highlights.insert([a_highlight(book, 1)])
     await db_session.execute(
         update(HighlightORM).where(HighlightORM.id == inserted.id.value).values(updated_at=LONG_AGO)
     )

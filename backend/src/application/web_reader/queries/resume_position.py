@@ -4,8 +4,8 @@ Not the same question as "what did the browser last store". Somebody who read
 three chapters on their e-reader last night has no browser position for those
 chapters at all, so both stored places are weighed and the later one wins.
 
-Nothing is derived here: every reading session stores the Locator of where it
-stopped, and this read serves it.
+The browser's place is stored as a Locator. A reading session stores only the
+xpoint where it stopped, so its Locator is derived when it is the one answered.
 """
 
 from collections.abc import Mapping
@@ -15,6 +15,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from src.application.library.locations import Locator
+from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 
 
@@ -38,8 +39,17 @@ class BrowserPosition:
 
 
 @dataclass(frozen=True)
-class DevicePosition:
+class DeviceStop:
     """Where the latest reading session another device wrote stopped."""
+
+    xpoint: XPoint
+    ended_at: datetime
+
+
+@dataclass(frozen=True)
+class DevicePosition:
+    """Where the latest reading session another device wrote stopped, as a caret
+    Locator."""
 
     locator: Locator
     ended_at: datetime
@@ -47,10 +57,11 @@ class DevicePosition:
 
 @dataclass(frozen=True)
 class ResumeCandidates:
-    """Both stored places a book can be resumed from."""
+    """Both stored places a book can be resumed from, and the EPUB file they lie in."""
 
+    ebook_file: str
     browser: BrowserPosition | None
-    device: DevicePosition | None
+    device: DeviceStop | None
 
 
 class ResumePositionQueryProtocol(Protocol):

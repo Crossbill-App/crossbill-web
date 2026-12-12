@@ -90,6 +90,7 @@ from src.models import (
 )
 from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
 from tests.fakes import (
+    Breaks,
     FakeChapterText,
     FakeJobQueue,
     ObservedBookLocations,
@@ -229,6 +230,12 @@ async def attach_minimal_epub(db_session: AsyncSession, book: Book, storage_dir:
     return book
 
 
+@pytest.fixture
+async def readable_book(db_session: AsyncSession, test_book: Book, storage_dir: Path) -> Book:
+    """``test_book`` with ``minimal.epub`` stored as its EPUB."""
+    return await attach_minimal_epub(db_session, test_book, storage_dir)
+
+
 EREADER_CLIENT_BOOK_ID = "locator-client-book"
 
 
@@ -252,12 +259,6 @@ async def uploaded_book_id(plugin_client: AsyncClient, storage_dir: Path) -> int
 MINIMUM_SESSION_SECONDS = get_settings().MINIMUM_READING_SESSION_DURATION
 BOOK_START_XPOINT = "/body/DocFragment[1]/body"
 NO_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(0))
-# A caret Locator at the start of the minimal EPUB.
-STOPPED_AT_BOOK_START: dict[str, Any] = {
-    "href": "OEBPS/chapter1.xhtml",
-    "type": "application/xhtml+xml",
-    "locations": {"progression": 0.0},
-}
 
 
 def chapter_row(**columns: Any) -> Chapter:  # noqa: ANN401
@@ -445,7 +446,6 @@ async def create_test_reading_session(
     end_xpoint: str = BOOK_START_XPOINT,
     device_id: str = "test-device",
     end_offset: int = 0,
-    end_locator: dict[str, Any] = STOPPED_AT_BOOK_START,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time`` and stopped at
     ``end_xpoint``, which is the book's start unless told otherwise.
@@ -460,7 +460,6 @@ async def create_test_reading_session(
         end_time=start_time + timedelta(minutes=minutes),
         end_xpoint=end_xpoint,
         end_offset=CharacterOffset(end_offset),
-        end_locator=end_locator,
         device_id=device_id,
         content_hash=ContentHash.compute(
             f"{start_time.isoformat()}-{book.id}-{user_id}-{device_id}"
@@ -846,6 +845,14 @@ def observed_book_locations() -> Iterator[ObservedBookLocations]:
     """The real book-locations service, counting the EPUBs it opens and the Locators
     asked of them."""
     with observing_book_locations(ObservedBookLocations()) as service:
+        yield service
+
+
+@pytest.fixture
+def broken_locators() -> Iterator[ObservedBookLocations]:
+    """The real book-locations service, but every Locator derivation raises, as an
+    unforeseen bug in it would."""
+    with observing_book_locations(ObservedBookLocations(breaks=Breaks.LOCATORS)) as service:
         yield service
 
 

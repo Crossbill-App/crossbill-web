@@ -6,7 +6,6 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.library.protocols.book_locations_service import BookLocations
 from src.application.reading.services.page_view_placement import PageViewDrop
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.common.devices import WEB_READER_DEVICE_ID
@@ -68,7 +67,6 @@ class SessionAssigner:
         self,
         book_id: BookId,
         user_id: UserId,
-        book_locations: BookLocations,
         page_views: Sequence[PageView],
     ) -> None:
         if not page_views:
@@ -83,8 +81,6 @@ class SessionAssigner:
                 shown_at=page_view.shown_at,
             )
         if latest is not None and assignment.joining:
-            await self.recorder.add_page_views(latest, book_locations, assignment.joining)
+            await self.recorder.add_page_views(latest, assignment.joining)
         for group in assignment.new_sessions:
-            await self.recorder.begin_session(
-                book_id, user_id, WEB_READER_DEVICE_ID, book_locations, group
-            )
+            await self.recorder.begin_session(book_id, user_id, WEB_READER_DEVICE_ID, group)

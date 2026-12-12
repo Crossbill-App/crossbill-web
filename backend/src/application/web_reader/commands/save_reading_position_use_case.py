@@ -157,7 +157,7 @@ class SaveReadingPositionUseCase:
                 recorded_at=min(as_aware(recorded_at), now),
             )
         )
-        await self.session_assigner.assign_page_views(book.id, user, book_locations, placed)
+        await self.session_assigner.assign_page_views(book.id, user, placed)
         await self.transaction.commit()
 
         if recorded is not None:

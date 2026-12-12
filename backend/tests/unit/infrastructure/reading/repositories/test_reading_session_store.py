@@ -6,7 +6,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.locations import Locator, LocatorLocations
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import (
     BookId,
@@ -43,14 +42,6 @@ def shown(number: int, at: datetime = STARTED) -> PageView:
     )
 
 
-def locator_at(number: int) -> Locator:
-    return Locator(
-        href="OEBPS/chapter1.xhtml",
-        type="application/xhtml+xml",
-        locations=LocatorLocations(progression=number / 100),
-    )
-
-
 def begun(book: Book) -> ReadingSession:
     return ReadingSession.from_page_views(
         user_id=READER,
@@ -79,7 +70,7 @@ async def test_growing_a_reloaded_session_leaves_the_identity_it_deduplicates_on
     store: ReadingSessionStore, test_book: Book, db_session: AsyncSession
 ) -> None:
     """Reloaded first, as the next write finds it: on SQLite the start comes back naive."""
-    session_id = await store.insert(begun(test_book), locator_at(3))
+    session_id = await store.insert(begun(test_book))
     original = await stored_row(db_session, session_id)
     identity = (original.start_time, original.content_hash)
     db_session.expunge_all()
@@ -87,11 +78,10 @@ async def test_growing_a_reloaded_session_leaves_the_identity_it_deduplicates_on
     latest = await store.find_latest(BookId(test_book.id), READER, WEB_READER_DEVICE_ID)
     assert latest is not None
     latest.add_page_views([shown(4, at=STARTED + timedelta(minutes=20))])
-    await store.update(latest, locator_at(4))
+    await store.update(latest)
 
     grown = await stored_row(db_session, session_id)
     assert (grown.start_time, grown.content_hash) == identity
-    assert Locator.from_dict(grown.end_locator) == locator_at(4)
 
 
 async def test_growing_a_session_that_is_gone_is_refused(
@@ -103,4 +93,4 @@ async def test_growing_a_session_that_is_gone_is_refused(
     vanished.add_page_views([shown(4, at=STARTED + timedelta(minutes=1))])
 
     with pytest.raises(ReadingSessionNotFoundError):
-        await store.update(vanished, locator_at(4))
+        await store.update(vanished)

@@ -526,8 +526,6 @@ async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the
         START - timedelta(seconds=5),
     )
     assert (session.end_xpoint, session.end_offset) == (CH2_XPOINT, CharacterOffset(193))
-    # Stored in the EPUB's own coordinates, as derived Locators are.
-    assert session.end_locator["href"] == "OEBPS/chapter2.xhtml"
 
 
 async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(

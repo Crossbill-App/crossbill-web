@@ -239,21 +239,6 @@ class TestReadiumJsonShape:
     def test_a_progression_at_the_start_of_a_resource_is_serialized(self) -> None:
         assert LocatorLocations(progression=0.0).to_dict() == {"progression": 0.0}
 
-    def test_browser_position_fields_round_trip_through_readium_json(self) -> None:
-        payload = {
-            "href": "OEBPS/chapter1.xhtml",
-            "type": "application/xhtml+xml",
-            "locations": {
-                "cssSelector": "#intro",
-                "fragments": ["#intro", "chapter-one"],
-            },
-        }
-
-        locator = Locator.from_dict(payload)
-
-        assert locator.locations.fragments == ("#intro", "chapter-one")
-        assert locator.to_dict() == payload
-
 
 class TestXPointToLocatorFailure:
     def test_a_range_naming_a_missing_spine_item_is_none(self, book: BookLocations) -> None:

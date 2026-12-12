@@ -85,7 +85,6 @@ def write(
         await assigner.assign_page_views(
             BookId(test_book.id),
             UserId(test_book.user_id),
-            book_locations,
             [shown(book_locations, page, at_minute) for page, at_minute in screens],
         )
         await db_session.commit()
@@ -107,7 +106,6 @@ async def test_writes_join_the_latest_session_and_begin_a_new_one_after_the_idle
     assert first.end_xpoint == paragraph(3).to_string()
     assert as_aware(second.start_time) == STARTED + timedelta(minutes=40)
     assert second.end_xpoint == paragraph(2).to_string()
-    assert second.end_locator["href"] == "OEBPS/chapter1.xhtml"
     assert await page_view_count(db_session) == 3
 
 

@@ -38,7 +38,7 @@ class ReadingSessionMapper:
         )
 
     def row_values(self, domain_entity: ReadingSession) -> dict[str, Any]:
-        """The session's columns, keyed by column name, but for its id, user and Locator."""
+        """The session's columns, keyed by column name, but for its id and user."""
         return {
             "book_id": domain_entity.book_id.value,
             "content_hash": domain_entity.content_hash.value,

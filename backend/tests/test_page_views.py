@@ -19,7 +19,6 @@ from tests.conftest import MINIMUM_SESSION_SECONDS
 from tests.test_locator_ingest import (
     CH1_P1,
     NOT_WELL_FORMED_EPUB,
-    SESSION_START_SELECTOR,
     UNPLACEABLE_START,
     page_view,
     reading_session,
@@ -145,8 +144,6 @@ async def test_a_session_sent_twice_in_one_sync_is_stored_as_its_first_copy(
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [420_000]
     stored = await stored_session(db_session, "kobo-1")
     assert stored.end_xpoint == CH1_P1
-    assert stored.end_locator is not None
-    assert stored.end_locator["locations"]["cssSelector"] == SESSION_START_SELECTOR
 
 
 @pytest.mark.parametrize(

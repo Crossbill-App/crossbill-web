@@ -261,9 +261,9 @@ async def get_reading_position(
     """Get where the browser should open this book, whichever device was there last.
 
     Not merely what the browser itself last stored: a reader who left off on their
-    e-reader is answered with that place instead, if they were there later. Both
-    places were stored when they were reached, so nothing is derived to answer
-    this and no EPUB is read.
+    e-reader is answered with that place instead, if they were there later. The
+    browser's place is answered as it stored it; an e-reader's is derived from the
+    book's EPUB.
 
     Always an object, never null: a book nobody has opened is an ordinary state.
     A book that does not exist, or belongs to another user, answers 404.

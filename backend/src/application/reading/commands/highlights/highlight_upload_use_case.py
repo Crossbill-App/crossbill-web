@@ -21,7 +21,6 @@ from src.application.reading.protocols.highlight_repository import (
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.locator_derivation import with_locators
 from src.domain.common.value_objects import (
     BookId,
     ContentHash,
@@ -88,8 +87,7 @@ class HighlightUploadUseCase:
             book_repository: Repository for book lookup
             chapter_repository: Repository for chapter lookup
             deduplication_service: Domain service for deduplication logic
-            book_locations_service: Service counting Character Offsets in EPUBs and
-                deriving Readium Locators from xpointers
+            book_locations_service: Service counting Character Offsets in EPUBs
             file_repository: Repository for file operations
             embedding_enqueuer: Seam for enqueuing embedding jobs for new highlights
         """
@@ -119,11 +117,10 @@ class HighlightUploadUseCase:
         4. Creates domain entities using factory methods, each under the chapter
            whose range holds its start, refusing the highlights the book's EPUB
            cannot place
-        5. Deduplicates using domain service, and derives each unique highlight's
-           Readium Locator
+        5. Deduplicates using domain service
         6. Revives the highlights a duplicate flagged is_new re-creates
         7. Applies the e-reader's newer note, colour and drawer edits to skipped duplicates
-        8. Inserts the unique highlights, each with its Locator
+        8. Inserts the unique highlights
 
         Args:
             client_book_id: Book identifier from client
@@ -220,10 +217,6 @@ class HighlightUploadUseCase:
             new_highlights, existing_hashes
         )
 
-        # Derived before anything below is written, so a derivation that raises
-        # fails the sync with nothing of it stored
-        to_insert = await with_locators(book_locations, unique)
-
         # Step 6: bring back what a deliberate re-highlight re-creates, before the
         # reconciliation below loads the rows -- a revived row is open to edits again
         revived_count = await self._revive_rehighlighted(
@@ -238,9 +231,9 @@ class HighlightUploadUseCase:
             duplicates, stored_duplicates, sent_by_hash, book_id
         )
 
-        # Step 8: Insert the unique highlights, with their Locators
-        if to_insert:
-            saved = await self.highlight_repository.insert(to_insert)
+        # Step 8: Insert the unique highlights
+        if unique:
+            saved = await self.highlight_repository.insert(unique)
             await self._embedding_enqueuer.enqueue_many(
                 ContentType.HIGHLIGHT,
                 [highlight.id.value for highlight in saved],

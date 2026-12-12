@@ -85,7 +85,6 @@ class RootContainer(containers.DeclarativeContainer):
         book_repository=shared.book_repository,
     )
 
-    # Declared before library, which uploads the EPUB that drives the locator backfill.
     web_reader = providers.Container(
         WebReaderContainer,
         publication_repository=shared.publication_repository,
@@ -97,7 +96,6 @@ class RootContainer(containers.DeclarativeContainer):
         resume_position_query=shared.resume_position_query,
         publication_token_service=shared.publication_token_service,
         highlight_repository=shared.highlight_repository,
-        reading_session_repository=shared.reading_session_repository,
         reading_session_recorder=shared.reading_session_recorder,
         transaction=shared.transaction,
         web_reading_position_repository=shared.web_reading_position_repository,
@@ -115,6 +113,8 @@ class RootContainer(containers.DeclarativeContainer):
         epub_parser=shared.epub_parser,
         book_locations_service=shared.book_locations_service,
         cover_image_service=shared.cover_image_service,
+        book_offsets_store=shared.book_offsets_store,
+        transaction=shared.transaction,
         book_details_query=shared.book_details_query,
         book_list_query=shared.book_list_query,
     )

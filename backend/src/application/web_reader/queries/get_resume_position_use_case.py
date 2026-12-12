@@ -1,30 +1,53 @@
 """Read use case behind the reading-position read: where does this book open?"""
 
+import asyncio
 from dataclasses import replace
 
+import structlog
+
+from src.application.library.protocols.book_locations_service import (
+    BookLocationsServiceProtocol,
+)
+from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.web_reader.epub_locations import read_epub_locations
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
     DevicePosition,
+    DeviceStop,
+    ResumeCandidates,
     ResumePositionQueryProtocol,
 )
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
 
+logger = structlog.get_logger(__name__)
+
 
 class GetResumePositionUseCase:
     """Answer where the web reader should open a book, across every device."""
 
-    def __init__(self, resume_position_query: ResumePositionQueryProtocol) -> None:
+    def __init__(
+        self,
+        resume_position_query: ResumePositionQueryProtocol,
+        file_repository: FileRepositoryProtocol,
+        book_locations_service: BookLocationsServiceProtocol,
+    ) -> None:
         self.resume_position_query = resume_position_query
+        self.file_repository = file_repository
+        self.book_locations_service = book_locations_service
 
     async def get_resume_position(
         self, book_id: BookId, user_id: UserId
     ) -> BrowserPosition | DevicePosition | None:
         """Return where to open this book, or ``None`` if it has been read nowhere.
 
+        A device's stop the book no longer places is logged and passed over for the
+        browser's position: it is the latest place still known.
+
         Raises:
             BookNotFoundError: If the user has no such book.
+            BookFileUnreadableError: If the book's EPUB cannot be read.
         """
         candidates = await self.resume_position_query.resume_candidates(book_id, user_id)
         if candidates is None:
@@ -37,7 +60,23 @@ class GetResumePositionUseCase:
         if device is not None and (
             browser is None or as_aware(device.ended_at) > as_aware(browser.recorded_at)
         ):
-            return replace(device, ended_at=as_aware(device.ended_at))
+            position = await self._device_position(candidates, device, book_id)
+            if position is not None:
+                return position
         if browser is None:
             return None
         return replace(browser, recorded_at=as_aware(browser.recorded_at))
+
+    async def _device_position(
+        self, candidates: ResumeCandidates, device: DeviceStop, book_id: BookId
+    ) -> DevicePosition | None:
+        book_locations = await read_epub_locations(
+            candidates, self.file_repository, self.book_locations_service
+        )
+        caret = await asyncio.to_thread(book_locations.caret_at, device.xpoint)
+        if caret is None:
+            logger.error(
+                "resume_stop_not_placed", book_id=book_id.value, xpoint=device.xpoint.to_string()
+            )
+            return None
+        return DevicePosition(locator=caret.locator, ended_at=as_aware(device.ended_at))
