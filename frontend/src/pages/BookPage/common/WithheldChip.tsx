@@ -1,24 +1,24 @@
-import { NotOnDeviceIcon } from '@/theme/Icons.tsx';
+import { WithheldIcon } from '@/theme/Icons.tsx';
 import { Chip, Tooltip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-interface NotOnDeviceChipProps {
-  removed: boolean | undefined;
+interface WithheldChipProps {
+  withheld: boolean | undefined;
   size?: 'small' | 'medium';
 }
 
-export const NotOnDeviceChip = ({ removed, size = 'small' }: NotOnDeviceChipProps) => {
+export const WithheldChip = ({ withheld, size = 'small' }: WithheldChipProps) => {
   const { t } = useTranslation();
 
-  if (!removed) {
+  if (!withheld) {
     return null;
   }
 
   return (
-    <Tooltip title={t('book.common.notOnDevice.tooltip')}>
+    <Tooltip title={t('book.common.withheld.tooltip')}>
       <Chip
         variant="outlined"
-        icon={<NotOnDeviceIcon />}
+        icon={<WithheldIcon />}
         sx={{
           color: 'text.secondary',
           borderColor: 'divider',

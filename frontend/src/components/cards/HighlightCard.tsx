@@ -4,7 +4,7 @@ import { MetadataRow } from '@/components/cards/MetadataRow.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { TagChipList } from '@/components/TagChipList.tsx';
 import { LabelIndicator } from '@/pages/BookPage/common/LabelIndicator.tsx';
-import { NotOnDeviceChip } from '@/pages/BookPage/common/NotOnDeviceChip.tsx';
+import { WithheldChip } from '@/pages/BookPage/common/WithheldChip.tsx';
 import {
   BookmarkFilledIcon,
   DateIcon,
@@ -53,7 +53,7 @@ const Footer = ({ highlight, bookmark, noteCount }: FooterProps) => {
         }}
       >
         <LabelIndicator label={highlight.label} size="small" />
-        <NotOnDeviceChip removed={highlight.removed_from_devices} />
+        <WithheldChip withheld={highlight.withheld} />
         <DateIcon sx={{ fontSize: ICON_SIZE.inline, color: 'text.secondary' }} />
         <MetadataRow
           variant="caption"
