@@ -12,11 +12,11 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     ContentHash,
     ReadingSessionId,
     UserId,
 )
-from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
 
 

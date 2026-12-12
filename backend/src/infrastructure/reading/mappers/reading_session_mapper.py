@@ -4,13 +4,13 @@ from typing import Any
 
 from src.domain.common.value_objects import (
     BookId,
+    Caret,
     ContentHash,
     ReadingSessionId,
     UserId,
     XPoint,
 )
 from src.domain.reading.entities.reading_session import ReadingSession
-from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.orm.span_columns import span_values

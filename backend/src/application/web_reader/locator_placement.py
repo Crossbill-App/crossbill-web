@@ -13,9 +13,8 @@ from src.application.web_reader.locators import (
     PlacementConfidence,
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
-from src.domain.common.value_objects import BookId, XPointRange
+from src.domain.common.value_objects import BookId, Placement, XPointRange
 from src.domain.reading.value_objects.page_view import PageViewRefusal
-from src.domain.reading.value_objects.placement import Placement
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
 
 logger = structlog.get_logger(__name__)

@@ -8,9 +8,14 @@ from typing import Protocol
 
 import structlog
 
-from src.domain.common.value_objects import BookId, CharacterOffset, CharacterRange, XPointRange
+from src.domain.common.value_objects import (
+    BookId,
+    CharacterOffset,
+    CharacterRange,
+    Placement,
+    XPointRange,
+)
 from src.domain.reading.value_objects.page_view import PageView, PageViewRefusal
-from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
 

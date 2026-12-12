@@ -8,7 +8,7 @@ EPUB resource cannot supply (``position``, ``totalProgression``, ``title``).
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from src.domain.reading.value_objects.placement import Placement
+from src.domain.common.value_objects import Placement
 
 
 class LocatorNotFoundError(Exception):
