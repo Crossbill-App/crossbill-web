@@ -44,6 +44,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
+from src.domain.reading.entities.highlight import Highlight as DomainHighlight
 from src.domain.reading.services.read_text import (
     READING_SPEED_CHARACTERS_PER_SECOND,
     STANDARD_PAGE_CHARACTERS,
@@ -335,13 +336,8 @@ async def create_test_highlight(
     drawing_style: str = "lighten",
     offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
-    """Create a test highlight with properly computed content_hash.
-
-    This helper ensures all test highlights have valid content_hash values.
-    Hash is computed from text only, matching domain entity behavior.
-    """
-    # Compute hash from text only (deduplication happens within book context)
-    content_hash = ContentHash.compute(text).value
+    """Create a test highlight carrying the content hash the entity gives its text."""
+    content_hash = DomainHighlight.content_hash_of(text).value
 
     highlight = Highlight(
         book_id=book.id,

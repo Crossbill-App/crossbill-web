@@ -62,23 +62,6 @@ def test_removing_twice_raises() -> None:
         highlight.remove_from_devices()
 
 
-def test_restore_to_devices_clears_the_timestamp() -> None:
-    highlight = _create()
-    highlight.remove_from_devices()
-
-    highlight.restore_to_devices()
-
-    assert highlight.is_removed_from_devices() is False
-    assert highlight.removed_from_devices_at is None
-
-
-def test_restoring_a_highlight_that_is_on_devices_raises() -> None:
-    highlight = _create()
-
-    with pytest.raises(DomainError):
-        highlight.restore_to_devices()
-
-
 def test_soft_delete_leaves_the_device_state_alone() -> None:
     highlight = _create()
 

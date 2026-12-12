@@ -56,6 +56,8 @@ class RootContainer(containers.DeclarativeContainer):
         highlight_repository=shared.highlight_repository,
         tag_repository=shared.tag_repository,
         chapter_repository=shared.chapter_repository,
+        highlight_intake=shared.highlight_intake,
+        highlight_store=shared.highlight_store,
         reading_session_recorder=shared.reading_session_recorder,
         transaction=shared.transaction,
         chapter_digest_repository=shared.chapter_digest_repository,
@@ -95,13 +97,12 @@ class RootContainer(containers.DeclarativeContainer):
         highlight_locator_query=shared.highlight_locator_query,
         resume_position_query=shared.resume_position_query,
         publication_token_service=shared.publication_token_service,
-        highlight_repository=shared.highlight_repository,
+        highlight_intake=shared.highlight_intake,
         reading_session_recorder=shared.reading_session_recorder,
         transaction=shared.transaction,
         web_reading_position_repository=shared.web_reading_position_repository,
         settings=settings,
         book_locations_service=shared.readium_book_locations_service,
-        chapter_repository=shared.chapter_repository,
         embedding_enqueuer=embedding_enqueuer,
     )
 

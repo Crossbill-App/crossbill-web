@@ -1,7 +1,8 @@
 """Writing highlights, which no endpoint can observe the cost of.
 
 What an upload or an edit stores is covered through the endpoints; these pin how
-many statements a write takes and that what it hands back is what it stored.
+many statements a write takes, that what it hands back is what it stored, and that
+the store's writes wait for their caller's commit.
 """
 
 from dataclasses import asdict, replace
@@ -11,6 +12,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.reading.protocols.highlight_store import DeviceEdit
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
@@ -21,6 +23,7 @@ from src.domain.common.value_objects import (
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
+from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from src.models import Book
 from src.models import Highlight as HighlightORM
 from tests.conftest import device_datetime, recorded_statements
@@ -52,21 +55,29 @@ def highlights(db_session: AsyncSession) -> HighlightRepository:
     return HighlightRepository(db_session)
 
 
+@pytest.fixture
+def store(db_session: AsyncSession) -> HighlightStore:
+    return HighlightStore(db_session)
+
+
 async def test_an_insert_takes_one_statement_however_many_highlights(
-    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+    db_session: AsyncSession, store: HighlightStore, test_book: Book
 ) -> None:
     """Some with a note and some without, which must not split the batch."""
     with recorded_statements(db_session) as statements:
-        await highlights.insert([a_highlight(test_book, paragraph) for paragraph in (1, 2, 3)])
+        await store.insert([a_highlight(test_book, paragraph) for paragraph in (1, 2, 3)])
 
     assert len(statements) == 1
     assert statements[0].startswith("INSERT INTO highlights")
 
 
 async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
-    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    test_book: Book,
 ) -> None:
-    saved = await highlights.insert([a_highlight(test_book, paragraph) for paragraph in (3, 1, 2)])
+    saved = await store.insert([a_highlight(test_book, paragraph) for paragraph in (3, 1, 2)])
 
     assert [highlight.text for highlight in saved] == ["Paragraph 3", "Paragraph 1", "Paragraph 2"]
     assert len({highlight.id for highlight in saved}) == 3
@@ -77,11 +88,15 @@ async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
         assert asdict(stored) == asdict(highlight)
 
 
-async def a_stored_highlight(
-    db_session: AsyncSession, highlights: HighlightRepository, book: Book
+@pytest.fixture
+async def highlight(
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    test_book: Book,
 ) -> Highlight:
     """Last written long ago, so that a later write's time cannot coincide with it."""
-    [inserted] = await highlights.insert([a_highlight(book, 1)])
+    [inserted] = await store.insert([a_highlight(test_book, 1)])
     await db_session.execute(
         update(HighlightORM).where(HighlightORM.id == inserted.id.value).values(updated_at=LONG_AGO)
     )
@@ -91,9 +106,8 @@ async def a_stored_highlight(
 
 
 async def test_a_save_takes_one_statement(
-    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
 ) -> None:
-    highlight = await a_stored_highlight(db_session, highlights, test_book)
     highlight.soft_delete()
 
     with recorded_statements(db_session) as statements:
@@ -104,10 +118,9 @@ async def test_a_save_takes_one_statement(
 
 
 async def test_a_save_returns_the_highlight_as_stored(
-    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
 ) -> None:
     """Down to the time of the write, which the database sets."""
-    highlight = await a_stored_highlight(db_session, highlights, test_book)
     last_written = highlight.updated_at
     highlight.soft_delete()
 
@@ -122,9 +135,8 @@ async def test_a_save_returns_the_highlight_as_stored(
 
 
 async def test_a_save_changes_no_highlight_of_another_reader(
-    db_session: AsyncSession, highlights: HighlightRepository, test_book: Book
+    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
 ) -> None:
-    highlight = await a_stored_highlight(db_session, highlights, test_book)
     claimed_by_another = replace(highlight, user_id=UserId(READER.value + 1))
     claimed_by_another.soft_delete()
 
@@ -135,3 +147,30 @@ async def test_a_save_changes_no_highlight_of_another_reader(
     stored = await highlights.find_by_id(highlight.id, READER)
     assert stored is not None
     assert stored.deleted_at is None
+
+
+async def test_the_store_leaves_every_write_for_its_caller_to_commit(
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    test_book: Book,
+) -> None:
+    first, second = await store.insert([a_highlight(test_book, 1), a_highlight(test_book, 2)])
+    await db_session.commit()
+    book_id = BookId(test_book.id)
+    third = a_highlight(test_book, 3)
+
+    await store.insert([third])
+    second.soft_delete()
+    await store.save_all([second])
+    await store.mark_removed_from_devices([first.id], READER, book_id)
+    await store.apply_device_edits([DeviceEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
+    await db_session.rollback()
+
+    db_session.expire_all()
+    assert await store.find_by_content_hashes(READER, book_id, [third.content_hash]) == []
+    for highlight in (first, second):
+        stored = await highlights.find_by_id(highlight.id, READER)
+        assert stored is not None
+        assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
+        assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")

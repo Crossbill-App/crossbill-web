@@ -101,6 +101,10 @@ class Highlight(AggregateRoot[HighlightId]):
         """Check if this highlight has been withheld from the e-reader pull."""
         return self.removed_from_devices_at is not None
 
+    def is_live(self) -> bool:
+        """Neither deleted on the web nor removed from devices."""
+        return not (self.is_deleted() or self.is_removed_from_devices())
+
     # Command methods (state changes)
 
     def soft_delete(self) -> None:
@@ -115,18 +119,6 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.deleted_at = dt_module.datetime.now(UTC)
 
-    def restore(self) -> None:
-        """
-        Restore a soft-deleted highlight.
-
-        Raises:
-            DomainError: If highlight is not deleted
-        """
-        if not self.is_deleted():
-            raise DomainError(f"Highlight {self.id} is not deleted")
-
-        self.deleted_at = None
-
     def remove_from_devices(self) -> None:
         """
         Withhold this highlight from every e-reader, keeping it on the web.
@@ -139,18 +131,6 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.removed_from_devices_at = dt_module.datetime.now(UTC)
 
-    def restore_to_devices(self) -> None:
-        """
-        Let this highlight reach e-readers again.
-
-        Raises:
-            DomainError: If highlight is not removed from devices
-        """
-        if not self.is_removed_from_devices():
-            raise DomainError(f"Highlight {self.id} is not removed from devices")
-
-        self.removed_from_devices_at = None
-
     def revive(self) -> None:
         """
         Bring back a highlight the reader marked again: on the web and on every device.
@@ -158,7 +138,7 @@ class Highlight(AggregateRoot[HighlightId]):
         Raises:
             DomainError: If highlight is neither deleted nor removed from devices
         """
-        if not (self.is_deleted() or self.is_removed_from_devices()):
+        if self.is_live():
             raise DomainError(f"Highlight {self.id} is neither deleted nor removed from devices")
 
         self.deleted_at = None

@@ -4,6 +4,7 @@ from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
+from src.application.reading.services.highlight_intake import HighlightIntake
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
@@ -71,6 +72,7 @@ from src.infrastructure.reading.repositories import (
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
 )
+from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
@@ -113,6 +115,7 @@ class SharedContainer(containers.DeclarativeContainer):
     book_repository = providers.Factory(BookRepository, db=db)
     bookmark_repository = providers.Factory(BookmarkRepository, db=db)
     highlight_repository = providers.Factory(HighlightRepository, db=db)
+    highlight_store = providers.Factory(HighlightStore, db=db)
     tag_repository = providers.Factory(TagRepository, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
     book_offsets_store = providers.Factory(BookOffsetsStore, db=db)
@@ -171,6 +174,9 @@ class SharedContainer(containers.DeclarativeContainer):
     label_resolution_service = providers.Factory(
         LabelResolutionService,
         highlight_label_repository=highlight_label_repository,
+    )
+    highlight_intake = providers.Factory(
+        HighlightIntake, store=highlight_store, chapter_repository=chapter_repository
     )
     reading_session_recorder = providers.Factory(
         ReadingSessionRecorder,
