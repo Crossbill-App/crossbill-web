@@ -163,13 +163,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOW_USER_REGISTRATIONS", "ALLOW_USER_REGISTRATION"),
     )
 
-    # Reading sessions: the least Reading Time, in seconds, a session needs to be kept.
+    # The least Reading Time, in seconds, a session synced from KOReader needs to be kept.
     MINIMUM_READING_SESSION_DURATION: int = 120
 
-    # How long a browser session may go unheard from before the next write is a new
-    # one, and the longest a browser Page View may stay on screen and still count.
-    # Nothing closes a session in the background: it ends by not being extended, so a
-    # tab left open all night does not stretch its session.
+    # A Web Reader Page View shown more than this many seconds after the latest session
+    # ended begins a new session; one longer than this is dropped, so a tab left open
+    # all night does not stretch its session.
     WEB_READING_SESSION_IDLE_SECONDS: int = 1800
 
     # AI configuration

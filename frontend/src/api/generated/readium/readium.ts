@@ -800,14 +800,14 @@ export function useGetReadingPositionSuspense<
 }
 
 /**
- * Record where the reader has got to, and keep their reading session going.
+ * Record where the reader has got to, and the screens they saw on the way.
  *
  * Bearer-only, though the publication cookie's path scope contains this route: the
  * cookie is a read credential and stays one. The position is converted to the
  * canonical KOReader xpointer before anything is stored and refused if the
- * conversion is too weak to say where it is. It also extends -- or begins -- a
- * real reading session, which is how browser reading reaches the progress bar and
- * the reading statistics.
+ * conversion is too weak to say where it is. The screens go to real reading
+ * sessions, which is how browser reading reaches the progress bar and the reading
+ * statistics.
  *
  * A write saying nothing newer than what is stored is answered with what is stored
  * rather than refused: the write a closing tab sends and the one a page turn sends

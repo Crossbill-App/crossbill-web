@@ -14,7 +14,11 @@ export interface PageViewUpdate {
   start: BrowserLocatorSchema;
   /** A quote of the last words on screen, with their cssSelector */
   end: BrowserLocatorSchema;
-  /** How long before this request was sent the screen appeared */
+  /**
+   * How long before this request was sent the screen appeared
+   * @minimum -315360000000
+   * @maximum 315360000000
+   */
   shown_ms_before_send: number;
   /** Time on screen, not counting time hidden */
   duration_ms: number;

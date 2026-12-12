@@ -18,7 +18,7 @@ interface OpenPageView {
 }
 
 /**
- * The Page Views of one sitting: the one on screen, and the ended ones no write
+ * The Page Views of an open book: the one on screen, and the ended ones no write
  * has delivered yet.
  */
 export const pageViewLog = () => {

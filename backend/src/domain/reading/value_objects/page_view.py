@@ -26,3 +26,7 @@ class PageView:
     @property
     def duration(self) -> timedelta:
         return timedelta(milliseconds=self.duration_ms)
+
+    @property
+    def ended_at(self) -> datetime:
+        return self.shown_at + self.duration

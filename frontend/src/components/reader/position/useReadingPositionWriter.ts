@@ -34,21 +34,13 @@ interface Observation {
   at: string;
 }
 
-interface WriteKind {
-  opening?: boolean;
-  closing?: boolean;
-}
-
 const update = (
   { locator, at }: Observation,
-  pageViews: PageViewUpdate[],
-  { opening = false, closing = false }: WriteKind
+  pageViews: PageViewUpdate[]
 ): ReadingPositionUpdate => ({
   locator,
   page_views: pageViews,
   recorded_at: at,
-  opening,
-  closing,
 });
 
 /** Where the reader has got to in one book, written down as they go. */
@@ -56,22 +48,21 @@ export const useReadingPositionWriter = (bookId: number) => {
   // What the server is believed to hold, as its own JSON, so that "has this
   // moved" is one comparison rather than a tour of the locator's optional fields.
   const writtenRef = useRef<string | null>(null);
-  // The latest position and *when the reader was at it* — what the opening and
-  // a departing write send.
+  // The latest position and *when the reader was at it* — what a departing
+  // write sends.
   const latestRef = useRef<Observation | null>(null);
   // A move that is still waiting out the debounce.
   const pendingRef = useRef<Observation | null>(null);
-  // Whether a session is open, so that a book that never came up, or one
-  // already closed, is not closed again.
+  // Whether the book is open and being read, so that a book that never came
+  // up, or one already closed, is not closed again.
   const readingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [pageViews] = useState(pageViewLog);
 
   const send = useCallback(
-    (observed: Observation, kind: WriteKind, departing: boolean) => {
-      readingRef.current = true;
+    (observed: Observation, departing: boolean) => {
       const batch = pageViews.take();
-      const body = update(observed, pageViewUpdates(batch, performance.now()), kind);
+      const body = update(observed, pageViewUpdates(batch, performance.now()));
       // Only a write that landed has delivered its Page Views.
       const giveBack = () => pageViews.giveBack(batch);
       if (!departing) {
@@ -103,7 +94,7 @@ export const useReadingPositionWriter = (bookId: number) => {
       clearTimeout(timerRef.current);
       const pending = pendingRef.current;
       pendingRef.current = null;
-      if (pending) send(pending, {}, departing);
+      if (pending) send(pending, departing);
     },
     [send]
   );
@@ -113,29 +104,25 @@ export const useReadingPositionWriter = (bookId: number) => {
     const pending = pendingRef.current;
     pendingRef.current = null;
     const observed = pending ?? latestRef.current;
-    // Something to record, or a session open that needs ending. A book that
-    // never came up is neither, and nor is one this has already closed.
+    // Something to record, or a book being read whose screen on show is one. A
+    // book that never came up is neither, and nor is one this has already closed.
     if (!observed || !(pending || readingRef.current)) return;
     pageViews.endCurrent();
-    send(observed, { closing: true }, true);
+    send(observed, true);
     readingRef.current = false;
   }, [send, pageViews]);
 
   /**
-   * The book is on screen where it was last seeded: the sitting starts here.
-   * Opening a book and leaving it again writes twice, and the server keeps
-   * neither as reading.
+   * The book is on screen where it was last seeded: the screens it shows from
+   * here are Page Views. Nothing is written until the reader moves or leaves.
    */
   const opened = useCallback(() => {
     pageViews.startRecording();
-    const observed = latestRef.current;
-    if (!observed) return;
-    send(observed, { opening: true }, false);
-  }, [send, pageViews]);
+    readingRef.current = true;
+  }, [pageViews]);
 
   useEffect(() => {
-    // Coming back to a hidden tab is the same sitting, so it flushes what is
-    // pending and leaves the session open; the page on screen only pauses.
+    // Hiding the tab flushes what is pending; the page on screen only pauses.
     const flushIfHidden = () => {
       if (document.visibilityState !== 'hidden') {
         pageViews.shown();
@@ -145,7 +132,7 @@ export const useReadingPositionWriter = (bookId: number) => {
       sendPending(true);
     };
     document.addEventListener('visibilitychange', flushIfHidden);
-    // Closing the tab or reloading unmounts nothing, so the sitting is ended here.
+    // Closing the tab or reloading unmounts nothing, so the last write is sent here.
     window.addEventListener('pagehide', close);
     // A page brought back from the back-forward cache was closed by its pagehide.
     const reopen = (event: PageTransitionEvent) => {
@@ -160,7 +147,7 @@ export const useReadingPositionWriter = (bookId: number) => {
     };
   }, [sendPending, close, opened, pageViews]);
 
-  /** Where the reader already is: remembered, and written only as the opening. */
+  /** Where the reader already is: remembered, and written only on the way out. */
   const seed = useCallback((location: EbookLocation) => {
     const locator = toBrowserLocator(location);
     writtenRef.current = JSON.stringify(locator);

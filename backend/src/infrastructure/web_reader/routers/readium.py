@@ -1,13 +1,14 @@
 """API router for a book's Readium manifest, position list, files and reading position."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from starlette import status
 
+from src.application.reading.services.page_view_placement import LocatorPageView
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
@@ -15,7 +16,6 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
-from src.application.web_reader.page_view_reports import PageViewReport
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,
@@ -323,14 +323,14 @@ async def put_reading_position(
         inject_use_case(container.web_reader.save_reading_position_use_case)
     ),
 ) -> ReadingPosition:
-    """Record where the reader has got to, and keep their reading session going.
+    """Record where the reader has got to, and the screens they saw on the way.
 
     Bearer-only, though the publication cookie's path scope contains this route: the
     cookie is a read credential and stays one. The position is converted to the
     canonical KOReader xpointer before anything is stored and refused if the
-    conversion is too weak to say where it is. It also extends -- or begins -- a
-    real reading session, which is how browser reading reaches the progress bar and
-    the reading statistics.
+    conversion is too weak to say where it is. The screens go to real reading
+    sessions, which is how browser reading reaches the progress bar and the reading
+    statistics.
 
     A write saying nothing newer than what is stored is answered with what is stored
     rather than refused: the write a closing tab sends and the one a page turn sends
@@ -344,16 +344,14 @@ async def put_reading_position(
         recorded_at=update.recorded_at,
         now=now,
         page_views=[
-            PageViewReport(
+            LocatorPageView(
                 start=anchor_locator(page_view.start),
                 end=anchor_locator(page_view.end),
-                shown_ms_before_send=page_view.shown_ms_before_send,
+                shown_at=now - timedelta(milliseconds=page_view.shown_ms_before_send),
                 duration_ms=page_view.duration_ms,
             )
             for page_view in update.page_views
         ],
-        opening=update.opening,
-        closing=update.closing,
     )
     return _reading_position(stored)
 

@@ -10,7 +10,6 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
-    ReadingSessionId,
     UserId,
     WebReadingPositionId,
     XPoint,
@@ -23,8 +22,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
 
     Not where "how far through the book am I" is answered -- that stays the
     latest reading session's end offset (ADR-0004, Amendments 3 and 12). What
-    lives here is the locator a browser can be put back from and the session
-    still being extended.
+    lives here is the locator a browser can be put back from.
 
     The two clocks are the reason there are two timestamps. ``updated_at`` is
     the *server's* and answers which write was last -- it must be a fact about
@@ -44,7 +42,6 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
     offset: CharacterOffset
     updated_at: datetime
     recorded_at: datetime
-    reading_session_id: ReadingSessionId | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""

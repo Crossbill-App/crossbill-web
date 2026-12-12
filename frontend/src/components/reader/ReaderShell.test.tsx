@@ -168,6 +168,10 @@ const A_TOC: EbookTocEntry[] = [
 
 const aBookWithContents = (): Partial<OpenedEbook> => ({ toc: A_TOC, tocHref: A_TOC[0].href });
 
+/** The footer's share of the book read, shown once the book is up. */
+const expectTheBookOpen = (screen: Screen, timeout?: number) =>
+  expect.element(screen.getByText(/^\d+%$/), { timeout }).toBeVisible();
+
 /** The shell with the book on screen at its first page. */
 const anOpenBook = async (
   opened: Partial<OpenedEbook> = {},
@@ -719,7 +723,7 @@ const aBookRecordingPositions = async () => {
   const positions = readingPositionApi();
   worker.use(...positions.handlers);
   const screen = await anOpenBook();
-  return { screen, writes: positions.writes, openings: positions.openings };
+  return { screen, writes: positions.writes };
 };
 
 test('turning a page writes the new position, once the reader settles', async () => {
@@ -731,7 +735,6 @@ test('turning a page writes the new position, once the reader settles', async ()
   await expectAWriteOnceTheDebounceRunsOut(writes);
   expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
   expect(writes[0].locator.locations).not.toHaveProperty('position');
-  expect(writes[0].closing).toBe(false);
 });
 
 test('a run of page turns is written once, and only once it has stopped', async () => {
@@ -758,7 +761,7 @@ const expectNothingWrittenBeforeTheNextTurn = async (writes: ReadingPositionUpda
   expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
 };
 
-test('a reader who has not moved writes nothing at all', async () => {
+test('a reader who has not moved since the book opened writes nothing at all', async () => {
   fakeTheClock();
   const { writes } = await aBookRecordingPositions();
 
@@ -766,17 +769,6 @@ test('a reader who has not moved writes nothing at all', async () => {
   readers[0].reportLocation(aFakeLocation(1));
 
   await expectNothingWrittenBeforeTheNextTurn(writes);
-});
-
-test('the position the book opened at is written once, as the opening', async () => {
-  fakeTheClock();
-  const { writes, openings } = await aBookRecordingPositions();
-
-  await expect.poll(() => openings.length).toBe(1);
-  expect(openings[0].locator.href).toBe(aFakeLocation(1).href);
-  expect(openings[0].closing).toBe(false);
-  await expectNothingWrittenBeforeTheNextTurn(writes);
-  expect(openings).toHaveLength(1);
 });
 
 test('a reader who stays on one visible page writes nothing while they stay', async () => {
@@ -789,7 +781,7 @@ test('a reader who stays on one visible page writes nothing while they stay', as
   await expectNothingWrittenBeforeTheNextTurn(writes);
 });
 
-test('a hidden tab writes what is pending and leaves the session open', async () => {
+test('a hidden tab writes what is pending', async () => {
   const { writes } = await aBookRecordingPositions();
   readers[0].reportLocation(aFakeLocation(2));
 
@@ -797,10 +789,9 @@ test('a hidden tab writes what is pending and leaves the session open', async ()
 
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
-  expect(writes[0].closing).toBe(false);
 });
 
-test('closing the reader writes the last position and ends the session', async () => {
+test('closing the reader writes the last position', async () => {
   const { screen, writes } = await aBookRecordingPositions();
   readers[0].reportLocation(aFakeLocation(2));
 
@@ -808,30 +799,24 @@ test('closing the reader writes the last position and ends the session', async (
 
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
-  expect(writes[0].closing).toBe(true);
 });
 
-test('a book opened and closed again closes the session it opened', async () => {
-  const { screen, writes, openings } = await aBookRecordingPositions();
-  await expect.poll(() => openings.length).toBe(1);
+test('a book opened and closed again writes once, where it opened', async () => {
+  const { screen, writes } = await aBookRecordingPositions();
 
   await unmountAndAwaitItsWrites(() => screen.unmount());
 
-  // The server keeps neither as reading, but it has to be told the sitting ended.
   expect(writes).toHaveLength(1);
   expect(writes[0].locator.href).toBe(aFakeLocation(1).href);
-  expect(writes[0].closing).toBe(true);
 });
 
-test('closing the tab ends the session, and only once', async () => {
-  const { screen, writes, openings } = await aBookRecordingPositions();
-  await expect.poll(() => openings.length).toBe(1);
+test('closing the tab writes once', async () => {
+  const { screen, writes } = await aBookRecordingPositions();
 
   // Persisted, as a page kept for the back button is: MSW unhooks the test page on any other.
   window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
 
   await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].closing).toBe(true);
   await unmountAndAwaitItsWrites(() => screen.unmount());
   expect(writes).toHaveLength(1);
 });
@@ -854,7 +839,6 @@ test('a book that never came up writes nothing on the way out', async () => {
 
   await unmountAndAwaitItsWrites(() => screen.unmount());
 
-  expect(positions.openings).toEqual([]);
   expect(positions.writes).toEqual([]);
 });
 
@@ -868,7 +852,7 @@ const aBookShowing = async (...screens: EbookScreen[]) => {
   const { screen, positions } = await aShellRecordingPositions();
   for (const shown of screens) readers[0].showScreen(shown);
   readers[0].resolveOpen();
-  await expect.poll(() => positions.openings.length).toBe(1);
+  await expectTheBookOpen(screen);
   return { screen, ...positions };
 };
 
@@ -878,15 +862,12 @@ const startsOf = (update: ReadingPositionUpdate | undefined) =>
 /** Unmounted, and the write it sends on the way out. */
 const theClosingWrite = async (screen: Screen, writes: ReadingPositionUpdate[]) => {
   await unmountAndAwaitItsWrites(() => screen.unmount());
-  const closing = writes[writes.length - 1];
-  expect(closing.closing).toBe(true);
-  return closing;
+  return writes[writes.length - 1];
 };
 
-test('the opening write carries no Page Views, and the closing one the screen on show', async () => {
-  const { screen, writes, openings } = await aBookShowing(aFakeScreen(1));
+test('the closing write carries the screen on show', async () => {
+  const { screen, writes } = await aBookShowing(aFakeScreen(1));
 
-  expect(openings[0].page_views).toEqual([]);
   const closing = await theClosingWrite(screen, writes);
   expect(closing.page_views).toEqual([
     expect.objectContaining({ start: aFakeScreen(1).start, end: aFakeScreen(1).end }),
@@ -894,22 +875,20 @@ test('the opening write carries no Page Views, and the closing one the screen on
 });
 
 test('screens shown while the book comes up are not Page Views', async () => {
-  const { screen, writes, openings } = await aBookShowing(aFakeScreen(1), aFakeScreen(2));
+  const { screen, writes } = await aBookShowing(aFakeScreen(1), aFakeScreen(2));
 
   const closing = await theClosingWrite(screen, writes);
 
-  expect(openings[0].page_views).toEqual([]);
   expect(startsOf(closing)).toEqual(['Page 2 opens']);
 });
 
-test('a page brought back from the back-forward cache opens a sitting and records its screen', async () => {
+test('a page brought back from the back-forward cache records its screen again', async () => {
   fakeTheClock();
-  const { screen, writes, openings } = await aBookShowing(aFakeScreen(1));
+  const { screen, writes } = await aBookShowing(aFakeScreen(1));
   window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
   await expect.poll(() => writes.length).toBe(1);
 
   window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-  await expect.poll(() => openings.length).toBe(2);
   await vi.advanceTimersByTimeAsync(60_000);
 
   const closing = await theClosingWrite(screen, writes);
@@ -1015,7 +994,7 @@ const aRealBookRecordingPositions = async (options: Parameters<typeof readiumApi
   const positions = readingPositionApi();
   worker.use(...positions.handlers);
   const screen = await renderShell();
-  await expect.poll(() => positions.openings.length, { timeout: 5_000 }).toBe(1);
+  await expectTheBookOpen(screen, 5_000);
   return { screen, ...positions };
 };
 

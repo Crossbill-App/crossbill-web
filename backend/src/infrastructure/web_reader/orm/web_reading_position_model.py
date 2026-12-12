@@ -13,12 +13,7 @@ from src.infrastructure.common.json_type import jsonb_type
 
 
 class WebReadingPosition(Base):
-    """Where a reader last was in a book they are reading in the browser.
-
-    One row per reader and book. ``reading_session_id`` is ``ON DELETE SET
-    NULL``: a deleted session is the same as having no open one, which starts
-    the next write a new session rather than taking the position row with it.
-    """
+    """Where a reader last was in a book they are reading in the browser, one row per book."""
 
     __tablename__ = "web_reading_positions"
 
@@ -33,9 +28,6 @@ class WebReadingPosition(Base):
     locator: Mapped[dict[str, Any]] = mapped_column(jsonb_type(), nullable=False)
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
-    reading_session_id: Mapped[int | None] = mapped_column(
-        ForeignKey("reading_sessions.id", ondelete="SET NULL"), nullable=True
-    )
     # The server's clock, ordering writes; WebReadingPosition says why the reader's cannot.
     updated_at: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
     # The reader's clock: when they were at the position stored here.
