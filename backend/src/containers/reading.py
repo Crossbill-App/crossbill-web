@@ -135,12 +135,15 @@ class ReadingContainer(containers.DeclarativeContainer):
         ChangeHighlightColorUseCase,
         book_repository=book_repository,
         highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
+        transaction=transaction,
         label_resolution_service=label_resolution_service,
     )
     highlight_delete_use_case = providers.Factory(
         HighlightDeleteUseCase,
         book_repository=book_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
+        transaction=transaction,
         embedding_repository=embedding_repository,
     )
     highlight_upload_use_case = providers.Factory(
@@ -158,18 +161,24 @@ class ReadingContainer(containers.DeclarativeContainer):
     add_tag_to_highlight_by_id_use_case = providers.Factory(
         AddTagToHighlightByIdUseCase,
         highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
+        transaction=transaction,
         tag_repository=tag_repository,
         label_resolution_service=label_resolution_service,
     )
     add_tag_to_highlight_by_name_use_case = providers.Factory(
         AddTagToHighlightByNameUseCase,
         highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
+        transaction=transaction,
         tag_repository=tag_repository,
         label_resolution_service=label_resolution_service,
     )
     remove_tag_from_highlight_use_case = providers.Factory(
         RemoveTagFromHighlightUseCase,
         highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
+        transaction=transaction,
         label_resolution_service=label_resolution_service,
     )
 

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from src.domain.common.value_objects import BookId, ContentHash, HighlightId, UserId
+from src.domain.common.value_objects import BookId, ContentHash, HighlightId, TagId, UserId
 from src.domain.reading import Highlight
 
 
@@ -39,7 +39,11 @@ class HighlightStoreProtocol(Protocol):
         ...
 
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
-        """Write changes to stored highlights, returned as stored in the order given."""
+        """Write changes to stored highlights, returned as stored in the order given.
+
+        Raises:
+            HighlightNotFoundError: If a highlight's user owns no highlight with its id
+        """
         ...
 
     async def mark_removed_from_devices(
@@ -55,3 +59,27 @@ class HighlightStoreProtocol(Protocol):
     async def apply_device_edits(self, edits: Sequence[DeviceEdit]) -> None:
         """Write the e-reader's note, colour, drawer and edit time onto stored highlights."""
         ...
+
+    async def soft_delete_by_ids(
+        self,
+        highlight_ids: list[HighlightId],
+        user_id: UserId,
+        book_id: BookId,
+    ) -> list[HighlightId]:
+        """Soft delete the given highlights, returning the IDs actually deleted.
+
+        The requested IDs are unverified caller input; only the returned ones
+        passed the user and book check, so only those may drive cleanup of data
+        derived from a highlight.
+        """
+        ...
+
+    # Tag associations (owned by reading; tags themselves live in the tagging module)
+
+    async def add_tag_to_highlight(
+        self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
+    ) -> bool: ...
+
+    async def remove_tag_from_highlight(
+        self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
+    ) -> bool: ...

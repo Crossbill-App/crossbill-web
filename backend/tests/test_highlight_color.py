@@ -94,6 +94,19 @@ async def test_recolouring_one_highlight_leaves_its_neighbour_in_its_own_colour(
     assert drawn[first.id] == {"color": "yellow", "text": None, "display_color": YELLOW}
 
 
+async def test_a_recolouring_outlasts_the_request(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """The app shares the test's session, so a rollback discards what it left uncommitted."""
+    book, first, _ = await a_book_of_two_yellow_highlights(db_session)
+
+    await recolour(client, book, first, device_color="red")
+    await db_session.rollback()
+
+    await db_session.refresh(first)
+    assert first.color == "red"
+
+
 async def test_a_recoloured_highlight_keeps_its_drawing_style_unless_one_is_sent(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
