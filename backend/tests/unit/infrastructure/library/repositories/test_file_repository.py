@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.application.library.protocols.file_repository import StoredEpubMissingError
+from src.domain.library.exceptions import StoredEpubMissingError
 from src.infrastructure.library.repositories.file_repository import FileRepository
 
 

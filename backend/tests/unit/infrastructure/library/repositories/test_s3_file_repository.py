@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.application.library.protocols.file_repository import StoredEpubMissingError
+from src.domain.library.exceptions import StoredEpubMissingError
 from src.infrastructure.library.repositories.s3_file_repository import S3FileRepository
 
 

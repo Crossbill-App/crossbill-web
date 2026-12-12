@@ -1,14 +1,6 @@
 from typing import Protocol
 
 
-class StoredEpubMissingError(Exception):
-    """Storage does not hold the EPUB a book names: storage has lost data."""
-
-    def __init__(self, filename: str) -> None:
-        super().__init__(f"Storage holds no EPUB named {filename!r}")
-        self.filename = filename
-
-
 class FileRepositoryProtocol(Protocol):
     async def save_epub(self, filename: str, content: bytes) -> str: ...
 

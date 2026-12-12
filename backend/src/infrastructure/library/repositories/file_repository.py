@@ -3,16 +3,11 @@
 import asyncio
 import logging
 
-from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.config import BOOK_COVERS_DIR, EPUBS_DIR  # type: ignore[attr-defined]
+from src.domain.library.exceptions import StoredEpubMissingError
+from src.infrastructure.library.repositories.file_names import validate_filename
 
 logger = logging.getLogger(__name__)
-
-
-def _validate_filename(filename: str) -> None:
-    """Validate that a filename does not contain path traversal sequences."""
-    if "/" in filename or "\\" in filename or ".." in filename:
-        raise ValueError(f"Invalid filename: {filename}")
 
 
 class FileRepository:
@@ -20,7 +15,7 @@ class FileRepository:
 
     async def save_epub(self, filename: str, content: bytes) -> str:
         """Save an EPUB file to disk."""
-        _validate_filename(filename)
+        validate_filename(filename)
         await asyncio.to_thread(lambda: EPUBS_DIR.mkdir(parents=True, exist_ok=True))
         file_path = EPUBS_DIR / filename
         await asyncio.to_thread(file_path.write_bytes, content)
@@ -29,7 +24,7 @@ class FileRepository:
 
     async def save_cover(self, filename: str, content: bytes) -> str:
         """Save a cover image to disk."""
-        _validate_filename(filename)
+        validate_filename(filename)
         await asyncio.to_thread(lambda: BOOK_COVERS_DIR.mkdir(parents=True, exist_ok=True))
         file_path = BOOK_COVERS_DIR / filename
         await asyncio.to_thread(file_path.write_bytes, content)
@@ -46,7 +41,7 @@ class FileRepository:
         Returns:
             True if file was deleted, False if not found
         """
-        _validate_filename(filename)
+        validate_filename(filename)
         file_path = EPUBS_DIR / filename
         if not await asyncio.to_thread(file_path.exists):
             logger.info(f"No EPUB file found: {file_path}")
@@ -72,7 +67,7 @@ class FileRepository:
         """
         if filename is None:
             return False
-        _validate_filename(filename)
+        validate_filename(filename)
         file_path = BOOK_COVERS_DIR / filename
         if not await asyncio.to_thread(file_path.exists):
             logger.info(f"No cover file found: {file_path}")
@@ -93,7 +88,7 @@ class FileRepository:
         Raises:
             StoredEpubMissingError: If no EPUB file has that name.
         """
-        _validate_filename(filename)
+        validate_filename(filename)
         file_path = EPUBS_DIR / filename
         try:
             return await asyncio.to_thread(file_path.read_bytes)
@@ -112,7 +107,7 @@ class FileRepository:
         """
         if filename is None:
             return None
-        _validate_filename(filename)
+        validate_filename(filename)
         file_path = BOOK_COVERS_DIR / filename
         if not await asyncio.to_thread(file_path.exists):
             return None

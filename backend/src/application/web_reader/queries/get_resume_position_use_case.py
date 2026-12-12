@@ -6,7 +6,7 @@ from dataclasses import replace
 import structlog
 
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.web_reader.epub_locations import read_epub_locations
+from src.application.library.stored_epub import read_stored_epub
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
@@ -47,7 +47,7 @@ class GetResumePositionUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            BookFileUnreadableError: If the book's EPUB cannot be read.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         candidates = await self.resume_position_query.resume_candidates(book_id, user_id)
         if candidates is None:
@@ -70,7 +70,7 @@ class GetResumePositionUseCase:
     async def _device_position(
         self, candidates: ResumeCandidates, device: DeviceStop, book_id: BookId
     ) -> DevicePosition | None:
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             candidates, self.file_repository, self.book_locations_service
         )
         locator = await asyncio.to_thread(book_locations.caret_locator_of, device.xpoint)

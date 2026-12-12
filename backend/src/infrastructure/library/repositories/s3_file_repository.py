@@ -6,16 +6,11 @@ from typing import Any
 
 import boto3
 
-from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.config import Settings
+from src.domain.library.exceptions import StoredEpubMissingError
+from src.infrastructure.library.repositories.file_names import validate_filename
 
 logger = logging.getLogger(__name__)
-
-
-def _validate_filename(filename: str) -> None:
-    """Validate that a filename does not contain path traversal sequences."""
-    if "/" in filename or "\\" in filename or ".." in filename:
-        raise ValueError(f"Invalid filename: {filename}")
 
 
 class S3FileRepository:
@@ -63,7 +58,7 @@ class S3FileRepository:
 
     async def save_epub(self, filename: str, content: bytes) -> str:
         """Upload an EPUB file to S3."""
-        _validate_filename(filename)
+        validate_filename(filename)
         key = f"epubs/{filename}"
         await asyncio.to_thread(self._client.put_object, Bucket=self._bucket, Key=key, Body=content)
         logger.info(f"Uploaded EPUB to S3: {key}")
@@ -71,7 +66,7 @@ class S3FileRepository:
 
     async def save_cover(self, filename: str, content: bytes) -> str:
         """Upload a cover image to S3."""
-        _validate_filename(filename)
+        validate_filename(filename)
         key = f"book-covers/{filename}"
         await asyncio.to_thread(self._client.put_object, Bucket=self._bucket, Key=key, Body=content)
         logger.info(f"Uploaded cover to S3: {key}")
@@ -87,7 +82,7 @@ class S3FileRepository:
         Returns:
             True if deleted, False if not found or on error
         """
-        _validate_filename(filename)
+        validate_filename(filename)
         return await asyncio.to_thread(self._delete_object, f"epubs/{filename}")
 
     async def delete_cover(self, filename: str | None) -> bool:
@@ -102,7 +97,7 @@ class S3FileRepository:
         """
         if filename is None:
             return False
-        _validate_filename(filename)
+        validate_filename(filename)
         return await asyncio.to_thread(self._delete_object, f"book-covers/{filename}")
 
     async def get_epub(self, filename: str) -> bytes:
@@ -112,7 +107,7 @@ class S3FileRepository:
         Raises:
             StoredEpubMissingError: If the bucket holds no EPUB by that name.
         """
-        _validate_filename(filename)
+        validate_filename(filename)
         try:
             return await asyncio.to_thread(self._get_object, f"epubs/{filename}")
         except self._client.exceptions.NoSuchKey as e:
@@ -130,7 +125,7 @@ class S3FileRepository:
         """
         if filename is None:
             return None
-        _validate_filename(filename)
+        validate_filename(filename)
         try:
             return await asyncio.to_thread(self._get_object, f"book-covers/{filename}")
         except self._client.exceptions.NoSuchKey:

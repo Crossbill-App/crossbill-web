@@ -10,7 +10,7 @@ from typing import Protocol
 
 from src.application.common.threads import each_in_thread
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.web_reader.epub_locations import read_epub_locations
+from src.application.library.stored_epub import read_stored_epub
 from src.application.web_reader.locators import Locator
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
@@ -69,11 +69,11 @@ class HighlightLocators:
         """One view per highlight, in the order given.
 
         Raises:
-            BookFileUnreadableError: If the EPUB's text cannot be read.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         if not highlights.by_highlight:
             return []
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             highlights, self.file_repository, self.book_locations_service
         )
         locators = await each_in_thread(highlights.by_highlight, book_locations.locator_of)

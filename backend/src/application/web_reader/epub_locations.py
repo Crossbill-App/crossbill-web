@@ -1,4 +1,4 @@
-"""Opening the EPUB of a book read in the browser, and placing what the reader sends in it."""
+"""Placing what the browser sends in a book's EPUB."""
 
 import asyncio
 from dataclasses import dataclass
@@ -6,8 +6,6 @@ from datetime import datetime
 
 import structlog
 
-from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import BookWithEpubFile, read_stored_epub
 from src.application.reading.services.page_view_placement import PageViewDrop, PageViewPlace
 from src.application.web_reader.locators import (
     Locator,
@@ -15,13 +13,9 @@ from src.application.web_reader.locators import (
     Placement,
     PlacementConfidence,
 )
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocations,
-    ReadiumBookLocationsServiceProtocol,
-)
+from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
-from src.domain.library.exceptions import UnreadableEpubError
-from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
+from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
 
@@ -34,22 +28,6 @@ class LocatorPageView:
     end: Locator
     shown_at: datetime
     duration_ms: int
-
-
-async def read_epub_locations(
-    book: BookWithEpubFile,
-    file_repository: FileRepositoryProtocol,
-    book_locations_service: ReadiumBookLocationsServiceProtocol,
-) -> ReadiumBookLocations:
-    """Fetch and open the book's EPUB.
-
-    Raises:
-        BookFileUnreadableError: If the EPUB's text cannot be read.
-    """
-    try:
-        return await read_stored_epub(book, file_repository, book_locations_service)
-    except UnreadableEpubError as exc:
-        raise BookFileUnreadableError(exc.reason) from exc
 
 
 async def place_or_refuse(

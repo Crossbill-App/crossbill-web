@@ -1,4 +1,4 @@
-"""A book's stored EPUB, read back to place what is written against it."""
+"""A book's stored EPUB, fetched and opened."""
 
 import asyncio
 from typing import Protocol
@@ -23,8 +23,7 @@ async def read_stored_epub[B: BookLocations](
     """Fetch and open the book's EPUB.
 
     Raises:
-        StoredEpubMissingError: If storage has lost the EPUB.
-        UnreadableEpubError: If the EPUB's text cannot be read.
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
     """
     content = await file_repository.get_epub(book.ebook_file)
     # Off the event loop: opening parses every document of the book.

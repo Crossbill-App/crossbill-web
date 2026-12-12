@@ -10,6 +10,7 @@ import structlog
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     PageViewLimits,
     place_reported_page_views,
@@ -18,7 +19,6 @@ from src.application.web_reader.epub_locations import (
     LocatorPageView,
     place_locator_page_view,
     place_or_refuse,
-    read_epub_locations,
 )
 from src.application.web_reader.locators import Locator, PlacementConfidence
 from src.application.web_reader.protocols.readium_book_locations import (
@@ -121,13 +121,13 @@ class SaveReadingPositionUseCase:
             BookNotFoundError: If the user has no such book.
             UnresolvablePositionError: If the EPUB does not hold the place the locator
                 names, or holds it too weakly.
-            BookFileUnreadableError: If the stored EPUB cannot be read at all.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service
         )
         placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book.id)

@@ -17,10 +17,7 @@ from src.application.library.protocols.book_offsets_store import (
     BookXPoints,
     PlacedHighlight,
 )
-from src.application.library.protocols.file_repository import (
-    FileRepositoryProtocol,
-    StoredEpubMissingError,
-)
+from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.domain.common.value_objects import (
     ChapterId,
@@ -29,7 +26,7 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.library.exceptions import UnreadableEpubError
+from src.domain.library.exceptions import EpubUnavailableError
 from src.domain.library.services.chapter_offsets import chapter_at, chapter_offsets
 
 logger = structlog.get_logger(__name__)
@@ -133,7 +130,7 @@ class RecomputeBookOffsetsUseCase:
                 book_locations = await read_stored_epub(
                     book, self._file_repository, self._book_locations_service
                 )
-            except (StoredEpubMissingError, UnreadableEpubError):
+            except EpubUnavailableError:
                 logger.exception("book_offsets_not_recomputed", book_id=book.id.value)
                 continue
             await self.recompute(book, book_locations)

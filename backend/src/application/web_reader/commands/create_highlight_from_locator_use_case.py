@@ -9,6 +9,7 @@ from src.application.common.ownership import require_book
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.highlight_intake import (
     HighlightIntake,
     PlacedHighlight,
@@ -16,7 +17,7 @@ from src.application.reading.services.highlight_intake import (
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
+from src.application.web_reader.epub_locations import place_or_refuse
 from src.application.web_reader.locators import Locator, PlacementConfidence
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
@@ -122,7 +123,7 @@ class CreateHighlightFromLocatorUseCase:
                 highlight.
             UnresolvablePositionError: If the EPUB does not hold the selected text,
                 or holds it in too many places to say which was meant.
-            BookFileUnreadableError: If the stored EPUB cannot be read at all.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
         book_id_vo = BookId(book_id)
@@ -138,7 +139,7 @@ class CreateHighlightFromLocatorUseCase:
         if stored is not None:
             return await self._committed(stored, user_id)
 
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service
         )
         placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book_id_vo)

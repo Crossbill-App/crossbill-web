@@ -246,6 +246,6 @@ async def test_a_sync_for_a_book_whose_stored_epub_cannot_be_read_fails_and_stor
         [reading_session("kobo-1", page_view(CH1_P1, CH1_P3_END, "10:05:00", 420))],
     )
 
-    assert response.status_code == 500
+    assert response.status_code == 503
     assert await db_session.scalar(select(models.ReadingSession.id)) is None
     assert await stored_page_views(db_session) == []

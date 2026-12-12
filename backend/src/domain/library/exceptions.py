@@ -35,9 +35,21 @@ class BookAlreadyExistsError(ConflictError):
         self.client_book_id = client_book_id
 
 
-class UnreadableEpubError(DomainError):
+class EpubUnavailableError(DomainError):
+    """A book's stored EPUB is missing or cannot be read."""
+
+
+class UnreadableEpubError(EpubUnavailableError):
     """An EPUB whose text cannot be read, so no place in it can be counted."""
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"Cannot read the EPUB: {reason}")
         self.reason = reason
+
+
+class StoredEpubMissingError(EpubUnavailableError):
+    """Storage does not hold the EPUB a book names: storage has lost data."""
+
+    def __init__(self, filename: str) -> None:
+        super().__init__(f"Storage holds no EPUB named {filename!r}")
+        self.filename = filename

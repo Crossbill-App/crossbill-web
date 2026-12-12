@@ -107,7 +107,7 @@ class HighlightUploadUseCase:
 
         Raises:
             BookNotFoundError: If book doesn't exist
-            UnreadableEpubError: If the stored EPUB's text cannot be read
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read
         """
         logger.info(
             "processing_highlight_upload",
