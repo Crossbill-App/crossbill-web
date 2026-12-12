@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import CharacterRange, XPointRange
+from src.domain.common.value_objects import Placement
 
 # Refuses a client's nonsense, not long reading: nobody leaves one page up for a day.
 _MAX_PAGE_VIEW_DURATION_MS = 24 * 60 * 60 * 1000
@@ -26,8 +26,7 @@ class PageViewRefusal(StrEnum):
 class PageView:
     """One appearance of a page on screen during a Reading Session."""
 
-    xpoints: XPointRange
-    offsets: CharacterRange
+    placement: Placement
     shown_at: datetime
     duration_ms: int
 

@@ -183,4 +183,4 @@ def _start_of_last_shown(page_views: Sequence[PageView]) -> Caret:
     """The last shown rather than the furthest in the book: a reader can stop behind
     where they began."""
     last = max(page_views, key=lambda page_view: page_view.shown_at)
-    return Caret(last.xpoints.start, last.offsets.start)
+    return last.placement.start

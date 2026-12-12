@@ -81,8 +81,7 @@ def _placed[R: ReportedPageView](
     if isinstance(where, PageViewRefusal):
         return where
     return PageView(
-        xpoints=where.xpoints,
-        offsets=where.offsets,
+        placement=where,
         shown_at=report.shown_at,
         duration_ms=report.duration_ms,
     )

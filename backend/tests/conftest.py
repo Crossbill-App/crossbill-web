@@ -40,6 +40,7 @@ from src.domain.common.value_objects import (
     CharacterOffset,
     CharacterRange,
     ContentHash,
+    Placement,
     XPointRange,
 )
 from src.domain.common.value_objects.ids import UserId
@@ -305,8 +306,10 @@ FIRST_TEN_CHARACTERS_START_XPOINT = "/body/DocFragment[1]/body/p[1]/text().0"
 FIRST_TEN_CHARACTERS_END_XPOINT = "/body/DocFragment[1]/body/p[1]/text().10"
 FIRST_TEN_CHARACTERS = CharacterRange(CharacterOffset(0), CharacterOffset(10))
 FIRST_TEN_CHARACTERS_SPAN = span_values(
-    XPointRange.parse(FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT),
-    FIRST_TEN_CHARACTERS,
+    Placement(
+        XPointRange.parse(FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT),
+        FIRST_TEN_CHARACTERS,
+    )
 )
 
 

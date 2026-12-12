@@ -53,7 +53,7 @@ class ReadingSessionMapper:
         """Convert a Page View to the row it is inserted as."""
         return {
             "reading_session_id": reading_session_id,
-            **span_values(page_view.xpoints, page_view.offsets),
+            **span_values(page_view.placement),
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }

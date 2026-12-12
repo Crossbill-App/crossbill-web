@@ -11,7 +11,7 @@ from src.application.library.protocols.book_locations_service import BookLocatio
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import BookId, UserId, XPoint, XPointRange
+from src.domain.common.value_objects import BookId, Placement, UserId, XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -49,8 +49,7 @@ def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageVie
     offsets = book_locations.range_of(xpoints)
     assert offsets is not None
     return PageView(
-        xpoints=xpoints,
-        offsets=offsets,
+        placement=Placement(xpoints, offsets),
         shown_at=STARTED + timedelta(minutes=at_minute),
         duration_ms=60_000,
     )

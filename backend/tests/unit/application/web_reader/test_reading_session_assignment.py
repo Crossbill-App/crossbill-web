@@ -8,6 +8,7 @@ from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
     CharacterRange,
+    Placement,
     UserId,
     XPoint,
     XPointRange,
@@ -23,11 +24,13 @@ def shown(at_minute: float, minutes: float = 1) -> PageView:
     """A Page View shown ``at_minute`` minutes after ``STARTED``, for ``minutes``."""
     page = round(at_minute)
     return PageView(
-        xpoints=XPointRange(
-            XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 1}]"),
-            XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 2}]"),
+        placement=Placement(
+            xpoints=XPointRange(
+                XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 1}]"),
+                XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 2}]"),
+            ),
+            offsets=CharacterRange(CharacterOffset(page * 100), CharacterOffset(page * 100 + 100)),
         ),
-        offsets=CharacterRange(CharacterOffset(page * 100), CharacterOffset(page * 100 + 100)),
         shown_at=STARTED + timedelta(minutes=at_minute),
         duration_ms=round(minutes * 60_000),
     )
