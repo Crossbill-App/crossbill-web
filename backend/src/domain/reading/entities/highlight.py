@@ -84,7 +84,12 @@ class Highlight(AggregateRoot[HighlightId]):
 
     def __post_init__(self) -> None:
         """Derive the content hash from the text."""
-        self.content_hash = ContentHash.compute(self.text)
+        self.content_hash = Highlight.content_hash_of(self.text)
+
+    @staticmethod
+    def content_hash_of(text: str) -> ContentHash:
+        """The content hash a highlight of this text carries, which a book holds once."""
+        return ContentHash.compute(text)
 
     # Query methods
 
@@ -144,6 +149,19 @@ class Highlight(AggregateRoot[HighlightId]):
         if not self.is_removed_from_devices():
             raise DomainError(f"Highlight {self.id} is not removed from devices")
 
+        self.removed_from_devices_at = None
+
+    def revive(self) -> None:
+        """
+        Bring back a highlight the reader marked again: on the web and on every device.
+
+        Raises:
+            DomainError: If highlight is neither deleted nor removed from devices
+        """
+        if not (self.is_deleted() or self.is_removed_from_devices()):
+            raise DomainError(f"Highlight {self.id} is neither deleted nor removed from devices")
+
+        self.deleted_at = None
         self.removed_from_devices_at = None
 
     def recolor(self, color: LabelableColor, drawing_style: str | None = None) -> None:
