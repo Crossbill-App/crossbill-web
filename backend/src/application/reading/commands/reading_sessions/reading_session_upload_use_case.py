@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 import structlog
 
@@ -14,7 +15,8 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
-    XPointPageView,
+    PageViewDrop,
+    PageViewPlace,
     place_reported_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
@@ -30,6 +32,15 @@ from src.domain.reading.exceptions import BookNotFoundError
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class XPointPageView:
+    """A screen KOReader reports: the xpoints of its first and last characters."""
+
+    xpoints: XPointRange
+    shown_at: datetime
+    duration_ms: int
 
 
 @dataclass
@@ -162,7 +173,6 @@ class ReadingSessionUploadUseCase:
         self, uploaded: ReadingSessionUploadData, book_id: BookId, book_locations: BookLocations
     ) -> list[PageView]:
         return await place_reported_page_views(
-            book_locations,
             book_id,
             [
                 XPointPageView(
@@ -172,4 +182,14 @@ class ReadingSessionUploadUseCase:
                 )
                 for item in uploaded.page_views
             ],
+            partial(_place_xpoint_page_view, book_locations),
         )
+
+
+def _place_xpoint_page_view(
+    book_locations: BookLocations, report: XPointPageView
+) -> PageViewPlace | PageViewDrop:
+    offsets = book_locations.range_of(report.xpoints)
+    if offsets is None:
+        return PageViewDrop.NOT_IN_BOOK
+    return PageViewPlace(report.xpoints, offsets)

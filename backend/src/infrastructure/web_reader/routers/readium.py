@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from starlette import status
 
-from src.application.reading.services.page_view_placement import LocatorPageView
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
@@ -16,6 +15,7 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
+from src.application.web_reader.epub_locations import LocatorPageView
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,

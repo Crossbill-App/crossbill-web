@@ -1,20 +1,14 @@
 """Placing the Page Views a reader reports in the book, for every reader that reports them."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Protocol
 
 import structlog
 
-from src.application.library.locations import (
-    Locator,
-    LocatorNotFoundError,
-    Placement,
-    PlacementConfidence,
-)
-from src.application.library.protocols.book_locations_service import BookLocations
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
@@ -22,26 +16,22 @@ from src.domain.reading.value_objects.page_view import PageView
 logger = structlog.get_logger(__name__)
 
 
+class ReportedPageView(Protocol):
+    """A screen a reader reports, before it is placed in the book."""
+
+    @property
+    def shown_at(self) -> datetime: ...
+
+    @property
+    def duration_ms(self) -> int: ...
+
+
 @dataclass(frozen=True)
-class XPointPageView:
-    """A screen KOReader reports: the xpoints of its first and last characters."""
+class PageViewPlace:
+    """Where in the book a reported Page View was placed."""
 
     xpoints: XPointRange
-    shown_at: datetime
-    duration_ms: int
-
-
-@dataclass(frozen=True)
-class LocatorPageView:
-    """A screen the Web Reader reports: quotes of its first and last words."""
-
-    start: Locator
-    end: Locator
-    shown_at: datetime
-    duration_ms: int
-
-
-ReportedPageView = XPointPageView | LocatorPageView
+    offsets: CharacterRange
 
 
 @dataclass(frozen=True)
@@ -64,15 +54,15 @@ class PageViewDrop(StrEnum):
     LATE = "late"
 
 
-async def place_reported_page_views(
-    book_locations: BookLocations,
+async def place_reported_page_views[R: ReportedPageView](
     book_id: BookId,
-    reports: Sequence[ReportedPageView],
+    reports: Sequence[R],
+    place: Callable[[R], PageViewPlace | PageViewDrop],
     limits: PageViewLimits | None = None,
 ) -> list[PageView]:
     """The reported Page Views placed in the book; each one dropped is logged with a reason."""
     outcomes = await asyncio.to_thread(
-        lambda: [_placed(book_locations, report, limits) for report in reports]
+        lambda: [_placed(place, report, limits) for report in reports]
     )
     placed: list[PageView] = []
     for report, outcome in zip(reports, outcomes, strict=True):
@@ -88,58 +78,23 @@ async def place_reported_page_views(
     return placed
 
 
-def _placed(
-    book_locations: BookLocations, report: ReportedPageView, limits: PageViewLimits | None
+def _placed[R: ReportedPageView](
+    place: Callable[[R], PageViewPlace | PageViewDrop], report: R, limits: PageViewLimits | None
 ) -> PageView | PageViewDrop:
     if limits is not None and (exceeded := _exceeded(limits, report)) is not None:
         return exceeded
     try:
-        span = _span(book_locations, report)
-        if isinstance(span, PageViewDrop):
-            return span
-        xpoints, offsets = span
+        where = place(report)
+        if isinstance(where, PageViewDrop):
+            return where
         return PageView(
-            xpoints=xpoints,
-            offsets=offsets,
+            xpoints=where.xpoints,
+            offsets=where.offsets,
             shown_at=report.shown_at,
             duration_ms=report.duration_ms,
         )
     except DomainError:
         return PageViewDrop.MALFORMED
-
-
-def _span(
-    book_locations: BookLocations, report: ReportedPageView
-) -> tuple[XPointRange, CharacterRange] | PageViewDrop:
-    match report:
-        case XPointPageView():
-            offsets = book_locations.range_of(report.xpoints)
-            if offsets is None:
-                return PageViewDrop.NOT_IN_BOOK
-            return report.xpoints, offsets
-        case LocatorPageView():
-            first_words = _exactly_placed(book_locations, report.start)
-            if isinstance(first_words, PageViewDrop):
-                return first_words
-            last_words = _exactly_placed(book_locations, report.end)
-            if isinstance(last_words, PageViewDrop):
-                return last_words
-            return (
-                XPointRange(first_words.xpoints.start, last_words.xpoints.end),
-                CharacterRange(first_words.offsets.start, last_words.offsets.end),
-            )
-
-
-def _exactly_placed(book_locations: BookLocations, locator: Locator) -> Placement | PageViewDrop:
-    """A Page View is counted in characters, so a progression's approximate place will
-    not do, nor a quote that may name words on another page."""
-    try:
-        placement = book_locations.place(locator)
-    except LocatorNotFoundError:
-        return PageViewDrop.NOT_IN_BOOK
-    if placement.confidence is not PlacementConfidence.EXACT:
-        return PageViewDrop.NOT_EXACT
-    return placement
 
 
 def _exceeded(limits: PageViewLimits, report: ReportedPageView) -> PageViewDrop | None:

@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import structlog
@@ -15,11 +16,15 @@ from src.application.library.protocols.book_locations_service import BookLocatio
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.reading.services.page_view_placement import (
-    LocatorPageView,
     PageViewLimits,
     place_reported_page_views,
 )
-from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
+from src.application.web_reader.epub_locations import (
+    LocatorPageView,
+    place_locator_page_view,
+    place_or_refuse,
+    read_epub_locations,
+)
 from src.application.web_reader.protocols.web_reading_position_repository import (
     WebReadingPositionRepositoryProtocol,
 )
@@ -131,9 +136,9 @@ class SaveReadingPositionUseCase:
         # placement means anything.
         xpoint, offset = placement.xpoints.start, placement.offsets.start
         placed = await place_reported_page_views(
-            book_locations,
             book.id,
             page_views,
+            partial(place_locator_page_view, book_locations),
             PageViewLimits(
                 longest=self.idle_gap,
                 shown_after=now - PAGE_VIEW_RESEND_WINDOW,
