@@ -145,8 +145,7 @@ class CreateHighlightFromLocatorUseCase:
             [
                 PlacedHighlight(
                     text=text,
-                    xpoints=placement.xpoints,
-                    offsets=placement.offsets,
+                    placement=placement,
                     device_datetime=device_datetime,
                     origin_device_id=WEB_READER_DEVICE_ID,
                     # Selecting a passage is as deliberate as a KOReader push flagged new.

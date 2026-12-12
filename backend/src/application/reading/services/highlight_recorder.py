@@ -15,8 +15,8 @@ from src.domain.common.value_objects import (
     CharacterRange,
     ContentHash,
     HighlightId,
+    Placement,
     UserId,
-    XPointRange,
 )
 from src.domain.library.services.chapter_offsets import chapter_at
 from src.domain.reading.entities.highlight import Highlight
@@ -33,8 +33,7 @@ class PlacedHighlight:
     """
 
     text: str
-    xpoints: XPointRange
-    offsets: CharacterRange
+    placement: Placement
     device_datetime: datetime
     origin_device_id: str | None
     revive: bool
@@ -184,9 +183,8 @@ def _new_highlight(
         user_id=user_id,
         book_id=book_id,
         text=made.text,
-        chapter_id=chapter_at(chapter_ranges, made.offsets.start),
-        xpoints=made.xpoints,
-        offsets=made.offsets,
+        chapter_id=chapter_at(chapter_ranges, made.placement.offsets.start),
+        placement=made.placement,
         color=made.color,
         drawing_style=made.drawing_style,
         device_datetime=made.device_datetime,

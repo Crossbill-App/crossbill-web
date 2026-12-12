@@ -9,6 +9,7 @@ from datetime import datetime
 import pytest
 
 from src.domain.common.exceptions import DomainError
+from src.domain.common.value_objects import Placement
 from src.domain.common.value_objects.character_offset import CharacterOffset, CharacterRange
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.common.value_objects.xpoint import XPointRange
@@ -21,10 +22,13 @@ def _create() -> Highlight:
         book_id=BookId(2),
         text="A passage worth keeping on the web.",
         device_datetime=datetime(2026, 1, 1, 12, 0),  # noqa: DTZ001 - a device clock
-        xpoints=XPointRange.parse(
-            "/body/DocFragment[1]/body/p[1]/text().0", "/body/DocFragment[1]/body/p[1]/text().10"
+        placement=Placement(
+            XPointRange.parse(
+                "/body/DocFragment[1]/body/p[1]/text().0",
+                "/body/DocFragment[1]/body/p[1]/text().10",
+            ),
+            CharacterRange(CharacterOffset(0), CharacterOffset(10)),
         ),
-        offsets=CharacterRange(CharacterOffset(0), CharacterOffset(10)),
     )
 
 

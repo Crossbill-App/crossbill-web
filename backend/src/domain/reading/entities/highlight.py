@@ -16,11 +16,10 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import (
     BookId,
     ChapterId,
-    CharacterRange,
     ContentHash,
     HighlightId,
+    Placement,
     UserId,
-    XPointRange,
 )
 from src.domain.reading.exceptions import TagFromAnotherBookError
 from src.domain.reading.value_objects.highlight_label import LabelableColor
@@ -55,9 +54,8 @@ class Highlight(AggregateRoot[HighlightId]):
     text: str
     content_hash: ContentHash = field(init=False)
 
-    # Place in the book: the xpoints are canonical, the offsets derived from them
-    xpoints: XPointRange
-    offsets: CharacterRange
+    # The xpoints are canonical, the offsets derived from them
+    placement: Placement
     chapter_id: ChapterId | None = None
 
     # Style
@@ -178,8 +176,7 @@ class Highlight(AggregateRoot[HighlightId]):
         book_id: BookId,
         text: str,
         device_datetime: dt_module.datetime,
-        xpoints: XPointRange,
-        offsets: CharacterRange,
+        placement: Placement,
         chapter_id: ChapterId | None = None,
         color: str | None = None,
         drawing_style: str | None = None,
@@ -198,8 +195,7 @@ class Highlight(AggregateRoot[HighlightId]):
             book_id: Book this highlight belongs to
             text: Highlighted text
             device_datetime: Reader-local wall clock the highlight was made at, no offset
-            xpoints: Where the highlight starts and ends in the book
-            offsets: The characters the xpoints span in the book's EPUB
+            placement: The passage in the book's EPUB
             chapter_id: Optional chapter reference
             color: The e-reader's name for the colour, stored as sent
             drawing_style: The e-reader's name for the drawing style, stored as sent
@@ -222,8 +218,7 @@ class Highlight(AggregateRoot[HighlightId]):
             book_id=book_id,
             text=highlight_text,
             chapter_id=chapter_id,
-            xpoints=xpoints,
-            offsets=offsets,
+            placement=placement,
             color=color or DEFAULT_COLOR,
             drawing_style=drawing_style or DEFAULT_DRAWING_STYLE,
             datetime=device_datetime,
@@ -246,8 +241,7 @@ class Highlight(AggregateRoot[HighlightId]):
         device_datetime: dt_module.datetime,
         created_at: dt_module.datetime,
         updated_at: dt_module.datetime,
-        xpoints: XPointRange,
-        offsets: CharacterRange,
+        placement: Placement,
         color: str,
         drawing_style: str,
         chapter_id: ChapterId | None = None,
@@ -268,8 +262,7 @@ class Highlight(AggregateRoot[HighlightId]):
             book_id=book_id,
             text=text,
             chapter_id=chapter_id,
-            xpoints=xpoints,
-            offsets=offsets,
+            placement=placement,
             color=color,
             drawing_style=drawing_style,
             datetime=device_datetime,

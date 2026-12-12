@@ -102,7 +102,7 @@ def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
         text=highlight.text,
         note=highlight.koreader_note,
         color=highlight.color,
-        start_xpoint=highlight.xpoints.start.to_string(),
-        end_xpoint=highlight.xpoints.end.to_string(),
+        start_xpoint=highlight.placement.xpoints.start.to_string(),
+        end_xpoint=highlight.placement.xpoints.end.to_string(),
         datetime=highlight.datetime,
     )

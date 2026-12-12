@@ -17,7 +17,7 @@ from starlette import status
 
 from src import models
 from src.application.reading.services.highlight_recorder import HighlightRecorder, PlacedHighlight
-from src.domain.common.value_objects import BookId, UserId, XPointRange
+from src.domain.common.value_objects import BookId, Placement, UserId, XPointRange
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from tests.conftest import (
@@ -39,10 +39,10 @@ GONE_AT = datetime(2026, 2, 1, tzinfo=UTC)
 def made(text: str = PASSAGE, *, revive: bool, note: str | None = None) -> PlacedHighlight:
     return PlacedHighlight(
         text=text,
-        xpoints=XPointRange.parse(
-            FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT
+        placement=Placement(
+            XPointRange.parse(FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT),
+            FIRST_TEN_CHARACTERS,
         ),
-        offsets=FIRST_TEN_CHARACTERS,
         device_datetime=device_datetime("2026-03-01 09:00:00"),
         origin_device_id="device",
         revive=revive,
