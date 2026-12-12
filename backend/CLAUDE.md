@@ -38,6 +38,12 @@ show:
   `EntityNotFoundError("Book", id)`. Base exceptions are in
   `src/domain/common/exceptions.py`; each subdomain has its own
   `exceptions.py` — add a subclass there for each new not-foundable entity.
+- **A port whose writes never commit is a Store**; one that commits is a
+  Repository. A use case writing through a Store commits once through the
+  `Transaction` port.
+- **An aggregate both readers write goes through one Recorder**, which applies
+  the Refusal, Duplicate and Revive rules (see `GLOSSARY.md`). Each use case
+  places what its reader sent before handing it over.
 
 ## Route docstrings
 

@@ -65,17 +65,36 @@ A highlight saved into a book's index so the user can jump back to it. A book
 has many. Bookmarks say nothing about reading progress.
 _Avoid_: pin, favourite, star, progress marker
 
+**Withheld**:
+A Highlight the reader deleted on an e-reader. Crossbill keeps it on the web,
+with its notes, flashcards and bookmarks, and sends it to no e-reader again
+unless it is revived. Deleting a highlight in Crossbill removes it from the web
+as well.
+_Avoid_: removed from devices, not on device, hidden
+
+**Revive**:
+To bring back a Highlight that is Withheld or was deleted in Crossbill, because
+the reader marked the same passage again on purpose. What a delete in Crossbill
+took with it, such as flashcards and bookmarks, stays gone.
+_Avoid_: restore, undelete, resurrect
+
 **Reading Session**:
 A continuous stretch of reading that the e-reader or the Web Reader recorded —
-when it started and ended, its Page Views, and where the reader stopped. The
-pages can lie anywhere in the book and in any order, so a session has no range
-from start to end.
+when it started and ended, its Page Views, and its Stop. The pages can lie
+anywhere in the book and in any order, so a session has no range from start to
+end.
 _Avoid_: session (bare — see AI Chat Session), sitting
+
+**Stop**:
+The Caret where a Reading Session ended: the start of the Page View shown last.
+It can lie before where the session began, because a reader can turn back. It
+is not the furthest place the session reached.
+_Avoid_: end, end position, stopping place, last position
 
 **Reading Position**:
 Where a user left off in a book. The Web Reader opens a book at the later of
-two: the position it last stored itself, and the end of the latest reading
-session another device recorded. The e-reader keeps its own place and never
+two: the position it last stored itself, and the Stop of the latest Reading
+Session another device recorded. The e-reader keeps its own place and never
 reads this.
 _Avoid_: progress (see Reading Stage), bookmark, last page
 
@@ -83,7 +102,7 @@ _Avoid_: progress (see Reading Stage), bookmark, last page
 A place in a Book as KOReader writes it: a path to an element in one of the
 EPUB's files and a count of characters into its text. It is KOReader's term. A
 Highlight and a Chapter store the xpoints they start and end at, and a Reading
-Session the one it stopped at. The xpoint is the canonical position: the
+Session its Stop. The xpoint is the canonical position: the
 Character Offset and the Locator are derived from it, and where one of them
 disagrees with it the xpoint is right. It is kept exactly as the e-reader sent
 it, because KOReader recognises its own highlights by comparing the strings.
@@ -107,6 +126,13 @@ and only the browser's own reading position keeps it. A Highlight whose two ends
 lie in different files of the EPUB has no Locator.
 _Avoid_: anchor, CFI, position (bare)
 
+**Placement**:
+Where in a Book something a reader sent lies, found as xpoints and Character
+Offsets: a Highlight's passage, a Page View's text, a Reading Position. A
+Locator from the Web Reader can place only approximately; a Highlight and a
+Page View accept only an exact placement. What cannot be placed is refused.
+_Avoid_: resolution, anchoring, location, position (bare)
+
 **Caret**:
 A place in a Book with no extent: the point between two characters, where a
 stretch of text would start or end. A Reading Session stops at a Caret, and a
@@ -119,7 +145,7 @@ _Avoid_: point, cursor, position (bare)
 One appearance of a page on screen during a Reading Session: where the text on
 screen starts and ends in the book, when it appeared, and how long it stayed.
 Returning to a page is a new Page View. A two-page spread is one.
-_Avoid_: page turn, page visit, seen page
+_Avoid_: page turn, page visit, seen page, screen
 
 **Reading Time**:
 How long a Reading Session's Page Views were on screen, summed, however briefly
@@ -147,6 +173,21 @@ A Chapter whose Chapter Coverage has passed the threshold for counting as read.
 Inferred from Page Views, unlike the Reading Stage, which the user declares.
 A Chapter with no text of its own is never read.
 _Avoid_: finished chapter, completed chapter
+
+**Refusal**:
+Crossbill declining to store something a reader sent, for a lasting reason it
+logs: a Reading Session with no Page View or too little Reading Time; a Page
+View that cannot be placed, whose times cannot be right, or that no Reading
+Session can take; a Highlight that cannot be placed. In a batch, the rest is
+still stored. A Duplicate is not a Refusal.
+_Avoid_: drop, reject, skip
+
+**Duplicate**:
+Something a reader sent that Crossbill already holds, and so stores once: a
+Highlight of text the Book already has a Highlight of, or a Reading Session
+that started at the same moment from the same e-reader or the Web Reader. A
+Duplicate Highlight marked again on purpose revives the stored one.
+_Avoid_: skipped, repeat, copy
 
 **Skimming**:
 Adler's second level of reading — systematic skimming and superficial reading —
