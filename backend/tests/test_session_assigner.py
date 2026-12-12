@@ -103,9 +103,9 @@ async def test_writes_join_the_latest_session_and_begin_a_new_one_after_the_idle
         STARTED,
         STARTED + timedelta(minutes=3),
     )
-    assert first.end_xpoint == paragraph(3).to_string()
+    assert first.stop_xpoint == paragraph(3).to_string()
     assert as_aware(second.start_time) == STARTED + timedelta(minutes=40)
-    assert second.end_xpoint == paragraph(2).to_string()
+    assert second.stop_xpoint == paragraph(2).to_string()
     assert await page_view_count(db_session) == 3
 
 
@@ -118,5 +118,5 @@ async def test_a_late_page_view_is_refused_rather_than_stored(
 
     (session,) = await stored_sessions(db_session)
     assert as_aware(session.start_time) == STARTED + timedelta(minutes=60)
-    assert session.end_xpoint == paragraph(2).to_string()
+    assert session.stop_xpoint == paragraph(2).to_string()
     assert await page_view_count(db_session) == 1

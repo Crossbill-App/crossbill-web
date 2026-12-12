@@ -181,7 +181,7 @@ async def test_a_session_sync_succeeds_while_locator_derivation_is_broken(
 
     assert response.status_code == 200, response.text
     assert response.json()["created_count"] == 2
-    assert (await stored_session(db_session, "kobo-2")).end_offset == CharacterOffset(193)
+    assert (await stored_session(db_session, "kobo-2")).stop_offset == CharacterOffset(193)
 
 
 async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_beside_one_that_is(

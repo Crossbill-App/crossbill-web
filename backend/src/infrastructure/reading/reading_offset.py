@@ -1,4 +1,4 @@
-"""How far into a book its reader has got: the end offset of their latest Reading Session."""
+"""How far into a book its reader has got: the Stop of their latest Reading Session."""
 
 from sqlalchemy import ScalarSelect, select
 
@@ -8,7 +8,7 @@ from src.infrastructure.reading.orm.reading_session_model import ReadingSession 
 
 def latest_reading_offset(book_id: int, user_id: int) -> ScalarSelect[CharacterOffset | None]:
     return (
-        select(ReadingSessionORM.end_offset)
+        select(ReadingSessionORM.stop_offset)
         .where(
             ReadingSessionORM.book_id == book_id,
             ReadingSessionORM.user_id == user_id,

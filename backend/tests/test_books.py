@@ -746,7 +746,7 @@ class TestGetBookDetails:
                 book,
                 DEFAULT_USER_ID,
                 datetime(2024, 1, day, 14, tzinfo=UTC),
-                end_offset=end,
+                stop_offset=end,
             )
 
         response = await client.get(f"/api/v1/books/{book.id}")

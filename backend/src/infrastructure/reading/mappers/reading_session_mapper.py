@@ -31,7 +31,7 @@ class ReadingSessionMapper:
             book_id=BookId(orm_model.book_id),
             start_time=orm_model.start_time,
             end_time=orm_model.end_time,
-            stop=Caret(XPoint.parse(orm_model.end_xpoint), orm_model.end_offset),
+            stop=Caret(XPoint.parse(orm_model.stop_xpoint), orm_model.stop_offset),
             device_id=orm_model.device_id,
             content_hash=ContentHash(orm_model.content_hash),
             created_at=orm_model.created_at,
@@ -44,8 +44,8 @@ class ReadingSessionMapper:
             "content_hash": domain_entity.content_hash.value,
             "start_time": domain_entity.start_time,
             "end_time": domain_entity.end_time,
-            "end_xpoint": domain_entity.stop.xpoint.to_string(),
-            "end_offset": domain_entity.stop.offset,
+            "stop_xpoint": domain_entity.stop.xpoint.to_string(),
+            "stop_offset": domain_entity.stop.offset,
             "device_id": domain_entity.device_id,
         }
 

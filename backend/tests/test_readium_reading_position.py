@@ -530,7 +530,7 @@ async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the
         START - timedelta(seconds=50),
         START - timedelta(seconds=5),
     )
-    assert (session.end_xpoint, session.end_offset) == (CH2_XPOINT, CharacterOffset(193))
+    assert (session.stop_xpoint, session.stop_offset) == (CH2_XPOINT, CharacterOffset(193))
 
 
 async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(
@@ -543,7 +543,7 @@ async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reade
 
     [session] = await stored_sessions(db_session, readable_book)
     assert as_aware(session.end_time) == clock.now - timedelta(seconds=10)
-    assert session.end_offset == CharacterOffset(44)
+    assert session.stop_offset == CharacterOffset(44)
     details = (await client.get(f"/api/v1/books/{readable_book.id}")).json()
     assert details["reading_offset"] == 44
 

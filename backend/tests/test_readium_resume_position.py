@@ -82,18 +82,18 @@ async def store_session(
     book: models.Book,
     user_id: int,
     end_time: datetime,
-    stopped_at: str = CH1_P4,
+    stop: str = CH1_P4,
     device_id: str = "kobo-clara",
 ) -> None:
-    """Put a synced reading session in place, stopped at ``stopped_at``."""
+    """Put a synced reading session in place, stopped at ``stop``."""
     await create_test_reading_session(
         db_session,
         book,
         user_id,
         start_time=end_time - timedelta(minutes=20),
         minutes=20,
-        end_xpoint=stopped_at,
-        end_offset=CH1_OFFSET,
+        stop_xpoint=stop,
+        stop_offset=CH1_OFFSET,
         device_id=device_id,
     )
 
@@ -204,7 +204,7 @@ async def test_the_latest_of_several_device_sessions_is_the_one_answered(
         readable_book,
         test_user.id,
         NOON,
-        stopped_at=SESSION_END,
+        stop=SESSION_END,
         device_id="kindle",
     )
 
@@ -227,7 +227,7 @@ async def test_the_last_written_of_two_sessions_ending_together_is_the_one_answe
         readable_book,
         test_user.id,
         NOON,
-        stopped_at=SESSION_END,
+        stop=SESSION_END,
         device_id="kindle",
     )
 
@@ -324,7 +324,7 @@ async def test_a_later_stop_the_book_cannot_place_gives_way_to_the_browser_posit
         readable_book,
         test_user.id,
         NOON + timedelta(minutes=1),
-        stopped_at=UNPLACEABLE_START,
+        stop=UNPLACEABLE_START,
     )
 
     with capture_logs() as logs:
@@ -343,7 +343,7 @@ async def test_a_stop_the_book_cannot_place_with_no_browser_position_answers_non
     test_user: models.User,
     readable_book: models.Book,
 ) -> None:
-    await store_session(db_session, readable_book, test_user.id, NOON, stopped_at=UNPLACEABLE_START)
+    await store_session(db_session, readable_book, test_user.id, NOON, stop=UNPLACEABLE_START)
 
     assert await resume(client, readable_book) == {}
 

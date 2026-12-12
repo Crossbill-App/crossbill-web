@@ -105,7 +105,7 @@ async def test_sessions_of_another_book_or_another_user_are_excluded(
     assert statistics.total_reading_seconds == 30 * 60
 
 
-async def test_progress_is_measured_from_the_latest_sessions_end_offset(
+async def test_progress_is_measured_from_the_latest_sessions_stop(
     query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     await set_length(db_session, test_book, 2000)
@@ -114,14 +114,14 @@ async def test_progress_is_measured_from_the_latest_sessions_end_offset(
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 1, 20, tzinfo=UTC),
-        end_offset=200,
+        stop_offset=200,
     )
     await create_test_reading_session(
         db_session,
         test_book,
         DEFAULT_USER_ID,
         datetime(2024, 1, 2, 20, tzinfo=UTC),
-        end_offset=1500,
+        stop_offset=1500,
     )
 
     statistics = await query.get_statistics(

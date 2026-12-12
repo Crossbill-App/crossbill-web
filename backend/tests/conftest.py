@@ -439,12 +439,12 @@ async def create_test_reading_session(
     user_id: int,
     start_time: dt,
     minutes: int = 20,
-    end_xpoint: str = BOOK_START_XPOINT,
+    stop_xpoint: str = BOOK_START_XPOINT,
     device_id: str = "test-device",
-    end_offset: int = 0,
+    stop_offset: int = 0,
 ) -> ReadingSession:
     """Record a reading session that ran ``minutes`` from ``start_time`` and stopped at
-    ``end_xpoint``, which is the book's start unless told otherwise.
+    ``stop_xpoint``, which is the book's start unless told otherwise.
 
     The content hash only has to be unique per user, so it is derived from what
     already distinguishes one test session from another.
@@ -454,8 +454,8 @@ async def create_test_reading_session(
         book_id=book.id,
         start_time=start_time,
         end_time=start_time + timedelta(minutes=minutes),
-        end_xpoint=end_xpoint,
-        end_offset=CharacterOffset(end_offset),
+        stop_xpoint=stop_xpoint,
+        stop_offset=CharacterOffset(stop_offset),
         device_id=device_id,
         content_hash=ContentHash.compute(
             f"{start_time.isoformat()}-{book.id}-{user_id}-{device_id}"

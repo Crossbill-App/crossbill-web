@@ -91,7 +91,11 @@ def _spanning(name: str, owner: str, *more: ColumnClause[Any]) -> TableClause:
 
 _highlights = _spanning("highlights", "book_id", column("chapter_id"))
 _sessions = table(
-    "reading_sessions", column("id"), column("book_id"), column("end_xpoint"), _offset("end_offset")
+    "reading_sessions",
+    column("id"),
+    column("book_id"),
+    column("stop_xpoint"),
+    _offset("stop_offset"),
 )
 _page_views = _spanning("page_views", "reading_session_id")
 
@@ -140,7 +144,7 @@ class BookOffsetsStore:
                 lambda row: XPointRange.parse(row.start_xpoint, row.end_xpoint),
             ),
             sessions=await self._of_book(
-                _sessions, book_id, ReadingSessionId, lambda row: XPoint.parse(row.end_xpoint)
+                _sessions, book_id, ReadingSessionId, lambda row: XPoint.parse(row.stop_xpoint)
             ),
             positions=await self._of_book(
                 _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
@@ -162,7 +166,7 @@ class BookOffsetsStore:
                 for highlight_id, placed in offsets.highlights.items()
             },
         )
-        await self._write_single(_sessions, "end_offset", offsets.sessions)
+        await self._write_single(_sessions, "stop_offset", offsets.sessions)
         await self._write_pairs(_page_views, offsets.page_views)
         await self._delete(_highlights, offsets.unplaced_highlights)
         await self._delete(_page_views, offsets.unplaced_page_views)
