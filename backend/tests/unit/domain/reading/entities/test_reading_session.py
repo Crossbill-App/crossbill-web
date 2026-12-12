@@ -43,7 +43,9 @@ def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
     )
 
 
-def created_from(*page_views: PageView, end_time: datetime = STARTED) -> ReadingSession:
+def created_from(
+    *page_views: PageView, end_time: datetime = STARTED
+) -> ReadingSession | ReadingSessionRefusal:
     return ReadingSession.create(
         user_id=UserId(1),
         book_id=BookId(2),
@@ -63,11 +65,13 @@ class TestCreating:
             shown(9, seconds=30, at=STARTED + timedelta(minutes=1)),
         )
 
+        assert isinstance(session, ReadingSession)
         assert session.stop == reaching(2)
 
-    def test_a_session_without_a_page_view_cannot_be_created(self) -> None:
-        with pytest.raises(DomainError):
-            created_from()
+    def test_a_session_without_a_page_view_is_refused_for_that_before_its_times(self) -> None:
+        ended = STARTED - timedelta(seconds=1)
+
+        assert created_from(end_time=ended) == ReadingSessionRefusal.NO_PAGE_VIEW
 
 
 MINIMUM = timedelta(minutes=2)
@@ -80,11 +84,13 @@ class TestRefusal:
     def test_a_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
         session = created_from(shown(3, seconds=60), shown(4, seconds=60))
 
+        assert isinstance(session, ReadingSession)
         assert session.refusal(MINIMUM) is None
 
     def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
         session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
+        assert isinstance(session, ReadingSession)
         assert session.refusal(MINIMUM) == ReadingSessionRefusal.TOO_SHORT
 
 

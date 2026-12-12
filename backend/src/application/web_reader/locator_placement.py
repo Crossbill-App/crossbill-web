@@ -6,10 +6,7 @@ from datetime import datetime
 
 import structlog
 
-from src.application.reading.services.page_view_placement import (
-    PageViewRefusal,
-    place_between,
-)
+from src.application.reading.services.page_view_placement import place_between
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
@@ -17,6 +14,7 @@ from src.application.web_reader.locators import (
 )
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import BookId, XPointRange
+from src.domain.reading.value_objects.page_view import PageViewRefusal
 from src.domain.reading.value_objects.placement import Placement
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
 

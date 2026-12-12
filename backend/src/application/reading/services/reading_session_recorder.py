@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 import structlog
 
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
-from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
 from src.domain.reading.value_objects.page_view import PageView
@@ -102,21 +101,16 @@ class ReadingSessionRecorder:
         user_id: UserId,
     ) -> ReadingSession | None:
         """The session to store, or ``None`` when it is refused."""
-        # Checked here too, though create refuses it, so the log names the right reason.
-        if not placed.page_views:
-            self._log_refused(placed, ReadingSessionRefusal.NO_PAGE_VIEW)
-            return None
-        try:
-            session = ReadingSession.create(
-                user_id=user_id,
-                book_id=book_id,
-                start_time=placed.start_time,
-                end_time=placed.end_time,
-                device_id=placed.device_id,
-                page_views=placed.page_views,
-            )
-        except DomainError:
-            self._log_refused(placed, ReadingSessionRefusal.END_BEFORE_START)
+        session = ReadingSession.create(
+            user_id=user_id,
+            book_id=book_id,
+            start_time=placed.start_time,
+            end_time=placed.end_time,
+            device_id=placed.device_id,
+            page_views=placed.page_views,
+        )
+        if isinstance(session, ReadingSessionRefusal):
+            self._log_refused(placed, session)
             return None
         if (refusal := session.refusal(self.minimum_reading_time)) is not None:
             self._log_refused(placed, refusal)
