@@ -1,16 +1,14 @@
 import type { PageViewUpdate } from '@/api/generated/model';
-import type { EbookLocation, EbookScreen } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookPageView } from '@/components/reader/engine/EbookReader.ts';
 
 /** A Page View that has ended, timed on `performance.now()`. */
-export interface PageView {
-  start: EbookLocation;
-  end: EbookLocation;
+export interface PageView extends EbookPageView {
   shownAt: number;
   durationMs: number;
 }
 
 interface OpenPageView {
-  screen: EbookScreen;
+  text: EbookPageView;
   shownAt: number;
   countedMs: number;
   /** Null while the tab is hidden. */
@@ -22,16 +20,16 @@ interface OpenPageView {
  * has delivered yet.
  */
 export const pageViewLog = () => {
-  let latestScreen: EbookScreen | null = null;
+  let latestPageView: EbookPageView | null = null;
   let isRecording = false;
   let isHidden = document.visibilityState === 'hidden';
   let current: OpenPageView | null = null;
   let undelivered: PageView[] = [];
 
-  const begin = (screen: EbookScreen | null) => {
+  const begin = (pageView: EbookPageView | null) => {
     const now = performance.now();
-    current = screen && {
-      screen,
+    current = pageView && {
+      text: pageView,
       shownAt: now,
       countedMs: 0,
       countingSince: isHidden ? null : now,
@@ -40,23 +38,23 @@ export const pageViewLog = () => {
 
   const endCurrent = () => {
     if (!current) return;
-    const { screen, shownAt, countedMs, countingSince } = current;
+    const { text, shownAt, countedMs, countingSince } = current;
     const runningMs = countingSince === null ? 0 : performance.now() - countingSince;
-    undelivered.push({ ...screen, shownAt, durationMs: countedMs + runningMs });
+    undelivered.push({ ...text, shownAt, durationMs: countedMs + runningMs });
     current = null;
   };
 
   return {
     /** Remembered before the book is on screen, so recording can start from it. */
-    screenShown: (screen: EbookScreen | null) => {
-      latestScreen = screen;
+    pageViewShown: (pageView: EbookPageView | null) => {
+      latestPageView = pageView;
       if (!isRecording) return;
       endCurrent();
-      begin(screen);
+      begin(pageView);
     },
     startRecording: () => {
       isRecording = true;
-      begin(latestScreen);
+      begin(latestPageView);
     },
     endCurrent,
     hidden: () => {

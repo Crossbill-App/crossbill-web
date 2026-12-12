@@ -3,8 +3,8 @@ import type {
   EbookChapterProgress,
   EbookDecoration,
   EbookLocation,
+  EbookPageView,
   EbookReader,
-  EbookScreen,
   EbookSelection,
   OpenEbookOptions,
   OpenedEbook,
@@ -18,8 +18,8 @@ export const aFakeLocation = (position: number): EbookLocation => ({
   locations: { position, totalProgression: (position - 1) / 2 },
 });
 
-/** A screen of the first chapter, told from the others by its number. */
-export const aFakeScreen = (page: number): EbookScreen => {
+/** A Page View of the first chapter, told from the others by its number. */
+export const aFakePageView = (page: number): EbookPageView => {
   const quoting = (highlight: string): EbookLocation => ({
     href: 'resources/OEBPS/chapter1.xhtml',
     type: 'application/xhtml+xml',
@@ -59,7 +59,7 @@ export class FakeEbookReader implements EbookReader {
   private readonly decorationListeners = new Set<(id: string) => void>();
   private readonly linkListeners = new Set<() => void>();
   private readonly selectionListeners = new Set<(selection: EbookSelection | null) => void>();
-  private readonly screenListeners = new Set<(screen: EbookScreen | null) => void>();
+  private readonly pageViewListeners = new Set<(pageView: EbookPageView | null) => void>();
   private settle: ((opened: OpenedEbook) => void) | undefined;
   private refuse: ((reason: Error) => void) | undefined;
   private isOpened = false;
@@ -123,8 +123,8 @@ export class FakeEbookReader implements EbookReader {
     this.reportLocation(destination);
   }
 
-  showScreen(screen: EbookScreen | null): void {
-    for (const listener of [...this.screenListeners]) listener(screen);
+  showPageView(pageView: EbookPageView | null): void {
+    for (const listener of [...this.pageViewListeners]) listener(pageView);
   }
 
   activateDecoration(id: string): void {
@@ -219,9 +219,9 @@ export class FakeEbookReader implements EbookReader {
     return () => this.chapterProgressListeners.delete(listener);
   }
 
-  onScreenShown(listener: (screen: EbookScreen | null) => void): () => void {
-    this.screenListeners.add(listener);
-    return () => this.screenListeners.delete(listener);
+  onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void {
+    this.pageViewListeners.add(listener);
+    return () => this.pageViewListeners.delete(listener);
   }
 
   destroy(): Promise<void> {

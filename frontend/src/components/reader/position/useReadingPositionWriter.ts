@@ -3,7 +3,7 @@
  *
  * Hand `seed` every place the book reports while it is still coming up,
  * `opened` once it is on screen, `moved` every place it reports afterwards and
- * `screenShown` every screen, and it decides what is worth sending. A failed
+ * `pageViewShown` every Page View, and it decides what is worth sending. A failed
  * write is swallowed: the reader is reading, the next page turn tries again,
  * and the position lost by saying nothing is the one still in front of them.
  * Its Page Views are not lost: the next write carries them.
@@ -104,7 +104,7 @@ export const useReadingPositionWriter = (bookId: number) => {
     const pending = pendingRef.current;
     pendingRef.current = null;
     const observed = pending ?? latestRef.current;
-    // Something to record, or a book being read whose screen on show is one. A
+    // Something to record, or a book being read whose Page View on show is one. A
     // book that never came up is neither, and nor is one this has already closed.
     if (!observed || !(pending || readingRef.current)) return;
     pageViews.endCurrent();
@@ -113,8 +113,8 @@ export const useReadingPositionWriter = (bookId: number) => {
   }, [send, pageViews]);
 
   /**
-   * The book is on screen where it was last seeded: the screens it shows from
-   * here are Page Views. Nothing is written until the reader moves or leaves.
+   * The book is on screen where it was last seeded: the Page Views it shows from
+   * here are recorded. Nothing is written until the reader moves or leaves.
    */
   const opened = useCallback(() => {
     pageViews.startRecording();
@@ -176,5 +176,5 @@ export const useReadingPositionWriter = (bookId: number) => {
     [seed, sendPending]
   );
 
-  return { seed, opened, moved, screenShown: pageViews.screenShown };
+  return { seed, opened, moved, pageViewShown: pageViews.pageViewShown };
 };
