@@ -109,7 +109,7 @@ class HighlightStore:
         self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
     ) -> list[HighlightId]:
         """One UPDATE ... RETURNING holds the eligibility check, so of two concurrent
-        removals of one highlight only the first reports it."""
+        calls withholding one highlight only the first reports it."""
         if not highlight_ids:
             return []
 

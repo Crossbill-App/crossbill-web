@@ -83,7 +83,7 @@ export {
   Settings as SettingsIcon,
 } from '@mui/icons-material';
 
-// Device sync icons
+// E-reader sync icons
 export { PhonelinkOff as WithheldIcon } from '@mui/icons-material';
 
 // Reading stage icons

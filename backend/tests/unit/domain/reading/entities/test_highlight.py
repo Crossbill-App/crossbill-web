@@ -2,7 +2,6 @@
 
 Withholding is a second, non-destructive lifecycle alongside soft deletion:
 the highlight stays on the web and only disappears from e-readers.
-No endpoint sets it yet, so these guards are unreachable from the API tier.
 """
 
 from datetime import datetime
