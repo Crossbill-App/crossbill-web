@@ -6,13 +6,12 @@ from datetime import datetime, timedelta
 
 import structlog
 
-from src.application.reading.services.page_view_placement import PageViewRefusal
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
-from src.domain.reading.value_objects.page_view import PageView
+from src.domain.reading.value_objects.page_view import PageView, PageViewRefusal
 
 logger = structlog.get_logger(__name__)
 

@@ -4,13 +4,12 @@ import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from enum import StrEnum
 from typing import Protocol
 
 import structlog
 
 from src.domain.common.value_objects import BookId, CharacterOffset, CharacterRange, XPointRange
-from src.domain.reading.value_objects.page_view import MAX_PAGE_VIEW_DURATION_MS, PageView
+from src.domain.reading.value_objects.page_view import PageView, PageViewRefusal
 from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)
@@ -33,17 +32,6 @@ class PageViewLimits:
     longest: timedelta
     shown_after: datetime
     shown_before: datetime
-
-
-class PageViewRefusal(StrEnum):
-    """Why a reported Page View is not stored."""
-
-    NOT_IN_BOOK = "not_in_book"
-    NOT_EXACT = "not_exact"
-    END_BEFORE_START = "end_before_start"
-    OUTSIDE_SHOWN_WINDOW = "outside_shown_window"
-    LONGER_THAN_LIMIT = "longer_than_limit"
-    LATE = "late"
 
 
 def place_between(
@@ -98,10 +86,8 @@ def _placed[R: ReportedPageView](
 def _refusal_by_time(
     report: ReportedPageView, limits: PageViewLimits | None
 ) -> PageViewRefusal | None:
-    if report.duration_ms < 0:
-        return PageViewRefusal.END_BEFORE_START
-    if report.duration_ms > MAX_PAGE_VIEW_DURATION_MS:
-        return PageViewRefusal.LONGER_THAN_LIMIT
+    if (refusal := PageView.duration_refusal(report.duration_ms)) is not None:
+        return refusal
     if limits is None:
         return None
     if not limits.shown_after <= report.shown_at <= limits.shown_before:

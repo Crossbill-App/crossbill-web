@@ -16,7 +16,6 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
-    PageViewRefusal,
     place_between,
     place_reported_page_views,
 )
@@ -30,6 +29,7 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.reading.exceptions import BookNotFoundError
+from src.domain.reading.value_objects.page_view import PageViewRefusal
 from src.domain.reading.value_objects.placement import Placement
 
 logger = structlog.get_logger(__name__)

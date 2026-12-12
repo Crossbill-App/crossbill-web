@@ -9,6 +9,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
+from structlog.testing import capture_logs
 
 from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
@@ -188,27 +189,28 @@ class TestUploadReadingSessions:
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Every refusal is permanent, so the plugin is right to mark them synced."""
-        response = await sync_uploads(
-            plugin_client,
-            upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
-            upload("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
-            upload(
-                "2024-01-17T10:00:00Z",
-                "2024-01-17T11:00:00Z",
-                device_id="too-short",
-                page_views=[
-                    page_view(
-                        CH1_P1, PLACEABLE_END, duration_seconds=MINIMUM_READING_TIME_SECONDS - 1
-                    )
-                ],
-            ),
-            upload(
-                "2024-01-18T10:00:00Z",
-                "2024-01-18T11:00:00Z",
-                device_id="off-the-book",
-                page_views=[page_view(UNPLACEABLE_START, UNPLACEABLE_END)],
-            ),
-        )
+        with capture_logs() as logs:
+            response = await sync_uploads(
+                plugin_client,
+                upload("2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", device_id="kept"),
+                upload("2024-01-16T11:00:00Z", "2024-01-16T10:00:00Z", device_id="ends-first"),
+                upload(
+                    "2024-01-17T10:00:00Z",
+                    "2024-01-17T11:00:00Z",
+                    device_id="too-short",
+                    page_views=[
+                        page_view(
+                            CH1_P1, PLACEABLE_END, duration_seconds=MINIMUM_READING_TIME_SECONDS - 1
+                        )
+                    ],
+                ),
+                upload(
+                    "2024-01-18T10:00:00Z",
+                    "2024-01-18T11:00:00Z",
+                    device_id="off-the-book",
+                    page_views=[page_view(UNPLACEABLE_START, UNPLACEABLE_END)],
+                ),
+            )
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json() == {
@@ -218,6 +220,15 @@ class TestUploadReadingSessions:
             "skipped_duplicate_count": 0,
             "refused_count": 3,
         }
+        assert [
+            (entry["device_id"], entry["reason"])
+            for entry in logs
+            if entry["event"] == "refusing_reading_session"
+        ] == [
+            ("ends-first", "end_before_start"),
+            ("too-short", "too_short"),
+            ("off-the-book", "no_page_view"),
+        ]
         assert [session.device_id for session in await stored_sessions(db_session)] == ["kept"]
 
     async def test_upload_naive_timestamps_as_utc(

@@ -62,8 +62,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def __post_init__(self) -> None:
         """Validate invariants."""
-        # Read as instants, so a time without a zone compares as the UTC every store records.
-        if as_aware(self.end_time) < as_aware(self.start_time):
+        if _ends_before_it_starts(self.start_time, self.end_time):
             raise DomainError("End time must be after start time")
 
     @classmethod
@@ -75,26 +74,20 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         end_time: datetime,
         device_id: str,
         page_views: Sequence[PageView],
-    ) -> "ReadingSession":
-        """A new session, stopped at the start of the Page View shown last.
-
-        Raises:
-            DomainError: If there is no Page View, or the end is before the start.
-        """
+    ) -> "ReadingSession | ReadingSessionRefusal":
+        """A new session stopped where its last shown Page View starts, or why it is refused."""
         if not page_views:
-            raise DomainError("A reading session has at least one Page View")
-        session = cls(
-            id=ReadingSessionId.generate(),
+            return ReadingSessionRefusal.NO_PAGE_VIEW
+        if _ends_before_it_starts(start_time, end_time):
+            return ReadingSessionRefusal.END_BEFORE_START
+        return cls._new(
             user_id=user_id,
             book_id=book_id,
             start_time=start_time,
             end_time=end_time,
-            stop=_start_of_last_shown(page_views),
             device_id=device_id,
-            content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
+            page_views=page_views,
         )
-        session._record_page_views(list(page_views))
-        return session
 
     @classmethod
     def from_page_views(
@@ -112,7 +105,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         """
         if not page_views:
             raise DomainError("A reading session has at least one Page View")
-        return cls.create(
+        return cls._new(
             user_id=user_id,
             book_id=book_id,
             start_time=min(page_view.shown_at for page_view in page_views),
@@ -120,6 +113,29 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             device_id=device_id,
             page_views=page_views,
         )
+
+    @classmethod
+    def _new(
+        cls,
+        user_id: UserId,
+        book_id: BookId,
+        start_time: datetime,
+        end_time: datetime,
+        device_id: str,
+        page_views: Sequence[PageView],
+    ) -> "ReadingSession":
+        session = cls(
+            id=ReadingSessionId.generate(),
+            user_id=user_id,
+            book_id=book_id,
+            start_time=start_time,
+            end_time=end_time,
+            stop=_start_of_last_shown(page_views),
+            device_id=device_id,
+            content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
+        )
+        session._record_page_views(list(page_views))
+        return session
 
     def add_page_views(self, page_views: Sequence[PageView]) -> None:
         """Grow the session by Page Views shown since it started.
@@ -156,6 +172,11 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     def _record_page_views(self, page_views: list[PageView]) -> None:
         self._new_page_views.extend(page_views)
+
+
+def _ends_before_it_starts(start_time: datetime, end_time: datetime) -> bool:
+    # Read as instants, so a time without a zone compares as the UTC every store records.
+    return as_aware(end_time) < as_aware(start_time)
 
 
 def _start_of_last_shown(page_views: Sequence[PageView]) -> Caret:
