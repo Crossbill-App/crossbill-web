@@ -1,7 +1,7 @@
 """Create web_reading_positions: where the browser left off, and the session it is in
 
 One row per reader and book. Reading *progress* is unaffected -- it is still the
-latest reading session's ``end_position`` (ADR-0004, Amendment 3). This table
+latest reading session's ``end_position``. This table
 holds the two things a reading session cannot: the Readium locator, so a browser
 can be put back exactly where it was, and the id of the session still being
 extended. ``locator_source_hash`` names the EPUB the locator was derived

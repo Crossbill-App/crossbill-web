@@ -23,8 +23,8 @@ class WebReadingPosition(Base):
         ForeignKey("books.id", ondelete="CASCADE"), index=True, nullable=False
     )
     # The Readium Locator exactly as the navigator produced it. Opaque here on
-    # purpose: it is derived, never canonical (ADR-0004 §2), and the only thing
-    # that will ever read it back is another navigator.
+    # purpose: it is never canonical (ADR-0004 §1), and the only thing that will
+    # ever read it back is another navigator.
     locator: Mapped[dict[str, Any]] = mapped_column(jsonb_type(), nullable=False)
     xpoint: Mapped[str] = mapped_column(Text, nullable=False)
     offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)

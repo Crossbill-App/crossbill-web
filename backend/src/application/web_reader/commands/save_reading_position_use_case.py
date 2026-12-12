@@ -46,7 +46,7 @@ class SaveReadingPositionUseCase:
     """Store a reading position from the browser, and give its Page Views to sessions.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointer (ADR-0004 §2), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
+    xpointer (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
     it so the browser can be put back exactly where it was.
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser

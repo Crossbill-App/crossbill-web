@@ -10019,7 +10019,7 @@
           "duration_ms"
         ],
         "title": "PageViewUpdate",
-        "description": "One Page View the reader saw since the last accepted write (ADR-0004, Amendment 9)."
+        "description": "One Page View the reader saw since the last accepted write (ADR-0004 \u00a711)."
       },
       "PaginatedResponse_BookWithHighlightCount_": {
         "properties": {
@@ -10554,7 +10554,7 @@
           "totalProgression"
         ],
         "title": "ReadiumLocations",
-        "description": "A Locator's ``locations``: where a position is, in every way it can be said.\n\nOnly the three a position list carries are modelled. A derived highlight\nlocator (ADR-0004 \u00a72) says where it is with a CSS selector and a text quote\ninstead, and gets its own shape when it arrives."
+        "description": "A Locator's ``locations``: where a position is, in every way it can be said.\n\nOnly the three a position list carries are modelled. A derived highlight\nlocator (ADR-0004 \u00a74) says where it is with a CSS selector and a text quote\ninstead, and gets its own shape when it arrives."
       },
       "ReadiumLocator": {
         "properties": {

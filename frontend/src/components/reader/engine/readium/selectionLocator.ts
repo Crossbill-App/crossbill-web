@@ -12,8 +12,7 @@
  * reading the book can see, so collapsing keeps the context's few characters
  * for words. The backend's `crossbill-location` drops all whitespace from both
  * sides of its comparison, so it resolves a quote whether or not a break between
- * blocks reads as a space (ADR-0004 *Amendment 14*; *Amendment 8* records the
- * same check against the library it replaced).
+ * blocks reads as a space (ADR-0004 §4).
  */
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
 
@@ -59,10 +58,8 @@ const plainIdOf = (element: Element): string | null => {
  *
  * Deliberately the narrow dialect the derived locators already use — an id or
  * `body` at the root and `tag:nth-child(n)` for every step below it — rather
- * than the wider one Readium's own injected generator emits. Both ends of the
- * round trip have to agree on a selector: the backend resolves these against a
- * parsed EPUB rather than with `querySelector`, and this is the shape its
- * resolver is exercised with. ADR-0004 *Amendment 8* has the reasoning.
+ * than the wider one Readium's own injected generator emits, so a locator names
+ * elements one way whichever side made it (ADR-0004 §4).
  */
 const selectorSteps = (element: Element): string[] => {
   const id = plainIdOf(element);

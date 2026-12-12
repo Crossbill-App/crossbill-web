@@ -1,7 +1,7 @@
 """Hold the Readium Locator derived from each stored xpointer
 
 A locator is derived from the book's EPUB when a position arrives and read back
-without one (ADR-0004, Amendment 6); ``locator_source_hash`` names the EPUB it
+without one; ``locator_source_hash`` names the EPUB it
 came from, so a row can be told it is stale rather than silently describing a
 file that has since been replaced. A null locator beside a hash therefore says
 that file could not place the position; a null with no hash says none was tried.
@@ -9,7 +9,7 @@ that file could not place the position; a null with no hash says none was tried.
 ``highlights.locator_confidence`` is landed here with no writer: the forward
 conversion returns a locator ungraded, and a grade comes back only from the
 reverse direction M4 (#749) adds. ``reading_sessions`` gets no such column at
-all, because a reading position has no quote to verify against (Amendment 3).
+all, because a reading position has no quote to verify against.
 
 Revision ID: 074
 Revises: 073

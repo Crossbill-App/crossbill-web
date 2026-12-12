@@ -428,7 +428,7 @@ async def test_manifest_hrefs_match_derived_locators(
 
     Asserted against the Locator ``crossbill-location`` derives rather than a
     second hardcoded string, because a disagreement here would surface much later
-    as a highlight that renders nowhere (ADR-0004 §2), and a test pinning both
+    as a highlight that renders nowhere (ADR-0004 §4), and a test pinning both
     sides to the same literal cannot see it: both would simply be wrong in the
     same file.
     """
