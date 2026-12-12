@@ -48,8 +48,6 @@ CH2_XPOINT = "/body/DocFragment[2]/body/div/p[1]/text().0"
 CH2_HEADING_XPOINT = "/body/DocFragment[2]/body/div/h1/text().0"
 THE_SAME_TWICE = "The lantern went out at midnight"
 
-# Chapter one's heading opens the book; chapter two's first paragraph starts at 193.
-CH1_HEADING = "Chapter One"
 MINIMAL_EPUB_LENGTH = CharacterOffset(272)
 
 IDLE_SECONDS = 1800
@@ -622,7 +620,7 @@ async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_dropped(
     assert stored.start_offset == CharacterOffset(136)
 
 
-async def test_a_write_without_page_views_is_refused(
+async def test_a_write_missing_the_page_views_field_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     response = await client.put(
