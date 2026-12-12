@@ -27,7 +27,7 @@ def build_highlight_schema(highlight: HighlightRow) -> Highlight:
         )
         if highlight.label
         else None,
-        removed_from_devices=highlight.removed_from_devices,
+        withheld=highlight.withheld,
         flashcards=[Flashcard.model_validate(card) for card in highlight.flashcards],
         tags=[
             TagInBook(id=tag.id, name=tag.name, tag_group_id=tag.tag_group_id)

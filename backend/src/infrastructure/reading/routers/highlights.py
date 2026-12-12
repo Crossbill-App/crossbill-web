@@ -84,11 +84,11 @@ async def sync_highlights(
     timestamps say when the device made and edited it, and take no part in
     deciding whether it is the same highlight.
 
-    ``removed_ids`` carries the highlights the reader deleted on the device:
-    they are withheld from every device's pull and stay whole on the web.
+    ``removed_ids`` carries the highlights the reader deleted on the e-reader:
+    they are withheld from every e-reader's pull and stay whole on the web.
 
     A highlight flagged ``is_new`` was created on the device after its last
-    pull, so a duplicate of a removed or deleted highlight is a deliberate
+    pull, so a duplicate of a Withheld or deleted highlight is a deliberate
     re-highlight and brings that highlight back.
 
     \f
@@ -129,7 +129,7 @@ async def sync_highlights(
     return HighlightSyncResponse(
         highlights_created=result.created,
         highlights_skipped=result.duplicates,
-        highlights_removed=result.removed_from_devices,
+        highlights_removed=result.withheld,
         highlights_refused=result.refused,
     )
 

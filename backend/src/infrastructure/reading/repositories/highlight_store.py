@@ -105,11 +105,11 @@ class HighlightStore:
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
         return [await _update_highlight(self.db, highlight) for highlight in highlights]
 
-    async def mark_removed_from_devices(
+    async def withhold(
         self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
     ) -> list[HighlightId]:
         """One UPDATE ... RETURNING holds the eligibility check, so of two concurrent
-        removals of one highlight only the first reports it."""
+        calls withholding one highlight only the first reports it."""
         if not highlight_ids:
             return []
 
@@ -120,9 +120,9 @@ class HighlightStore:
                 HighlightORM.book_id == book_id.value,
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
-                HighlightORM.removed_from_devices_at.is_(None),
+                HighlightORM.withheld_at.is_(None),
             )
-            .values(removed_from_devices_at=datetime.now(UTC))
+            .values(withheld_at=datetime.now(UTC))
             .returning(HighlightORM.id)
             .execution_options(synchronize_session=False)
         )

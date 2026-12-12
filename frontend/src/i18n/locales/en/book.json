@@ -42,7 +42,7 @@
     "labelIndicator": {
       "changeColour": "Change highlight colour"
     },
-    "notOnDevice": {
+    "withheld": {
       "tooltip": "Deleted on the e-reader."
     },
     "sortToggle": {

@@ -1,7 +1,7 @@
 import type { Highlight } from '@/api/generated/model';
 import { DialogMetadataRow } from '@/components/dialogs/DialogMetadataRow.tsx';
 import { LabelIndicator } from '@/pages/BookPage/common/LabelIndicator.tsx';
-import { NotOnDeviceChip } from '@/pages/BookPage/common/NotOnDeviceChip.tsx';
+import { WithheldChip } from '@/pages/BookPage/common/WithheldChip.tsx';
 import { DateIcon, HighlightsIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { formatDate } from '@/utils/date.ts';
@@ -92,7 +92,7 @@ export const HighlightContent = ({
         <Box ref={labelRef} sx={{ display: 'flex', alignItems: 'center' }}>
           <LabelIndicator label={highlight.label} onClick={onLabelClick} size="medium" />
         </Box>
-        <NotOnDeviceChip removed={highlight.removed_from_devices} size="medium" />
+        <WithheldChip withheld={highlight.withheld} size="medium" />
       </Box>
     </DialogMetadataRow>
   </Box>

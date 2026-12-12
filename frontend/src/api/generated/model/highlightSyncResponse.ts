@@ -20,7 +20,7 @@ export interface HighlightSyncResponse {
    */
   highlights_skipped: number;
   /**
-   * Number of highlights withheld from devices by this request
+   * Number of highlights this request withheld from e-readers
    * @minimum 0
    */
   highlights_removed: number;

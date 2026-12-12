@@ -28,8 +28,8 @@ logger = structlog.get_logger(__name__)
 class PlacedHighlight:
     """A highlight a reader made, already placed in the book's EPUB.
 
-    ``revive`` says the reader marked the passage on purpose, so a stored copy of it
-    they had deleted or removed from devices comes back rather than staying gone.
+    ``revive`` says the reader marked the passage on purpose, so a stored copy that is
+    deleted or Withheld comes back rather than staying gone.
     """
 
     text: str
@@ -152,7 +152,7 @@ class HighlightRecorder:
             return _Revival(highlights=stored, revived=0, undeleted=[])
 
         undeleted = [highlight.id for highlight in due if highlight.is_deleted()]
-        returned_to_devices = sum(highlight.is_removed_from_devices() for highlight in due)
+        unwithheld = sum(highlight.is_withheld() for highlight in due)
         for highlight in due:
             highlight.revive()
         saved = {highlight.id: highlight for highlight in await self.store.save_all(due)}
@@ -160,7 +160,7 @@ class HighlightRecorder:
         logger.info(
             "highlights_revived",
             book_id=book_id.value,
-            returned_to_devices=returned_to_devices,
+            unwithheld=unwithheld,
             undeleted=len(undeleted),
         )
         return _Revival(

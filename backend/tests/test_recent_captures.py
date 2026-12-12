@@ -273,7 +273,7 @@ class TestRecentCaptures:
 
         assert titles(captures) == ["An untyped note"]
 
-    async def test_deleted_highlights_are_gone_but_device_removals_are_not(
+    async def test_deleted_highlights_are_gone_but_withheld_ones_are_not(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book, test_user: User
     ) -> None:
         await create_test_highlight(
@@ -288,14 +288,14 @@ class TestRecentCaptures:
             db_session,
             test_book,
             test_user.id,
-            "no longer on the device",
+            "no longer on the e-reader",
             "2026-08-30 11:00:00",
-            removed_from_devices_at=datetime(2026, 8, 31, tzinfo=UTC),
+            withheld_at=datetime(2026, 8, 31, tzinfo=UTC),
         )
 
         captures = await get_captures(client)
 
-        assert titles(captures) == ["no longer on the device"]
+        assert titles(captures) == ["no longer on the e-reader"]
 
     async def test_a_note_falls_on_the_day_the_reader_is_living(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book

@@ -27,7 +27,7 @@ class EreaderHighlightsQuery:
         """Return the book's device-visible highlights, in the order they sit in the book.
 
         Two states withhold a highlight here. Soft deletion takes it off the web
-        as well; removal from devices keeps it on the web, with its flashcards
+        as well; withholding keeps it on the web, with its flashcards
         and bookmarks, and only stops it reaching e-readers.
 
         The statement is built here rather than at module scope: adapters are
@@ -54,7 +54,7 @@ class EreaderHighlightsQuery:
                 HighlightORM.book_id == book_id.value,
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
-                HighlightORM.removed_from_devices_at.is_(None),
+                HighlightORM.withheld_at.is_(None),
             )
             .order_by(*BOOK_ORDER)
         )

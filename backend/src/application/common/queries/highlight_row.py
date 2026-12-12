@@ -35,7 +35,7 @@ class HighlightRow:
     text: str
     datetime: dt
     label: HighlightLabelView | None
-    removed_from_devices: bool
+    withheld: bool
     tags: tuple[TagRef, ...]
     flashcards: tuple[FlashcardRef, ...]
     created_at: dt

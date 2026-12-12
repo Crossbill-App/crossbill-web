@@ -1,8 +1,7 @@
-"""Unit tests for the Highlight aggregate's device-removal and revival state.
+"""Unit tests for the Highlight aggregate's Withheld and revival state.
 
-Removal from devices is a second, non-destructive lifecycle alongside soft
-deletion: the highlight stays on the web and only disappears from e-readers.
-No endpoint sets it yet, so these guards are unreachable from the API tier.
+Withholding is a second, non-destructive lifecycle alongside soft deletion:
+the highlight stays on the web and only disappears from e-readers.
 """
 
 from datetime import datetime
@@ -29,64 +28,64 @@ def _create() -> Highlight:
     )
 
 
-def test_new_highlight_is_not_removed_from_devices() -> None:
+def test_new_highlight_is_not_withheld() -> None:
     highlight = _create()
 
-    assert highlight.is_removed_from_devices() is False
-    assert highlight.removed_from_devices_at is None
+    assert highlight.is_withheld() is False
+    assert highlight.withheld_at is None
 
 
-def test_remove_from_devices_stamps_the_timestamp() -> None:
+def test_withholding_stamps_the_time() -> None:
     highlight = _create()
 
-    highlight.remove_from_devices()
+    highlight.withhold()
 
-    assert highlight.is_removed_from_devices() is True
-    assert highlight.removed_from_devices_at is not None
+    assert highlight.is_withheld() is True
+    assert highlight.withheld_at is not None
 
 
-def test_remove_from_devices_does_not_soft_delete() -> None:
+def test_withholding_does_not_soft_delete() -> None:
     highlight = _create()
 
-    highlight.remove_from_devices()
+    highlight.withhold()
 
     assert highlight.is_deleted() is False
     assert highlight.deleted_at is None
 
 
-def test_removing_twice_raises() -> None:
+def test_withholding_twice_raises() -> None:
     highlight = _create()
-    highlight.remove_from_devices()
+    highlight.withhold()
 
     with pytest.raises(DomainError):
-        highlight.remove_from_devices()
+        highlight.withhold()
 
 
-def test_soft_delete_leaves_the_device_state_alone() -> None:
+def test_soft_delete_does_not_withhold() -> None:
     highlight = _create()
 
     highlight.soft_delete()
 
     assert highlight.is_deleted() is True
-    assert highlight.is_removed_from_devices() is False
+    assert highlight.is_withheld() is False
 
 
 @pytest.mark.parametrize(
-    ("deleted", "removed"), [(True, False), (False, True), (True, True)], ids=str
+    ("deleted", "withheld"), [(True, False), (False, True), (True, True)], ids=str
 )
-def test_revive_brings_a_highlight_back_to_the_web_and_to_devices(
-    deleted: bool, removed: bool
+def test_revive_brings_a_highlight_back_to_the_web_and_to_e_readers(
+    deleted: bool, withheld: bool
 ) -> None:
     highlight = _create()
     if deleted:
         highlight.soft_delete()
-    if removed:
-        highlight.remove_from_devices()
+    if withheld:
+        highlight.withhold()
 
     highlight.revive()
 
     assert highlight.is_deleted() is False
-    assert highlight.is_removed_from_devices() is False
+    assert highlight.is_withheld() is False
 
 
 def test_reviving_a_live_highlight_raises() -> None:

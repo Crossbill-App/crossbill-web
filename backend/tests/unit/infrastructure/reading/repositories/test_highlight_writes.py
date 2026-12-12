@@ -173,7 +173,7 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     await store.insert([third])
     second.soft_delete()
     await store.save_all([second])
-    await store.mark_removed_from_devices([first.id], READER, book_id)
+    await store.withhold([first.id], READER, book_id)
     await store.apply_device_edits([DeviceEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
     assert await store.add_tag_to_highlight(first.id, tag, READER)
     assert await store.remove_tag_from_highlight(second.id, tag, READER)
@@ -185,7 +185,7 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     for highlight in (first, second):
         stored = await highlights.find_by_id(highlight.id, READER)
         assert stored is not None
-        assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
+        assert (stored.deleted_at, stored.withheld_at) == (None, None)
         assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")
     tag_ids = {}
     for highlight in (first, second):

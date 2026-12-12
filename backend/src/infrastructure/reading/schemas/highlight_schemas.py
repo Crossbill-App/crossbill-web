@@ -92,7 +92,7 @@ class HighlightCreate(HighlightBase):
         description=(
             "True when the device created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
-            "push of a text removed from devices or deleted on the web brings that "
+            "push of the text of a Withheld highlight, or of one deleted on the web, brings that "
             "highlight back; an unflagged one is skipped, as it always was."
         ),
     )
@@ -118,11 +118,11 @@ class HighlightResponseBase(HighlightBase):
     chapter: str | None = Field(None, description="Chapter name")
     chapter_number: int | None = Field(None, description="Chapter order number from TOC")
     label: HighlightLabel | None = Field(None, description="Resolved label for this highlight")
-    removed_from_devices: bool = Field(
+    withheld: bool = Field(
         default=False,
         description=(
-            "True when the reader deleted this highlight on a device. It is kept "
-            "whole on the web but withheld from every device's pull."
+            "Withheld: the reader deleted this highlight on an e-reader. It is kept "
+            "whole on the web but withheld from every e-reader's pull."
         ),
     )
     tags: list[TagInBook] = Field(..., description="List of tags for this highlight")
@@ -204,9 +204,9 @@ class HighlightSyncRequest(BaseModel):
     removed_ids: list[Annotated[int, Field(ge=0)]] = Field(
         default_factory=list,
         description=(
-            "IDs of highlights the reader deleted on the device. They are withheld "
-            "from every device's pull and kept whole on the web. Unknown, foreign "
-            "and already removed IDs are ignored, so a re-sent sync is harmless."
+            "IDs of highlights the reader deleted on the e-reader. They are withheld "
+            "from every e-reader's pull and kept whole on the web. Unknown, foreign "
+            "and already withheld IDs are ignored, so a re-sent sync is harmless."
         ),
     )
 
@@ -219,7 +219,7 @@ class HighlightSyncResponse(BaseModel):
         ..., ge=0, description="Number of highlights skipped (duplicates)"
     )
     highlights_removed: int = Field(
-        ..., ge=0, description="Number of highlights withheld from devices by this request"
+        ..., ge=0, description="Number of highlights this request withheld from e-readers"
     )
     highlights_refused: int = Field(
         ...,

@@ -171,7 +171,7 @@ def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> SessionHighlig
         text=row.text,
         datetime=row.datetime,
         label=label_view(row.color, labels),
-        removed_from_devices=row.removed_from_devices_at is not None,
+        withheld=row.withheld_at is not None,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )

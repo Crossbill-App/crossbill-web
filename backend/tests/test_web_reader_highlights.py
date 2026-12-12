@@ -378,7 +378,7 @@ async def test_marking_a_passage_again_brings_back_the_highlight_that_was_delete
         text=CH1_QUOTE,
         datetime_str="2026-01-01 10:00:00",
         deleted_at=DELETED_AT,
-        removed_from_devices_at=DELETED_AT,
+        withheld_at=DELETED_AT,
     )
 
     response = await post(client, readable_book)
@@ -388,7 +388,7 @@ async def test_marking_a_passage_again_brings_back_the_highlight_that_was_delete
     rows = await stored_highlights(db_session, readable_book)
     assert len(rows) == 1
     assert rows[0].deleted_at is None
-    assert rows[0].removed_from_devices_at is None
+    assert rows[0].withheld_at is None
 
 
 async def test_a_highlight_brought_back_keeps_the_place_it_was_stored_at(

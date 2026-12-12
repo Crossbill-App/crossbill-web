@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the device:\nthey are withheld from every device's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a removed or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "sync_highlights",
         "security": [
           {
@@ -8449,10 +8449,10 @@
             ],
             "description": "Resolved label for this highlight"
           },
-          "removed_from_devices": {
+          "withheld": {
             "type": "boolean",
-            "title": "Removed From Devices",
-            "description": "True when the reader deleted this highlight on a device. It is kept whole on the web but withheld from every device's pull.",
+            "title": "Withheld",
+            "description": "Withheld: the reader deleted this highlight on an e-reader. It is kept whole on the web but withheld from every e-reader's pull.",
             "default": false
           },
           "tags": {
@@ -8622,7 +8622,7 @@
           "is_new": {
             "type": "boolean",
             "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of a text removed from devices or deleted on the web brings that highlight back; an unflagged one is skipped, as it always was.",
+            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
             "default": false
           }
         },
@@ -8877,10 +8877,10 @@
             ],
             "description": "Resolved label for this highlight"
           },
-          "removed_from_devices": {
+          "withheld": {
             "type": "boolean",
-            "title": "Removed From Devices",
-            "description": "True when the reader deleted this highlight on a device. It is kept whole on the web but withheld from every device's pull.",
+            "title": "Withheld",
+            "description": "Withheld: the reader deleted this highlight on an e-reader. It is kept whole on the web but withheld from every e-reader's pull.",
             "default": false
           },
           "tags": {
@@ -9053,7 +9053,7 @@
             },
             "type": "array",
             "title": "Removed Ids",
-            "description": "IDs of highlights the reader deleted on the device. They are withheld from every device's pull and kept whole on the web. Unknown, foreign and already removed IDs are ignored, so a re-sent sync is harmless."
+            "description": "IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent sync is harmless."
           }
         },
         "type": "object",
@@ -9082,7 +9082,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Highlights Removed",
-            "description": "Number of highlights withheld from devices by this request"
+            "description": "Number of highlights this request withheld from e-readers"
           },
           "highlights_refused": {
             "type": "integer",
