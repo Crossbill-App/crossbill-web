@@ -1,4 +1,4 @@
-"""Opening the EPUB of a book read in the browser, and placing what the reader sends in it."""
+"""Placing what the browser sends in a book's EPUB."""
 
 import asyncio
 from dataclasses import dataclass
@@ -6,8 +6,6 @@ from datetime import datetime
 
 import structlog
 
-from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import BookWithEpubFile, read_stored_epub
 from src.application.reading.services.page_view_placement import PageViewDrop, PageViewPlace
 from src.application.web_reader.locators import (
     Locator,
@@ -15,15 +13,22 @@ from src.application.web_reader.locators import (
     Placement,
     PlacementConfidence,
 )
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocations,
-    ReadiumBookLocationsServiceProtocol,
-)
+from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import BookId, CharacterRange, XPointRange
-from src.domain.library.exceptions import UnreadableEpubError
-from src.domain.web_reader.exceptions import BookFileUnreadableError, UnresolvablePositionError
+from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
+
+# A page turn arrives as a progression alone, which only ever places approximately;
+# a quote found in several places says nothing of where the reader is.
+ACCEPTED_FOR_POSITION = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
+
+# A highlight names one place: a quote found in several could anchor it over words never selected.
+ACCEPTED_FOR_HIGHLIGHT = frozenset({PlacementConfidence.EXACT})
+
+# A Page View is counted in characters: an approximate place miscounts them, and a quote
+# found in several places may name words on another page.
+ACCEPTED_FOR_PAGE_VIEW = frozenset({PlacementConfidence.EXACT})
 
 
 @dataclass(frozen=True)
@@ -34,22 +39,6 @@ class LocatorPageView:
     end: Locator
     shown_at: datetime
     duration_ms: int
-
-
-async def read_epub_locations(
-    book: BookWithEpubFile,
-    file_repository: FileRepositoryProtocol,
-    book_locations_service: ReadiumBookLocationsServiceProtocol,
-) -> ReadiumBookLocations:
-    """Fetch and open the book's EPUB.
-
-    Raises:
-        BookFileUnreadableError: If the EPUB's text cannot be read.
-    """
-    try:
-        return await read_stored_epub(book, file_repository, book_locations_service)
-    except UnreadableEpubError as exc:
-        raise BookFileUnreadableError(exc.reason) from exc
 
 
 async def place_or_refuse(
@@ -93,10 +82,10 @@ def place_locator_page_view(
     book_locations: ReadiumBookLocations, report: LocatorPageView
 ) -> PageViewPlace | PageViewDrop:
     """Where the book holds a Page View's first and last words, placed exactly."""
-    first_words = _exactly_placed(book_locations, report.start)
+    first_words = _placed_for_page_view(book_locations, report.start)
     if isinstance(first_words, PageViewDrop):
         return first_words
-    last_words = _exactly_placed(book_locations, report.end)
+    last_words = _placed_for_page_view(book_locations, report.end)
     if isinstance(last_words, PageViewDrop):
         return last_words
     return PageViewPlace(
@@ -105,16 +94,14 @@ def place_locator_page_view(
     )
 
 
-def _exactly_placed(
+def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
 ) -> Placement | PageViewDrop:
-    """A Page View is counted in characters, so a progression's approximate place will
-    not do, nor a quote that may name words on another page."""
     try:
         placement = book_locations.place(locator)
     except LocatorNotFoundError:
         return PageViewDrop.NOT_IN_BOOK
-    if placement.confidence is not PlacementConfidence.EXACT:
+    if placement.confidence not in ACCEPTED_FOR_PAGE_VIEW:
         return PageViewDrop.NOT_EXACT
     return placement
 

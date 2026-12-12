@@ -21,6 +21,7 @@ from src.core import container
 from src.domain.common.value_objects.ids import BookId, HighlightId
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.common.schemas.response_wrappers import CollectionResponse
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.web_reader.schemas.locator_builders import served_locator_schema
@@ -34,6 +35,7 @@ router = APIRouter(tags=["highlights"])
     response_model=CollectionResponse[HighlightLocatorResponse],
     response_model_exclude_none=True,
     status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 async def get_book_highlight_locators(
     book_id: int,
@@ -52,6 +54,11 @@ async def get_book_highlight_locators(
     Each locator is derived from where the highlight lies in the book's EPUB.
 
     A book that does not exist, or belongs to another user, answers 404.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     views = await use_case.get_book_highlight_locators(BookId(book_id), current_user.id)
     return CollectionResponse(items=[_locator_response(view) for view in views])
@@ -62,6 +69,7 @@ async def get_book_highlight_locators(
     response_model=HighlightLocatorResponse,
     response_model_exclude_none=True,
     status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 async def get_highlight_locator(
     highlight_id: int,
@@ -78,6 +86,11 @@ async def get_highlight_locator(
 
     A highlight that does not exist, has been deleted, or belongs to another
     user, answers 404.
+
+    \f
+    Raises:
+        HighlightNotFoundError: If the user has no live highlight with that id (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     view = await use_case.get_highlight_locator(HighlightId(highlight_id), current_user.id)
     return _locator_response(view)

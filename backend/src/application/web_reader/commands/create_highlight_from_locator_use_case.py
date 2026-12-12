@@ -9,6 +9,7 @@ from src.application.common.ownership import require_book
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.highlight_intake import (
     HighlightIntake,
     PlacedHighlight,
@@ -16,8 +17,8 @@ from src.application.reading.services.highlight_intake import (
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
-from src.application.web_reader.locators import Locator, PlacementConfidence
+from src.application.web_reader.locator_placement import ACCEPTED_FOR_HIGHLIGHT, place_or_refuse
+from src.application.web_reader.locators import Locator
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
@@ -29,16 +30,6 @@ from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
-
-# The only placement a selection may be stored from.
-#
-# A highlight is a quote that names *one* place. ``AMBIGUOUS`` means the quote occurs
-# several times and neither context settled which, and would anchor the highlight over
-# words the reader may never have selected -- the failure ADR-0004 §5 exists to
-# prevent. A selection always carries its quote, so it is never placed by progression
-# alone. A selection made against this same EPUB moments earlier normally comes back
-# exact.
-ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT})
 
 
 @dataclass(frozen=True)
@@ -57,7 +48,7 @@ class CreateHighlightFromLocatorUseCase:
     """Turn a browser selection into a highlight both readers can see.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointers (ADR-0004 §2) and graded against :data:`ACCEPTED_CONFIDENCE`, so a
+    xpointers (ADR-0004 §2) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
     the KOReader sync writes, wearing the web reader's device id -- which is what
@@ -122,7 +113,7 @@ class CreateHighlightFromLocatorUseCase:
                 highlight.
             UnresolvablePositionError: If the EPUB does not hold the selected text,
                 or holds it in too many places to say which was meant.
-            BookFileUnreadableError: If the stored EPUB cannot be read at all.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
         book_id_vo = BookId(book_id)
@@ -138,10 +129,12 @@ class CreateHighlightFromLocatorUseCase:
         if stored is not None:
             return await self._committed(stored, user_id)
 
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service
         )
-        placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book_id_vo)
+        placement = await place_or_refuse(
+            book_locations, locator, ACCEPTED_FOR_HIGHLIGHT, book_id_vo
+        )
         if placement.offsets.start == placement.offsets.end:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnresolvablePositionError("The selection covers no text of the book")

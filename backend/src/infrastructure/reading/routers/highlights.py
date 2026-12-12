@@ -28,6 +28,7 @@ from src.infrastructure.common.client_version import (
     require_koreader_plugin,
 )
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.schemas import (
     BookHighlightSearchResponse,
@@ -66,7 +67,7 @@ def _build_chapter_schema(chapter: SearchChapterView) -> ChapterWithHighlights:
     response_model=HighlightSyncResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_koreader_plugin)],
-    responses=UPGRADE_REQUIRED_RESPONSES,
+    responses=UPGRADE_REQUIRED_RESPONSES | EPUB_UNAVAILABLE_RESPONSES,
 )
 async def sync_highlights(
     request: HighlightSyncRequest,
@@ -100,6 +101,7 @@ async def sync_highlights(
 
     Raises:
         BookNotFoundError: If no book matches client_book_id (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     highlight_data_list = [
         HighlightUploadData(

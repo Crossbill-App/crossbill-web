@@ -115,7 +115,7 @@ class ReadingSessionUploadUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book
-            UnreadableEpubError: If the stored EPUB's text cannot be read
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read
         """
         logger.info(
             "processing_reading_session_upload",

@@ -276,7 +276,7 @@ export const generateChapterDigest = (chapterId: number, signal?: AbortSignal) =
 export const getGenerateChapterDigestMutationKey = () => ['generateChapterDigest'] as const;
 
 export const getGenerateChapterDigestMutationOptions = <
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -314,13 +314,13 @@ export type GenerateChapterDigestMutationResult = NonNullable<
   Awaited<ReturnType<typeof generateChapterDigest>>
 >;
 
-export type GenerateChapterDigestMutationError = HTTPValidationError;
+export type GenerateChapterDigestMutationError = HTTPValidationError | void;
 export type GenerateChapterDigestMutationVariables = { chapterId: number };
 
 /**
  * @summary Generate Chapter Digest
  */
-export const useGenerateChapterDigest = <TError = HTTPValidationError, TContext = unknown>(
+export const useGenerateChapterDigest = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof generateChapterDigest>>,

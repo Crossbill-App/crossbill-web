@@ -92,7 +92,7 @@ export const syncHighlights = (
 export const getSyncHighlightsMutationKey = () => ['syncHighlights'] as const;
 
 export const getSyncHighlightsMutationOptions = <
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -128,13 +128,13 @@ export const getSyncHighlightsMutationOptions = <
 
 export type SyncHighlightsMutationResult = NonNullable<Awaited<ReturnType<typeof syncHighlights>>>;
 export type SyncHighlightsMutationBody = HighlightSyncRequest;
-export type SyncHighlightsMutationError = HTTPValidationError;
+export type SyncHighlightsMutationError = HTTPValidationError | void;
 export type SyncHighlightsMutationVariables = { data: HighlightSyncRequest };
 
 /**
  * @summary Sync Highlights
  */
-export const useSyncHighlights = <TError = HTTPValidationError, TContext = unknown>(
+export const useSyncHighlights = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof syncHighlights>>,
@@ -697,7 +697,7 @@ export const getGetBookHighlightLocatorsQueryKey = (bookId: number) => {
 
 export const getGetBookHighlightLocatorsQueryOptions = <
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -727,11 +727,11 @@ export const getGetBookHighlightLocatorsQueryOptions = <
 export type GetBookHighlightLocatorsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getBookHighlightLocators>>
 >;
-export type GetBookHighlightLocatorsQueryError = HTTPValidationError;
+export type GetBookHighlightLocatorsQueryError = HTTPValidationError | void;
 
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -751,7 +751,7 @@ export function useGetBookHighlightLocators<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -771,7 +771,7 @@ export function useGetBookHighlightLocators<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -787,7 +787,7 @@ export function useGetBookHighlightLocators<
 
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -808,7 +808,7 @@ export function useGetBookHighlightLocators<
 
 export const getGetBookHighlightLocatorsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -841,11 +841,11 @@ export const getGetBookHighlightLocatorsSuspenseQueryOptions = <
 export type GetBookHighlightLocatorsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getBookHighlightLocators>>
 >;
-export type GetBookHighlightLocatorsSuspenseQueryError = HTTPValidationError;
+export type GetBookHighlightLocatorsSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options: {
@@ -857,7 +857,7 @@ export function useGetBookHighlightLocatorsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -869,7 +869,7 @@ export function useGetBookHighlightLocatorsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -885,7 +885,7 @@ export function useGetBookHighlightLocatorsSuspense<
 
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   bookId: number,
   options?: {
@@ -929,7 +929,7 @@ export const getGetHighlightLocatorQueryKey = (highlightId: number) => {
 
 export const getGetHighlightLocatorQueryOptions = <
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -958,11 +958,11 @@ export const getGetHighlightLocatorQueryOptions = <
 export type GetHighlightLocatorQueryResult = NonNullable<
   Awaited<ReturnType<typeof getHighlightLocator>>
 >;
-export type GetHighlightLocatorQueryError = HTTPValidationError;
+export type GetHighlightLocatorQueryError = HTTPValidationError | void;
 
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options: {
@@ -982,7 +982,7 @@ export function useGetHighlightLocator<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1002,7 +1002,7 @@ export function useGetHighlightLocator<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1018,7 +1018,7 @@ export function useGetHighlightLocator<
 
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1039,7 +1039,7 @@ export function useGetHighlightLocator<
 
 export const getGetHighlightLocatorSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1069,11 +1069,11 @@ export const getGetHighlightLocatorSuspenseQueryOptions = <
 export type GetHighlightLocatorSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getHighlightLocator>>
 >;
-export type GetHighlightLocatorSuspenseQueryError = HTTPValidationError;
+export type GetHighlightLocatorSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options: {
@@ -1085,7 +1085,7 @@ export function useGetHighlightLocatorSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1097,7 +1097,7 @@ export function useGetHighlightLocatorSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {
@@ -1113,7 +1113,7 @@ export function useGetHighlightLocatorSuspense<
 
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   highlightId: number,
   options?: {

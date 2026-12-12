@@ -10,17 +10,18 @@ import structlog
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     PageViewLimits,
     place_reported_page_views,
 )
-from src.application.web_reader.epub_locations import (
+from src.application.web_reader.locator_placement import (
+    ACCEPTED_FOR_POSITION,
     LocatorPageView,
     place_locator_page_view,
     place_or_refuse,
-    read_epub_locations,
 )
-from src.application.web_reader.locators import Locator, PlacementConfidence
+from src.application.web_reader.locators import Locator
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
@@ -36,17 +37,6 @@ from src.domain.web_reader.exceptions import UnresolvablePositionError
 
 logger = structlog.get_logger(__name__)
 
-# The placements this will store a position from.
-#
-# A quote has to land in one place: ``AMBIGUOUS`` says it is in several and neither
-# side of it settles which.
-#
-# A progression can only ever be approximate, and is taken anyway. That is the choice
-# that matters: a page turn in a reflowable book arrives as an href and a fraction and
-# nothing else, so refusing those would refuse to record reading at all. A Locator the
-# book cannot place at all is still refused.
-ACCEPTED_CONFIDENCE = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
-
 # A failed batch is resent with the next write, so a screen can wait to be sent
 # while the reader is away, but not for days.
 PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
@@ -56,7 +46,7 @@ class SaveReadingPositionUseCase:
     """Store a reading position from the browser, and give its Page Views to sessions.
 
     The locator the navigator produced is resolved back to the canonical KOReader
-    xpointer (ADR-0004 §2), graded against :data:`ACCEPTED_CONFIDENCE`, and kept beside
+    xpointer (ADR-0004 §2), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
     it so the browser can be put back exactly where it was.
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser
@@ -121,16 +111,16 @@ class SaveReadingPositionUseCase:
             BookNotFoundError: If the user has no such book.
             UnresolvablePositionError: If the EPUB does not hold the place the locator
                 names, or holds it too weakly.
-            BookFileUnreadableError: If the stored EPUB cannot be read at all.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         user = UserId(user_id)
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        book_locations = await read_epub_locations(
+        book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service
         )
-        placement = await place_or_refuse(book_locations, locator, ACCEPTED_CONFIDENCE, book.id)
+        placement = await place_or_refuse(book_locations, locator, ACCEPTED_FOR_POSITION, book.id)
         # A reading position is a caret rather than a selection, so only the start of the
         # placement means anything.
         xpoint, offset = placement.xpoints.start, placement.offsets.start

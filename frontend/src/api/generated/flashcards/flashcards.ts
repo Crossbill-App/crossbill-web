@@ -1195,7 +1195,7 @@ export const getGetChapterFlashcardSuggestionsQueryKey = (chapterId: number) => 
 
 export const getGetChapterFlashcardSuggestionsQueryOptions = <
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1227,11 +1227,11 @@ export const getGetChapterFlashcardSuggestionsQueryOptions = <
 export type GetChapterFlashcardSuggestionsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>
 >;
-export type GetChapterFlashcardSuggestionsQueryError = HTTPValidationError;
+export type GetChapterFlashcardSuggestionsQueryError = HTTPValidationError | void;
 
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options: {
@@ -1251,7 +1251,7 @@ export function useGetChapterFlashcardSuggestions<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1271,7 +1271,7 @@ export function useGetChapterFlashcardSuggestions<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1287,7 +1287,7 @@ export function useGetChapterFlashcardSuggestions<
 
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1308,7 +1308,7 @@ export function useGetChapterFlashcardSuggestions<
 
 export const getGetChapterFlashcardSuggestionsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1345,11 +1345,11 @@ export const getGetChapterFlashcardSuggestionsSuspenseQueryOptions = <
 export type GetChapterFlashcardSuggestionsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>
 >;
-export type GetChapterFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
+export type GetChapterFlashcardSuggestionsSuspenseQueryError = HTTPValidationError | void;
 
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options: {
@@ -1365,7 +1365,7 @@ export function useGetChapterFlashcardSuggestionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1381,7 +1381,7 @@ export function useGetChapterFlashcardSuggestionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {
@@ -1401,7 +1401,7 @@ export function useGetChapterFlashcardSuggestionsSuspense<
 
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
 >(
   chapterId: number,
   options?: {

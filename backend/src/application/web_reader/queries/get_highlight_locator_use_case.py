@@ -27,7 +27,7 @@ class GetHighlightLocatorUseCase:
 
         Raises:
             HighlightNotFoundError: If the user has no live highlight with that id.
-            BookFileUnreadableError: If the book's EPUB cannot be read.
+            EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
         """
         highlight = await self.highlight_locator_query.xpoints_for_highlight(highlight_id, user_id)
         if highlight is None:

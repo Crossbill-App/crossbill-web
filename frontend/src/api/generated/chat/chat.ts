@@ -36,7 +36,7 @@ export const createQuizSession = (chapterId: number, signal?: AbortSignal) => {
 export const getCreateQuizSessionMutationKey = () => ['createQuizSession'] as const;
 
 export const getCreateQuizSessionMutationOptions = <
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -74,13 +74,13 @@ export type CreateQuizSessionMutationResult = NonNullable<
   Awaited<ReturnType<typeof createQuizSession>>
 >;
 
-export type CreateQuizSessionMutationError = HTTPValidationError;
+export type CreateQuizSessionMutationError = HTTPValidationError | void;
 export type CreateQuizSessionMutationVariables = { chapterId: number };
 
 /**
  * @summary Create Quiz Session
  */
-export const useCreateQuizSession = <TError = HTTPValidationError, TContext = unknown>(
+export const useCreateQuizSession = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof createQuizSession>>,
@@ -196,7 +196,7 @@ export const createChatSession = (chapterId: number, signal?: AbortSignal) => {
 export const getCreateChatSessionMutationKey = () => ['createChatSession'] as const;
 
 export const getCreateChatSessionMutationOptions = <
-  TError = HTTPValidationError,
+  TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -234,13 +234,13 @@ export type CreateChatSessionMutationResult = NonNullable<
   Awaited<ReturnType<typeof createChatSession>>
 >;
 
-export type CreateChatSessionMutationError = HTTPValidationError;
+export type CreateChatSessionMutationError = HTTPValidationError | void;
 export type CreateChatSessionMutationVariables = { chapterId: number };
 
 /**
  * @summary Create Chat Session
  */
-export const useCreateChatSession = <TError = HTTPValidationError, TContext = unknown>(
+export const useCreateChatSession = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof createChatSession>>,

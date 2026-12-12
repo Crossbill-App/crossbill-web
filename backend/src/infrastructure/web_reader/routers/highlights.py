@@ -18,6 +18,7 @@ from src.core import container
 from src.domain.identity import User
 from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.web_reader.schemas.highlight_schemas import (
     CreatedHighlightResponse,
@@ -40,9 +41,7 @@ router = APIRouter(tags=["highlights"])
         status.HTTP_422_UNPROCESSABLE_ENTITY: {
             "description": "The selected text is not in this book, or is in too many places."
         },
-        status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "The book's stored file cannot be read, so nothing can be placed in it."
-        },
+        **EPUB_UNAVAILABLE_RESPONSES,
     },
 )
 async def create_highlight(
@@ -71,6 +70,14 @@ async def create_highlight(
 
     A selection may name a ``device_color``, one of the nine KOReader colours, and
     is then drawn in it and wears the label that colour has in the book.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        ValidationError: If the locator quotes no text (answers 400)
+        UnresolvablePositionError: If the book does not hold the selected text, or
+            holds it in too many places (answers 422)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     result = await use_case.create_highlight(
         book_id=book_id,

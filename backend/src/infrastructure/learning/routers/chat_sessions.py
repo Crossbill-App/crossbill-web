@@ -21,6 +21,7 @@ from src.core import container
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.chat_schemas import (
     CreateChatSessionResponse,
@@ -37,6 +38,7 @@ router = APIRouter(tags=["chat"])
     "/chapters/{chapter_id}/quiz-sessions",
     response_model=CreateChatSessionResponse,
     status_code=status.HTTP_201_CREATED,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 @require_ai_enabled
 async def create_quiz_session(
@@ -46,7 +48,14 @@ async def create_quiz_session(
         inject_use_case(container.learning.start_quiz_session_use_case)
     ),
 ) -> CreateChatSessionResponse:
-    """Start a new quiz session for a chapter."""
+    """Start a new quiz session for a chapter.
+
+    \f
+    Raises:
+        ChapterNotFoundError: If the user has no such chapter (answers 404)
+        BookNotFoundError: If the user has no such book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
+    """
     session_id, first_question = await use_case.start(chapter_id, current_user.id.value)
     return CreateChatSessionResponse(session_id=session_id, message=first_question)
 
@@ -74,6 +83,7 @@ async def send_quiz_message(
     "/chapters/{chapter_id}/chat-sessions",
     response_model=CreateChatSessionResponse,
     status_code=status.HTTP_201_CREATED,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 @require_ai_enabled
 async def create_chat_session(
@@ -83,7 +93,14 @@ async def create_chat_session(
         inject_use_case(container.learning.start_chat_session_use_case)
     ),
 ) -> CreateChatSessionResponse:
-    """Start a chat session for a chapter."""
+    """Start a chat session for a chapter.
+
+    \f
+    Raises:
+        ChapterNotFoundError: If the user has no such chapter (answers 404)
+        BookNotFoundError: If the user has no such book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
+    """
     session_id, first_question = await use_case.start(chapter_id, current_user.id.value)
     return CreateChatSessionResponse(session_id=session_id, message=first_question)
 

@@ -16,7 +16,7 @@ from src.application.web_reader.commands.start_publication_session_use_case impo
     StartPublicationSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
-from src.application.web_reader.epub_locations import LocatorPageView
+from src.application.web_reader.locator_placement import LocatorPageView
 from src.application.web_reader.publications import (
     ParsedPublication,
     PublicationResource,
@@ -44,6 +44,7 @@ from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity import AuthenticatedCaller, get_authenticated_caller
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.routers.reader_clock import reader_now
@@ -193,6 +194,7 @@ async def start_publication_session(
     response_model=WebPublicationManifest,
     response_class=WebpubJSONResponse,
     status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 async def get_readium_manifest(
     book_id: int,
@@ -202,7 +204,14 @@ async def get_readium_manifest(
         inject_use_case(container.web_reader.get_publication_use_case)
     ),
 ) -> WebpubJSONResponse:
-    """Get the Readium Web Publication Manifest for a book's EPUB."""
+    """Get the Readium Web Publication Manifest for a book's EPUB.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
+        InvalidEbookError: If the EPUB cannot be parsed (answers 400)
+    """
     publication = await use_case.get_publication(
         book_id=book_id,
         user_id=reader.id.value,
@@ -218,6 +227,7 @@ async def get_readium_manifest(
     response_model=PositionList,
     response_class=PositionListJSONResponse,
     status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 async def get_readium_positions(
     book_id: int,
@@ -231,6 +241,13 @@ async def get_readium_positions(
     This is what the manifest's ``position-list`` link resolves to: one Locator
     per synthetic page of the publication, which is how a reader turns "where am
     I" into a number it can show and store.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
+        InvalidEbookError: If the EPUB cannot be parsed, or declares more positions than a
+            publication may hold (answers 400)
     """
     positions = await use_case.get_publication_positions(
         book_id=book_id,
@@ -250,6 +267,7 @@ async def get_readium_positions(
     response_model=ResumePositionResponse,
     response_model_exclude_none=True,
     status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
 async def get_reading_position(
     book_id: int,
@@ -270,6 +288,11 @@ async def get_reading_position(
 
     Bearer-only, like the write: the publication cookie is a credential for a
     book's files and stays one.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     resume = await use_case.get_resume_position(BookId(book_id), current_user.id)
     return _resume_position(resume)
@@ -309,9 +332,7 @@ def _resume_position(resume: BrowserPosition | DevicePosition | None) -> ResumeP
         status.HTTP_422_UNPROCESSABLE_ENTITY: {
             "description": "The locator names no place this book can be shown to have."
         },
-        status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "The book's stored file cannot be read, so nothing can be placed in it."
-        },
+        **EPUB_UNAVAILABLE_RESPONSES,
     },
 )
 async def put_reading_position(
@@ -335,6 +356,13 @@ async def put_reading_position(
     A write saying nothing newer than what is stored is answered with what is stored
     rather than refused: the write a closing tab sends and the one a page turn sends
     race by design.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        UnresolvablePositionError: If the book does not hold the place the locator
+            names, or holds it too weakly (answers 422)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     stored = await use_case.save_reading_position(
         book_id=book_id,
@@ -375,6 +403,7 @@ def _reading_position(stored: WebReadingPosition) -> ReadingPosition:
             "description": "The file, under the media type the publication declares for it.",
         },
         status.HTTP_304_NOT_MODIFIED: {"description": "The caller already holds this version."},
+        **EPUB_UNAVAILABLE_RESPONSES,
     },
 )
 async def get_readium_resource(
@@ -391,6 +420,14 @@ async def get_readium_resource(
     ``path`` is a manifest href with the ``resources/`` prefix stripped and
     decoded once by ASGI, which is the archive member's own name. Only the files
     the manifest names are reachable.
+
+    \f
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        PublicationResourceNotFoundError: If the publication lists no such file (answers 404)
+        StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
+        InvalidEbookError: If the EPUB or the file cannot be read (answers 400)
+        PublicationIndexUnavailableError: If the book's index could not be stored (answers 500)
     """
     resource = await use_case.get_publication_resource(
         book_id=book_id,

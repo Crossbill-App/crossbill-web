@@ -11,10 +11,10 @@ from typing import Literal
 import pytest
 
 from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
-from src.application.library.protocols.file_repository import StoredEpubMissingError
 from src.application.web_reader.locators import Locator, Placement
 from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
 from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.domain.library.exceptions import StoredEpubMissingError
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
