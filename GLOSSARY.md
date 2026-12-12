@@ -107,6 +107,14 @@ and only the browser's own reading position keeps it. A Highlight whose two ends
 lie in different files of the EPUB has no Locator.
 _Avoid_: anchor, CFI, position (bare)
 
+**Caret**:
+A place in a Book with no extent: the point between two characters, where a
+stretch of text would start or end. A Reading Session stops at a Caret, and a
+tap in the Web Reader lands on one. It has an xpoint, a Character Offset and a
+Locator like any place in a Book, and its Locator quotes no text. A Caret lies
+in one file of the EPUB, so unlike a Highlight it always has a Locator.
+_Avoid_: point, cursor, position (bare)
+
 **Page View**:
 One appearance of a page on screen during a Reading Session: where the text on
 screen starts and ends in the book, when it appeared, and how long it stayed.
