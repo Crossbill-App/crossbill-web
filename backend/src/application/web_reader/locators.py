@@ -113,11 +113,12 @@ class Locator:
 
 
 @dataclass(frozen=True)
-class LocatorPlacement(Placement):
+class LocatorPlacement:
     """Where a Locator landed, and how surely.
 
     Nothing is filtered on ``confidence`` here; a caller that stores the Placement
     sets its own floor.
     """
 
+    placement: Placement
     confidence: PlacementConfidence

@@ -300,70 +300,82 @@ class TestLocatorToPlacement:
     def test_a_derived_locator_round_trips_to_the_range_it_came_from(
         self, book: ReadiumBookLocations
     ) -> None:
-        placement = book.place(derived(book, REPEATED_SENTENCE))
+        placed = book.place(derived(book, REPEATED_SENTENCE))
 
-        assert placement.xpoints == REPEATED_SENTENCE
-        assert placement.xpoints.start.to_string() == REPEATED_SENTENCE.start.to_string()
-        assert placement.offsets == book.range_of(REPEATED_SENTENCE)
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert placed.placement.xpoints == REPEATED_SENTENCE
+        assert placed.placement.xpoints.start.to_string() == REPEATED_SENTENCE.start.to_string()
+        assert placed.placement.offsets == book.range_of(REPEATED_SENTENCE)
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_xpoints_are_written_in_crengines_spelling(self, book: ReadiumBookLocations) -> None:
         """``text()`` takes an index only where its element has more than one text node."""
         spanning = derived(book, SPANNING_EMPHASIS)
         assert spanning.text.highlight == SPANNING_EMPHASIS_TEXT
 
-        placement = book.place(spanning)
+        placed = book.place(spanning)
 
         assert (
-            placement.xpoints.start.to_string() == "/body/DocFragment[1]/body/div/p[2]/text()[1].4"
+            placed.placement.xpoints.start.to_string()
+            == "/body/DocFragment[1]/body/div/p[2]/text()[1].4"
         )
-        assert placement.xpoints.end.to_string() == "/body/DocFragment[1]/body/div/p[2]/text()[2].6"
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert (
+            placed.placement.xpoints.end.to_string()
+            == "/body/DocFragment[1]/body/div/p[2]/text()[2].6"
+        )
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_a_caret_locator_round_trips_to_the_position_it_came_from(
         self, book: ReadiumBookLocations
     ) -> None:
         """A caret has no quote, only the two contexts meeting at it."""
-        placement = book.place(caret(book, CHAPTER_TWO_POINT))
+        placed = book.place(caret(book, CHAPTER_TWO_POINT))
 
-        assert placement.xpoints.start == placement.xpoints.end == CHAPTER_TWO_POINT
-        assert placement.offsets.start == placement.offsets.end == book.offset_of(CHAPTER_TWO_POINT)
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert placed.placement.xpoints.start == placed.placement.xpoints.end == CHAPTER_TWO_POINT
+        assert (
+            placed.placement.offsets.start
+            == placed.placement.offsets.end
+            == book.offset_of(CHAPTER_TWO_POINT)
+        )
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_leading_context_decides_which_occurrence_of_the_sentence_wins(
         self, book: ReadiumBookLocations
     ) -> None:
         locator = chapter_one_locator(before=BEFORE_SECOND, highlight=REPEATED_SENTENCE_TEXT)
 
-        placement = book.place(locator)
+        placed = book.place(locator)
 
-        assert placement.xpoints == REPEATED_SENTENCE
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert placed.placement.xpoints == REPEATED_SENTENCE
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_trailing_context_decides_it_just_as_well(self, book: ReadiumBookLocations) -> None:
         locator = chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT, after=AFTER_SECOND)
 
-        placement = book.place(locator)
+        placed = book.place(locator)
 
-        assert placement.xpoints == REPEATED_SENTENCE
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert placed.placement.xpoints == REPEATED_SENTENCE
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_the_same_quote_with_no_context_lands_on_the_first_occurrence(
         self, book: ReadiumBookLocations
     ) -> None:
         """What the two context tests above are measured against."""
-        placement = book.place(chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT))
+        placed = book.place(chapter_one_locator(highlight=REPEATED_SENTENCE_TEXT))
 
-        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
-        assert placement.confidence is PlacementConfidence.AMBIGUOUS
+        assert placed.placement.xpoints.start.to_string().startswith(
+            "/body/DocFragment[1]/body/div/p[1]/"
+        )
+        assert placed.confidence is PlacementConfidence.AMBIGUOUS
 
     def test_a_quote_that_occurs_once_is_exact_without_context(
         self, book: ReadiumBookLocations
     ) -> None:
-        placement = book.place(chapter_one_locator(highlight=UNIQUE_SENTENCE))
+        placed = book.place(chapter_one_locator(highlight=UNIQUE_SENTENCE))
 
-        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[4]/")
-        assert placement.confidence is PlacementConfidence.EXACT
+        assert placed.placement.xpoints.start.to_string().startswith(
+            "/body/DocFragment[1]/body/div/p[4]/"
+        )
+        assert placed.confidence is PlacementConfidence.EXACT
 
     def test_the_css_selector_does_not_narrow_where_a_quote_may_land(
         self, book: ReadiumBookLocations
@@ -376,10 +388,12 @@ class TestLocatorToPlacement:
             text=LocatorText(highlight=REPEATED_SENTENCE_TEXT),
         )
 
-        placement = book.place(scoped)
+        placed = book.place(scoped)
 
-        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[1]/body/div/p[1]/")
-        assert placement.confidence is PlacementConfidence.AMBIGUOUS
+        assert placed.placement.xpoints.start.to_string().startswith(
+            "/body/DocFragment[1]/body/div/p[1]/"
+        )
+        assert placed.confidence is PlacementConfidence.AMBIGUOUS
 
     def test_a_textless_locator_is_placed_by_its_progression(
         self, book: ReadiumBookLocations
@@ -389,27 +403,31 @@ class TestLocatorToPlacement:
 
         halfway = book.place(chapter_two_at(0.5))
 
-        assert halfway.xpoints.start.to_string().startswith("/body/DocFragment[2]/")
-        assert halfway.xpoints.start == halfway.xpoints.end
-        assert halfway.offsets.start == CharacterOffset(
-            (start.offsets.start.value + end.offsets.start.value) // 2
+        assert halfway.placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/")
+        assert halfway.placement.xpoints.start == halfway.placement.xpoints.end
+        assert halfway.placement.offsets.start == CharacterOffset(
+            (start.placement.offsets.start.value + end.placement.offsets.start.value) // 2
         )
         assert halfway.confidence is PlacementConfidence.APPROXIMATE
 
     def test_a_progression_at_the_end_lands_in_the_last_paragraph(
         self, book: ReadiumBookLocations
     ) -> None:
-        placement = book.place(chapter_two_at(1.0))
+        placed = book.place(chapter_two_at(1.0))
 
-        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/body/div/p[2]/")
+        assert placed.placement.xpoints.start.to_string().startswith(
+            "/body/DocFragment[2]/body/div/p[2]/"
+        )
 
     def test_a_progression_below_zero_lands_where_the_resource_begins(
         self, book: ReadiumBookLocations
     ) -> None:
-        placement = book.place(chapter_two_at(-0.5))
+        placed = book.place(chapter_two_at(-0.5))
 
-        assert placement.xpoints == book.place(chapter_two_at(0.0)).xpoints
-        assert placement.xpoints.start.to_string().startswith("/body/DocFragment[2]/body/div/h1/")
+        assert placed.placement.xpoints == book.place(chapter_two_at(0.0)).placement.xpoints
+        assert placed.placement.xpoints.start.to_string().startswith(
+            "/body/DocFragment[2]/body/div/h1/"
+        )
 
 
 class TestLocatorToPlacementFailure:

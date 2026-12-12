@@ -27,6 +27,7 @@ from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
     CharacterRange,
+    Placement,
     XPoint,
     XPointRange,
 )
@@ -135,8 +136,10 @@ class CrossbillLocationReadiumBookLocations:
         except _UNPLACEABLE as exc:
             raise LocatorNotFoundError(f"Cannot place locator {locator.href!r}: {exc}") from exc
         return LocatorPlacement(
-            xpoints=XPointRange.parse(str(xpointers.start), str(xpointers.end)),
-            offsets=characters_of(span),
+            placement=Placement(
+                xpoints=XPointRange.parse(str(xpointers.start), str(xpointers.end)),
+                offsets=characters_of(span),
+            ),
             confidence=_CONFIDENCE[found.confidence],
         )
 

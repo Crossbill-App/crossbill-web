@@ -54,7 +54,7 @@ async def place_or_refuse(
             names, or the placement's confidence is not one the caller accepts.
     """
     try:
-        placement = await asyncio.to_thread(book_locations.place, locator)
+        placed = await asyncio.to_thread(book_locations.place, locator)
     except LocatorNotFoundError as exc:
         logger.info(
             "refusing_unplaceable_locator",
@@ -65,17 +65,15 @@ async def place_or_refuse(
             reason=type(exc.__cause__).__name__,
         )
         raise UnplaceableLocatorError(str(exc)) from exc
-    if placement.confidence not in accepted:
+    if placed.confidence not in accepted:
         logger.info(
             "refusing_weak_placement",
             book_id=book_id.value,
             href=locator.href,
-            confidence=placement.confidence.value,
+            confidence=placed.confidence.value,
         )
-        raise UnplaceableLocatorError(
-            f"the Locator matched too weakly ({placement.confidence.value})"
-        )
-    return placement
+        raise UnplaceableLocatorError(f"the Locator matched too weakly ({placed.confidence.value})")
+    return placed.placement
 
 
 def place_locator_page_view(
@@ -99,12 +97,12 @@ def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
 ) -> Placement | PageViewRefusal:
     try:
-        placement = book_locations.place(locator)
+        placed = book_locations.place(locator)
     except LocatorNotFoundError:
         return PageViewRefusal.NOT_IN_BOOK
-    if placement.confidence not in ACCEPTED_FOR_PAGE_VIEW:
+    if placed.confidence not in ACCEPTED_FOR_PAGE_VIEW:
         return PageViewRefusal.NOT_EXACT
-    return placement
+    return placed.placement
 
 
 def _fields_carried(locator: Locator) -> list[str]:
