@@ -10,8 +10,8 @@ from src.domain.common.value_objects import (
     XPoint,
 )
 from src.domain.reading.entities.reading_session import ReadingSession
+from src.domain.reading.value_objects.caret import Caret
 from src.domain.reading.value_objects.page_view import PageView
-from src.domain.reading.value_objects.reading_place import ReadingPlace
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.orm.span_columns import span_values
 
@@ -31,7 +31,7 @@ class ReadingSessionMapper:
             book_id=BookId(orm_model.book_id),
             start_time=orm_model.start_time,
             end_time=orm_model.end_time,
-            stopped_at=ReadingPlace(XPoint.parse(orm_model.end_xpoint), orm_model.end_offset),
+            stop=Caret(XPoint.parse(orm_model.end_xpoint), orm_model.end_offset),
             device_id=orm_model.device_id,
             content_hash=ContentHash(orm_model.content_hash),
             created_at=orm_model.created_at,
@@ -44,8 +44,8 @@ class ReadingSessionMapper:
             "content_hash": domain_entity.content_hash.value,
             "start_time": domain_entity.start_time,
             "end_time": domain_entity.end_time,
-            "end_xpoint": domain_entity.stopped_at.xpoint.to_string(),
-            "end_offset": domain_entity.stopped_at.offset,
+            "end_xpoint": domain_entity.stop.xpoint.to_string(),
+            "end_offset": domain_entity.stop.offset,
             "device_id": domain_entity.device_id,
         }
 
