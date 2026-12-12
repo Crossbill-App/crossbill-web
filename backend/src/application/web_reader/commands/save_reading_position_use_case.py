@@ -105,7 +105,7 @@ class SaveReadingPositionUseCase:
                 writes is later.
             page_views: The screens shown since the last accepted write. One that
                 cannot be placed, that stayed on screen longer than the idle gap, or
-                that was shown before the reader's latest session began, is dropped.
+                that was shown before the reader's latest session began, is refused.
 
         Raises:
             BookNotFoundError: If the user has no such book.
