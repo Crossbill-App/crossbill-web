@@ -138,23 +138,23 @@ async def sync_reading_sessions(
     )
 
     message_parts = []
-    if result.created_count > 0:
+    if result.created > 0:
         message_parts.append(
-            f"Created {result.created_count} session{'s' if result.created_count != 1 else ''}"
+            f"Created {result.created} session{'s' if result.created != 1 else ''}"
         )
-    if result.skipped_duplicate_count > 0:
-        message_parts.append(f"{result.skipped_duplicate_count} skipped (duplicate)")
-    if result.refused_count > 0:
-        message_parts.append(f"{result.refused_count} refused")
+    if result.duplicates > 0:
+        message_parts.append(f"{result.duplicates} skipped (duplicate)")
+    if result.refused > 0:
+        message_parts.append(f"{result.refused} refused")
 
     message = ". ".join(message_parts) + "." if message_parts else "No sessions to process"
 
     return ReadingSessionSyncResponse(
         message=message,
         book_id=result.book_id.value,
-        created_count=result.created_count,
-        skipped_duplicate_count=result.skipped_duplicate_count,
-        refused_count=result.refused_count,
+        created_count=result.created,
+        skipped_duplicate_count=result.duplicates,
+        refused_count=result.refused,
     )
 
 
