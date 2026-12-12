@@ -161,6 +161,55 @@ class TestTagHighlight:
         assert [tag["name"] for tag in response.json()["tags"]] == ["Test Tag"]
         assert await _tag_ids_of(db_session, test_highlight) == [test_tag.id]
 
+    async def test_a_tag_given_by_id_outlasts_the_request(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+    ) -> None:
+        """The app shares the test's session, so a rollback discards what it left uncommitted."""
+        await client.post(
+            f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}/tag",
+            json={"tag_id": test_tag.id},
+        )
+        await db_session.rollback()
+
+        assert await _tag_ids_of(db_session, test_highlight) == [test_tag.id]
+
+    async def test_a_tag_given_by_name_outlasts_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_highlight: models.Highlight
+    ) -> None:
+        response = await client.post(
+            f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}/tag",
+            json={"name": "Coined"},
+        )
+        await db_session.rollback()
+
+        assert await _tag_ids_of(db_session, test_highlight) == [
+            tag["id"] for tag in response.json()["tags"]
+        ]
+        assert [tag["name"] for tag in response.json()["tags"]] == ["Coined"]
+
+    async def test_a_tag_given_up_stays_given_up_after_the_request(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+    ) -> None:
+        await db_session.refresh(test_highlight, ["tags"])
+        test_highlight.tags.append(test_tag)
+        await db_session.commit()
+
+        await client.delete(
+            f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}"
+            f"/tag/{test_tag.id}"
+        )
+        await db_session.rollback()
+
+        assert await _tag_ids_of(db_session, test_highlight) == []
+
     async def test_a_highlight_refuses_a_new_tag_with_a_blank_name(
         self,
         client: AsyncClient,

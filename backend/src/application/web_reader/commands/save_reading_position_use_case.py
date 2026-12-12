@@ -25,8 +25,8 @@ from src.application.web_reader.locators import Locator
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
-from src.application.web_reader.protocols.web_reading_position_repository import (
-    WebReadingPositionRepositoryProtocol,
+from src.application.web_reader.protocols.web_reading_position_store import (
+    WebReadingPositionStoreProtocol,
 )
 from src.application.web_reader.services.session_assigner import SessionAssigner
 from src.domain.common.time import as_aware
@@ -58,7 +58,7 @@ class SaveReadingPositionUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        position_repository: WebReadingPositionRepositoryProtocol,
+        position_store: WebReadingPositionStoreProtocol,
         session_assigner: SessionAssigner,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
@@ -66,7 +66,7 @@ class SaveReadingPositionUseCase:
         idle_gap: timedelta,
     ) -> None:
         self.book_repository = book_repository
-        self.position_repository = position_repository
+        self.position_store = position_store
         self.session_assigner = session_assigner
         self.transaction = transaction
         self.file_repository = file_repository
@@ -137,7 +137,7 @@ class SaveReadingPositionUseCase:
             ),
         )
 
-        recorded = await self.position_repository.record(
+        recorded = await self.position_store.record(
             WebReadingPosition.create(
                 user_id=user,
                 book_id=book.id,
@@ -155,7 +155,7 @@ class SaveReadingPositionUseCase:
             return recorded
         # Overtaken, and so answered with what is stored rather than refused: the write
         # a closing tab sends and the one a page turn sends race by design.
-        stored = await self.position_repository.find_for_book(book.id, user)
+        stored = await self.position_store.find_for_book(book.id, user)
         if stored is None:
             raise OvertakenReadingPositionError("the position was overtaken and then removed")
         return stored

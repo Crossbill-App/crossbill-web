@@ -1,8 +1,9 @@
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_repository import EmbeddingRepositoryProtocol
 from src.domain.common.value_objects import BookId, HighlightId, UserId
@@ -14,11 +15,13 @@ class HighlightDeleteUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
+        transaction: Transaction,
         embedding_repository: EmbeddingRepositoryProtocol,
     ) -> None:
         self.book_repository = book_repository
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
+        self.transaction = transaction
         self._embedding_repository = embedding_repository
 
     async def delete_highlights(self, book_id: int, highlight_ids: list[int], user_id: int) -> int:
@@ -50,7 +53,7 @@ class HighlightDeleteUseCase:
 
         # Soft delete highlights (cascades to bookmarks and flashcards). A user's highlight
         # is only ever in one of their books, so a hit needs no book check.
-        deleted_ids = await self.highlight_repository.soft_delete_by_ids(
+        deleted_ids = await self.highlight_store.soft_delete_by_ids(
             highlight_ids=highlight_ids_vo,
             user_id=user_id_vo,
             book_id=book_id_vo,
@@ -58,6 +61,8 @@ class HighlightDeleteUseCase:
         if not deleted_ids:
             await require_book(self.book_repository, book_id_vo, user_id_vo)
             return 0
+        await self.transaction.commit()
+        logger.info("highlights_soft_deleted", book_id=book_id, count=len(deleted_ids))
 
         await self._delete_embeddings_for(deleted_ids)
 
@@ -67,7 +72,7 @@ class HighlightDeleteUseCase:
         """Remove the embeddings of highlights this call actually soft deleted.
 
         A soft delete is an UPDATE, so no foreign key cascades the embeddings
-        away; they have to be removed here. Only the IDs the repository
+        away; they have to be removed here. Only the IDs the store
         confirmed -- the requested IDs are unverified and could name another
         user's highlight, whose embedding must not be touched.
 

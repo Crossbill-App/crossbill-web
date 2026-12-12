@@ -308,7 +308,8 @@ class TestDeleteHighlights:
         """The soft delete commits first, and the two are not one transaction.
 
         Embedding bookkeeping must never fail a user write; the backfill sweep
-        reconciles what this leaves behind.
+        reconciles what this leaves behind. The app shares the test's session, so
+        the rollback discards whatever the request left uncommitted.
         """
         book = book_with_highlights.book
         target, _ = book_with_highlights.highlights
@@ -326,6 +327,7 @@ class TestDeleteHighlights:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["deleted_count"] == 1
+        await db_session.rollback()
         await db_session.refresh(target)
         assert target.deleted_at is not None
 

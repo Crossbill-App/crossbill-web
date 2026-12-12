@@ -17,6 +17,7 @@ from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
     CharacterRange,
+    TagId,
     UserId,
     XPointRange,
 )
@@ -24,7 +25,7 @@ from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
-from src.models import Book
+from src.models import Book, Tag
 from src.models import Highlight as HighlightORM
 from tests.conftest import device_datetime, recorded_statements
 
@@ -106,25 +107,28 @@ async def highlight(
 
 
 async def test_a_save_takes_one_statement(
-    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
+    db_session: AsyncSession, store: HighlightStore, highlight: Highlight
 ) -> None:
     highlight.soft_delete()
 
     with recorded_statements(db_session) as statements:
-        await highlights.save(highlight)
+        await store.save_all([highlight])
 
     assert len(statements) == 1
     assert statements[0].startswith("UPDATE highlights")
 
 
 async def test_a_save_returns_the_highlight_as_stored(
-    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    highlight: Highlight,
 ) -> None:
     """Down to the time of the write, which the database sets."""
     last_written = highlight.updated_at
     highlight.soft_delete()
 
-    saved = await highlights.save(highlight)
+    [saved] = await store.save_all([highlight])
 
     assert saved.deleted_at is not None
     assert saved.updated_at > last_written
@@ -135,13 +139,16 @@ async def test_a_save_returns_the_highlight_as_stored(
 
 
 async def test_a_save_changes_no_highlight_of_another_reader(
-    db_session: AsyncSession, highlights: HighlightRepository, highlight: Highlight
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    highlight: Highlight,
 ) -> None:
     claimed_by_another = replace(highlight, user_id=UserId(READER.value + 1))
     claimed_by_another.soft_delete()
 
     with pytest.raises(HighlightNotFoundError):
-        await highlights.save(claimed_by_another)
+        await store.save_all([claimed_by_another])
 
     db_session.expire_all()
     stored = await highlights.find_by_id(highlight.id, READER)
@@ -154,8 +161,11 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     store: HighlightStore,
     highlights: HighlightRepository,
     test_book: Book,
+    test_tag: Tag,
 ) -> None:
     first, second = await store.insert([a_highlight(test_book, 1), a_highlight(test_book, 2)])
+    tag = TagId(test_tag.id)
+    await store.add_tag_to_highlight(second.id, tag, READER)
     await db_session.commit()
     book_id = BookId(test_book.id)
     third = a_highlight(test_book, 3)
@@ -165,6 +175,9 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     await store.save_all([second])
     await store.mark_removed_from_devices([first.id], READER, book_id)
     await store.apply_device_edits([DeviceEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
+    assert await store.add_tag_to_highlight(first.id, tag, READER)
+    assert await store.remove_tag_from_highlight(second.id, tag, READER)
+    assert await store.soft_delete_by_ids([first.id], READER, book_id) == [first.id]
     await db_session.rollback()
 
     db_session.expire_all()
@@ -174,3 +187,9 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
         assert stored is not None
         assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
         assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")
+    tag_ids = {}
+    for highlight in (first, second):
+        with_relations = await highlights.find_by_id_with_relations(highlight.id, READER)
+        assert with_relations is not None
+        tag_ids[highlight.id] = [t.id.value for t in with_relations[2]]
+    assert tag_ids == {first.id: [], second.id: [test_tag.id]}

@@ -1,4 +1,4 @@
-"""Domain-centric repository for the web reader's stored reading positions."""
+"""The web reader's stored reading positions, written inside the caller's transaction."""
 
 from datetime import datetime
 from typing import Any
@@ -38,7 +38,7 @@ _RETURNED = (
 _MOVED = ("locator", "xpoint", "offset", "recorded_at")
 
 
-class WebReadingPositionRepository:
+class WebReadingPositionStore:
     """Persistence for :class:`WebReadingPosition`, keyed by reader and book.
 
     Never commits: the caller's transaction does.

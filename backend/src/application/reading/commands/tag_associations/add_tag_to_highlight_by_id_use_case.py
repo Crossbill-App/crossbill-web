@@ -4,6 +4,7 @@ Use case for adding an existing tag to a highlight by ID.
 
 import structlog
 
+from src.application.common.transaction import Transaction
 from src.application.reading.commands.tag_associations.tagged_highlight import (
     TaggedHighlight,
     load_tagged_highlight,
@@ -12,6 +13,7 @@ from src.application.reading.commands.tag_associations.tagged_highlight import (
 from src.application.reading.protocols.highlight_repository import (
     HighlightRepositoryProtocol,
 )
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
@@ -28,10 +30,14 @@ class AddTagToHighlightByIdUseCase:
     def __init__(
         self,
         highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
+        transaction: Transaction,
         tag_repository: TagRepositoryProtocol,
         label_resolution_service: LabelResolutionService | None = None,
     ) -> None:
         self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
+        self.transaction = transaction
         self.tag_repository = tag_repository
         self.label_resolution_service = label_resolution_service
 
@@ -70,10 +76,10 @@ class AddTagToHighlightByIdUseCase:
         # Use domain entity to validate
         highlight.add_tag(tag.book_id)
 
-        # Persist association via repository
-        added = await self.highlight_repository.add_tag_to_highlight(
+        added = await self.highlight_store.add_tag_to_highlight(
             highlight_id_vo, tag_id_vo, user_id_vo
         )
+        await self.transaction.commit()
         if added:
             logger.info("added_tag_to_highlight", highlight_id=highlight_id, tag_id=tag_id)
 
