@@ -199,15 +199,11 @@ async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revive
 ) -> None:
     stored = await stored_copy(db_session, test_book, deleted=deleted, withheld=withheld)
 
-    recorded = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
+    matched = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
 
-    assert recorded is not None
-    [matched] = recorded.matched
-    assert matched.id.value == stored.id
-    assert (matched.is_deleted(), matched.is_withheld()) == (False, False)
-    assert (recorded.revived, [i.value for i in recorded.to_embed]) == (
-        (1, [stored.id]) if deleted else (0, [])
-    )
+    assert matched is not None
+    assert matched.highlight.id.value == stored.id
+    assert (matched.highlight.is_deleted(), matched.highlight.is_withheld()) == (False, False)
     row = await reread(db_session, stored)
     assert (row.deleted_at, row.withheld_at) == (None, None)
 
