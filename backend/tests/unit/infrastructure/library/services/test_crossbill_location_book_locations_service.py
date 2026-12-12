@@ -6,8 +6,14 @@ whitespace run inside it collapses) then "Some years ago" (14).
 
 import pytest
 
-from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.application.library.protocols.book_locations_service import BookLocations
+from src.domain.common.value_objects import (
+    Caret,
+    CharacterOffset,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 from src.domain.library.exceptions import UnreadableEpubError
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
@@ -114,10 +120,10 @@ def test_a_link_leads_to_the_start_of_the_element_its_fragment_names() -> None:
         epub_of('<p>Call me Ishmael.</p><h2 id="loomings">Loomings</h2>')
     )
 
-    assert linked.target_of("doc.xhtml#loomings") == LinkTarget(
+    assert linked.target_of("doc.xhtml#loomings") == Caret(
         XPoint.parse("/body/DocFragment/body/h2"), CharacterOffset(16)
     )
-    assert linked.target_of("doc.xhtml") == LinkTarget(
+    assert linked.target_of("doc.xhtml") == Caret(
         XPoint.parse("/body/DocFragment/body"), CharacterOffset(0)
     )
 
@@ -131,6 +137,6 @@ def test_a_link_to_an_element_no_xpoint_can_name_leads_to_the_start_of_its_docum
         epub_of('<p>Call me Ishmael.</p><my_tag id="odd">Loomings</my_tag>')
     )
 
-    assert linked.target_of("doc.xhtml#odd") == LinkTarget(
+    assert linked.target_of("doc.xhtml#odd") == Caret(
         XPoint.parse("/body/DocFragment/body"), CharacterOffset(0)
     )

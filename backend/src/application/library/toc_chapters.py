@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.application.library.parsed_epub import TocEntry
-from src.application.library.protocols.book_locations_service import BookLocations, LinkTarget
-from src.domain.common.value_objects import CharacterOffset
+from src.application.library.protocols.book_locations_service import BookLocations
+from src.domain.common.value_objects import Caret, CharacterOffset
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.services.chapter_offsets import chapter_offsets
 
@@ -15,7 +15,7 @@ class _PlacedEntry:
     """An entry that is a chapter, with the chapters under it."""
 
     title: str
-    target: LinkTarget
+    target: Caret
     children: tuple["_PlacedEntry", ...]
 
 

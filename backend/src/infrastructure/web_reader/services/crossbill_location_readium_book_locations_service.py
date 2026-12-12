@@ -15,7 +15,6 @@ from crossbill_location import (
 )
 from crossbill_location.xpoint import format_range
 
-from src.application.library.protocols.book_locations_service import LinkTarget
 from src.application.web_reader.locators import (
     Locator,
     LocatorLocations,
@@ -24,7 +23,13 @@ from src.application.web_reader.locators import (
     LocatorText,
     PlacementConfidence,
 )
-from src.domain.common.value_objects import CharacterOffset, CharacterRange, XPoint, XPointRange
+from src.domain.common.value_objects import (
+    Caret,
+    CharacterOffset,
+    CharacterRange,
+    XPoint,
+    XPointRange,
+)
 from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocations,
@@ -99,7 +104,7 @@ class CrossbillLocationReadiumBookLocations:
     def text_of(self, characters: CharacterRange) -> str:
         return self._offsets.text_of(characters)
 
-    def target_of(self, href: str) -> LinkTarget | None:
+    def target_of(self, href: str) -> Caret | None:
         return self._offsets.target_of(href)
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
