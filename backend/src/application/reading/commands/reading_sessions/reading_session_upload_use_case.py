@@ -37,21 +37,11 @@ logger = structlog.get_logger(__name__)
 
 @dataclass(frozen=True)
 class XPointPageView:
-    """A screen KOReader reports: the xpoints of its first and last characters."""
+    """A Page View KOReader reports: the xpoints of its first and last characters."""
 
     xpoints: XPointRange
     shown_at: datetime
     duration_ms: int
-
-
-@dataclass
-class PageViewUploadData:
-    """DTO for one Page View of an uploaded session."""
-
-    start_xpoint: str
-    end_xpoint: str
-    shown_at: datetime
-    duration_seconds: int
 
 
 @dataclass
@@ -60,7 +50,7 @@ class ReadingSessionUploadData:
 
     start_time: datetime
     end_time: datetime
-    page_views: list[PageViewUploadData]
+    page_views: list[XPointPageView]
     device_id: str
 
 
@@ -173,14 +163,7 @@ class ReadingSessionUploadUseCase:
     ) -> list[PageView]:
         return await place_reported_page_views(
             book_id,
-            [
-                XPointPageView(
-                    xpoints=XPointRange.parse(item.start_xpoint, item.end_xpoint),
-                    shown_at=item.shown_at,
-                    duration_ms=item.duration_seconds * 1000,
-                )
-                for item in uploaded.page_views
-            ],
+            uploaded.page_views,
             partial(_place_xpoint_page_view, book_locations),
         )
 
