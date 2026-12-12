@@ -84,7 +84,12 @@ class Highlight(AggregateRoot[HighlightId]):
 
     def __post_init__(self) -> None:
         """Derive the content hash from the text."""
-        self.content_hash = ContentHash.compute(self.text)
+        self.content_hash = Highlight.content_hash_of(self.text)
+
+    @staticmethod
+    def content_hash_of(text: str) -> ContentHash:
+        """The content hash a highlight of this text carries, which a book holds once."""
+        return ContentHash.compute(text)
 
     # Query methods
 
@@ -95,6 +100,10 @@ class Highlight(AggregateRoot[HighlightId]):
     def is_removed_from_devices(self) -> bool:
         """Check if this highlight has been withheld from the e-reader pull."""
         return self.removed_from_devices_at is not None
+
+    def is_live(self) -> bool:
+        """Neither deleted on the web nor removed from devices."""
+        return not (self.is_deleted() or self.is_removed_from_devices())
 
     # Command methods (state changes)
 
@@ -110,18 +119,6 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.deleted_at = dt_module.datetime.now(UTC)
 
-    def restore(self) -> None:
-        """
-        Restore a soft-deleted highlight.
-
-        Raises:
-            DomainError: If highlight is not deleted
-        """
-        if not self.is_deleted():
-            raise DomainError(f"Highlight {self.id} is not deleted")
-
-        self.deleted_at = None
-
     def remove_from_devices(self) -> None:
         """
         Withhold this highlight from every e-reader, keeping it on the web.
@@ -134,16 +131,17 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.removed_from_devices_at = dt_module.datetime.now(UTC)
 
-    def restore_to_devices(self) -> None:
+    def revive(self) -> None:
         """
-        Let this highlight reach e-readers again.
+        Bring back a highlight the reader marked again: on the web and on every device.
 
         Raises:
-            DomainError: If highlight is not removed from devices
+            DomainError: If highlight is neither deleted nor removed from devices
         """
-        if not self.is_removed_from_devices():
-            raise DomainError(f"Highlight {self.id} is not removed from devices")
+        if self.is_live():
+            raise DomainError(f"Highlight {self.id} is neither deleted nor removed from devices")
 
+        self.deleted_at = None
         self.removed_from_devices_at = None
 
     def recolor(self, color: LabelableColor, drawing_style: str | None = None) -> None:

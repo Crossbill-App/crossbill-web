@@ -6,10 +6,14 @@ from datetime import datetime
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.services.highlight_intake import (
+    HighlightIntake,
+    PlacedHighlight,
+    TakenHighlights,
+)
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.epub_locations import place_or_refuse, read_epub_locations
@@ -19,14 +23,7 @@ from src.application.web_reader.protocols.readium_book_locations import (
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.exceptions import ValidationError
-from src.domain.common.value_objects import (
-    BookId,
-    ChapterId,
-    CharacterOffset,
-    ContentHash,
-    UserId,
-)
-from src.domain.library.services.chapter_offsets import chapter_at
+from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.domain.web_reader.exceptions import UnresolvablePositionError
@@ -73,15 +70,15 @@ class CreateHighlightFromLocatorUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
-        chapter_repository: ChapterRepositoryProtocol,
+        highlight_intake: HighlightIntake,
+        transaction: Transaction,
         file_repository: FileRepositoryProtocol,
         book_locations_service: ReadiumBookLocationsServiceProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.book_repository = book_repository
-        self.highlight_repository = highlight_repository
-        self.chapter_repository = chapter_repository
+        self.highlight_intake = highlight_intake
+        self.transaction = transaction
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
         self.embedding_enqueuer = embedding_enqueuer
@@ -137,11 +134,9 @@ class CreateHighlightFromLocatorUseCase:
                 "A highlight needs the text it was made from", field="locator.text.highlight"
             )
 
-        stored = await self.highlight_repository.find_by_content_hash(
-            user, book_id_vo, ContentHash.compute(text)
-        )
+        stored = await self.highlight_intake.take_back(user, book_id_vo, text)
         if stored is not None:
-            return CreatedHighlight(await self._revived(stored), created=False)
+            return await self._committed(stored, user_id)
 
         book_locations = await read_epub_locations(
             book, self.file_repository, self.book_locations_service
@@ -151,68 +146,42 @@ class CreateHighlightFromLocatorUseCase:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnresolvablePositionError("The selection covers no text of the book")
 
-        highlight = Highlight.create(
-            user_id=user,
-            book_id=book_id_vo,
-            text=text,
-            chapter_id=await self._chapter(book_id_vo, user, placement.offsets.start),
-            xpoints=placement.xpoints,
-            offsets=placement.offsets,
-            color=device_color,
-            drawing_style=device_style,
-            device_datetime=device_datetime,
-            koreader_note=note or None,
-            origin_device_id=WEB_READER_DEVICE_ID,
+        taken = await self.highlight_intake.take_in(
+            user,
+            book_id_vo,
+            [
+                PlacedHighlight(
+                    text=text,
+                    xpoints=placement.xpoints,
+                    offsets=placement.offsets,
+                    device_datetime=device_datetime,
+                    origin_device_id=WEB_READER_DEVICE_ID,
+                    # Selecting a passage is as deliberate as a KOReader push flagged new.
+                    revive=True,
+                    color=device_color,
+                    drawing_style=device_style,
+                    koreader_note=note or None,
+                )
+            ],
         )
-        [saved] = await self.highlight_repository.insert([highlight])
-        await self.embedding_enqueuer.enqueue_for(ContentType.HIGHLIGHT, saved.id.value, user_id)
+        return await self._committed(taken, user_id)
 
-        logger.info(
-            "web_highlight_created",
-            book_id=book_id,
-            highlight_id=saved.id.value,
-            chapter_id=saved.chapter_id.value if saved.chapter_id else None,
-        )
-        return CreatedHighlight(saved, created=True)
-
-    async def _chapter(
-        self, book_id: BookId, user: UserId, start: CharacterOffset
-    ) -> ChapterId | None:
-        """The chapter whose range holds where the selection starts."""
-        chapters = await self.chapter_repository.find_all_by_book(book_id, user)
-        return chapter_at({chapter.id: chapter.offsets for chapter in chapters}, start)
-
-    async def _revived(self, stored: Highlight) -> Highlight:
-        """Bring back a stored highlight the reader had deleted, and hand it back.
-
-        Selecting a passage again is as deliberate as the KOReader push that flags a
-        highlight new on its device, and gets the same answer: the stored row comes
-        back, with the flashcards, bookmarks and tags that still hang off it, rather
-        than a second row appearing beside it -- which the unique constraint over the
-        content hash would refuse anyway. What a web delete cascaded away is gone for
-        good, so the embedding deleted with it is enqueued again here.
-
-        The stored row's own coordinates are left alone. They are where the passage was
-        found before, and this selection is no evidence that they are wrong.
-        """
-        if not (stored.is_deleted() or stored.is_removed_from_devices()):
-            return stored
-
-        was_deleted = stored.is_deleted()
-        if was_deleted:
-            stored.restore()
-        if stored.is_removed_from_devices():
-            stored.restore_to_devices()
-        revived = await self.highlight_repository.save(stored)
-        if was_deleted:
+    async def _committed(self, taken: TakenHighlights, user_id: int) -> CreatedHighlight:
+        """Commit what the intake wrote, then enqueue the embeddings it calls for."""
+        await self.transaction.commit()
+        for highlight_id in taken.to_embed:
             await self.embedding_enqueuer.enqueue_for(
-                ContentType.HIGHLIGHT, revived.id.value, revived.user_id.value
+                ContentType.HIGHLIGHT, highlight_id.value, user_id
             )
 
-        logger.info(
-            "web_highlight_revived",
-            book_id=revived.book_id.value,
-            highlight_id=revived.id.value,
-            undeleted=was_deleted,
-        )
-        return revived
+        if taken.inserted:
+            [highlight] = taken.inserted
+            logger.info(
+                "web_highlight_created",
+                book_id=highlight.book_id.value,
+                highlight_id=highlight.id.value,
+                chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
+            )
+            return CreatedHighlight(highlight, created=True)
+        [highlight] = taken.matched
+        return CreatedHighlight(highlight, created=False)

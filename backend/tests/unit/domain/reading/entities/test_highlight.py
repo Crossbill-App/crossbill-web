@@ -1,4 +1,4 @@
-"""Unit tests for the Highlight aggregate's device-removal state.
+"""Unit tests for the Highlight aggregate's device-removal and revival state.
 
 Removal from devices is a second, non-destructive lifecycle alongside soft
 deletion: the highlight stays on the web and only disappears from e-readers.
@@ -62,23 +62,6 @@ def test_removing_twice_raises() -> None:
         highlight.remove_from_devices()
 
 
-def test_restore_to_devices_clears_the_timestamp() -> None:
-    highlight = _create()
-    highlight.remove_from_devices()
-
-    highlight.restore_to_devices()
-
-    assert highlight.is_removed_from_devices() is False
-    assert highlight.removed_from_devices_at is None
-
-
-def test_restoring_a_highlight_that_is_on_devices_raises() -> None:
-    highlight = _create()
-
-    with pytest.raises(DomainError):
-        highlight.restore_to_devices()
-
-
 def test_soft_delete_leaves_the_device_state_alone() -> None:
     highlight = _create()
 
@@ -86,3 +69,28 @@ def test_soft_delete_leaves_the_device_state_alone() -> None:
 
     assert highlight.is_deleted() is True
     assert highlight.is_removed_from_devices() is False
+
+
+@pytest.mark.parametrize(
+    ("deleted", "removed"), [(True, False), (False, True), (True, True)], ids=str
+)
+def test_revive_brings_a_highlight_back_to_the_web_and_to_devices(
+    deleted: bool, removed: bool
+) -> None:
+    highlight = _create()
+    if deleted:
+        highlight.soft_delete()
+    if removed:
+        highlight.remove_from_devices()
+
+    highlight.revive()
+
+    assert highlight.is_deleted() is False
+    assert highlight.is_removed_from_devices() is False
+
+
+def test_reviving_a_live_highlight_raises() -> None:
+    highlight = _create()
+
+    with pytest.raises(DomainError):
+        highlight.revive()

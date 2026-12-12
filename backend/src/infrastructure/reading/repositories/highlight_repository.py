@@ -7,40 +7,30 @@ Uses HighlightMapper internally for conversions.
 
 import logging
 from datetime import UTC, datetime
-from typing import Any
 
-from sqlalchemy import delete, insert, inspect, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload, raiseload, selectinload
-from sqlalchemy.orm.attributes import InstrumentedAttribute
+from sqlalchemy.orm import joinedload, selectinload
 
-from src.application.reading.protocols.highlight_repository import DeviceEdit
 from src.domain.common.value_objects import (
     BookId,
-    ContentHash,
     HighlightId,
     TagId,
     UserId,
 )
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.reading.entities.highlight import Highlight
-from src.domain.reading.exceptions import HighlightNotFoundError
 from src.domain.tagging.entities.tag import Tag
 from src.infrastructure.learning.mappers.flashcard_mapper import FlashcardMapper
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.mappers.highlight_mapper import HighlightMapper
 from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
+from src.infrastructure.reading.repositories.highlight_store import update_highlight
 from src.infrastructure.tagging.mappers.tag_mapper import TagMapper
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 logger = logging.getLogger(__name__)
-
-
-def _column_values(orm: HighlightORM) -> dict[str, Any]:
-    """The columns set on an unsaved highlight, as a statement's values."""
-    columns = inspect(HighlightORM).column_attrs
-    return {key: value for key, value in vars(orm).items() if key in columns}
 
 
 class HighlightRepository:
@@ -131,325 +121,9 @@ class HighlightRepository:
 
     async def save(self, highlight: Highlight) -> Highlight:
         """Write changes to a highlight its user owns."""
-        # populate_existing makes the returned row, not a copy already in the session, the
-        # answer; raiseload leaves the collections the domain entity does not carry unloaded.
-        result = await self.db.scalars(
-            update(HighlightORM)
-            .where(
-                HighlightORM.id == highlight.id.value,
-                HighlightORM.user_id == highlight.user_id.value,
-            )
-            .values(_column_values(self.mapper.to_orm(highlight, HighlightORM())))
-            .returning(HighlightORM)
-            .options(raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions)),
-            execution_options={"populate_existing": True},
-        )
-        row = result.one_or_none()
-        if row is None:
-            raise HighlightNotFoundError(highlight.id.value)
-        saved = self.mapper.to_domain(row)
+        saved = await update_highlight(self.db, highlight)
         await self.db.commit()
         return saved
-
-    async def get_existing_hashes(
-        self, user_id: UserId, book_id: BookId, hashes: list[ContentHash]
-    ) -> set[ContentHash]:
-        """
-        Check which content hashes already exist for a user.
-
-        Efficient deduplication check using unique constraint index.
-        Includes both active and soft-deleted highlights to prevent
-        recreating highlights that were previously deleted by the user.
-
-        Args:
-            user_id: User to check for
-            book_id: Book containing the highlight
-            hashes: List of ContentHash value objects to check
-
-        Returns:
-            Set of ContentHash value objects that already exist (including soft-deleted)
-        """
-        if not hashes:
-            return set()
-
-        # Convert value objects to strings for query
-        hash_strings = [h.value for h in hashes]
-
-        stmt = (
-            select(HighlightORM.content_hash)
-            .where(HighlightORM.user_id == user_id.value)
-            .where(HighlightORM.book_id == book_id.value)
-            .where(HighlightORM.content_hash.in_(hash_strings))
-            # Include soft-deleted highlights to prevent recreation
-        )
-
-        result = await self.db.execute(stmt)
-        existing = result.scalars().all()
-
-        # Convert back to value objects
-        return {ContentHash(hash_str) for hash_str in existing}
-
-    async def find_by_content_hash(
-        self, user_id: UserId, book_id: BookId, content_hash: ContentHash
-    ) -> Highlight | None:
-        """
-        Load the one highlight of a book carrying this content hash, in any state.
-
-        Soft-deleted and device-withheld rows are included: the unique
-        constraint over (user_id, book_id, content_hash) means a writer that
-        finds one has no second row it could create beside it, so it has to see
-        the ones a reader has since deleted as well.
-
-        Args:
-            user_id: User to load for
-            book_id: Book containing the highlight
-            content_hash: The hash to match
-
-        Returns:
-            The matching Highlight domain entity, or None if the book has none
-        """
-        stmt = select(HighlightORM).where(
-            HighlightORM.user_id == user_id.value,
-            HighlightORM.book_id == book_id.value,
-            HighlightORM.content_hash == content_hash.value,
-        )
-        result = await self.db.execute(stmt)
-        orm = result.scalars().one_or_none()
-        return self.mapper.to_domain(orm) if orm else None
-
-    async def find_reconcilable_by_content_hashes(
-        self, user_id: UserId, book_id: BookId, hashes: list[ContentHash]
-    ) -> list[Highlight]:
-        """
-        Load the highlights of a book that a device push may write to.
-
-        Unlike get_existing_hashes, soft-deleted highlights are excluded: callers
-        act on the highlights they get back, and a deleted one must stay deleted.
-        Highlights withheld from devices are excluded for the same reason -- the
-        reader deleted them there, so the device's later edits must not land on
-        them. Both predicates run in SQL, where a row withheld moments earlier in
-        this same request cannot be missed through a stale identity map.
-
-        Args:
-            user_id: User to load for
-            book_id: Book containing the highlights
-            hashes: Content hashes to match
-
-        Returns:
-            List of Highlight domain entities open to a device's edits
-        """
-        if not hashes:
-            return []
-
-        stmt = select(HighlightORM).where(
-            HighlightORM.user_id == user_id.value,
-            HighlightORM.book_id == book_id.value,
-            HighlightORM.content_hash.in_([h.value for h in hashes]),
-            HighlightORM.deleted_at.is_(None),
-            HighlightORM.removed_from_devices_at.is_(None),
-        )
-        result = await self.db.execute(stmt)
-        return [self.mapper.to_domain(orm) for orm in result.scalars().all()]
-
-    async def insert(self, highlights: list[Highlight]) -> list[Highlight]:
-        """Insert new highlights in one statement and one commit.
-
-        Returns them as stored, in the order given.
-        """
-        if not highlights:
-            return []
-
-        # None is written as NULL so that every row has the same columns and the
-        # batch stays one statement; noload leaves the new rows with the empty
-        # tags and reading sessions they have, without a query to find that out.
-        result = await self.db.scalars(
-            insert(HighlightORM)
-            .returning(HighlightORM)
-            .options(noload(HighlightORM.tags), noload(HighlightORM.reading_sessions)),
-            [self._insert_values(new) for new in highlights],
-            execution_options={"render_nulls": True},
-        )
-        # RETURNING promises no order; the unique key puts the rows back in the caller's.
-        stored = {(orm.user_id, orm.book_id, orm.content_hash): orm for orm in result.all()}
-        saved = [
-            self.mapper.to_domain(stored[(h.user_id.value, h.book_id.value, h.content_hash.value)])
-            for h in highlights
-        ]
-        await self.db.commit()
-        return saved
-
-    def _insert_values(self, highlight: Highlight) -> dict[str, Any]:
-        """The columns the mapper sets for a new highlight; the database fills in the rest."""
-        values = _column_values(self.mapper.to_orm(highlight))
-        if values["id"] is None:
-            del values["id"]
-        return values
-
-    async def bulk_apply_device_edits(self, edits: list[DeviceEdit]) -> int:
-        """Write the e-reader's note, colour, drawer and edit time onto stored highlights.
-
-        Args:
-            edits: The edits to apply, each naming the highlight it belongs to
-
-        Returns:
-            Number of highlights written
-        """
-        if not edits:
-            return 0
-
-        await self.db.execute(
-            update(HighlightORM),
-            [
-                {
-                    "id": edit.highlight_id.value,
-                    "koreader_note": edit.koreader_note,
-                    "color": edit.color,
-                    "drawing_style": edit.drawing_style,
-                    "koreader_updated_at": edit.koreader_updated_at,
-                }
-                for edit in edits
-            ],
-        )
-        await self.db.commit()
-        return len(edits)
-
-    async def mark_removed_from_devices(
-        self,
-        highlight_ids: list[HighlightId],
-        user_id: UserId,
-        book_id: BookId,
-    ) -> list[HighlightId]:
-        """
-        Withhold highlights from every e-reader, keeping them whole on the web.
-
-        Unlike soft_delete_by_ids this cascades to nothing: the flashcards,
-        bookmarks and embeddings hanging off the highlight are exactly why the
-        row cannot simply be deleted when a device drops it.
-
-        Args:
-            highlight_ids: List of highlight IDs to withhold
-            user_id: User ID for authorization check
-            book_id: Book ID for validation
-
-        Returns:
-            The IDs actually marked -- those of the requested IDs that belong to
-            this user's book, were still live and were not already withheld.
-            Everything else is silently skipped: a device re-sending a removal
-            after an interrupted sync must not fail.
-
-            A single UPDATE ... RETURNING carries the eligibility check, so two
-            devices removing the same highlight at once cannot both report it:
-            Postgres re-checks the predicate after waiting for the first writer,
-            and the loser matches nothing.
-        """
-        if not highlight_ids:
-            return []
-
-        stmt_mark = (
-            update(HighlightORM)
-            .where(
-                HighlightORM.id.in_([hid.value for hid in highlight_ids]),
-                HighlightORM.book_id == book_id.value,
-                HighlightORM.user_id == user_id.value,
-                HighlightORM.deleted_at.is_(None),
-                HighlightORM.removed_from_devices_at.is_(None),
-            )
-            .values(removed_from_devices_at=datetime.now(UTC))
-            .returning(HighlightORM.id)
-            .execution_options(synchronize_session=False)
-        )
-        marked_ids = list((await self.db.execute(stmt_mark)).scalars().all())
-        await self.db.commit()
-
-        if marked_ids:
-            logger.info(
-                f"Removed {len(marked_ids)} highlights from devices for "
-                f"book_id={book_id.value}, user_id={user_id.value}"
-            )
-        return [HighlightId(hid) for hid in marked_ids]
-
-    async def restore_to_devices_by_content_hashes(
-        self, hashes: list[ContentHash], user_id: UserId, book_id: BookId
-    ) -> list[HighlightId]:
-        """
-        Let the highlights matching these hashes reach e-readers again.
-
-        Args:
-            hashes: Content hashes of the highlights to let through
-            user_id: User ID for authorization check
-            book_id: Book ID for validation
-
-        Returns:
-            The IDs of the highlights this call let through -- those that were
-            actually withheld. A hash matching a live highlight, another user's
-            or none at all changes nothing.
-        """
-        return await self._clear_flag_by_content_hashes(
-            HighlightORM.removed_from_devices_at, hashes, user_id, book_id
-        )
-
-    async def restore_deleted_by_content_hashes(
-        self, hashes: list[ContentHash], user_id: UserId, book_id: BookId
-    ) -> list[HighlightId]:
-        """
-        Undo the soft delete of the highlights matching these hashes.
-
-        What the web delete cascaded away -- flashcards, bookmarks, embeddings
-        -- was really deleted then and stays gone; this brings back the
-        highlight row alone.
-
-        Args:
-            hashes: Content hashes of the highlights to undelete
-            user_id: User ID for authorization check
-            book_id: Book ID for validation
-
-        Returns:
-            The IDs of the highlights this call undeleted -- those that were
-            actually soft-deleted.
-        """
-        return await self._clear_flag_by_content_hashes(
-            HighlightORM.deleted_at, hashes, user_id, book_id
-        )
-
-    async def _clear_flag_by_content_hashes(
-        self,
-        flag: InstrumentedAttribute[datetime | None],
-        hashes: list[ContentHash],
-        user_id: UserId,
-        book_id: BookId,
-    ) -> list[HighlightId]:
-        """
-        Clear one withholding timestamp on the rows that still carry it.
-
-        A single UPDATE ... RETURNING carries the eligibility check, mirroring
-        mark_removed_from_devices: two devices reviving the same highlight at
-        once cannot both report it, and a row revived moments earlier in this
-        same request cannot be missed through a stale identity map.
-        """
-        if not hashes:
-            return []
-
-        stmt = (
-            update(HighlightORM)
-            .where(
-                HighlightORM.user_id == user_id.value,
-                HighlightORM.book_id == book_id.value,
-                HighlightORM.content_hash.in_([h.value for h in hashes]),
-                flag.is_not(None),
-            )
-            .values({flag: None})
-            .returning(HighlightORM.id)
-            .execution_options(synchronize_session=False)
-        )
-        cleared_ids = list((await self.db.execute(stmt)).scalars().all())
-        await self.db.commit()
-
-        if cleared_ids:
-            logger.info(
-                f"Cleared {flag.key} on {len(cleared_ids)} highlights for "
-                f"book_id={book_id.value}, user_id={user_id.value}"
-            )
-        return [HighlightId(hid) for hid in cleared_ids]
 
     async def soft_delete_by_ids(
         self,
