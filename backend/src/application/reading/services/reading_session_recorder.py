@@ -9,7 +9,10 @@ import structlog
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects import BookId, UserId
-from src.domain.reading.entities.reading_session import ReadingSession, Refusal
+from src.domain.reading.entities.reading_session import (
+    ReadingSession,
+    ReadingSessionRefusal,
+)
 from src.domain.reading.value_objects.page_view import PageView
 
 logger = structlog.get_logger(__name__)
@@ -104,7 +107,7 @@ class ReadingSessionRecorder:
         """The session to store, or ``None`` when it is refused."""
         # Checked here too, though create refuses it, so the log names the right reason.
         if not placed.page_views:
-            self._log_refused(placed, Refusal.NO_PAGE_VIEW)
+            self._log_refused(placed, ReadingSessionRefusal.NO_PAGE_VIEW)
             return None
         try:
             session = ReadingSession.create(
@@ -116,14 +119,14 @@ class ReadingSessionRecorder:
                 page_views=placed.page_views,
             )
         except DomainError:
-            self._log_refused(placed, Refusal.END_BEFORE_START)
+            self._log_refused(placed, ReadingSessionRefusal.END_BEFORE_START)
             return None
         if (refusal := session.refusal(self.minimum_reading_time)) is not None:
             self._log_refused(placed, refusal)
             return None
         return session
 
-    def _log_refused(self, placed: PlacedSession, reason: Refusal) -> None:
+    def _log_refused(self, placed: PlacedSession, reason: ReadingSessionRefusal) -> None:
         logger.info(
             "refusing_reading_session",
             reason=reason,

@@ -15,8 +15,8 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
-    PageViewDrop,
     PageViewPlace,
+    PageViewRefusal,
     place_reported_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
@@ -101,7 +101,7 @@ class ReadingSessionUploadUseCase:
 
         This method:
         1. Looks up the book by client_book_id and opens its EPUB
-        2. Places each session's Page Views, dropping those the book cannot place
+        2. Places each session's Page Views, refusing those the book cannot place
         3. Records the sessions, which refuses those not worth keeping, and commits
         4. Marks the book synced
 
@@ -186,8 +186,12 @@ class ReadingSessionUploadUseCase:
 
 def _place_xpoint_page_view(
     book_locations: BookLocations, report: XPointPageView
-) -> PageViewPlace | PageViewDrop:
+) -> PageViewPlace | PageViewRefusal:
     offsets = book_locations.range_of(report.xpoints)
-    if offsets is None:
-        return PageViewDrop.NOT_IN_BOOK
-    return PageViewPlace(report.xpoints, offsets)
+    if offsets is not None:
+        return PageViewPlace(report.xpoints, offsets)
+    start = book_locations.offset_of(report.xpoints.start)
+    end = book_locations.offset_of(report.xpoints.end)
+    if start is not None and end is not None and end < start:
+        return PageViewRefusal.END_BEFORE_START
+    return PageViewRefusal.NOT_IN_BOOK

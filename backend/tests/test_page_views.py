@@ -12,6 +12,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset
@@ -102,25 +103,37 @@ async def test_page_views_reaching_past_the_sessions_ends_are_kept(
     ] == [("09:59:00", 300_000), ("10:59:30", 600_000)]
 
 
-async def test_page_views_off_the_book_or_lasting_over_a_day_are_dropped_and_the_sync_succeeds(
+async def test_page_views_off_the_book_or_lasting_over_a_day_are_refused_and_the_sync_succeeds(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await sync_sessions(
-        plugin_client,
-        [
-            reading_session(
-                "kobo-1",
-                page_view(UNPLACEABLE_START, CH1_P4, "10:30:00", 30),
-                page_view(CH1_P4, CH1_P1, "10:40:00", 30),
-                page_view(CH1_P1, CH1_P3_END, "10:41:00", -5),
-                page_view(CH1_P1, CH1_P3_END, "10:42:00", DAY_SECONDS),
-                page_view(CH1_P1, CH1_P3_END, "10:43:00", DAY_SECONDS + 1),
-                page_view(CH1_P1, CH1_P3_END, "10:44:00", 10**15),
-            )
-        ],
-    )
+    with capture_logs() as logs:
+        response = await sync_sessions(
+            plugin_client,
+            [
+                reading_session(
+                    "kobo-1",
+                    page_view(UNPLACEABLE_START, CH1_P4, "10:30:00", 30),
+                    page_view(CH1_P4, CH1_P1, "10:40:00", 30),
+                    page_view(CH1_P1, CH1_P3_END, "10:41:00", -5),
+                    page_view(CH1_P1, CH1_P3_END, "10:42:00", DAY_SECONDS),
+                    page_view(CH1_P1, CH1_P3_END, "10:43:00", DAY_SECONDS + 1),
+                    page_view(CH1_P1, CH1_P3_END, "10:44:00", 10**15),
+                )
+            ],
+        )
 
     assert response.status_code == 200, response.text
+    assert [
+        (entry["shown_at"].strftime("%H:%M:%S"), entry["reason"])
+        for entry in logs
+        if entry["event"] == "refusing_page_view"
+    ] == [
+        ("10:30:00", "not_in_book"),
+        ("10:40:00", "end_before_start"),
+        ("10:41:00", "end_before_start"),
+        ("10:43:00", "longer_than_limit"),
+        ("10:44:00", "longer_than_limit"),
+    ]
     assert response.json()["created_count"] == 1
     assert [
         (p.shown_at.replace(tzinfo=UTC).strftime("%H:%M:%S"), p.duration_ms)

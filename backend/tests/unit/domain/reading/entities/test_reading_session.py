@@ -13,7 +13,10 @@ from src.domain.common.value_objects import (
     XPoint,
     XPointRange,
 )
-from src.domain.reading.entities.reading_session import ReadingSession, Refusal
+from src.domain.reading.entities.reading_session import (
+    ReadingSession,
+    ReadingSessionRefusal,
+)
 from src.domain.reading.value_objects.page_view import PageView
 from src.domain.reading.value_objects.reading_place import ReadingPlace
 
@@ -85,7 +88,7 @@ class TestRefusal:
     def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
         session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
-        assert session.refusal(MINIMUM) == Refusal.TOO_SHORT
+        assert session.refusal(MINIMUM) == ReadingSessionRefusal.TOO_SHORT
 
 
 def growing_from(*page_views: PageView) -> ReadingSession:

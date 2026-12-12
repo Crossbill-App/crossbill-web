@@ -6,7 +6,7 @@ from datetime import datetime
 
 import structlog
 
-from src.application.reading.services.page_view_placement import PageViewDrop, PageViewPlace
+from src.application.reading.services.page_view_placement import PageViewPlace, PageViewRefusal
 from src.application.web_reader.locators import (
     Locator,
     LocatorNotFoundError,
@@ -57,7 +57,7 @@ async def place_or_refuse(
         placement = await asyncio.to_thread(book_locations.place, locator)
     except LocatorNotFoundError as exc:
         logger.info(
-            "unplaceable_locator",
+            "refusing_unplaceable_locator",
             book_id=book_id.value,
             href=locator.href,
             fields=_fields_carried(locator),
@@ -67,7 +67,7 @@ async def place_or_refuse(
         raise UnresolvablePositionError(str(exc)) from exc
     if placement.confidence not in accepted:
         logger.info(
-            "rejected_weak_placement",
+            "refusing_weak_placement",
             book_id=book_id.value,
             href=locator.href,
             confidence=placement.confidence.value,
@@ -80,14 +80,16 @@ async def place_or_refuse(
 
 def place_locator_page_view(
     book_locations: ReadiumBookLocations, report: LocatorPageView
-) -> PageViewPlace | PageViewDrop:
+) -> PageViewPlace | PageViewRefusal:
     """Where the book holds a Page View's first and last words, placed exactly."""
     first_words = _placed_for_page_view(book_locations, report.start)
-    if isinstance(first_words, PageViewDrop):
+    if isinstance(first_words, PageViewRefusal):
         return first_words
     last_words = _placed_for_page_view(book_locations, report.end)
-    if isinstance(last_words, PageViewDrop):
+    if isinstance(last_words, PageViewRefusal):
         return last_words
+    if last_words.offsets.end < first_words.offsets.start:
+        return PageViewRefusal.END_BEFORE_START
     return PageViewPlace(
         XPointRange(first_words.xpoints.start, last_words.xpoints.end),
         CharacterRange(first_words.offsets.start, last_words.offsets.end),
@@ -96,13 +98,13 @@ def place_locator_page_view(
 
 def _placed_for_page_view(
     book_locations: ReadiumBookLocations, locator: Locator
-) -> Placement | PageViewDrop:
+) -> Placement | PageViewRefusal:
     try:
         placement = book_locations.place(locator)
     except LocatorNotFoundError:
-        return PageViewDrop.NOT_IN_BOOK
+        return PageViewRefusal.NOT_IN_BOOK
     if placement.confidence not in ACCEPTED_FOR_PAGE_VIEW:
-        return PageViewDrop.NOT_EXACT
+        return PageViewRefusal.NOT_EXACT
     return placement
 
 
