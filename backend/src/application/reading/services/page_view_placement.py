@@ -80,11 +80,7 @@ def _placed[R: ReportedPageView](
     where = place(report)
     if isinstance(where, PageViewRefusal):
         return where
-    return PageView(
-        placement=where,
-        shown_at=report.shown_at,
-        duration_ms=report.duration_ms,
-    )
+    return PageView(placement=where, shown_at=report.shown_at, duration_ms=report.duration_ms)
 
 
 def _refusal_by_time(

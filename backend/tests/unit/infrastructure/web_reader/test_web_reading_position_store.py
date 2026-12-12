@@ -44,6 +44,10 @@ def positions(db_session: AsyncSession) -> WebReadingPositionStore:
     return WebReadingPositionStore(db_session)
 
 
+def caret_of(page: int) -> Caret:
+    return Caret(XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"), CharacterOffset(page))
+
+
 def a_position(
     book: Book,
     at: datetime,
@@ -61,9 +65,7 @@ def a_position(
         user_id=reader,
         book_id=BookId(book.id),
         locator={"href": "OEBPS/chapter1.xhtml", "type": "x", "locations": {"position": page}},
-        caret=Caret(
-            XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"), CharacterOffset(page)
-        ),
+        caret=caret_of(page),
         written_at=at,
         recorded_at=observed or at,
     )
@@ -82,9 +84,7 @@ async def stored_for(
 
 
 def assert_is_page(position: WebReadingPosition, page: int) -> None:
-    assert position.caret == Caret(
-        XPoint.parse(f"/body/DocFragment[{page}]/body/div[1]/p[1]"), CharacterOffset(page)
-    )
+    assert position.caret == caret_of(page)
     assert position.locator["locations"] == {"position": page}
 
 
