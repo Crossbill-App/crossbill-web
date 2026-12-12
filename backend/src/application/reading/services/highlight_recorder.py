@@ -29,7 +29,7 @@ class PlacedHighlight:
     """A highlight a reader made, already placed in the book's EPUB.
 
     ``revive`` says the reader marked the passage on purpose, so a stored copy of it
-    they had deleted or removed from devices comes back rather than staying gone.
+    they had deleted or that is Withheld comes back rather than staying gone.
     """
 
     text: str
@@ -152,7 +152,7 @@ class HighlightRecorder:
             return _Revival(highlights=stored, revived=0, undeleted=[])
 
         undeleted = [highlight.id for highlight in due if highlight.is_deleted()]
-        returned_to_devices = sum(highlight.is_removed_from_devices() for highlight in due)
+        returned_to_devices = sum(highlight.is_withheld() for highlight in due)
         for highlight in due:
             highlight.revive()
         saved = {highlight.id: highlight for highlight in await self.store.save_all(due)}

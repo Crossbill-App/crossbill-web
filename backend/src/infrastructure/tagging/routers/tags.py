@@ -88,7 +88,7 @@ def _highlight_schema(
             text=labels.get(highlight.color),
             display_color=display_color_for(highlight.color),
         ),
-        removed_from_devices=highlight.is_removed_from_devices(),
+        withheld=highlight.is_withheld(),
         tags=[
             TagInBook(
                 id=tag.id.value,

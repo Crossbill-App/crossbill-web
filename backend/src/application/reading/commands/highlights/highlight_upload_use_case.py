@@ -58,7 +58,7 @@ class HighlightUploadResult:
 
     created: int
     duplicates: int
-    removed_from_devices: int
+    withheld: int
     # Highlights whose xpoints name no place in the book's EPUB, so none were stored.
     refused: int
 
@@ -100,7 +100,7 @@ class HighlightUploadUseCase:
             highlight_data_list: List of highlight data to upload
             user_id: User ID (primitive int, converted to value object)
             device_id: Device the whole batch comes from, stamped on every highlight created
-            removed_ids: Highlights the reader deleted on a device, to withhold from every device
+            removed_ids: Highlights the reader deleted on an e-reader, to withhold from every e-reader
 
         Returns:
             HighlightUploadResult with the created, duplicate, refused and withheld counts
@@ -183,7 +183,7 @@ class HighlightUploadUseCase:
         return HighlightUploadResult(
             created=len(recorded.created),
             duplicates=recorded.duplicates,
-            removed_from_devices=removed_count,
+            withheld=removed_count,
             refused=refused,
         )
 
@@ -216,10 +216,10 @@ class HighlightUploadUseCase:
         # unbounded caller input, so collapse them before it reaches the query.
         unique_ids = list(dict.fromkeys(HighlightId(highlight_id) for highlight_id in removed_ids))
 
-        removed = await self.highlight_store.mark_removed_from_devices(unique_ids, user_id, book_id)
+        removed = await self.highlight_store.withhold(unique_ids, user_id, book_id)
 
         logger.info(
-            "highlights_removed_from_devices",
+            "highlights_withheld",
             book_id=book_id.value,
             requested=len(removed_ids),
             removed=len(removed),
@@ -253,8 +253,8 @@ class HighlightUploadUseCase:
 
         An applied edit takes the incoming note, an empty one clearing the
         stored note, and the colour and drawer the device sent; where it sent
-        none, the stored one stays. A soft-deleted highlight, or one withheld
-        from devices, takes no edits: what the reader deleted stays as it was.
+        none, the stored one stays. A soft-deleted highlight, or a Withheld
+        one, takes no edits: what the reader deleted stays as it was.
 
         Args:
             placed: What the device sent, placed in the book

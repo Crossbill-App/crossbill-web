@@ -74,7 +74,7 @@ class Highlight(SpanColumns, Base):
     deleted_at: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    removed_from_devices_at: Mapped[dt | None] = mapped_column(
+    withheld_at: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
     text_search_vector: Mapped[str | None] = mapped_column(

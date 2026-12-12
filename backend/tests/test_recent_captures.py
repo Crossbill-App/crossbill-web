@@ -290,7 +290,7 @@ class TestRecentCaptures:
             test_user.id,
             "no longer on the device",
             "2026-08-30 11:00:00",
-            removed_from_devices_at=datetime(2026, 8, 31, tzinfo=UTC),
+            withheld_at=datetime(2026, 8, 31, tzinfo=UTC),
         )
 
         captures = await get_captures(client)

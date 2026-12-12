@@ -29,26 +29,26 @@ def _create() -> Highlight:
     )
 
 
-def test_new_highlight_is_not_removed_from_devices() -> None:
+def test_new_highlight_is_not_withheld() -> None:
     highlight = _create()
 
-    assert highlight.is_removed_from_devices() is False
-    assert highlight.removed_from_devices_at is None
+    assert highlight.is_withheld() is False
+    assert highlight.withheld_at is None
 
 
-def test_remove_from_devices_stamps_the_timestamp() -> None:
+def test_withholding_stamps_the_time() -> None:
     highlight = _create()
 
-    highlight.remove_from_devices()
+    highlight.withhold()
 
-    assert highlight.is_removed_from_devices() is True
-    assert highlight.removed_from_devices_at is not None
+    assert highlight.is_withheld() is True
+    assert highlight.withheld_at is not None
 
 
-def test_remove_from_devices_does_not_soft_delete() -> None:
+def test_withholding_does_not_soft_delete() -> None:
     highlight = _create()
 
-    highlight.remove_from_devices()
+    highlight.withhold()
 
     assert highlight.is_deleted() is False
     assert highlight.deleted_at is None
@@ -56,10 +56,10 @@ def test_remove_from_devices_does_not_soft_delete() -> None:
 
 def test_removing_twice_raises() -> None:
     highlight = _create()
-    highlight.remove_from_devices()
+    highlight.withhold()
 
     with pytest.raises(DomainError):
-        highlight.remove_from_devices()
+        highlight.withhold()
 
 
 def test_soft_delete_leaves_the_device_state_alone() -> None:
@@ -68,7 +68,7 @@ def test_soft_delete_leaves_the_device_state_alone() -> None:
     highlight.soft_delete()
 
     assert highlight.is_deleted() is True
-    assert highlight.is_removed_from_devices() is False
+    assert highlight.is_withheld() is False
 
 
 @pytest.mark.parametrize(
@@ -81,12 +81,12 @@ def test_revive_brings_a_highlight_back_to_the_web_and_to_devices(
     if deleted:
         highlight.soft_delete()
     if removed:
-        highlight.remove_from_devices()
+        highlight.withhold()
 
     highlight.revive()
 
     assert highlight.is_deleted() is False
-    assert highlight.is_removed_from_devices() is False
+    assert highlight.is_withheld() is False
 
 
 def test_reviving_a_live_highlight_raises() -> None:

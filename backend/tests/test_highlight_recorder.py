@@ -65,7 +65,7 @@ async def stored_copy(
         text=PASSAGE,
         datetime_str="2026-01-01 10:00:00",
         deleted_at=GONE_AT if deleted else None,
-        removed_from_devices_at=GONE_AT if withheld else None,
+        withheld_at=GONE_AT if withheld else None,
     )
 
 
@@ -106,13 +106,13 @@ async def test_a_passage_marked_again_on_purpose_brings_its_stored_copy_back(
     assert (recorded.created, recorded.duplicates, recorded.revived) == ([], 1, 1)
     [matched] = recorded.matched
     assert matched.id.value == row.id
-    assert (matched.is_deleted(), matched.is_removed_from_devices()) == (False, False)
+    assert (matched.is_deleted(), matched.is_withheld()) == (False, False)
     # Only a web delete took the embedding with it.
     assert [highlight_id.value for highlight_id in recorded.to_embed] == (
         [row.id] if deleted else []
     )
     stored = await reread(db_session, row)
-    assert (stored.deleted_at, stored.removed_from_devices_at) == (None, None)
+    assert (stored.deleted_at, stored.withheld_at) == (None, None)
 
 
 async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
@@ -128,9 +128,9 @@ async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
     assert (recorded.created, recorded.to_embed) == ([], [])
     assert (recorded.duplicates, recorded.revived) == (1, 0)
     [matched] = recorded.matched
-    assert (matched.is_deleted(), matched.is_removed_from_devices()) == (deleted, withheld)
+    assert (matched.is_deleted(), matched.is_withheld()) == (deleted, withheld)
     stored = await reread(db_session, row)
-    assert (stored.deleted_at is not None, stored.removed_from_devices_at is not None) == (
+    assert (stored.deleted_at is not None, stored.withheld_at is not None) == (
         deleted,
         withheld,
     )
@@ -204,12 +204,12 @@ async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revive
     assert recorded is not None
     [matched] = recorded.matched
     assert matched.id.value == stored.id
-    assert (matched.is_deleted(), matched.is_removed_from_devices()) == (False, False)
+    assert (matched.is_deleted(), matched.is_withheld()) == (False, False)
     assert (recorded.revived, [i.value for i in recorded.to_embed]) == (
         (1, [stored.id]) if deleted else (0, [])
     )
     row = await reread(db_session, stored)
-    assert (row.deleted_at, row.removed_from_devices_at) == (None, None)
+    assert (row.deleted_at, row.withheld_at) == (None, None)
 
 
 # chapter one's fourth paragraph of minimal.epub, which holds this sentence once.
@@ -282,7 +282,7 @@ async def test_a_passage_remade_in_either_reader_comes_back_the_same_way(
         text=QUOTE,
         datetime_str="2026-01-01 10:00:00",
         deleted_at=GONE_AT if deleted else None,
-        removed_from_devices_at=GONE_AT,
+        withheld_at=GONE_AT,
         start_xpoint=QUOTE_START,
         end_xpoint=QUOTE_END,
     )
@@ -291,6 +291,6 @@ async def test_a_passage_remade_in_either_reader_comes_back_the_same_way(
         await remake(client, plugin_client, book)
 
     row = await reread(db_session, gone)
-    assert (row.deleted_at, row.removed_from_devices_at) == (None, None)
+    assert (row.deleted_at, row.withheld_at) == (None, None)
     embedded = [job.kwargs["content_ids"] for job in job_queue.jobs(EMBEDDING_TASK)]
     assert embedded == ([[gone.id]] if deleted else [])

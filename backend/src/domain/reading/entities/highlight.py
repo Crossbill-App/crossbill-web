@@ -42,7 +42,7 @@ class Highlight(AggregateRoot[HighlightId]):
     - Cannot have empty text
     - Content hash is computed from text (for deduplication)
     - Soft deletion is supported (deleted_at timestamp)
-    - Removal from devices is separate: the highlight stays on the web
+    - Withholding is separate: the highlight stays on the web
     - Tags can be added/removed
     """
 
@@ -76,8 +76,8 @@ class Highlight(AggregateRoot[HighlightId]):
     updated_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
     deleted_at: dt_module.datetime | None = None
     # Set when the user deleted the highlight on an e-reader: it stays on the web,
-    # with its flashcards and bookmarks, but is withheld from every device's pull.
-    removed_from_devices_at: dt_module.datetime | None = None
+    # with its flashcards and bookmarks, but is withheld from every e-reader's pull.
+    withheld_at: dt_module.datetime | None = None
 
     # Relationships
     _tag_ids: list[int] = field(default_factory=list, repr=False)
@@ -97,13 +97,13 @@ class Highlight(AggregateRoot[HighlightId]):
         """Check if this highlight has been soft-deleted."""
         return self.deleted_at is not None
 
-    def is_removed_from_devices(self) -> bool:
+    def is_withheld(self) -> bool:
         """Check if this highlight has been withheld from the e-reader pull."""
-        return self.removed_from_devices_at is not None
+        return self.withheld_at is not None
 
     def is_live(self) -> bool:
-        """Neither deleted on the web nor removed from devices."""
-        return not (self.is_deleted() or self.is_removed_from_devices())
+        """Neither deleted on the web nor Withheld."""
+        return not (self.is_deleted() or self.is_withheld())
 
     # Command methods (state changes)
 
@@ -119,30 +119,30 @@ class Highlight(AggregateRoot[HighlightId]):
 
         self.deleted_at = dt_module.datetime.now(UTC)
 
-    def remove_from_devices(self) -> None:
+    def withhold(self) -> None:
         """
         Withhold this highlight from every e-reader, keeping it on the web.
 
         Raises:
-            DomainError: If highlight is already removed from devices
+            DomainError: If highlight is already Withheld
         """
-        if self.is_removed_from_devices():
-            raise DomainError(f"Highlight {self.id} is already removed from devices")
+        if self.is_withheld():
+            raise DomainError(f"Highlight {self.id} is already withheld")
 
-        self.removed_from_devices_at = dt_module.datetime.now(UTC)
+        self.withheld_at = dt_module.datetime.now(UTC)
 
     def revive(self) -> None:
         """
-        Bring back a highlight the reader marked again: on the web and on every device.
+        Bring back a highlight the reader marked again: on the web and on every e-reader.
 
         Raises:
-            DomainError: If highlight is neither deleted nor removed from devices
+            DomainError: If highlight is neither deleted nor Withheld
         """
         if self.is_live():
-            raise DomainError(f"Highlight {self.id} is neither deleted nor removed from devices")
+            raise DomainError(f"Highlight {self.id} is neither deleted nor withheld")
 
         self.deleted_at = None
-        self.removed_from_devices_at = None
+        self.withheld_at = None
 
     def recolor(self, color: LabelableColor, drawing_style: str | None = None) -> None:
         """Draw this highlight in another colour, and in another drawing style if one is given.
@@ -252,7 +252,7 @@ class Highlight(AggregateRoot[HighlightId]):
         drawing_style: str,
         chapter_id: ChapterId | None = None,
         deleted_at: dt_module.datetime | None = None,
-        removed_from_devices_at: dt_module.datetime | None = None,
+        withheld_at: dt_module.datetime | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
         koreader_note: str | None = None,
         origin_device_id: str | None = None,
@@ -279,6 +279,6 @@ class Highlight(AggregateRoot[HighlightId]):
             created_at=created_at,
             updated_at=updated_at,
             deleted_at=deleted_at,
-            removed_from_devices_at=removed_from_devices_at,
+            withheld_at=withheld_at,
             _tag_ids=[],
         )

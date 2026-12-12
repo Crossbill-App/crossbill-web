@@ -46,7 +46,7 @@ class HighlightStoreProtocol(Protocol):
         """
         ...
 
-    async def mark_removed_from_devices(
+    async def withhold(
         self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
     ) -> list[HighlightId]:
         """Withhold the given highlights from every e-reader, keeping them on the web.

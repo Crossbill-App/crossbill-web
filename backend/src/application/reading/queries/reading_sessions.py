@@ -28,7 +28,7 @@ class SessionHighlightView:
     text: str
     datetime: dt
     label: HighlightLabelView | None
-    removed_from_devices: bool
+    withheld: bool
     created_at: dt
     updated_at: dt
 

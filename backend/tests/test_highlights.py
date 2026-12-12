@@ -1046,7 +1046,7 @@ class TestHighlightsUpload:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-class TestHighlightRemovedFromDevices:
+class TestWithheldHighlight:
     """A highlight withheld from e-readers is untouched everywhere else."""
 
     async def _removed_highlight(
@@ -1063,7 +1063,7 @@ class TestHighlightRemovedFromDevices:
             text="Deleted on the e-reader, kept here",
             datetime_str="2024-01-15 14:00:00",
             chapter_id=chapter.id,
-            removed_from_devices_at=datetime(2024, 3, 1, tzinfo=UTC),
+            withheld_at=datetime(2024, 3, 1, tzinfo=UTC),
         )
         return book, highlight
 
@@ -1101,9 +1101,7 @@ class TestHighlightRemovedFromDevices:
         details = await client.get(f"/api/v1/books/{book.id}")
         assert details.status_code == status.HTTP_200_OK
         by_id = {
-            h["id"]: h["removed_from_devices"]
-            for c in details.json()["chapters"]
-            for h in c["highlights"]
+            h["id"]: h["withheld"] for c in details.json()["chapters"] for h in c["highlights"]
         }
         assert by_id == {removed.id: True, kept.id: False}
 
@@ -1112,9 +1110,7 @@ class TestHighlightRemovedFromDevices:
         )
         assert search.status_code == status.HTTP_200_OK
         searched = {
-            h["id"]: h["removed_from_devices"]
-            for c in search.json()["chapters"]
-            for h in c["highlights"]
+            h["id"]: h["withheld"] for c in search.json()["chapters"] for h in c["highlights"]
         }
         assert searched == {removed.id: True, kept.id: False}
 
@@ -1145,7 +1141,7 @@ class TestHighlightRemovedFromDevices:
 
         await db_session.refresh(highlight)
         assert highlight.deleted_at is not None
-        assert highlight.removed_from_devices_at is not None
+        assert highlight.withheld_at is not None
 
 
 CLIENT_BOOK_ID = "client-removals"
@@ -1209,7 +1205,7 @@ async def another_readers_copy(
     email: str,
     text: str,
     datetime_str: str,
-    removed_from_devices_at: datetime | None = None,
+    withheld_at: datetime | None = None,
 ) -> models.Highlight:
     """The same passage in another reader's copy of the same client_book_id.
 
@@ -1232,7 +1228,7 @@ async def another_readers_copy(
         user_id=other_user.id,
         text=text,
         datetime_str=datetime_str,
-        removed_from_devices_at=removed_from_devices_at,
+        withheld_at=withheld_at,
     )
 
 
@@ -1355,7 +1351,7 @@ class TestHighlightUploadRemovals:
 
         assert result["highlights_removed"] == 0
         await db_session.refresh(theirs)
-        assert theirs.removed_from_devices_at is None
+        assert theirs.withheld_at is None
 
     async def test_upload_without_removed_ids_removes_nothing(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
@@ -1433,7 +1429,7 @@ class TestHighlightUploadRemovals:
 class TestHighlightUploadRehighlights:
     """A passage marked again on the device brings its highlight back."""
 
-    async def _remove_from_devices(self, plugin_client: AsyncClient, highlight_id: int) -> None:
+    async def _withhold(self, plugin_client: AsyncClient, highlight_id: int) -> None:
         assert (await sync(plugin_client, removed_ids=[highlight_id]))["highlights_removed"] == 1
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
@@ -1450,7 +1446,7 @@ class TestHighlightUploadRehighlights:
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         _, ids = synced_book
-        await self._remove_from_devices(plugin_client, ids["Deleted on the device"])
+        await self._withhold(plugin_client, ids["Deleted on the device"])
 
         result = await sync(
             plugin_client,
@@ -1493,7 +1489,7 @@ class TestHighlightUploadRehighlights:
     ) -> None:
         """Reviving happens before reconciliation, so the push's edits land on the row."""
         _, ids = synced_book
-        await self._remove_from_devices(plugin_client, ids["Deleted on the device"])
+        await self._withhold(plugin_client, ids["Deleted on the device"])
 
         await sync(
             plugin_client,
@@ -1513,14 +1509,14 @@ class TestHighlightUploadRehighlights:
         ).scalar_one()
         await db_session.refresh(stored)
         assert stored.koreader_note == "Marked it again"
-        assert stored.removed_from_devices_at is None
+        assert stored.withheld_at is None
 
     async def test_an_unflagged_push_leaves_a_removed_highlight_removed(
         self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A device that never learned the flag keeps today's behaviour."""
         _, ids = synced_book
-        await self._remove_from_devices(plugin_client, ids["Deleted on the device"])
+        await self._withhold(plugin_client, ids["Deleted on the device"])
 
         result = await sync(plugin_client)
 
@@ -1599,10 +1595,10 @@ class TestHighlightUploadRehighlights:
             "other-rehighlights@test.com",
             "Deleted on the device",
             "2024-01-15 14:01:00",
-            removed_from_devices_at=datetime(2024, 3, 1, tzinfo=UTC),
+            withheld_at=datetime(2024, 3, 1, tzinfo=UTC),
         )
 
         await sync(plugin_client, highlights=[pushed_as_new("Deleted on the device")])
 
         await db_session.refresh(theirs)
-        assert theirs.removed_from_devices_at is not None
+        assert theirs.withheld_at is not None
