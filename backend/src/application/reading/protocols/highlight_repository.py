@@ -21,7 +21,7 @@ class HighlightRepositoryProtocol(Protocol):
     ) -> tuple[Highlight, list[Flashcard], list[Tag]] | None: ...
 
     async def save(self, highlight: Highlight) -> Highlight:
-        """Write changes to a stored highlight; a new one goes through the Highlight intake.
+        """Write changes to a stored highlight; a new one goes through the HighlightRecorder.
 
         Raises:
             HighlightNotFoundError: If the highlight's user owns no highlight with its id

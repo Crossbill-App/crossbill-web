@@ -20,8 +20,8 @@ from src.application.reading.services.page_view_placement import (
     place_reported_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
+    PlacedSession,
     ReadingSessionRecorder,
-    ReportedSession,
 )
 from src.domain.common.value_objects import (
     BookId,
@@ -68,9 +68,9 @@ class ReadingSessionUploadResult:
     """Result of upload operation."""
 
     book_id: BookId
-    created_count: int
-    skipped_duplicate_count: int
-    refused_count: int
+    created: int
+    duplicates: int
+    refused: int
 
 
 class ReadingSessionUploadUseCase:
@@ -137,8 +137,8 @@ class ReadingSessionUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        reported = [
-            ReportedSession(
+        placed = [
+            PlacedSession(
                 start_time=item.start_time,
                 end_time=item.end_time,
                 device_id=item.device_id,
@@ -146,7 +146,7 @@ class ReadingSessionUploadUseCase:
             )
             for item in sessions
         ]
-        recorded = await self.recorder.record_sessions(book.id, user_id_vo, reported)
+        recorded = await self.recorder.record_sessions(book.id, user_id_vo, placed)
         await self.transaction.commit()
 
         # Last, so the stamp says the push landed rather than that it was attempted
@@ -156,15 +156,15 @@ class ReadingSessionUploadUseCase:
         logger.info(
             "reading_session_upload_complete",
             created=recorded.created,
-            skipped_duplicate=recorded.duplicates,
+            duplicates=recorded.duplicates,
             refused=recorded.refused,
         )
 
         return ReadingSessionUploadResult(
             book_id=book.id,
-            created_count=recorded.created,
-            skipped_duplicate_count=recorded.duplicates,
-            refused_count=recorded.refused,
+            created=recorded.created,
+            duplicates=recorded.duplicates,
+            refused=recorded.refused,
         )
 
     async def _placed_page_views(

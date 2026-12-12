@@ -43,7 +43,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     highlight_locator_query = providers.Dependency()
     resume_position_query = providers.Dependency()
     publication_token_service = providers.Dependency()
-    highlight_intake = providers.Dependency()
+    highlight_recorder = providers.Dependency()
     reading_session_recorder = providers.Dependency()
     transaction = providers.Dependency()
     web_reading_position_repository = providers.Dependency()
@@ -62,7 +62,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     create_highlight_from_locator_use_case = providers.Factory(
         CreateHighlightFromLocatorUseCase,
         book_repository=book_repository,
-        highlight_intake=highlight_intake,
+        highlight_recorder=highlight_recorder,
         transaction=transaction,
         file_repository=file_repository,
         book_locations_service=book_locations_service,

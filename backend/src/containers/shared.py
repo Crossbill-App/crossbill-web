@@ -4,7 +4,7 @@ from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
-from src.application.reading.services.highlight_intake import HighlightIntake
+from src.application.reading.services.highlight_recorder import HighlightRecorder
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.reading.services.library_reading_activity_calculator import (
@@ -173,8 +173,8 @@ class SharedContainer(containers.DeclarativeContainer):
         LabelResolutionService,
         highlight_label_repository=highlight_label_repository,
     )
-    highlight_intake = providers.Factory(
-        HighlightIntake, store=highlight_store, chapter_repository=chapter_repository
+    highlight_recorder = providers.Factory(
+        HighlightRecorder, store=highlight_store, chapter_repository=chapter_repository
     )
     reading_session_recorder = providers.Factory(
         ReadingSessionRecorder,

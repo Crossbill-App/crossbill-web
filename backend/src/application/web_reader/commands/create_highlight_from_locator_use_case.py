@@ -10,10 +10,10 @@ from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.services.highlight_intake import (
-    HighlightIntake,
+from src.application.reading.services.highlight_recorder import (
+    HighlightRecorder,
     PlacedHighlight,
-    TakenHighlights,
+    RecordedHighlights,
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
@@ -61,14 +61,14 @@ class CreateHighlightFromLocatorUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        highlight_intake: HighlightIntake,
+        highlight_recorder: HighlightRecorder,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
         book_locations_service: ReadiumBookLocationsServiceProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.book_repository = book_repository
-        self.highlight_intake = highlight_intake
+        self.highlight_recorder = highlight_recorder
         self.transaction = transaction
         self.file_repository = file_repository
         self.book_locations_service = book_locations_service
@@ -125,7 +125,7 @@ class CreateHighlightFromLocatorUseCase:
                 "A highlight needs the text it was made from", field="locator.text.highlight"
             )
 
-        stored = await self.highlight_intake.take_back(user, book_id_vo, text)
+        stored = await self.highlight_recorder.revive_stored_highlight_of(book_id_vo, user, text)
         if stored is not None:
             return await self._committed(stored, user_id)
 
@@ -139,9 +139,9 @@ class CreateHighlightFromLocatorUseCase:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnresolvablePositionError("The selection covers no text of the book")
 
-        taken = await self.highlight_intake.take_in(
-            user,
+        recorded = await self.highlight_recorder.record_highlights(
             book_id_vo,
+            user,
             [
                 PlacedHighlight(
                     text=text,
@@ -157,18 +157,18 @@ class CreateHighlightFromLocatorUseCase:
                 )
             ],
         )
-        return await self._committed(taken, user_id)
+        return await self._committed(recorded, user_id)
 
-    async def _committed(self, taken: TakenHighlights, user_id: int) -> CreatedHighlight:
-        """Commit what the intake wrote, then enqueue the embeddings it calls for."""
+    async def _committed(self, recorded: RecordedHighlights, user_id: int) -> CreatedHighlight:
+        """Commit what the Recorder wrote, then enqueue the embeddings it calls for."""
         await self.transaction.commit()
-        for highlight_id in taken.to_embed:
+        for highlight_id in recorded.to_embed:
             await self.embedding_enqueuer.enqueue_for(
                 ContentType.HIGHLIGHT, highlight_id.value, user_id
             )
 
-        if taken.inserted:
-            [highlight] = taken.inserted
+        if recorded.created:
+            [highlight] = recorded.created
             logger.info(
                 "web_highlight_created",
                 book_id=highlight.book_id.value,
@@ -176,5 +176,5 @@ class CreateHighlightFromLocatorUseCase:
                 chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
             )
             return CreatedHighlight(highlight, created=True)
-        [highlight] = taken.matched
+        [highlight] = recorded.matched
         return CreatedHighlight(highlight, created=False)

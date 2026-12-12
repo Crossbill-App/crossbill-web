@@ -1,4 +1,4 @@
-"""Storing the highlights every reader makes through one set of rules."""
+"""Recording the highlights every reader makes through one set of rules."""
 
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -49,16 +49,16 @@ class PlacedHighlight:
 
 
 @dataclass(frozen=True)
-class TakenHighlights:
-    """What an intake stored, and the stored highlights its duplicates matched."""
+class RecordedHighlights:
+    """What record_highlights stored, and the stored highlights its Duplicates matched."""
 
-    inserted: list[Highlight]
+    created: list[Highlight]
     # As they are after any revival.
     matched: list[Highlight]
-    # Every incoming duplicate, of a stored highlight or of one earlier in the batch.
-    skipped: int
+    # Of a stored highlight or of one earlier in the batch.
+    duplicates: int
     revived: int
-    # Inserted and undeleted: a highlight only returned to devices kept its embedding.
+    # Created and undeleted: a highlight only returned to devices kept its embedding.
     to_embed: list[HighlightId]
 
 
@@ -69,7 +69,7 @@ class _Revival:
     undeleted: list[HighlightId]
 
 
-class HighlightIntake:
+class HighlightRecorder:
     """Attributes, deduplicates, revives and inserts the highlights readers make.
 
     Nothing here commits: the calling use case does.
@@ -81,9 +81,9 @@ class HighlightIntake:
         self.store = store
         self.chapter_repository = chapter_repository
 
-    async def take_in(
-        self, user_id: UserId, book_id: BookId, placed: Sequence[PlacedHighlight]
-    ) -> TakenHighlights:
+    async def record_highlights(
+        self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
+    ) -> RecordedHighlights:
         """Store the highlights the book holds no copy of; of one passage, the first wins."""
         stored = await self.store.find_by_content_hashes(
             user_id, book_id, {made.content_hash for made in placed}
@@ -99,34 +99,34 @@ class HighlightIntake:
         revival = await self._revive(
             book_id, stored, {made.content_hash for made in placed if made.revive}
         )
-        inserted = await self.store.insert(await self._created(user_id, book_id, unique))
-        return TakenHighlights(
-            inserted=inserted,
+        created = await self.store.insert(await self._created(book_id, user_id, unique))
+        return RecordedHighlights(
+            created=created,
             matched=revival.highlights,
-            skipped=len(placed) - len(unique),
+            duplicates=len(placed) - len(unique),
             revived=revival.revived,
-            to_embed=[highlight.id for highlight in inserted] + revival.undeleted,
+            to_embed=[highlight.id for highlight in created] + revival.undeleted,
         )
 
-    async def take_back(
-        self, user_id: UserId, book_id: BookId, text: str
-    ) -> TakenHighlights | None:
+    async def revive_stored_highlight_of(
+        self, book_id: BookId, user_id: UserId, text: str
+    ) -> RecordedHighlights | None:
         """The book's stored highlight of this text, revived, or ``None`` if it has none."""
         content_hash = Highlight.content_hash_of(text)
         stored = await self.store.find_by_content_hashes(user_id, book_id, [content_hash])
         if not stored:
             return None
         revival = await self._revive(book_id, stored, {content_hash})
-        return TakenHighlights(
-            inserted=[],
+        return RecordedHighlights(
+            created=[],
             matched=revival.highlights,
-            skipped=1,
+            duplicates=1,
             revived=revival.revived,
             to_embed=revival.undeleted,
         )
 
     async def _created(
-        self, user_id: UserId, book_id: BookId, placed: Sequence[PlacedHighlight]
+        self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
     ) -> list[Highlight]:
         """Each new highlight under the Chapter whose range holds its start."""
         if not placed:

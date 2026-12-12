@@ -196,7 +196,7 @@ class TestHighlightUpload:
         assert {content_id for call in calls for content_id in call["content_ids"]} == stored_ids
         assert {call["content_type"] for call in calls} == {"highlight"}
 
-    async def test_skipped_duplicates_are_not_re_enqueued(
+    async def test_duplicates_are_not_re_enqueued(
         self, plugin_client: AsyncClient, job_queue: FakeJobQueue, create_book: CreateBookFunc
     ) -> None:
         """A KOReader sync resends the whole book, so this is the common case.

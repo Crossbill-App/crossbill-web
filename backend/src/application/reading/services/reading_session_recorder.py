@@ -16,8 +16,8 @@ logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
-class ReportedSession:
-    """A whole session as a reader reports it, with its Page Views already placed."""
+class PlacedSession:
+    """A whole session a reader sent, with its Page Views placed in the book."""
 
     start_time: datetime
     end_time: datetime
@@ -46,7 +46,7 @@ class ReadingSessionRecorder:
         self,
         book_id: BookId,
         user_id: UserId,
-        sessions: Sequence[ReportedSession],
+        sessions: Sequence[PlacedSession],
     ) -> RecordedSessions:
         """Store the sessions worth keeping, each logged with its reason when refused.
 
@@ -54,8 +54,8 @@ class ReadingSessionRecorder:
         """
         kept = [
             session
-            for reported in sessions
-            if (session := self._kept(reported, user_id, book_id)) is not None
+            for placed in sessions
+            if (session := self._kept(placed, book_id, user_id)) is not None
         ]
         created = await self.store.create_sessions(user_id, kept)
         return RecordedSessions(
@@ -97,37 +97,37 @@ class ReadingSessionRecorder:
 
     def _kept(
         self,
-        reported: ReportedSession,
-        user_id: UserId,
+        placed: PlacedSession,
         book_id: BookId,
+        user_id: UserId,
     ) -> ReadingSession | None:
         """The session to store, or ``None`` when it is refused."""
         # Checked here too, though create refuses it, so the log names the right reason.
-        if not reported.page_views:
-            self._log_refused(reported, Refusal.NO_PAGE_VIEW)
+        if not placed.page_views:
+            self._log_refused(placed, Refusal.NO_PAGE_VIEW)
             return None
         try:
             session = ReadingSession.create(
                 user_id=user_id,
                 book_id=book_id,
-                start_time=reported.start_time,
-                end_time=reported.end_time,
-                device_id=reported.device_id,
-                page_views=reported.page_views,
+                start_time=placed.start_time,
+                end_time=placed.end_time,
+                device_id=placed.device_id,
+                page_views=placed.page_views,
             )
         except DomainError:
-            self._log_refused(reported, Refusal.END_BEFORE_START)
+            self._log_refused(placed, Refusal.END_BEFORE_START)
             return None
         if (refusal := session.refusal(self.minimum_reading_time)) is not None:
-            self._log_refused(reported, refusal)
+            self._log_refused(placed, refusal)
             return None
         return session
 
-    def _log_refused(self, reported: ReportedSession, reason: Refusal) -> None:
+    def _log_refused(self, placed: PlacedSession, reason: Refusal) -> None:
         logger.info(
             "refusing_reading_session",
             reason=reason,
-            start_time=reported.start_time,
-            end_time=reported.end_time,
-            device_id=reported.device_id,
+            start_time=placed.start_time,
+            end_time=placed.end_time,
+            device_id=placed.device_id,
         )
