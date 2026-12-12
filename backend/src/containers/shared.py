@@ -7,7 +7,6 @@ from src.application.reading.services.chapter_text_reader import ChapterTextRead
 from src.application.reading.services.highlight_intake import HighlightIntake
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
-from src.domain.reading.services.deduplication_service import HighlightDeduplicationService
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -158,7 +157,6 @@ class SharedContainer(containers.DeclarativeContainer):
     refresh_token_repository = providers.Factory(RefreshTokenRepository, db=db)
 
     # Domain services
-    highlight_deduplication_service = providers.Factory(HighlightDeduplicationService)
     reading_activity_calculator = providers.Factory(ReadingActivityCalculator)
     reading_statistics_calculator = providers.Factory(
         ReadingStatisticsCalculator,

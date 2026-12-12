@@ -91,7 +91,6 @@ class ReadingContainer(containers.DeclarativeContainer):
     chapter_digest_repository = providers.Dependency()
     highlight_label_repository = providers.Dependency()
     file_repository = providers.Dependency()
-    highlight_deduplication_service = providers.Dependency()
     label_resolution_service = providers.Dependency()
     book_locations_service = providers.Dependency()
     chapter_text_reader = providers.Dependency()

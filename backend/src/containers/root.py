@@ -63,7 +63,6 @@ class RootContainer(containers.DeclarativeContainer):
         chapter_digest_repository=shared.chapter_digest_repository,
         highlight_label_repository=shared.highlight_label_repository,
         file_repository=shared.file_repository,
-        highlight_deduplication_service=shared.highlight_deduplication_service,
         label_resolution_service=shared.label_resolution_service,
         book_locations_service=shared.book_locations_service,
         chapter_text_reader=shared.chapter_text_reader,
