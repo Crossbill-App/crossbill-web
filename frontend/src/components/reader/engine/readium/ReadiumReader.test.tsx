@@ -60,12 +60,12 @@ const recordEvents = () => {
   const turns: PageTurnDirection[] = [];
   const tocHrefs: (string | null)[] = [];
   const selections: (EbookSelection | null)[] = [];
-  const pagesLeft: (number | undefined)[] = [];
+  const pagesLeft: (number | null)[] = [];
   reader.onLocationChanged((location) => positions.push(location.locations.position));
   reader.onPageTurnRequested((direction) => turns.push(direction));
   reader.onTocEntryChanged((href) => tocHrefs.push(href));
   reader.onSelectionChanged((selection) => selections.push(selection));
-  reader.onChapterProgressChanged((progress) => pagesLeft.push(progress?.pagesLeft));
+  reader.onPagesLeftInChapterChanged((pages) => pagesLeft.push(pages));
   return {
     positions,
     turns,
@@ -301,7 +301,7 @@ test('the pages left in a chapter count down as the reader turns them', async ()
   worker.use(...readiumApi());
   const opened = await openTheBookAt(aPositionList().positions[1]);
   const recorded = recordEvents();
-  const atTheStart = opened.chapterProgress!.pagesLeft;
+  const atTheStart = opened.pagesLeftInChapter!;
   // Chapter two is 240 paragraphs, many screens at this size.
   expect(atTheStart).toBeGreaterThan(1);
 
@@ -322,7 +322,7 @@ test('the pages left end at the subchapter that follows, not the chapter around 
   const opened = await openTheBookAt(aPositionList().positions[1]);
   const recorded = recordEvents();
 
-  for (let left = opened.chapterProgress!.pagesLeft; left > 0; left -= 1) {
+  for (let left = opened.pagesLeftInChapter!; left > 0; left -= 1) {
     await reader.next();
     await expect.poll(() => last(recorded.pagesLeft)).toBe(left - 1);
   }
@@ -338,7 +338,7 @@ test('the last page of a chapter has none left', async () => {
   const opened = await openTheBook();
 
   // Chapter one is a heading and one paragraph: a single page.
-  expect(opened.chapterProgress).toEqual({ pagesLeft: 0 });
+  expect(opened.pagesLeftInChapter).toBe(0);
 });
 
 test('the book names the contents entry it opened at', async () => {

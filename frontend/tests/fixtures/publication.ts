@@ -80,7 +80,7 @@ export const nowhereToResume = (): ResumePositionResponse => ({
  * A place part-way through the second chapter of `aManifest`'s publication.
  *
  * Deliberately not where the book would open on its own, so that a test seeing
- * chapter two is seeing a place restored rather than a default.
+ * chapter two is seeing the Reading Position rather than a default.
  */
 export const aResumePosition = (
   overrides: Partial<ResumePositionResponse> = {}

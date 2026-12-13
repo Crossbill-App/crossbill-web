@@ -1,6 +1,5 @@
 import type {
   EbookAppearance,
-  EbookChapterProgress,
   EbookDecoration,
   EbookLocation,
   EbookPageView,
@@ -53,9 +52,7 @@ export class FakeEbookReader implements EbookReader {
   private readonly locationListeners = new Set<(location: EbookLocation) => void>();
   private readonly pageTurnListeners = new Set<(direction: PageTurnDirection) => void>();
   private readonly tocEntryListeners = new Set<(href: string | null) => void>();
-  private readonly chapterProgressListeners = new Set<
-    (progress: EbookChapterProgress | null) => void
-  >();
+  private readonly pagesLeftInChapterListeners = new Set<(pages: number | null) => void>();
   private readonly decorationListeners = new Set<(id: string) => void>();
   private readonly linkListeners = new Set<() => void>();
   private readonly selectionListeners = new Set<(selection: EbookSelection | null) => void>();
@@ -87,7 +84,7 @@ export class FakeEbookReader implements EbookReader {
       toc: [],
       tocHref: null,
       location: aFakeLocation(1),
-      chapterProgress: null,
+      pagesLeftInChapter: null,
       landedAt: 'start',
       // Deliberately not the engine's own [0.7, 4], so a test about the
       // stepper's limits proves the range crossed the seam.
@@ -113,8 +110,8 @@ export class FakeEbookReader implements EbookReader {
     for (const listener of [...this.tocEntryListeners]) listener(href);
   }
 
-  reportChapterProgress(progress: EbookChapterProgress | null): void {
-    for (const listener of [...this.chapterProgressListeners]) listener(progress);
+  reportPagesLeftInChapter(pages: number | null): void {
+    for (const listener of [...this.pagesLeftInChapterListeners]) listener(pages);
   }
 
   /** A link in the book followed to wherever it points, as the engine reports it: first the link, then the move. */
@@ -214,9 +211,9 @@ export class FakeEbookReader implements EbookReader {
     return () => this.tocEntryListeners.delete(listener);
   }
 
-  onChapterProgressChanged(listener: (progress: EbookChapterProgress | null) => void): () => void {
-    this.chapterProgressListeners.add(listener);
-    return () => this.chapterProgressListeners.delete(listener);
+  onPagesLeftInChapterChanged(listener: (pages: number | null) => void): () => void {
+    this.pagesLeftInChapterListeners.add(listener);
+    return () => this.pagesLeftInChapterListeners.delete(listener);
   }
 
   onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void {

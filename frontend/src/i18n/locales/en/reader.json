@@ -88,7 +88,7 @@
     "failed": "Failed to save the highlight. Please try again."
   },
   "opening": {
-    "positionLost": "Couldn't restore your last position, so the book opened at the start.",
+    "positionLost": "Couldn't open the book where you left off, so it opened at the start.",
     "missedJump": {
       "highlightChapter": "Couldn't find this highlight's exact place, so the book opened at the start of its chapter.",
       "highlightStart": "Couldn't find this highlight's place, so the book opened at the start.",

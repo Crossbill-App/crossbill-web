@@ -791,7 +791,7 @@ test('a hidden tab writes what is pending', async () => {
   expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
 });
 
-test('closing the reader writes the last position', async () => {
+test('closing the reader writes the Reading Position', async () => {
   const { screen, writes } = await aBookRecordingPositions();
   readers[0].reportLocation(aFakeLocation(2));
 
@@ -1035,10 +1035,11 @@ test('a new font size ends the Page View, even with the same words on screen', a
 
 /**
  * A book reopened in the browser starts where the reader left off, on whatever
- * device they were last reading. Where a place cannot be restored the book
- * still opens, and says so once.
+ * device they were last reading. Where the book cannot open at the Reading
+ * Position it still opens, and says so once.
  */
-const LOST_THE_BOOKMARK = "Couldn't restore your last position, so the book opened at the start.";
+const LOST_THE_READING_POSITION =
+  "Couldn't open the book where you left off, so it opened at the start.";
 
 /** A resume answer that comes only once the test releases it. */
 const aHeldResumeAnswer = () => {
@@ -1103,7 +1104,7 @@ test('a landing the navigator refuses is retried once, without it', async () => 
   // The place is gone either way, so the reader is owed the same sentence as if
   // it had never been found.
   await expect
-    .element(screen.getByRole('alert').filter({ hasText: LOST_THE_BOOKMARK }))
+    .element(screen.getByRole('alert').filter({ hasText: LOST_THE_READING_POSITION }))
     .toBeVisible();
 });
 

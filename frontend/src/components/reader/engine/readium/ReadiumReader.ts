@@ -1,7 +1,6 @@
 import {
   PublicationUnavailableError,
   type EbookAppearance,
-  type EbookChapterProgress,
   type EbookDecoration,
   type EbookLocation,
   type EbookPageView,
@@ -15,12 +14,6 @@ import {
 import { listenerSet } from '@/components/reader/engine/listeners.ts';
 import { bundledFontInjectables } from '@/components/reader/engine/readium/bundledFonts.ts';
 import {
-  chapterProgressAt,
-  chapterStartsIn,
-  resourceLayoutIn,
-  sectionIdsIn,
-} from '@/components/reader/engine/readium/chapterProgress.ts';
-import {
   PAGE_TURN_KEYS,
   fromLocation,
   toDecoration,
@@ -30,6 +23,12 @@ import {
 } from '@/components/reader/engine/readium/conversions.ts';
 import { GestureWatch } from '@/components/reader/engine/readium/GestureWatch.ts';
 import { landingFor } from '@/components/reader/engine/readium/landing.ts';
+import {
+  chapterStartsIn,
+  pagesLeftInChapterAt,
+  resourceLayoutIn,
+  sectionIdsIn,
+} from '@/components/reader/engine/readium/pagesLeftInChapter.ts';
 import { sanitizeResponse } from '@/components/reader/engine/readium/sanitizeResponse.ts';
 import { pageViewIn } from '@/components/reader/engine/readium/screenEdges.ts';
 import { type EbookResource } from '@/components/reader/engine/readium/selectionLocator.ts';
@@ -129,7 +128,7 @@ export class ReadiumReader implements EbookReader {
   private readonly locationListeners = listenerSet<EbookLocation>();
   private readonly pageTurnListeners = listenerSet<PageTurnDirection>();
   private readonly tocEntryListeners = listenerSet<string | null>();
-  private readonly chapterProgressListeners = listenerSet<EbookChapterProgress | null>();
+  private readonly pagesLeftInChapterListeners = listenerSet<number | null>();
   private readonly decorationListeners = listenerSet<string>();
   private readonly linkListeners = listenerSet<void>();
   private readonly pageViewListeners = listenerSet<EbookPageView | null>();
@@ -145,7 +144,7 @@ export class ReadiumReader implements EbookReader {
   private chapterStarts: number[] = [];
   /** The window each resource was last loaded into, by its href. */
   private readonly frames = new Map<string, Window>();
-  private chapterProgress: EbookChapterProgress | null = null;
+  private pagesLeftInChapter: number | null = null;
   /** The Page View last reported, with the layout it was measured in. */
   private shownPageViewKey: string | undefined;
   private relayoutTimer: ReturnType<typeof setTimeout> | undefined;
@@ -227,13 +226,13 @@ export class ReadiumReader implements EbookReader {
     await navigator.resizeHandler();
     await this.checkpoint(signal);
 
-    this.chapterProgress = this.chapterProgressAt(navigator.currentLocator);
+    this.pagesLeftInChapter = this.pagesLeftInChapterAt(navigator.currentLocator);
     return {
       pageCount: positions.length,
       toc,
       tocHref: this.tocEntryHrefFor(navigator.timeline.locate(navigator.currentLocator)),
       location: toLocation(navigator.currentLocator),
-      chapterProgress: this.chapterProgress,
+      pagesLeftInChapter: this.pagesLeftInChapter,
       landedAt: landing ? 'requested' : 'start',
       // Asked of the navigator's own editor rather than copied from the library's
       // `fontSizeRangeConfig`: a second copy of those numbers drifts on an upgrade.
@@ -328,8 +327,8 @@ export class ReadiumReader implements EbookReader {
     return this.tocEntryListeners.add(listener);
   }
 
-  onChapterProgressChanged(listener: (progress: EbookChapterProgress | null) => void): () => void {
-    return this.chapterProgressListeners.add(listener);
+  onPagesLeftInChapterChanged(listener: (pages: number | null) => void): () => void {
+    return this.pagesLeftInChapterListeners.add(listener);
   }
 
   onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void {
@@ -367,7 +366,7 @@ export class ReadiumReader implements EbookReader {
     this.locationListeners.clear();
     this.pageTurnListeners.clear();
     this.tocEntryListeners.clear();
-    this.chapterProgressListeners.clear();
+    this.pagesLeftInChapterListeners.clear();
     this.decorationListeners.clear();
     this.linkListeners.clear();
     this.pageViewListeners.clear();
@@ -465,7 +464,7 @@ export class ReadiumReader implements EbookReader {
       },
       positionChanged: (locator) => {
         this.locationListeners.notify(toLocation(locator));
-        this.reportChapterProgress(locator);
+        this.reportPagesLeftInChapter(locator);
         // A position reported mid-relayout is measured with the rest of it.
         if (this.relayoutTimer === undefined) this.reportPageView(locator);
       },
@@ -512,7 +511,7 @@ export class ReadiumReader implements EbookReader {
       if (this.navigator?.currentLocator.href === href) this.reportPageViewOnceSettled();
       frame.requestAnimationFrame(() => {
         const locator = this.navigator?.currentLocator;
-        if (locator?.href === href) this.reportChapterProgress(locator);
+        if (locator?.href === href) this.reportPagesLeftInChapter(locator);
       });
     };
     frame.addEventListener('resize', remeasure, { signal: this.destruction.signal });
@@ -522,11 +521,11 @@ export class ReadiumReader implements EbookReader {
   }
 
   /** Tells the listeners, when the number of pages left has changed. */
-  private reportChapterProgress(locator: Locator): void {
-    const progress = this.chapterProgressAt(locator);
-    if (progress?.pagesLeft === this.chapterProgress?.pagesLeft) return;
-    this.chapterProgress = progress;
-    this.chapterProgressListeners.notify(progress);
+  private reportPagesLeftInChapter(locator: Locator): void {
+    const pages = this.pagesLeftInChapterAt(locator);
+    if (pages === this.pagesLeftInChapter) return;
+    this.pagesLeftInChapter = pages;
+    this.pagesLeftInChapterListeners.notify(pages);
   }
 
   /** One report for a relayout, which Readium lands as a resize and a restyle a few ms apart. */
@@ -559,11 +558,11 @@ export class ReadiumReader implements EbookReader {
   }
 
   /** Asked when the navigator reports a position, which it does once the page has settled. */
-  private chapterProgressAt(locator: Locator): EbookChapterProgress | null {
+  private pagesLeftInChapterAt(locator: Locator): number | null {
     const frame = this.frames.get(locator.href);
     if (!frame) return null;
     const layout = resourceLayoutIn(frame, sectionIdsIn(this.toc, locator.href));
-    return chapterProgressAt(locator, layout, this.chapterStarts, this.positions);
+    return pagesLeftInChapterAt(locator, layout, this.chapterStarts, this.positions);
   }
 
   private move(

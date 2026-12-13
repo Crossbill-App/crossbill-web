@@ -1,7 +1,4 @@
-import type {
-  EbookChapterProgress,
-  EbookTocEntry,
-} from '@/components/reader/engine/EbookReader.ts';
+import type { EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
 import type { Locator } from '@readium/shared';
 import { max, sortBy, uniq, uniqBy } from 'lodash';
 
@@ -70,19 +67,19 @@ export const resourceLayoutIn = (frame: Window, sectionIds: string[]): ResourceL
  * the contents do not link to is estimated there at this resource's pages per
  * position, since those are not laid out yet.
  */
-export const chapterProgressAt = (
+export const pagesLeftInChapterAt = (
   locator: Locator,
   layout: ResourceLayout,
   starts: number[],
   positions: Locator[]
-): EbookChapterProgress | null => {
+): number | null => {
   const position = locator.locations.position;
   if (position === undefined) return null;
 
   // A section starting at the very top of this page is the one being read.
   const nextSection = sortBy(layout.sectionStarts).find((start) => start > layout.page + 0.01);
   if (nextSection !== undefined) {
-    return { pagesLeft: Math.max(0, Math.ceil(nextSection) - 1 - layout.page) };
+    return Math.max(0, Math.ceil(nextSection) - 1 - layout.page);
   }
 
   const inResource = positions
@@ -93,7 +90,5 @@ export const chapterProgressAt = (
   const laterPositions = Math.max(0, chapterEnd - afterResource);
   const pagesPerPosition = layout.pageCount / Math.max(1, inResource.length);
 
-  return {
-    pagesLeft: layout.pageCount - 1 - layout.page + Math.round(laterPositions * pagesPerPosition),
-  };
+  return layout.pageCount - 1 - layout.page + Math.round(laterPositions * pagesPerPosition);
 };
