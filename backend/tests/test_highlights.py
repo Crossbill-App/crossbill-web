@@ -299,8 +299,8 @@ class TestHighlightsPush:
             device_datetime("2019-06-01 08:15:30"),
             device_datetime("2019-06-01 08:16:00"),
         ]
-        assert highlights[0].koreader_note == "Read this again before chapter 3"
-        assert highlights[1].koreader_note is None
+        assert highlights[0].highlight_note == "Read this again before chapter 3"
+        assert highlights[1].highlight_note is None
         # The device id is per Push, so every highlight in it carries the same one.
         assert [h.origin_device_id for h in highlights] == ["Kobo Clara", "Kobo Clara"]
 
@@ -450,7 +450,7 @@ class TestHighlightsPush:
             {**highlight, "note": "edited note", "datetime_updated": "2019-06-02 09:00:00"},
         )
 
-        assert stored.koreader_note == "edited note"
+        assert stored.highlight_note == "edited note"
         assert stored.koreader_updated_at == device_datetime("2019-06-02 09:00:00")
 
     async def test_repush_ignores_an_older_note_edit(
@@ -476,7 +476,7 @@ class TestHighlightsPush:
             {**highlight, "note": "stale note", "datetime_updated": "2019-06-02 09:00:00"},
         )
 
-        assert stored.koreader_note == "newer note"
+        assert stored.highlight_note == "newer note"
         assert stored.koreader_updated_at == device_datetime("2019-06-05 10:00:00")
 
     async def test_first_edit_is_accepted_even_when_older_than_the_stored_datetime(
@@ -511,7 +511,7 @@ class TestHighlightsPush:
             },
         )
 
-        assert stored.koreader_note == "written in June"
+        assert stored.highlight_note == "written in June"
         assert stored.koreader_updated_at == device_datetime("2025-06-01 09:00:00")
 
     async def test_repush_with_the_same_edit_time_keeps_the_stored_note(
@@ -538,7 +538,7 @@ class TestHighlightsPush:
             {**highlight, "note": "note from the device"},
         )
 
-        assert stored.koreader_note == "note on the server"
+        assert stored.highlight_note == "note on the server"
 
     async def test_repush_without_an_edit_time_compares_creation_datetimes(
         self,
@@ -568,7 +568,7 @@ class TestHighlightsPush:
             },
         )
 
-        assert stored.koreader_note == "note from the newer copy"
+        assert stored.highlight_note == "note from the newer copy"
         assert stored.koreader_updated_at == device_datetime("2019-06-02 08:15:30")
 
     async def test_repush_applies_a_newer_style_change(
@@ -624,7 +624,7 @@ class TestHighlightsPush:
             {**highlight, "note": "added later", "datetime_updated": "2019-06-02 09:00:00"},
         )
 
-        assert stored.koreader_note == "added later"
+        assert stored.highlight_note == "added later"
         assert (stored.color, stored.drawing_style) == ("yellow", "underscore")
 
     async def test_repush_without_note_clears_stored_note(
@@ -650,7 +650,7 @@ class TestHighlightsPush:
             {**highlight, "datetime_updated": "2019-06-02 09:00:00"},
         )
 
-        assert stored.koreader_note is None
+        assert stored.highlight_note is None
 
     async def test_repush_leaves_soft_deleted_duplicate_alone(
         self,
@@ -702,7 +702,7 @@ class TestHighlightsPush:
         )
         stored = result.scalar_one()
         assert stored.deleted_at is not None
-        assert stored.koreader_note == "note on a deleted highlight"
+        assert stored.highlight_note == "note on a deleted highlight"
 
     async def test_repush_does_not_overwrite_existing_xpoints(
         self,
@@ -1436,7 +1436,7 @@ class TestHighlightPushWithholding:
         assert second.json()["highlights_removed"] == 1
 
         await db_session.refresh(stored)
-        assert stored.koreader_note == "keep this"
+        assert stored.highlight_note == "keep this"
         assert stored.koreader_updated_at == device_datetime("2025-01-01 00:00:00")
 
     async def test_a_negative_id_to_withhold_is_rejected(
@@ -1536,7 +1536,7 @@ class TestHighlightPushRehighlights:
             )
         ).scalar_one()
         await db_session.refresh(stored)
-        assert stored.koreader_note == "Marked it again"
+        assert stored.highlight_note == "Marked it again"
         assert stored.withheld_at is None
 
     async def test_an_unflagged_push_leaves_a_withheld_highlight_withheld(
@@ -1594,7 +1594,7 @@ class TestHighlightPushRehighlights:
             )
         ).scalar_one()
         await db_session.refresh(stored)
-        assert stored.koreader_note == "Still here"
+        assert stored.highlight_note == "Still here"
 
     async def test_a_flagged_rehighlight_outlives_withholding_in_the_same_request(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]

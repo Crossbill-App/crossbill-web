@@ -42,7 +42,7 @@ class EreaderHighlightsQuery:
                 HighlightORM.end_xpoint,
                 HighlightORM.datetime,
                 HighlightORM.koreader_updated_at,
-                HighlightORM.koreader_note,
+                HighlightORM.highlight_note,
                 HighlightORM.origin_device_id,
                 ChapterORM.chapter_number,
                 ChapterORM.name.label("chapter_name"),
@@ -71,7 +71,7 @@ class EreaderHighlightsQuery:
                 chapter_name=row.chapter_name,
                 color=row.color,
                 drawing_style=row.drawing_style,
-                note=row.koreader_note,
+                highlight_note=row.highlight_note,
                 origin_device_id=row.origin_device_id,
             )
             for row in rows

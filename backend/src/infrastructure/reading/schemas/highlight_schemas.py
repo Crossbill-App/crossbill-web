@@ -79,7 +79,9 @@ class HighlightPushItem(HighlightBase):
         None,
         description="The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')",
     )
-    note: str | None = Field(None, description="Note attached to the highlight in KOReader")
+    highlight_note: str | None = Field(
+        None, validation_alias="note", description="The Highlight Note typed in KOReader"
+    )
     datetime_updated: EreaderDatetime | None = Field(
         None,
         description=(

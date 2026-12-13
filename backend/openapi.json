@@ -7064,7 +7064,7 @@
             "title": "Text",
             "description": "The selected text, as it is stored"
           },
-          "note": {
+          "highlight_note": {
             "anyOf": [
               {
                 "type": "string"
@@ -7073,7 +7073,7 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Highlight Note"
           },
           "color": {
             "type": "string",
@@ -7817,7 +7817,7 @@
           "origin_device_id"
         ],
         "title": "EreaderHighlightItem",
-        "description": "A single highlight as the e-reader receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on an e-reader, null until it\nhas been. ``device_color`` and ``device_style`` are the highlight's Colour and\nDrawing Style, under the names released plugins read."
+        "description": "A single highlight as the e-reader receives it back.\n\n``datetime_updated`` is when it was last edited on an e-reader, null until it\nhas been. ``device_color``, ``device_style`` and ``note`` are the highlight's\nColour, Drawing Style and Highlight Note, under the names released plugins read."
       },
       "FeatureFlags": {
         "properties": {
@@ -8777,7 +8777,7 @@
               }
             ],
             "title": "Note",
-            "description": "Note attached to the highlight in KOReader"
+            "description": "The Highlight Note typed in KOReader"
           },
           "datetime_updated": {
             "anyOf": [
@@ -10888,7 +10888,7 @@
             "title": "Datetime",
             "description": "When the reader made the highlight, on the browser's clock and with its UTC offset. Stored as that local wall clock without the offset, the convention an e-reader's own timestamp arrives in."
           },
-          "note": {
+          "highlight_note": {
             "anyOf": [
               {
                 "type": "string"
@@ -10897,8 +10897,8 @@
                 "type": "null"
               }
             ],
-            "title": "Note",
-            "description": "What the reader wrote about the passage. Stored as the highlight's device-side note, which is the one an e-reader shows and edits."
+            "title": "Highlight Note",
+            "description": "What the reader wrote about the passage: the Highlight Note, which an e-reader shows and edits too."
           },
           "color": {
             "anyOf": [

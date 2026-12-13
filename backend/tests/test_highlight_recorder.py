@@ -34,14 +34,16 @@ PASSAGE = "A passage marked twice"
 GONE_AT = datetime(2026, 2, 1, tzinfo=UTC)
 
 
-def made(text: str = PASSAGE, *, revive: bool, note: str | None = None) -> PlacedHighlight:
+def made(
+    text: str = PASSAGE, *, revive: bool, highlight_note: str | None = None
+) -> PlacedHighlight:
     return PlacedHighlight(
         text=text,
         placement=FIRST_TEN_CHARACTERS_PLACEMENT,
         device_datetime=device_datetime("2026-03-01 09:00:00"),
         origin_device_id="device",
         revive=revive,
-        koreader_note=note,
+        highlight_note=highlight_note,
     )
 
 
@@ -160,13 +162,13 @@ async def test_of_one_new_passage_recorded_together_the_first_is_stored_and_embe
     recorded = await recorder.record(
         *ids_of(test_book),
         [
-            made(revive=False, note="first"),
+            made(revive=False, highlight_note="first"),
             made("Another passage", revive=False),
-            made(revive=True, note="second"),
+            made(revive=True, highlight_note="second"),
         ],
     )
 
-    assert [(h.text, h.koreader_note) for h in recorded.created] == [
+    assert [(h.text, h.highlight_note) for h in recorded.created] == [
         (PASSAGE, "first"),
         ("Another passage", None),
     ]

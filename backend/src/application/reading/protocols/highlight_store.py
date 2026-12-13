@@ -16,7 +16,7 @@ class EreaderEdit:
     """
 
     highlight_id: HighlightId
-    koreader_note: str | None
+    highlight_note: str | None
     color: str
     drawing_style: str
     koreader_updated_at: datetime
@@ -65,7 +65,10 @@ class HighlightStoreProtocol(Protocol):
         ...
 
     async def apply_ereader_edits(self, edits: Sequence[EreaderEdit]) -> None:
-        """Write the e-reader's note, colour, drawing style and edit time onto stored highlights."""
+        """Write the e-reader's Highlight Note, colour, drawing style and edit time.
+
+        Each edit lands on the stored highlight it names.
+        """
         ...
 
     async def soft_delete_by_ids(

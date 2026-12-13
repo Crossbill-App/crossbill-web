@@ -83,7 +83,7 @@ def selection(
 
 class Fields(TypedDict, total=False):
     datetime: str
-    note: str | None
+    highlight_note: str | None
     color: str | None
     drawing_style: str | None
 
@@ -273,14 +273,14 @@ async def test_a_chapter_without_text_of_its_own_holds_no_highlight(
     assert (await created(client, readable_book))["chapter_id"] is None
 
 
-async def test_a_note_is_stored_with_the_highlight(
+async def test_a_highlight_note_is_stored_with_the_highlight(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
-    body = await created(client, readable_book, note="Worth coming back to")
+    body = await created(client, readable_book, highlight_note="Worth coming back to")
 
-    assert body["note"] == "Worth coming back to"
+    assert body["highlight_note"] == "Worth coming back to"
     row = (await stored_highlights(db_session, readable_book))[0]
-    assert row.koreader_note == "Worth coming back to"
+    assert row.highlight_note == "Worth coming back to"
 
 
 async def test_a_highlight_made_in_a_colour_is_drawn_in_it_and_wears_its_label(

@@ -54,7 +54,7 @@ class HighlightMapper:
             deleted_at=orm_model.deleted_at,
             withheld_at=orm_model.withheld_at,
             koreader_updated_at=orm_model.koreader_updated_at,
-            koreader_note=orm_model.koreader_note,
+            highlight_note=orm_model.highlight_note,
             origin_device_id=orm_model.origin_device_id,
         )
 
@@ -95,6 +95,6 @@ class HighlightMapper:
         orm_model.deleted_at = domain_entity.deleted_at
         orm_model.withheld_at = domain_entity.withheld_at
         orm_model.koreader_updated_at = domain_entity.koreader_updated_at
-        orm_model.koreader_note = domain_entity.koreader_note
+        orm_model.highlight_note = domain_entity.highlight_note
         orm_model.origin_device_id = domain_entity.origin_device_id
         return orm_model

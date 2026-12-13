@@ -36,11 +36,11 @@ class SelectionHighlightCreate(BaseModel):
             "convention an e-reader's own timestamp arrives in."
         ),
     )
-    note: str | None = Field(
+    highlight_note: str | None = Field(
         None,
         description=(
-            "What the reader wrote about the passage. Stored as the highlight's "
-            "device-side note, which is the one an e-reader shows and edits."
+            "What the reader wrote about the passage: the Highlight Note, which an "
+            "e-reader shows and edits too."
         ),
     )
     color: LabelableColor | None = Field(
@@ -87,7 +87,7 @@ class CreatedHighlightResponse(BaseModel):
         None, description="The chapter whose range holds it, if the book's chapters are placed"
     )
     text: str = Field(description="The selected text, as it is stored")
-    note: str | None = None
+    highlight_note: str | None = None
     color: str = Field(description="The colour the stored highlight is drawn in")
     start_xpoint: str = Field(
         description="Where the passage starts, in the format both readers agree on"

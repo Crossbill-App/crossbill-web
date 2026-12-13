@@ -16,7 +16,7 @@ export interface CreatedHighlightResponse {
   chapter_id?: number | null;
   /** The selected text, as it is stored */
   text: string;
-  note?: string | null;
+  highlight_note?: string | null;
   /** The colour the stored highlight is drawn in */
   color: string;
   /** Where the passage starts, in the format both readers agree on */

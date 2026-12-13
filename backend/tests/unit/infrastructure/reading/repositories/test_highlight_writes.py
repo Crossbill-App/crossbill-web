@@ -49,7 +49,7 @@ def a_highlight(book: Book, paragraph: int) -> Highlight:
             ),
             CharacterRange(CharacterOffset(paragraph * 100), CharacterOffset(paragraph * 100 + 9)),
         ),
-        koreader_note=f"Note {paragraph}" if paragraph % 2 else None,
+        highlight_note=f"Note {paragraph}" if paragraph % 2 else None,
     )
 
 
@@ -68,7 +68,7 @@ async def tag_ids_of(db_session: AsyncSession, highlight_id: HighlightId) -> lis
 async def test_an_insert_takes_one_statement_however_many_highlights(
     db_session: AsyncSession, store: HighlightStore, test_book: Book
 ) -> None:
-    """Some with a note and some without, which must not split the batch."""
+    """Some with a Highlight Note and some without, which must not split the batch."""
     with recorded_statements(db_session) as statements:
         await store.insert([a_highlight(test_book, paragraph) for paragraph in (1, 2, 3)])
 
@@ -185,7 +185,7 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
         stored = await store.find_by_id(highlight.id, READER)
         assert stored is not None
         assert (stored.deleted_at, stored.withheld_at) == (None, None)
-        assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")
+        assert (stored.highlight_note, stored.color) == (highlight.highlight_note, "gray")
     assert await tag_ids_of(db_session, first.id) == []
     assert await tag_ids_of(db_session, second.id) == [tag.value]
 

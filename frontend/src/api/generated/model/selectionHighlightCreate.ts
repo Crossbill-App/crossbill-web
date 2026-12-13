@@ -15,8 +15,8 @@ export interface SelectionHighlightCreate {
   locator: BrowserLocatorSchema;
   /** When the reader made the highlight, on the browser's clock and with its UTC offset. Stored as that local wall clock without the offset, the convention an e-reader's own timestamp arrives in. */
   datetime: string;
-  /** What the reader wrote about the passage. Stored as the highlight's device-side note, which is the one an e-reader shows and edits. */
-  note?: string | null;
+  /** What the reader wrote about the passage: the Highlight Note, which an e-reader shows and edits too. */
+  highlight_note?: string | null;
   /** The colour to draw the highlight in: one of the nine KOReader colours. It wears the label that colour has in the book. Defaults to `gray`. */
   color?: LabelableColor | null;
   /** The drawing style the colour is drawn with. Sent alongside `color`, and defaults to KOReader's `lighten` when it is omitted. */

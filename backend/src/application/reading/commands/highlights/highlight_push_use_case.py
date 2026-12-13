@@ -39,7 +39,7 @@ class PushedHighlight:
     color: str | None = None
     drawing_style: str | None = None
     datetime_updated: dt | None = None
-    koreader_note: str | None = None
+    highlight_note: str | None = None
     # Set by the e-reader for a highlight it created after its last pull; tells a
     # deliberate re-highlight from a stale echo of one already Withheld or deleted.
     is_new: bool = False
@@ -227,27 +227,26 @@ class HighlightPushUseCase:
         book_id: BookId,
     ) -> None:
         """
-        Carry the e-reader's note, colour and drawing style edits onto Duplicates.
+        Carry the e-reader's Highlight Note, colour and drawing style edits onto Duplicates.
 
-        A note or highlighter changed on the e-reader after its highlight was
-        first pushed arrives inside a Duplicate, of which nothing else is
-        stored. Two e-readers can edit the same highlight, so the
-        newest edit wins, as it does in KOReader itself: the e-reader's
-        ``datetime_updated`` (its creation ``datetime`` until it is first
-        edited) is compared against the one stored, and the incoming edit is
-        applied only if it is strictly newer. Equal timestamps keep the
-        server's copy. Both sides are offsetless e-reader wall clocks, so the
-        comparison is only as good as the e-readers' agreement about the time --
-        the same approximation KOReader itself lives with. A stored highlight
-        that has never received a device edit accepts the first one whatever
-        its time: there is nothing to protect, and rows pushed before notes
-        were kept carry a server-side ``datetime`` that an e-reader edit made
-        before that Push would never beat.
+        A Highlight Note or highlighter changed on the e-reader after its highlight
+        was first pushed arrives inside a Duplicate, of which nothing else is
+        stored. Two e-readers can edit the same highlight, so the newest edit wins,
+        as it does in KOReader itself: the e-reader's ``datetime_updated`` (its
+        creation ``datetime`` until it is first edited) is compared against the one
+        stored, and the incoming edit is applied only if it is strictly newer.
+        Equal timestamps keep the server's copy. Both sides are offsetless e-reader
+        wall clocks, so the comparison is only as good as the e-readers' agreement
+        about the time -- the same approximation KOReader itself lives with. A
+        stored highlight that has never received a device edit accepts the first
+        one whatever its time: there is nothing to protect, and rows pushed before
+        Highlight Notes were kept carry a server-side ``datetime`` that an e-reader
+        edit made before that Push would never beat.
 
-        An applied edit takes the incoming note, an empty one clearing the
-        stored note, and the colour and drawing style the e-reader sent; where it sent
-        none, the stored one stays. A soft-deleted highlight, or a Withheld
-        one, takes no edits: what the reader deleted stays as it was.
+        An applied edit takes the incoming Highlight Note, an empty one clearing
+        the stored Highlight Note, and the colour and drawing style the e-reader
+        sent; where it sent none, the stored one stays. A soft-deleted highlight,
+        or a Withheld one, takes no edits: what the reader deleted stays as it was.
 
         Args:
             placed: What the e-reader sent, placed in the book
@@ -273,7 +272,7 @@ class HighlightPushUseCase:
             edits.append(
                 EreaderEdit(
                     highlight_id=highlight.id,
-                    koreader_note=sent.koreader_note or None,
+                    highlight_note=sent.highlight_note or None,
                     color=sent.color or highlight.color,
                     drawing_style=sent.drawing_style or highlight.drawing_style,
                     koreader_updated_at=incoming_edited_at,
@@ -287,7 +286,7 @@ class HighlightPushUseCase:
 
     @staticmethod
     def _has_recorded_device_edit(highlight: Highlight) -> bool:
-        return highlight.koreader_updated_at is not None or highlight.koreader_note is not None
+        return highlight.koreader_updated_at is not None or highlight.highlight_note is not None
 
 
 def _placed(
@@ -302,5 +301,5 @@ def _placed(
         color=pushed.color,
         drawing_style=pushed.drawing_style,
         koreader_updated_at=pushed.datetime_updated,
-        koreader_note=pushed.koreader_note,
+        highlight_note=pushed.highlight_note,
     )

@@ -225,7 +225,7 @@ async def get_ereader_book_highlights(
                 chapter_name=item.chapter_name,
                 device_color=item.color,
                 device_style=item.drawing_style,
-                note=item.note,
+                highlight_note=item.highlight_note,
                 origin_device_id=item.origin_device_id,
             )
             for item in items

@@ -84,7 +84,7 @@ async def create_highlight(
         user_id=current_user.id.value,
         locator=anchor_locator(body.locator),
         device_datetime=body.datetime.replace(tzinfo=None),
-        note=body.note,
+        highlight_note=body.highlight_note,
         color=body.color,
         drawing_style=body.drawing_style,
     )
@@ -100,7 +100,7 @@ def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
         book_id=highlight.book_id.value,
         chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
         text=highlight.text,
-        note=highlight.koreader_note,
+        highlight_note=highlight.highlight_note,
         color=highlight.color,
         start_xpoint=highlight.placement.xpoints.start.to_string(),
         end_xpoint=highlight.placement.xpoints.end.to_string(),
