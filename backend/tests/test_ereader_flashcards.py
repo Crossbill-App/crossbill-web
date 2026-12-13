@@ -45,7 +45,7 @@ async def fetched(plugin_client: AsyncClient) -> dict[str, Any]:
     return response.json()
 
 
-async def upload(plugin_client: AsyncClient, *entries: dict[str, object]) -> dict[str, int]:
+async def push(plugin_client: AsyncClient, *entries: dict[str, object]) -> dict[str, int]:
     response = await plugin_client.post(
         "/api/v1/ereader/flashcard_reviews", json={"reviews": list(entries)}
     )
@@ -169,13 +169,13 @@ class TestFetchFlashcards:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-class TestUploadReviews:
+class TestPushFlashcardReviews:
     async def test_a_device_rating_reschedules_the_card(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
         card = await create_test_flashcard(db_session, device_book)
 
-        outcome = await upload(plugin_client, rating(card, "easy", T))
+        outcome = await push(plugin_client, rating(card, "easy", T))
 
         assert outcome == {"applied": 1, "ignored": 0}
         row = await stored(db_session, card)
@@ -183,14 +183,14 @@ class TestUploadReviews:
         assert as_aware(row.last_review) == T
         assert await due_of(db_session, card) > T + timedelta(days=2)
 
-    async def test_a_re_sent_upload_changes_nothing(
+    async def test_a_re_sent_push_changes_nothing(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
         card = await create_test_flashcard(db_session, device_book)
-        await upload(plugin_client, rating(card, "good", T))
+        await push(plugin_client, rating(card, "good", T))
         first_due = await due_of(db_session, card)
 
-        resent = await upload(plugin_client, rating(card, "good", T))
+        resent = await push(plugin_client, rating(card, "good", T))
 
         assert resent == {"applied": 1, "ignored": 0}
         assert await due_of(db_session, card) == first_due
@@ -209,7 +209,7 @@ class TestUploadReviews:
         await record_review(client, in_order.id, "again", T)
         await record_review(client, in_order.id, "good", T + timedelta(days=5))
 
-        await upload(plugin_client, rating(late, "again", T))
+        await push(plugin_client, rating(late, "again", T))
 
         assert await due_of(db_session, late) == await due_of(db_session, in_order)
         assert await review_count(db_session, late) == 2
@@ -219,7 +219,7 @@ class TestUploadReviews:
     ) -> None:
         card = await create_test_flashcard(db_session, device_book)
 
-        outcome = await upload(plugin_client, suspend(card))
+        outcome = await push(plugin_client, suspend(card))
 
         assert outcome == {"applied": 1, "ignored": 0}
         assert (await stored(db_session, card)).status == "suspended"
@@ -240,7 +240,7 @@ class TestUploadReviews:
         await db_session.delete(deleted)
         await db_session.commit()
 
-        outcome = await upload(
+        outcome = await push(
             plugin_client,
             rating(deleted, "good", T),
             rating(theirs, "good", T),

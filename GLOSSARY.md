@@ -196,8 +196,9 @@ Duplicate Highlight marked again on purpose revives the stored one.
 _Avoid_: skipped, repeat, copy
 
 **Push**:
-One request in which an e-reader sends a Book's Highlights, or its Reading
-Sessions, to Crossbill. What Crossbill refuses of a Push is logged, and the rest is stored.
+One request in which an e-reader sends Crossbill a Book's Highlights, a Book's
+Reading Sessions, or the Flashcard Reviews and suspends made on the e-reader.
+What Crossbill refuses of a Push is logged, and the rest is stored.
 _Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
 
 **Sync**:
