@@ -753,7 +753,7 @@ test('turning a page in the reader records where the reader got to', async () =>
   expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
 });
 
-test('closing the reader writes the last position', async () => {
+test('closing the reader writes the Reading Position', async () => {
   const { screen, writes } = await aBookRecordingPositions();
 
   await readAPageAndLeave(screen);
@@ -778,7 +778,8 @@ test('the departing write carries the access token', async () => {
  * A book reopened in the browser starts where the reader left off, whichever
  * device they were last reading on, and says so once when it cannot.
  */
-const LOST_THE_BOOKMARK = "Couldn't restore your last position, so the book opened at the start.";
+const LOST_THE_READING_POSITION =
+  "Couldn't open the book where you left off, so it opened at the start.";
 
 const aBookResumingAt = async (stored: ResumePositionResponse, positions?: PositionList) => {
   worker.use(...aReadableBook());
@@ -803,7 +804,9 @@ const expectChapterTwo = (screen: Screen) =>
   expect.element(screen.getByText('50%', { exact: true }), { timeout: 10_000 }).toBeVisible();
 
 const expectTheApology = (screen: Screen) =>
-  expect.element(screen.getByRole('alert').filter({ hasText: LOST_THE_BOOKMARK })).toBeVisible();
+  expect
+    .element(screen.getByRole('alert').filter({ hasText: LOST_THE_READING_POSITION }))
+    .toBeVisible();
 
 test('a book opens where the reader left off', async () => {
   const { screen } = await aBookResumingAt(aResumePosition(), aDetailedPositionList());
@@ -830,7 +833,7 @@ test('a place the e-reader recorded opens the same way', async () => {
   await expectHalfwayThroughChapterTwo(screen);
 });
 
-test('a restored position is not written back, and reading on is written', async () => {
+test('the Reading Position the book opened at is not written back, and reading on is written', async () => {
   fakeTheClock();
   const { screen, writes } = await aBookResumingAt(aResumePosition());
   await expectChapterTwo(screen);
@@ -847,7 +850,7 @@ test('a restored position is not written back, and reading on is written', async
   expect(writes[0].locator.locations?.progression).toBeGreaterThan(0.5);
 });
 
-test('a place in a chapter the book no longer has costs a bookmark, not the book', async () => {
+test('a place in a chapter the book no longer has costs the Reading Position, not the book', async () => {
   const { screen } = await aBookResumingAt(
     aResumePosition({
       locator: {
@@ -897,8 +900,8 @@ test('a book that would not load keeps the reader their place for the retry', as
   await screen.getByRole('button', { name: 'Try again' }).click();
 
   // The publication is fetched before a landing is looked at, so a manifest
-  // that blipped says nothing about the place — dropping it here would cost a
-  // bookmark for the network's mistake, and apologise for it too.
+  // that blipped says nothing about the place — dropping it here would cost
+  // the Reading Position for the network's mistake, and apologise for it too.
   await expectHalfwayThroughChapterTwo(screen);
 });
 

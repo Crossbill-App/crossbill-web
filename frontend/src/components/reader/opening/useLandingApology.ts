@@ -1,7 +1,7 @@
 /**
- * Said once, over the open book, for a place that could not be restored or a
- * passage that could not be reached; derived from what the book reported on
- * opening rather than remembered from the landing call.
+ * Said once, over the open book, for a Reading Position the book could not
+ * open at or a passage that could not be reached; derived from what the book
+ * reported on opening rather than remembered from the landing call.
  */
 import { landingOfAJump, type MissedJump } from '@/components/reader/opening/jumpFallback.ts';
 import type { EbookReaderState } from '@/components/reader/opening/useEbookReader.ts';
@@ -11,8 +11,7 @@ import type { ParseKeys } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Said once, over the open book, for a place that could not be restored. */
-const LOST_THE_BOOKMARK = 'reader.opening.positionLost';
+const LOST_THE_READING_POSITION = 'reader.opening.positionLost';
 
 /** What each kind of jump owes the reader where it could not reach where it was sent. */
 const MISSED_JUMP_APOLOGIES: Record<
@@ -54,7 +53,7 @@ export const useLandingApology = (
     const message =
       target === null
         ? lost
-          ? LOST_THE_BOOKMARK
+          ? LOST_THE_READING_POSITION
           : null
         : missed && MISSED_JUMP_APOLOGIES[target.kind][missed];
     if (!message) return;

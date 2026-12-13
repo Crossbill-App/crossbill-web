@@ -219,10 +219,10 @@ export const useEbookReader = ({
       // The one rejection that means nothing: this effect was cleaned up.
       if (isCancelled()) return;
       // A book that would not open at the reader's place may still open at its
-      // beginning, and losing a bookmark must not cost them the book. Only for
-      // a failure that could be the landing, though: the publication is fetched
-      // and the watchdog armed before a landing is so much as looked at, so
-      // retrying those would double the wait and blame the bookmark for it.
+      // beginning, and losing the Reading Position must not cost them the book.
+      // Only for a failure that could be the landing, though: the publication is
+      // fetched and the watchdog armed before a landing is so much as looked at,
+      // so retrying those would double the wait and blame the Reading Position.
       if (offered && !refusedRef.current && couldBeTheLanding(error)) {
         refusedRef.current = true;
         setAttempt((count) => count + 1);
