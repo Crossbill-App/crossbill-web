@@ -1,4 +1,4 @@
-"""Use case for the ratings and suspends a reading device queued since its last sync."""
+"""Use case for the ratings and suspends a reading device sends in a Push."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
