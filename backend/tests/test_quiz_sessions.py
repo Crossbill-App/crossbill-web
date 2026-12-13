@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import AIChatSession as AIChatSessionModel
 from src.models import Book, Chapter
-from tests.ai_helpers import FakeAgent, seeded_history
+from tests.ai_helpers import FakeAgent, seeded_history, stored_kind
 from tests.fakes import FakeChapterText
 
 
@@ -15,6 +15,7 @@ class TestCreateQuizSession:
         self,
         client: AsyncClient,
         ai_enabled: None,
+        db_session: AsyncSession,
         epub_chapter: Chapter,
         chapter_text: FakeChapterText,
         quiz_agent: FakeAgent,
@@ -25,8 +26,8 @@ class TestCreateQuizSession:
 
         assert response.status_code == 201, response.text
         data = response.json()
-        assert "session_id" in data
         assert "Question 1/5" in data["message"]
+        assert await stored_kind(db_session, data["ai_chat_session_id"]) == "quiz"
 
     async def test_create_quiz_session_caps_over_long_chapter_content(
         self,
@@ -56,7 +57,7 @@ class TestCreateQuizSession:
 
 
 class TestSendQuizMessage:
-    async def test_send_message_session_not_found(
+    async def test_send_message_ai_chat_session_not_found(
         self, client: AsyncClient, ai_enabled: None
     ) -> None:
         response = await client.post(

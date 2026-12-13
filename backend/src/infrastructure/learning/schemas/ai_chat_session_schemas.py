@@ -1,8 +1,8 @@
 from pydantic import BaseModel, Field
 
 
-class CreateChatSessionResponse(BaseModel):
-    session_id: int
+class CreateAIChatSessionResponse(BaseModel):
+    ai_chat_session_id: int
     message: str
 
 

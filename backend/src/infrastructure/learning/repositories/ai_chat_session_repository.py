@@ -19,19 +19,19 @@ class AIChatSessionRepository:
         self.db = db
         self.mapper = AIChatSessionMapper()
 
-    async def create(self, session: AIChatSession) -> AIChatSession:
-        orm_model = self.mapper.to_orm(session)
+    async def create(self, ai_chat_session: AIChatSession) -> AIChatSession:
+        orm_model = self.mapper.to_orm(ai_chat_session)
         self.db.add(orm_model)
         await self.db.commit()
         await self.db.refresh(orm_model)
         return self.mapper.to_domain(orm_model)
 
     async def find_by_id(
-        self, session_id: AIChatSessionId, user_id: UserId
+        self, ai_chat_session_id: AIChatSessionId, user_id: UserId
     ) -> AIChatSession | None:
         result = await self.db.execute(
             select(AIChatSessionModel).where(
-                AIChatSessionModel.id == session_id.value,
+                AIChatSessionModel.id == ai_chat_session_id.value,
                 AIChatSessionModel.user_id == user_id.value,
             )
         )
@@ -42,11 +42,11 @@ class AIChatSessionRepository:
 
     async def update_message_history(
         self,
-        session_id: AIChatSessionId,
+        ai_chat_session_id: AIChatSessionId,
         message_history: SerializedMessageHistory,
     ) -> None:
         result = await self.db.execute(
-            select(AIChatSessionModel).where(AIChatSessionModel.id == session_id.value)
+            select(AIChatSessionModel).where(AIChatSessionModel.id == ai_chat_session_id.value)
         )
         row = result.scalar_one_or_none()
         if row is None:

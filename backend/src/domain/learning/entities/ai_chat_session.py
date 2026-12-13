@@ -1,19 +1,27 @@
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
 from src.domain.common.entity import Entity
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.common.value_objects.ids import AIChatSessionId, ChapterId, UserId
 
 
+class AIChatSessionKind(StrEnum):
+    """Which flow an AI Chat Session follows."""
+
+    QUIZ = "quiz"
+    DISCUSSION = "discussion"
+
+
 @dataclass
 class AIChatSession(Entity[AIChatSessionId]):
-    """A generalized AI chat session (e.g. quiz, discussion)."""
+    """A conversation between the user and the AI about a chapter."""
 
     id: AIChatSessionId
     user_id: UserId
     chapter_id: ChapterId
-    session_type: str
+    kind: AIChatSessionKind
     message_history: SerializedMessageHistory
     created_at: datetime
 
@@ -22,14 +30,14 @@ class AIChatSession(Entity[AIChatSessionId]):
         cls,
         user_id: UserId,
         chapter_id: ChapterId,
-        session_type: str,
+        kind: AIChatSessionKind,
         created_at: datetime,
     ) -> "AIChatSession":
         return cls(
             id=AIChatSessionId.generate(),
             user_id=user_id,
             chapter_id=chapter_id,
-            session_type=session_type,
+            kind=kind,
             message_history=[],
             created_at=created_at,
         )
@@ -40,7 +48,7 @@ class AIChatSession(Entity[AIChatSessionId]):
         id: AIChatSessionId,
         user_id: UserId,
         chapter_id: ChapterId,
-        session_type: str,
+        kind: AIChatSessionKind,
         message_history: SerializedMessageHistory,
         created_at: datetime,
     ) -> "AIChatSession":
@@ -48,7 +56,7 @@ class AIChatSession(Entity[AIChatSessionId]):
             id=id,
             user_id=user_id,
             chapter_id=chapter_id,
-            session_type=session_type,
+            kind=kind,
             message_history=message_history,
             created_at=created_at,
         )

@@ -45,7 +45,7 @@ async def test_none_in_a_required_json_column_is_rejected(
         AIChatSession(
             user_id=test_user.id,
             chapter_id=test_chapter.id,
-            session_type="chat",
+            session_type="discussion",
             message_history=None,
         )
     )

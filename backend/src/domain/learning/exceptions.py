@@ -3,18 +3,11 @@
 from src.domain.common.exceptions import ConflictError, EntityNotFoundError
 
 
-class QuizSessionNotFoundError(EntityNotFoundError):
-    """Raised when a quiz session cannot be found."""
+class AIChatSessionNotFoundError(EntityNotFoundError):
+    """Raised when an AI Chat Session cannot be found."""
 
-    def __init__(self, session_id: int) -> None:
-        super().__init__("QuizSession", session_id)
-
-
-class ChatSessionNotFoundError(EntityNotFoundError):
-    """Raised when a chat session cannot be found."""
-
-    def __init__(self, session_id: int) -> None:
-        super().__init__("ChatSession", session_id)
+    def __init__(self, ai_chat_session_id: int) -> None:
+        super().__init__("AIChatSession", ai_chat_session_id)
 
 
 class FlashcardNotFoundError(EntityNotFoundError):

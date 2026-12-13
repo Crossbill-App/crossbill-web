@@ -1,10 +1,10 @@
 from dependency_injector import containers, providers
 
-from src.application.learning.commands.chat.send_chat_message_use_case import (
-    SendChatMessageUseCase,
+from src.application.learning.commands.discussion.send_discussion_message_use_case import (
+    SendDiscussionMessageUseCase,
 )
-from src.application.learning.commands.chat.start_chat_session_use_case import (
-    StartChatSessionUseCase,
+from src.application.learning.commands.discussion.start_discussion_session_use_case import (
+    StartDiscussionSessionUseCase,
 )
 from src.application.learning.commands.flashcards.create_flashcard_for_book_use_case import (
     CreateFlashcardForBookUseCase,
@@ -172,15 +172,15 @@ class LearningContainer(containers.DeclarativeContainer):
         ai_quiz_service=ai_service,
     )
 
-    # Chat
-    start_chat_session_use_case = providers.Factory(
-        StartChatSessionUseCase,
+    # Discussion
+    start_discussion_session_use_case = providers.Factory(
+        StartDiscussionSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
         chapter_text_reader=chapter_text_reader,
         ai_chat_service=ai_service,
     )
-    send_chat_message_use_case = providers.Factory(
-        SendChatMessageUseCase,
+    send_discussion_message_use_case = providers.Factory(
+        SendDiscussionMessageUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
         ai_chat_service=ai_service,
     )
