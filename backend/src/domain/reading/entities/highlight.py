@@ -68,7 +68,7 @@ class Highlight(AggregateRoot[HighlightId]):
     # none is invented here. Ordering across timezones is approximate.
     datetime: dt_module.datetime = field(kw_only=True)
     koreader_updated_at: dt_module.datetime | None = None  # Last edit on the e-reader
-    koreader_note: str | None = None  # Note written on the e-reader; not the Notes module
+    highlight_note: str | None = None
     origin_device_id: str | None = None  # Device the highlight was made on
     created_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
     updated_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
@@ -181,7 +181,7 @@ class Highlight(AggregateRoot[HighlightId]):
         color: str | None = None,
         drawing_style: str | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
-        koreader_note: str | None = None,
+        highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
         """
@@ -200,7 +200,7 @@ class Highlight(AggregateRoot[HighlightId]):
             color: The e-reader's name for the colour, stored as sent
             drawing_style: The e-reader's name for the drawing style, stored as sent
             koreader_updated_at: The e-reader's time of the last edit; None until first edited
-            koreader_note: Note attached to the highlight on the e-reader
+            highlight_note: The Highlight Note, if the reader typed one
             origin_device_id: Device the highlight was made on
 
         Returns:
@@ -223,7 +223,7 @@ class Highlight(AggregateRoot[HighlightId]):
             drawing_style=drawing_style or DEFAULT_DRAWING_STYLE,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
-            koreader_note=koreader_note,
+            highlight_note=highlight_note,
             origin_device_id=origin_device_id,
             created_at=now,
             updated_at=now,
@@ -248,7 +248,7 @@ class Highlight(AggregateRoot[HighlightId]):
         deleted_at: dt_module.datetime | None = None,
         withheld_at: dt_module.datetime | None = None,
         koreader_updated_at: dt_module.datetime | None = None,
-        koreader_note: str | None = None,
+        highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
         """
@@ -267,7 +267,7 @@ class Highlight(AggregateRoot[HighlightId]):
             drawing_style=drawing_style,
             datetime=device_datetime,
             koreader_updated_at=koreader_updated_at,
-            koreader_note=koreader_note,
+            highlight_note=highlight_note,
             origin_device_id=origin_device_id,
             created_at=created_at,
             updated_at=updated_at,

@@ -112,7 +112,7 @@ async def push_highlights(
             drawing_style=h.drawer,
             datetime=h.datetime,
             datetime_updated=h.datetime_updated,
-            koreader_note=h.note,
+            highlight_note=h.highlight_note,
             is_new=h.is_new,
         )
         for h in request.highlights

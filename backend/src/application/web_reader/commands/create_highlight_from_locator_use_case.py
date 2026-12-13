@@ -79,7 +79,7 @@ class CreateHighlightFromLocatorUseCase:
         user_id: int,
         locator: Locator,
         device_datetime: datetime,
-        note: str | None = None,
+        highlight_note: str | None = None,
         color: LabelableColor | None = None,
         drawing_style: str | None = None,
     ) -> CreatedHighlight:
@@ -88,7 +88,7 @@ class CreateHighlightFromLocatorUseCase:
         The passage is looked up by its text before the EPUB is read, so marking one
         the book already holds costs two queries rather than a parse -- and answers
         with the stored highlight wherever this selection would have been placed. A
-        note or colour sent with such a selection is ignored: this creates a
+        Highlight Note or colour sent with such a selection is ignored: this creates a
         highlight, and changing one that exists is an edit (M4.4).
 
         Args:
@@ -99,8 +99,8 @@ class CreateHighlightFromLocatorUseCase:
                 text and becomes the highlight's own.
             device_datetime: When the reader made it, as a wall clock on their own
                 clock with no offset -- what an e-reader sends.
-            note: What the reader wrote about the passage, if anything. Stored as the
-                highlight's device-side note, which is the one an e-reader shows.
+            highlight_note: What the reader wrote about the passage, if anything. It is
+                the Highlight Note an e-reader shows.
             color: The colour to draw the highlight in, the default colour
                 when it is omitted.
             drawing_style: The drawing style that colour is drawn with, KOReader's own default
@@ -152,7 +152,7 @@ class CreateHighlightFromLocatorUseCase:
                     revive=True,
                     color=color,
                     drawing_style=drawing_style,
-                    koreader_note=note or None,
+                    highlight_note=highlight_note or None,
                 )
             ],
         )

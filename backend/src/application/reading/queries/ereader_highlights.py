@@ -15,10 +15,8 @@ from src.domain.common.value_objects.ids import BookId, UserId
 class EreaderHighlightView:
     """A single highlight, as the e-reader receives it back.
 
-    ``note`` is the note written on the e-reader (the highlight's
-    ``koreader_note``), not a Crossbill note. ``datetime_updated`` is when the
-    highlight was last edited on an e-reader, which the e-reader compares against
-    its own copy.
+    ``datetime_updated`` is when the highlight was last edited on an e-reader,
+    which the e-reader compares against its own copy.
     """
 
     id: int
@@ -31,7 +29,7 @@ class EreaderHighlightView:
     chapter_name: str | None
     color: str
     drawing_style: str
-    note: str | None
+    highlight_note: str | None
     origin_device_id: str | None
 
 

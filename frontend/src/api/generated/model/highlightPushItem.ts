@@ -30,7 +30,7 @@ export interface HighlightPushItem {
   color?: string | null;
   /** The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout') */
   drawer?: string | null;
-  /** Note attached to the highlight in KOReader */
+  /** The Highlight Note typed in KOReader */
   note?: string | null;
   /** When the highlight was last edited on the e-reader, on that e-reader's own clock; absent until the highlight is first edited. The newest edit wins when e-readers disagree. */
   datetime_updated?: string | null;

@@ -3,7 +3,7 @@
 from datetime import datetime as dt
 from typing import Final
 
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, Field, field_serializer
 
 # KOReader's own timestamp format. The plugin writes what we send here straight
 # into a device annotation, so this response keeps the annotation's shape while the
@@ -14,10 +14,9 @@ KOREADER_DATETIME_FORMAT: Final = "%Y-%m-%d %H:%M:%S"
 class EreaderHighlightItem(BaseModel):
     """A single highlight as the e-reader receives it back.
 
-    ``note`` is the note written on the e-reader, not a Crossbill note.
     ``datetime_updated`` is when it was last edited on an e-reader, null until it
-    has been. ``device_color`` and ``device_style`` are the highlight's Colour and
-    Drawing Style, under the names released plugins read.
+    has been. ``device_color``, ``device_style`` and ``note`` are the highlight's
+    Colour, Drawing Style and Highlight Note, under the names released plugins read.
     """
 
     id: int
@@ -30,7 +29,7 @@ class EreaderHighlightItem(BaseModel):
     chapter_name: str | None
     device_color: str | None
     device_style: str | None
-    note: str | None
+    highlight_note: str | None = Field(serialization_alias="note")
     origin_device_id: str | None
 
     @field_serializer("datetime")

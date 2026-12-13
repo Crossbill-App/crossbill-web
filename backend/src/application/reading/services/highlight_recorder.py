@@ -40,7 +40,7 @@ class PlacedHighlight:
     color: str | None = None
     drawing_style: str | None = None
     koreader_updated_at: datetime | None = None
-    koreader_note: str | None = None
+    highlight_note: str | None = None
 
     @cached_property
     def content_hash(self) -> ContentHash:
@@ -188,6 +188,6 @@ def _new_highlight(
         drawing_style=made.drawing_style,
         device_datetime=made.device_datetime,
         koreader_updated_at=made.koreader_updated_at,
-        koreader_note=made.koreader_note,
+        highlight_note=made.highlight_note,
         origin_device_id=made.origin_device_id,
     )
