@@ -64,7 +64,7 @@ def created_from(
 class TestCreating:
     def test_the_stop_is_the_start_of_the_page_view_shown_last(self) -> None:
         """Not the furthest in the book, nor the last in the list: a reader can page back,
-        and a reader's report can arrive out of order."""
+        and what a reader sends can arrive out of order."""
         session = created_from(
             shown(2, seconds=60, at=STARTED + timedelta(minutes=5)),
             shown(9, seconds=60, at=STARTED + timedelta(minutes=1)),
@@ -101,8 +101,8 @@ class TestRefusal:
         )
 
 
-def growing_from(*page_views: PageView) -> ReadingSession:
-    return ReadingSession.from_page_views(
+def begun_from(*page_views: PageView) -> ReadingSession:
+    return ReadingSession.begin(
         user_id=UserId(1), book_id=BookId(2), device_id="web", page_views=page_views
     )
 
@@ -111,13 +111,13 @@ def minutes_in(minutes: float) -> datetime:
     return STARTED + timedelta(minutes=minutes)
 
 
-class TestGrowingSession:
-    """A session the Web Reader grows takes its start, end and stop from its Page Views."""
+class TestExtendedSession:
+    """A session the Web Reader begins and extends takes its times and stop from its Page Views."""
 
     def test_it_runs_from_the_first_shown_to_the_last_ended_and_stops_at_the_last_shown(
         self,
     ) -> None:
-        session = growing_from(
+        session = begun_from(
             shown(5, seconds=30, at=minutes_in(3)),
             shown(4, seconds=90, at=minutes_in(1)),
         )
@@ -128,12 +128,12 @@ class TestGrowingSession:
 
     def test_a_session_cannot_be_begun_without_a_page_view(self) -> None:
         with pytest.raises(DomainError):
-            growing_from()
+            begun_from()
 
-    def test_adding_moves_the_end_and_the_stop_to_the_page_views_added(self) -> None:
-        session = growing_from(shown(4, seconds=60, at=minutes_in(0)))
+    def test_extending_moves_the_end_and_the_stop_to_the_page_views_it_brings(self) -> None:
+        session = begun_from(shown(4, seconds=60, at=minutes_in(0)))
 
-        session.add_page_views(
+        session.extend(
             [shown(2, seconds=60, at=minutes_in(5)), shown(6, seconds=60, at=minutes_in(2))]
         )
 
@@ -144,15 +144,15 @@ class TestGrowingSession:
     def test_a_page_view_ending_before_the_session_does_leaves_its_end(self) -> None:
         """Two writes' times drift by their network delay, so back-to-back pages can seem
         to overlap; the end never moves back for that."""
-        session = growing_from(shown(4, seconds=120, at=minutes_in(0)))
+        session = begun_from(shown(4, seconds=120, at=minutes_in(0)))
 
-        session.add_page_views([shown(5, seconds=30, at=minutes_in(1))])
+        session.extend([shown(5, seconds=30, at=minutes_in(1))])
 
         assert session.end_time == minutes_in(2)
         assert session.stop == reaching(5)
 
     def test_a_page_view_shown_before_the_session_started_is_refused(self) -> None:
-        session = growing_from(shown(4, seconds=60, at=minutes_in(10)))
+        session = begun_from(shown(4, seconds=60, at=minutes_in(10)))
 
         with pytest.raises(DomainError):
-            session.add_page_views([shown(3, seconds=60, at=minutes_in(9))])
+            session.extend([shown(3, seconds=60, at=minutes_in(9))])

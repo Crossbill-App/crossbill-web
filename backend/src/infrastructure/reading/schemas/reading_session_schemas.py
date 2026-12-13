@@ -17,7 +17,7 @@ def _as_utc(value: dt) -> dt:
     return value.astimezone(UTC)
 
 
-_SyncDatetime = Annotated[dt, AfterValidator(_as_utc)]
+_UtcDatetime = Annotated[dt, AfterValidator(_as_utc)]
 
 
 class ReadingSessionBase(BaseModel):
@@ -40,7 +40,7 @@ class StandardPageRange(BaseModel):
 # Import Highlight after ReadingSessionBase is defined to avoid circular import issues
 from src.infrastructure.reading.schemas.highlight_schemas import (  # noqa: E402
     Highlight,
-    SyncDeviceId,
+    PushDeviceId,
 )
 
 
@@ -75,22 +75,22 @@ class ReadingSession(ReadingSessionBase):
     model_config = {"from_attributes": True}
 
 
-class PageViewSyncItem(BaseModel):
-    """Schema for one Page View of a synced reading session."""
+class PageViewPushItem(BaseModel):
+    """Schema for one Page View of a pushed reading session."""
 
     start_xpoint: str = Field(..., description="Where the text on screen starts (xpoint string)")
     end_xpoint: str = Field(..., description="Where the text on screen ends (xpoint string)")
-    shown_at: _SyncDatetime = Field(..., description="When the page appeared on screen")
+    shown_at: _UtcDatetime = Field(..., description="When the page appeared on screen")
     duration_seconds: int = Field(..., description="How long the page stayed on screen")
 
 
-class ReadingSessionSyncItem(BaseModel):
-    """Schema for a single reading session in the sync request."""
+class ReadingSessionPushItem(BaseModel):
+    """Schema for a single reading session in a Push."""
 
-    start_time: _SyncDatetime = Field(..., description="Session start timestamp")
-    end_time: _SyncDatetime = Field(..., description="Session end timestamp")
-    device_id: SyncDeviceId = Field(..., min_length=1, description="Device identifier")
-    page_views: list[PageViewSyncItem] = Field(
+    start_time: _UtcDatetime = Field(..., description="Session start timestamp")
+    end_time: _UtcDatetime = Field(..., description="Session end timestamp")
+    device_id: PushDeviceId = Field(..., min_length=1, description="Device identifier")
+    page_views: list[PageViewPushItem] = Field(
         ...,
         min_length=1,
         description=(
@@ -101,8 +101,8 @@ class ReadingSessionSyncItem(BaseModel):
     )
 
 
-class ReadingSessionSyncRequest(BaseModel):
-    """Schema for syncing reading sessions from KOReader."""
+class ReadingSessionPushRequest(BaseModel):
+    """Schema for a Push of one book's reading sessions from KOReader."""
 
     client_book_id: str = Field(
         ...,
@@ -110,13 +110,13 @@ class ReadingSessionSyncRequest(BaseModel):
         max_length=255,
         description="Client-provided stable book identifier for deduplication",
     )
-    sessions: list[ReadingSessionSyncItem] = Field(
+    sessions: list[ReadingSessionPushItem] = Field(
         ..., min_length=1, description="List of reading sessions for this book"
     )
 
 
-class ReadingSessionSyncResponse(BaseModel):
-    """Schema for reading session sync response.
+class ReadingSessionPushResponse(BaseModel):
+    """Schema for the response to a Push of reading sessions.
 
     A body that fails validation is answered with 422 instead, and nothing is stored.
     """
@@ -124,7 +124,7 @@ class ReadingSessionSyncResponse(BaseModel):
     message: str = Field(..., description="Response message")
     book_id: int = Field(..., description="ID of the book for these sessions")
     created_count: int = Field(0, description="Number of sessions created")
-    skipped_duplicate_count: int = Field(0, description="Sessions skipped because already synced")
+    skipped_duplicate_count: int = Field(0, description="Sessions skipped because already pushed")
     refused_count: int = Field(
         0,
         description=(

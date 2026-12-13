@@ -1,7 +1,7 @@
 """A book whose stored EPUB is missing or unreadable answers 503 on every endpoint that opens it.
 
-The book is ``minimal.epub``, uploaded and synced by the e-reader while its EPUB was
-whole, so each endpoint reaches the point of opening the EPUB before it fails.
+The book is ``minimal.epub``, uploaded by the e-reader, with a highlight and a Reading Session
+pushed while its EPUB was whole, so each endpoint reaches the point of opening the EPUB before it fails.
 """
 
 from collections.abc import Awaitable, Callable
@@ -23,10 +23,10 @@ from tests.test_locator_ingest import (
     PLACEABLE_START,
     PLACEABLE_TEXT,
     highlight,
+    push_ereader_highlights,
+    push_ereader_sessions,
     reading_session,
     stored,
-    sync,
-    sync_sessions,
 )
 from tests.test_readium_reading_position import CH1_HREF, CH1_QUOTE, locator
 
@@ -34,7 +34,7 @@ LOCATOR = locator(CH1_HREF, quote=CH1_QUOTE)
 
 
 @dataclass(frozen=True)
-class SyncedBook:
+class PushedBook:
     client: AsyncClient
     plugin_client: AsyncClient
     book_id: int
@@ -43,7 +43,7 @@ class SyncedBook:
     epub: Path
 
 
-type Request = Callable[[SyncedBook], Awaitable[Response]]
+type Request = Callable[[PushedBook], Awaitable[Response]]
 
 
 BREAKAGES: dict[str, Callable[[Path], object]] = {
@@ -52,10 +52,10 @@ BREAKAGES: dict[str, Callable[[Path], object]] = {
 }
 
 TEXT_REQUESTS: dict[str, Request] = {
-    "highlight sync": lambda book: sync(
+    "highlight push": lambda book: push_ereader_highlights(
         book.plugin_client, [highlight("Another passage", CH1_P4, CH1_P4_END)]
     ),
-    "reading session sync": lambda book: sync_sessions(
+    "reading session push": lambda book: push_ereader_sessions(
         book.plugin_client, [reading_session("kobo-2")]
     ),
     "highlight create": lambda book: book.client.post(
@@ -89,16 +89,18 @@ PUBLICATION_REQUESTS: dict[str, Request] = {
 
 
 @pytest.fixture
-async def synced_book(
+async def pushed_book(
     client: AsyncClient,
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     uploaded_book_id: int,
     storage_dir: Path,
-) -> SyncedBook:
-    synced = await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
-    assert synced.status_code == status.HTTP_200_OK, synced.text
-    sessions = await sync_sessions(plugin_client, [reading_session("kobo-1")])
+) -> PushedBook:
+    pushed = await push_ereader_highlights(
+        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
+    )
+    assert pushed.status_code == status.HTTP_200_OK, pushed.text
+    sessions = await push_ereader_sessions(plugin_client, [reading_session("kobo-1")])
     assert sessions.status_code == status.HTTP_200_OK, sessions.text
     highlight_id = (await stored(db_session, PLACEABLE_TEXT)).id
     chapter_id = await db_session.scalar(
@@ -107,7 +109,7 @@ async def synced_book(
     book = await db_session.get_one(models.Book, uploaded_book_id)
     assert chapter_id is not None
     assert book.ebook_file is not None
-    return SyncedBook(
+    return PushedBook(
         client,
         plugin_client,
         uploaded_book_id,
@@ -125,33 +127,33 @@ def assert_unavailable(response: Response) -> None:
 @pytest.mark.parametrize("breakage", BREAKAGES.values(), ids=BREAKAGES.keys())
 @pytest.mark.parametrize("send", TEXT_REQUESTS.values(), ids=TEXT_REQUESTS.keys())
 async def test_reading_the_text_of_a_book_whose_stored_epub_is_missing_or_unreadable_answers_503(
-    synced_book: SyncedBook, breakage: Callable[[Path], object], send: Request
+    pushed_book: PushedBook, breakage: Callable[[Path], object], send: Request
 ) -> None:
-    breakage(synced_book.epub)
+    breakage(pushed_book.epub)
 
-    assert_unavailable(await send(synced_book))
+    assert_unavailable(await send(pushed_book))
 
 
 @pytest.mark.parametrize("send", PUBLICATION_REQUESTS.values(), ids=PUBLICATION_REQUESTS.keys())
 async def test_reading_the_publication_of_a_book_whose_stored_epub_is_missing_answers_503(
-    synced_book: SyncedBook, send: Request
+    pushed_book: PushedBook, send: Request
 ) -> None:
-    synced_book.epub.unlink()
+    pushed_book.epub.unlink()
 
-    assert_unavailable(await send(synced_book))
+    assert_unavailable(await send(pushed_book))
 
 
 async def test_a_file_of_a_book_whose_stored_epub_is_missing_answers_503(
-    synced_book: SyncedBook,
+    pushed_book: PushedBook,
 ) -> None:
-    manifest = await synced_book.client.get(
-        f"/api/v1/readium/books/{synced_book.book_id}/manifest.json"
+    manifest = await pushed_book.client.get(
+        f"/api/v1/readium/books/{pushed_book.book_id}/manifest.json"
     )
     assert manifest.status_code == status.HTTP_200_OK, manifest.text
-    synced_book.epub.unlink()
+    pushed_book.epub.unlink()
 
     assert_unavailable(
-        await synced_book.client.get(
-            f"/api/v1/readium/books/{synced_book.book_id}/resources/OEBPS/chapter1.xhtml"
+        await pushed_book.client.get(
+            f"/api/v1/readium/books/{pushed_book.book_id}/resources/OEBPS/chapter1.xhtml"
         )
     )

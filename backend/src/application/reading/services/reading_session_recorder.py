@@ -76,22 +76,22 @@ class ReadingSessionRecorder:
         device_id: str,
         page_views: Sequence[PageView],
     ) -> None:
-        """Store a new session grown from its first Page Views.
+        """Store a new session begun from its first Page Views.
 
-        No minimum applies: a growing session is stored however short it is so far.
+        No minimum applies: a session still being extended is stored however short it is so far.
         """
-        session = ReadingSession.from_page_views(
+        session = ReadingSession.begin(
             user_id=user_id, book_id=book_id, device_id=device_id, page_views=page_views
         )
         await self.store.insert(session)
 
-    async def add_page_views(
+    async def extend(
         self,
         session: ReadingSession,
         page_views: Sequence[PageView],
     ) -> None:
-        """Grow a stored session by Page Views shown since it started."""
-        session.add_page_views(page_views)
+        """Extend a stored session by Page Views shown since it started."""
+        session.extend(page_views)
         await self.store.update(session)
 
     def _kept(

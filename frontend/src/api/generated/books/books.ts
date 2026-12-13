@@ -846,7 +846,7 @@ export const useUpdateBook = <TError = HTTPValidationError, TContext = unknown>(
  * Delete a book and all its contents (hard delete).
  *
  * This will permanently delete the book, all its chapters, all its highlights,
- * and its stored EPUB and cover. A highlight sync for the book answers 404
+ * and its stored EPUB and cover. A highlight Push for the book answers 404
  * until its EPUB is uploaded again.
  * @summary Delete Book
  */

@@ -4,12 +4,12 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { PageViewSyncItem } from './pageViewSyncItem.ts';
+import type { PageViewPushItem } from './pageViewPushItem.ts';
 
 /**
- * Schema for a single reading session in the sync request.
+ * Schema for a single reading session in a Push.
  */
-export interface ReadingSessionSyncItem {
+export interface ReadingSessionPushItem {
   /** Session start timestamp */
   start_time: string;
   /** Session end timestamp */
@@ -24,5 +24,5 @@ export interface ReadingSessionSyncItem {
    * The session's Page Views. One that does not resolve in the book, or lasts longer than a day, is refused; a session left with none is refused. The session stopped at the start of the one shown last.
    * @minItems 1
    */
-  page_views: PageViewSyncItem[];
+  page_views: PageViewPushItem[];
 }

@@ -12,7 +12,7 @@ _MAX_PAGE_VIEW_DURATION_MS = 24 * 60 * 60 * 1000
 
 
 class PageViewRefusal(StrEnum):
-    """Why a reported Page View is not stored."""
+    """Why a received Page View is not stored."""
 
     NOT_IN_BOOK = "not_in_book"
     NOT_EXACT = "not_exact"

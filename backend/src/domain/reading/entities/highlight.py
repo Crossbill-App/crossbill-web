@@ -59,7 +59,7 @@ class Highlight(AggregateRoot[HighlightId]):
     chapter_id: ChapterId | None = None
 
     # Style
-    # The e-reader's own names, kept as sent so they can be synced back.
+    # The e-reader's own names, kept as sent so a Sync can bring them back.
     color: str = DEFAULT_COLOR
     drawing_style: str = DEFAULT_DRAWING_STYLE
 
@@ -69,7 +69,7 @@ class Highlight(AggregateRoot[HighlightId]):
     datetime: dt_module.datetime = field(kw_only=True)
     koreader_updated_at: dt_module.datetime | None = None  # Last edit on the device
     koreader_note: str | None = None  # Note written on the e-reader; not the Notes module
-    origin_device_id: str | None = None  # Device the highlight was uploaded from
+    origin_device_id: str | None = None  # Device the highlight was made on
     created_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
     updated_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
     deleted_at: dt_module.datetime | None = None
@@ -201,7 +201,7 @@ class Highlight(AggregateRoot[HighlightId]):
             drawing_style: The e-reader's name for the drawing style, stored as sent
             koreader_updated_at: Device-side time of the last edit; None until first edited
             koreader_note: Note attached to the highlight on the e-reader
-            origin_device_id: Device the upload batch came from
+            origin_device_id: Device the highlight was made on
 
         Returns:
             New Highlight instance

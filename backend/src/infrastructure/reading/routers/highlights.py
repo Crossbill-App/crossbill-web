@@ -10,9 +10,9 @@ from src.application.reading.commands.highlights.change_highlight_color_use_case
 from src.application.reading.commands.highlights.highlight_delete_use_case import (
     HighlightDeleteUseCase,
 )
-from src.application.reading.commands.highlights.highlight_upload_use_case import (
-    HighlightUploadData,
-    HighlightUploadUseCase,
+from src.application.reading.commands.highlights.highlight_push_use_case import (
+    HighlightPushUseCase,
+    PushedHighlight,
 )
 from src.application.reading.queries.highlight_search import (
     SearchChapterView,
@@ -37,8 +37,8 @@ from src.infrastructure.reading.schemas import (
     HighlightDeleteRequest,
     HighlightDeleteResponse,
     HighlightLabel,
-    HighlightSyncRequest,
-    HighlightSyncResponse,
+    HighlightPushRequest,
+    HighlightPushResponse,
 )
 from src.infrastructure.reading.schemas.highlight_builders import build_highlight_schema
 
@@ -61,23 +61,23 @@ def _build_chapter_schema(chapter: SearchChapterView) -> ChapterWithHighlights:
     )
 
 
-# Gated per route: only the KOReader plugin syncs, the rest serves the web app.
+# Gated per route: only the KOReader plugin pushes, the rest serves the web app.
 @router.post(
     "/highlights/sync",
-    response_model=HighlightSyncResponse,
+    response_model=HighlightPushResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_koreader_plugin)],
     responses=UPGRADE_REQUIRED_RESPONSES | EPUB_UNAVAILABLE_RESPONSES,
 )
-async def sync_highlights(
-    request: HighlightSyncRequest,
+async def push_highlights(
+    request: HighlightPushRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: HighlightUploadUseCase = Depends(
-        inject_use_case(container.reading.highlight_upload_use_case)
+    use_case: HighlightPushUseCase = Depends(
+        inject_use_case(container.reading.highlight_push_use_case)
     ),
-) -> HighlightSyncResponse:
+) -> HighlightPushResponse:
     """
-    Sync highlights from KOReader.
+    Store a Push of one book's highlights from KOReader.
 
     Adds highlights to the book with ``client_book_id``, with automatic deduplication.
     Duplicates are identified by book and highlighted text alone: a highlight's
@@ -94,17 +94,17 @@ async def sync_highlights(
     \f
     Args:
         request: The book's client_book_id, its highlights and the removed ids
-        use_case: HighlightUploadUseCase injected via dependency container
+        use_case: HighlightPushUseCase injected via dependency container
 
     Returns:
-        HighlightSyncResponse with sync statistics
+        HighlightPushResponse with the Push's counts
 
     Raises:
         BookNotFoundError: If no book matches client_book_id (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    highlight_data_list = [
-        HighlightUploadData(
+    highlights = [
+        PushedHighlight(
             text=h.text,
             start_xpoint=h.start_xpoint,
             end_xpoint=h.end_xpoint,
@@ -118,15 +118,15 @@ async def sync_highlights(
         for h in request.highlights
     ]
 
-    result = await use_case.upload_highlights(
+    result = await use_case.push_highlights(
         client_book_id=request.client_book_id,
-        highlight_data_list=highlight_data_list,
+        highlights=highlights,
         user_id=current_user.id.value,
         device_id=request.device_id,
         removed_ids=request.removed_ids,
     )
 
-    return HighlightSyncResponse(
+    return HighlightPushResponse(
         highlights_created=result.created,
         highlights_skipped=result.duplicates,
         highlights_removed=result.withheld,
@@ -194,7 +194,7 @@ async def delete_highlights(
     Soft delete highlights from a book.
 
     This performs a soft delete by marking the highlights as deleted, and
-    deletes their bookmarks and flashcards. A sync does not recreate a deleted
+    deletes their bookmarks and flashcards. A Push does not recreate a deleted
     highlight unless the device sends it flagged ``is_new``, which brings the
     highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
     left out of the count.

@@ -21,7 +21,7 @@ class BookRepository:
         """
         Find book by client-provided book ID.
 
-        Used during highlight upload to check if book already exists.
+        Used by a Push to find the book it belongs to.
         """
         stmt = (
             select(BookORM)

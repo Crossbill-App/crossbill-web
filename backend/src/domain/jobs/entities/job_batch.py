@@ -14,9 +14,9 @@ class JobBatchType(StrEnum):
     """Supported batch job types.
 
     Embedding work carries two: ``CONTENT_EMBEDDING`` for batches a write raises
-    (an upload), ``CONTENT_EMBEDDING_BACKFILL`` for the user-triggered
-    reconcile. Only the latter is limited to one active batch per user, so an
-    upload is never refused because a backfill is running.
+    (a highlight Push), ``CONTENT_EMBEDDING_BACKFILL`` for the user-triggered
+    reconcile. Only the latter is limited to one active batch per user, so a
+    Push is never refused because a backfill is running.
     """
 
     CHAPTER_DIGEST = "chapter_digest"

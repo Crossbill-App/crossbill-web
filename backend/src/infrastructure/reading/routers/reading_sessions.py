@@ -4,9 +4,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from src.application.reading.commands.reading_sessions.reading_session_upload_use_case import (
-    ReadingSessionUploadData,
-    ReadingSessionUploadUseCase,
+from src.application.reading.commands.reading_sessions.reading_session_push_use_case import (
+    PushedReadingSession,
+    ReadingSessionPushUseCase,
     XPointPageView,
 )
 from src.application.reading.queries.get_book_reading_sessions_use_case import (
@@ -28,8 +28,8 @@ from src.infrastructure.reading.schemas import (
     Highlight,
     HighlightLabel,
     ReadingSession,
-    ReadingSessionSyncRequest,
-    ReadingSessionSyncResponse,
+    ReadingSessionPushRequest,
+    ReadingSessionPushResponse,
     StandardPageRange,
 )
 
@@ -82,40 +82,40 @@ def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
     )
 
 
-# Gated per route: only the KOReader plugin syncs, the rest serves the web app.
+# Gated per route: only the KOReader plugin pushes, the rest serves the web app.
 @router.post(
     "/reading_sessions/sync",
-    response_model=ReadingSessionSyncResponse,
+    response_model=ReadingSessionPushResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_koreader_plugin)],
     responses=UPGRADE_REQUIRED_RESPONSES | EPUB_UNAVAILABLE_RESPONSES,
 )
-async def sync_reading_sessions(
-    request: ReadingSessionSyncRequest,
+async def push_reading_sessions(
+    request: ReadingSessionPushRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: ReadingSessionUploadUseCase = Depends(
-        inject_use_case(container.reading.reading_session_upload_use_case)
+    use_case: ReadingSessionPushUseCase = Depends(
+        inject_use_case(container.reading.reading_session_push_use_case)
     ),
-) -> ReadingSessionSyncResponse:
+) -> ReadingSessionPushResponse:
     """
-    Sync reading sessions from KOReader for a single book.
+    Store a Push of one book's reading sessions from KOReader.
 
     All sessions in a request must be for the same book.
 
     \f
     Args:
         request: The book's client_book_id and its reading sessions
-        use_case: ReadingSessionUploadUseCase injected via dependency container
+        use_case: ReadingSessionPushUseCase injected via dependency container
 
     Returns:
-        ReadingSessionSyncResponse with sync statistics
+        ReadingSessionPushResponse with the Push's counts
 
     Raises:
         BookNotFoundError: If no book matches client_book_id (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    session_data = [
-        ReadingSessionUploadData(
+    sessions = [
+        PushedReadingSession(
             start_time=s.start_time,
             end_time=s.end_time,
             device_id=s.device_id,
@@ -131,9 +131,9 @@ async def sync_reading_sessions(
         for s in request.sessions
     ]
 
-    result = await use_case.upload_reading_sessions(
+    result = await use_case.push_reading_sessions(
         client_book_id=request.client_book_id,
-        sessions=session_data,
+        sessions=sessions,
         user_id=current_user.id.value,
     )
 
@@ -149,7 +149,7 @@ async def sync_reading_sessions(
 
     message = ". ".join(message_parts) + "." if message_parts else "No sessions to process"
 
-    return ReadingSessionSyncResponse(
+    return ReadingSessionPushResponse(
         message=message,
         book_id=result.book_id.value,
         created_count=result.created,

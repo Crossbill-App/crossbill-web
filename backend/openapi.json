@@ -300,7 +300,7 @@
           "books"
         ],
         "summary": "Delete Book",
-        "description": "Delete a book and all its contents (hard delete).\n\nThis will permanently delete the book, all its chapters, all its highlights,\nand its stored EPUB and cover. A highlight sync for the book answers 404\nuntil its EPUB is uploaded again.",
+        "description": "Delete a book and all its contents (hard delete).\n\nThis will permanently delete the book, all its chapters, all its highlights,\nand its stored EPUB and cover. A highlight Push for the book answers 404\nuntil its EPUB is uploaded again.",
         "operationId": "delete_book",
         "security": [
           {
@@ -909,9 +909,9 @@
         "tags": [
           "highlights"
         ],
-        "summary": "Sync Highlights",
-        "description": "Sync highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
-        "operationId": "sync_highlights",
+        "summary": "Push Highlights",
+        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "operationId": "push_highlights",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -940,7 +940,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HighlightSyncRequest"
+                "$ref": "#/components/schemas/HighlightPushRequest"
               }
             }
           }
@@ -951,7 +951,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HighlightSyncResponse"
+                  "$ref": "#/components/schemas/HighlightPushResponse"
                 }
               }
             }
@@ -1116,7 +1116,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A sync does not recreate a deleted\nhighlight unless the device sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
+        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the device sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -1682,9 +1682,9 @@
         "tags": [
           "reading_sessions"
         ],
-        "summary": "Sync Reading Sessions",
-        "description": "Sync reading sessions from KOReader for a single book.\n\nAll sessions in a request must be for the same book.",
-        "operationId": "sync_reading_sessions",
+        "summary": "Push Reading Sessions",
+        "description": "Store a Push of one book's reading sessions from KOReader.\n\nAll sessions in a request must be for the same book.",
+        "operationId": "push_reading_sessions",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -1713,7 +1713,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReadingSessionSyncRequest"
+                "$ref": "#/components/schemas/ReadingSessionPushRequest"
               }
             }
           }
@@ -1724,7 +1724,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadingSessionSyncResponse"
+                  "$ref": "#/components/schemas/ReadingSessionPushResponse"
                 }
               }
             }
@@ -8544,98 +8544,6 @@
         "title": "HighlightColorLabel",
         "description": "A colour and the label it was just given."
       },
-      "HighlightCreate": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Text",
-            "description": "Highlighted text"
-          },
-          "datetime": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Datetime",
-            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
-          },
-          "start_xpoint": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Start Xpoint",
-            "description": "KOReader xpoint where the highlight starts"
-          },
-          "end_xpoint": {
-            "type": "string",
-            "minLength": 1,
-            "title": "End Xpoint",
-            "description": "KOReader xpoint where it ends"
-          },
-          "color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color",
-            "description": "Highlight color from KOReader (e.g. 'gray', 'yellow')"
-          },
-          "drawer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Drawer",
-            "description": "The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note",
-            "description": "Note attached to the highlight in KOReader"
-          },
-          "datetime_updated": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datetime Updated",
-            "description": "When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree."
-          },
-          "is_new": {
-            "type": "boolean",
-            "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "text",
-          "datetime",
-          "start_xpoint",
-          "end_xpoint"
-        ],
-        "title": "HighlightCreate",
-        "description": "Schema for creating a Highlight."
-      },
       "HighlightDeleteRequest": {
         "properties": {
           "highlight_ids": {
@@ -8808,6 +8716,183 @@
         ],
         "title": "HighlightLocatorResponse",
         "description": "Where one highlight is in the book's EPUB."
+      },
+      "HighlightPushItem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text",
+            "description": "Highlighted text"
+          },
+          "datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datetime",
+            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
+          },
+          "start_xpoint": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Start Xpoint",
+            "description": "KOReader xpoint where the highlight starts"
+          },
+          "end_xpoint": {
+            "type": "string",
+            "minLength": 1,
+            "title": "End Xpoint",
+            "description": "KOReader xpoint where it ends"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color",
+            "description": "Highlight color from KOReader (e.g. 'gray', 'yellow')"
+          },
+          "drawer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawer",
+            "description": "The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Note attached to the highlight in KOReader"
+          },
+          "datetime_updated": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datetime Updated",
+            "description": "When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree."
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "datetime",
+          "start_xpoint",
+          "end_xpoint"
+        ],
+        "title": "HighlightPushItem",
+        "description": "One highlight in a Push."
+      },
+      "HighlightPushRequest": {
+        "properties": {
+          "client_book_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Book Id",
+            "description": "Client-provided stable book identifier for deduplication"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id",
+            "description": "Identifier of the device the highlights come from"
+          },
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightPushItem"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "description": "List of highlights to push"
+          },
+          "removed_ids": {
+            "items": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Removed Ids",
+            "description": "IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent Push is harmless."
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_book_id",
+          "highlights"
+        ],
+        "title": "HighlightPushRequest",
+        "description": "Schema for a Push of one book's highlights from KOReader."
+      },
+      "HighlightPushResponse": {
+        "properties": {
+          "highlights_created": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Highlights Created",
+            "description": "Number of highlights created"
+          },
+          "highlights_skipped": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Highlights Skipped",
+            "description": "Number of highlights skipped (duplicates)"
+          },
+          "highlights_removed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Highlights Removed",
+            "description": "Number of highlights this request withheld from e-readers"
+          },
+          "highlights_refused": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Highlights Refused",
+            "description": "Number of highlights not stored because their xpoints name no place in the book's EPUB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "highlights_created",
+          "highlights_skipped",
+          "highlights_removed",
+          "highlights_refused"
+        ],
+        "title": "HighlightPushResponse",
+        "description": "Schema for the response to a Push of highlights."
       },
       "HighlightResponseBase": {
         "properties": {
@@ -9016,91 +9101,6 @@
         "title": "HighlightSearchItem",
         "description": "A matched highlight, shaped for a highlight list row.\n\n``id`` opens the highlight view at\n``/book/{book_id}/highlights?highlightId={id}``."
       },
-      "HighlightSyncRequest": {
-        "properties": {
-          "client_book_id": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Client Book Id",
-            "description": "Client-provided stable book identifier for deduplication"
-          },
-          "device_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Id",
-            "description": "Identifier of the device the highlights come from"
-          },
-          "highlights": {
-            "items": {
-              "$ref": "#/components/schemas/HighlightCreate"
-            },
-            "type": "array",
-            "title": "Highlights",
-            "description": "List of highlights to sync"
-          },
-          "removed_ids": {
-            "items": {
-              "type": "integer",
-              "minimum": 0.0
-            },
-            "type": "array",
-            "title": "Removed Ids",
-            "description": "IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent sync is harmless."
-          }
-        },
-        "type": "object",
-        "required": [
-          "client_book_id",
-          "highlights"
-        ],
-        "title": "HighlightSyncRequest",
-        "description": "Schema for syncing highlights from KOReader."
-      },
-      "HighlightSyncResponse": {
-        "properties": {
-          "highlights_created": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Highlights Created",
-            "description": "Number of highlights created"
-          },
-          "highlights_skipped": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Highlights Skipped",
-            "description": "Number of highlights skipped (duplicates)"
-          },
-          "highlights_removed": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Highlights Removed",
-            "description": "Number of highlights this request withheld from e-readers"
-          },
-          "highlights_refused": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Highlights Refused",
-            "description": "Number of highlights not stored because their xpoints name no place in the book's EPUB"
-          }
-        },
-        "type": "object",
-        "required": [
-          "highlights_created",
-          "highlights_skipped",
-          "highlights_removed",
-          "highlights_refused"
-        ],
-        "title": "HighlightSyncResponse",
-        "description": "Schema for highlight sync response."
-      },
       "JobBatchResponse": {
         "properties": {
           "id": {
@@ -9170,7 +9170,7 @@
           "gray"
         ],
         "title": "LabelableColor",
-        "description": "The nine KOReader colours: the only ones that take a label or an in-app recolouring.\n\nA sync stores whatever colour an e-reader sends; one outside this set shows in\nthe neutral colour and stays unlabelled until it joins the set. Listed in the\norder the app offers them."
+        "description": "The nine KOReader colours: the only ones that take a label or an in-app recolouring.\n\nA Push stores whatever colour an e-reader sends; one outside this set shows in\nthe neutral colour and stays unlabelled until it joins the set. Listed in the\norder the app offers them."
       },
       "LibraryActivity": {
         "properties": {
@@ -9954,7 +9954,7 @@
         "title": "NoteWithLinks",
         "description": "Note response with linked entity summaries."
       },
-      "PageViewSyncItem": {
+      "PageViewPushItem": {
         "properties": {
           "start_xpoint": {
             "type": "string",
@@ -9985,8 +9985,8 @@
           "shown_at",
           "duration_seconds"
         ],
-        "title": "PageViewSyncItem",
-        "description": "Schema for one Page View of a synced reading session."
+        "title": "PageViewPushItem",
+        "description": "Schema for one Page View of a pushed reading session."
       },
       "PageViewUpdate": {
         "properties": {
@@ -10255,7 +10255,7 @@
             },
             "type": "array",
             "title": "Page Views",
-            "description": "The Page Views seen since the last accepted write, possibly none. Each joins the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is refused."
+            "description": "The Page Views seen since the last accepted write, possibly none. Each extends the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is refused."
           },
           "recorded_at": {
             "type": "string",
@@ -10354,7 +10354,7 @@
         "title": "ReadingSession",
         "description": "Schema for ReadingSession response."
       },
-      "ReadingSessionSyncItem": {
+      "ReadingSessionPushItem": {
         "properties": {
           "start_time": {
             "type": "string",
@@ -10377,7 +10377,7 @@
           },
           "page_views": {
             "items": {
-              "$ref": "#/components/schemas/PageViewSyncItem"
+              "$ref": "#/components/schemas/PageViewPushItem"
             },
             "type": "array",
             "minItems": 1,
@@ -10392,10 +10392,10 @@
           "device_id",
           "page_views"
         ],
-        "title": "ReadingSessionSyncItem",
-        "description": "Schema for a single reading session in the sync request."
+        "title": "ReadingSessionPushItem",
+        "description": "Schema for a single reading session in a Push."
       },
-      "ReadingSessionSyncRequest": {
+      "ReadingSessionPushRequest": {
         "properties": {
           "client_book_id": {
             "type": "string",
@@ -10406,7 +10406,7 @@
           },
           "sessions": {
             "items": {
-              "$ref": "#/components/schemas/ReadingSessionSyncItem"
+              "$ref": "#/components/schemas/ReadingSessionPushItem"
             },
             "type": "array",
             "minItems": 1,
@@ -10419,10 +10419,10 @@
           "client_book_id",
           "sessions"
         ],
-        "title": "ReadingSessionSyncRequest",
-        "description": "Schema for syncing reading sessions from KOReader."
+        "title": "ReadingSessionPushRequest",
+        "description": "Schema for a Push of one book's reading sessions from KOReader."
       },
-      "ReadingSessionSyncResponse": {
+      "ReadingSessionPushResponse": {
         "properties": {
           "message": {
             "type": "string",
@@ -10443,7 +10443,7 @@
           "skipped_duplicate_count": {
             "type": "integer",
             "title": "Skipped Duplicate Count",
-            "description": "Sessions skipped because already synced",
+            "description": "Sessions skipped because already pushed",
             "default": 0
           },
           "refused_count": {
@@ -10458,8 +10458,8 @@
           "message",
           "book_id"
         ],
-        "title": "ReadingSessionSyncResponse",
-        "description": "Schema for reading session sync response.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
+        "title": "ReadingSessionPushResponse",
+        "description": "Schema for the response to a Push of reading sessions.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
       },
       "ReadiumLink": {
         "properties": {
@@ -10804,7 +10804,7 @@
                 "type": "null"
               }
             ],
-            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session synced from an e-reader. Null when the book has been read nowhere."
+            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session pushed from an e-reader. Null when the book has been read nowhere."
           },
           "recorded_at": {
             "anyOf": [
@@ -10932,7 +10932,7 @@
           "datetime"
         ],
         "title": "SelectionHighlightCreate",
-        "description": "What the reader sends when they have highlighted a passage.\n\nNamed for the selection rather than for the highlight because the KOReader\nsync's own upload item is already ``HighlightCreate``, and two schemas of\nthat name would leave every generated client calling both by their full\nmodule paths."
+        "description": "What the reader sends when they have highlighted a passage."
       },
       "SendChatMessageRequest": {
         "properties": {

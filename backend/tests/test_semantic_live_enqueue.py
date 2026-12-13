@@ -1,7 +1,7 @@
 """Tests for embedding jobs enqueued as a side effect of a write.
 
 The subject is the seam, not the embedding: what these pin is *which* units a
-create, an edit or an upload hands to the queue, and -- at least as important --
+create, an edit or a Push hands to the queue, and -- at least as important --
 that a queue which is off or broken never costs the user their write.
 
 ``embeddings_enabled`` / ``embeddings_disabled`` move the feature gate, which
@@ -26,10 +26,10 @@ from tests.semantic_helpers import (
     EMBEDDING_TASK,
     embeddings_disabled,
     embeddings_enabled,
-    upload_highlights,
+    push_highlights,
 )
 
-#: Patch target for the slice size, so an upload can be cut into several jobs
+#: Patch target for the slice size, so a Push can be cut into several jobs
 #: without posting 33 highlights.
 SLICE_SIZE = "src.application.semantic.batching.EMBEDDING_SLICE_SIZE"
 
@@ -54,11 +54,11 @@ async def create_note(client: AsyncClient, book: Book) -> dict[str, Any]:
     return response.json()["note"]
 
 
-async def upload_one_highlight(
+async def push_one_highlight(
     plugin_client: AsyncClient, db_session: AsyncSession, job_queue: FakeJobQueue
 ) -> models.Highlight:
-    """Upload REHIGHLIGHTED_TEXT and hand back its row, with the queue reset after."""
-    await upload_highlights(plugin_client, "book-1", REHIGHLIGHTED_TEXT)
+    """Push REHIGHLIGHTED_TEXT and hand back its row, with the queue reset after."""
+    await push_highlights(plugin_client, "book-1", REHIGHLIGHTED_TEXT)
     stored = (await db_session.execute(select(models.Highlight))).scalars().one()
     job_queue.enqueued.clear()
     return stored
@@ -175,7 +175,7 @@ class TestNoteWrites:
         assert stored.title == "Guilt"
 
 
-class TestHighlightUpload:
+class TestHighlightPush:
     async def test_enqueues_a_batch_covering_exactly_the_created_highlights(
         self,
         plugin_client: AsyncClient,
@@ -186,7 +186,7 @@ class TestHighlightUpload:
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            result = await upload_highlights(plugin_client, "book-1", "first idea", "second idea")
+            result = await push_highlights(plugin_client, "book-1", "first idea", "second idea")
 
         assert result["highlights_created"] == 2
         stored_ids = set(
@@ -199,18 +199,18 @@ class TestHighlightUpload:
     async def test_duplicates_are_not_re_enqueued(
         self, plugin_client: AsyncClient, job_queue: FakeJobQueue, create_book: CreateBookFunc
     ) -> None:
-        """A KOReader sync resends the whole book, so this is the common case.
+        """A KOReader Push resends the whole book, so this is the common case.
 
         Enqueuing the deduplicated ids would mean re-embedding every highlight
-        in a book on every sync -- the job would find them current and skip, but
+        in a book on every Push -- the job would find them current and skip, but
         only after a queue round trip each.
         """
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            await upload_highlights(plugin_client, "book-1", "first idea")
+            await push_highlights(plugin_client, "book-1", "first idea")
             job_queue.enqueued.clear()
-            second = await upload_highlights(plugin_client, "book-1", "first idea", "second idea")
+            second = await push_highlights(plugin_client, "book-1", "first idea", "second idea")
 
         assert (second["highlights_created"], second["highlights_skipped"]) == (1, 1)
         assert len(embedding_calls(job_queue)) == 1
@@ -229,7 +229,7 @@ class TestHighlightUpload:
         monkeypatch.setattr(SLICE_SIZE, 2)
 
         with embeddings_enabled():
-            await upload_highlights(plugin_client, "book-1", "a", "b", "c", "d", "e")
+            await push_highlights(plugin_client, "book-1", "a", "b", "c", "d", "e")
 
         calls = embedding_calls(job_queue)
         assert [len(call["content_ids"]) for call in calls] == [2, 2, 1]
@@ -239,7 +239,7 @@ class TestHighlightUpload:
         assert batch.batch_type == "content_embedding"
         assert {call["batch_id"] for call in calls} == {batch.id}
 
-    async def test_a_broken_queue_does_not_fail_the_upload(
+    async def test_a_broken_queue_does_not_fail_the_push(
         self,
         plugin_client: AsyncClient,
         job_queue: FakeJobQueue,
@@ -250,7 +250,7 @@ class TestHighlightUpload:
         job_queue.fail_after = 0
 
         with embeddings_enabled():
-            result = await upload_highlights(plugin_client, "book-1", "first idea", "second idea")
+            result = await push_highlights(plugin_client, "book-1", "first idea", "second idea")
 
         assert result["highlights_created"] == 2
         texts = (await db_session.execute(select(models.Highlight.text))).scalars().all()
@@ -268,7 +268,7 @@ class TestHighlightUpload:
         book = await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            stored = await upload_one_highlight(plugin_client, db_session, job_queue)
+            stored = await push_one_highlight(plugin_client, db_session, job_queue)
             deletion = await client.request(
                 "DELETE",
                 f"/api/v1/books/{book.id}/highlight",
@@ -293,21 +293,21 @@ class TestHighlightUpload:
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            stored = await upload_one_highlight(plugin_client, db_session, job_queue)
+            stored = await push_one_highlight(plugin_client, db_session, job_queue)
             returned = await rehighlight(plugin_client, removed_ids=[stored.id])
 
         assert returned["highlights_removed"] == 1
         assert embedding_calls(job_queue) == []
 
-    async def test_an_upload_that_creates_nothing_enqueues_nothing(
+    async def test_a_push_that_creates_nothing_enqueues_nothing(
         self, plugin_client: AsyncClient, job_queue: FakeJobQueue, create_book: CreateBookFunc
     ) -> None:
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            await upload_highlights(plugin_client, "book-1", "first idea")
+            await push_highlights(plugin_client, "book-1", "first idea")
             job_queue.enqueued.clear()
-            repeat = await upload_highlights(plugin_client, "book-1", "first idea")
+            repeat = await push_highlights(plugin_client, "book-1", "first idea")
 
         assert repeat["highlights_created"] == 0
         assert embedding_calls(job_queue) == []

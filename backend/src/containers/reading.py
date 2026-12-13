@@ -21,11 +21,9 @@ from src.application.reading.commands.highlights.change_highlight_color_use_case
 from src.application.reading.commands.highlights.highlight_delete_use_case import (
     HighlightDeleteUseCase,
 )
-from src.application.reading.commands.highlights.highlight_upload_use_case import (
-    HighlightUploadUseCase,
-)
-from src.application.reading.commands.reading_sessions.reading_session_upload_use_case import (
-    ReadingSessionUploadUseCase,
+from src.application.reading.commands.highlights.highlight_push_use_case import HighlightPushUseCase
+from src.application.reading.commands.reading_sessions.reading_session_push_use_case import (
+    ReadingSessionPushUseCase,
 )
 from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_id_use_case import (
     AddTagToHighlightByIdUseCase,
@@ -150,8 +148,8 @@ class ReadingContainer(containers.DeclarativeContainer):
         transaction=transaction,
         embedding_repository=embedding_repository,
     )
-    highlight_upload_use_case = providers.Factory(
-        HighlightUploadUseCase,
+    highlight_push_use_case = providers.Factory(
+        HighlightPushUseCase,
         highlight_recorder=highlight_recorder,
         highlight_store=highlight_store,
         transaction=transaction,
@@ -196,8 +194,8 @@ class ReadingContainer(containers.DeclarativeContainer):
     )
 
     # Reading sessions
-    reading_session_upload_use_case = providers.Factory(
-        ReadingSessionUploadUseCase,
+    reading_session_push_use_case = providers.Factory(
+        ReadingSessionPushUseCase,
         recorder=reading_session_recorder,
         transaction=transaction,
         book_repository=book_repository,

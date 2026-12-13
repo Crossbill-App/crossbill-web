@@ -46,7 +46,7 @@ def _not_the_web_reader(device_id: str) -> str:
     return device_id
 
 
-SyncDeviceId = Annotated[
+PushDeviceId = Annotated[
     str, StringConstraints(max_length=100), AfterValidator(_not_the_web_reader)
 ]
 
@@ -65,8 +65,8 @@ class HighlightBase(BaseModel):
     )
 
 
-class HighlightCreate(HighlightBase):
-    """Schema for creating a Highlight."""
+class HighlightPushItem(HighlightBase):
+    """One highlight in a Push."""
 
     start_xpoint: str = Field(
         ..., min_length=1, description="KOReader xpoint where the highlight starts"
@@ -189,8 +189,8 @@ class Highlight(HighlightResponseBase):
     flashcards: list[Flashcard] = Field(..., description="List of flashcards for this highlight")
 
 
-class HighlightSyncRequest(BaseModel):
-    """Schema for syncing highlights from KOReader."""
+class HighlightPushRequest(BaseModel):
+    """Schema for a Push of one book's highlights from KOReader."""
 
     client_book_id: str = Field(
         ...,
@@ -198,22 +198,22 @@ class HighlightSyncRequest(BaseModel):
         max_length=255,
         description="Client-provided stable book identifier for deduplication",
     )
-    device_id: SyncDeviceId | None = Field(
+    device_id: PushDeviceId | None = Field(
         None, description="Identifier of the device the highlights come from"
     )
-    highlights: list[HighlightCreate] = Field(..., description="List of highlights to sync")
+    highlights: list[HighlightPushItem] = Field(..., description="List of highlights to push")
     removed_ids: list[Annotated[int, Field(ge=0)]] = Field(
         default_factory=list,
         description=(
             "IDs of highlights the reader deleted on the e-reader. They are withheld "
             "from every e-reader's pull and kept whole on the web. Unknown, foreign "
-            "and already withheld IDs are ignored, so a re-sent sync is harmless."
+            "and already withheld IDs are ignored, so a re-sent Push is harmless."
         ),
     )
 
 
-class HighlightSyncResponse(BaseModel):
-    """Schema for highlight sync response."""
+class HighlightPushResponse(BaseModel):
+    """Schema for the response to a Push of highlights."""
 
     highlights_created: int = Field(..., ge=0, description="Number of highlights created")
     highlights_skipped: int = Field(

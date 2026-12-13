@@ -1,7 +1,7 @@
 """The highlight-locator routes -- a book's whole list and one highlight (R4.3, #829).
 
 Each Locator is derived from the highlight's xpoints against the book's EPUB,
-``minimal.epub``, when the route is read. The xpoints are the ones the sync tests
+``minimal.epub``, when the route is read. The xpoints are the ones the Push tests
 place in it.
 """
 

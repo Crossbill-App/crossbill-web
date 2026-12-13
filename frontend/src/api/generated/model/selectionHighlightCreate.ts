@@ -9,11 +9,6 @@ import type { LabelableColor } from './labelableColor.ts';
 
 /**
  * What the reader sends when they have highlighted a passage.
- *
- * Named for the selection rather than for the highlight because the KOReader
- * sync's own upload item is already ``HighlightCreate``, and two schemas of
- * that name would leave every generated client calling both by their full
- * module paths.
  */
 export interface SelectionHighlightCreate {
   /** What the reader selected. Unlike the reading position's locator this one must quote its `text.highlight`: that is the selected text, and it is both what gets anchored in the book and what gets stored as the highlight. */

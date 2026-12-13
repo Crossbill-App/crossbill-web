@@ -13,7 +13,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     PageViewLimits,
-    place_reported_page_views,
+    place_received_page_views,
 )
 from src.application.web_reader.locator_placement import (
     ACCEPTED_FOR_POSITION,
@@ -37,8 +37,8 @@ from src.domain.web_reader.exceptions import OvertakenReadingPositionError
 
 logger = structlog.get_logger(__name__)
 
-# A failed batch is resent with the next write, so a Page View can wait to be sent
-# while the reader is away, but not for days.
+# The Page Views of a failed write are resent with the next one, so a Page View can wait
+# to be sent while the reader is away, but not for days.
 PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 
@@ -51,8 +51,8 @@ class SaveReadingPositionUseCase:
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser
     reading reach the progress bar and the reading statistics without either knowing
-    the web reader exists. Which session each joins is the :class:`ReadingSessionAssigner`'s
-    to decide, by the Page View's own time.
+    the web reader exists. Which session each is assigned to is the
+    :class:`ReadingSessionAssigner`'s to decide, by the Page View's own time.
     """
 
     def __init__(
@@ -123,7 +123,7 @@ class SaveReadingPositionUseCase:
             book, self.file_repository, self.book_locations_service
         )
         placement = await place_or_refuse(book_locations, locator, ACCEPTED_FOR_POSITION, book.id)
-        placed = await place_reported_page_views(
+        placed = await place_received_page_views(
             book.id,
             page_views,
             partial(place_locator_page_view, book_locations),

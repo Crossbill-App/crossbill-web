@@ -370,7 +370,7 @@ async def test_marking_a_passage_again_brings_back_the_highlight_that_was_delete
 ) -> None:
     # A deleted row cannot be replaced by a second one -- the content hash is unique
     # per book -- so a deliberate re-selection brings the stored one back, as a
-    # KOReader push flagged new on its device does.
+    # KOReader Push flagged new on its device does.
     gone = await create_test_highlight(
         db_session,
         book=readable_book,

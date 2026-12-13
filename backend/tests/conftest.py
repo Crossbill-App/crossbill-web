@@ -313,7 +313,7 @@ FIRST_TEN_CHARACTERS_SPAN = span_values(FIRST_TEN_CHARACTERS_PLACEMENT)
 
 
 def device_datetime(value: str) -> dt:
-    """Parse a KOReader timestamp, the way the sync boundary does.
+    """Parse a KOReader timestamp, the way the Push boundary does.
 
     Tests read better writing the device's own format, but the column and every
     layer above it now hold a real datetime.

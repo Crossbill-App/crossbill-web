@@ -96,7 +96,7 @@ async def test_a_passage_marked_again_on_purpose_brings_its_stored_copy_back(
 ) -> None:
     row, deleted, _ = gone
 
-    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=True)])
+    recorded = await recorder.record(*ids_of(test_book), [made(revive=True)])
 
     assert (recorded.created, recorded.duplicates, recorded.revived) == ([], 1, 1)
     [matched] = recorded.matched
@@ -118,7 +118,7 @@ async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
 ) -> None:
     row, deleted, withheld = gone
 
-    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=False)])
+    recorded = await recorder.record(*ids_of(test_book), [made(revive=False)])
 
     assert (recorded.created, recorded.to_embed) == ([], [])
     assert (recorded.duplicates, recorded.revived) == (1, 0)
@@ -136,30 +136,28 @@ async def test_a_live_copy_marked_again_is_matched_as_it_is(
 ) -> None:
     live = await stored_copy(db_session, test_book, deleted=False, withheld=False)
 
-    recorded = await recorder.record_highlights(*ids_of(test_book), [made(revive=True)])
+    recorded = await recorder.record(*ids_of(test_book), [made(revive=True)])
 
     assert (recorded.created, recorded.to_embed) == ([], [])
     assert (recorded.duplicates, recorded.revived) == (1, 0)
     assert [highlight.id.value for highlight in recorded.matched] == [live.id]
 
 
-async def test_one_deliberate_copy_in_a_batch_is_enough_to_revive_the_passage(
+async def test_one_deliberate_copy_among_those_recorded_together_revives_the_passage(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     gone = await stored_copy(db_session, test_book, deleted=True, withheld=True)
 
-    recorded = await recorder.record_highlights(
-        *ids_of(test_book), [made(revive=False), made(revive=True)]
-    )
+    recorded = await recorder.record(*ids_of(test_book), [made(revive=False), made(revive=True)])
 
     assert (recorded.duplicates, recorded.revived) == (2, 1)
     assert [highlight_id.value for highlight_id in recorded.to_embed] == [gone.id]
 
 
-async def test_of_one_new_passage_in_a_batch_the_first_is_stored_and_embedded(
+async def test_of_one_new_passage_recorded_together_the_first_is_stored_and_embedded(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
-    recorded = await recorder.record_highlights(
+    recorded = await recorder.record(
         *ids_of(test_book),
         [
             made(revive=False, note="first"),

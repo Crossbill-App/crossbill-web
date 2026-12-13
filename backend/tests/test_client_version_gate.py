@@ -53,7 +53,7 @@ EXPECTED_GATED_OPERATIONS = {
 
 HTTP_METHODS = {"GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE"}
 
-HIGHLIGHT_SYNC = {
+HIGHLIGHT_PUSH = {
     "client_book_id": CLIENT_BOOK_ID,
     "highlights": [
         {
@@ -65,7 +65,7 @@ HIGHLIGHT_SYNC = {
     ],
 }
 
-SESSION_SYNC = {
+SESSION_PUSH = {
     "client_book_id": CLIENT_BOOK_ID,
     "sessions": [
         {
@@ -141,20 +141,20 @@ async def test_every_gated_route_rejects_a_client_that_names_none(
     assert response.json() == expected_body(received_version=None)
 
 
-async def test_highlight_sync_writes_nothing_for_a_client_that_names_none(
+async def test_highlight_push_writes_nothing_for_a_client_that_names_none(
     client: AsyncClient, db_session: AsyncSession, gated_book: models.Book
 ) -> None:
-    response = await client.post("/api/v1/highlights/sync", json=HIGHLIGHT_SYNC)
+    response = await client.post("/api/v1/highlights/sync", json=HIGHLIGHT_PUSH)
 
     assert response.status_code == status.HTTP_426_UPGRADE_REQUIRED, response.text
     stored = await db_session.execute(select(models.Highlight))
     assert stored.scalars().all() == []
 
 
-async def test_reading_session_sync_writes_nothing_for_a_client_that_names_none(
+async def test_reading_session_push_writes_nothing_for_a_client_that_names_none(
     client: AsyncClient, db_session: AsyncSession, gated_book: models.Book
 ) -> None:
-    response = await client.post("/api/v1/reading_sessions/sync", json=SESSION_SYNC)
+    response = await client.post("/api/v1/reading_sessions/sync", json=SESSION_PUSH)
 
     assert response.status_code == status.HTTP_426_UPGRADE_REQUIRED, response.text
     stored = await db_session.execute(select(models.ReadingSession))

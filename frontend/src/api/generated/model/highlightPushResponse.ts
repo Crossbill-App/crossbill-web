@@ -6,9 +6,9 @@
  */
 
 /**
- * Schema for highlight sync response.
+ * Schema for the response to a Push of highlights.
  */
-export interface HighlightSyncResponse {
+export interface HighlightPushResponse {
   /**
    * Number of highlights created
    * @minimum 0

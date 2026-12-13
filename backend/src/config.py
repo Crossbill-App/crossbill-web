@@ -163,7 +163,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOW_USER_REGISTRATIONS", "ALLOW_USER_REGISTRATION"),
     )
 
-    # The least Reading Time a Reading Session synced from KOReader needs to be kept.
+    # The least Reading Time a Reading Session pushed from KOReader needs to be kept.
     MINIMUM_READING_TIME_SECONDS: int = 120
     # A retired name of MINIMUM_READING_TIME_SECONDS. Setting it refuses to start, so a
     # deployment that sets it is not given the default unnoticed.

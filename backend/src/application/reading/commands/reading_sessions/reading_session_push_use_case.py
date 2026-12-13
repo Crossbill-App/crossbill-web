@@ -1,4 +1,4 @@
-"""Use case for uploading reading sessions with deduplication and highlight linking."""
+"""Use case for a Push of one book's Reading Sessions from an e-reader."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     place_between,
-    place_reported_page_views,
+    place_received_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
     PlacedSession,
@@ -37,7 +37,7 @@ logger = structlog.get_logger(__name__)
 
 @dataclass(frozen=True)
 class XPointPageView:
-    """A Page View KOReader reports: the xpoints of its first and last characters."""
+    """A Page View KOReader pushes: the xpoints of its first and last characters."""
 
     xpoints: XPointRange
     shown_at: datetime
@@ -45,8 +45,8 @@ class XPointPageView:
 
 
 @dataclass(frozen=True)
-class ReadingSessionUploadData:
-    """A session KOReader reports, its Page Views parsed but not yet placed."""
+class PushedReadingSession:
+    """A session KOReader pushes, its Page Views parsed but not yet placed."""
 
     start_time: datetime
     end_time: datetime
@@ -55,8 +55,8 @@ class ReadingSessionUploadData:
 
 
 @dataclass
-class ReadingSessionUploadResult:
-    """Result of upload operation."""
+class ReadingSessionPushResult:
+    """What one Push created, its Duplicates and what it refused."""
 
     book_id: BookId
     created: int
@@ -64,8 +64,8 @@ class ReadingSessionUploadResult:
     refused: int
 
 
-class ReadingSessionUploadUseCase:
-    """Use case for uploading and processing reading sessions."""
+class ReadingSessionPushUseCase:
+    """Use case for a Push of one book's Reading Sessions."""
 
     def __init__(
         self,
@@ -81,14 +81,14 @@ class ReadingSessionUploadUseCase:
         self.book_locations_service = book_locations_service
         self.file_repository = file_repository
 
-    async def upload_reading_sessions(
+    async def push_reading_sessions(
         self,
         client_book_id: str,
-        sessions: list[ReadingSessionUploadData],
+        sessions: list[PushedReadingSession],
         user_id: int,
-    ) -> ReadingSessionUploadResult:
+    ) -> ReadingSessionPushResult:
         """
-        Process reading session upload from KOReader for a single book.
+        Store a Push of one book's Reading Sessions from KOReader.
 
         This method:
         1. Looks up the book by client_book_id and opens its EPUB
@@ -102,14 +102,14 @@ class ReadingSessionUploadUseCase:
             user_id: ID of the user
 
         Returns:
-            ReadingSessionUploadResult with upload statistics
+            ReadingSessionPushResult with the Push's counts
 
         Raises:
             BookNotFoundError: If the user has no such book
             EpubUnavailableError: If the book's stored EPUB is missing or cannot be read
         """
         logger.info(
-            "processing_reading_session_upload",
+            "processing_reading_session_push",
             session_count=len(sessions),
             client_book_id=client_book_id,
         )
@@ -119,7 +119,7 @@ class ReadingSessionUploadUseCase:
 
         if not book:
             logger.error(
-                "book_not_found_for_reading_session_upload",
+                "book_not_found_for_reading_session_push",
                 client_book_id=client_book_id,
             )
             raise BookNotFoundError(client_book_id)
@@ -134,25 +134,25 @@ class ReadingSessionUploadUseCase:
                 start_time=item.start_time,
                 end_time=item.end_time,
                 device_id=item.device_id,
-                page_views=await place_reported_page_views(book.id, item.page_views, place),
+                page_views=await place_received_page_views(book.id, item.page_views, place),
             )
             for item in sessions
         ]
         recorded = await self.recorder.record(book.id, user_id_vo, placed)
         await self.transaction.commit()
 
-        # Last, so the stamp says the push landed rather than that it was attempted
+        # Last, so the stamp says the Push landed rather than that it was attempted
         book.mark_as_synced()
         await self.book_repository.save(book)
 
         logger.info(
-            "reading_session_upload_complete",
+            "reading_session_push_complete",
             created=recorded.created,
             duplicates=recorded.duplicates,
             refused=recorded.refused,
         )
 
-        return ReadingSessionUploadResult(
+        return ReadingSessionPushResult(
             book_id=book.id,
             created=recorded.created,
             duplicates=recorded.duplicates,
@@ -161,10 +161,10 @@ class ReadingSessionUploadUseCase:
 
 
 def _place_xpoint_page_view(
-    book_locations: BookLocations, report: XPointPageView
+    book_locations: BookLocations, page_view: XPointPageView
 ) -> Placement | PageViewRefusal:
-    start = book_locations.offset_of(report.xpoints.start)
-    end = book_locations.offset_of(report.xpoints.end)
+    start = book_locations.offset_of(page_view.xpoints.start)
+    end = book_locations.offset_of(page_view.xpoints.end)
     if start is None or end is None:
         return PageViewRefusal.NOT_IN_BOOK
-    return place_between(report.xpoints, start, end)
+    return place_between(page_view.xpoints, start, end)

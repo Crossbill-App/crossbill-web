@@ -504,13 +504,13 @@ class TestDeleteHighlights:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-class TestHighlightSyncWithSoftDelete:
-    """Test suite for highlight sync with soft-deleted highlights."""
+class TestHighlightPushWithSoftDelete:
+    """Test suite for a highlight Push with soft-deleted highlights."""
 
-    async def test_sync_skips_soft_deleted_highlights(
+    async def test_push_skips_soft_deleted_highlights(
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
-        """Test that sync does not recreate soft-deleted highlights."""
+        """Test that a Push does not recreate soft-deleted highlights."""
         # Create book with soft-deleted highlight and matching client_book_id
         book = await create_test_book(
             db_session=db_session,
@@ -530,7 +530,7 @@ class TestHighlightSyncWithSoftDelete:
             deleted_at=datetime.now(UTC),
         )
 
-        # Try to sync the same highlight again
+        # Try to push the same highlight again
         payload = {
             "client_book_id": "test-client-book-id",
             "highlights": [
@@ -556,10 +556,10 @@ class TestHighlightSyncWithSoftDelete:
         assert len(highlights) == 1
         assert highlights[0].deleted_at is not None
 
-    async def test_sync_creates_new_highlights_skips_deleted(
+    async def test_push_creates_new_highlights_skips_deleted(
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
-        """Test that sync creates new highlights but skips deleted ones."""
+        """Test that a Push creates new highlights but skips deleted ones."""
         # This test needs specific book without ISBN to test author-based matching
         book = await create_test_book(
             db_session=db_session,
@@ -579,7 +579,7 @@ class TestHighlightSyncWithSoftDelete:
             deleted_at=datetime.now(UTC),
         )
 
-        # Sync with the deleted highlight and a new one
+        # Push the deleted highlight and a new one
         payload = {
             "client_book_id": "test-client-book-id-2",
             "highlights": [
@@ -1159,16 +1159,16 @@ class TestBookLastSynced:
 
         assert row["last_synced"] is None
 
-    async def test_highlight_sync_stamps_last_synced(
+    async def test_highlight_push_stamps_last_synced(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
         create_book: CreateBookFunc,
     ) -> None:
-        """A successful highlight push records when the device sent it."""
+        """A successful highlight Push records when the device sent it."""
         await create_book({"client_book_id": "synced-book", "title": "Synced Book"})
 
-        upload = await plugin_client.post(
+        pushed = await plugin_client.post(
             "/api/v1/highlights/sync",
             json={
                 "client_book_id": "synced-book",
@@ -1182,7 +1182,7 @@ class TestBookLastSynced:
                 ],
             },
         )
-        assert upload.json()["highlights_created"] == 1
+        assert pushed.json()["highlights_created"] == 1
 
         row = await self._list_row(client, "synced-book")
 
@@ -1190,16 +1190,16 @@ class TestBookLastSynced:
         stamped = parse_stamp(row["last_synced"])
         assert (datetime.now(UTC) - stamped).total_seconds() < 60
 
-    async def test_reading_session_sync_stamps_last_synced(
+    async def test_reading_session_push_stamps_last_synced(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
         create_book: CreateBookFunc,
     ) -> None:
-        """A push carrying only reading sessions counts as a sync too."""
+        """A Push of only reading sessions stamps last_synced too."""
         await create_book({"client_book_id": "session-book", "title": "Session Book"})
 
-        upload = await plugin_client.post(
+        pushed = await plugin_client.post(
             "/api/v1/reading_sessions/sync",
             json={
                 "client_book_id": "session-book",
@@ -1213,7 +1213,7 @@ class TestBookLastSynced:
                 ],
             },
         )
-        assert upload.json()["created_count"] == 1
+        assert pushed.json()["created_count"] == 1
 
         row = await self._list_row(client, "session-book")
 
@@ -1228,7 +1228,7 @@ class TestBookLastSynced:
         """A device with a wrong clock cannot dictate where the book sorts."""
         await create_book({"client_book_id": "clock-skew", "title": "Clock Skew"})
 
-        upload = await plugin_client.post(
+        pushed = await plugin_client.post(
             "/api/v1/reading_sessions/sync",
             json={
                 "client_book_id": "clock-skew",
@@ -1242,7 +1242,7 @@ class TestBookLastSynced:
                 ],
             },
         )
-        assert upload.json()["created_count"] == 1
+        assert pushed.json()["created_count"] == 1
 
         row = await self._list_row(client, "clock-skew")
 

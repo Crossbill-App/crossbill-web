@@ -39,7 +39,7 @@ The colour a Highlight is drawn in, stored under the e-reader's name for it,
 such as _yellow_. Every highlight has one: a highlight made without a colour is
 _gray_. Nine colours can take a Label, and a highlight can be recoloured in
 Crossbill to any of them: KOReader's _yellow_, _orange_, _red_, _purple_,
-_blue_, _cyan_, _green_, _olive_ and _gray_. A sync stores whatever colour the
+_blue_, _cyan_, _green_, _olive_ and _gray_. A Push stores whatever colour the
 e-reader sends, and a colour outside the nine has no label.
 _Avoid_: highlight style, device colour, UI colour, marker
 
@@ -47,8 +47,8 @@ _Avoid_: highlight style, device colour, UI colour, marker
 How the e-reader draws a Highlight over the text, stored under the e-reader's
 name for it, such as KOReader's _lighten_ or _underscore_. Every highlight has
 one: a highlight made without a drawing style is _lighten_. Crossbill keeps it
-so that the highlight looks the same when it syncs back to the e-reader. It
-plays no part in a Label.
+so that the highlight looks the same when a Sync brings it back to the
+e-reader. It plays no part in a Label.
 _Avoid_: highlight style, style (bare), device style, drawer, pen
 
 **Label**:
@@ -82,8 +82,12 @@ _Avoid_: restore, undelete, resurrect
 A continuous stretch of reading that the e-reader or the Web Reader recorded —
 when it started and ended, its Page Views, and its Stop. The pages can lie
 anywhere in the book and in any order, so a session has no range from start to
-end.
-_Avoid_: session (bare — see AI Chat Session), sitting
+end. An e-reader sends each session whole, in a Push. The Web Reader's
+sessions are stored while they happen: each Page View it sends is _assigned_
+to a session: it _extends_ the latest session if it was shown within the gap
+that separates two Reading Sessions, and otherwise _begins_ a new one.
+_Avoid_: session (bare — see AI Chat Session), sitting; join, grow, add (say
+assign, extend)
 
 **Stop**:
 The Caret where a Reading Session ended: the start of the Page View shown last.
@@ -180,8 +184,8 @@ _Avoid_: finished chapter, completed chapter
 Crossbill declining to store something a reader sent, for a lasting reason it
 logs: a Reading Session with no Page View or too little Reading Time; a Page
 View that cannot be placed, whose times cannot be right, or that no Reading
-Session can take; a Highlight that cannot be placed. In a batch, the rest is
-still stored. A Duplicate is not a Refusal.
+Session can take; a Highlight that cannot be placed. Of what a reader sends
+together, the rest is still stored. A Duplicate is not a Refusal.
 _Avoid_: drop, reject, skip
 
 **Duplicate**:
@@ -190,6 +194,16 @@ Highlight of text the Book already has a Highlight of, or a Reading Session
 that started at the same moment from the same e-reader or the Web Reader. A
 Duplicate Highlight marked again on purpose revives the stored one.
 _Avoid_: skipped, repeat, copy
+
+**Push**:
+One request in which an e-reader sends a Book's Highlights, or its Reading
+Sessions, to Crossbill. What Crossbill refuses of a Push is logged, and the rest is stored.
+_Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
+
+**Sync**:
+An e-reader's exchange with Crossbill for one Book: a Push of what changed on
+the device, then a pull of the server's copy of the book's highlights.
+_Avoid_: upload, push (one direction of it)
 
 **Skimming**:
 Adler's second level of reading — systematic skimming and superficial reading —
@@ -299,7 +313,7 @@ _Avoid_: client
 **Web Reader**:
 The reader built into Crossbill that shows a book's EPUB in the browser. Like
 the e-reader, it records reading sessions and makes highlights, which reach the
-e-reader on its next sync. A book arrives with its EPUB: the e-reader uploads
+e-reader on its next Sync. A book arrives with its EPUB: the e-reader uploads
 it, or the user does in the browser, on the library page. Internally,
 the EPUB as the Web Reader serves it is a _publication_ — Readium's term; say
 Book everywhere else.

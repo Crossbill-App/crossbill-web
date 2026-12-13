@@ -6,9 +6,9 @@
  */
 
 /**
- * Schema for creating a Highlight.
+ * One highlight in a Push.
  */
-export interface HighlightCreate {
+export interface HighlightPushItem {
   /**
    * Highlighted text
    * @minLength 1
