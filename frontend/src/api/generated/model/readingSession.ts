@@ -32,6 +32,6 @@ export interface ReadingSession {
   /** The standard pages read, as ranges in book order */
   read_ranges: StandardPageRange[];
   created_at: string;
-  /** Highlights that appear within this reading session */
+  /** Highlights that appear within this Reading Session */
   highlights: Highlight[];
 }

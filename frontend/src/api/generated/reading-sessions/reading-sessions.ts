@@ -53,7 +53,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Store a Push of one book's reading sessions from KOReader.
+ * Store a Push of one book's Reading Sessions from KOReader.
  *
  * All Reading Sessions in a request must be for the same book.
  * @summary Push Reading Sessions
@@ -137,9 +137,9 @@ export const usePushReadingSessions = <TError = HTTPValidationError | void, TCon
   return useMutation(getPushReadingSessionsMutationOptions(options), queryClient);
 };
 /**
- * Get reading sessions for a specific book.
+ * Get Reading Sessions for a specific book.
  *
- * Returns reading sessions ordered by start time (newest first).
+ * Returns Reading Sessions ordered by start time (newest first).
  * @summary Get Book Reading Sessions
  */
 export const getBookReadingSessions = (

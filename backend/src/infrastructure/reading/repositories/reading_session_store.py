@@ -105,8 +105,8 @@ class ReadingSessionStore:
     async def _insert_page_views(
         self, reading_sessions: Sequence[tuple[int, ReadingSession]]
     ) -> None:
-        """Insert each stored Reading Session's new Page Views, and link it to the highlights
-        on them."""
+        """Insert each stored Reading Session's new Page Views, and link it to their
+        highlights."""
         rows = [
             self.mapper.page_view_values(reading_session_id, page_view)
             for reading_session_id, reading_session in reading_sessions

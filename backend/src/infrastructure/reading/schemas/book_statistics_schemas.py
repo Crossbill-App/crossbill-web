@@ -23,8 +23,8 @@ class BookActivityDay(BaseModel):
 class BookActivity(BaseModel):
     """A book's reading laid out day by day, for the activity grid.
 
-    Sparse on purpose: ``days`` carries only the days with a Reading
-    Session, oldest first, and the window the grid spans is ``range_start`` to
+    Sparse on purpose: ``days`` carries only the days with a Reading Session,
+    oldest first, and the window the grid spans is ``range_start`` to
     ``range_end`` regardless. The client fills the gaps.
     """
 

@@ -302,7 +302,7 @@ def _resume_position(resume: BrowserPosition | DevicePosition | None) -> ResumeP
     """Render where to open a book, in the coordinates a navigator speaks.
 
     The browser's own locator already speaks them and goes back as
-    ``BrowserLocatorSchema`` models it; a session's href is pointed at the serving URL.
+    ``BrowserLocatorSchema`` models it; a device's Stop has its href pointed at the serving URL.
     """
     match resume:
         case None:

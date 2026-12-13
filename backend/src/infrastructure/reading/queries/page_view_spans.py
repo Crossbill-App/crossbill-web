@@ -1,4 +1,4 @@
-"""Loads the Page Views of the reading sessions a query adapter selects."""
+"""Loads the Page Views of the Reading Sessions a query adapter selects."""
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -26,9 +26,8 @@ async def fetch_read_text(
 async def fetch_page_view_totals_by_reading_session(
     db: AsyncSession, *reading_session_filters: ColumnElement[bool]
 ) -> Mapping[int, PageViewTotals]:
-    """What the Page Views of each Reading Session matching ``reading_session_filters`` add
-    up to, by Reading Session id. A Reading Session without a Page View read nothing, for no
-    time."""
+    """What the Page Views of each Reading Session matching ``reading_session_filters``
+    add up to, by its id. One without a Page View read nothing, for no time."""
     # Spans are built and freed one Reading Session at a time: a year of them alive at
     # once sets off the garbage collector's full passes.
     rows = await db.execute(

@@ -212,8 +212,8 @@ design makes that awkward.
 
 ## §10 Web reading is recorded as ordinary Reading Sessions
 
-A Reading Session from the Web Reader is a `reading_sessions` row like a
-KOReader one, with `device_id` `crossbill-web-reader` (`WEB_READER_DEVICE_ID`).
+A Reading Session from the Web Reader is a `reading_sessions` row like one from
+KOReader, with `device_id` `crossbill-web-reader` (`WEB_READER_DEVICE_ID`).
 Statistics, progress and the Reading Session list therefore need no case for it.
 The Reading Session sync requires a `device_id`, and both KOReader syncs refuse
 that one: on `/reading_sessions/sync`, and as a highlight's origin device.

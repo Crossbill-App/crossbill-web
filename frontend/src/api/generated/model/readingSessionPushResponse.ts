@@ -6,7 +6,7 @@
  */
 
 /**
- * Schema for the response to a Push of reading sessions.
+ * Schema for the response to a Push of Reading Sessions.
  *
  * A body that fails validation is answered with 422 instead, and nothing is stored.
  */

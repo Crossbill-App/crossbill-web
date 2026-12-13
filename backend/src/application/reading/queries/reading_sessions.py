@@ -35,7 +35,7 @@ class ReadingSessionHighlightView:
 
 @dataclass(frozen=True)
 class ReadingSessionView:
-    """One reading session as the list renders it."""
+    """One Reading Session as the list renders it."""
 
     id: int
     book_id: int
@@ -52,7 +52,7 @@ class ReadingSessionView:
 
 @dataclass(frozen=True)
 class ReadingSessionPageView:
-    """One page of a book's reading sessions, plus the unpaginated total."""
+    """One page of a book's Reading Sessions, plus the unpaginated total."""
 
     reading_sessions: tuple[ReadingSessionView, ...]
     total: int
@@ -64,6 +64,5 @@ class ReadingSessionQueryProtocol(Protocol):
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> ReadingSessionPageView | None:
-        """Return a page of Reading Sessions newest first, or ``None`` if the user has no
-        such book."""
+        """Return a page of Reading Sessions newest first, or ``None`` for a book the user lacks."""
         ...

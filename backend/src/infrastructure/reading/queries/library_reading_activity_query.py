@@ -65,9 +65,8 @@ class LibraryReadingActivityQuery:
         )
         totals = await fetch_page_view_totals_by_reading_session(self.db, *reading_session_filters)
         stretches_by_book: dict[BookId, list[ReadingStretch]] = {}
-        for reading_session_id, book_id, start_time, end_time in await self._fetch_reading_sessions(
-            reading_session_filters
-        ):
+        rows = await self._fetch_reading_sessions(reading_session_filters)
+        for reading_session_id, book_id, start_time, end_time in rows:
             stretches_by_book.setdefault(BookId(book_id), []).append(
                 ReadingStretch(
                     start_time=start_time,
@@ -109,8 +108,7 @@ class LibraryReadingActivityQuery:
     async def _fetch_reading_sessions(
         self, reading_session_filters: tuple[ColumnElement[bool], ...]
     ) -> Sequence[ReadingSessionRow]:
-        """Load the Reading Sessions matching ``reading_session_filters``, with the book each
-        belongs to.
+        """Load the Reading Sessions matching ``reading_session_filters``, each with its book.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
         is ``lazy="selectin"`` and the grid renders none of them.

@@ -108,10 +108,10 @@ class ReadingPositionUpdate(BaseModel):
         ...,
         description=(
             "The Page Views seen since the last accepted write, possibly none. Each extends "
-            "the reader's latest reading session when shown within the idle gap after "
+            "the reader's latest Reading Session when shown within the idle gap after "
             "it ended, and otherwise begins one. One that cannot be placed, that stayed "
             "on screen longer than the idle gap, or that was shown before the latest "
-            "reading session began, is refused."
+            "Reading Session began, is refused."
         ),
     )
     recorded_at: dt = Field(

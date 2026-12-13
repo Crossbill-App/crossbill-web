@@ -69,14 +69,14 @@ class ReadingSession(ReadingSessionBase):
     )
     created_at: dt
     highlights: list[Highlight] = Field(
-        ..., description="Highlights that appear within this reading session"
+        ..., description="Highlights that appear within this Reading Session"
     )
 
     model_config = {"from_attributes": True}
 
 
 class PageViewPushItem(BaseModel):
-    """Schema for one Page View of a pushed reading session."""
+    """Schema for one Page View of a pushed Reading Session."""
 
     start_xpoint: str = Field(..., description="Where the text on screen starts (xpoint string)")
     end_xpoint: str = Field(..., description="Where the text on screen ends (xpoint string)")
@@ -85,7 +85,7 @@ class PageViewPushItem(BaseModel):
 
 
 class ReadingSessionPushItem(BaseModel):
-    """Schema for a single reading session in a Push."""
+    """Schema for a single Reading Session in a Push."""
 
     start_time: _UtcDatetime = Field(..., description="Reading Session start timestamp")
     end_time: _UtcDatetime = Field(..., description="Reading Session end timestamp")
@@ -102,7 +102,7 @@ class ReadingSessionPushItem(BaseModel):
 
 
 class ReadingSessionPushRequest(BaseModel):
-    """Schema for a Push of one book's reading sessions from KOReader."""
+    """Schema for a Push of one book's Reading Sessions from KOReader."""
 
     client_book_id: str = Field(
         ...,
@@ -111,12 +111,12 @@ class ReadingSessionPushRequest(BaseModel):
         description="Client-provided stable book identifier for deduplication",
     )
     sessions: list[ReadingSessionPushItem] = Field(
-        ..., min_length=1, description="List of reading sessions for this book"
+        ..., min_length=1, description="List of Reading Sessions for this book"
     )
 
 
 class ReadingSessionPushResponse(BaseModel):
-    """Schema for the response to a Push of reading sessions.
+    """Schema for the response to a Push of Reading Sessions.
 
     A body that fails validation is answered with 422 instead, and nothing is stored.
     """

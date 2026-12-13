@@ -7,7 +7,7 @@
 import type { PageViewPushItem } from './pageViewPushItem.ts';
 
 /**
- * Schema for a single reading session in a Push.
+ * Schema for a single Reading Session in a Push.
  */
 export interface ReadingSessionPushItem {
   /** Reading Session start timestamp */

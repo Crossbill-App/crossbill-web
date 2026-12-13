@@ -76,8 +76,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         page_views: Sequence[PageView],
         minimum_reading_time: timedelta,
     ) -> "ReadingSession | ReadingSessionRefusal":
-        """A new Reading Session stopped where its last shown Page View starts, or why it is
-        refused."""
+        """A new Reading Session stopped where its last shown Page View starts, or its
+        Refusal."""
         if not page_views:
             return ReadingSessionRefusal.NO_PAGE_VIEW
         if _ends_before_it_starts(start_time, end_time):

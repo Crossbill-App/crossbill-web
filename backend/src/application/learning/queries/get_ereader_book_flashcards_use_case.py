@@ -16,8 +16,8 @@ from src.domain.common.value_objects.ids import UserId
 
 @dataclass(frozen=True)
 class EreaderFlashcardsView:
-    """A book's active flashcards with previews, and whether its Reading Sessions start by
-    reviewing them."""
+    """A book's active flashcards with previews, and whether its Reading Sessions open with
+    them."""
 
     review_at_session_start: bool
     flashcards: tuple[DueFlashcardView, ...]

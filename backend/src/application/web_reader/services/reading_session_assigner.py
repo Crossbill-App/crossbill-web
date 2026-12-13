@@ -29,25 +29,24 @@ def assign(
     """Give each Page View, in the order shown, to the Reading Session its time puts it in.
 
     One shown before the latest Reading Session started is late, and is assigned to none:
-    a Reading Session begun since stands between it and any Reading Session it could
-    extend. One shown within the idle gap after the Reading Session before it ended
-    extends that Reading Session; any other begins one.
+    one begun since stands between it and any it could extend. One shown within the idle
+    gap after the one before it ended extends that one; any other begins a new one.
     """
     extending: list[PageView] = []
     new_reading_sessions: list[list[PageView]] = []
     late: list[PageView] = []
-    reading_session_end: datetime | None = as_aware(latest.end_time) if latest else None
+    end: datetime | None = as_aware(latest.end_time) if latest else None
     current = extending
     for page_view in sorted(page_views, key=lambda page_view: page_view.shown_at):
         if latest is not None and page_view.shown_at < as_aware(latest.start_time):
             late.append(page_view)
             continue
-        if reading_session_end is None or page_view.shown_at - reading_session_end > idle_gap:
+        if end is None or page_view.shown_at - end > idle_gap:
             current = []
             new_reading_sessions.append(current)
-            reading_session_end = page_view.ended_at
+            end = page_view.ended_at
         else:
-            reading_session_end = max(reading_session_end, page_view.ended_at)
+            end = max(end, page_view.ended_at)
         current.append(page_view)
     return Assignment(
         extending=tuple(extending),

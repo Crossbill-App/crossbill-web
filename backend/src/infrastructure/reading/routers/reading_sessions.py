@@ -98,13 +98,13 @@ async def push_reading_sessions(
     ),
 ) -> ReadingSessionPushResponse:
     """
-    Store a Push of one book's reading sessions from KOReader.
+    Store a Push of one book's Reading Sessions from KOReader.
 
     All Reading Sessions in a request must be for the same book.
 
     \f
     Args:
-        request: The book's client_book_id and its reading sessions
+        request: The book's client_book_id and its Reading Sessions
         use_case: ReadingSessionPushUseCase injected via dependency container
 
     Returns:
@@ -173,9 +173,9 @@ async def get_book_reading_sessions(
     ),
 ) -> PaginatedResponse[ReadingSession]:
     """
-    Get reading sessions for a specific book.
+    Get Reading Sessions for a specific book.
 
-    Returns reading sessions ordered by start time (newest first).
+    Returns Reading Sessions ordered by start time (newest first).
 
     \f
     Args:

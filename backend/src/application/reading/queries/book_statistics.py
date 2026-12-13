@@ -14,7 +14,7 @@ from src.domain.reading.services.reading_statistics_calculator import ReadingSta
 
 
 class BookStatisticsQueryProtocol(Protocol):
-    """Port for reading what a book's reading sessions add up to."""
+    """Port for reading what a book's Reading Sessions add up to."""
 
     async def get_statistics(
         self, book_id: BookId, user_id: UserId, today: date, zone: tzinfo

@@ -1,4 +1,4 @@
-"""Domain service turning a book's reading sessions into the numbers a reader sees."""
+"""Domain service turning a book's Reading Sessions into the numbers a reader sees."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from src.domain.reading.services.reading_stretch import ReadingStretch, day_in, 
 
 @dataclass(frozen=True)
 class ReadingStatistics:
-    """What a book's reading sessions add up to.
+    """What a book's Reading Sessions add up to.
 
     Every field is ``None`` when there is nothing to compute it from, rather
     than zero: a book nobody has opened has no average Reading Session, one with no

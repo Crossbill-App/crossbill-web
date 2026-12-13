@@ -45,8 +45,7 @@ class ReadingSessionQuery:
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> ReadingSessionPageView | None:
-        """Return a page of Reading Sessions newest first, or ``None`` if the user has no
-        such book."""
+        """Return a page of Reading Sessions newest first, or ``None`` for a book the user lacks."""
         if not await self._book_exists(book_id, user_id):
             return None
 

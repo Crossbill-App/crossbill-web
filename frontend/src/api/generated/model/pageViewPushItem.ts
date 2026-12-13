@@ -6,7 +6,7 @@
  */
 
 /**
- * Schema for one Page View of a pushed reading session.
+ * Schema for one Page View of a pushed Reading Session.
  */
 export interface PageViewPushItem {
   /** Where the text on screen starts (xpoint string) */

@@ -713,7 +713,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Flashcards",
-        "description": "Every active flashcard of a book, for the device to review when a Reading Session\nstarts.\n\nThe device shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
+        "description": "Every active flashcard of a book, for the device to review as a Reading Session starts.\n\nThe device shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
         "operationId": "get_ereader_book_flashcards",
         "security": [
           {
@@ -1683,7 +1683,7 @@
           "reading_sessions"
         ],
         "summary": "Push Reading Sessions",
-        "description": "Store a Push of one book's reading sessions from KOReader.\n\nAll Reading Sessions in a request must be for the same book.",
+        "description": "Store a Push of one book's Reading Sessions from KOReader.\n\nAll Reading Sessions in a request must be for the same book.",
         "operationId": "push_reading_sessions",
         "security": [
           {
@@ -1767,7 +1767,7 @@
           "reading_sessions"
         ],
         "summary": "Get Book Reading Sessions",
-        "description": "Get reading sessions for a specific book.\n\nReturns reading sessions ordered by start time (newest first).",
+        "description": "Get Reading Sessions for a specific book.\n\nReturns Reading Sessions ordered by start time (newest first).",
         "operationId": "get_book_reading_sessions",
         "security": [
           {
@@ -5588,7 +5588,7 @@
           "days"
         ],
         "title": "BookActivity",
-        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a Reading\nSession, oldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
+        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a Reading Session,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
       },
       "BookActivityDay": {
         "properties": {
@@ -9986,7 +9986,7 @@
           "duration_seconds"
         ],
         "title": "PageViewPushItem",
-        "description": "Schema for one Page View of a pushed reading session."
+        "description": "Schema for one Page View of a pushed Reading Session."
       },
       "PageViewUpdate": {
         "properties": {
@@ -10255,7 +10255,7 @@
             },
             "type": "array",
             "title": "Page Views",
-            "description": "The Page Views seen since the last accepted write, possibly none. Each extends the reader's latest reading session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest reading session began, is refused."
+            "description": "The Page Views seen since the last accepted write, possibly none. Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused."
           },
           "recorded_at": {
             "type": "string",
@@ -10334,7 +10334,7 @@
             },
             "type": "array",
             "title": "Highlights",
-            "description": "Highlights that appear within this reading session"
+            "description": "Highlights that appear within this Reading Session"
           }
         },
         "type": "object",
@@ -10393,7 +10393,7 @@
           "page_views"
         ],
         "title": "ReadingSessionPushItem",
-        "description": "Schema for a single reading session in a Push."
+        "description": "Schema for a single Reading Session in a Push."
       },
       "ReadingSessionPushRequest": {
         "properties": {
@@ -10411,7 +10411,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Sessions",
-            "description": "List of reading sessions for this book"
+            "description": "List of Reading Sessions for this book"
           }
         },
         "type": "object",
@@ -10420,7 +10420,7 @@
           "sessions"
         ],
         "title": "ReadingSessionPushRequest",
-        "description": "Schema for a Push of one book's reading sessions from KOReader."
+        "description": "Schema for a Push of one book's Reading Sessions from KOReader."
       },
       "ReadingSessionPushResponse": {
         "properties": {
@@ -10459,7 +10459,7 @@
           "book_id"
         ],
         "title": "ReadingSessionPushResponse",
-        "description": "Schema for the response to a Push of reading sessions.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
+        "description": "Schema for the response to a Push of Reading Sessions.\n\nA body that fails validation is answered with 422 instead, and nothing is stored."
       },
       "ReadiumLink": {
         "properties": {
