@@ -19,7 +19,7 @@ from src.application.tagging.protocols.tag_repository import (
     TagRepositoryProtocol,
 )
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
-from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
+from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 from src.domain.tagging.entities.tag import Tag
 
 logger = structlog.get_logger(__name__)
@@ -70,15 +70,13 @@ class AddTagToHighlightByNameUseCase:
             self.highlight_repository, book_id_vo, highlight_id_vo, user_id_vo
         )
 
-        existing = await self.tag_repository.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
-        tag = existing or Tag.create(user_id=user_id_vo, book_id=book_id_vo, name=tag_name)
+        tag = await self.tag_repository.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
+        if tag is None:
+            tag = await self.tag_store.insert(
+                Tag.create(user_id=user_id_vo, book_id=book_id_vo, name=tag_name)
+            )
         highlight.add_tag(tag.book_id)
-        if existing is None:
-            tag = await self.tag_store.insert(tag)
-        tag_id_vo = TagId(tag.id.value)
-        added = await self.highlight_store.add_tag_to_highlight(
-            highlight_id_vo, tag_id_vo, user_id_vo
-        )
+        added = await self.highlight_store.add_tag_to_highlight(highlight_id_vo, tag.id, user_id_vo)
         await self.transaction.commit()
         if added:
             logger.info(
