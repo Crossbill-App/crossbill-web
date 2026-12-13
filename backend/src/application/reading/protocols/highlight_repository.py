@@ -16,4 +16,9 @@ class HighlightRepositoryProtocol(Protocol):
 
     async def find_by_id_with_relations(
         self, highlight_id: HighlightId, user_id: UserId
-    ) -> tuple[Highlight, list[Flashcard], list[Tag]] | None: ...
+    ) -> tuple[Highlight, list[Flashcard], list[Tag]] | None:
+        """The highlight, its flashcards and its tags as stored.
+
+        Reads over the session's copies, so call it only after the request's writes commit.
+        """
+        ...

@@ -10,8 +10,8 @@ from src.application.notes.protocols.note_repository import NoteRepositoryProtoc
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.notes.entities.note import Note
@@ -28,14 +28,14 @@ class CreateNoteUseCase:
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.note_repository = note_repository
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
         self.highlight_repository = highlight_repository
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self._embedding_enqueuer = embedding_enqueuer
 
     async def create_note(
@@ -62,7 +62,7 @@ class CreateNoteUseCase:
             tag_ids=tag_ids,
             chapter_repository=self.chapter_repository,
             highlight_repository=self.highlight_repository,
-            tag_repository=self.tag_repository,
+            tag_store=self.tag_store,
         )
 
         note = Note.create(

@@ -10,8 +10,8 @@ from collections.abc import Callable
 
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.exceptions import EntityNotFoundError, ValidationError
 from src.domain.common.value_objects import UserId
@@ -42,7 +42,7 @@ async def validate_link_targets(
     tag_ids: list[int],
     chapter_repository: ChapterRepositoryProtocol,
     highlight_repository: HighlightRepositoryProtocol,
-    tag_repository: TagRepositoryProtocol,
+    tag_store: TagStoreProtocol,
 ) -> None:
     """Validate that every linked entity exists, is owned, and belongs to a linked book.
 
@@ -67,7 +67,7 @@ async def validate_link_targets(
         "Highlight",
     )
 
-    tags = await tag_repository.find_by_ids(tag_ids, user_id)
+    tags = await tag_store.find_by_ids(tag_ids, user_id)
     _check_links(
         tag_ids,
         {tag.id.value: tag.book_id.value for tag in tags},

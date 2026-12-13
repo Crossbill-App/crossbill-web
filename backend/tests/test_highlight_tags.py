@@ -3,9 +3,11 @@
 import pytest
 from fastapi import status
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
+from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from tests.conftest import (
     BAD_REQUEST_BODY,
     create_test_book,
@@ -190,6 +192,30 @@ class TestTagHighlight:
             tag["id"] for tag in response.json()["tags"]
         ]
         assert [tag["name"] for tag in response.json()["tags"]] == ["Coined"]
+
+    async def test_a_tag_coined_for_a_link_that_fails_is_not_kept(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The app shares the test's session, so a rollback discards what it left uncommitted."""
+
+        async def failing_link(*_args: object, **_kwargs: object) -> bool:
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(HighlightStore, "add_tag_to_highlight", failing_link)
+        with pytest.raises(RuntimeError):
+            await client.post(
+                f"/api/v1/books/{test_highlight.book_id}/highlight/{test_highlight.id}/tag",
+                json={"name": "Coined"},
+            )
+        await db_session.rollback()
+
+        assert (
+            await db_session.scalar(select(models.Tag).where(models.Tag.name == "Coined")) is None
+        )
 
     async def test_a_tag_given_up_stays_given_up_after_the_request(
         self,

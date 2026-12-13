@@ -82,7 +82,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     book_repository = providers.Dependency()
     bookmark_repository = providers.Dependency()
     highlight_repository = providers.Dependency()
-    tag_repository = providers.Dependency()
+    tag_store = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_recorder = providers.Dependency()
     highlight_store = providers.Dependency()
@@ -163,7 +163,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         label_resolution_service=label_resolution_service,
     )
     add_tag_to_highlight_by_name_use_case = providers.Factory(
@@ -171,7 +171,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         label_resolution_service=label_resolution_service,
     )
     remove_tag_from_highlight_use_case = providers.Factory(

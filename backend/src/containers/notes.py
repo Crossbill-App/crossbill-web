@@ -15,7 +15,7 @@ class NotesContainer(containers.DeclarativeContainer):
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_repository = providers.Dependency()
-    tag_repository = providers.Dependency()
+    tag_store = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
 
     # Read models: the query adapter (a port implementation) plus the read use
@@ -28,7 +28,7 @@ class NotesContainer(containers.DeclarativeContainer):
         book_repository=book_repository,
         chapter_repository=chapter_repository,
         highlight_repository=highlight_repository,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         embedding_enqueuer=embedding_enqueuer,
     )
     get_note_use_case = providers.Factory(
@@ -45,7 +45,7 @@ class NotesContainer(containers.DeclarativeContainer):
         note_repository=note_repository,
         chapter_repository=chapter_repository,
         highlight_repository=highlight_repository,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         embedding_enqueuer=embedding_enqueuer,
     )
     delete_note_use_case = providers.Factory(

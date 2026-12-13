@@ -48,7 +48,7 @@ ORM rows directly to those DTOs.
 A view's query lives in the module that owns the view (book details →
 `library`). The infrastructure adapter may import other modules' ORM models to
 join across tables. Infrastructure is a single layer and cross-module ORM
-imports already happen there (`tag_repository` imports the reading and notes
+imports already happen there (`tag_store` imports the reading and notes
 association tables); this is accepted, and the domain-module independence
 contract is unaffected because nothing in `src/domain` is involved.
 

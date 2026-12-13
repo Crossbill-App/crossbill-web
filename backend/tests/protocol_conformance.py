@@ -63,7 +63,7 @@ from src.application.reflection.protocols.book_reflection_repository import (
     BookReflectionRepositoryProtocol,
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
-from src.application.tagging.protocols.tag_repository import TagRepositoryProtocol
+from src.application.tagging.protocols.tag_store import TagStoreProtocol
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
@@ -126,7 +126,7 @@ from src.infrastructure.reading.repositories.reading_session_store import Readin
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
-from src.infrastructure.tagging.repositories import TagRepository
+from src.infrastructure.tagging.repositories import TagStore
 from src.infrastructure.web_reader.repositories.web_reading_position_store import (
     WebReadingPositionStore,
 )
@@ -165,7 +165,7 @@ def repositories_satisfy_their_protocols(
     _highlight_label: HighlightLabelRepositoryProtocol = HighlightLabelRepository(db)
     _reading_session_store: ReadingSessionStoreProtocol = ReadingSessionStore(db)
     _chapter_digest: ChapterDigestRepositoryProtocol = ChapterDigestRepository(db)
-    _tag: TagRepositoryProtocol = TagRepository(db)
+    _tag: TagStoreProtocol = TagStore(db)
     _note: NoteRepositoryProtocol = NoteRepository(db)
     _flashcard: FlashcardRepositoryProtocol = FlashcardRepository(db)
     _ai_chat_session: AIChatSessionRepositoryProtocol = AIChatSessionRepository(db)
