@@ -80,7 +80,7 @@ class DueFlashcardQueryProtocol(Protocol):
     async def list_active_in_book(
         self, user_id: UserId, book_id: BookId, now: datetime
     ) -> tuple[FlashcardInContextView, ...]:
-        """Return every active card of the book as a device caches it for later review.
+        """Return every active card of the book as an e-reader caches it for later review.
 
         Cards due by ``now`` come first, lowest retrievability first; then cards
         not yet due, soonest first; then new cards in book order.

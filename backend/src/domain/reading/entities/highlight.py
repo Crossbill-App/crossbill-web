@@ -67,7 +67,7 @@ class Highlight(AggregateRoot[HighlightId]):
     # Reader-local wall clock with no offset: the e-reader does not send one, so
     # none is invented here. Ordering across timezones is approximate.
     datetime: dt_module.datetime = field(kw_only=True)
-    koreader_updated_at: dt_module.datetime | None = None  # Last edit on the device
+    koreader_updated_at: dt_module.datetime | None = None  # Last edit on the e-reader
     koreader_note: str | None = None  # Note written on the e-reader; not the Notes module
     origin_device_id: str | None = None  # Device the highlight was made on
     created_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
@@ -199,7 +199,7 @@ class Highlight(AggregateRoot[HighlightId]):
             chapter_id: Optional chapter reference
             color: The e-reader's name for the colour, stored as sent
             drawing_style: The e-reader's name for the drawing style, stored as sent
-            koreader_updated_at: Device-side time of the last edit; None until first edited
+            koreader_updated_at: The e-reader's time of the last edit; None until first edited
             koreader_note: Note attached to the highlight on the e-reader
             origin_device_id: Device the highlight was made on
 

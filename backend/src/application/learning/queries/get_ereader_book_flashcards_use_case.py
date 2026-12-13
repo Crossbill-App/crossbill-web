@@ -1,4 +1,4 @@
-"""Read use case for the flashcards a device caches to review when a Reading Session starts."""
+"""Read use case for the flashcards an e-reader caches to review when a Reading Session starts."""
 
 from dataclasses import dataclass
 from datetime import datetime

@@ -6,16 +6,16 @@ from typing import Final
 from pydantic import BaseModel, field_serializer
 
 # KOReader's own timestamp format. The plugin writes what we send here straight
-# into a device annotation, so this response keeps the device's shape while the
+# into a device annotation, so this response keeps the annotation's shape while the
 # web API serves the same instants as ISO.
 KOREADER_DATETIME_FORMAT: Final = "%Y-%m-%d %H:%M:%S"
 
 
 class EreaderHighlightItem(BaseModel):
-    """A single highlight as the device receives it back.
+    """A single highlight as the e-reader receives it back.
 
     ``note`` is the note written on the e-reader, not a Crossbill note.
-    ``datetime_updated`` is when it was last edited on a device, null until it
+    ``datetime_updated`` is when it was last edited on an e-reader, null until it
     has been. ``device_color`` and ``device_style`` are the highlight's Colour and
     Drawing Style, under the names released plugins read.
     """
@@ -40,5 +40,5 @@ class EreaderHighlightItem(BaseModel):
 
     @field_serializer("datetime_updated")
     def _edited_as_koreader_datetime(self, value: dt | None) -> str | None:
-        """Render the last device edit the way KOReader writes it, if there is one."""
+        """Render the last e-reader edit the way KOReader writes it, if there is one."""
         return value.strftime(KOREADER_DATETIME_FORMAT) if value is not None else None

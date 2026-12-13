@@ -43,7 +43,7 @@ class EreaderChapterDigestItem(BaseModel):
     """Ereader-friendly digest for a single chapter.
 
     Questions are exposed as plain strings only (no AI or user answers) to keep
-    the device payload small and preserve active-recall value.
+    the e-reader's payload small and preserve active-recall value.
     """
 
     chapter_id: int

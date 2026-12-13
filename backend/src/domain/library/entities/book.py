@@ -86,9 +86,9 @@ class Book(Entity[BookId]):
         self.last_viewed = datetime.now(UTC)
 
     def mark_as_synced(self) -> None:
-        """Record that a device has just sent this book's data.
+        """Record that an e-reader has just sent this book's data.
 
-        Stamped by the server rather than the device: e-reader clocks drift,
+        Stamped by the server rather than the e-reader: e-reader clocks drift,
         and a wrong one would pin the book to an end of the recent-books list
         with no way to correct it.
         """

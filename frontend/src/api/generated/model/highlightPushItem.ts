@@ -14,7 +14,7 @@ export interface HighlightPushItem {
    * @minLength 1
    */
   text: string;
-  /** When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
+  /** When the highlight was made, on the clock of the device it was made on. An e-reader sends it without a UTC offset because it does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
   datetime: string;
   /**
    * KOReader xpoint where the highlight starts
@@ -32,8 +32,8 @@ export interface HighlightPushItem {
   drawer?: string | null;
   /** Note attached to the highlight in KOReader */
   note?: string | null;
-  /** When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree. */
+  /** When the highlight was last edited on the e-reader, on that e-reader's own clock; absent until the highlight is first edited. The newest edit wins when e-readers disagree. */
   datetime_updated?: string | null;
-  /** True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone. */
+  /** True when the e-reader created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone. */
   is_new?: boolean;
 }

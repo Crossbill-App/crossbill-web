@@ -65,13 +65,13 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * Adds highlights to the book with ``client_book_id``, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
- * timestamps say when the device made and edited it, and take no part in
+ * timestamps say when the e-reader made and edited it, and take no part in
  * deciding whether it is the same highlight.
  *
  * ``removed_ids`` carries the highlights the reader deleted on the e-reader:
  * they are withheld from every e-reader's pull and stay whole on the web.
  *
- * A highlight flagged ``is_new`` was created on the device after its last
+ * A highlight flagged ``is_new`` was created on the e-reader after its last
  * pull, so a duplicate of a Withheld or deleted highlight is a deliberate
  * re-highlight and brings that highlight back.
  * @summary Push Highlights
@@ -496,7 +496,7 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
  *
  * This performs a soft delete by marking the highlights as deleted, and
  * deletes their bookmarks and flashcards. A Push does not recreate a deleted
- * highlight unless the device sends it flagged ``is_new``, which brings the
+ * highlight unless the e-reader sends it flagged ``is_new``, which brings the
  * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
  * left out of the count.
  * @summary Delete Highlights

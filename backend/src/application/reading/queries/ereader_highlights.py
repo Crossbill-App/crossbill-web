@@ -13,11 +13,11 @@ from src.domain.common.value_objects.ids import BookId, UserId
 
 @dataclass(frozen=True)
 class EreaderHighlightView:
-    """A single highlight, as the device receives it back.
+    """A single highlight, as the e-reader receives it back.
 
     ``note`` is the note written on the e-reader (the highlight's
     ``koreader_note``), not a Crossbill note. ``datetime_updated`` is when the
-    highlight was last edited on a device, which the device compares against
+    highlight was last edited on an e-reader, which the e-reader compares against
     its own copy.
     """
 
@@ -36,7 +36,7 @@ class EreaderHighlightView:
 
 
 class EreaderHighlightsQueryProtocol(Protocol):
-    """Port for reading a book's highlights for the device."""
+    """Port for reading a book's highlights for the e-reader."""
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId

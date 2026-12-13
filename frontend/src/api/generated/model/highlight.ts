@@ -17,7 +17,7 @@ export interface Highlight {
    * @minLength 1
    */
   text: string;
-  /** When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
+  /** When the highlight was made, on the clock of the device it was made on. An e-reader sends it without a UTC offset because it does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in. */
   datetime: string;
   id: number;
   book_id: number;

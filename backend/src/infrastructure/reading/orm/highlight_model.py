@@ -56,7 +56,7 @@ class Highlight(SpanColumns, Base):
     datetime: Mapped[dt] = mapped_column(DateTime(timezone=False), nullable=False)
     koreader_updated_at: Mapped[dt | None] = mapped_column(
         DateTime(timezone=False), nullable=True
-    )  # Device-side time of the last edit on the device
+    )  # The e-reader's time of the last edit
     koreader_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     origin_device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     content_hash: Mapped[str] = mapped_column(

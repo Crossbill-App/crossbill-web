@@ -392,7 +392,7 @@
           "ereader"
         ],
         "summary": "Upload Book",
-        "description": "Create a book from its EPUB under the device's client_book_id, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
+        "description": "Create a book from its EPUB under the e-reader's client_book_id, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
         "operationId": "upload_book",
         "security": [
           {
@@ -633,7 +633,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Highlights",
-        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the device has already seen.\nDeleted highlights are omitted, so a device that removes what it cannot find\nhere converges on the server's set.",
+        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the e-reader has already seen.\nDeleted highlights are omitted, so an e-reader that removes what it cannot find\nhere converges on the server's set.",
         "operationId": "get_ereader_book_highlights",
         "security": [
           {
@@ -713,7 +713,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Flashcards",
-        "description": "Every active flashcard of a book, for the device to review as a Reading Session starts.\n\nThe device shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
+        "description": "Every active flashcard of a book, for the e-reader to review as a Reading Session starts.\n\nThe e-reader shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
         "operationId": "get_ereader_book_flashcards",
         "security": [
           {
@@ -793,7 +793,7 @@
           "ereader"
         ],
         "summary": "Record Ereader Flashcard Reviews",
-        "description": "Record the ratings and suspends the device queued; a re-sent entry changes nothing.",
+        "description": "Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing.",
         "operationId": "record_ereader_flashcard_reviews",
         "security": [
           {
@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Push Highlights",
-        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the device made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the device after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "push_highlights",
         "security": [
           {
@@ -1116,7 +1116,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the device sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
+        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -6387,7 +6387,7 @@
               }
             ],
             "title": "Last Synced",
-            "description": "When a device last successfully sent data for this book"
+            "description": "When an e-reader last successfully sent data for this book"
           }
         },
         "type": "object",
@@ -7520,7 +7520,7 @@
           "generated_at"
         ],
         "title": "EreaderChapterDigestItem",
-        "description": "Ereader-friendly digest for a single chapter.\n\nQuestions are exposed as plain strings only (no AI or user answers) to keep\nthe device payload small and preserve active-recall value."
+        "description": "Ereader-friendly digest for a single chapter.\n\nQuestions are exposed as plain strings only (no AI or user answers) to keep\nthe e-reader's payload small and preserve active-recall value."
       },
       "EreaderFlashcard": {
         "properties": {
@@ -7576,9 +7576,9 @@
           "previews"
         ],
         "title": "EreaderFlashcard",
-        "description": "An active flashcard as the device caches it."
+        "description": "An active flashcard as the e-reader caches it."
       },
-      "EreaderFlashcardRating": {
+      "EreaderFlashcardReviewItem": {
         "properties": {
           "flashcard_id": {
             "type": "integer",
@@ -7606,7 +7606,7 @@
           "rating",
           "reviewed_at"
         ],
-        "title": "EreaderFlashcardRating"
+        "title": "EreaderFlashcardReviewItem"
       },
       "EreaderFlashcardReviewsRequest": {
         "properties": {
@@ -7614,10 +7614,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/EreaderFlashcardRating"
+                  "$ref": "#/components/schemas/EreaderFlashcardReviewItem"
                 },
                 {
-                  "$ref": "#/components/schemas/EreaderFlashcardSuspend"
+                  "$ref": "#/components/schemas/EreaderFlashcardSuspendItem"
                 }
               ]
             },
@@ -7631,7 +7631,7 @@
           "reviews"
         ],
         "title": "EreaderFlashcardReviewsRequest",
-        "description": "Ratings and suspends made on the device, oldest first."
+        "description": "Ratings and suspends made on the e-reader, oldest first."
       },
       "EreaderFlashcardReviewsResponse": {
         "properties": {
@@ -7653,7 +7653,7 @@
         ],
         "title": "EreaderFlashcardReviewsResponse"
       },
-      "EreaderFlashcardSuspend": {
+      "EreaderFlashcardSuspendItem": {
         "properties": {
           "flashcard_id": {
             "type": "integer",
@@ -7670,7 +7670,7 @@
           "flashcard_id",
           "action"
         ],
-        "title": "EreaderFlashcardSuspend"
+        "title": "EreaderFlashcardSuspendItem"
       },
       "EreaderFlashcards": {
         "properties": {
@@ -7817,7 +7817,7 @@
           "origin_device_id"
         ],
         "title": "EreaderHighlightItem",
-        "description": "A single highlight as the device receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on a device, null until it\nhas been. ``device_color`` and ``device_style`` are the highlight's Colour and\nDrawing Style, under the names released plugins read."
+        "description": "A single highlight as the e-reader receives it back.\n\n``note`` is the note written on the e-reader, not a Crossbill note.\n``datetime_updated`` is when it was last edited on an e-reader, null until it\nhas been. ``device_color`` and ``device_style`` are the highlight's Colour and\nDrawing Style, under the names released plugins read."
       },
       "FeatureFlags": {
         "properties": {
@@ -8393,7 +8393,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Datetime",
-            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
+            "description": "When the highlight was made, on the clock of the device it was made on. An e-reader sends it without a UTC offset because it does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
           },
           "id": {
             "type": "integer",
@@ -8729,7 +8729,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Datetime",
-            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
+            "description": "When the highlight was made, on the clock of the device it was made on. An e-reader sends it without a UTC offset because it does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
           },
           "start_xpoint": {
             "type": "string",
@@ -8790,12 +8790,12 @@
               }
             ],
             "title": "Datetime Updated",
-            "description": "When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree."
+            "description": "When the highlight was last edited on the e-reader, on that e-reader's own clock; absent until the highlight is first edited. The newest edit wins when e-readers disagree."
           },
           "is_new": {
             "type": "boolean",
             "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone.",
+            "description": "True when the e-reader created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone.",
             "default": false
           }
         },
@@ -8906,7 +8906,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Datetime",
-            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
+            "description": "When the highlight was made, on the clock of the device it was made on. An e-reader sends it without a UTC offset because it does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
           },
           "id": {
             "type": "integer",

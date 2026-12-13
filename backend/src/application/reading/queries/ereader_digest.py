@@ -13,10 +13,10 @@ from src.domain.common.value_objects.ids import UserId
 
 @dataclass(frozen=True)
 class EreaderChapterDigestView:
-    """Digest for a single chapter, as the device shows it.
+    """Digest for a single chapter, as the e-reader shows it.
 
     Only question text is exposed -- no AI or user answers -- to keep the
-    payload small and preserve the active-recall value on the device.
+    payload small and preserve the active-recall value on the e-reader.
     """
 
     chapter_id: int

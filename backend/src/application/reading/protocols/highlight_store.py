@@ -8,11 +8,11 @@ from src.domain.reading import Highlight
 
 
 @dataclass(frozen=True)
-class DeviceEdit:
+class EreaderEdit:
     """An edit made to a highlight on the e-reader, ready to be written.
 
-    ``koreader_updated_at`` is the device's own timestamp for the edit, kept so a later
-    Push from another device can be compared against it and the newer edit kept.
+    ``koreader_updated_at`` is the e-reader's own timestamp for the edit, kept so a later
+    Push from another e-reader can be compared against it and the newer edit kept.
     """
 
     highlight_id: HighlightId
@@ -64,7 +64,7 @@ class HighlightStoreProtocol(Protocol):
         """
         ...
 
-    async def apply_device_edits(self, edits: Sequence[DeviceEdit]) -> None:
+    async def apply_ereader_edits(self, edits: Sequence[EreaderEdit]) -> None:
         """Write the e-reader's note, colour, drawing style and edit time onto stored highlights."""
         ...
 

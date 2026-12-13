@@ -31,7 +31,7 @@ class BrowserPosition:
     """Where the browser last stored this reader, as it sent it.
 
     Its locator is the navigator's own document, whose href names this API's
-    resource URL; a ``DevicePosition``'s is in the EPUB's container paths.
+    resource URL; an ``EreaderPosition``'s is in the EPUB's container paths.
     """
 
     locator: Mapping[str, Any]
@@ -39,17 +39,16 @@ class BrowserPosition:
 
 
 @dataclass(frozen=True)
-class DeviceStop:
-    """Where the latest reading session another device wrote stopped."""
+class EreaderStop:
+    """Where the latest reading session an e-reader wrote stopped."""
 
     xpoint: XPoint
     ended_at: datetime
 
 
 @dataclass(frozen=True)
-class DevicePosition:
-    """Where the latest reading session another device wrote stopped, as a caret
-    Locator."""
+class EreaderPosition:
+    """Where the latest reading session an e-reader wrote stopped, as a caret Locator."""
 
     locator: Locator
     ended_at: datetime
@@ -61,7 +60,7 @@ class ResumeCandidates:
 
     ebook_file: str
     browser: BrowserPosition | None
-    device: DeviceStop | None
+    ereader: EreaderStop | None
 
 
 class ResumePositionQueryProtocol(Protocol):

@@ -34,7 +34,7 @@ from src.application.web_reader.queries.get_resume_position_use_case import (
 from src.application.web_reader.queries.publication_positions import PublicationPosition
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
-    DevicePosition,
+    EreaderPosition,
     ResumeSource,
 )
 from src.config import get_settings
@@ -298,7 +298,7 @@ async def get_reading_position(
     return _resume_position(resume)
 
 
-def _resume_position(resume: BrowserPosition | DevicePosition | None) -> ResumePositionResponse:
+def _resume_position(resume: BrowserPosition | EreaderPosition | None) -> ResumePositionResponse:
     """Render where to open a book, in the coordinates a navigator speaks.
 
     The browser's own locator already speaks them and goes back as
@@ -313,7 +313,7 @@ def _resume_position(resume: BrowserPosition | DevicePosition | None) -> ResumeP
                 source=ResumeSource.WEB,
                 recorded_at=recorded_at,
             )
-        case DevicePosition(locator, ended_at):
+        case EreaderPosition(locator, ended_at):
             return ResumePositionResponse(
                 locator=BrowserLocatorSchema.model_validate(
                     locator.to_dict() | {"href": served_href(locator.href)}

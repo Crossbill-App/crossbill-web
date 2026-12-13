@@ -1,14 +1,14 @@
-"""KOReader plugin routes for reviewing a book's flashcards on the device."""
+"""KOReader plugin routes for reviewing a book's flashcards on the e-reader."""
 
 from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from src.application.learning.commands.flashcards.record_device_flashcard_reviews_use_case import (
-    DeviceRating,
-    DeviceSuspend,
-    RecordDeviceFlashcardReviewsUseCase,
+from src.application.learning.commands.flashcards.record_ereader_flashcard_reviews_use_case import (
+    EreaderFlashcardReview,
+    EreaderFlashcardSuspend,
+    RecordEreaderFlashcardReviewsUseCase,
 )
 from src.application.learning.queries.get_ereader_book_flashcards_use_case import (
     GetEreaderBookFlashcardsUseCase,
@@ -24,11 +24,11 @@ from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ereader_flashcard_schemas import (
     EreaderFlashcard,
-    EreaderFlashcardRating,
+    EreaderFlashcardReviewItem,
     EreaderFlashcardReviewsRequest,
     EreaderFlashcardReviewsResponse,
     EreaderFlashcards,
-    EreaderFlashcardSuspend,
+    EreaderFlashcardSuspendItem,
 )
 from src.infrastructure.learning.schemas.flashcard_builders import build_queued_flashcard_schema
 from src.infrastructure.reading.routers.reader_clock import reader_now
@@ -54,9 +54,9 @@ async def get_ereader_book_flashcards(
         inject_use_case(container.learning.get_ereader_book_flashcards_use_case)
     ),
 ) -> EreaderFlashcards:
-    """Every active flashcard of a book, for the device to review as a Reading Session starts.
+    """Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
 
-    The device shows a new card, or one whose `due` has passed by its own clock.
+    The e-reader shows a new card, or one whose `due` has passed by its own clock.
     Raises 404 if no book matches client_book_id.
     """
     view = await use_case.get_flashcards(client_book_id, current_user.id, now)
@@ -77,23 +77,23 @@ async def get_ereader_book_flashcards(
 async def record_ereader_flashcard_reviews(
     request: EreaderFlashcardReviewsRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: RecordDeviceFlashcardReviewsUseCase = Depends(
-        inject_use_case(container.learning.record_device_flashcard_reviews_use_case)
+    use_case: RecordEreaderFlashcardReviewsUseCase = Depends(
+        inject_use_case(container.learning.record_ereader_flashcard_reviews_use_case)
     ),
 ) -> EreaderFlashcardReviewsResponse:
-    """Record the ratings and suspends the device queued; a re-sent entry changes nothing."""
+    """Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing."""
     applied = await use_case.record(
-        current_user.id.value, [_device_entry(entry) for entry in request.reviews]
+        current_user.id.value, [_ereader_entry(entry) for entry in request.reviews]
     )
     return EreaderFlashcardReviewsResponse(applied=applied, ignored=len(request.reviews) - applied)
 
 
-def _device_entry(
-    entry: EreaderFlashcardRating | EreaderFlashcardSuspend,
-) -> DeviceRating | DeviceSuspend:
-    if isinstance(entry, EreaderFlashcardSuspend):
-        return DeviceSuspend(flashcard_id=entry.flashcard_id)
-    return DeviceRating(
+def _ereader_entry(
+    entry: EreaderFlashcardReviewItem | EreaderFlashcardSuspendItem,
+) -> EreaderFlashcardReview | EreaderFlashcardSuspend:
+    if isinstance(entry, EreaderFlashcardSuspendItem):
+        return EreaderFlashcardSuspend(flashcard_id=entry.flashcard_id)
+    return EreaderFlashcardReview(
         flashcard_id=entry.flashcard_id,
         review=FlashcardReview(rating=FlashcardRating(entry.rating), reviewed_at=entry.reviewed_at),
     )
