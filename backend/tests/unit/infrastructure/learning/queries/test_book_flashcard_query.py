@@ -106,7 +106,7 @@ async def test_flashcards_come_back_newest_first(
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    assert [card.question for card in view] == ["Newer", "Older"]
+    assert [flashcard.question for flashcard in view] == ["Newer", "Older"]
 
 
 async def test_book_level_flashcard_has_no_highlight(
@@ -179,7 +179,11 @@ async def test_label_comes_from_the_label_resolution_service(
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    labels = {card.highlight.text: card.highlight.label for card in view if card.highlight}
+    labels = {
+        flashcard.highlight.text: flashcard.highlight.label
+        for flashcard in view
+        if flashcard.highlight
+    }
     assert labels["Labelled"] is not None
     assert labels["Unnamed"] is not None
     assert (
@@ -231,7 +235,7 @@ async def test_another_users_flashcard_on_the_book_is_invisible(
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    assert [card.question for card in view] == ["Mine"]
+    assert [flashcard.question for flashcard in view] == ["Mine"]
 
 
 async def test_flashcards_of_another_book_are_excluded(
@@ -245,7 +249,7 @@ async def test_flashcards_of_another_book_are_excluded(
 
     view = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
-    assert [card.question for card in view] == ["This book"]
+    assert [flashcard.question for flashcard in view] == ["This book"]
 
 
 async def test_book_without_flashcards_yields_an_empty_result(

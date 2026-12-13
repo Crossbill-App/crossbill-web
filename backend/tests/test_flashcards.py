@@ -236,7 +236,7 @@ class TestCreateFlashcardForNote:
         db_session: AsyncSession,
         test_book: models.Book,
     ) -> None:
-        """Deleting a note keeps its flashcards as book-level cards (note_id nulled)."""
+        """Deleting a note keeps its flashcards as book-level flashcards (note_id nulled)."""
         book_id = test_book.id
         note_id = await self._create_note(client, book_id)
         response = await client.post(
@@ -296,7 +296,7 @@ class TestGetFlashcardsForBook:
     async def test_get_flashcards_carries_note_id(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
-        """A card made from a note reports the note it came from."""
+        """A flashcard made from a note reports the note it came from."""
         note_response = await client.post(
             "/api/v1/notes",
             json={"title": "Test note", "body": "Note body", "book_id": test_book.id},
@@ -520,7 +520,7 @@ class TestFlashcardOrigin:
             assert stored is not None
             assert stored.origin == stored_origin, url
 
-    async def test_editing_a_generated_card_keeps_it_generated(
+    async def test_editing_a_generated_flashcard_keeps_it_generated(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
         created = await client.post(

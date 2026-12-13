@@ -22,11 +22,11 @@ def query(db_session: AsyncSession) -> BookListQuery:
 
 async def add_flashcard(db_session: AsyncSession, book: Book, user_id: int) -> Flashcard:
     """Attach a flashcard to a book."""
-    card = Flashcard(user_id=user_id, book_id=book.id, question="Q", answer="A")
-    db_session.add(card)
+    flashcard = Flashcard(user_id=user_id, book_id=book.id, question="Q", answer="A")
+    db_session.add(flashcard)
     await db_session.commit()
-    await db_session.refresh(card)
-    return card
+    await db_session.refresh(flashcard)
+    return flashcard
 
 
 async def stamp(
@@ -175,14 +175,14 @@ async def test_search_treats_wildcards_as_literal_text(
     assert page.total == 1
 
 
-async def test_flashcard_filter_keeps_only_books_with_cards(
+async def test_flashcard_filter_keeps_only_books_with_flashcards(
     query: BookListQuery, db_session: AsyncSession
 ) -> None:
-    with_cards = await create_test_book(
+    with_flashcards = await create_test_book(
         db_session=db_session, user_id=DEFAULT_USER_ID, title="Has cards"
     )
     await create_test_book(db_session=db_session, user_id=DEFAULT_USER_ID, title="No cards")
-    await add_flashcard(db_session, with_cards, DEFAULT_USER_ID)
+    await add_flashcard(db_session, with_flashcards, DEFAULT_USER_ID)
 
     page = await query.list_books(
         user_id=UserId(DEFAULT_USER_ID),

@@ -210,8 +210,8 @@ async def test_tags_flashcards_and_the_resolved_label_ride_along(
     assert match.chapter_name == "Only"
     assert match.chapter_number == 1
     assert [t.name for t in match.tags] == ["theme"]
-    assert [card.question for card in match.flashcards] == ["Q?"]
-    assert [card.note_id for card in match.flashcards] == [note.id]
+    assert [flashcard.question for flashcard in match.flashcards] == ["Q?"]
+    assert [flashcard.note_id for flashcard in match.flashcards] == [note.id]
     assert match.label is not None
     assert (match.label.color, match.label.text, match.label.display_color) == (
         "red",

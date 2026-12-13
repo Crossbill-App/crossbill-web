@@ -1119,7 +1119,7 @@ class TestSessionStartReviewSwitch:
         await db_session.refresh(theirs)
         assert theirs.review_at_session_start is False
 
-    async def test_cards_of_a_book_with_the_switch_off_stay_due(
+    async def test_flashcards_of_a_book_with_the_switch_off_stay_due(
         self, client: AsyncClient, test_book: models.Book, test_flashcard: models.Flashcard
     ) -> None:
         for params in ({}, {"book_id": test_book.id}):
