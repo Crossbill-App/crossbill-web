@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 interface ChapterToolbarProps {
   chapterId: number;
   bookId: number;
-  hasSummary: boolean;
+  hasDigest: boolean;
   onStartQuiz: () => void;
   onStartDiscussion: () => void;
 }
@@ -24,7 +24,7 @@ interface ChapterToolbarProps {
 export const ChapterToolbar = ({
   chapterId,
   bookId,
-  hasSummary,
+  hasDigest,
   onStartQuiz,
   onStartDiscussion,
 }: ChapterToolbarProps) => {
@@ -35,7 +35,7 @@ export const ChapterToolbar = ({
 
   const { mutate: generate, isPending } = useGenerateChapterDigest({
     mutation: {
-      onError: mutationErrorHandler(t('structure.chapterDetail.toolbar.generateSummaryFailed'), {
+      onError: mutationErrorHandler(t('structure.chapterDetail.toolbar.generateDigestFailed'), {
         400: t('structure.chapterDetail.toolbar.chapterTooShort'),
       }),
       onSuccess: () => {
@@ -45,7 +45,7 @@ export const ChapterToolbar = ({
   });
 
   const handleGenerate = () => {
-    if (hasSummary) {
+    if (hasDigest) {
       setConfirmationOpen(true);
       return;
     }
@@ -57,10 +57,10 @@ export const ChapterToolbar = ({
     generate({ chapterId });
   };
 
-  const title = hasSummary
-    ? t('structure.chapterDetail.toolbar.regenerateSummary')
-    : t('structure.chapterDetail.toolbar.generateSummary');
-  const icon = hasSummary ? <RegenerateIcon /> : <AIIcon />;
+  const title = hasDigest
+    ? t('structure.chapterDetail.toolbar.regenerateDigest')
+    : t('structure.chapterDetail.toolbar.generateDigest');
+  const icon = hasDigest ? <RegenerateIcon /> : <AIIcon />;
 
   // A link that works from any context: `chapterId` is only a validated search
   // param on the structure route, so build the URL on that route.

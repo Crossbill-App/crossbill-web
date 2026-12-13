@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 interface BatchDigestToolbarProps {
   bookId: number;
   eligibleChapterCount: number;
-  existingSummaryCount?: number;
+  existingDigestCount?: number;
 }
 
 function showCompletionMessage(
@@ -53,7 +53,7 @@ function showCompletionMessage(
 export const BatchDigestToolbar = ({
   bookId,
   eligibleChapterCount,
-  existingSummaryCount,
+  existingDigestCount,
 }: BatchDigestToolbarProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
@@ -133,8 +133,8 @@ export const BatchDigestToolbar = ({
     );
   }
 
-  const countsLoaded = existingSummaryCount !== undefined;
-  const existingCount = existingSummaryCount ?? 0;
+  const countsLoaded = existingDigestCount !== undefined;
+  const existingCount = existingDigestCount ?? 0;
   const missingCount = Math.max(eligibleChapterCount - existingCount, 0);
   const canGenerateMissing = eligibleChapterCount > 0 && (!countsLoaded || missingCount > 0);
   const canRegenerate = countsLoaded && existingCount > 0;
@@ -153,7 +153,7 @@ export const BatchDigestToolbar = ({
       aria-label={t('structure.batchDigestToolbar.moreActions')}
       onClick={handleMenuOpen}
       disabled={!canRegenerate}
-      aria-controls={menuAnchor ? 'summary-actions-menu' : undefined}
+      aria-controls={menuAnchor ? 'digest-actions-menu' : undefined}
       aria-haspopup="menu"
       aria-expanded={menuAnchor ? 'true' : undefined}
       sx={{ minWidth: 32 }}
@@ -186,7 +186,7 @@ export const BatchDigestToolbar = ({
       </ButtonGroup>
 
       <Menu
-        id="summary-actions-menu"
+        id="digest-actions-menu"
         anchorEl={menuAnchor}
         open={Boolean(menuAnchor)}
         onClose={() => setMenuAnchor(null)}
@@ -209,10 +209,10 @@ export const BatchDigestToolbar = ({
           <Stack spacing={2}>
             <DialogContentText>
               {t('structure.batchDigestToolbar.regenerateConfirm.message', {
-                existing: t('structure.batchDigestToolbar.regenerateConfirm.existingSummaries', {
+                existing: t('structure.batchDigestToolbar.regenerateConfirm.existingDigests', {
                   count: existingCount,
                 }),
-                missing: t('structure.batchDigestToolbar.regenerateConfirm.missingSummaries', {
+                missing: t('structure.batchDigestToolbar.regenerateConfirm.missingDigests', {
                   count: missingCount,
                 }),
               })}

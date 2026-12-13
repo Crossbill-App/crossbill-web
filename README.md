@@ -10,7 +10,7 @@
 [![CI](https://github.com/Tumetsu/Crossbill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tumetsu/Crossbill/actions/workflows/ci.yml)
 [![Docker Image Version](https://img.shields.io/docker/v/tumetsu/crossbill?sort=semver)](https://hub.docker.com/r/tumetsu/crossbill)
 
-A self-hosted reading companion web app that helps you read more actively. Generate chapter summaries for skimming, organize your highlights, and make flashcards and notes from them. Inspired by the active reading method in [Mortimer J. Adler's How to Read a Book](https://www.goodreads.com/book/show/567610.How_to_Read_a_Book).
+A self-hosted reading companion web app that helps you read more actively. Generate chapter digests for skimming, organize your highlights, and make flashcards and notes from them. Inspired by the active reading method in [Mortimer J. Adler's How to Read a Book](https://www.goodreads.com/book/show/567610.How_to_Read_a_Book).
 
 Read EPUBs in the built-in web reader, or sync highlights from an e-reader with KOReader.
 
@@ -23,9 +23,9 @@ Read EPUBs in the built-in web reader, or sync highlights from an e-reader with 
 - Jump from a highlight to its place in the book in the web reader, and make highlights that sync back to KOReader
 - Create flash cards from your highlights and sync them to Anki or get AI suggestions from highlights.
 - Review flash cards with spaced repetition (FSRS) in the web app or on KOReader at the start of a reading session.
-- Create AI summaries from epub book chapters for review and skimming. Ollama, OpenAI, Anthropic and Gemini supported.
+- Create AI digests from epub book chapters for review and skimming. Ollama, OpenAI, Anthropic and Gemini supported.
 - Create notes and link them to the highlights, chapters etc.
-- Semantic search over highlights, notes and chapter summaries. Finds them by meaning, across books and languages. Optional, requires an embedding provider (Ollama or OpenRouter).
+- Semantic search over highlights, notes and chapter digests. Finds them by meaning, across books and languages. Optional, requires an embedding provider (Ollama or OpenRouter).
 - Browse a book by its own chapter structure and track what you have read chapter by chapter
 - Reading statistics from your reading sessions in the web reader and KOReader: streaks, days read and total time read
 - Book reflections based on Adler's four analytical-reading questions

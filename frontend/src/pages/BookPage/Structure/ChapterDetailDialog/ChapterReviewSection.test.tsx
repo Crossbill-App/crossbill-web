@@ -124,7 +124,7 @@ test('a failed save can be retried without changing the answer', async () => {
 });
 
 test.each([
-  { failure: 'a failed summary generation', status: 500, says: 'Failed to generate summary' },
+  { failure: 'a failed digest generation', status: 500, says: 'Failed to generate digest' },
   { failure: 'a chapter too short to summarize', status: 400, says: 'too short to summarize' },
 ])('$failure says so', async ({ status, says }) => {
   const { handlers } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
@@ -139,7 +139,7 @@ test.each([
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   const dialog = screen.getByRole('dialog');
-  await userEvent.click(dialog.getByRole('button', { name: 'Generate summary' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Generate digest' }));
 
   await expect.element(screen.getByRole('alert').filter({ hasText: says })).toBeVisible();
 });

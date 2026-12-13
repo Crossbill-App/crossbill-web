@@ -68,7 +68,7 @@ export const StructurePage = () => {
     return map;
   }, [bookDigest]);
 
-  const existingSummaryCount = bookDigest?.items.length;
+  const existingDigestCount = bookDigest?.items.length;
 
   const { data: gistNotes } = useGetNotesForBook(book.id, {
     kind: 'gist',
@@ -196,7 +196,7 @@ export const StructurePage = () => {
           <BatchDigestToolbar
             bookId={book.id}
             eligibleChapterCount={book.chapters.length}
-            existingSummaryCount={existingSummaryCount}
+            existingDigestCount={existingDigestCount}
           />
         }
       />

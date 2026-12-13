@@ -15,33 +15,33 @@
     "unread": "{{chapterName}}: Unread chapter"
   },
   "digestContent": {
-    "generating": "Generating summary...",
+    "generating": "Generating digest...",
     "keyPoints": "Key Points:",
     "generatedOn": "Generated on {{date}}"
   },
   "batchDigestToolbar": {
-    "actionsLabel": "Summary generation actions",
-    "generateMissing": "Generate missing summaries",
-    "moreActions": "More summary actions",
-    "regenerateAll": "Regenerate all summaries",
-    "updating": "Updating summaries...",
-    "updatingProgress": "Updating summaries ({{completed}}/{{total}})",
-    "cancelUpdate": "Cancel summary update",
+    "actionsLabel": "Digest generation actions",
+    "generateMissing": "Generate missing digests",
+    "moreActions": "More digest actions",
+    "regenerateAll": "Regenerate all digests",
+    "updating": "Updating digests...",
+    "updatingProgress": "Updating digests ({{completed}}/{{total}})",
+    "cancelUpdate": "Cancel digest update",
     "regenerateConfirm": {
       "confirm": "Regenerate all",
       "message": "This will replace {{existing}} and generate {{missing}}.",
-      "existingSummaries_one": "{{count}} existing summary",
-      "existingSummaries_other": "{{count}} existing summaries",
-      "missingSummaries_one": "{{count}} missing summary",
-      "missingSummaries_other": "{{count}} missing summaries",
+      "existingDigests_one": "{{count}} existing digest",
+      "existingDigests_other": "{{count}} existing digests",
+      "missingDigests_one": "{{count}} missing digest",
+      "missingDigests_other": "{{count}} missing digests",
       "warning": "The current summaries, key points, and questions will be replaced. Any saved answers to those questions will be deleted."
     },
     "snackbar": {
-      "completed": "All chapter summaries are up to date.",
-      "completedWithErrors": "Updated {{completed}}/{{total}} summaries. Some chapters failed.",
-      "failed": "Summary update failed.",
-      "cancelled": "Summary update cancelled. Completed changes were kept.",
-      "startFailed": "Failed to start summary update."
+      "completed": "All chapter digests are up to date.",
+      "completedWithErrors": "Updated {{completed}}/{{total}} digests. Some chapters failed.",
+      "failed": "Digest update failed.",
+      "cancelled": "Digest update cancelled. Completed changes were kept.",
+      "startFailed": "Failed to start digest update."
     }
   },
   "chapterDetail": {
@@ -59,21 +59,21 @@
         "save": "Failed to save gist. Please try again."
       }
     },
-    "summary": {
-      "title": "Chapter summary",
-      "empty": "No chapter summary available"
+    "digest": {
+      "title": "Chapter digest",
+      "empty": "No chapter digest available"
     },
     "toolbar": {
       "copyLink": "Copy link to chapter",
       "quizMe": "Quiz me",
       "chatAboutChapter": "Chat about the chapter",
-      "generateSummary": "Generate summary",
-      "regenerateSummary": "Regenerate summary and questions",
+      "generateDigest": "Generate digest",
+      "regenerateDigest": "Regenerate digest",
       "regenerateConfirm": {
         "confirm": "Regenerate",
         "message": "Regenerating this chapter replaces its summary, key points, and questions. Any saved answers to the current questions will be deleted."
       },
-      "generateSummaryFailed": "Failed to generate summary. Please try again.",
+      "generateDigestFailed": "Failed to generate digest. Please try again.",
       "chapterTooShort": "This chapter is too short to summarize."
     },
     "review": {

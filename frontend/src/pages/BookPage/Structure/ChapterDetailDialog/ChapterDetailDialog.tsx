@@ -134,7 +134,7 @@ const ChapterDetailContent = ({
           <ChapterToolbar
             chapterId={chapter.id}
             bookId={bookId}
-            hasSummary={!!digestSummary}
+            hasDigest={!!digestSummary}
             onStartQuiz={onStartQuiz}
             onStartDiscussion={onStartDiscussion}
           />
