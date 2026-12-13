@@ -13,6 +13,7 @@ from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_n
 from src.application.reading.commands.tag_associations.remove_tag_from_highlight_use_case import (
     RemoveTagFromHighlightUseCase,
 )
+from src.application.reading.queries.get_highlight_use_case import GetHighlightUseCase
 from src.application.tagging.commands.tag_groups.create_tag_group_use_case import (
     CreateTagGroupUseCase,
 )
@@ -42,19 +43,12 @@ from src.core import container
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import TagGroupId
 from src.domain.identity.entities.user import User
-from src.domain.learning.entities.flashcard import Flashcard
-from src.domain.reading.entities.highlight import Highlight as DomainHighlight
-from src.domain.reading.value_objects.highlight_label import display_color_for
-from src.domain.tagging.entities.tag import Tag as DomainTag
 from src.domain.tagging.exceptions import TagGroupNotFoundError, TagNotFoundError
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse
 from src.infrastructure.identity.dependencies import get_current_user
-from src.infrastructure.learning.schemas.flashcard_builders import build_flashcard_schema
-from src.infrastructure.reading.schemas import (
-    Highlight,
-    HighlightLabel,
-)
+from src.infrastructure.reading.schemas import Highlight
+from src.infrastructure.reading.schemas.highlight_builders import build_highlight_schema
 from src.infrastructure.tagging.schemas import (
     Tag,
     TagAssociationRequest,
@@ -62,45 +56,10 @@ from src.infrastructure.tagging.schemas import (
     TagGroup,
     TagGroupAssignment,
     TagGroupCreateRequest,
-    TagInBook,
     TagUpdateRequest,
 )
 
 router = APIRouter(prefix="", tags=["tags"])
-
-
-def _highlight_schema(
-    highlight: DomainHighlight,
-    flashcards: list[Flashcard],
-    tags: list[DomainTag],
-    labels: dict[str, str],
-) -> Highlight:
-    return Highlight(
-        id=highlight.id.value,
-        book_id=highlight.book_id.value,
-        chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
-        text=highlight.text,
-        chapter=None,
-        chapter_number=None,
-        datetime=highlight.datetime,
-        label=HighlightLabel(
-            color=highlight.color,
-            text=labels.get(highlight.color),
-            display_color=display_color_for(highlight.color),
-        ),
-        withheld=highlight.is_withheld(),
-        tags=[
-            TagInBook(
-                id=tag.id.value,
-                name=tag.name,
-                tag_group_id=tag.tag_group_id,
-            )
-            for tag in tags
-        ],
-        flashcards=[build_flashcard_schema(fc) for fc in flashcards],
-        created_at=highlight.created_at,
-        updated_at=highlight.updated_at,
-    )
 
 
 @router.post(
@@ -377,6 +336,9 @@ async def add_tag_to_highlight(
     add_by_name_use_case: AddTagToHighlightByNameUseCase = Depends(
         inject_use_case(container.reading.add_tag_to_highlight_by_name_use_case)
     ),
+    get_highlight_use_case: GetHighlightUseCase = Depends(
+        inject_use_case(container.reading.get_highlight_use_case)
+    ),
 ) -> Highlight:
     """
     Add a tag to a highlight.
@@ -393,6 +355,8 @@ async def add_tag_to_highlight(
             container
         add_by_name_use_case: AddTagToHighlightByNameUseCase injected via
             dependency container
+        get_highlight_use_case: GetHighlightUseCase injected via dependency
+            container
 
     Returns:
         Updated Highlight with tags
@@ -407,17 +371,19 @@ async def add_tag_to_highlight(
     """
     # Add tag by ID or by name (with get_or_create)
     if request.tag_id is not None:
-        highlight, flashcards, tags, labels = await add_by_id_use_case.add_tag(
+        await add_by_id_use_case.add_tag(
             book_id, highlight_id, request.tag_id, current_user.id.value
         )
     elif request.name is not None:
-        highlight, flashcards, tags, labels = await add_by_name_use_case.add_tag(
+        await add_by_name_use_case.add_tag(
             book_id, highlight_id, request.name, current_user.id.value
         )
     else:
         raise ValidationError("Either tag_id or name must be provided")
 
-    return _highlight_schema(highlight, flashcards, tags, labels)
+    return build_highlight_schema(
+        await get_highlight_use_case.get_highlight(highlight_id, current_user.id.value)
+    )
 
 
 @router.delete(
@@ -433,6 +399,9 @@ async def remove_tag_from_highlight(
     use_case: RemoveTagFromHighlightUseCase = Depends(
         inject_use_case(container.reading.remove_tag_from_highlight_use_case)
     ),
+    get_highlight_use_case: GetHighlightUseCase = Depends(
+        inject_use_case(container.reading.get_highlight_use_case)
+    ),
 ) -> Highlight:
     """
     Remove a tag from a highlight.
@@ -443,6 +412,8 @@ async def remove_tag_from_highlight(
         highlight_id: ID of the highlight
         tag_id: ID of the tag to remove
         use_case: RemoveTagFromHighlightUseCase injected via dependency container
+        get_highlight_use_case: GetHighlightUseCase injected via dependency
+            container
 
     Returns:
         Updated Highlight with tags
@@ -451,8 +422,8 @@ async def remove_tag_from_highlight(
         HighlightNotFoundError: If the user has no such highlight in the book
             (answers 404)
     """
-    highlight, flashcards, tags, labels = await use_case.remove_tag(
-        book_id, highlight_id, tag_id, current_user.id.value
-    )
+    await use_case.remove_tag(book_id, highlight_id, tag_id, current_user.id.value)
 
-    return _highlight_schema(highlight, flashcards, tags, labels)
+    return build_highlight_schema(
+        await get_highlight_use_case.get_highlight(highlight_id, current_user.id.value)
+    )

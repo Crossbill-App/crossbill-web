@@ -64,7 +64,7 @@ class LearningContainer(containers.DeclarativeContainer):
 
     # Dependencies from shared
     flashcard_repository = providers.Dependency()
-    highlight_repository = providers.Dependency()
+    highlight_store = providers.Dependency()
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
     ai_service = providers.Dependency()
@@ -83,7 +83,7 @@ class LearningContainer(containers.DeclarativeContainer):
     create_flashcard_for_highlight_use_case = providers.Factory(
         CreateFlashcardForHighlightUseCase,
         flashcard_repository=flashcard_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
     )
     create_flashcard_for_book_use_case = providers.Factory(
         CreateFlashcardForBookUseCase,
@@ -139,7 +139,7 @@ class LearningContainer(containers.DeclarativeContainer):
     # Flashcard suggestions
     get_flashcard_suggestions_use_case = providers.Factory(
         GetFlashcardSuggestionsUseCase,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
         ai_flashcard_service=ai_service,
     )
     chapter_generation_input_builder = providers.Factory(
@@ -155,7 +155,7 @@ class LearningContainer(containers.DeclarativeContainer):
     get_note_flashcard_suggestions_use_case = providers.Factory(
         GetNoteFlashcardSuggestionsUseCase,
         note_repository=note_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
         ai_flashcard_service=ai_service,
     )
 

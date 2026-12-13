@@ -66,6 +66,7 @@ from src.application.reading.queries.get_ereader_book_highlights_use_case import
 from src.application.reading.queries.get_global_highlight_labels_use_case import (
     GetGlobalHighlightLabelsUseCase,
 )
+from src.application.reading.queries.get_highlight_use_case import GetHighlightUseCase
 from src.application.reading.queries.get_library_reading_activity_use_case import (
     GetLibraryReadingActivityUseCase,
 )
@@ -81,7 +82,6 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Dependencies from shared
     book_repository = providers.Dependency()
     bookmark_repository = providers.Dependency()
-    highlight_repository = providers.Dependency()
     tag_store = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_recorder = providers.Dependency()
@@ -105,6 +105,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     bookmark_query = providers.Dependency()
     highlight_label_query = providers.Dependency()
     highlight_search_query = providers.Dependency()
+    highlight_query = providers.Dependency()
     reading_session_query = providers.Dependency()
     ereader_digest_query = providers.Dependency()
     ereader_highlights_query = providers.Dependency()
@@ -114,7 +115,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         CreateBookmarkUseCase,
         book_repository=book_repository,
         bookmark_repository=bookmark_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
     )
     delete_bookmark_use_case = providers.Factory(
         DeleteBookmarkUseCase,
@@ -131,10 +132,13 @@ class ReadingContainer(containers.DeclarativeContainer):
         HighlightSearchUseCase,
         highlight_search_query=highlight_search_query,
     )
+    get_highlight_use_case = providers.Factory(
+        GetHighlightUseCase,
+        highlight_query=highlight_query,
+    )
     change_highlight_color_use_case = providers.Factory(
         ChangeHighlightColorUseCase,
         book_repository=book_repository,
-        highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
         label_resolution_service=label_resolution_service,
@@ -160,26 +164,20 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Tag associations
     add_tag_to_highlight_by_id_use_case = providers.Factory(
         AddTagToHighlightByIdUseCase,
-        highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
         tag_store=tag_store,
-        label_resolution_service=label_resolution_service,
     )
     add_tag_to_highlight_by_name_use_case = providers.Factory(
         AddTagToHighlightByNameUseCase,
-        highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
         tag_store=tag_store,
-        label_resolution_service=label_resolution_service,
     )
     remove_tag_from_highlight_use_case = providers.Factory(
         RemoveTagFromHighlightUseCase,
-        highlight_repository=highlight_repository,
         highlight_store=highlight_store,
         transaction=transaction,
-        label_resolution_service=label_resolution_service,
     )
 
     # Highlight labels

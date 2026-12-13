@@ -5,7 +5,6 @@ import structlog
 from src.application.common.ownership import require_book
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects import BookId, HighlightId, UserId
@@ -26,13 +25,11 @@ class ChangeHighlightColorUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
         label_resolution_service: LabelResolutionService,
     ) -> None:
         self.book_repository = book_repository
-        self.highlight_repository = highlight_repository
         self.highlight_store = highlight_store
         self.transaction = transaction
         self.label_resolution_service = label_resolution_service
@@ -66,7 +63,7 @@ class ChangeHighlightColorUseCase:
         book = BookId(book_id)
         await require_book(self.book_repository, book, user)
 
-        highlight = await self.highlight_repository.find_by_id(HighlightId(highlight_id), user)
+        highlight = await self.highlight_store.find_by_id(HighlightId(highlight_id), user)
         # A highlight of another book is as good as missing: from here the two
         # are indistinguishable, which is the answer a wrong book_id deserves.
         if highlight is None or highlight.book_id != book or highlight.is_deleted():

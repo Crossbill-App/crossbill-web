@@ -7,7 +7,7 @@ from src.application.learning.protocols.ai_flashcard_service import (
     AIFlashcardServiceProtocol,
 )
 from src.application.learning.queries.flashcard_suggestions import FlashcardSuggestion
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.domain.common.value_objects.ids import HighlightId, UserId
 from src.domain.reading.exceptions import HighlightNotFoundError
 
@@ -19,11 +19,11 @@ class GetFlashcardSuggestionsUseCase:
 
     def __init__(
         self,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
         ai_flashcard_service: AIFlashcardServiceProtocol,
     ) -> None:
         """Initialize use case with repository protocols."""
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
         self.ai_flashcard_service = ai_flashcard_service
 
     async def get_suggestions(self, highlight_id: int, user_id: int) -> list[FlashcardSuggestion]:
@@ -43,7 +43,7 @@ class GetFlashcardSuggestionsUseCase:
         highlight_id_vo = HighlightId(highlight_id)
         user_id_vo = UserId(user_id)
 
-        highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
+        highlight = await self.highlight_store.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
 

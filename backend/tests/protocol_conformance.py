@@ -45,13 +45,13 @@ from src.application.reading.protocols.chapter_digest_repository import (
 from src.application.reading.protocols.highlight_label_repository import (
     HighlightLabelRepositoryProtocol,
 )
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.protocols.reading_session_store import ReadingSessionStoreProtocol
 from src.application.reading.queries.book_statistics import BookStatisticsQueryProtocol
 from src.application.reading.queries.bookmarks import BookmarkQueryProtocol
 from src.application.reading.queries.chapter_coverage import ChapterCoverageQueryProtocol
 from src.application.reading.queries.ereader_digest import EreaderDigestQueryProtocol
+from src.application.reading.queries.highlight import HighlightQueryProtocol
 from src.application.reading.queries.highlight_labels import HighlightLabelQueryProtocol
 from src.application.reading.queries.highlight_search import HighlightSearchQueryProtocol
 from src.application.reading.queries.library_reading_activity import (
@@ -108,6 +108,7 @@ from src.infrastructure.reading.queries.bookmark_query import BookmarkQuery
 from src.infrastructure.reading.queries.chapter_coverage_query import ChapterCoverageQuery
 from src.infrastructure.reading.queries.ereader_digest_query import EreaderDigestQuery
 from src.infrastructure.reading.queries.highlight_label_query import HighlightLabelQuery
+from src.infrastructure.reading.queries.highlight_query import HighlightQuery
 from src.infrastructure.reading.queries.highlight_search_query import HighlightSearchQuery
 from src.infrastructure.reading.queries.library_reading_activity_query import (
     LibraryReadingActivityQuery,
@@ -116,7 +117,6 @@ from src.infrastructure.reading.queries.reading_session_query import ReadingSess
 from src.infrastructure.reading.repositories import (
     BookmarkRepository,
     HighlightLabelRepository,
-    HighlightRepository,
 )
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
@@ -160,7 +160,6 @@ def repositories_satisfy_their_protocols(
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
     _bookmark: BookmarkRepositoryProtocol = BookmarkRepository(db)
-    _highlight: HighlightRepositoryProtocol = HighlightRepository(db)
     _highlight_store: HighlightStoreProtocol = HighlightStore(db)
     _highlight_label: HighlightLabelRepositoryProtocol = HighlightLabelRepository(db)
     _reading_session_store: ReadingSessionStoreProtocol = ReadingSessionStore(db)
@@ -186,6 +185,7 @@ def repositories_satisfy_their_protocols(
     _bookmarks_view: BookmarkQueryProtocol = BookmarkQuery(db)
     _ereader_digest_view: EreaderDigestQueryProtocol = EreaderDigestQuery(db)
     _highlight_labels_view: HighlightLabelQueryProtocol = HighlightLabelQuery(db)
+    _highlight_view: HighlightQueryProtocol = HighlightQuery(db, label_resolution_service)
     _highlight_search_view: HighlightSearchQueryProtocol = HighlightSearchQuery(
         db, label_resolution_service
     )

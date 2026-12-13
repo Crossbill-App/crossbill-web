@@ -5,16 +5,10 @@ Use case for adding an existing tag to a highlight by ID.
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.reading.commands.tag_associations.tagged_highlight import (
-    TaggedHighlight,
-    load_tagged_highlight,
+from src.application.reading.commands.highlight_in_book import (
     require_highlight_in_book,
 )
-from src.application.reading.protocols.highlight_repository import (
-    HighlightRepositoryProtocol,
-)
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
-from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.tagging.protocols.tag_store import (
     TagStoreProtocol,
 )
@@ -29,21 +23,15 @@ class AddTagToHighlightByIdUseCase:
 
     def __init__(
         self,
-        highlight_repository: HighlightRepositoryProtocol,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
         tag_store: TagStoreProtocol,
-        label_resolution_service: LabelResolutionService | None = None,
     ) -> None:
-        self.highlight_repository = highlight_repository
         self.highlight_store = highlight_store
         self.transaction = transaction
         self.tag_store = tag_store
-        self.label_resolution_service = label_resolution_service
 
-    async def add_tag(
-        self, book_id: int, highlight_id: int, tag_id: int, user_id: int
-    ) -> TaggedHighlight:
+    async def add_tag(self, book_id: int, highlight_id: int, tag_id: int, user_id: int) -> None:
         """
         Add an existing tag to a highlight.
 
@@ -52,9 +40,6 @@ class AddTagToHighlightByIdUseCase:
             highlight_id: ID of the highlight
             tag_id: ID of the tag to add
             user_id: ID of the user
-
-        Returns:
-            Tuple of (Highlight, Flashcards, Tags, Labels)
 
         Raises:
             HighlightNotFoundError: If the user has no such highlight in the book
@@ -66,7 +51,7 @@ class AddTagToHighlightByIdUseCase:
         user_id_vo = UserId(user_id)
 
         highlight = await require_highlight_in_book(
-            self.highlight_repository, BookId(book_id), highlight_id_vo, user_id_vo
+            self.highlight_store, BookId(book_id), highlight_id_vo, user_id_vo
         )
 
         tag = await self.tag_store.find_by_id(tag_id_vo, user_id_vo)
@@ -82,7 +67,3 @@ class AddTagToHighlightByIdUseCase:
         await self.transaction.commit()
         if added:
             logger.info("added_tag_to_highlight", highlight_id=highlight_id, tag_id=tag_id)
-
-        return await load_tagged_highlight(
-            self.highlight_repository, self.label_resolution_service, highlight_id_vo, user_id_vo
-        )

@@ -1,4 +1,4 @@
-"""Writes of highlights inside a transaction the calling use case commits."""
+"""Highlights, written inside a transaction the calling use case commits."""
 
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
@@ -21,7 +21,7 @@ from src.infrastructure.reading.orm.highlight_model import Highlight as Highligh
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 _mapper = HighlightMapper()
-# The domain entity carries neither collection; raiseload keeps a write from loading them.
+# The domain entity carries neither collection; raiseload keeps a read from loading them.
 _UNLOADED_COLLECTIONS = (raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions))
 
 
@@ -60,6 +60,24 @@ class HighlightStore:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+
+    async def find_by_id(self, highlight_id: HighlightId, user_id: UserId) -> Highlight | None:
+        orm_model = await self.db.scalar(
+            select(HighlightORM)
+            .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
+            .options(*_UNLOADED_COLLECTIONS)
+        )
+        return _mapper.to_domain(orm_model) if orm_model else None
+
+    async def find_by_ids(self, highlight_ids: list[int], user_id: UserId) -> list[Highlight]:
+        if not highlight_ids:
+            return []
+        result = await self.db.scalars(
+            select(HighlightORM)
+            .where(HighlightORM.id.in_(highlight_ids), HighlightORM.user_id == user_id.value)
+            .options(*_UNLOADED_COLLECTIONS)
+        )
+        return [_mapper.to_domain(orm) for orm in result.all()]
 
     async def find_by_content_hashes(
         self, user_id: UserId, book_id: BookId, hashes: Collection[ContentHash]

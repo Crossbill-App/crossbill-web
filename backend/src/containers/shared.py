@@ -57,6 +57,7 @@ from src.infrastructure.reading.queries.chapter_coverage_query import ChapterCov
 from src.infrastructure.reading.queries.ereader_digest_query import EreaderDigestQuery
 from src.infrastructure.reading.queries.ereader_highlights_query import EreaderHighlightsQuery
 from src.infrastructure.reading.queries.highlight_label_query import HighlightLabelQuery
+from src.infrastructure.reading.queries.highlight_query import HighlightQuery
 from src.infrastructure.reading.queries.highlight_search_query import HighlightSearchQuery
 from src.infrastructure.reading.queries.library_reading_activity_query import (
     LibraryReadingActivityQuery,
@@ -66,7 +67,6 @@ from src.infrastructure.reading.queries.recent_captures_query import RecentCaptu
 from src.infrastructure.reading.repositories import (
     BookmarkRepository,
     HighlightLabelRepository,
-    HighlightRepository,
 )
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
     ChapterDigestRepository,
@@ -113,7 +113,6 @@ class SharedContainer(containers.DeclarativeContainer):
     # Repositories
     book_repository = providers.Factory(BookRepository, db=db)
     bookmark_repository = providers.Factory(BookmarkRepository, db=db)
-    highlight_repository = providers.Factory(HighlightRepository, db=db)
     highlight_store = providers.Factory(HighlightStore, db=db)
     tag_store = providers.Factory(TagStore, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
@@ -230,6 +229,11 @@ class SharedContainer(containers.DeclarativeContainer):
     highlight_label_query = providers.Factory(HighlightLabelQuery, db=db)
     highlight_search_query = providers.Factory(
         HighlightSearchQuery,
+        db=db,
+        label_resolution_service=label_resolution_service,
+    )
+    highlight_query = providers.Factory(
+        HighlightQuery,
         db=db,
         label_resolution_service=label_resolution_service,
     )

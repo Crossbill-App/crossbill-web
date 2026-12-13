@@ -16,7 +16,7 @@ from collections.abc import Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload
+from sqlalchemy.orm import joinedload
 
 from src.application.reading.queries.highlight_search import (
     BookHighlightSearchView,
@@ -24,7 +24,7 @@ from src.application.reading.queries.highlight_search import (
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.infrastructure.common.queries.row_mappers import highlight_row
+from src.infrastructure.common.queries.row_mappers import highlight_row, highlight_row_relations
 from src.infrastructure.common.sql import LIKE_ESCAPE_CHAR, escape_like_pattern, is_postgres
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
@@ -94,10 +94,7 @@ class HighlightSearchQuery:
             select(HighlightORM)
             .options(
                 joinedload(HighlightORM.chapter),
-                joinedload(HighlightORM.tags),
-                joinedload(HighlightORM.flashcards),
-                # Highlight.reading_sessions is lazy="selectin" and unused here.
-                noload(HighlightORM.reading_sessions),
+                *highlight_row_relations(),
             )
             .where(HighlightORM.id.in_(matching.limit(limit).scalar_subquery()))
             .order_by(*BOOK_ORDER)
