@@ -38,11 +38,11 @@ export const aBookActivity = (overrides: Partial<BookActivity> = {}): BookActivi
 export const aBookStatistics = (
   overrides: Partial<BookReadingStatistics> = {}
 ): BookReadingStatistics => ({
-  session_count: 12,
+  reading_session_count: 12,
   total_reading_seconds: 8 * 3600 + 25 * 60,
-  average_session_seconds: 42 * 60,
-  first_session_start: '2026-09-01T18:00:00Z',
-  last_session_end: '2026-10-12T20:41:00Z',
+  average_reading_session_seconds: 42 * 60,
+  first_reading_session_start: '2026-09-01T18:00:00Z',
+  last_reading_session_end: '2026-10-12T20:41:00Z',
   span_days: 42,
   progress_percent: 63,
   activity: aBookActivity(),
@@ -55,11 +55,11 @@ export const aBookStatistics = (
  */
 export const noBookStatistics = (): BookReadingStatistics =>
   aBookStatistics({
-    session_count: 0,
+    reading_session_count: 0,
     total_reading_seconds: 0,
-    average_session_seconds: null,
-    first_session_start: null,
-    last_session_end: null,
+    average_reading_session_seconds: null,
+    first_reading_session_start: null,
+    last_reading_session_end: null,
     span_days: null,
     progress_percent: null,
     activity: null,

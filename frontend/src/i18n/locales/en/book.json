@@ -123,15 +123,15 @@
     },
     "stats": {
       "timeRead": "Time read",
-      "averageSession": "Average session",
+      "averageReadingSession": "Average session",
       "readingSpan": "Reading span"
     },
-    "sessions": {
+    "readingSessions": {
       "loadError": "Failed to load reading sessions. Please try again later.",
       "empty": "No reading sessions recorded yet.",
       "listLabel": "Reading sessions"
     },
-    "sessionCard": {
+    "readingSessionCard": {
       "title": "Session {{date}} {{time}}",
       "pagesRead": "{{pages}} read",
       "pagesReadIn": "{{pagesRead}} · {{ranges}}",

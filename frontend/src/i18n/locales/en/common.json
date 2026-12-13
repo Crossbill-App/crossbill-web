@@ -35,7 +35,7 @@
     "note": "Note",
     "notes": "Notes",
     "reflection": "Reflection",
-    "sessions": "Sessions",
+    "readingSessions": "Sessions",
     "tags": "Tags"
   },
   "fallbacks": {
@@ -65,8 +65,8 @@
     "flashcards_other": "{{count}} flashcards",
     "bookmarks_one": "{{count}} bookmark",
     "bookmarks_other": "{{count}} bookmarks",
-    "sessions_one": "{{count}} session",
-    "sessions_other": "{{count}} sessions",
+    "readingSessions_one": "{{count}} session",
+    "readingSessions_other": "{{count}} sessions",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days"
   },

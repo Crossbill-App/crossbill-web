@@ -11,23 +11,23 @@ import { BOOK_PAGE_LABEL_KEYS } from '@/pages/BookPage/navigation/bookPageRoutes
 import { Alert, Box } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ReadingSessionCard } from './ReadingSessionCard';
 import { ReadingStatsSection } from './ReadingStatsSection.tsx';
-import { SessionCard } from './SessionCard';
 
-const SESSIONS_PER_PAGE = 5;
+const READING_SESSIONS_PER_PAGE = 5;
 
 export const ReadingStatisticsPage = () => {
   const { t } = useTranslation();
   const { book } = useBookPage();
 
-  const { sessionPage } = useSearch({ from: '/book/$bookId/statistics' });
+  const { readingSessionPage } = useSearch({ from: '/book/$bookId/statistics' });
   const navigate = useNavigate({ from: '/book/$bookId/statistics' });
 
-  const currentPage = sessionPage || 1;
-  const offset = (currentPage - 1) * SESSIONS_PER_PAGE;
+  const currentPage = readingSessionPage || 1;
+  const offset = (currentPage - 1) * READING_SESSIONS_PER_PAGE;
 
   const { data, isLoading, isError } = useGetBookReadingSessions(book.id, {
-    limit: SESSIONS_PER_PAGE,
+    limit: READING_SESSIONS_PER_PAGE,
     offset,
   });
 
@@ -35,13 +35,13 @@ export const ReadingStatisticsPage = () => {
     void navigate({
       search: (prev) => ({
         ...prev,
-        sessionPage: value === 1 ? undefined : value,
+        readingSessionPage: value === 1 ? undefined : value,
       }),
       replace: true,
     });
   };
 
-  const totalPages = data?.total ? Math.ceil(data.total / SESSIONS_PER_PAGE) : 0;
+  const totalPages = data?.total ? Math.ceil(data.total / READING_SESSIONS_PER_PAGE) : 0;
 
   return (
     <Box>
@@ -49,13 +49,13 @@ export const ReadingStatisticsPage = () => {
 
       <ReadingStatsSection bookId={book.id} />
 
-      <SectionTitle showDivider>{t('common.entities.sessions')}</SectionTitle>
+      <SectionTitle showDivider>{t('common.entities.readingSessions')}</SectionTitle>
 
       {isLoading && <Spinner />}
 
       {isError && (
         <Box sx={{ py: 3 }}>
-          <Alert severity="error">{t('book.statistics.sessions.loadError')}</Alert>
+          <Alert severity="error">{t('book.statistics.readingSessions.loadError')}</Alert>
         </Box>
       )}
 
@@ -65,12 +65,14 @@ export const ReadingStatisticsPage = () => {
         // preserve.
         <FadeInOut ekey={`reading-sessions-${currentPage}`}>
           {data.items.length === 0 ? (
-            <EmptyStateText variant="page">{t('book.statistics.sessions.empty')}</EmptyStateText>
+            <EmptyStateText variant="page">
+              {t('book.statistics.readingSessions.empty')}
+            </EmptyStateText>
           ) : (
-            <CardList aria-label={t('book.statistics.sessions.listLabel')}>
-              {data.items.map((session) => (
-                <li key={session.id}>
-                  <SessionCard session={session} />
+            <CardList aria-label={t('book.statistics.readingSessions.listLabel')}>
+              {data.items.map((readingSession) => (
+                <li key={readingSession.id}>
+                  <ReadingSessionCard readingSession={readingSession} />
                 </li>
               ))}
             </CardList>

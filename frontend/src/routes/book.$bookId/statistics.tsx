@@ -2,12 +2,12 @@ import { ReadingStatisticsPage } from '@/pages/BookPage/ReadingStatistics/Readin
 import { createFileRoute } from '@tanstack/react-router';
 
 type StatisticsSearch = {
-  sessionPage?: number;
+  readingSessionPage?: number;
 };
 
 export const Route = createFileRoute('/book/$bookId/statistics')({
   component: ReadingStatisticsPage,
   validateSearch: (search: Record<string, unknown>): StatisticsSearch => ({
-    sessionPage: search.sessionPage ? Number(search.sessionPage) : undefined,
+    readingSessionPage: search.readingSessionPage ? Number(search.readingSessionPage) : undefined,
   }),
 });

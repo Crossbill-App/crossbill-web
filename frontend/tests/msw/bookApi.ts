@@ -54,7 +54,10 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
     statistics:
       initial.statistics ??
       (initial.sessions?.length
-        ? aBookStatistics({ session_count: initial.sessions.length, activity: aBookActivity() })
+        ? aBookStatistics({
+            reading_session_count: initial.sessions.length,
+            activity: aBookActivity(),
+          })
         : noBookStatistics()),
   };
 

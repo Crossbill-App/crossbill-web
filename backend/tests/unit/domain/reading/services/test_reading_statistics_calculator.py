@@ -41,8 +41,8 @@ def test_the_reading_ends_when_the_last_reading_session_ends_not_when_the_last_o
 
     statistics = calculator.calculate([long_one, short_one], None, BOOK_LENGTH, TODAY, UTC)
 
-    assert statistics.first_session_start == datetime(2024, 1, 1, 20, 0, tzinfo=UTC)
-    assert statistics.last_session_end == datetime(2024, 1, 1, 22, 0, tzinfo=UTC)
+    assert statistics.first_reading_session_start == datetime(2024, 1, 1, 20, 0, tzinfo=UTC)
+    assert statistics.last_reading_session_end == datetime(2024, 1, 1, 22, 0, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(

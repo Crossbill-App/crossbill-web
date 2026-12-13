@@ -31,7 +31,7 @@ export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
     t('common.counts.notes', { count: noteCount }),
     t('common.counts.flashcards', { count: flashcardCount }),
     t('common.counts.bookmarks', { count: book.bookmarks.length }),
-    t('common.counts.sessions', { count: sessionsData?.total ?? 0 }),
+    t('common.counts.readingSessions', { count: sessionsData?.total ?? 0 }),
     t('book.statsStrip.added', { date: formatDate(book.created_at) }),
     lastReadDate ? t('book.statsStrip.lastRead', { date: lastReadDate }) : null,
   ].filter(Boolean);

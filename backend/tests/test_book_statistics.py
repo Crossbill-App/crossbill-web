@@ -91,11 +91,11 @@ class TestGetBookStatistics:
 
         body = await get_statistics(client, test_book.id)
 
-        assert body["session_count"] == 2
+        assert body["reading_session_count"] == 2
         assert body["total_reading_seconds"] == 80 * 60
-        assert body["average_session_seconds"] == 40 * 60
-        assert body["first_session_start"].startswith("2024-03-01T20:00:00")
-        assert body["last_session_end"].startswith("2024-03-04T20:50:00")
+        assert body["average_reading_session_seconds"] == 40 * 60
+        assert body["first_reading_session_start"].startswith("2024-03-01T20:00:00")
+        assert body["last_reading_session_end"].startswith("2024-03-04T20:50:00")
         assert body["span_days"] == 4
         assert body["progress_percent"] == 75
 
@@ -116,18 +116,18 @@ class TestGetBookStatistics:
         body = await get_statistics(client, test_book.id)
 
         assert body["total_reading_seconds"] == 10 * 60 + 5 + 95
-        assert body["average_session_seconds"] == 350
+        assert body["average_reading_session_seconds"] == 350
 
     async def test_a_book_nobody_has_opened_reports_nothing_rather_than_failing(
         self, client: AsyncClient, test_book: Book
     ) -> None:
         body = await get_statistics(client, test_book.id)
 
-        assert body["session_count"] == 0
+        assert body["reading_session_count"] == 0
         assert body["total_reading_seconds"] == 0
-        assert body["average_session_seconds"] is None
-        assert body["first_session_start"] is None
-        assert body["last_session_end"] is None
+        assert body["average_reading_session_seconds"] is None
+        assert body["first_reading_session_start"] is None
+        assert body["last_reading_session_end"] is None
         assert body["span_days"] is None
         assert body["progress_percent"] is None
 

@@ -5908,9 +5908,9 @@
       },
       "BookReadingStatistics": {
         "properties": {
-          "session_count": {
+          "reading_session_count": {
             "type": "integer",
-            "title": "Session Count",
+            "title": "Reading Session Count",
             "description": "Reading Sessions recorded for the book"
           },
           "total_reading_seconds": {
@@ -5918,7 +5918,7 @@
             "title": "Total Reading Seconds",
             "description": "Reading Time of every Reading Session of the book, in seconds"
           },
-          "average_session_seconds": {
+          "average_reading_session_seconds": {
             "anyOf": [
               {
                 "type": "integer"
@@ -5927,10 +5927,10 @@
                 "type": "null"
               }
             ],
-            "title": "Average Session Seconds",
+            "title": "Average Reading Session Seconds",
             "description": "Mean Reading Time of a Reading Session, in seconds"
           },
-          "first_session_start": {
+          "first_reading_session_start": {
             "anyOf": [
               {
                 "type": "string",
@@ -5940,10 +5940,10 @@
                 "type": "null"
               }
             ],
-            "title": "First Session Start",
+            "title": "First Reading Session Start",
             "description": "When the first Reading Session began"
           },
-          "last_session_end": {
+          "last_reading_session_end": {
             "anyOf": [
               {
                 "type": "string",
@@ -5953,7 +5953,7 @@
                 "type": "null"
               }
             ],
-            "title": "Last Session End",
+            "title": "Last Reading Session End",
             "description": "When the last Reading Session ended"
           },
           "span_days": {
@@ -5994,7 +5994,7 @@
         },
         "type": "object",
         "required": [
-          "session_count",
+          "reading_session_count",
           "total_reading_seconds"
         ],
         "title": "BookReadingStatistics",

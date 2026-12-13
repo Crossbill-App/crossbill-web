@@ -76,11 +76,11 @@ async def get_book_statistics(
     )
 
     return BookReadingStatistics(
-        session_count=statistics.session_count,
+        reading_session_count=statistics.reading_session_count,
         total_reading_seconds=statistics.total_reading_seconds,
-        average_session_seconds=statistics.average_session_seconds,
-        first_session_start=statistics.first_session_start,
-        last_session_end=statistics.last_session_end,
+        average_reading_session_seconds=statistics.average_reading_session_seconds,
+        first_reading_session_start=statistics.first_reading_session_start,
+        last_reading_session_end=statistics.last_reading_session_end,
         span_days=statistics.span_days,
         progress_percent=statistics.progress_percent,
         activity=_activity_schema(statistics.activity),

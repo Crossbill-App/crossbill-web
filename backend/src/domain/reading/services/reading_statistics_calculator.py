@@ -22,11 +22,11 @@ class ReadingStatistics:
     Reading Session inside the window has no activity grid.
     """
 
-    session_count: int
+    reading_session_count: int
     total_reading_seconds: int
-    average_session_seconds: int | None
-    first_session_start: datetime | None
-    last_session_end: datetime | None
+    average_reading_session_seconds: int | None
+    first_reading_session_start: datetime | None
+    last_reading_session_end: datetime | None
     span_days: int | None
     progress_percent: int | None
     activity: ReadingActivity | None
@@ -75,11 +75,11 @@ class ReadingStatisticsCalculator:
         activity = self.activity_calculator.calculate(stretches, today, zone)
         if not stretches:
             return ReadingStatistics(
-                session_count=0,
+                reading_session_count=0,
                 total_reading_seconds=0,
-                average_session_seconds=None,
-                first_session_start=None,
-                last_session_end=None,
+                average_reading_session_seconds=None,
+                first_reading_session_start=None,
+                last_reading_session_end=None,
                 span_days=None,
                 progress_percent=percent,
                 activity=activity,
@@ -92,11 +92,11 @@ class ReadingStatisticsCalculator:
         last_end = max(stretch.end_time for stretch in stretches)
 
         return ReadingStatistics(
-            session_count=len(stretches),
+            reading_session_count=len(stretches),
             total_reading_seconds=total_seconds,
-            average_session_seconds=round(total_seconds / len(stretches)),
-            first_session_start=first_start,
-            last_session_end=last_end,
+            average_reading_session_seconds=round(total_seconds / len(stretches)),
+            first_reading_session_start=first_start,
+            last_reading_session_end=last_end,
             span_days=self._span_days(first_start, last_end, zone),
             progress_percent=percent,
             activity=activity,

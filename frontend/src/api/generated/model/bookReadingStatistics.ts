@@ -15,15 +15,15 @@ import type { BookActivity } from './bookActivity.ts';
  */
 export interface BookReadingStatistics {
   /** Reading Sessions recorded for the book */
-  session_count: number;
+  reading_session_count: number;
   /** Reading Time of every Reading Session of the book, in seconds */
   total_reading_seconds: number;
   /** Mean Reading Time of a Reading Session, in seconds */
-  average_session_seconds?: number | null;
+  average_reading_session_seconds?: number | null;
   /** When the first Reading Session began */
-  first_session_start?: string | null;
+  first_reading_session_start?: string | null;
   /** When the last Reading Session ended */
-  last_session_end?: string | null;
+  last_reading_session_end?: string | null;
   /** Calendar days from the first Reading Session to the last, counted inclusively in the requested timezone */
   span_days?: number | null;
   /** How far through the book the reader has got, 0-100 */
