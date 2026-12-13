@@ -260,7 +260,7 @@ class HighlightPushUseCase:
 
         edits: list[DeviceEdit] = []
         for highlight in matched:
-            if not highlight.is_live():
+            if highlight.is_revivable():
                 continue
             sent = sent_by_hash[highlight.content_hash]
 

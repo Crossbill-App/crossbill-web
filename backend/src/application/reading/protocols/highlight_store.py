@@ -60,7 +60,7 @@ class HighlightStoreProtocol(Protocol):
         """Withhold the given highlights from every e-reader, keeping them on the web.
 
         The ids are unverified caller input; only the returned ones belonged to this
-        user's book, were live and were not withheld already.
+        user's book and were neither deleted nor withheld already.
         """
         ...
 

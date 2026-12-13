@@ -149,7 +149,7 @@ class HighlightRecorder:
         due = [
             highlight
             for highlight in stored
-            if highlight.content_hash in wanted and not highlight.is_live()
+            if highlight.content_hash in wanted and highlight.is_revivable()
         ]
         if not due:
             return _Revival(highlights=stored, revived=0, deleted=[])

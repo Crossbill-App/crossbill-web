@@ -99,9 +99,9 @@ class Highlight(AggregateRoot[HighlightId]):
         """Check if this highlight has been withheld from the e-reader pull."""
         return self.withheld_at is not None
 
-    def is_live(self) -> bool:
-        """Neither deleted on the web nor Withheld."""
-        return not (self.is_deleted() or self.is_withheld())
+    def is_revivable(self) -> bool:
+        """Deleted or Withheld: gone until the reader marks it again on purpose."""
+        return self.is_deleted() or self.is_withheld()
 
     # Command methods (state changes)
 
@@ -136,7 +136,7 @@ class Highlight(AggregateRoot[HighlightId]):
         Raises:
             DomainError: If highlight is neither deleted nor Withheld
         """
-        if self.is_live():
+        if not self.is_revivable():
             raise DomainError(f"Highlight {self.id} is neither deleted nor Withheld")
 
         self.deleted_at = None
