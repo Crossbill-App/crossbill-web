@@ -53,37 +53,37 @@ async def push(plugin_client: AsyncClient, *entries: dict[str, object]) -> dict[
     return response.json()
 
 
-def rating(card: models.Flashcard, value: str, at: datetime) -> dict[str, object]:
-    return {"flashcard_id": card.id, "rating": value, "reviewed_at": at.isoformat()}
+def rating(flashcard: models.Flashcard, value: str, at: datetime) -> dict[str, object]:
+    return {"flashcard_id": flashcard.id, "rating": value, "reviewed_at": at.isoformat()}
 
 
-def suspend(card: models.Flashcard) -> dict[str, object]:
-    return {"flashcard_id": card.id, "action": "suspend"}
+def suspend(flashcard: models.Flashcard) -> dict[str, object]:
+    return {"flashcard_id": flashcard.id, "action": "suspend"}
 
 
-async def stored(db_session: AsyncSession, card: models.Flashcard) -> models.Flashcard:
-    row = await db_session.get(models.Flashcard, card.id, populate_existing=True)
+async def stored(db_session: AsyncSession, flashcard: models.Flashcard) -> models.Flashcard:
+    row = await db_session.get(models.Flashcard, flashcard.id, populate_existing=True)
     assert row is not None
     return row
 
 
-async def review_count(db_session: AsyncSession, card: models.Flashcard) -> int:
+async def review_count(db_session: AsyncSession, flashcard: models.Flashcard) -> int:
     count = await db_session.scalar(
         select(func.count(models.FlashcardReview.id)).where(
-            models.FlashcardReview.flashcard_id == card.id
+            models.FlashcardReview.flashcard_id == flashcard.id
         )
     )
     return count or 0
 
 
-async def due_of(db_session: AsyncSession, card: models.Flashcard) -> datetime:
-    due = (await stored(db_session, card)).due
+async def due_of(db_session: AsyncSession, flashcard: models.Flashcard) -> datetime:
+    due = (await stored(db_session, flashcard)).due
     assert due is not None
     return as_aware(due)
 
 
 class TestFetchFlashcards:
-    async def test_due_cards_come_first_then_cards_not_yet_due_soonest_first_then_new_ones(
+    async def test_due_flashcards_come_first_then_ones_not_yet_due_soonest_first_then_new_ones(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
@@ -109,7 +109,7 @@ class TestFetchFlashcards:
 
         body = await fetched(plugin_client)
 
-        ids = [card["id"] for card in body["flashcards"]]
+        ids = [flashcard["id"] for flashcard in body["flashcards"]]
         assert ids == [
             just_forgotten.id,
             long_overdue.id,
@@ -125,7 +125,7 @@ class TestFetchFlashcards:
         assert at(overdue["previews"]["good"]) > NOW + timedelta(days=2)
 
     @pytest.mark.parametrize("switch", [True, False])
-    async def test_a_new_card_comes_with_the_books_switch_and_its_previews(
+    async def test_a_new_flashcard_comes_with_the_books_switch_and_its_previews(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -134,7 +134,7 @@ class TestFetchFlashcards:
     ) -> None:
         device_book.review_at_session_start = switch
         chapter = await create_test_chapter(db_session, device_book, "On Attention")
-        card = await create_test_flashcard(
+        created = await create_test_flashcard(
             db_session, device_book, "What is attention?", "A filter.", chapter_id=chapter.id
         )
 
@@ -143,7 +143,7 @@ class TestFetchFlashcards:
         assert body["review_at_session_start"] is switch
         assert at(body["fetched_at"]) == NOW
         (flashcard,) = body["flashcards"]
-        assert flashcard["id"] == card.id
+        assert flashcard["id"] == created.id
         assert flashcard["question"] == "What is attention?"
         assert flashcard["answer"] == "A filter."
         assert flashcard["chapter_name"] == "On Attention"
@@ -173,28 +173,28 @@ class TestPushFlashcardReviews:
     async def test_a_device_rating_reschedules_the_card(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
-        card = await create_test_flashcard(db_session, device_book)
+        flashcard = await create_test_flashcard(db_session, device_book)
 
-        outcome = await push(plugin_client, rating(card, "easy", T))
+        outcome = await push(plugin_client, rating(flashcard, "easy", T))
 
         assert outcome == {"applied": 1, "ignored": 0}
-        row = await stored(db_session, card)
+        row = await stored(db_session, flashcard)
         assert row.last_review is not None
         assert as_aware(row.last_review) == T
-        assert await due_of(db_session, card) > T + timedelta(days=2)
+        assert await due_of(db_session, flashcard) > T + timedelta(days=2)
 
     async def test_a_re_sent_push_changes_nothing(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
-        card = await create_test_flashcard(db_session, device_book)
-        await push(plugin_client, rating(card, "good", T))
-        first_due = await due_of(db_session, card)
+        flashcard = await create_test_flashcard(db_session, device_book)
+        await push(plugin_client, rating(flashcard, "good", T))
+        first_due = await due_of(db_session, flashcard)
 
-        resent = await push(plugin_client, rating(card, "good", T))
+        resent = await push(plugin_client, rating(flashcard, "good", T))
 
         assert resent == {"applied": 1, "ignored": 0}
-        assert await due_of(db_session, card) == first_due
-        assert await review_count(db_session, card) == 1
+        assert await due_of(db_session, flashcard) == first_due
+        assert await review_count(db_session, flashcard) == 1
 
     async def test_a_late_device_review_is_replayed_in_order(
         self,
@@ -217,15 +217,15 @@ class TestPushFlashcardReviews:
     async def test_a_device_suspend_takes_the_card_out_of_the_fetch(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
-        card = await create_test_flashcard(db_session, device_book)
+        flashcard = await create_test_flashcard(db_session, device_book)
 
-        outcome = await push(plugin_client, suspend(card))
+        outcome = await push(plugin_client, suspend(flashcard))
 
         assert outcome == {"applied": 1, "ignored": 0}
-        assert (await stored(db_session, card)).status == "suspended"
+        assert (await stored(db_session, flashcard)).status == "suspended"
         assert (await fetched(plugin_client))["flashcards"] == []
 
-    async def test_entries_for_missing_foreign_or_suspended_cards_are_ignored(
+    async def test_entries_for_missing_foreign_or_suspended_flashcards_are_ignored(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -270,13 +270,15 @@ class TestPushFlashcardReviews:
         device_book: models.Book,
         fields: dict[str, str],
     ) -> None:
-        card = await create_test_flashcard(db_session, device_book)
+        flashcard = await create_test_flashcard(db_session, device_book)
 
         response = await plugin_client.post(
             "/api/v1/ereader/flashcard_reviews",
-            json={"reviews": [{"flashcard_id": card.id, "reviewed_at": T.isoformat(), **fields}]},
+            json={
+                "reviews": [{"flashcard_id": flashcard.id, "reviewed_at": T.isoformat(), **fields}]
+            },
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        row = await stored(db_session, card)
+        row = await stored(db_session, flashcard)
         assert (row.status, row.due) == ("active", None)

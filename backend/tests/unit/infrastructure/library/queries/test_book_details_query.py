@@ -104,7 +104,7 @@ async def test_soft_deleted_highlights_are_excluded(
     assert [h.text for h in view.chapters[0].highlights] == ["Active"]
 
 
-async def test_book_flashcards_exclude_highlight_cards(
+async def test_book_flashcards_exclude_highlight_flashcards(
     query: BookDetailsQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:
     chapter = await add_chapter(test_book, "Chapter", chapter_number=1)
@@ -145,8 +145,11 @@ async def test_book_flashcards_exclude_highlight_cards(
     view = await query.get_book_details(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
     assert view is not None
-    assert {card.question for card in view.book_flashcards} == {"Book level?", "Chapter level?"}
-    assert [card.question for card in view.chapters[0].highlights[0].flashcards] == [
+    assert {flashcard.question for flashcard in view.book_flashcards} == {
+        "Book level?",
+        "Chapter level?",
+    }
+    assert [flashcard.question for flashcard in view.chapters[0].highlights[0].flashcards] == [
         "Highlight level?"
     ]
 
@@ -154,7 +157,7 @@ async def test_book_flashcards_exclude_highlight_cards(
 async def test_book_flashcards_carry_the_note_they_came_from(
     query: BookDetailsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
-    # Callers use note_id to tell a note's card apart from a plain book card;
+    # Callers use note_id to tell a note's flashcard apart from a plain book-level one;
     # dropping it here is invisible until a cache goes stale somewhere else.
     note = Note(user_id=DEFAULT_USER_ID, title="Raskolnikov", body="")
     note.books = [test_book]
@@ -183,7 +186,7 @@ async def test_book_flashcards_carry_the_note_they_came_from(
     view = await query.get_book_details(BookId(test_book.id), UserId(DEFAULT_USER_ID))
 
     assert view is not None
-    assert {(card.question, card.note_id) for card in view.book_flashcards} == {
+    assert {(flashcard.question, flashcard.note_id) for flashcard in view.book_flashcards} == {
         ("From a note?", note.id),
         ("From the book?", None),
     }

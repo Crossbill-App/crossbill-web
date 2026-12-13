@@ -6,7 +6,7 @@
  */
 
 /**
- * A suspended card is never due and takes no reviews
+ * A suspended flashcard is never due and takes no reviews
  */
 export type FlashcardStatus = (typeof FlashcardStatus)[keyof typeof FlashcardStatus];
 

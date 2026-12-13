@@ -15,7 +15,7 @@ export interface FlashcardListCardProps {
   onEdit: () => void;
   showSourceHighlight?: boolean;
   /**
-   * The note whose section is rendering this card. Cards reached from elsewhere
+   * The note whose section is rendering this card. Flashcards reached from elsewhere
    * name their own note via `flashcard.note_id`.
    */
   noteId?: number;

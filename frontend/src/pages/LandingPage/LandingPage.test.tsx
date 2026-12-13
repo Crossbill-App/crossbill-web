@@ -236,7 +236,7 @@ const DUNE_FLASHCARD = aDueFlashcard({
 
 /** A dashboard with a day on the grid, its numbers, and `flashcards` due for review. */
 const aDashboardDue = async (flashcards: DueFlashcard[]) => {
-  const review = reviewApi({ cards: flashcards });
+  const review = reviewApi({ flashcards });
   worker.use(...aDayOfReading([EMMA.id], [EMMA], aReadingSummary()));
   worker.use(...review.handlers);
   const screen = await renderApp({ path: '/' });

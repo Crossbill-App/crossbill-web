@@ -82,7 +82,7 @@ export const FlashcardsPage = () => {
     const bookLevelFlashcards: FlashcardWithContext[] = (book.book_flashcards ?? []).map((fc) => ({
       ...fc,
       highlight: null,
-      // Heading for the group of cards tied to no chapter. Named for what the
+      // Heading for the group of flashcards tied to no chapter. Named for what the
       // group is rather than for the API's `book_flashcards`, which read as a
       // chapter with an odd name under the same heading style as the real ones.
       chapterName: fc.chapter_id

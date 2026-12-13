@@ -6,16 +6,16 @@
  */
 
 export type GetDueFlashcardsParams = {
-  /** Only this book's cards */
+  /** Only this book's flashcards */
   book_id?: number | null;
   /**
-   * Maximum cards to return
+   * Maximum flashcards to return
    * @minimum 1
    * @maximum 1000
    */
   limit?: number;
   /**
-   * Number of cards to skip
+   * Number of flashcards to skip
    * @minimum 0
    */
   offset?: number;

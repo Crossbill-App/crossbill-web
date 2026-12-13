@@ -67,9 +67,9 @@ def digest_output(
     )
 
 
-def flashcard_output(cards: list[tuple[str, str]]) -> list[SimpleNamespace]:
+def flashcard_output(flashcards: list[tuple[str, str]]) -> list[SimpleNamespace]:
     """The shape ``generate_flashcard_suggestions`` unpacks out of its agent's output."""
-    return [SimpleNamespace(question=question, answer=answer) for question, answer in cards]
+    return [SimpleNamespace(question=question, answer=answer) for question, answer in flashcards]
 
 
 async def _stored(db_session: AsyncSession, ai_chat_session_id: int) -> AIChatSessionModel:

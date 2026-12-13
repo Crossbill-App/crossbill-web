@@ -42,14 +42,14 @@ async def test_a_highlight_reads_back_with_its_tags_flashcards_and_label(
     await db_session.refresh(highlight, ["tags"])
     highlight.tags.append(test_tag)
     await db_session.commit()
-    card = await create_test_flashcard(db_session, test_book, highlight_id=highlight.id)
+    created = await create_test_flashcard(db_session, test_book, highlight_id=highlight.id)
 
     row = await query.get_highlight(HighlightId(highlight.id), UserId(DEFAULT_USER_ID))
 
     assert row is not None
     assert (row.id, row.text) == (highlight.id, "A passage")
     assert [(tag.id, tag.name) for tag in row.tags] == [(test_tag.id, "Test Tag")]
-    assert [flashcard.id for flashcard in row.flashcards] == [card.id]
+    assert [flashcard.id for flashcard in row.flashcards] == [created.id]
     assert row.label is not None
     assert (row.label.color, row.label.text) == (LABEL_COLOR, LABEL_TEXT)
 

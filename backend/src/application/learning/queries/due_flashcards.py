@@ -47,12 +47,14 @@ class DueFlashcardView:
 
 
 def with_previews(
-    cards: Iterable[FlashcardInContextView], scheduler: ReviewScheduler, now: datetime
+    flashcards: Iterable[FlashcardInContextView], scheduler: ReviewScheduler, now: datetime
 ) -> tuple[DueFlashcardView, ...]:
-    """Pair each card with the due date each rating given at ``now`` would set."""
+    """Pair each flashcard with the due date each rating given at ``now`` would set."""
     return tuple(
-        DueFlashcardView(flashcard=card, previews=scheduler.preview(card.review_state, now))
-        for card in cards
+        DueFlashcardView(
+            flashcard=flashcard, previews=scheduler.preview(flashcard.review_state, now)
+        )
+        for flashcard in flashcards
     )
 
 
@@ -70,9 +72,9 @@ class DueFlashcardQueryProtocol(Protocol):
     async def list_due(
         self, user_id: UserId, now: datetime, book_id: BookId | None, limit: int, offset: int
     ) -> FlashcardInContextPageView:
-        """Return a page of the active cards due by ``now`` or never reviewed.
+        """Return a page of the active flashcards due by ``now`` or never reviewed.
 
-        Due reviews come first, lowest retrievability first; then new cards one
+        Due reviews come first, lowest retrievability first; then new flashcards one
         book at a time, in book order with chapterless ones last.
         """
         ...
@@ -80,9 +82,9 @@ class DueFlashcardQueryProtocol(Protocol):
     async def list_active_in_book(
         self, user_id: UserId, book_id: BookId, now: datetime
     ) -> tuple[FlashcardInContextView, ...]:
-        """Return every active card of the book as an e-reader caches it for later review.
+        """Return every active flashcard of the book as an e-reader caches it for later review.
 
-        Cards due by ``now`` come first, lowest retrievability first; then cards
-        not yet due, soonest first; then new cards in book order.
+        Flashcards due by ``now`` come first, lowest retrievability first; then those
+        not yet due, soonest first; then new ones in book order.
         """
         ...

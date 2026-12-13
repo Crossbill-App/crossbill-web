@@ -8,7 +8,7 @@ from fsrs import Card, Rating, ReviewLog, Scheduler, State
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
 from src.domain.learning.value_objects.review_state import ReviewPhase, ReviewState
 
-# One step each, so a card missed in the morning shows again in the evening.
+# One step each, so a flashcard missed in the morning shows again in the evening.
 LEARNING_STEPS = (timedelta(hours=8),)
 RELEARNING_STEPS = (timedelta(hours=8),)
 DESIRED_RETENTION = 0.9
@@ -38,7 +38,7 @@ class FsrsReviewScheduler:
         self._unfuzzed_scheduler = _scheduler(enable_fuzzing=False)
 
     def review(self, state: ReviewState | None, review: FlashcardReview) -> ReviewState:
-        """The state a card in ``state`` (``None`` when new) moves to after one more review."""
+        """The state a flashcard in ``state`` (``None`` when new) moves to after one more review."""
         reviewed, _ = self._scheduler.review_card(
             _card(state), _RATINGS[review.rating], review_datetime=review.reviewed_at
         )
@@ -56,7 +56,7 @@ class FsrsReviewScheduler:
         return reviewed.due
 
     def replay(self, reviews: Sequence[FlashcardReview]) -> ReviewState:
-        """The state a new card reaches after all of ``reviews``, taken in time order."""
+        """The state a new flashcard reaches after all of ``reviews``, taken in time order."""
         logs = [
             ReviewLog(
                 card_id=_CARD_ID,

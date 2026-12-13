@@ -17,7 +17,7 @@ from src.domain.library.entities.book import ReadingStage
 
 @dataclass(frozen=True)
 class BookWithCountsView:
-    """A book as the library lists render it, with its highlight, card and note counts."""
+    """A book as the library lists render it, with its highlight, flashcard and note counts."""
 
     id: int
     ereader_book_id: str | None

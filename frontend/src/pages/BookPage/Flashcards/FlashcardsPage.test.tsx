@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 
 type Screen = Awaited<ReturnType<typeof renderApp>>;
 
-const aBookWithAChapterCard = () =>
+const aBookWithAChapterFlashcard = () =>
   aBookDetails({
     chapters: [aChapter({ id: 10, name: 'On Attention' })],
     book_flashcards: [
@@ -18,19 +18,19 @@ const aBookWithAChapterCard = () =>
     ],
   });
 
-const chapterCards = (screen: Screen) =>
+const chapterFlashcards = (screen: Screen) =>
   screen.getByRole('list', { name: 'Flashcards in On Attention' });
 
 const openForEditing = async (screen: Screen) => {
   await expect
-    .element(chapterCards(screen).getByRole('button', { name: 'What is attention?' }))
+    .element(chapterFlashcards(screen).getByRole('button', { name: 'What is attention?' }))
     .toBeVisible();
-  await userEvent.click(chapterCards(screen).getByRole('button', { name: 'Edit flashcard' }));
+  await userEvent.click(chapterFlashcards(screen).getByRole('button', { name: 'Edit flashcard' }));
   return screen.getByRole('dialog', { name: 'Edit flashcard' });
 };
 
 test('a flashcard made on the flashcards page is filed under not in a chapter', async () => {
-  worker.use(...bookApi({ book: aBookWithAChapterCard() }).handlers);
+  worker.use(...bookApi({ book: aBookWithAChapterFlashcard() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
   await userEvent.click(screen.getByRole('button', { name: 'New flashcard' }));
@@ -50,7 +50,7 @@ test('a flashcard made on the flashcards page is filed under not in a chapter', 
 });
 
 test('editing a flashcard updates the list', async () => {
-  worker.use(...bookApi({ book: aBookWithAChapterCard() }).handlers);
+  worker.use(...bookApi({ book: aBookWithAChapterFlashcard() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
   const dialog = await openForEditing(screen);
@@ -59,17 +59,17 @@ test('editing a flashcard updates the list', async () => {
   await saveFlashcardDialog(screen, 'Edit flashcard', { question: 'What does attention do?' });
 
   await expect
-    .element(chapterCards(screen).getByRole('button', { name: 'What does attention do?' }))
+    .element(chapterFlashcards(screen).getByRole('button', { name: 'What does attention do?' }))
     .toBeVisible();
   expect(
-    chapterCards(screen).getByRole('button', { name: 'What is attention?' }).elements()
+    chapterFlashcards(screen).getByRole('button', { name: 'What is attention?' }).elements()
   ).toHaveLength(0);
 });
 
 test('a failed save reports the error and keeps what was typed', async () => {
   worker.use(
     http.put('/api/v1/flashcards/:flashcardId', () => new HttpResponse(null, { status: 500 })),
-    ...bookApi({ book: aBookWithAChapterCard() }).handlers
+    ...bookApi({ book: aBookWithAChapterFlashcard() }).handlers
   );
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
@@ -89,12 +89,12 @@ test('a failed save reports the error and keeps what was typed', async () => {
 
   await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   await expect
-    .element(chapterCards(screen).getByRole('button', { name: 'What is attention?' }))
+    .element(chapterFlashcards(screen).getByRole('button', { name: 'What is attention?' }))
     .toBeVisible();
 });
 
 test('deleting a flashcard from its dialog removes it from the list', async () => {
-  worker.use(...bookApi({ book: aBookWithAChapterCard() }).handlers);
+  worker.use(...bookApi({ book: aBookWithAChapterFlashcard() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
   await openForEditing(screen);
@@ -104,7 +104,7 @@ test('deleting a flashcard from its dialog removes it from the list', async () =
   expect(screen.getByRole('button', { name: 'What is attention?' }).elements()).toHaveLength(0);
 });
 
-const aBookWithASuspendedCard = () =>
+const aBookWithASuspendedFlashcard = () =>
   aBookDetails({
     chapters: [aChapter({ id: 10, name: 'On Attention' })],
     book_flashcards: [
@@ -114,7 +114,7 @@ const aBookWithASuspendedCard = () =>
   });
 
 const cardFor = (screen: Screen, question: string) =>
-  chapterCards(screen).getByRole('listitem').filter({ hasText: question });
+  chapterFlashcards(screen).getByRole('listitem').filter({ hasText: question });
 
 const expectSuspended = async (screen: Screen, question: string) => {
   const card = cardFor(screen, question);
@@ -138,7 +138,7 @@ const unsuspendMemory = async (screen: Screen) => {
 };
 
 test('only a suspended flashcard is labelled suspended and offers unsuspend', async () => {
-  worker.use(...bookApi({ book: aBookWithASuspendedCard() }).handlers);
+  worker.use(...bookApi({ book: aBookWithASuspendedFlashcard() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
 
@@ -147,23 +147,26 @@ test('only a suspended flashcard is labelled suspended and offers unsuspend', as
 });
 
 test('unsuspending a flashcard puts it back in review', async () => {
-  const api = bookApi({ book: aBookWithASuspendedCard() });
+  const api = bookApi({ book: aBookWithASuspendedFlashcard() });
   worker.use(...api.handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
   await unsuspendMemory(screen);
 
   await expectActive(screen, 'What is memory?');
-  expect(api.state.book.book_flashcards?.map((card) => card.status)).toEqual(['active', 'active']);
+  expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.status)).toEqual([
+    'active',
+    'active',
+  ]);
 });
 
-test('a failed unsuspend reports the error and leaves the card suspended', async () => {
+test('a failed unsuspend reports the error and leaves the flashcard suspended', async () => {
   worker.use(
     http.put(
       '/api/v1/flashcards/:flashcardId/status',
       () => new HttpResponse(null, { status: 500 })
     ),
-    ...bookApi({ book: aBookWithASuspendedCard() }).handlers
+    ...bookApi({ book: aBookWithASuspendedFlashcard() }).handlers
   );
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
@@ -174,7 +177,7 @@ test('a failed unsuspend reports the error and leaves the card suspended', async
 });
 
 test('editing a suspended flashcard leaves it suspended', async () => {
-  const api = bookApi({ book: aBookWithASuspendedCard() });
+  const api = bookApi({ book: aBookWithASuspendedFlashcard() });
   worker.use(...api.handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
@@ -184,7 +187,7 @@ test('editing a suspended flashcard leaves it suspended', async () => {
   await saveFlashcardDialog(screen, 'Edit flashcard', { question: 'What does memory keep?' });
 
   await expect
-    .element(chapterCards(screen).getByRole('button', { name: 'What does memory keep?' }))
+    .element(chapterFlashcards(screen).getByRole('button', { name: 'What does memory keep?' }))
     .toBeVisible();
   await expectSuspended(screen, 'What does memory keep?');
   expect(api.state.book.book_flashcards?.[1].status).toBe('suspended');

@@ -90,23 +90,23 @@ something is called.
 
 
 FLASHCARD_PRINCIPLES = """
-CORE PROPERTIES (All cards must have these):
-1. Focused: Each card tests ONE detail only. Break complex information into atomic components
+CORE PROPERTIES (All flashcards must have these):
+1. Focused: Each flashcard tests ONE detail only. Break complex information into atomic components
 2. Precise: Questions must be unambiguous with clear, specific answers
 3. Consistent: Same question should trigger the same answer each time
 4. Effortful: Require actual memory retrieval, not trivial inference
-CARD TYPES BY KNOWLEDGE TYPE:
+FLASHCARD TYPES BY KNOWLEDGE TYPE:
 For Factual Knowledge:
 * Create simple Q&A pairs for discrete facts
-* Break lists into cloze deletions (one missing element per card)
-* Add explanation cards for "why" behind facts when relevant
+* Break lists into cloze deletions (one missing element per flashcard)
+* Add explanation flashcards for "why" behind facts when relevant
 * Use elaborative encoding: add vivid mnemonics in parentheses in answers when needed
 * Example: "Q: What ratio of bones to water for chicken stock? A: 1 lb bones per 1 quart water"
 For Procedural Knowledge:
 * Extract KEY verbs, conditions, adjectives, and timing
 * Focus on decision points and branching conditions
 * Include "heads-up" warnings about timing or common issues
-* Add explanation cards for WHY certain steps matter
+* Add explanation flashcards for WHY certain steps matter
 * Example: "Q: At what speed should you heat chicken stock? A: Slowly"
 For Conceptual Knowledge (use multiple angles):
 * Attributes: What's always/sometimes/never true?
@@ -116,9 +116,9 @@ For Conceptual Knowledge (use multiple angles):
 * Significance: Why does it matter? What are implications?
 * Example: "Q: How is stock different from soup broth? A: Stock is versatile foundation; broth has complete flavor"
 For Open Lists (tags/categories):
-* Create instance→tag cards: "Q: When puréeing soup, how to add richness without fat? A: Use stock instead of water"
-* Create pattern cards: "Q: What to ask when using water in savory cooking? A: Should I use stock instead?"
-* Create example-generating cards: "Q: Name 2 ways to use chicken stock A: e.g. cook grains, steam greens, purée soups"
+* Create instance→tag flashcards: "Q: When puréeing soup, how to add richness without fat? A: Use stock instead of water"
+* Create pattern flashcards: "Q: What to ask when using water in savory cooking? A: Should I use stock instead?"
+* Create example-generating flashcards: "Q: Name 2 ways to use chicken stock A: e.g. cook grains, steam greens, purée soups"
 For Behavioral Change:
 * Write salience prompts tied to specific contexts
 * Frame around situations where knowledge applies
@@ -127,13 +127,13 @@ WRITING GUIDELINES:
 * Keep questions SHORT (avoid wordy prompts that dull concentration)
 * Avoid binary yes/no questions (rephrase as open-ended)
 * Include enough context to exclude wrong answers, but not so much you enable pattern-matching
-* Write every card in the language of the source text, even when it differs from these instructions
+* Write every flashcard in the language of the source text, even when it differs from these instructions
 AVOID:
-* Referring to the text passage. User does not have the original text when reviewing the card. Question should work as a standalone!
+* Referring to the text passage. User does not have the original text when reviewing the flashcard. Question should work as a standalone!
 * Questions with multiple correct answers (unless that's the point)
 * Overly broad questions covering many details
 * Pattern-matchable cloze deletions from long passages
-* Cards about trivial/obvious information for the target audience
+* Flashcards about trivial/obvious information for the target audience
 
 Format output into list of question and answer fields where:
 question: [Standalone question with minimal wording not referring to the text directly!]
@@ -145,7 +145,7 @@ FLASHCARD_INSTRUCTIONS = f"""
 Generate Anki flashcards from the provided text using these evidence-based principles:
 {FLASHCARD_PRINCIPLES}
 HOW MANY:
-* Default to MORE cards rather than fewer (cards are cheap, ~10-30 seconds/year)
+* Default to MORE flashcards rather than fewer (flashcards are cheap, ~10-30 seconds/year)
 * When uncertain about importance, include it anyway
 
 Now generate about five flashcards from this text:
@@ -161,7 +161,7 @@ It contains the chapter text. It may also contain the passages the reader
 highlighted, their own gist of the chapter, their answers to comprehension
 questions, and the questions of flashcards they already have.
 
-ACROSS THE THREE CARDS:
+ACROSS THE THREE FLASHCARDS:
 * Spread them across the whole chapter: beginning, middle and end, not only
   its opening.
 * Pick what is most worth remembering: a central claim, a mechanism, a

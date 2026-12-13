@@ -1,4 +1,4 @@
-"""Reads a chapter's highlights, gist, digest answers and card questions across modules."""
+"""Reads a chapter's highlights, gist, digest answers and flashcard questions across modules."""
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +28,7 @@ class SqlChapterGenerationContext:
             highlights=await self._highlights(chapter_id.value, user_id.value),
             gist=await self._gist(chapter_id.value, user_id.value),
             digest_answers=await self._digest_answers(chapter_id.value, user_id.value),
-            card_questions=await self._card_questions(chapter_id.value, user_id.value),
+            flashcard_questions=await self._flashcard_questions(chapter_id.value, user_id.value),
         )
 
     async def _highlights(self, chapter_id: int, user_id: int) -> tuple[str, ...]:
@@ -70,7 +70,7 @@ class SqlChapterGenerationContext:
             if q.get("user_answer", "").strip()
         )
 
-    async def _card_questions(self, chapter_id: int, user_id: int) -> tuple[str, ...]:
+    async def _flashcard_questions(self, chapter_id: int, user_id: int) -> tuple[str, ...]:
         chapter_highlight_ids = select(HighlightORM.id).where(HighlightORM.chapter_id == chapter_id)
         questions = await self.db.scalars(
             select(FlashcardORM.question)

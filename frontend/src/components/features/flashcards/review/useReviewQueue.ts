@@ -6,36 +6,41 @@ const PAGE_SIZE = 50;
 const REFILL_AT = 5;
 
 export interface QueuedFlashcard extends DueFlashcard {
-  /** When the server answered with the card, which is the moment its previews count from. */
+  /** When the server answered with the flashcard, which is the moment its previews count from. */
   fetchedAt: number;
 }
 
 interface LoadedQueue {
   response: PaginatedResponseDueFlashcard;
-  cards: QueuedFlashcard[];
+  flashcards: QueuedFlashcard[];
 }
 
 const isComplete = (response: PaginatedResponseDueFlashcard) =>
   response.total <= response.items.length;
 
-/** A complete response also drops the unreviewed cards it no longer lists: they left review elsewhere. */
+/** A complete response also drops the unreviewed flashcards it no longer lists: they left review elsewhere. */
 const mergeResponse = (
   loaded: LoadedQueue | null,
   response: PaginatedResponseDueFlashcard,
   fetchedAt: number,
   removedIds: ReadonlySet<number>
 ): LoadedQueue => {
-  const fresh = new Map(response.items.map((card) => [card.id, { ...card, fetchedAt }]));
-  const known = (loaded?.cards ?? [])
-    .filter((card) => fresh.has(card.id) || removedIds.has(card.id) || !isComplete(response))
-    .map((card) => fresh.get(card.id) ?? card);
-  const knownIds = new Set(known.map((card) => card.id));
-  const added = [...fresh.values()].filter((card) => !knownIds.has(card.id));
+  const fresh = new Map(
+    response.items.map((flashcard) => [flashcard.id, { ...flashcard, fetchedAt }])
+  );
+  const known = (loaded?.flashcards ?? [])
+    .filter(
+      (flashcard) =>
+        fresh.has(flashcard.id) || removedIds.has(flashcard.id) || !isComplete(response)
+    )
+    .map((flashcard) => fresh.get(flashcard.id) ?? flashcard);
+  const knownIds = new Set(known.map((flashcard) => flashcard.id));
+  const added = [...fresh.values()].filter((flashcard) => !knownIds.has(flashcard.id));
 
-  return { response, cards: [...known, ...added] };
+  return { response, flashcards: [...known, ...added] };
 };
 
-/** Reviewed cards leave the due list, so the next page is the first page fetched again. */
+/** Reviewed flashcards leave the due list, so the next page is the first page fetched again. */
 export const useReviewQueue = (bookId: number | undefined) => {
   const query = useGetDueFlashcards(
     { ...(bookId === undefined ? {} : { book_id: bookId }), limit: PAGE_SIZE },
@@ -48,7 +53,7 @@ export const useReviewQueue = (bookId: number | undefined) => {
     setLoaded(mergeResponse(loaded, query.data, query.dataUpdatedAt, removedIds));
   }
 
-  const remaining = (loaded?.cards ?? []).filter((card) => !removedIds.has(card.id));
+  const remaining = (loaded?.flashcards ?? []).filter((flashcard) => !removedIds.has(flashcard.id));
   const unfetched = loaded ? loaded.response.total - loaded.response.items.length : 0;
   const hasMore = unfetched > 0;
 

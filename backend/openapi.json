@@ -713,7 +713,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Flashcards",
-        "description": "Every active flashcard of a book, for the e-reader to review as a Reading Session starts.\n\nThe e-reader shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book has this E-reader Book ID.",
+        "description": "Every active flashcard of a book, for the e-reader to review as a Reading Session starts.\n\nThe e-reader shows a new flashcard, or one whose `due` has passed by its own clock.\nRaises 404 if no book has this E-reader Book ID.",
         "operationId": "get_ereader_book_flashcards",
         "security": [
           {
@@ -2828,7 +2828,7 @@
           "flashcards"
         ],
         "summary": "Get Due Flashcards",
-        "description": "List the active flashcards to review now: due cards, then cards never reviewed.\n\nDue cards come lowest retrievability first; new cards follow one book at a\ntime, in book order with those without a chapter last. Each flashcard carries\n`previews`: the exact due date each rating given now would set.",
+        "description": "List the active flashcards to review now: due ones, then those never reviewed.\n\nDue flashcards come lowest retrievability first; new ones follow one book at a\ntime, in book order with those without a chapter last. Each flashcard carries\n`previews`: the exact due date each rating given now would set.",
         "operationId": "get_due_flashcards",
         "security": [
           {
@@ -2849,10 +2849,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this book's cards",
+              "description": "Only this book's flashcards",
               "title": "Book Id"
             },
-            "description": "Only this book's cards"
+            "description": "Only this book's flashcards"
           },
           {
             "name": "limit",
@@ -2862,11 +2862,11 @@
               "type": "integer",
               "maximum": 1000,
               "minimum": 1,
-              "description": "Maximum cards to return",
+              "description": "Maximum flashcards to return",
               "default": 50,
               "title": "Limit"
             },
-            "description": "Maximum cards to return"
+            "description": "Maximum flashcards to return"
           },
           {
             "name": "offset",
@@ -2875,11 +2875,11 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "description": "Number of cards to skip",
+              "description": "Number of flashcards to skip",
               "default": 0,
               "title": "Offset"
             },
-            "description": "Number of cards to skip"
+            "description": "Number of flashcards to skip"
           }
         ],
         "responses": {
@@ -3016,7 +3016,7 @@
           "flashcards"
         ],
         "summary": "Record Flashcard Review",
-        "description": "Record a review of a flashcard and return the card as it is now scheduled.\n\nA review sent again with the same `reviewed_at` changes nothing. A suspended\ncard takes no reviews (409).",
+        "description": "Record a review of a flashcard and return the flashcard as it is now scheduled.\n\nA review sent again with the same `reviewed_at` changes nothing. A suspended\nflashcard takes no reviews (409).",
         "operationId": "record_flashcard_review",
         "security": [
           {
@@ -3180,7 +3180,7 @@
           "flashcards"
         ],
         "summary": "Get Chapter Flashcard Suggestions",
-        "description": "Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards.",
+        "description": "Suggest flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.",
         "operationId": "get_chapter_flashcard_suggestions",
         "security": [
           {
@@ -7300,7 +7300,7 @@
               "suspended"
             ],
             "title": "Status",
-            "description": "A suspended card is never due and takes no reviews"
+            "description": "A suspended flashcard is never due and takes no reviews"
           },
           "origin": {
             "type": "string",
@@ -7322,7 +7322,7 @@
               }
             ],
             "title": "Due",
-            "description": "When the card is next due; null until first reviewed"
+            "description": "When the flashcard is next due; null until first reviewed"
           },
           "last_review": {
             "anyOf": [
@@ -7335,7 +7335,7 @@
               }
             ],
             "title": "Last Review",
-            "description": "When the card was last reviewed"
+            "description": "When the flashcard was last reviewed"
           },
           "book_title": {
             "type": "string",
@@ -7559,7 +7559,7 @@
               }
             ],
             "title": "Due",
-            "description": "When the card is next due; null for a new card"
+            "description": "When the flashcard is next due; null for a new one"
           },
           "previews": {
             "$ref": "#/components/schemas/RatingPreviews",
@@ -7643,7 +7643,7 @@
           "ignored": {
             "type": "integer",
             "title": "Ignored",
-            "description": "Entries for a card that is gone or suspended"
+            "description": "Entries for a flashcard that is gone or suspended"
           }
         },
         "type": "object",
@@ -7912,7 +7912,7 @@
               "suspended"
             ],
             "title": "Status",
-            "description": "A suspended card is never due and takes no reviews"
+            "description": "A suspended flashcard is never due and takes no reviews"
           },
           "origin": {
             "type": "string",
@@ -7934,7 +7934,7 @@
               }
             ],
             "title": "Due",
-            "description": "When the card is next due; null until first reviewed"
+            "description": "When the flashcard is next due; null until first reviewed"
           },
           "last_review": {
             "anyOf": [
@@ -7947,7 +7947,7 @@
               }
             ],
             "title": "Last Review",
-            "description": "When the card was last reviewed"
+            "description": "When the flashcard was last reviewed"
           }
         },
         "type": "object",
@@ -8048,7 +8048,7 @@
               "easy"
             ],
             "title": "Rating",
-            "description": "How well the card was recalled"
+            "description": "How well the flashcard was recalled"
           },
           "reviewed_at": {
             "type": "string",
@@ -8229,7 +8229,7 @@
               "suspended"
             ],
             "title": "Status",
-            "description": "A suspended card is never due and takes no reviews"
+            "description": "A suspended flashcard is never due and takes no reviews"
           },
           "origin": {
             "type": "string",
@@ -8251,7 +8251,7 @@
               }
             ],
             "title": "Due",
-            "description": "When the card is next due; null until first reviewed"
+            "description": "When the flashcard is next due; null until first reviewed"
           },
           "last_review": {
             "anyOf": [
@@ -8264,7 +8264,7 @@
               }
             ],
             "title": "Last Review",
-            "description": "When the card was last reviewed"
+            "description": "When the flashcard was last reviewed"
           },
           "highlight": {
             "anyOf": [

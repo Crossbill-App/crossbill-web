@@ -239,8 +239,12 @@ class NoteQuery:
         grouped: dict[int | None, list[FlashcardRef]] = defaultdict(list)
         for row in rows:
             grouped[row.note_id].append(flashcard_ref(row))
-        # ``note_id`` is nullable on the table -- book-level cards keep no note.
-        return {note_id: tuple(cards) for note_id, cards in grouped.items() if note_id is not None}
+        # ``note_id`` is nullable on the table -- book-level flashcards keep no note.
+        return {
+            note_id: tuple(flashcards)
+            for note_id, flashcards in grouped.items()
+            if note_id is not None
+        }
 
 
 def _union(link_ids: _LinkIds) -> set[int]:

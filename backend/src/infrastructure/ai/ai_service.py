@@ -69,10 +69,11 @@ def chapter_flashcard_prompt(generation_input: ChapterGenerationInput, *, chapte
     if context.digest_answers:
         answers = "\n\n".join(f"Q: {a.question}\nA: {a.answer}" for a in context.digest_answers)
         sections.append(f"--- THE READER'S ANSWERS TO COMPREHENSION QUESTIONS ---\n{answers}")
-    if context.card_questions:
+    if context.flashcard_questions:
         sections.append(
             _bulleted(
-                "EXISTING FLASHCARD QUESTIONS: DO NOT REPEAT OR REPHRASE", context.card_questions
+                "EXISTING FLASHCARD QUESTIONS: DO NOT REPEAT OR REPHRASE",
+                context.flashcard_questions,
             )
         )
     return "\n\n".join(sections)

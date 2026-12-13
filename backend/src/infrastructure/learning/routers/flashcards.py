@@ -52,16 +52,16 @@ router = APIRouter(prefix="/flashcards", tags=["flashcards"])
 async def get_due_flashcards(
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
-    book_id: int | None = Query(None, description="Only this book's cards"),
-    limit: int = Query(50, ge=1, le=1000, description="Maximum cards to return"),
-    offset: int = Query(0, ge=0, description="Number of cards to skip"),
+    book_id: int | None = Query(None, description="Only this book's flashcards"),
+    limit: int = Query(50, ge=1, le=1000, description="Maximum flashcards to return"),
+    offset: int = Query(0, ge=0, description="Number of flashcards to skip"),
     use_case: GetDueFlashcardsUseCase = Depends(
         inject_use_case(container.learning.get_due_flashcards_use_case)
     ),
 ) -> PaginatedResponse[DueFlashcard]:
-    """List the active flashcards to review now: due cards, then cards never reviewed.
+    """List the active flashcards to review now: due ones, then those never reviewed.
 
-    Due cards come lowest retrievability first; new cards follow one book at a
+    Due flashcards come lowest retrievability first; new ones follow one book at a
     time, in book order with those without a chapter last. Each flashcard carries
     `previews`: the exact due date each rating given now would set.
     """
@@ -69,7 +69,9 @@ async def get_due_flashcards(
         user_id=current_user.id.value, now=now, book_id=book_id, limit=limit, offset=offset
     )
     return PaginatedResponse[DueFlashcard](
-        items=[build_queued_flashcard_schema(card, DueFlashcard) for card in page.flashcards],
+        items=[
+            build_queued_flashcard_schema(flashcard, DueFlashcard) for flashcard in page.flashcards
+        ],
         total=page.total,
         offset=offset,
         limit=limit,
@@ -165,10 +167,10 @@ async def record_flashcard_review(
         inject_use_case(container.learning.record_flashcard_review_use_case)
     ),
 ) -> Flashcard:
-    """Record a review of a flashcard and return the card as it is now scheduled.
+    """Record a review of a flashcard and return the flashcard as it is now scheduled.
 
     A review sent again with the same `reviewed_at` changes nothing. A suspended
-    card takes no reviews (409).
+    flashcard takes no reviews (409).
     """
     flashcard = await use_case.record_review(
         flashcard_id=flashcard_id,

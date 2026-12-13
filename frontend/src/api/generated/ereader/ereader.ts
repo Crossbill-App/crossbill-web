@@ -812,7 +812,7 @@ export function useGetEreaderBookHighlightsSuspense<
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
- * The e-reader shows a new card, or one whose `due` has passed by its own clock.
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
  * Raises 404 if no book has this E-reader Book ID.
  * @summary Get Ereader Book Flashcards
  */

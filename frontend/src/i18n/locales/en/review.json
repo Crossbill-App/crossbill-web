@@ -7,7 +7,7 @@
     "position": "{{position}} of {{total}}",
     "loadError": "Could not load the flashcards to review."
   },
-  "card": {
+  "flashcard": {
     "context": "{{book}} · {{chapter}}",
     "showAnswer": "Show answer",
     "suspend": "Suspend"

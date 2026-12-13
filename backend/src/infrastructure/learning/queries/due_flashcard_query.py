@@ -44,7 +44,9 @@ class DueFlashcardQuery:
         filters = [FlashcardORM.user_id == user_id.value, *_is_due(now)]
         if book_id is not None:
             filters.append(FlashcardORM.book_id == book_id.value)
-        page = self._in_queue_order(_cards_in_context(filters), now).offset(offset).limit(limit)
+        page = (
+            self._in_queue_order(_flashcards_in_context(filters), now).offset(offset).limit(limit)
+        )
         rows = (await self.db.execute(page)).all()
         total = await self.db.scalar(select(func.count(FlashcardORM.id)).where(*filters))
         return FlashcardInContextPageView(
@@ -54,13 +56,13 @@ class DueFlashcardQuery:
     async def list_active_in_book(
         self, user_id: UserId, book_id: BookId, now: datetime
     ) -> tuple[FlashcardInContextView, ...]:
-        """Return every active card of the book in queue order, cards not yet due included."""
+        """Return every active flashcard of the book in queue order, those not yet due included."""
         filters = [
             FlashcardORM.user_id == user_id.value,
             FlashcardORM.book_id == book_id.value,
             FlashcardORM.status == FlashcardStatus.ACTIVE.value,
         ]
-        query = self._in_queue_order(_cards_in_context(filters), now)
+        query = self._in_queue_order(_flashcards_in_context(filters), now)
         rows = (await self.db.execute(query)).all()
         return tuple(_flashcard_in_context_view(row) for row in rows)
 
@@ -89,7 +91,7 @@ class DueFlashcardQuery:
         ) * _SECONDS_PER_DAY
 
 
-def _cards_in_context(filters: list[ColumnElement[bool]]) -> Select[Any]:
+def _flashcards_in_context(filters: list[ColumnElement[bool]]) -> Select[Any]:
     return (
         select(FlashcardORM, BookORM.title, ChapterORM.name, HighlightORM.text, NoteORM.title)
         .join(BookORM, BookORM.id == FlashcardORM.book_id)
@@ -117,12 +119,12 @@ def _is_due(now: datetime) -> list[ColumnElement[bool]]:
 
 
 def _flashcard_in_context_view(row: Row[Any]) -> FlashcardInContextView:
-    card, book_title, chapter_name, highlight_text, note_title = row
+    flashcard, book_title, chapter_name, highlight_text, note_title = row
     return FlashcardInContextView(
-        **asdict(flashcard_ref(card)),
+        **asdict(flashcard_ref(flashcard)),
         book_title=book_title,
         chapter_name=chapter_name,
         highlight_text=highlight_text,
         note_title=note_title,
-        review_state=review_state_from_row(card),
+        review_state=review_state_from_row(flashcard),
     )

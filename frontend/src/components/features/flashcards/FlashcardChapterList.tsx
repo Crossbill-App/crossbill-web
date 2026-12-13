@@ -17,7 +17,7 @@ export interface FlashcardChapterData {
   name: string;
   flashcards: FlashcardWithContext[];
   /** Accessible name for the group's list, where "Flashcards in <name>" does
-   *  not read as English — the bucket for cards that are in no chapter. */
+   *  not read as English — the bucket for flashcards that are in no chapter. */
   listLabel?: string;
 }
 

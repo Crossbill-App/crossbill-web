@@ -15,7 +15,7 @@ export interface EreaderFlashcard {
   answer: string;
   /** The flashcard's chapter, else its highlight's */
   chapter_name: string | null;
-  /** When the card is next due; null for a new card */
+  /** When the flashcard is next due; null for a new one */
   due: string | null;
   /** Due dates for a rating given at fetched_at */
   previews: RatingPreviews;

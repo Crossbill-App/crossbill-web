@@ -114,7 +114,7 @@ async def get_flashcards_for_book(
     """
     view = await use_case.get_flashcards(book_id, current_user.id.value)
     return CollectionResponse[FlashcardWithHighlight](
-        items=[_flashcard_schema(card) for card in view]
+        items=[_flashcard_schema(flashcard) for flashcard in view]
     )
 
 

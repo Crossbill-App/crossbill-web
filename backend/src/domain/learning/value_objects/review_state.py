@@ -6,7 +6,7 @@ from enum import StrEnum
 
 
 class ReviewPhase(StrEnum):
-    """The FSRS state a reviewed card is in."""
+    """The FSRS state a reviewed flashcard is in."""
 
     LEARNING = "learning"
     REVIEW = "review"
@@ -15,7 +15,7 @@ class ReviewPhase(StrEnum):
 
 @dataclass(frozen=True)
 class ReviewState:
-    """The schedule a card's reviews add up to; a card with no reviews has none."""
+    """The schedule a flashcard's reviews add up to; a flashcard with no reviews has none."""
 
     phase: ReviewPhase
     step: int | None

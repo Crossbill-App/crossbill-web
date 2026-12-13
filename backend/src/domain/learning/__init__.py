@@ -7,5 +7,5 @@ This context handles flashcard-based learning features:
 - AI-powered flashcard generation
 
 Aggregates:
-- Flashcard: The main aggregate root for study cards
+- Flashcard: The main aggregate root, a question and answer reviewed by spaced repetition
 """
