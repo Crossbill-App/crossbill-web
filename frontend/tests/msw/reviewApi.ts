@@ -30,28 +30,31 @@ export const nothingDue = http.get('/api/v1/flashcards/due', () =>
   } satisfies PaginatedResponseDueFlashcard)
 );
 
-const asFlashcard = (card: DueFlashcard): Flashcard =>
-  omit(card, ['book_title', 'chapter_name', 'highlight_text', 'note_title', 'previews']);
+const asFlashcard = (flashcard: DueFlashcard): Flashcard =>
+  omit(flashcard, ['book_title', 'chapter_name', 'highlight_text', 'note_title', 'previews']);
 
 /**
  * The due list and the calls a review makes on it. A reviewed, suspended or
- * deleted card leaves the list the next GET serves, as on the server.
+ * deleted flashcard leaves the list the next GET serves, as on the server.
  */
-export const reviewApi = ({ cards }: { cards: DueFlashcard[] }) => {
+export const reviewApi = ({ flashcards }: { flashcards: DueFlashcard[] }) => {
   const state = {
-    cards: [...cards],
+    flashcards: [...flashcards],
     reviews: [] as RecordedReview[],
     dueListRequests: [] as DueListRequest[],
   };
 
-  const isDue = (card: DueFlashcard) =>
-    card.status === 'active' && !state.reviews.some((review) => review.flashcardId === card.id);
+  const isDue = (flashcard: DueFlashcard) =>
+    flashcard.status === 'active' &&
+    !state.reviews.some((review) => review.flashcardId === flashcard.id);
 
-  const findCard = (flashcardId: string | readonly string[] | undefined) =>
-    state.cards.find((card) => card.id === Number(flashcardId));
+  const findFlashcard = (flashcardId: string | readonly string[] | undefined) =>
+    state.flashcards.find((flashcard) => flashcard.id === Number(flashcardId));
 
-  const replaceCard = (updated: DueFlashcard) => {
-    state.cards = state.cards.map((card) => (card.id === updated.id ? updated : card));
+  const replaceFlashcard = (updated: DueFlashcard) => {
+    state.flashcards = state.flashcards.map((flashcard) =>
+      flashcard.id === updated.id ? updated : flashcard
+    );
   };
 
   const handlers = [
@@ -62,8 +65,8 @@ export const reviewApi = ({ cards }: { cards: DueFlashcard[] }) => {
       const offset = Number(params.get('offset') ?? 0);
       state.dueListRequests.push({ bookId, limit });
 
-      const due = state.cards.filter(
-        (card) => isDue(card) && (bookId === null || card.book_id === bookId)
+      const due = state.flashcards.filter(
+        (flashcard) => isDue(flashcard) && (bookId === null || flashcard.book_id === bookId)
       );
       return HttpResponse.json({
         items: due.slice(offset, offset + limit),
@@ -74,35 +77,35 @@ export const reviewApi = ({ cards }: { cards: DueFlashcard[] }) => {
     }),
 
     http.post('/api/v1/flashcards/:flashcardId/reviews', async ({ params, request }) => {
-      const card = findCard(params.flashcardId);
-      if (!card) return new HttpResponse(null, { status: 404 });
+      const flashcard = findFlashcard(params.flashcardId);
+      if (!flashcard) return new HttpResponse(null, { status: 404 });
 
       const body = (await request.json()) as FlashcardReviewRequest;
-      state.reviews.push({ flashcardId: card.id, rating: body.rating });
-      return HttpResponse.json(asFlashcard(card));
+      state.reviews.push({ flashcardId: flashcard.id, rating: body.rating });
+      return HttpResponse.json(asFlashcard(flashcard));
     }),
 
     http.put('/api/v1/flashcards/:flashcardId/status', async ({ params, request }) => {
-      const card = findCard(params.flashcardId);
-      if (!card) return new HttpResponse(null, { status: 404 });
+      const flashcard = findFlashcard(params.flashcardId);
+      if (!flashcard) return new HttpResponse(null, { status: 404 });
 
       const body = (await request.json()) as FlashcardStatusRequest;
-      const updated = { ...card, status: body.status };
-      replaceCard(updated);
+      const updated = { ...flashcard, status: body.status };
+      replaceFlashcard(updated);
       return HttpResponse.json(asFlashcard(updated));
     }),
 
     http.put('/api/v1/flashcards/:flashcardId', async ({ params, request }) => {
-      const card = findCard(params.flashcardId);
-      if (!card) return new HttpResponse(null, { status: 404 });
+      const flashcard = findFlashcard(params.flashcardId);
+      if (!flashcard) return new HttpResponse(null, { status: 404 });
 
       const body = (await request.json()) as FlashcardUpdateRequest;
       const updated = {
-        ...card,
-        question: body.question ?? card.question,
-        answer: body.answer ?? card.answer,
+        ...flashcard,
+        question: body.question ?? flashcard.question,
+        answer: body.answer ?? flashcard.answer,
       };
-      replaceCard(updated);
+      replaceFlashcard(updated);
       return HttpResponse.json({
         success: true,
         message: 'Flashcard updated',
@@ -111,7 +114,9 @@ export const reviewApi = ({ cards }: { cards: DueFlashcard[] }) => {
     }),
 
     http.delete('/api/v1/flashcards/:flashcardId', ({ params }) => {
-      state.cards = state.cards.filter((card) => card.id !== Number(params.flashcardId));
+      state.flashcards = state.flashcards.filter(
+        (flashcard) => flashcard.id !== Number(params.flashcardId)
+      );
       return HttpResponse.json({ success: true, message: 'Flashcard deleted' });
     }),
   ];

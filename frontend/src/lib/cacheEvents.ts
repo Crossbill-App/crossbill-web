@@ -88,12 +88,12 @@ export const useCacheEvents = () => {
       /**
        * A flashcard was created, edited, deleted, suspended or unsuspended.
        *
-       * Cards are counted in book details wherever they came from, and the due
-       * list spans every book. Pass `noteId` for a card belonging
-       * to a note, whose detail embeds its own card list.
+       * Flashcards are counted in book details wherever they came from, and the due
+       * list spans every book. Pass `noteId` for a flashcard belonging
+       * to a note, whose detail embeds its own flashcard list.
        *
-       * The notes list embeds each note's cards too, and is refreshed whether or
-       * not a `noteId` is given: a missed invalidation there shows up as a card
+       * The notes list embeds each note's flashcards too, and is refreshed whether or
+       * not a `noteId` is given: a missed invalidation there shows up as a flashcard
        * vanishing from a note when its dialog is reopened, which is far more
        * expensive than refetching one small list.
        */

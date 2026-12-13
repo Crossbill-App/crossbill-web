@@ -39,7 +39,7 @@ export const deleteFromFlashcardDialog = async (screen: Screen) => {
   await expect.element(dialog).not.toBeInTheDocument();
 };
 
-/** Expects the tab to hold exactly one card. */
+/** Expects the tab to hold exactly one flashcard. */
 export const expectQuestionEditedInTab = async (screen: Screen, from: string, to: string) => {
   const panel = await openFlashcardsTab(screen);
   await userEvent.click(panel.getByRole('button', { name: 'Edit flashcard' }));

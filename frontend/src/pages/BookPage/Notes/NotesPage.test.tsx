@@ -215,11 +215,11 @@ test("a flashcard made from a note's dialog shows the note and lists under it", 
 });
 
 test("editing a flashcard from a note's dialog updates it there", async () => {
-  const card = aFlashcard({ id: 700, note_id: 100, question: 'Who designed it?' });
+  const flashcard = aFlashcard({ id: 700, note_id: 100, question: 'Who designed it?' });
   worker.use(
     ...bookApi({
-      book: aBookDetails({ book_flashcards: [card] }),
-      notes: [aNote({ id: 100, title: 'Analytical Engine', flashcards: [card] })],
+      book: aBookDetails({ book_flashcards: [flashcard] }),
+      notes: [aNote({ id: 100, title: 'Analytical Engine', flashcards: [flashcard] })],
     }).handlers
   );
 

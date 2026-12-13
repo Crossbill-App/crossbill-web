@@ -10,8 +10,8 @@ import { reviewInterval } from './reviewInterval.ts';
 import { GRADES } from './useReviewKeys.ts';
 import type { QueuedFlashcard } from './useReviewQueue.ts';
 
-interface ReviewCardProps {
-  card: QueuedFlashcard;
+interface ReviewFlashcardProps {
+  flashcard: QueuedFlashcard;
   revealed: boolean;
   onReveal: () => void;
   onGrade: (rating: FlashcardReviewRequestRating) => void;
@@ -19,19 +19,22 @@ interface ReviewCardProps {
   onSuspend: () => void;
 }
 
-const CardSource = ({ card }: { card: QueuedFlashcard }) => {
-  if (card.highlight_text) return <HighlightQuote text={card.highlight_text} />;
-  if (!card.note_title) return null;
+const FlashcardSource = ({ flashcard }: { flashcard: QueuedFlashcard }) => {
+  if (flashcard.highlight_text) return <HighlightQuote text={flashcard.highlight_text} />;
+  if (!flashcard.note_title) return null;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
       <NotesIcon sx={{ fontSize: ICON_SIZE.ui }} />
-      <Typography variant="body1">{card.note_title}</Typography>
+      <Typography variant="body1">{flashcard.note_title}</Typography>
     </Box>
   );
 };
 
-const GradeButtons = ({ card, onGrade }: Pick<ReviewCardProps, 'card' | 'onGrade'>) => {
+const GradeButtons = ({
+  flashcard,
+  onGrade,
+}: Pick<ReviewFlashcardProps, 'flashcard' | 'onGrade'>) => {
   const { t } = useTranslation();
 
   return (
@@ -43,7 +46,9 @@ const GradeButtons = ({ card, onGrade }: Pick<ReviewCardProps, 'card' | 'onGrade
       }}
     >
       {GRADES.map(({ key, rating }) => {
-        const interval = reviewInterval(Date.parse(card.previews[rating]) - card.fetchedAt);
+        const interval = reviewInterval(
+          Date.parse(flashcard.previews[rating]) - flashcard.fetchedAt
+        );
         return (
           <Button
             key={rating}
@@ -63,26 +68,29 @@ const GradeButtons = ({ card, onGrade }: Pick<ReviewCardProps, 'card' | 'onGrade
   );
 };
 
-export const ReviewCard = ({
-  card,
+export const ReviewFlashcard = ({
+  flashcard,
   revealed,
   onReveal,
   onGrade,
   onEdit,
   onSuspend,
-}: ReviewCardProps) => {
+}: ReviewFlashcardProps) => {
   const { t } = useTranslation();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-          {card.chapter_name
-            ? t('review.card.context', { book: card.book_title, chapter: card.chapter_name })
-            : card.book_title}
+          {flashcard.chapter_name
+            ? t('review.flashcard.context', {
+                book: flashcard.book_title,
+                chapter: flashcard.chapter_name,
+              })
+            : flashcard.book_title}
         </Typography>
         <Typography variant="h2" component="p">
-          {card.question}
+          {flashcard.question}
         </Typography>
       </Box>
 
@@ -96,15 +104,15 @@ export const ReviewCard = ({
             <Divider />
             <Box>
               <Eyebrow sx={{ mb: 0.5 }}>{t('flashcards.fields.answer')}</Eyebrow>
-              <Typography variant="body1">{card.answer}</Typography>
+              <Typography variant="body1">{flashcard.answer}</Typography>
             </Box>
-            <CardSource card={card} />
-            <GradeButtons card={card} onGrade={onGrade} />
+            <FlashcardSource flashcard={flashcard} />
+            <GradeButtons flashcard={flashcard} onGrade={onGrade} />
           </Box>
         </motion.div>
       ) : (
         <Button variant="contained" size="large" onClick={onReveal}>
-          {t('review.card.showAnswer')}
+          {t('review.flashcard.showAnswer')}
         </Button>
       )}
 
@@ -113,7 +121,7 @@ export const ReviewCard = ({
           {t('common.actions.edit')}
         </Button>
         <Button startIcon={<SuspendIcon />} onClick={onSuspend}>
-          {t('review.card.suspend')}
+          {t('review.flashcard.suspend')}
         </Button>
       </Box>
     </Box>

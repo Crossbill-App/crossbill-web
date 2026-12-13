@@ -39,7 +39,7 @@ export const useCreateFlashcard = (bookId: number) => {
       case 'highlight':
         return forHighlight.mutateAsync({ highlightId: source.highlight.id, data });
       case 'note':
-        // A note may link several books; file the card under the one being viewed.
+        // A note may link several books; file the flashcard under the one being viewed.
         return forNote.mutateAsync({ noteId: source.noteId, data: { ...data, book_id: bookId } });
       case 'chapter':
         return forBook.mutateAsync({ bookId, data: { ...data, chapter_id: source.chapterId } });

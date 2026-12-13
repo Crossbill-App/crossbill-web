@@ -84,7 +84,7 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
 
   const newFlashcard = (body: FlashcardCreateRequest, overrides: Partial<Flashcard>) =>
     aFlashcard({
-      id: Math.max(699, ...allFlashcards().map((card) => card.id)) + 1,
+      id: Math.max(699, ...allFlashcards().map((flashcard) => flashcard.id)) + 1,
       book_id: state.book.id,
       question: body.question,
       answer: body.answer,
@@ -93,14 +93,17 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
     });
 
   /**
-   * Applies `change` to the card wherever the book and its notes embed it; null
-   * removes it. Returns the changed card, if it is still there.
+   * Applies `change` to the flashcard wherever the book and its notes embed it; null
+   * removes it. Returns the changed flashcard, if it is still there.
    */
-  const changeFlashcard = (flashcardId: number, change: (card: Flashcard) => Flashcard | null) => {
-    const changeAll = (cards: Flashcard[]) =>
-      cards.flatMap((card) => {
-        if (card.id !== flashcardId) return [card];
-        const changed = change(card);
+  const changeFlashcard = (
+    flashcardId: number,
+    change: (flashcard: Flashcard) => Flashcard | null
+  ) => {
+    const changeAll = (flashcards: Flashcard[]) =>
+      flashcards.flatMap((flashcard) => {
+        if (flashcard.id !== flashcardId) return [flashcard];
+        const changed = change(flashcard);
         return changed ? [changed] : [];
       });
     state.book = { ...state.book, book_flashcards: changeAll(state.book.book_flashcards ?? []) };
@@ -259,10 +262,10 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
 
     http.put('/api/v1/flashcards/:flashcardId', async ({ params, request }) => {
       const body = (await request.json()) as FlashcardUpdateRequest;
-      const updated = changeFlashcard(Number(params.flashcardId), (card) => ({
-        ...card,
-        question: body.question ?? card.question,
-        answer: body.answer ?? card.answer,
+      const updated = changeFlashcard(Number(params.flashcardId), (flashcard) => ({
+        ...flashcard,
+        question: body.question ?? flashcard.question,
+        answer: body.answer ?? flashcard.answer,
       }));
       if (!updated) {
         return new HttpResponse(null, { status: 404 });
@@ -277,8 +280,8 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
 
     http.put('/api/v1/flashcards/:flashcardId/status', async ({ params, request }) => {
       const body = (await request.json()) as FlashcardStatusRequest;
-      const updated = changeFlashcard(Number(params.flashcardId), (card) => ({
-        ...card,
+      const updated = changeFlashcard(Number(params.flashcardId), (flashcard) => ({
+        ...flashcard,
         status: body.status,
       }));
       return updated ? HttpResponse.json(updated) : new HttpResponse(null, { status: 404 });

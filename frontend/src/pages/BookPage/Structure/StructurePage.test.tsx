@@ -720,7 +720,7 @@ test("a flashcard made from a chapter's dialog lists under that chapter", async 
   await expect
     .element(screen.getByRole('tabpanel').getByRole('button', { name: 'What is attention?' }))
     .toBeVisible();
-  expect(api.state.book.book_flashcards?.map((card) => card.origin)).toEqual(['manual']);
+  expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.origin)).toEqual(['manual']);
 });
 
 test('a chapter with no summary suggests flashcards, and an accepted one is saved as generated', async () => {
@@ -737,7 +737,9 @@ test('a chapter with no summary suggests flashcards, and an accepted one is save
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   await expectSuggestionAccepted(screen, 'What does attention filter?');
-  expect(api.state.book.book_flashcards?.map((card) => card.origin)).toEqual(['generated']);
+  expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.origin)).toEqual([
+    'generated',
+  ]);
 });
 
 test("editing a flashcard from a chapter's dialog updates it there", async () => {
