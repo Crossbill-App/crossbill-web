@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export interface CreateChatSessionResponse {
-  session_id: number;
+export interface CreateAIChatSessionResponse {
+  ai_chat_session_id: number;
   message: string;
 }

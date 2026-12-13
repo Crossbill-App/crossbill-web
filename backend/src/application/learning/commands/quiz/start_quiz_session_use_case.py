@@ -9,7 +9,7 @@ from src.application.learning.protocols.ai_chat_session_repository import (
 from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProtocol
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.domain.common.value_objects.ids import ChapterId, UserId
-from src.domain.learning.entities.ai_chat_session import AIChatSession
+from src.domain.learning.entities.ai_chat_session import AIChatSession, AIChatSessionKind
 
 logger = structlog.get_logger(__name__)
 
@@ -31,7 +31,7 @@ class StartQuizSessionUseCase:
         """Start a new quiz session for a chapter.
 
         Returns:
-            Tuple of (session_id, first_question)
+            Tuple of (ai_chat_session_id, first_question)
         """
         chapter_id_vo = ChapterId(chapter_id)
         user_id_vo = UserId(user_id)
@@ -39,11 +39,11 @@ class StartQuizSessionUseCase:
         # 1. Extract chapter content
         content = (await self.chapter_text_reader.read(chapter_id_vo, user_id_vo)).text
 
-        # 3. Create AI chat session
-        session = AIChatSession.create(
+        # 3. Create AI Chat Session
+        ai_chat_session = AIChatSession.create(
             user_id=user_id_vo,
             chapter_id=chapter_id_vo,
-            session_type="quiz",
+            kind=AIChatSessionKind.QUIZ,
             created_at=datetime.now(UTC),
         )
 
@@ -58,14 +58,14 @@ class StartQuizSessionUseCase:
             content, QUIZ_DEFAULT_QUESTION_COUNT, usage_context
         )
 
-        # 5. Persist session with message history
-        session.message_history = message_history
-        saved_session = await self.ai_chat_session_repo.create(session)
+        # 5. Persist the AI Chat Session with its message history
+        ai_chat_session.message_history = message_history
+        saved = await self.ai_chat_session_repo.create(ai_chat_session)
 
         logger.info(
             "quiz_session_started",
-            session_id=saved_session.id.value,
+            ai_chat_session_id=saved.id.value,
             chapter_id=chapter_id,
         )
 
-        return saved_session.id.value, first_question
+        return saved.id.value, first_question

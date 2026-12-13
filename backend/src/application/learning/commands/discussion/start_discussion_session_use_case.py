@@ -8,14 +8,14 @@ from src.application.learning.protocols.ai_chat_session_repository import (
 )
 from src.application.reading.services.chapter_text_reader import ChapterTextReader
 from src.domain.common.value_objects.ids import ChapterId, UserId
-from src.domain.learning.entities.ai_chat_session import AIChatSession
+from src.domain.learning.entities.ai_chat_session import AIChatSession, AIChatSessionKind
 
 logger = structlog.get_logger(__name__)
 
-CHAT_OPENER = "What do you want to chat about this chapter?"
+DISCUSSION_OPENER = "What do you want to chat about this chapter?"
 
 
-class StartChatSessionUseCase:
+class StartDiscussionSessionUseCase:
     def __init__(
         self,
         ai_chat_session_repository: AIChatSessionRepositoryProtocol,
@@ -27,10 +27,10 @@ class StartChatSessionUseCase:
         self.ai_chat_service = ai_chat_service
 
     async def start(self, chapter_id: int, user_id: int) -> tuple[int, str]:
-        """Start a new chat session for a chapter.
+        """Start a new discussion session for a chapter.
 
         Returns:
-            Tuple of (session_id, first_question)
+            Tuple of (ai_chat_session_id, first_question)
         """
         chapter_id_vo = ChapterId(chapter_id)
         user_id_vo = UserId(user_id)
@@ -38,25 +38,25 @@ class StartChatSessionUseCase:
         # 1. Extract chapter content
         content = (await self.chapter_text_reader.read(chapter_id_vo, user_id_vo)).text
 
-        # 3. Create AI chat session
-        session = AIChatSession.create(
+        # 3. Create AI Chat Session
+        ai_chat_session = AIChatSession.create(
             user_id=user_id_vo,
             chapter_id=chapter_id_vo,
-            session_type="chat",
+            kind=AIChatSessionKind.DISCUSSION,
             created_at=datetime.now(UTC),
         )
 
         # 4. Seed the message history with the chapter content (no AI round-trip);
         #    the model reads it when the reader sends their first message.
-        session.message_history = self.ai_chat_service.seed_chat_context(
-            content, CHAT_OPENER, chapter_id=chapter_id
+        ai_chat_session.message_history = self.ai_chat_service.seed_chat_context(
+            content, DISCUSSION_OPENER, chapter_id=chapter_id
         )
-        saved_session = await self.ai_chat_session_repo.create(session)
+        saved = await self.ai_chat_session_repo.create(ai_chat_session)
 
         logger.info(
-            "chat_session_started",
-            session_id=saved_session.id.value,
+            "discussion_session_started",
+            ai_chat_session_id=saved.id.value,
             chapter_id=chapter_id,
         )
 
-        return saved_session.id.value, CHAT_OPENER
+        return saved.id.value, DISCUSSION_OPENER

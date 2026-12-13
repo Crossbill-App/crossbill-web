@@ -72,11 +72,19 @@ def flashcard_output(cards: list[tuple[str, str]]) -> list[SimpleNamespace]:
     return [SimpleNamespace(question=question, answer=answer) for question, answer in cards]
 
 
-async def seeded_history(db_session: AsyncSession, session_id: int) -> str:
-    """The message history the endpoint stored, as one searchable string."""
-    session = (
+async def _stored(db_session: AsyncSession, ai_chat_session_id: int) -> AIChatSessionModel:
+    return (
         await db_session.execute(
-            select(AIChatSessionModel).where(AIChatSessionModel.id == session_id)
+            select(AIChatSessionModel).where(AIChatSessionModel.id == ai_chat_session_id)
         )
     ).scalar_one()
-    return str(session.message_history)
+
+
+async def seeded_history(db_session: AsyncSession, ai_chat_session_id: int) -> str:
+    """The message history the endpoint stored, as one searchable string."""
+    return str((await _stored(db_session, ai_chat_session_id)).message_history)
+
+
+async def stored_kind(db_session: AsyncSession, ai_chat_session_id: int) -> str:
+    """The kind the endpoint stored, as the database holds it."""
+    return (await _stored(db_session, ai_chat_session_id)).session_type

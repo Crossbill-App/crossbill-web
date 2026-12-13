@@ -18,7 +18,7 @@ interface ChapterToolbarProps {
   bookId: number;
   hasSummary: boolean;
   onStartQuiz: () => void;
-  onStartChat: () => void;
+  onStartDiscussion: () => void;
 }
 
 export const ChapterToolbar = ({
@@ -26,7 +26,7 @@ export const ChapterToolbar = ({
   bookId,
   hasSummary,
   onStartQuiz,
-  onStartChat,
+  onStartDiscussion,
 }: ChapterToolbarProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
@@ -92,7 +92,7 @@ export const ChapterToolbar = ({
           />
           <AIActionButton
             text={t('structure.chapterDetail.toolbar.chatAboutChapter')}
-            onClick={onStartChat}
+            onClick={onStartDiscussion}
             iconOnly
             icon={<ChatIcon />}
           />

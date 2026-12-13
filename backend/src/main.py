@@ -44,9 +44,9 @@ from src.infrastructure.jobs.saq_job_queue_service import SaqJobQueueService
 from src.infrastructure.jobs.saq_queue import create_queue
 from src.infrastructure.learning.routers import (
     ai_chapter_flashcard_suggestions,
+    ai_chat_sessions,
     ai_flashcard_suggestions,
     ai_note_flashcard_suggestions,
-    chat_sessions,
     flashcards,
     highlight_flashcards,
     note_flashcards,
@@ -474,7 +474,7 @@ app.include_router(ai_chapter_flashcard_suggestions.router, prefix=settings.API_
 app.include_router(highlight_flashcards.router, prefix=settings.API_V1_PREFIX)
 app.include_router(note_flashcards.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_note_flashcard_suggestions.router, prefix=settings.API_V1_PREFIX)
-app.include_router(chat_sessions.router, prefix=settings.API_V1_PREFIX)
+app.include_router(ai_chat_sessions.router, prefix=settings.API_V1_PREFIX)
 
 # Identity
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)

@@ -1,12 +1,13 @@
-"""SQLAlchemy ORM model for AI chat sessions."""
+"""SQLAlchemy ORM model for AI Chat Sessions."""
 
 from datetime import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.infrastructure.common.json_type import jsonb_type
 
 if TYPE_CHECKING:
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class AIChatSession(Base):
-    """ORM model for AI chat sessions (quiz, discussion, etc.)."""
+    """ORM model for AI Chat Sessions."""
 
     __tablename__ = "ai_chat_sessions"
 
@@ -34,6 +35,13 @@ class AIChatSession(Base):
 
     user: Mapped["User"] = relationship()
     chapter: Mapped["Chapter"] = relationship()
+
+    __table_args__ = (
+        CheckConstraint(
+            "session_type IN ({})".format(", ".join(f"'{kind}'" for kind in AIChatSessionKind)),
+            name="ck_ai_chat_sessions_kind",
+        ),
+    )
 
     def __repr__(self) -> str:
         return (
