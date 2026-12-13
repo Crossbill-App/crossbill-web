@@ -93,7 +93,7 @@ async def push_highlights(
 
     \f
     Args:
-        request: The book's client_book_id, its highlights and the removed ids
+        request: The book's client_book_id, its highlights and the ids to withhold
         use_case: HighlightPushUseCase injected via dependency container
 
     Returns:
@@ -123,13 +123,13 @@ async def push_highlights(
         highlights=highlights,
         user_id=current_user.id.value,
         device_id=request.device_id,
-        removed_ids=request.removed_ids,
+        ids_to_withhold=request.ids_to_withhold,
     )
 
     return HighlightPushResponse(
         highlights_created=result.created,
         highlights_skipped=result.duplicates,
-        highlights_removed=result.withheld,
+        highlights_withheld=result.withheld,
         highlights_refused=result.refused,
     )
 

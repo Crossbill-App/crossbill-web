@@ -202,8 +202,9 @@ class HighlightPushRequest(BaseModel):
         None, description="Identifier of the device the highlights come from"
     )
     highlights: list[HighlightPushItem] = Field(..., description="List of highlights to push")
-    removed_ids: list[Annotated[int, Field(ge=0)]] = Field(
+    ids_to_withhold: list[Annotated[int, Field(ge=0)]] = Field(
         default_factory=list,
+        validation_alias="removed_ids",
         description=(
             "IDs of highlights the reader deleted on the e-reader. They are withheld "
             "from every e-reader's pull and kept whole on the web. Unknown, foreign "
@@ -219,8 +220,11 @@ class HighlightPushResponse(BaseModel):
     highlights_skipped: int = Field(
         ..., ge=0, description="Number of highlights skipped (duplicates)"
     )
-    highlights_removed: int = Field(
-        ..., ge=0, description="Number of highlights this request withheld from e-readers"
+    highlights_withheld: int = Field(
+        ...,
+        ge=0,
+        serialization_alias="highlights_removed",
+        description="Number of highlights this request withheld from e-readers",
     )
     highlights_refused: int = Field(
         ...,

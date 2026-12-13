@@ -57,7 +57,7 @@ class RecordedHighlights:
     # Of a stored highlight or of one ahead of it in the same call.
     duplicates: int
     revived: int
-    # Created and undeleted: a highlight only returned to devices kept its embedding.
+    # Created or revived from a web delete; a Withheld one kept its embedding.
     to_embed: list[HighlightId]
 
 
@@ -74,7 +74,7 @@ class MatchedHighlight:
 class _Revival:
     highlights: list[Highlight]
     revived: int
-    undeleted: list[HighlightId]
+    deleted: list[HighlightId]
 
 
 class HighlightRecorder:
@@ -113,7 +113,7 @@ class HighlightRecorder:
             matched=revival.highlights,
             duplicates=len(placed) - len(unique),
             revived=revival.revived,
-            to_embed=[highlight.id for highlight in created] + revival.undeleted,
+            to_embed=[highlight.id for highlight in created] + revival.deleted,
         )
 
     async def revive_stored_highlight_of(
@@ -126,7 +126,7 @@ class HighlightRecorder:
             return None
         revival = await self._revive(book_id, stored, {content_hash})
         [highlight] = revival.highlights
-        return MatchedHighlight(highlight=highlight, to_embed=revival.undeleted)
+        return MatchedHighlight(highlight=highlight, to_embed=revival.deleted)
 
     async def _created(
         self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
@@ -152,10 +152,9 @@ class HighlightRecorder:
             if highlight.content_hash in wanted and not highlight.is_live()
         ]
         if not due:
-            return _Revival(highlights=stored, revived=0, undeleted=[])
+            return _Revival(highlights=stored, revived=0, deleted=[])
 
-        undeleted = [highlight.id for highlight in due if highlight.is_deleted()]
-        unwithheld = sum(highlight.is_withheld() for highlight in due)
+        deleted = [highlight.id for highlight in due if highlight.is_deleted()]
         for highlight in due:
             highlight.revive()
         saved = {highlight.id: highlight for highlight in await self.store.save_all(due)}
@@ -163,13 +162,13 @@ class HighlightRecorder:
         logger.info(
             "highlights_revived",
             book_id=book_id.value,
-            unwithheld=unwithheld,
-            undeleted=len(undeleted),
+            withheld=sum(highlight.is_withheld() for highlight in due),
+            deleted=len(deleted),
         )
         return _Revival(
             highlights=[saved.get(highlight.id, highlight) for highlight in stored],
             revived=len(due),
-            undeleted=undeleted,
+            deleted=deleted,
         )
 
 
