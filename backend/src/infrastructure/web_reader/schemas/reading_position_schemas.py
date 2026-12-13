@@ -107,7 +107,7 @@ class ReadingPositionUpdate(BaseModel):
     page_views: list[PageViewUpdate] = Field(
         ...,
         description=(
-            "The Page Views seen since the last accepted write, possibly none. Each joins "
+            "The Page Views seen since the last accepted write, possibly none. Each extends "
             "the reader's latest reading session when shown within the idle gap after "
             "it ended, and otherwise begins one. One that cannot be placed, that stayed "
             "on screen longer than the idle gap, or that was shown before the latest "

@@ -51,8 +51,8 @@ class SaveReadingPositionUseCase:
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser
     reading reach the progress bar and the reading statistics without either knowing
-    the web reader exists. Which session each joins is the :class:`ReadingSessionAssigner`'s
-    to decide, by the Page View's own time.
+    the web reader exists. Which session each is assigned to is the
+    :class:`ReadingSessionAssigner`'s to decide, by the Page View's own time.
     """
 
     def __init__(

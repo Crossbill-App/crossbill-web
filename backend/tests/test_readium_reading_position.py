@@ -1,4 +1,5 @@
-"""The reading-position write -- what a browser stores, and the sessions its Page Views join.
+"""The reading-position write -- what a browser stores, and the sessions its Page Views
+are assigned to.
 
 ``minimal.epub`` is the book throughout. Its chapter one holds the same sentence
 twice, which is what makes an ambiguous quote observable, and each chapter holds one
@@ -549,7 +550,7 @@ async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reade
 
 
 @pytest.mark.parametrize(("gap", "sessions"), [(IDLE_SECONDS, 1), (IDLE_SECONDS + 1, 2)])
-async def test_page_views_join_the_latest_session_up_to_the_idle_gap_after_it_ended(
+async def test_page_views_extend_the_latest_session_up_to_the_idle_gap_after_it_ended(
     client: AsyncClient,
     db_session: AsyncSession,
     readable_book: models.Book,
@@ -569,7 +570,7 @@ async def test_page_views_join_the_latest_session_up_to_the_idle_gap_after_it_en
 async def test_a_page_view_shown_before_the_latest_session_began_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    """Another tab's write began a session since: the late Page View joins nothing."""
+    """Another tab's write began a session since: the late Page View is assigned to none."""
     await send(client, readable_book, clock, [page_view(10_000, 10_000)])
     clock.advance(1)
 

@@ -93,15 +93,15 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         )
 
     @classmethod
-    def from_page_views(
+    def begin(
         cls,
         user_id: UserId,
         book_id: BookId,
         device_id: str,
         page_views: Sequence[PageView],
     ) -> "ReadingSession":
-        """A session that grows as its Page Views arrive: it starts when the first was
-        shown and ends when the last ended.
+        """A session begun from its first Page Views and extended as more arrive: it
+        starts when the first was shown and ends when the last ended.
 
         Raises:
             DomainError: If there is no Page View.
@@ -140,8 +140,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         session._record_page_views(list(page_views))
         return session
 
-    def add_page_views(self, page_views: Sequence[PageView]) -> None:
-        """Grow the session by Page Views shown since it started.
+    def extend(self, page_views: Sequence[PageView]) -> None:
+        """Extend the session by Page Views shown since it started.
 
         Its end moves to the latest end, never back, and it stops at the start of the
         one shown last among them.
@@ -154,7 +154,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         if any(
             as_aware(page_view.shown_at) < as_aware(self.start_time) for page_view in page_views
         ):
-            raise DomainError("A Page View cannot join a session that started after it")
+            raise DomainError("A Page View cannot extend a session that started after it")
         self.end_time = max(
             as_aware(self.end_time), *(as_aware(page_view.ended_at) for page_view in page_views)
         )
