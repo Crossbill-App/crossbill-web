@@ -21,7 +21,7 @@ from tests.semantic_helpers import (
     embeddings_enabled,
     job_content_ids,
     plant_indexed_highlight,
-    upload_highlights,
+    push_highlights,
 )
 
 OTHER_USER_ID = 2
@@ -249,7 +249,7 @@ class TestOneBackfillAtATime:
         assert second.status_code == status.HTTP_202_ACCEPTED
         assert second.json()["batch"]["id"] != batch_id
 
-    async def test_an_upload_still_enqueues_while_a_backfill_is_running(
+    async def test_a_push_still_enqueues_while_a_backfill_is_running(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
@@ -259,17 +259,17 @@ class TestOneBackfillAtATime:
         test_highlight: Highlight,
         create_book: CreateBookFunc,
     ) -> None:
-        """Uploads keep their own batch type, so the guard cannot refuse content.
+        """Pushes keep their own batch type, so the guard cannot refuse content.
 
         A single ``CONTENT_EMBEDDING`` type for both paths would make a running
-        backfill reject the batch an upload opens, and the uploaded highlights
+        backfill reject the batch a Push opens, and the pushed highlights
         would go unembedded until the next reconcile.
         """
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             backfill = await client.post("/api/v1/semantic/backfill")
-            await upload_highlights(plugin_client, "book-1", "fresh one", "fresh two")
+            await push_highlights(plugin_client, "book-1", "fresh one", "fresh two")
 
         assert backfill.status_code == status.HTTP_202_ACCEPTED
         assert len(embedded_ids(job_queue.enqueued[1:])) == 2
@@ -312,7 +312,7 @@ class TestActiveBackfillEndpoint:
         assert data["batch_type"] == "content_embedding_backfill"
         assert data["status"] == "pending"
 
-    async def test_ignores_a_batch_an_upload_opened(
+    async def test_ignores_a_batch_a_push_opened(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
@@ -322,7 +322,7 @@ class TestActiveBackfillEndpoint:
         await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
-            await upload_highlights(plugin_client, "book-1", "just uploaded")
+            await push_highlights(plugin_client, "book-1", "just pushed")
             response = await client.get("/api/v1/semantic/backfill/active")
 
         assert response.json() is None

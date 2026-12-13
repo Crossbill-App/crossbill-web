@@ -37,8 +37,8 @@ import type {
   HighlightDeleteResponse,
   HighlightLabel,
   HighlightLocatorResponse,
-  HighlightSyncRequest,
-  HighlightSyncResponse,
+  HighlightPushRequest,
+  HighlightPushResponse,
   SearchBookHighlightsParams,
   SelectionHighlightCreate,
 } from '../model';
@@ -61,7 +61,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Sync highlights from KOReader.
+ * Store a Push of one book's highlights from KOReader.
  *
  * Adds highlights to the book with ``client_book_id``, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
@@ -74,40 +74,40 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * A highlight flagged ``is_new`` was created on the device after its last
  * pull, so a duplicate of a Withheld or deleted highlight is a deliberate
  * re-highlight and brings that highlight back.
- * @summary Sync Highlights
+ * @summary Push Highlights
  */
-export const syncHighlights = (
-  highlightSyncRequest: HighlightSyncRequest,
+export const pushHighlights = (
+  highlightPushRequest: HighlightPushRequest,
   signal?: AbortSignal
 ) => {
-  return axiosInstance<HighlightSyncResponse>({
+  return axiosInstance<HighlightPushResponse>({
     url: `/api/v1/highlights/sync`,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    data: highlightSyncRequest,
+    data: highlightPushRequest,
     signal,
   });
 };
 
-export const getSyncHighlightsMutationKey = () => ['syncHighlights'] as const;
+export const getPushHighlightsMutationKey = () => ['pushHighlights'] as const;
 
-export const getSyncHighlightsMutationOptions = <
+export const getPushHighlightsMutationOptions = <
   TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof syncHighlights>>,
+    Awaited<ReturnType<typeof pushHighlights>>,
     TError,
-    SyncHighlightsMutationVariables,
+    PushHighlightsMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof syncHighlights>>,
+  Awaited<ReturnType<typeof pushHighlights>>,
   TError,
-  SyncHighlightsMutationVariables,
+  PushHighlightsMutationVariables,
   TContext
 > => {
-  const mutationKey = getSyncHighlightsMutationKey();
+  const mutationKey = getPushHighlightsMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -115,42 +115,42 @@ export const getSyncHighlightsMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof syncHighlights>>,
-    SyncHighlightsMutationVariables
+    Awaited<ReturnType<typeof pushHighlights>>,
+    PushHighlightsMutationVariables
   > = (props) => {
     const { data } = props ?? {};
 
-    return syncHighlights(data);
+    return pushHighlights(data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type SyncHighlightsMutationResult = NonNullable<Awaited<ReturnType<typeof syncHighlights>>>;
-export type SyncHighlightsMutationBody = HighlightSyncRequest;
-export type SyncHighlightsMutationError = HTTPValidationError | void;
-export type SyncHighlightsMutationVariables = { data: HighlightSyncRequest };
+export type PushHighlightsMutationResult = NonNullable<Awaited<ReturnType<typeof pushHighlights>>>;
+export type PushHighlightsMutationBody = HighlightPushRequest;
+export type PushHighlightsMutationError = HTTPValidationError | void;
+export type PushHighlightsMutationVariables = { data: HighlightPushRequest };
 
 /**
- * @summary Sync Highlights
+ * @summary Push Highlights
  */
-export const useSyncHighlights = <TError = HTTPValidationError | void, TContext = unknown>(
+export const usePushHighlights = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof syncHighlights>>,
+      Awaited<ReturnType<typeof pushHighlights>>,
       TError,
-      SyncHighlightsMutationVariables,
+      PushHighlightsMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof syncHighlights>>,
+  Awaited<ReturnType<typeof pushHighlights>>,
   TError,
-  SyncHighlightsMutationVariables,
+  PushHighlightsMutationVariables,
   TContext
 > => {
-  return useMutation(getSyncHighlightsMutationOptions(options), queryClient);
+  return useMutation(getPushHighlightsMutationOptions(options), queryClient);
 };
 /**
  * Search for highlights in book using full-text search.
@@ -495,7 +495,7 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
  * Soft delete highlights from a book.
  *
  * This performs a soft delete by marking the highlights as deleted, and
- * deletes their bookmarks and flashcards. A sync does not recreate a deleted
+ * deletes their bookmarks and flashcards. A Push does not recreate a deleted
  * highlight unless the device sends it flagged ``is_new``, which brings the
  * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
  * left out of the count.

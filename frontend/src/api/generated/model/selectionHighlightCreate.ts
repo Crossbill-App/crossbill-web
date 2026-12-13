@@ -11,7 +11,7 @@ import type { LabelableColor } from './labelableColor.ts';
  * What the reader sends when they have highlighted a passage.
  *
  * Named for the selection rather than for the highlight because the KOReader
- * sync's own upload item is already ``HighlightCreate``, and two schemas of
+ * Push's own item is already ``HighlightCreate``, and two schemas of
  * that name would leave every generated client calling both by their full
  * module paths.
  */

@@ -7,9 +7,9 @@
 import type { HighlightCreate } from './highlightCreate.ts';
 
 /**
- * Schema for syncing highlights from KOReader.
+ * Schema for a Push of one book's highlights from KOReader.
  */
-export interface HighlightSyncRequest {
+export interface HighlightPushRequest {
   /**
    * Client-provided stable book identifier for deduplication
    * @minLength 1
@@ -18,10 +18,10 @@ export interface HighlightSyncRequest {
   client_book_id: string;
   /** Identifier of the device the highlights come from */
   device_id?: string | null;
-  /** List of highlights to sync */
+  /** List of highlights to push */
   highlights: HighlightCreate[];
   /**
-   * IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent sync is harmless.
+   * IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent Push is harmless.
    * @items.minimum 0
    */
   removed_ids?: number[];

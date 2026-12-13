@@ -1,4 +1,4 @@
-"""Which chapter a highlight synced from an e-reader is stored under.
+"""Which chapter a highlight pushed from an e-reader is stored under.
 
 The book is ``minimal.epub``, 272 characters long: chapter one's first paragraph
 starts at 11, chapter two's heading at 182 and its first paragraph at 193.
@@ -42,7 +42,7 @@ def highlight(text: str, paragraph: str, **sent_by_older_plugins: str | int) -> 
 async def chapters(
     db_session: AsyncSession, test_user: models.User, storage_dir: Path
 ) -> dict[str, int]:
-    """The ids of a synced book's two chapters by name; chapter one starts after the
+    """The ids of a pushed book's two chapters by name; chapter one starts after the
     book's first heading, so the book has text before its first chapter."""
     book = await create_test_book(
         db_session=db_session,
@@ -70,10 +70,10 @@ async def chapters(
     return {row.name: row.id for row in rows}
 
 
-async def synced(
+async def pushed(
     plugin_client: AsyncClient, db_session: AsyncSession, *highlights: dict[str, Any]
 ) -> dict[str, int | None]:
-    """Sync the highlights and answer the chapter each was stored under, by its text."""
+    """Push the highlights and answer the chapter each was stored under, by its text."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={"client_book_id": CLIENT_BOOK_ID, "highlights": list(highlights)},
@@ -84,10 +84,10 @@ async def synced(
     return {row.text: row.chapter_id for row in rows}
 
 
-async def test_a_synced_highlight_is_stored_under_the_chapter_its_xpoint_falls_in(
+async def test_a_pushed_highlight_is_stored_under_the_chapter_its_xpoint_falls_in(
     plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
 ) -> None:
-    stored = await synced(
+    stored = await pushed(
         plugin_client,
         db_session,
         highlight("in one", IN_CHAPTER_ONE),
@@ -97,13 +97,13 @@ async def test_a_synced_highlight_is_stored_under_the_chapter_its_xpoint_falls_i
     assert stored == {"in one": chapters["One"], "in two": chapters["Two"]}
 
 
-async def test_the_web_names_the_chapter_a_synced_highlight_is_stored_under(
+async def test_the_web_names_the_chapter_a_pushed_highlight_is_stored_under(
     plugin_client: AsyncClient,
     client: AsyncClient,
     db_session: AsyncSession,
     chapters: dict[str, int],
 ) -> None:
-    await synced(plugin_client, db_session, highlight("in two", IN_CHAPTER_TWO))
+    await pushed(plugin_client, db_session, highlight("in two", IN_CHAPTER_TWO))
     book_id = await db_session.scalar(select(models.Book.id))
 
     details = await client.get(f"/api/v1/books/{book_id}")
@@ -115,7 +115,7 @@ async def test_the_web_names_the_chapter_a_synced_highlight_is_stored_under(
 async def test_the_chapter_an_older_plugin_names_decides_nothing(
     plugin_client: AsyncClient, db_session: AsyncSession, chapters: dict[str, int]
 ) -> None:
-    stored = await synced(
+    stored = await pushed(
         plugin_client,
         db_session,
         highlight("another chapter's number", IN_CHAPTER_TWO, chapter="One", chapter_number=1),
@@ -131,6 +131,6 @@ async def test_a_highlight_before_the_first_chapter_is_stored_under_no_chapter(
 ) -> None:
     before_chapter_one = "/body/DocFragment[1]/body/div/h1/text()"
 
-    stored = await synced(plugin_client, db_session, highlight("the title", before_chapter_one))
+    stored = await pushed(plugin_client, db_session, highlight("the title", before_chapter_one))
 
     assert stored == {"the title": None}

@@ -6,9 +6,9 @@
  */
 
 /**
- * Schema for one Page View of a synced reading session.
+ * Schema for one Page View of a pushed reading session.
  */
-export interface PageViewSyncItem {
+export interface PageViewPushItem {
   /** Where the text on screen starts (xpoint string) */
   start_xpoint: string;
   /** Where the text on screen ends (xpoint string) */

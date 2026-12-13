@@ -143,7 +143,7 @@ async def test_a_live_copy_marked_again_is_matched_as_it_is(
     assert [highlight.id.value for highlight in recorded.matched] == [live.id]
 
 
-async def test_one_deliberate_copy_in_a_batch_is_enough_to_revive_the_passage(
+async def test_one_deliberate_copy_among_those_recorded_together_revives_the_passage(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     gone = await stored_copy(db_session, test_book, deleted=True, withheld=True)
@@ -154,7 +154,7 @@ async def test_one_deliberate_copy_in_a_batch_is_enough_to_revive_the_passage(
     assert [highlight_id.value for highlight_id in recorded.to_embed] == [gone.id]
 
 
-async def test_of_one_new_passage_in_a_batch_the_first_is_stored_and_embedded(
+async def test_of_one_new_passage_recorded_together_the_first_is_stored_and_embedded(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
     recorded = await recorder.record(

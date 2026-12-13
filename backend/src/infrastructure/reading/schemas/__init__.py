@@ -25,9 +25,9 @@ from src.infrastructure.reading.schemas.highlight_schemas import (
     HighlightLabel,
     HighlightLabelInBook,
     HighlightLabelSet,
+    HighlightPushRequest,
+    HighlightPushResponse,
     HighlightResponseBase,
-    HighlightSyncRequest,
-    HighlightSyncResponse,
 )
 from src.infrastructure.reading.schemas.library_reading_activity_schemas import (
     ActivityBook,
@@ -38,9 +38,9 @@ from src.infrastructure.reading.schemas.library_reading_activity_schemas import 
 )
 from src.infrastructure.reading.schemas.reading_session_schemas import (
     ReadingSession,
-    ReadingSessionSyncItem,
-    ReadingSessionSyncRequest,
-    ReadingSessionSyncResponse,
+    ReadingSessionPushItem,
+    ReadingSessionPushRequest,
+    ReadingSessionPushResponse,
     StandardPageRange,
 )
 from src.infrastructure.reading.schemas.recent_capture_schemas import RecentCapture
@@ -67,17 +67,17 @@ __all__ = [
     "HighlightLabel",
     "HighlightLabelInBook",
     "HighlightLabelSet",
+    "HighlightPushRequest",
+    "HighlightPushResponse",
     "HighlightResponseBase",
-    "HighlightSyncRequest",
-    "HighlightSyncResponse",
     "LibraryActivity",
     "LibraryActivityDay",
     "LibraryReadingActivityResponse",
     "LibraryStats",
     "ReadingSession",
-    "ReadingSessionSyncItem",
-    "ReadingSessionSyncRequest",
-    "ReadingSessionSyncResponse",
+    "ReadingSessionPushItem",
+    "ReadingSessionPushRequest",
+    "ReadingSessionPushResponse",
     "RecentCapture",
     "StandardPageRange",
 ]

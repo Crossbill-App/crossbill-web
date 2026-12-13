@@ -23,7 +23,7 @@ from tests.conftest import (
 )
 
 
-async def resync_edited_highlight(
+async def repush_edited_highlight(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     create_book: CreateBookFunc,
@@ -31,9 +31,9 @@ async def resync_edited_highlight(
     first: dict[str, Any],
     edited: dict[str, Any],
 ) -> models.Highlight:
-    """Upload a highlight, then re-upload the copy a device has since edited.
+    """Push a highlight, then push again the copy a device has since edited.
 
-    Returns the stored row, which the second upload skipped as a duplicate.
+    Returns the stored row, which the second Push skipped as a duplicate.
     """
     await create_book({"client_book_id": client_book_id, "title": client_book_id})
 
@@ -43,30 +43,30 @@ async def resync_edited_highlight(
     )
     assert created.json()["highlights_created"] == 1
 
-    resynced = await plugin_client.post(
+    repushed = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={"client_book_id": client_book_id, "highlights": [edited]},
     )
-    assert resynced.json()["highlights_created"] == 0
-    assert resynced.json()["highlights_skipped"] == 1
+    assert repushed.json()["highlights_created"] == 0
+    assert repushed.json()["highlights_skipped"] == 1
 
     result = await db_session.execute(select(models.Highlight).filter_by(text=first["text"]))
     return result.scalar_one()
 
 
-async def upload_then_delete_highlight(
+async def push_then_delete_highlight(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     client_book_id: str,
     book_id: int,
     highlight: dict[str, Any],
 ) -> None:
-    """Upload one highlight and soft-delete it again, as a reader would."""
-    upload = await plugin_client.post(
+    """Push one highlight and soft-delete it again, as a reader would."""
+    pushed = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={"client_book_id": client_book_id, "highlights": [highlight]},
     )
-    assert upload.json()["highlights_created"] == 1
+    assert pushed.json()["highlights_created"] == 1
 
     result = await db_session.execute(select(models.Highlight).filter_by(text=highlight["text"]))
     deletion = await plugin_client.request(
@@ -77,16 +77,16 @@ async def upload_then_delete_highlight(
     assert deletion.json()["deleted_count"] == 1
 
 
-class TestHighlightsUpload:
-    """Test suite for highlights upload endpoint."""
+class TestHighlightsPush:
+    """Test suite for the highlights Push endpoint."""
 
-    async def test_upload_highlights_success(
+    async def test_push_highlights_success(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Test successful upload of highlights."""
+        """Test a successful Push of highlights."""
         book = await create_book(
             {
                 "client_book_id": "test-client-book-id",
@@ -96,7 +96,7 @@ class TestHighlightsUpload:
             }
         )
 
-        # Upload highlights
+        # Push highlights
         payload = {
             "client_book_id": "test-client-book-id",
             "highlights": [
@@ -130,7 +130,7 @@ class TestHighlightsUpload:
         highlights = result.scalars().all()
         assert len(highlights) == 2
 
-        # A sync creates no chapters
+        # A Push creates no chapters
         result = await db_session.execute(select(models.Chapter).filter_by(book_id=book.id))
         chapters = result.scalars().all()
         assert len(chapters) == 0
@@ -139,13 +139,13 @@ class TestHighlightsUpload:
         for highlight in highlights:
             assert highlight.chapter_id is None
 
-    async def test_upload_highlights_with_xpoints(
+    async def test_push_highlights_with_xpoints(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Test uploading highlights with start_xpoint and end_xpoint fields."""
+        """Test pushing highlights with start_xpoint and end_xpoint fields."""
         book = await create_book(
             {
                 "client_book_id": "test-client-book-xpoints",
@@ -154,7 +154,7 @@ class TestHighlightsUpload:
             }
         )
 
-        # Upload highlights
+        # Push highlights
         payload = {
             "client_book_id": "test-client-book-xpoints",
             "highlights": [
@@ -181,7 +181,7 @@ class TestHighlightsUpload:
         [214, "/body/DocFragment[1]/body/div/p[1]/text().0"],
         ids=["page number", "xpoint"],
     )
-    async def test_upload_ignores_the_page_the_plugin_sends(
+    async def test_push_ignores_the_page_the_plugin_sends(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -221,14 +221,14 @@ class TestHighlightsUpload:
         ],
         ids=["none", "start only", "empty"],
     )
-    async def test_upload_without_both_xpoints_is_rejected(
+    async def test_push_without_both_xpoints_is_rejected(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
         xpoints: dict[str, str],
     ) -> None:
-        """A highlight is stored only with its place in the book, so the whole push is refused."""
+        """A highlight is stored only with its place in the book, so the whole Push is refused."""
         book = await create_book(
             {"client_book_id": "test-client-book-no-xpoints", "title": "No Xpoints"}
         )
@@ -252,7 +252,7 @@ class TestHighlightsUpload:
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
         assert result.scalars().all() == []
 
-    async def test_upload_keeps_device_datetime_and_note(
+    async def test_push_keeps_device_datetime_and_note(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -301,7 +301,7 @@ class TestHighlightsUpload:
         ]
         assert highlights[0].koreader_note == "Read this again before chapter 3"
         assert highlights[1].koreader_note is None
-        # The device id is per batch, so every highlight in it carries the same one.
+        # The device id is per Push, so every highlight in it carries the same one.
         assert [h.origin_device_id for h in highlights] == ["Kobo Clara", "Kobo Clara"]
 
     async def test_the_web_gets_iso_while_the_device_gets_its_own_format(
@@ -361,7 +361,7 @@ class TestHighlightsUpload:
         assert pull.status_code == status.HTTP_200_OK
         assert [item["datetime"] for item in pull.json()["items"]] == ["2019-06-01 08:15:30"]
 
-    async def test_upload_without_device_id_stores_none(
+    async def test_push_without_device_id_stores_none(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -398,7 +398,7 @@ class TestHighlightsUpload:
         )
         assert result.scalar_one().origin_device_id is None
 
-    async def test_upload_naming_the_web_readers_device_is_refused(
+    async def test_push_naming_the_web_readers_device_is_refused(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -427,7 +427,7 @@ class TestHighlightsUpload:
         result = await db_session.execute(select(models.Highlight))
         assert result.scalars().all() == []
 
-    async def test_reupload_applies_a_newer_note_edit(
+    async def test_repush_applies_a_newer_note_edit(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -441,7 +441,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -453,13 +453,13 @@ class TestHighlightsUpload:
         assert stored.koreader_note == "edited note"
         assert stored.koreader_updated_at == device_datetime("2019-06-02 09:00:00")
 
-    async def test_reupload_ignores_an_older_note_edit(
+    async def test_repush_ignores_an_older_note_edit(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """A device syncing its stale copy must not undo a newer edit from elsewhere."""
+        """A device pushing its stale copy must not undo a newer edit from elsewhere."""
         highlight = {
             "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
@@ -467,7 +467,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -487,10 +487,10 @@ class TestHighlightsUpload:
     ) -> None:
         """A row that never received a device edit has nothing to protect.
 
-        Rows uploaded before notes were kept carry a server-side datetime that
-        a note written on the device before that upload would never beat.
+        Rows pushed before notes were kept carry a server-side datetime that
+        a note written on the device before that Push would never beat.
         """
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -498,13 +498,13 @@ class TestHighlightsUpload:
             {
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                "text": "Noted before first upload",
+                "text": "Noted before first push",
                 "datetime": "2025-11-17 20:21:54",
             },
             {
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                "text": "Noted before first upload",
+                "text": "Noted before first push",
                 "datetime": "2025-11-17 20:21:54",
                 "note": "written in June",
                 "datetime_updated": "2025-06-01 09:00:00",
@@ -514,7 +514,7 @@ class TestHighlightsUpload:
         assert stored.koreader_note == "written in June"
         assert stored.koreader_updated_at == device_datetime("2025-06-01 09:00:00")
 
-    async def test_reupload_with_the_same_edit_time_keeps_the_stored_note(
+    async def test_repush_with_the_same_edit_time_keeps_the_stored_note(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -529,7 +529,7 @@ class TestHighlightsUpload:
             "datetime_updated": "2019-06-05 10:00:00",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -540,14 +540,14 @@ class TestHighlightsUpload:
 
         assert stored.koreader_note == "note on the server"
 
-    async def test_reupload_without_an_edit_time_compares_creation_datetimes(
+    async def test_repush_without_an_edit_time_compares_creation_datetimes(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
         """A highlight never edited on the device carries only its creation time."""
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -571,7 +571,7 @@ class TestHighlightsUpload:
         assert stored.koreader_note == "note from the newer copy"
         assert stored.koreader_updated_at == device_datetime("2019-06-02 08:15:30")
 
-    async def test_reupload_applies_a_newer_style_change(
+    async def test_repush_applies_a_newer_style_change(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -585,7 +585,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -615,7 +615,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -627,7 +627,7 @@ class TestHighlightsUpload:
         assert stored.koreader_note == "added later"
         assert (stored.color, stored.drawing_style) == ("yellow", "underscore")
 
-    async def test_reupload_without_note_clears_stored_note(
+    async def test_repush_without_note_clears_stored_note(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -641,7 +641,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        stored = await resync_edited_highlight(
+        stored = await repush_edited_highlight(
             plugin_client,
             db_session,
             create_book,
@@ -652,7 +652,7 @@ class TestHighlightsUpload:
 
         assert stored.koreader_note is None
 
-    async def test_reupload_leaves_soft_deleted_duplicate_alone(
+    async def test_repush_leaves_soft_deleted_duplicate_alone(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -673,7 +673,7 @@ class TestHighlightsUpload:
             "datetime": "2019-06-01 08:15:30",
         }
 
-        await upload_then_delete_highlight(
+        await push_then_delete_highlight(
             plugin_client,
             db_session,
             "test-client-book-note-deleted",
@@ -704,7 +704,7 @@ class TestHighlightsUpload:
         assert stored.deleted_at is not None
         assert stored.koreader_note == "note on a deleted highlight"
 
-    async def test_reupload_does_not_overwrite_existing_xpoints(
+    async def test_repush_does_not_overwrite_existing_xpoints(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -762,7 +762,7 @@ class TestHighlightsUpload:
         assert stored.start_xpoint == "/body/DocFragment[2]/body/div/p[1]/text().0"
         assert stored.end_xpoint == "/body/DocFragment[2]/body/div/p[1]/text().13"
 
-    async def test_upload_duplicate_highlights(
+    async def test_push_duplicate_highlights(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -790,14 +790,14 @@ class TestHighlightsUpload:
             ],
         }
 
-        # First upload
+        # First push
         response1 = await plugin_client.post("/api/v1/highlights/sync", json=payload)
         assert response1.status_code == status.HTTP_200_OK
         data1 = response1.json()
         assert data1["highlights_created"] == 1
         assert data1["highlights_skipped"] == 0
 
-        # Second upload (should skip duplicate)
+        # Second push (should skip duplicate)
         response2 = await plugin_client.post("/api/v1/highlights/sync", json=payload)
         assert response2.status_code == status.HTTP_200_OK
         data2 = response2.json()
@@ -814,10 +814,10 @@ class TestHighlightsUpload:
         highlights = result.scalars().all()
         assert len(highlights) == 1
 
-    async def test_upload_partial_duplicates(
+    async def test_push_partial_duplicates(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
-        """Test uploading mix of new and duplicate highlights."""
+        """Test pushing a mix of new and duplicate highlights."""
         # Create the book
         await create_book(
             {
@@ -827,7 +827,7 @@ class TestHighlightsUpload:
             }
         )
 
-        # First upload
+        # First push
         payload1 = {
             "client_book_id": "test-client-partial-dup",
             "highlights": [
@@ -850,7 +850,7 @@ class TestHighlightsUpload:
         assert response1.status_code == status.HTTP_200_OK
         assert response1.json()["highlights_created"] == 2
 
-        # Second upload with mix of new and duplicate
+        # Second push with a mix of new and duplicate
         payload2 = {
             "client_book_id": "test-client-partial-dup",
             "highlights": [
@@ -875,10 +875,10 @@ class TestHighlightsUpload:
         assert data2["highlights_created"] == 1
         assert data2["highlights_skipped"] == 1
 
-    async def test_upload_empty_highlights_list(
+    async def test_push_empty_highlights_list(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
-        """Test uploading with empty highlights list."""
+        """Test pushing an empty highlights list."""
         # Create the book
         await create_book(
             {
@@ -903,7 +903,7 @@ class TestHighlightsUpload:
             "highlights_refused": 0,
         }
 
-    async def test_upload_same_text_different_datetime_is_duplicate(
+    async def test_push_same_text_different_datetime_is_duplicate(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
         """Test that same text at different times is considered duplicate (hash-based dedup).
@@ -946,7 +946,7 @@ class TestHighlightsUpload:
         assert data["highlights_created"] == 1
         assert data["highlights_skipped"] == 1
 
-    async def test_upload_same_text_different_book_not_duplicate(
+    async def test_push_same_text_different_book_not_duplicate(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
         """Test that same text in different books is treated as duplicate.
@@ -1010,8 +1010,8 @@ class TestHighlightsUpload:
         assert response2.json()["highlights_created"] == 1
         assert response2.json()["highlights_skipped"] == 0
 
-    async def test_upload_invalid_payload_missing_book(self, plugin_client: AsyncClient) -> None:
-        """Test upload with missing book data."""
+    async def test_push_invalid_payload_missing_book(self, plugin_client: AsyncClient) -> None:
+        """Test a Push with missing book data."""
         payload = {
             "highlights": [
                 {
@@ -1027,10 +1027,10 @@ class TestHighlightsUpload:
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
-    async def test_upload_invalid_payload_missing_required_fields(
+    async def test_push_invalid_payload_missing_required_fields(
         self, plugin_client: AsyncClient
     ) -> None:
-        """Test upload with missing required fields."""
+        """Test a Push with missing required fields."""
         payload = {
             "client_book_id": "test-client-minimal",
             "highlights": [
@@ -1162,7 +1162,7 @@ PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
 ]
 
 
-async def sync(
+async def push(
     plugin_client: AsyncClient,
     removed_ids: list[int] | None = None,
     highlights: list[dict[str, Any]] | None = None,
@@ -1195,7 +1195,7 @@ async def pulled_texts(plugin_client: AsyncClient) -> list[str]:
 
 
 def pushed_as_new(text: str, **overrides: str) -> dict[str, Any]:
-    """The device's push of a highlight it created after its last pull."""
+    """The device's Push of a highlight it created after its last pull."""
     original = next(h for h in PUSHED_HIGHLIGHTS if h["text"] == text)
     return {**original, "is_new": True, **overrides}
 
@@ -1210,7 +1210,7 @@ async def another_readers_copy(
     """The same passage in another reader's copy of the same client_book_id.
 
     Two readers syncing the same book share its client_book_id, so every write
-    the upload does has to be scoped by user as well as by book.
+    the Push does has to be scoped by user as well as by book.
     """
     other_user = models.User(email=email)
     db_session.add(other_user)
@@ -1233,17 +1233,17 @@ async def another_readers_copy(
 
 
 @pytest.fixture
-async def synced_book(
+async def pushed_book(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
     storage_dir: Path,
 ) -> tuple[models.Book, dict[str, int]]:
-    """A book whose two highlights have been uploaded; maps each text to its ID."""
+    """A book whose two highlights have been pushed; maps each text to its ID."""
     book = await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
-        title="Sync Book",
+        title="Pushed Book",
         client_book_id=CLIENT_BOOK_ID,
     )
     await attach_minimal_epub(db_session, book, storage_dir)
@@ -1251,23 +1251,23 @@ async def synced_book(
         db_session, book, "Chapter One", chapter_number=1, offsets=MINIMAL_EPUB_TEXT
     )
 
-    assert (await sync(plugin_client))["highlights_created"] == 2
+    assert (await push(plugin_client))["highlights_created"] == 2
 
     return book, await pulled_ids(plugin_client)
 
 
-class TestHighlightUploadRemovals:
-    """A highlight deleted on an e-reader rides out in the next upload request."""
+class TestHighlightPushRemovals:
+    """A highlight deleted on an e-reader rides out in the next Push."""
 
     async def test_withheld_highlight_leaves_the_pull_but_stays_on_the_web(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        book, ids = synced_book
+        book, ids = pushed_book
 
         # The device pushes its whole set again, so the Withheld highlight's own
-        # text arrives alongside the removal. Removals run first, so the push is
+        # text arrives alongside the removal. Removals run first, so the Push is
         # skipped as the duplicate it is instead of resurrecting the highlight.
-        result = await sync(plugin_client, removed_ids=[ids["Deleted on the device"]])
+        result = await push(plugin_client, removed_ids=[ids["Deleted on the device"]])
 
         assert result["highlights_removed"] == 1
         assert result["highlights_created"] == 0
@@ -1280,10 +1280,10 @@ class TestHighlightUploadRemovals:
         assert sorted(on_the_web) == ["Deleted on the device", "Kept on the device"]
 
     async def test_flashcards_and_bookmarks_of_a_withheld_highlight_survive(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """The reason a device deletion cannot become a real delete."""
-        book, ids = synced_book
+        book, ids = pushed_book
         removed_id = ids["Deleted on the device"]
 
         flashcard = await plugin_client.post(
@@ -1296,7 +1296,7 @@ class TestHighlightUploadRemovals:
         )
         assert bookmark.status_code == status.HTTP_201_CREATED
 
-        assert (await sync(plugin_client, removed_ids=[removed_id]))["highlights_removed"] == 1
+        assert (await push(plugin_client, removed_ids=[removed_id]))["highlights_removed"] == 1
 
         details = await plugin_client.get(f"/api/v1/books/{book.id}")
         highlights = {h["id"]: h for c in details.json()["chapters"] for h in c["highlights"]}
@@ -1306,23 +1306,23 @@ class TestHighlightUploadRemovals:
         assert [b["highlight_id"] for b in bookmarks.json()["items"]] == [removed_id]
 
     async def test_resending_the_same_removal_changes_nothing(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        """A sync interrupted after the removal is retried whole by the plugin."""
-        _, ids = synced_book
+        """A Push interrupted after the removal is retried whole by the plugin."""
+        _, ids = pushed_book
         removed_ids = [ids["Deleted on the device"]]
-        assert (await sync(plugin_client, removed_ids=removed_ids))["highlights_removed"] == 1
+        assert (await push(plugin_client, removed_ids=removed_ids))["highlights_removed"] == 1
 
-        repeat = await sync(plugin_client, removed_ids=removed_ids)
+        repeat = await push(plugin_client, removed_ids=removed_ids)
 
         assert repeat["highlights_removed"] == 0
         assert repeat["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
     async def test_unknown_and_soft_deleted_ids_are_ignored(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        book, ids = synced_book
+        book, ids = pushed_book
         deleted_id = ids["Deleted on the device"]
         deletion = await plugin_client.request(
             "DELETE",
@@ -1331,7 +1331,7 @@ class TestHighlightUploadRemovals:
         )
         assert deletion.json()["deleted_count"] == 1
 
-        result = await sync(plugin_client, removed_ids=[deleted_id, 999999])
+        result = await push(plugin_client, removed_ids=[deleted_id, 999999])
 
         assert result["highlights_removed"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
@@ -1340,24 +1340,24 @@ class TestHighlightUploadRemovals:
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
-        synced_book: tuple[models.Book, dict[str, int]],
+        pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
         """A removal must not cross users."""
         theirs = await another_readers_copy(
             db_session, "other-removals@test.com", "Theirs", "2024-01-15 14:00:00"
         )
 
-        result = await sync(plugin_client, removed_ids=[theirs.id])
+        result = await push(plugin_client, removed_ids=[theirs.id])
 
         assert result["highlights_removed"] == 0
         await db_session.refresh(theirs)
         assert theirs.withheld_at is None
 
-    async def test_upload_without_removed_ids_removes_nothing(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+    async def test_push_without_removed_ids_removes_nothing(
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A legacy plugin omits the field and gets today's behaviour."""
-        result = await sync(plugin_client)
+        result = await push(plugin_client)
 
         assert result["highlights_removed"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device", "Deleted on the device"]
@@ -1396,7 +1396,7 @@ class TestHighlightUploadRemovals:
             await db_session.execute(select(models.Highlight).filter_by(text="Noted then deleted"))
         ).scalar_one()
 
-        # The same batch removes the highlight and pushes a newer, note-less edit
+        # The same Push removes the highlight and carries a newer, note-less edit
         # of it. Without the removal the edit would win and clear the note.
         edited = [{**noted[0], "datetime_updated": "2026-01-01 00:00:00", "note": ""}]
         second = await plugin_client.post(
@@ -1414,7 +1414,7 @@ class TestHighlightUploadRemovals:
         assert stored.koreader_updated_at == device_datetime("2025-01-01 00:00:00")
 
     async def test_a_negative_removed_id_is_rejected(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A malformed ID is a client error, not an unhandled domain exception."""
         response = await plugin_client.post(
@@ -1426,11 +1426,11 @@ class TestHighlightUploadRemovals:
         assert await pulled_texts(plugin_client) == ["Kept on the device", "Deleted on the device"]
 
 
-class TestHighlightUploadRehighlights:
+class TestHighlightPushRehighlights:
     """A passage marked again on the device brings its highlight back."""
 
     async def _withhold(self, plugin_client: AsyncClient, highlight_id: int) -> None:
-        assert (await sync(plugin_client, removed_ids=[highlight_id]))["highlights_removed"] == 1
+        assert (await push(plugin_client, removed_ids=[highlight_id]))["highlights_removed"] == 1
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
     async def _delete_on_the_web(
@@ -1443,12 +1443,12 @@ class TestHighlightUploadRehighlights:
         assert deletion.json()["deleted_count"] == len(ids)
 
     async def test_a_flagged_rehighlight_returns_a_withheld_highlight_to_e_readers(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        _, ids = synced_book
+        _, ids = pushed_book
         await self._withhold(plugin_client, ids["Deleted on the device"])
 
-        result = await sync(
+        result = await push(
             plugin_client,
             highlights=[PUSHED_HIGHLIGHTS[0], pushed_as_new("Deleted on the device")],
         )
@@ -1459,10 +1459,10 @@ class TestHighlightUploadRehighlights:
         assert await pulled_ids(plugin_client) == ids
 
     async def test_a_flagged_rehighlight_restores_a_web_deleted_highlight(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """What the web delete cascaded away stays gone; the highlight itself returns."""
-        book, ids = synced_book
+        book, ids = pushed_book
         deleted_id = ids["Deleted on the device"]
         flashcard = await plugin_client.post(
             f"/api/v1/highlights/{deleted_id}/flashcards",
@@ -1471,7 +1471,7 @@ class TestHighlightUploadRehighlights:
         assert flashcard.status_code == status.HTTP_201_CREATED
         await self._delete_on_the_web(plugin_client, book.id, [deleted_id])
 
-        result = await sync(plugin_client, highlights=[pushed_as_new("Deleted on the device")])
+        result = await push(plugin_client, highlights=[pushed_as_new("Deleted on the device")])
 
         assert result["highlights_created"] == 0
         assert await pulled_ids(plugin_client) == ids
@@ -1485,13 +1485,13 @@ class TestHighlightUploadRehighlights:
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
-        synced_book: tuple[models.Book, dict[str, int]],
+        pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
-        """Reviving happens before reconciliation, so the push's edits land on the row."""
-        _, ids = synced_book
+        """Reviving happens before reconciliation, so the Push's edits land on the row."""
+        _, ids = pushed_book
         await self._withhold(plugin_client, ids["Deleted on the device"])
 
-        await sync(
+        await push(
             plugin_client,
             highlights=[
                 pushed_as_new(
@@ -1512,24 +1512,24 @@ class TestHighlightUploadRehighlights:
         assert stored.withheld_at is None
 
     async def test_an_unflagged_push_leaves_a_withheld_highlight_withheld(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A device that never learned the flag keeps today's behaviour."""
-        _, ids = synced_book
+        _, ids = pushed_book
         await self._withhold(plugin_client, ids["Deleted on the device"])
 
-        result = await sync(plugin_client)
+        result = await push(plugin_client)
 
         assert result["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
     async def test_an_unflagged_push_leaves_a_web_deleted_highlight_deleted(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        book, ids = synced_book
+        book, ids = pushed_book
         await self._delete_on_the_web(plugin_client, book.id, [ids["Deleted on the device"]])
 
-        result = await sync(plugin_client)
+        result = await push(plugin_client)
 
         assert result["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
@@ -1541,12 +1541,12 @@ class TestHighlightUploadRehighlights:
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
-        synced_book: tuple[models.Book, dict[str, int]],
+        pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
         """A device that lost its snapshot flags everything; nothing may double up."""
-        _, ids = synced_book
+        _, ids = pushed_book
 
-        result = await sync(
+        result = await push(
             plugin_client,
             highlights=[
                 pushed_as_new(
@@ -1569,12 +1569,12 @@ class TestHighlightUploadRehighlights:
         assert stored.koreader_note == "Still here"
 
     async def test_a_flagged_rehighlight_outlives_a_removal_in_the_same_request(
-        self, plugin_client: AsyncClient, synced_book: tuple[models.Book, dict[str, int]]
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """Removals run first, so re-marking the passage wins -- deterministically."""
-        _, ids = synced_book
+        _, ids = pushed_book
 
-        result = await sync(
+        result = await push(
             plugin_client,
             removed_ids=[ids["Deleted on the device"]],
             highlights=[PUSHED_HIGHLIGHTS[0], pushed_as_new("Deleted on the device")],
@@ -1587,7 +1587,7 @@ class TestHighlightUploadRehighlights:
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
-        synced_book: tuple[models.Book, dict[str, int]],
+        pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
         """Two readers can remove the same passage; a revival must not cross users."""
         theirs = await another_readers_copy(
@@ -1598,7 +1598,7 @@ class TestHighlightUploadRehighlights:
             withheld_at=datetime(2024, 3, 1, tzinfo=UTC),
         )
 
-        await sync(plugin_client, highlights=[pushed_as_new("Deleted on the device")])
+        await push(plugin_client, highlights=[pushed_as_new("Deleted on the device")])
 
         await db_session.refresh(theirs)
         assert theirs.withheld_at is not None

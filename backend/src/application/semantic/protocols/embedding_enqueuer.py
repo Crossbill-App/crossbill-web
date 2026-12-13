@@ -2,7 +2,7 @@
 
 The one seam notes and reading depend on to trigger embedding. Implementations
 must no-op when embeddings are disabled and never raise into the write path --
-a failed enqueue must not fail a note save or a highlight upload.
+a failed enqueue must not fail a note save or a highlight Push.
 """
 
 from typing import Protocol

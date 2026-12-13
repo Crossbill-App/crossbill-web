@@ -106,7 +106,7 @@ class HighlightStore:
             return []
 
         # None is written as NULL so that every row has the same columns and the
-        # batch stays one statement; noload leaves the new rows with the empty
+        # insert stays one statement; noload leaves the new rows with the empty
         # tags and reading sessions they have, without a query to find that out.
         result = await self.db.scalars(
             insert(HighlightORM)

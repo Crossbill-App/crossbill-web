@@ -4,12 +4,12 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { ReadingSessionSyncItem } from './readingSessionSyncItem.ts';
+import type { ReadingSessionPushItem } from './readingSessionPushItem.ts';
 
 /**
- * Schema for syncing reading sessions from KOReader.
+ * Schema for a Push of one book's reading sessions from KOReader.
  */
-export interface ReadingSessionSyncRequest {
+export interface ReadingSessionPushRequest {
   /**
    * Client-provided stable book identifier for deduplication
    * @minLength 1
@@ -20,5 +20,5 @@ export interface ReadingSessionSyncRequest {
    * List of reading sessions for this book
    * @minItems 1
    */
-  sessions: ReadingSessionSyncItem[];
+  sessions: ReadingSessionPushItem[];
 }

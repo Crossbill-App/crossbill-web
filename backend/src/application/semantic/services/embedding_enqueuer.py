@@ -2,7 +2,7 @@
 
 A fire-and-forget side effect of a write: it no-ops when embeddings are
 disabled and swallows enqueue failures, since the backfill reconciles a missed
-embedding later and a create or upload must never fail over one.
+embedding later and a create or a Push must never fail over one.
 
 Call it *after* the repository save -- the repositories commit inside
 ``save``/``insert``, so a job starting immediately still reads the new row.
@@ -66,7 +66,7 @@ class EmbeddingEnqueuer:
     ) -> None:
         """Enqueue many units of one type as a tracked batch of slices.
 
-        A highlight upload can carry hundreds of units -- the one write path
+        A highlight Push can carry hundreds of units -- the one write path
         where progress is worth reporting.
         """
         if not self._settings.embeddings_enabled or not content_ids:

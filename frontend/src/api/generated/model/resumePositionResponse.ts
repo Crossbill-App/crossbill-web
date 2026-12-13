@@ -16,7 +16,7 @@ import type { ResumeSource } from './resumeSource.ts';
 export interface ResumePositionResponse {
   /** Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to */
   locator?: BrowserLocatorSchema | null;
-  /** Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session synced from an e-reader. Null when the book has been read nowhere. */
+  /** Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a session pushed from an e-reader. Null when the book has been read nowhere. */
   source?: ResumeSource | null;
   /** When the reader was at this position, by their own device's clock */
   recorded_at?: string | null;

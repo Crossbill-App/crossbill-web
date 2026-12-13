@@ -1,9 +1,4 @@
-"""
-Use case for highlight upload operations.
-
-Orchestrates highlight upload using domain entities and repositories.
-No Pydantic dependencies - works with domain entities only.
-"""
+"""Use case for a Push of one book's highlights from an e-reader."""
 
 from dataclasses import dataclass
 from datetime import datetime as dt
@@ -34,10 +29,8 @@ logger = structlog.get_logger(__name__)
 
 
 @dataclass
-class HighlightUploadData:
-    """
-    Simple data class for passing highlight data from API layer to use case layer.
-    """
+class PushedHighlight:
+    """A highlight as the e-reader pushed it, its xpoints not yet placed."""
 
     text: str
     datetime: dt
@@ -53,8 +46,8 @@ class HighlightUploadData:
 
 
 @dataclass(frozen=True)
-class HighlightUploadResult:
-    """What one sync did: what it created, its Duplicates, what it refused and withheld."""
+class HighlightPushResult:
+    """What one Push did: what it created, its Duplicates, what it refused and withheld."""
 
     created: int
     duplicates: int
@@ -63,8 +56,8 @@ class HighlightUploadResult:
     refused: int
 
 
-class HighlightUploadUseCase:
-    """Use case for highlight upload operations."""
+class HighlightPushUseCase:
+    """Use case for a Push of one book's highlights."""
 
     def __init__(
         self,
@@ -84,33 +77,33 @@ class HighlightUploadUseCase:
         self.file_repository = file_repository
         self._embedding_enqueuer = embedding_enqueuer
 
-    async def upload_highlights(
+    async def push_highlights(
         self,
         client_book_id: str,
-        highlight_data_list: list[HighlightUploadData],
+        highlight_data_list: list[PushedHighlight],
         user_id: int,
         device_id: str | None = None,
         removed_ids: list[int] | None = None,
-    ) -> HighlightUploadResult:
+    ) -> HighlightPushResult:
         """
-        Store a KOReader push of one book's highlights and withhold what it deleted.
+        Store a KOReader Push of one book's highlights and withhold what it deleted.
 
         Args:
             client_book_id: Book identifier from client
-            highlight_data_list: List of highlight data to upload
+            highlight_data_list: The highlights the e-reader pushed
             user_id: User ID (primitive int, converted to value object)
-            device_id: Device the whole batch comes from, stamped on every highlight created
+            device_id: Device the whole Push comes from, stamped on every highlight created
             removed_ids: Highlights the reader deleted on an e-reader, to withhold from every e-reader
 
         Returns:
-            HighlightUploadResult with the created, duplicate, refused and withheld counts
+            HighlightPushResult with the created, duplicate, refused and withheld counts
 
         Raises:
             BookNotFoundError: If book doesn't exist
             EpubUnavailableError: If the book's stored EPUB is missing or cannot be read
         """
         logger.info(
-            "processing_highlight_upload",
+            "processing_highlight_push",
             book_client_id=client_book_id,
             highlight_count=len(highlight_data_list),
         )
@@ -120,7 +113,7 @@ class HighlightUploadUseCase:
 
         if not book:
             logger.error(
-                "book_not_found_for_highlight_upload",
+                "book_not_found_for_highlight_push",
                 client_book_id=client_book_id,
             )
             raise BookNotFoundError(client_book_id)
@@ -130,7 +123,7 @@ class HighlightUploadUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        # Before recording, so this push's edits skip what it withholds and a flagged
+        # Before recording, so this Push's edits skip what it withholds and a flagged
         # re-mark of it wins.
         withheld_count = await self._withhold_deleted(removed_ids or [], user_id_vo, book_id)
 
@@ -152,10 +145,10 @@ class HighlightUploadUseCase:
         refused = len(highlight_data_list) - len(placed)
 
         recorded = await self.highlight_recorder.record(book_id, user_id_vo, placed)
-        await self._sync_device_edits_of_duplicates(placed, recorded.matched, book_id)
+        await self._apply_device_edits_of_duplicates(placed, recorded.matched, book_id)
         await self.transaction.commit()
 
-        # Last, so the stamp says the push landed rather than that it was attempted
+        # Last, so the stamp says the Push landed rather than that it was attempted
         book.mark_as_synced()
         await self.book_repository.save(book)
 
@@ -168,7 +161,7 @@ class HighlightUploadUseCase:
             )
 
         logger.info(
-            "upload_complete",
+            "highlight_push_complete",
             book_id=book.id.value,
             book_title=book.title,
             highlights_created=len(recorded.created),
@@ -178,7 +171,7 @@ class HighlightUploadUseCase:
             highlights_refused=refused,
         )
 
-        return HighlightUploadResult(
+        return HighlightPushResult(
             created=len(recorded.created),
             duplicates=recorded.duplicates,
             withheld=withheld_count,
@@ -200,9 +193,9 @@ class HighlightUploadUseCase:
         deliberately not the web's delete cascade.
 
         Args:
-            removed_ids: Highlight IDs the device reports as deleted, unverified
-            user_id: User the upload belongs to
-            book_id: Book the upload belongs to
+            removed_ids: Highlight IDs the device sends as deleted, unverified
+            user_id: User the Push belongs to
+            book_id: Book the Push belongs to
 
         Returns:
             Number of highlights this call withheld
@@ -225,7 +218,7 @@ class HighlightUploadUseCase:
 
         return len(withheld)
 
-    async def _sync_device_edits_of_duplicates(
+    async def _apply_device_edits_of_duplicates(
         self,
         placed: list[PlacedHighlight],
         matched: list[Highlight],
@@ -235,7 +228,7 @@ class HighlightUploadUseCase:
         Carry the e-reader's note, colour and drawing style edits onto Duplicates.
 
         A note or highlighter changed on the device after its highlight was
-        first uploaded arrives inside a Duplicate, of which nothing else is
+        first pushed arrives inside a Duplicate, of which nothing else is
         stored. Two devices can edit the same highlight, so the
         newest edit wins, as it does in KOReader itself: the device's
         ``datetime_updated`` (its creation ``datetime`` until it is first
@@ -245,9 +238,9 @@ class HighlightUploadUseCase:
         comparison is only as good as the devices' agreement about the time --
         the same approximation KOReader itself lives with. A stored highlight
         that has never received a device edit accepts the first one whatever
-        its time: there is nothing to protect, and rows uploaded before notes
+        its time: there is nothing to protect, and rows pushed before notes
         were kept carry a server-side ``datetime`` that a device edit made
-        before that upload would never beat.
+        before that Push would never beat.
 
         An applied edit takes the incoming note, an empty one clearing the
         stored note, and the colour and drawing style the device sent; where it sent
@@ -257,7 +250,7 @@ class HighlightUploadUseCase:
         Args:
             placed: What the device sent, placed in the book
             matched: The stored highlights the duplicates matched, after any revival
-            book_id: Book the upload belongs to
+            book_id: Book the Push belongs to
         """
         sent_by_hash: dict[ContentHash, PlacedHighlight] = {
             sent.content_hash: sent for sent in placed
@@ -295,9 +288,7 @@ class HighlightUploadUseCase:
         return highlight.koreader_updated_at is not None or highlight.koreader_note is not None
 
 
-def _placed(
-    data: HighlightUploadData, placement: Placement, device_id: str | None
-) -> PlacedHighlight:
+def _placed(data: PushedHighlight, placement: Placement, device_id: str | None) -> PlacedHighlight:
     return PlacedHighlight(
         text=data.text,
         placement=placement,

@@ -1,4 +1,4 @@
-"""The Character Offsets the KOReader syncs store beside the xpoints they receive.
+"""The Character Offsets the KOReader Pushes store beside the xpoints they receive.
 
 The book is ``minimal.epub``. Chapter one's text runs "Chapter One" (0-11), then
 four paragraphs of 33, 59, 33 and 46 characters starting at 11, 44, 103 and 136;
@@ -28,18 +28,18 @@ from tests.test_locator_ingest import (
     highlight,
     offsets,
     page_view,
+    push,
+    push_sessions,
     reading_session,
     stored,
     stored_session,
-    sync,
-    sync_sessions,
 )
 
 
-async def test_a_synced_highlight_stores_the_characters_it_spans(
+async def test_a_pushed_highlight_stores_the_characters_it_spans(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await sync(
+    response = await push(
         plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
     )
 
@@ -51,7 +51,7 @@ async def test_a_synced_highlight_stores_the_characters_it_spans(
 async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
     client: AsyncClient, plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    await sync(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
+    await push(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
     row = await stored(db_session, PLACEABLE_TEXT)
 
     response = await client.patch(
@@ -74,8 +74,8 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     start: str,
     end: str,
 ) -> None:
-    """The rest of the sync is stored beside it, a malformed xpoint included."""
-    response = await sync(
+    """The rest of the Push is stored beside it, a malformed xpoint included."""
+    response = await push(
         plugin_client,
         [
             highlight(UNPLACEABLE_TEXT, start, end),
@@ -90,10 +90,10 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     assert stored_texts == [PLACEABLE_TEXT]
 
 
-async def test_a_synced_session_stores_where_it_stopped_and_nothing_of_where_it_began(
+async def test_a_pushed_session_stores_where_it_stopped_and_nothing_of_where_it_began(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await sync_sessions(
+    response = await push_sessions(
         plugin_client,
         [
             reading_session(
@@ -112,7 +112,7 @@ async def test_a_synced_session_stores_where_it_stopped_and_nothing_of_where_it_
 async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await sync_sessions(
+    response = await push_sessions(
         plugin_client,
         [
             reading_session(

@@ -37,8 +37,8 @@ from src.domain.web_reader.exceptions import OvertakenReadingPositionError
 
 logger = structlog.get_logger(__name__)
 
-# A failed batch is resent with the next write, so a Page View can wait to be sent
-# while the reader is away, but not for days.
+# The Page Views of a failed write are resent with the next one, so a Page View can wait
+# to be sent while the reader is away, but not for days.
 PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 

@@ -12,7 +12,7 @@ class DeviceEdit:
     """An edit made to a highlight on the e-reader, ready to be written.
 
     ``koreader_updated_at`` is the device's own timestamp for the edit, kept so a later
-    upload from another device can be compared against it and the newer edit kept.
+    Push from another device can be compared against it and the newer edit kept.
     """
 
     highlight_id: HighlightId

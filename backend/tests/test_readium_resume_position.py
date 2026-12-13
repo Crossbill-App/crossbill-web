@@ -85,7 +85,7 @@ async def store_session(
     stop: str = CH1_P4,
     device_id: str = "kobo-clara",
 ) -> None:
-    """Put a synced reading session in place, stopped at ``stop``."""
+    """Put a pushed reading session in place, stopped at ``stop``."""
     await create_test_reading_session(
         db_session,
         book,

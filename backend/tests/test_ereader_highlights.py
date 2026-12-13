@@ -18,7 +18,7 @@ from tests.conftest import (
 )
 
 
-async def _upload(
+async def _push(
     plugin_client: AsyncClient,
     client_book_id: str,
     highlights: list[dict[str, Any]],
@@ -44,10 +44,10 @@ async def ereader_book(db_session: AsyncSession, test_user: User, storage_dir: P
     return await attach_minimal_epub(db_session, book, storage_dir)
 
 
-async def test_returns_uploaded_highlights_with_device_fields(
+async def test_returns_pushed_highlights_with_device_fields(
     plugin_client: AsyncClient, ereader_book: Book
 ) -> None:
-    await _upload(
+    await _push(
         plugin_client,
         "client-pull",
         [
@@ -106,14 +106,14 @@ async def test_returns_uploaded_highlights_with_device_fields(
     assert unedited["note"] is None
     # Never edited on the device, so it has no edit time of its own.
     assert unedited["datetime_updated"] is None
-    # Synced without a colour or a drawing style, so it took the defaults.
+    # Pushed without a colour or a drawing style, so it took the defaults.
     assert (unedited["device_color"], unedited["device_style"]) == ("gray", "lighten")
 
 
 async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
     plugin_client: AsyncClient, ereader_book: Book
 ) -> None:
-    await _upload(
+    await _push(
         plugin_client,
         "client-pull",
         [
@@ -145,7 +145,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     """
     start = "/body/DocFragment[1]/body/div/p[4]/text()[1].0"
     end = "/body/DocFragment[1]/body/div/p[4]/text()[1].45"
-    await _upload(
+    await _push(
         plugin_client,
         "client-pull",
         [
@@ -195,7 +195,7 @@ async def test_another_users_book_with_the_same_client_id_is_invisible(
         title="Their Copy",
         client_book_id="client-pull",
     )
-    await _upload(
+    await _push(
         plugin_client,
         "client-pull",
         [
@@ -256,7 +256,7 @@ async def test_chapter_fields_come_from_the_books_chapters(
     await create_test_chapter(
         db_session, ereader_book, "The Opening", chapter_number=1, offsets=after_the_books_title
     )
-    await _upload(
+    await _push(
         plugin_client,
         "client-pull",
         [

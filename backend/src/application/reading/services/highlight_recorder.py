@@ -54,7 +54,7 @@ class RecordedHighlights:
     created: list[Highlight]
     # As they are after any revival.
     matched: list[Highlight]
-    # Of a stored highlight or of one earlier in the batch.
+    # Of a stored highlight or of one placed before it in the same call.
     duplicates: int
     revived: int
     # Created and undeleted: a highlight only returned to devices kept its embedding.

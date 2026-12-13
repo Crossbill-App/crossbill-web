@@ -31,8 +31,8 @@ import type {
   GetBookReadingSessionsParams,
   HTTPValidationError,
   PaginatedResponseReadingSession,
-  ReadingSessionSyncRequest,
-  ReadingSessionSyncResponse,
+  ReadingSessionPushRequest,
+  ReadingSessionPushResponse,
 } from '../model';
 
 import { axiosInstance } from '../../axios-instance.ts';
@@ -53,43 +53,43 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Sync reading sessions from KOReader for a single book.
+ * Store a Push of one book's reading sessions from KOReader.
  *
  * All sessions in a request must be for the same book.
- * @summary Sync Reading Sessions
+ * @summary Push Reading Sessions
  */
-export const syncReadingSessions = (
-  readingSessionSyncRequest: ReadingSessionSyncRequest,
+export const pushReadingSessions = (
+  readingSessionPushRequest: ReadingSessionPushRequest,
   signal?: AbortSignal
 ) => {
-  return axiosInstance<ReadingSessionSyncResponse>({
+  return axiosInstance<ReadingSessionPushResponse>({
     url: `/api/v1/reading_sessions/sync`,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    data: readingSessionSyncRequest,
+    data: readingSessionPushRequest,
     signal,
   });
 };
 
-export const getSyncReadingSessionsMutationKey = () => ['syncReadingSessions'] as const;
+export const getPushReadingSessionsMutationKey = () => ['pushReadingSessions'] as const;
 
-export const getSyncReadingSessionsMutationOptions = <
+export const getPushReadingSessionsMutationOptions = <
   TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof syncReadingSessions>>,
+    Awaited<ReturnType<typeof pushReadingSessions>>,
     TError,
-    SyncReadingSessionsMutationVariables,
+    PushReadingSessionsMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof syncReadingSessions>>,
+  Awaited<ReturnType<typeof pushReadingSessions>>,
   TError,
-  SyncReadingSessionsMutationVariables,
+  PushReadingSessionsMutationVariables,
   TContext
 > => {
-  const mutationKey = getSyncReadingSessionsMutationKey();
+  const mutationKey = getPushReadingSessionsMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -97,44 +97,44 @@ export const getSyncReadingSessionsMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof syncReadingSessions>>,
-    SyncReadingSessionsMutationVariables
+    Awaited<ReturnType<typeof pushReadingSessions>>,
+    PushReadingSessionsMutationVariables
   > = (props) => {
     const { data } = props ?? {};
 
-    return syncReadingSessions(data);
+    return pushReadingSessions(data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type SyncReadingSessionsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof syncReadingSessions>>
+export type PushReadingSessionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof pushReadingSessions>>
 >;
-export type SyncReadingSessionsMutationBody = ReadingSessionSyncRequest;
-export type SyncReadingSessionsMutationError = HTTPValidationError | void;
-export type SyncReadingSessionsMutationVariables = { data: ReadingSessionSyncRequest };
+export type PushReadingSessionsMutationBody = ReadingSessionPushRequest;
+export type PushReadingSessionsMutationError = HTTPValidationError | void;
+export type PushReadingSessionsMutationVariables = { data: ReadingSessionPushRequest };
 
 /**
- * @summary Sync Reading Sessions
+ * @summary Push Reading Sessions
  */
-export const useSyncReadingSessions = <TError = HTTPValidationError | void, TContext = unknown>(
+export const usePushReadingSessions = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof syncReadingSessions>>,
+      Awaited<ReturnType<typeof pushReadingSessions>>,
       TError,
-      SyncReadingSessionsMutationVariables,
+      PushReadingSessionsMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof syncReadingSessions>>,
+  Awaited<ReturnType<typeof pushReadingSessions>>,
   TError,
-  SyncReadingSessionsMutationVariables,
+  PushReadingSessionsMutationVariables,
   TContext
 > => {
-  return useMutation(getSyncReadingSessionsMutationOptions(options), queryClient);
+  return useMutation(getPushReadingSessionsMutationOptions(options), queryClient);
 };
 /**
  * Get reading sessions for a specific book.

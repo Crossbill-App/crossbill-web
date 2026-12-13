@@ -251,10 +251,10 @@ async def plant_one_of_each_type(
     return highlight, note, digest
 
 
-async def upload_highlights(
+async def push_highlights(
     plugin_client: AsyncClient, client_book_id: str, *texts: str
 ) -> dict[str, PrimitiveData]:
-    """Upload highlights through the API -- the one write path that opens a batch."""
+    """Push highlights through the API -- the one write path that opens a batch."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={

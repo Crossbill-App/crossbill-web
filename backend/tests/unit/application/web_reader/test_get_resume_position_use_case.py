@@ -1,7 +1,7 @@
-"""Weighing a synced session against a browser position when only one says its zone.
+"""Weighing a pushed session against a browser position when only one says its zone.
 
 Postgres hands back both stored moments with a zone and SQLite hands back neither,
-so the API tier can only ever see a matched pair. A KOReader sync that recorded a
+so the API tier can only ever see a matched pair. A KOReader Push that recorded a
 zoneless UTC moment beside a browser position that named its zone is the mixed pair
 no API test can construct.
 """

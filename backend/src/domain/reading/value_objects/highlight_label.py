@@ -15,7 +15,7 @@ from src.domain.common.value_objects.ids import BookId
 class LabelableColor(StrEnum):
     """The nine KOReader colours: the only ones that take a label or an in-app recolouring.
 
-    A sync stores whatever colour an e-reader sends; one outside this set shows in
+    A Push stores whatever colour an e-reader sends; one outside this set shows in
     the neutral colour and stays unlabelled until it joins the set. Listed in the
     order the app offers them.
     """
