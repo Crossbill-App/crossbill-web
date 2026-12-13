@@ -39,7 +39,7 @@
       "deleteBookmark": "Failed to delete bookmark. Please try again."
     }
   },
-  "stylePopover": {
+  "colourLabelPopover": {
     "title": "Highlight label",
     "labelFor": "Label for {{colour}}",
     "errors": {

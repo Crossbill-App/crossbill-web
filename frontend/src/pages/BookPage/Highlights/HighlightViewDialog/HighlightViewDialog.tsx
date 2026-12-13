@@ -16,7 +16,7 @@ import { Box, Stack } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HighlightContent } from '../../common/HighlightContent.tsx';
-import { HighlightStylePopover } from './components/HighlightStylePopover.tsx';
+import { ColourLabelPopover } from './components/ColourLabelPopover.tsx';
 import { HighlightTabs } from './components/HighlightTabs.tsx';
 import { Toolbar } from './components/Toolbar.tsx';
 
@@ -37,7 +37,7 @@ export const HighlightViewDialog = ({
   const cache = useCacheEvents();
   const mutationErrorHandler = useMutationErrorHandler();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [isEditingStyle, setIsEditingStyle] = useState(false);
+  const [isEditingColourLabel, setIsEditingColourLabel] = useState(false);
   const [labelAnchorEl, setLabelAnchorEl] = useState<HTMLElement | null>(null);
 
   // Callers render this dialog only while a highlight is active
@@ -87,7 +87,7 @@ export const HighlightViewDialog = ({
 
   const handleLabelClick = () => {
     if (highlight.label) {
-      setIsEditingStyle(true);
+      setIsEditingColourLabel(true);
     }
   };
 
@@ -165,10 +165,10 @@ export const HighlightViewDialog = ({
       />
 
       {highlight.label && (
-        <HighlightStylePopover
+        <ColourLabelPopover
           anchorEl={labelAnchorEl}
-          open={isEditingStyle && labelAnchorEl !== null}
-          onClose={() => setIsEditingStyle(false)}
+          open={isEditingColourLabel && labelAnchorEl !== null}
+          onClose={() => setIsEditingColourLabel(false)}
           color={highlight.label.color}
           bookId={bookId}
           highlightId={highlight.id}

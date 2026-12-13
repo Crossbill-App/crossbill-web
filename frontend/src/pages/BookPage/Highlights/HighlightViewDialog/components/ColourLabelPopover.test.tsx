@@ -84,8 +84,8 @@ const strayTooltip = (): string | null => {
   return away > 80 ? `${Math.round(shown.left)},${Math.round(shown.top)}` : null;
 };
 
-/** Opens the second highlight and the style popover on its colour. */
-const openTheStyleEditor = async () => {
+/** Opens the colour and label popover on the second highlight. */
+const openTheColourLabelPopover = async () => {
   const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog.getByText('Morning arrived without ceremony')).toBeVisible();
@@ -98,7 +98,7 @@ const colourSection = () => page.getByRole('group', { name: 'Highlight colour' }
 test('choosing another colour moves only the highlight it was opened on', async () => {
   const { recolours, relabels } = aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
   await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
 
   await expect.poll(() => recolours).toHaveLength(1);
@@ -112,7 +112,7 @@ test('choosing another colour moves only the highlight it was opened on', async 
 test('the colour a highlight already wears is not sent again', async () => {
   const { recolours } = aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
   await userEvent.click(colourSection().getByRole('button', { name: 'Yellow' }));
 
   await expect.element(page.getByPlaceholder('Label name...')).toBeVisible();
@@ -122,7 +122,7 @@ test('the colour a highlight already wears is not sent again', async () => {
 test('the label section names the colour it writes to', async () => {
   aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
 
   await expect.element(page.getByText('Label for Yellow')).toBeVisible();
 });
@@ -130,7 +130,7 @@ test('the label section names the colour it writes to', async () => {
 test("naming the colour still writes the book's label for it, not the highlight", async () => {
   const { relabels, recolours } = aReaderOfTwoYellowHighlights();
 
-  const screen = await openTheStyleEditor();
+  const screen = await openTheColourLabelPopover();
   await userEvent.fill(screen.getByPlaceholder('Label name...'), 'Disagree');
   await userEvent.keyboard('{Enter}');
 
@@ -146,7 +146,7 @@ test('a colour the book has not named shows its global label without editing it'
     aBookOfTwoYellowHighlights()
   );
 
-  const screen = await openTheStyleEditor();
+  const screen = await openTheColourLabelPopover();
   const field = screen.getByPlaceholder('Everywhere');
   await expect.element(field).toHaveValue('');
   // The placeholder alone reads like any hint to type; the description says it is inherited.
@@ -175,7 +175,7 @@ test("a highlight in a colour outside KOReader's nine takes no label, and says w
     })
   );
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
 
   const field = page.getByLabelText('Label for magenta');
   await expect.element(field).toBeDisabled();
@@ -185,7 +185,7 @@ test("a highlight in a colour outside KOReader's nine takes no label, and says w
 test("the only swatches here are the highlight's own colour", async () => {
   aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
 
   // One grid, not two: the second one was the label's display colour, and it
   // repainted the book's yellow highlights whenever it was taken for this one.
@@ -196,7 +196,7 @@ test("the only swatches here are the highlight's own colour", async () => {
 test('the popover follows the label it hangs off when the colour changes', async () => {
   aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
   const before = popoverRect();
 
   await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
@@ -214,7 +214,7 @@ test('the popover follows the label it hangs off when the colour changes', async
 test('choosing a colour does not build the popover again', async () => {
   aReaderOfTwoYellowHighlights();
 
-  const screen = await openTheStyleEditor();
+  const screen = await openTheColourLabelPopover();
   const field = screen.getByPlaceholder('Label name...').element();
 
   await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
@@ -227,7 +227,7 @@ test('choosing a colour does not build the popover again', async () => {
 test("a swatch's name is not left behind when the popover moves", async () => {
   aReaderOfTwoYellowHighlights();
 
-  await openTheStyleEditor();
+  await openTheColourLabelPopover();
   const red = colourSection().getByRole('button', { name: 'Red' });
   await userEvent.hover(red);
   await expect.poll(() => document.querySelector('.MuiTooltip-popper') !== null).toBe(true);
