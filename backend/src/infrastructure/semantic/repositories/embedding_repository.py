@@ -1,14 +1,12 @@
 """Repository for content embeddings (upsert / get_state / delete_for)."""
 
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func
 
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_repository import EmbeddingState, EmbeddingWrite
-from src.infrastructure.common.sql import is_postgres
+from src.infrastructure.common.sql import dialect_insert
 from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
 
@@ -43,8 +41,7 @@ class EmbeddingRepository:
             for record in records
         ]
 
-        insert = pg_insert if is_postgres(self.db) else sqlite_insert
-        stmt = insert(EmbeddingORM).values(values)
+        stmt = dialect_insert(self.db, EmbeddingORM).values(values)
         stmt = stmt.on_conflict_do_update(
             index_elements=[key.key],
             index_where=key.is_not(None),
