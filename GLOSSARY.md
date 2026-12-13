@@ -29,10 +29,19 @@ _Avoid_: status, state, progress
 **Highlight**:
 A passage of text the user marked on their e-reader and imported into
 Crossbill, or marked in the Web Reader. A highlight carries the passage and
-where it sits in the book, plus any note the user typed on the e-reader and the
-device it came from. Every highlight has a Colour and a Drawing Style. The words
-the user writes about it in Crossbill live in a Note.
+where it sits in the book, plus its Highlight Note, if any, and the device it
+came from. Every highlight has a Colour and a Drawing Style. The words the user
+writes about it in Crossbill live in a Note.
 _Avoid_: annotation, clipping, excerpt, quote, passage
+
+**Highlight Note**:
+The words the user typed on a Highlight itself, on an e-reader or in the Web
+Reader. A highlight has at most one. It travels with the highlight: a Push
+carries an e-reader's edit of it, the newer edit winning, and the pull that ends
+a Sync brings it back to the e-reader. It is not a Note, which the user writes
+in Crossbill and links to highlights.
+_Avoid_: note (bare, that is a Note), annotation (KOReader's word for the whole
+highlight), KOReader note, device note, comment
 
 **Colour**:
 The colour a Highlight is drawn in, stored under the e-reader's name for it,
