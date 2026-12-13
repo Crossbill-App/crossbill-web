@@ -47,11 +47,11 @@ from tests.fakes import Breaks, EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
     CH1_P1,
     CH1_P4,
+    CH2_P1,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
     PLACEABLE_START,
     PLACEABLE_TEXT,
-    SESSION_END,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
@@ -209,7 +209,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", CH2_P1)
     viewed = await page_view(db_session, reading_session, CH1_P1, PLACEABLE_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
@@ -262,7 +262,7 @@ async def test_a_reading_session_whose_stop_the_book_cannot_place_keeps_its_offs
     db_session: AsyncSession, minimal_book: models.Book, xpoint: str
 ) -> None:
     lost = await session(db_session, minimal_book, "kobo-1", xpoint)
-    placed = await session(db_session, minimal_book, "kobo-2", SESSION_END)
+    placed = await session(db_session, minimal_book, "kobo-2", CH2_P1)
     lost_id = lost.id
 
     with capture_logs() as logs:
@@ -347,7 +347,7 @@ async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(
 async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_reading_session_kept(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", CH2_P1)
     kept = await page_view(db_session, reading_session, CH1_P1, PLACEABLE_END)
     await page_view(db_session, reading_session, CH1_P1, UNPLACEABLE_END)
 
@@ -410,7 +410,7 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets(
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", CH2_P1)
 
     await recompute_outdated(db_session)
 

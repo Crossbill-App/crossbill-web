@@ -125,7 +125,7 @@ class ReadingSessionPushResponse(BaseModel):
     book_id: int = Field(..., description="ID of the book for these Reading Sessions")
     created_count: int = Field(0, description="Number of Reading Sessions created")
     skipped_duplicate_count: int = Field(
-        0, description="Reading Sessions skipped because already pushed"
+        0, description="Number of Duplicates: Reading Sessions already stored"
     )
     refused_count: int = Field(
         0,

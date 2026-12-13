@@ -507,7 +507,7 @@ class TestDeleteHighlights:
 class TestHighlightPushWithSoftDelete:
     """Test suite for a highlight Push with soft-deleted highlights."""
 
-    async def test_push_skips_soft_deleted_highlights(
+    async def test_a_duplicate_of_a_soft_deleted_highlight_is_not_recreated(
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that a Push does not recreate soft-deleted highlights."""
@@ -548,7 +548,7 @@ class TestHighlightPushWithSoftDelete:
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data["highlights_created"] == 0
-        assert data["highlights_skipped"] == 1  # Should skip the soft-deleted highlight
+        assert data["highlights_skipped"] == 1  # A Duplicate of the soft-deleted highlight
 
         # Verify no new highlight was created (still only one, the soft-deleted one)
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
@@ -556,10 +556,10 @@ class TestHighlightPushWithSoftDelete:
         assert len(highlights) == 1
         assert highlights[0].deleted_at is not None
 
-    async def test_push_creates_new_highlights_skips_deleted(
+    async def test_push_creates_new_highlights_beside_a_duplicate_of_a_deleted_one(
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
-        """Test that a Push creates new highlights but skips deleted ones."""
+        """Test that a Push creates new highlights but not a Duplicate of a deleted one."""
         # This test needs specific book without ISBN to test author-based matching
         book = await create_test_book(
             db_session=db_session,
@@ -586,7 +586,7 @@ class TestHighlightPushWithSoftDelete:
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": "Deleted Highlight",  # Should be skipped
+                    "text": "Deleted Highlight",  # A Duplicate
                     "datetime": "2024-01-15 14:30:22",
                 },
                 {
@@ -732,7 +732,7 @@ class TestGetBookDetails:
         assert response.status_code == status.HTTP_200_OK
         assert tag_id in [tag["id"] for tag in response.json()["tags"]]
 
-    async def test_book_details_report_how_far_the_latest_reading_session_reached(
+    async def test_book_details_report_progress_at_the_latest_reading_sessions_stop(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -742,13 +742,13 @@ class TestGetBookDetails:
         book, _chapter = book_with_chapter
         book.total_characters = CharacterOffset(4000)
         await db_session.commit()
-        for day, end in ((14, 3500), (15, 3000)):
+        for day, stop in ((14, 3500), (15, 3000)):
             await create_test_reading_session(
                 db_session,
                 book,
                 DEFAULT_USER_ID,
                 datetime(2024, 1, day, 14, tzinfo=UTC),
-                stop_offset=end,
+                stop_offset=stop,
             )
 
         response = await client.get(f"/api/v1/books/{book.id}")

@@ -31,9 +31,9 @@ async def repush_edited_highlight(
     first: dict[str, Any],
     edited: dict[str, Any],
 ) -> models.Highlight:
-    """Push a highlight, then push again the copy a device has since edited.
+    """Push a highlight, then push it again as a device has since edited it.
 
-    Returns the stored row, which the second Push skipped as a duplicate.
+    Returns the stored row; the second Push sends a Duplicate of it.
     """
     await create_book({"client_book_id": client_book_id, "title": client_book_id})
 
@@ -433,7 +433,7 @@ class TestHighlightsPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """The highlight itself is still skipped, but a later device edit lands."""
+        """The highlight itself is still a Duplicate, but a later device edit lands."""
         highlight = {
             "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
@@ -768,7 +768,7 @@ class TestHighlightsPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Test that duplicate highlights are properly skipped."""
+        """Test that a Duplicate highlight is stored once."""
         # Create the book
         await create_book(
             {
@@ -797,7 +797,7 @@ class TestHighlightsPush:
         assert data1["highlights_created"] == 1
         assert data1["highlights_skipped"] == 0
 
-        # Second push (should skip duplicate)
+        # Second push (a Duplicate)
         response2 = await plugin_client.post("/api/v1/highlights/sync", json=payload)
         assert response2.status_code == status.HTTP_200_OK
         data2 = response2.json()
@@ -1265,8 +1265,8 @@ class TestHighlightPushWithholding:
         book, ids = pushed_book
 
         # The device pushes its whole set again, so the Withheld highlight's own
-        # text arrives alongside its ID to withhold. Withholding runs first, so the Push is
-        # skipped as the duplicate it is instead of reviving the highlight.
+        # text arrives alongside its ID to withhold. Withholding runs first, so that text is
+        # an unflagged Duplicate of a Withheld highlight and leaves it Withheld.
         result = await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
 
         assert result["highlights_removed"] == 1

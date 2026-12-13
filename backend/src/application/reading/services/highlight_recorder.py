@@ -28,8 +28,8 @@ logger = structlog.get_logger(__name__)
 class PlacedHighlight:
     """A highlight a reader made, already placed in the book's EPUB.
 
-    ``revive`` says the reader marked the passage on purpose, so a stored copy that is
-    deleted or Withheld comes back rather than staying gone.
+    ``revive`` says the reader marked the passage on purpose, so a Duplicate of a deleted
+    or Withheld highlight brings it back.
     """
 
     text: str
@@ -92,7 +92,7 @@ class HighlightRecorder:
     async def record(
         self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
     ) -> RecordedHighlights:
-        """Store the highlights the book holds no copy of; of one passage, the first wins."""
+        """Store the highlights that are not Duplicates; of one passage, the first wins."""
         stored = await self.store.find_by_content_hashes(
             user_id, book_id, {made.content_hash for made in placed}
         )

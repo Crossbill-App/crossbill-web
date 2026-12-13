@@ -5800,7 +5800,7 @@
               }
             ],
             "title": "Reading Offset",
-            "description": "Character Offset the latest reading session ended at, or null with none"
+            "description": "Character Offset of the latest Reading Session's Stop, or null with none"
           },
           "progress_percent": {
             "anyOf": [
@@ -8795,7 +8795,7 @@
           "is_new": {
             "type": "boolean",
             "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
+            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone.",
             "default": false
           }
         },
@@ -8869,7 +8869,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Highlights Skipped",
-            "description": "Number of highlights skipped (duplicates)"
+            "description": "Number of Duplicates: highlights of text the book already has a highlight of"
           },
           "highlights_removed": {
             "type": "integer",
@@ -10429,7 +10429,7 @@
           "skipped_duplicate_count": {
             "type": "integer",
             "title": "Skipped Duplicate Count",
-            "description": "Reading Sessions skipped because already pushed",
+            "description": "Number of Duplicates: Reading Sessions already stored",
             "default": 0
           },
           "refused_count": {
@@ -10804,7 +10804,7 @@
                 "type": "null"
               }
             ],
-            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
+            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
           },
           "recorded_at": {
             "anyOf": [

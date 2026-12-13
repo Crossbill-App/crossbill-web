@@ -20,13 +20,13 @@ from tests.readium_helpers import assert_another_users_book_is_not_found, hold_p
 from tests.test_locator_ingest import (
     ACROSS_DOCUMENTS_TEXT,
     CH1_P4,
+    CH2_P1,
     CH2_P1_END,
+    CH2_P1_SELECTOR,
     PLACEABLE_END,
     PLACEABLE_SELECTOR,
     PLACEABLE_START,
     PLACEABLE_TEXT,
-    SESSION_END,
-    SESSION_END_SELECTOR,
 )
 
 SECOND_QUOTE = "Morning arrived without ceremony"
@@ -62,7 +62,7 @@ async def add_highlight(
 
 
 async def add_second(db_session: AsyncSession, book: models.Book, user_id: int) -> models.Highlight:
-    return await add_highlight(db_session, book, user_id, SECOND_QUOTE, (SESSION_END, CH2_P1_END))
+    return await add_highlight(db_session, book, user_id, SECOND_QUOTE, (CH2_P1, CH2_P1_END))
 
 
 async def items(client: AsyncClient, book: models.Book) -> list[dict[str, Any]]:
@@ -95,7 +95,7 @@ async def test_each_locator_is_derived_from_the_xpoints_in_the_coordinates_the_m
     assert 0.0 < served[0]["locator"]["locations"]["progression"] < 1.0
     assert served[0]["locator"]["text"]["highlight"] == PLACEABLE_TEXT
     assert served[1]["locator"]["href"] == "resources/OEBPS/chapter2.xhtml"
-    assert served[1]["locator"]["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    assert served[1]["locator"]["locations"]["cssSelector"] == CH2_P1_SELECTOR
     assert served[1]["locator"]["text"]["highlight"] == SECOND_QUOTE
 
 
@@ -226,7 +226,7 @@ async def test_one_highlights_locator_is_derived_in_the_coordinates_the_manifest
     assert answer["highlight_id"] == highlight.id
     assert answer["locator"]["href"] == "resources/OEBPS/chapter2.xhtml"
     assert answer["locator"]["type"] == "application/xhtml+xml"
-    assert answer["locator"]["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    assert answer["locator"]["locations"]["cssSelector"] == CH2_P1_SELECTOR
     assert 0.0 <= answer["locator"]["locations"]["progression"] < 1.0
     assert answer["locator"]["text"]["highlight"] == SECOND_QUOTE
 

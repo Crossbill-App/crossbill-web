@@ -138,7 +138,7 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_refused_and_the
     ] == [("10:42:00", DAY_SECONDS * 1000)]
 
 
-async def test_a_reading_session_sent_twice_in_one_push_is_stored_as_its_first_copy(
+async def test_a_reading_session_sent_twice_in_one_push_is_stored_once_as_first_sent(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await push_ereader_sessions(

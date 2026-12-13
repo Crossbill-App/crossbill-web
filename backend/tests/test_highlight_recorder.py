@@ -50,7 +50,7 @@ def recorder(db_session: AsyncSession) -> HighlightRecorder:
     return HighlightRecorder(HighlightStore(db_session), ChapterRepository(db_session))
 
 
-async def stored_copy(
+async def stored_highlight(
     db_session: AsyncSession, book: models.Book, *, deleted: bool, withheld: bool
 ) -> models.Highlight:
     return await create_test_highlight(
@@ -82,13 +82,13 @@ def ids_of(book: models.Book) -> tuple[BookId, UserId]:
 async def gone(
     request: pytest.FixtureRequest, db_session: AsyncSession, test_book: models.Book
 ) -> tuple[models.Highlight, bool, bool]:
-    """A stored copy gone in each way it can be, with whether it is deleted and withheld."""
+    """A stored highlight gone in each way it can be, with whether it is deleted and withheld."""
     deleted, withheld = request.param
-    row = await stored_copy(db_session, test_book, deleted=deleted, withheld=withheld)
+    row = await stored_highlight(db_session, test_book, deleted=deleted, withheld=withheld)
     return row, deleted, withheld
 
 
-async def test_a_passage_marked_again_on_purpose_brings_its_stored_copy_back(
+async def test_a_passage_marked_again_on_purpose_brings_its_stored_highlight_back(
     db_session: AsyncSession,
     recorder: HighlightRecorder,
     test_book: models.Book,
@@ -110,7 +110,7 @@ async def test_a_passage_marked_again_on_purpose_brings_its_stored_copy_back(
     assert (stored.deleted_at, stored.withheld_at) == (None, None)
 
 
-async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
+async def test_a_passage_sent_again_without_intent_leaves_its_stored_highlight_gone(
     db_session: AsyncSession,
     recorder: HighlightRecorder,
     test_book: models.Book,
@@ -131,10 +131,10 @@ async def test_a_passage_sent_again_without_intent_leaves_its_stored_copy_gone(
     )
 
 
-async def test_a_live_copy_marked_again_is_matched_as_it_is(
+async def test_a_live_highlight_marked_again_is_matched_as_it_is(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
-    live = await stored_copy(db_session, test_book, deleted=False, withheld=False)
+    live = await stored_highlight(db_session, test_book, deleted=False, withheld=False)
 
     recorded = await recorder.record(*ids_of(test_book), [made(revive=True)])
 
@@ -143,10 +143,10 @@ async def test_a_live_copy_marked_again_is_matched_as_it_is(
     assert [highlight.id.value for highlight in recorded.matched] == [live.id]
 
 
-async def test_one_deliberate_copy_among_those_recorded_together_revives_the_passage(
+async def test_one_deliberate_duplicate_among_those_recorded_together_revives_the_passage(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
-    gone = await stored_copy(db_session, test_book, deleted=True, withheld=True)
+    gone = await stored_highlight(db_session, test_book, deleted=True, withheld=True)
 
     recorded = await recorder.record(*ids_of(test_book), [made(revive=False), made(revive=True)])
 
@@ -177,7 +177,7 @@ async def test_of_one_new_passage_recorded_together_the_first_is_stored_and_embe
 async def test_reviving_the_stored_highlight_of_text_the_book_does_not_hold_finds_nothing(
     db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
 ) -> None:
-    await stored_copy(db_session, test_book, deleted=False, withheld=False)
+    await stored_highlight(db_session, test_book, deleted=False, withheld=False)
 
     assert await recorder.revive_stored_highlight_of(*ids_of(test_book), "Never marked") is None
 
@@ -190,7 +190,7 @@ async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revive
     deleted: bool,
     withheld: bool,
 ) -> None:
-    stored = await stored_copy(db_session, test_book, deleted=deleted, withheld=withheld)
+    stored = await stored_highlight(db_session, test_book, deleted=deleted, withheld=withheld)
 
     matched = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
 

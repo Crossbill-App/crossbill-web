@@ -93,8 +93,8 @@ class HighlightPushItem(HighlightBase):
         description=(
             "True when the device created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
-            "push of the text of a Withheld highlight, or of one deleted on the web, brings that "
-            "highlight back; an unflagged one is skipped, as it always was."
+            "Duplicate of a Withheld highlight, or of one deleted on the web, brings that "
+            "highlight back; an unflagged one leaves it gone."
         ),
     )
 
@@ -218,7 +218,9 @@ class HighlightPushResponse(BaseModel):
 
     highlights_created: int = Field(..., ge=0, description="Number of highlights created")
     highlights_skipped: int = Field(
-        ..., ge=0, description="Number of highlights skipped (duplicates)"
+        ...,
+        ge=0,
+        description="Number of Duplicates: highlights of text the book already has a highlight of",
     )
     highlights_withheld: int = Field(
         ...,
@@ -300,7 +302,7 @@ class BookDetails(BaseModel):
     )
     reading_offset: int | None = Field(
         None,
-        description="Character Offset the latest reading session ended at, or null with none",
+        description="Character Offset of the latest Reading Session's Stop, or null with none",
     )
     progress_percent: int | None = Field(
         None, description="How far through the book's text the reader has got, 0-100"
