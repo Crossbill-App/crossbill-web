@@ -95,7 +95,7 @@ def enqueued_chapter_ids(job_queue: FakeJobQueue) -> list[object]:
 class TestEnqueueBookDigest:
     """POST /jobs/books/{book_id}/digest chooses which chapters to enqueue."""
 
-    async def test_default_still_skips_existing_summaries(
+    async def test_default_still_skips_existing_digests(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -111,7 +111,7 @@ class TestEnqueueBookDigest:
         assert response.json()["total_jobs"] == 1
         assert enqueued_chapter_ids(job_queue) == [missing.id]
 
-    async def test_overwrite_enqueues_existing_and_missing_summaries(
+    async def test_overwrite_enqueues_existing_and_missing_digests(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
