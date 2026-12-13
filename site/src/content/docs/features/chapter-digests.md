@@ -16,11 +16,11 @@ Open a book's **Structure** tab. It shows the chapters as a tree. Each chapter
 shows its highlight and flashcard counts, whether you have read it, and its gist
 if you wrote one.
 
-- To generate a digest, open a chapter and choose **Generate summary**. The
+- To generate a digest, open a chapter and choose **Generate digest**. The
   summary and key points appear in the chapter with the date they were made.
 - To replace a digest, choose **Regenerate**.
-- To generate digests for the whole book, choose **Generate summaries for all
-  chapters**. The tab shows the progress, and you can cancel the run.
+- To generate digests for the whole book, choose **Generate missing digests**.
+  The tab shows the progress, and you can cancel the run.
 
 Whole-book generation runs in the
 [background worker](../../getting-started/optional-components/#background-worker),
