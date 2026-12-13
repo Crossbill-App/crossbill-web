@@ -194,11 +194,12 @@ class Highlight(HighlightResponseBase):
 class HighlightPushRequest(BaseModel):
     """Schema for a Push of one book's highlights from KOReader."""
 
-    client_book_id: str = Field(
+    ereader_book_id: str = Field(
         ...,
         min_length=1,
         max_length=255,
-        description="Client-provided stable book identifier for deduplication",
+        validation_alias="client_book_id",
+        description="The E-reader Book ID: the id the e-reader names the book by",
     )
     device_id: PushDeviceId | None = Field(
         None, description="Identifier of the device the highlights come from"
@@ -274,7 +275,7 @@ class BookDetails(BaseModel):
     """Schema for detailed Book response with chapters and highlights."""
 
     id: int
-    client_book_id: str | None = None
+    ereader_book_id: str | None = None
     title: str
     author: str | None
     isbn: str | None

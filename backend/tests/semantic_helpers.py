@@ -252,13 +252,13 @@ async def plant_one_of_each_type(
 
 
 async def push_highlights(
-    plugin_client: AsyncClient, client_book_id: str, *texts: str
+    plugin_client: AsyncClient, ereader_book_id: str, *texts: str
 ) -> dict[str, PrimitiveData]:
     """Push highlights through the API -- the one write path that opens a batch."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={
-            "client_book_id": client_book_id,
+            "client_book_id": ereader_book_id,
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",

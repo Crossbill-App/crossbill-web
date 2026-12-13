@@ -11,7 +11,7 @@ import type { ReadingSessionPushItem } from './readingSessionPushItem.ts';
  */
 export interface ReadingSessionPushRequest {
   /**
-   * Client-provided stable book identifier for deduplication
+   * The E-reader Book ID: the id the e-reader names the book by
    * @minLength 1
    * @maxLength 255
    */

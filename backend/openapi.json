@@ -392,7 +392,7 @@
           "ereader"
         ],
         "summary": "Upload Book",
-        "description": "Create a book from its EPUB under the e-reader's client_book_id, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
+        "description": "Create a book from its EPUB under its E-reader Book ID, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
         "operationId": "upload_book",
         "security": [
           {
@@ -473,7 +473,7 @@
           "ereader"
         ],
         "summary": "Get Book Metadata",
-        "description": "Get basic book metadata by client_book_id for ereader operations.",
+        "description": "Get basic book metadata by its E-reader Book ID for ereader operations.",
         "operationId": "get_book_metadata",
         "security": [
           {
@@ -553,7 +553,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Digest",
-        "description": "Get every chapter digest for a book by client_book_id.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digest yields an empty list.",
+        "description": "Get every chapter digest for a book by its E-reader Book ID.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digest yields an empty list.",
         "operationId": "get_ereader_book_digest",
         "security": [
           {
@@ -633,7 +633,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Highlights",
-        "description": "Get every highlight of a book by client_book_id.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the e-reader has already seen.\nDeleted highlights are omitted, so an e-reader that removes what it cannot find\nhere converges on the server's set.",
+        "description": "Get every highlight of a book by its E-reader Book ID.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the e-reader has already seen.\nDeleted highlights are omitted, so an e-reader that removes what it cannot find\nhere converges on the server's set.",
         "operationId": "get_ereader_book_highlights",
         "security": [
           {
@@ -713,7 +713,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Flashcards",
-        "description": "Every active flashcard of a book, for the e-reader to review as a Reading Session starts.\n\nThe e-reader shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book matches client_book_id.",
+        "description": "Every active flashcard of a book, for the e-reader to review as a Reading Session starts.\n\nThe e-reader shows a new card, or one whose `due` has passed by its own clock.\nRaises 404 if no book has this E-reader Book ID.",
         "operationId": "get_ereader_book_flashcards",
         "security": [
           {
@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Push Highlights",
-        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book with ``client_book_id``, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book its E-reader Book ID names, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "push_highlights",
         "security": [
           {
@@ -5514,7 +5514,7 @@
             "type": "integer",
             "title": "Id"
           },
-          "client_book_id": {
+          "ereader_book_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -5523,7 +5523,7 @@
                 "type": "null"
               }
             ],
-            "title": "Client Book Id"
+            "title": "Ereader Book Id"
           },
           "created_at": {
             "type": "string",
@@ -5624,7 +5624,7 @@
             "type": "integer",
             "title": "Id"
           },
-          "client_book_id": {
+          "ereader_book_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -5633,7 +5633,7 @@
                 "type": "null"
               }
             ],
-            "title": "Client Book Id"
+            "title": "Ereader Book Id"
           },
           "title": {
             "type": "string",
@@ -6220,7 +6220,7 @@
             "type": "integer",
             "title": "Id"
           },
-          "client_book_id": {
+          "ereader_book_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -6229,7 +6229,7 @@
                 "type": "null"
               }
             ],
-            "title": "Client Book Id"
+            "title": "Ereader Book Id"
           },
           "title": {
             "type": "string",
@@ -8816,7 +8816,7 @@
             "maxLength": 255,
             "minLength": 1,
             "title": "Client Book Id",
-            "description": "Client-provided stable book identifier for deduplication"
+            "description": "The E-reader Book ID: the id the e-reader names the book by"
           },
           "device_id": {
             "anyOf": [
@@ -10388,7 +10388,7 @@
             "maxLength": 255,
             "minLength": 1,
             "title": "Client Book Id",
-            "description": "Client-provided stable book identifier for deduplication"
+            "description": "The E-reader Book ID: the id the e-reader names the book by"
           },
           "sessions": {
             "items": {

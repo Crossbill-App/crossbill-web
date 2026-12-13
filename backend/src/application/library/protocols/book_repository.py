@@ -5,7 +5,9 @@ from src.domain.library.entities.book import Book
 
 
 class BookRepositoryProtocol(Protocol):
-    async def find_by_client_book_id(self, client_book_id: str, user_id: UserId) -> Book | None: ...
+    async def find_by_ereader_book_id(
+        self, ereader_book_id: str, user_id: UserId
+    ) -> Book | None: ...
 
     async def find_by_id(self, book_id: BookId, user_id: UserId) -> Book | None: ...
 

@@ -44,7 +44,7 @@ class BookDetailsView:
     """Everything the book-details page renders, in one purpose-built shape."""
 
     id: int
-    client_book_id: str | None
+    ereader_book_id: str | None
     title: str
     author: str | None
     isbn: str | None

@@ -16,7 +16,7 @@ import type { TagInBook } from './tagInBook.ts';
  */
 export interface BookDetails {
   id: number;
-  client_book_id?: string | null;
+  ereader_book_id?: string | null;
   title: string;
   author: string | null;
   isbn: string | null;

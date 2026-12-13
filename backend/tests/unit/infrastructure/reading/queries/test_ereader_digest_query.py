@@ -12,7 +12,7 @@ from tests.conftest import create_test_book
 from tests.unit.infrastructure.conftest import AddChapter
 
 DEFAULT_USER_ID = 1
-CLIENT_BOOK_ID = "koreader-book-1"
+EREADER_BOOK_ID = "koreader-book-1"
 
 
 @pytest.fixture
@@ -23,12 +23,12 @@ def query(db_session: AsyncSession) -> EreaderDigestQuery:
 
 @pytest.fixture
 async def synced_book(db_session: AsyncSession) -> Book:
-    """A book the device knows by its client id."""
+    """A book the e-reader knows by its E-reader Book ID."""
     return await create_test_book(
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Synced Book",
-        client_book_id=CLIENT_BOOK_ID,
+        ereader_book_id=EREADER_BOOK_ID,
     )
 
 
@@ -58,8 +58,8 @@ async def test_unknown_client_book_is_distinguished_from_one_without_digest(
 ) -> None:
     await add_chapter(synced_book, "No digest", chapter_number=1)
 
-    assert await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID)) == ()
-    assert await query.list_for_client_book("unknown", UserId(DEFAULT_USER_ID)) is None
+    assert await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID)) == ()
+    assert await query.list_for_ereader_book("unknown", UserId(DEFAULT_USER_ID)) is None
 
 
 async def test_another_users_book_is_invisible(
@@ -72,7 +72,7 @@ async def test_another_users_book_is_invisible(
     chapter = await add_chapter(synced_book, "One", chapter_number=1)
     await add_digest(db_session, chapter)
 
-    assert await query.list_for_client_book(CLIENT_BOOK_ID, UserId(other_user.id)) is None
+    assert await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(other_user.id)) is None
 
 
 async def test_only_chapters_with_digest_are_listed_in_chapter_order(
@@ -87,7 +87,7 @@ async def test_only_chapters_with_digest_are_listed_in_chapter_order(
     await add_digest(db_session, third)
     await add_digest(db_session, first)
 
-    items = await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID))
+    items = await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID))
 
     assert items is not None
     assert [item.chapter_name for item in items] == ["First", "Third"]
@@ -102,7 +102,7 @@ async def test_only_question_text_is_exposed_alongside_summary_and_keypoints(
     chapter = await add_chapter(synced_book, "One", chapter_number=1)
     content = await add_digest(db_session, chapter, summary="What this chapter covers")
 
-    items = await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID))
+    items = await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID))
 
     assert items is not None
     item = items[0]
@@ -124,7 +124,7 @@ async def test_a_nested_chapter_carries_its_parents_name(
     nested = await add_chapter(synced_book, "Chapter 1.1", chapter_number=2, parent_id=part.id)
     await add_digest(db_session, nested)
 
-    items = await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID))
+    items = await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID))
 
     assert items is not None
     assert items[0].parent_chapter_name == "Part One"
@@ -139,7 +139,7 @@ async def test_a_top_level_chapter_has_no_parent_name(
     chapter = await add_chapter(synced_book, "One", chapter_number=1)
     await add_digest(db_session, chapter)
 
-    items = await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID))
+    items = await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID))
 
     assert items is not None
     assert items[0].parent_chapter_name is None
@@ -155,14 +155,14 @@ async def test_digest_of_another_book_is_excluded(
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Other Book",
-        client_book_id="koreader-book-2",
+        ereader_book_id="koreader-book-2",
     )
     mine = await add_chapter(synced_book, "Mine", chapter_number=1)
     theirs = await add_chapter(other_book, "Theirs", chapter_number=1)
     await add_digest(db_session, mine)
     await add_digest(db_session, theirs)
 
-    items = await query.list_for_client_book(CLIENT_BOOK_ID, UserId(DEFAULT_USER_ID))
+    items = await query.list_for_ereader_book(EREADER_BOOK_ID, UserId(DEFAULT_USER_ID))
 
     assert items is not None
     assert [item.chapter_name for item in items] == ["Mine"]

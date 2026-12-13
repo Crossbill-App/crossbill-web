@@ -104,11 +104,12 @@ class ReadingSessionPushItem(BaseModel):
 class ReadingSessionPushRequest(BaseModel):
     """Schema for a Push of one book's Reading Sessions from KOReader."""
 
-    client_book_id: str = Field(
+    ereader_book_id: str = Field(
         ...,
         min_length=1,
         max_length=255,
-        description="Client-provided stable book identifier for deduplication",
+        validation_alias="client_book_id",
+        description="The E-reader Book ID: the id the e-reader names the book by",
     )
     sessions: list[ReadingSessionPushItem] = Field(
         ..., min_length=1, description="List of Reading Sessions for this book"

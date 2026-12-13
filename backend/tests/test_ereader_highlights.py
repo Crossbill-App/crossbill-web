@@ -20,11 +20,11 @@ from tests.conftest import (
 
 async def _push(
     plugin_client: AsyncClient,
-    client_book_id: str,
+    ereader_book_id: str,
     highlights: list[dict[str, Any]],
     device_id: str | None = None,
 ) -> None:
-    payload: dict[str, Any] = {"client_book_id": client_book_id, "highlights": highlights}
+    payload: dict[str, Any] = {"client_book_id": ereader_book_id, "highlights": highlights}
     if device_id is not None:
         payload["device_id"] = device_id
     response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
@@ -34,12 +34,12 @@ async def _push(
 
 @pytest.fixture
 async def ereader_book(db_session: AsyncSession, test_user: User, storage_dir: Path) -> Book:
-    """A book identified by client_book_id."""
+    """A book identified by ereader_book_id."""
     book = await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
         title="Pullable Book",
-        client_book_id="client-pull",
+        ereader_book_id="client-pull",
     )
     return await attach_minimal_epub(db_session, book, storage_dir)
 
@@ -174,7 +174,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     assert (item["start_xpoint"], item["end_xpoint"]) == (start, end)
 
 
-async def test_unknown_client_book_id_returns_404(plugin_client: AsyncClient) -> None:
+async def test_unknown_ereader_book_id_returns_404(plugin_client: AsyncClient) -> None:
     response = await plugin_client.get("/api/v1/ereader/books/does-not-exist/highlights")
 
     assert response.status_code == 404
@@ -184,7 +184,7 @@ async def test_unknown_client_book_id_returns_404(plugin_client: AsyncClient) ->
 async def test_another_users_book_with_the_same_client_id_is_invisible(
     plugin_client: AsyncClient, db_session: AsyncSession, ereader_book: Book
 ) -> None:
-    """Two devices can share a client_book_id; the highlights must not cross users."""
+    """Two devices can share an E-reader Book ID; the highlights must not cross users."""
     other_user = User(email="other-pull@test.com")
     db_session.add(other_user)
     await db_session.commit()
@@ -193,7 +193,7 @@ async def test_another_users_book_with_the_same_client_id_is_invisible(
         db_session=db_session,
         user_id=other_user.id,
         title="Their Copy",
-        client_book_id="client-pull",
+        ereader_book_id="client-pull",
     )
     await _push(
         plugin_client,
@@ -222,7 +222,7 @@ async def test_another_users_book_with_the_same_client_id_is_invisible(
     assert [i["text"] for i in response.json()["items"]] == ["Mine"]
 
 
-async def test_a_client_book_id_only_another_user_owns_is_a_404(
+async def test_an_ereader_book_id_only_another_user_owns_is_a_404(
     plugin_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     other_user = User(email="stranger-pull@test.com")
@@ -233,7 +233,7 @@ async def test_a_client_book_id_only_another_user_owns_is_a_404(
         db_session=db_session,
         user_id=other_user.id,
         title="Not Mine",
-        client_book_id="client-theirs",
+        ereader_book_id="client-theirs",
     )
     await create_test_highlight(
         db_session=db_session,

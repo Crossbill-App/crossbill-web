@@ -124,7 +124,7 @@ class TestCreateBookFromEpub:
         assert response.status_code == status.HTTP_201_CREATED, response.text
         book = response.json()
         assert book["title"] == "Uploaded Book"
-        assert book["client_book_id"] == UPLOADED_BOOK_ID
+        assert book["ereader_book_id"] == UPLOADED_BOOK_ID
         assert book["author"] is None
         assert book["language"] == "en"
 
@@ -206,7 +206,7 @@ class TestCreateBookFromEpub:
         assert response.status_code == status.HTTP_201_CREATED, response.text
         book = response.json()
         # md5(b"Hand Built|Author One\nAuthor Two")
-        assert book["client_book_id"] == "1545c535d22af08931f215e4e5fed14c"
+        assert book["ereader_book_id"] == "1545c535d22af08931f215e4e5fed14c"
         assert book["author"] == "Author One\nAuthor Two"
 
     async def test_a_missing_title_falls_back_to_the_file_name(
@@ -218,7 +218,7 @@ class TestCreateBookFromEpub:
         book = response.json()
         assert book["title"] == "My.Book"
         # md5(b"My.Book|")
-        assert book["client_book_id"] == "fbce6496f3a9b4736e779c85cf1ddbb1"
+        assert book["ereader_book_id"] == "fbce6496f3a9b4736e779c85cf1ddbb1"
 
     async def test_a_corrupt_cover_does_not_reject_the_book(
         self, client: AsyncClient, db_session: AsyncSession, storage_dir: Path
@@ -277,7 +277,7 @@ class TestExistingBooks:
             db_session,
             user_id=stranger.id,
             title="Theirs",
-            client_book_id=UPLOADED_BOOK_ID,
+            ereader_book_id=UPLOADED_BOOK_ID,
             ebook_file="theirs.epub",
         )
         theirs_id = theirs.id

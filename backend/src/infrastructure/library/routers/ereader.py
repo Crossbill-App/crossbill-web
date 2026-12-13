@@ -3,7 +3,7 @@
 from contextlib import suppress
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Path, UploadFile, status
 
 from src.application.library.commands.book_management.create_book_from_epub_use_case import (
     CreateBookFromEpubUseCase,
@@ -64,7 +64,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
 )
 async def upload_book(
     epub: Annotated[UploadFile, File(...)],
-    client_book_id: Annotated[str, Form(min_length=1, max_length=255)],
+    ereader_book_id: Annotated[str, Form(alias="client_book_id", min_length=1, max_length=255)],
     current_user: Annotated[User, Depends(get_current_user)],
     page_count: Annotated[int | None, Form(ge=1)] = None,
     create_use_case: CreateBookFromEpubUseCase = Depends(
@@ -74,7 +74,7 @@ async def upload_book(
         inject_use_case(container.library.get_ereader_metadata_use_case)
     ),
 ) -> EreaderBookMetadata:
-    """Create a book from its EPUB under the e-reader's client_book_id, in one call.
+    """Create a book from its EPUB under its E-reader Book ID, in one call.
 
     Title, author and language come from the file. A book already in the library
     is left as it is, and its metadata is returned all the same.
@@ -85,12 +85,12 @@ async def upload_book(
             content,
             epub.filename,
             current_user.id,
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
             page_count=page_count,
         )
 
     metadata = await metadata_use_case.get_metadata_for_ereader(
-        client_book_id, current_user.id.value
+        ereader_book_id, current_user.id.value
     )
     return _metadata_schema(metadata)
 
@@ -101,18 +101,18 @@ async def upload_book(
     status_code=status.HTTP_200_OK,
 )
 async def get_book_metadata(
-    client_book_id: str,
+    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderMetadataUseCase = Depends(
         inject_use_case(container.library.get_ereader_metadata_use_case)
     ),
 ) -> EreaderBookMetadata:
     """
-    Get basic book metadata by client_book_id for ereader operations.
+    Get basic book metadata by its E-reader Book ID for ereader operations.
 
     \f
     Args:
-        client_book_id: The client-provided stable book identifier
+        ereader_book_id: The book's E-reader Book ID
         current_user: Authenticated user
         use_case: GetEreaderMetadataUseCase injected via dependency container
 
@@ -120,9 +120,9 @@ async def get_book_metadata(
         EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
 
     Raises:
-        BookNotFoundError: If no book matches client_book_id (answers 404)
+        BookNotFoundError: If no book has this E-reader Book ID (answers 404)
     """
-    metadata = await use_case.get_metadata_for_ereader(client_book_id, current_user.id.value)
+    metadata = await use_case.get_metadata_for_ereader(ereader_book_id, current_user.id.value)
     return _metadata_schema(metadata)
 
 
@@ -132,14 +132,14 @@ async def get_book_metadata(
     status_code=status.HTTP_200_OK,
 )
 async def get_ereader_book_digest(
-    client_book_id: str,
+    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookDigestsUseCase = Depends(
         inject_use_case(container.reading.get_ereader_book_digests_use_case)
     ),
 ) -> CollectionResponse[EreaderChapterDigestItem]:
     """
-    Get every chapter digest for a book by client_book_id.
+    Get every chapter digest for a book by its E-reader Book ID.
 
     Returns one item per chapter that has a generated digest, ordered
     by the server-side chapter number. Questions are exposed as plain strings
@@ -147,7 +147,7 @@ async def get_ereader_book_digest(
 
     \f
     Args:
-        client_book_id: The client-provided stable book identifier
+        ereader_book_id: The book's E-reader Book ID
         current_user: Authenticated user
         use_case: GetEreaderBookDigestsUseCase injected via dependency container
 
@@ -155,10 +155,10 @@ async def get_ereader_book_digest(
         CollectionResponse with one item per chapter that has a digest
 
     Raises:
-        BookNotFoundError: If no book matches client_book_id (answers 404)
+        BookNotFoundError: If no book has this E-reader Book ID (answers 404)
     """
-    items = await use_case.get_digests_for_client_book(
-        client_book_id, UserId(current_user.id.value)
+    items = await use_case.get_digests_for_ereader_book(
+        ereader_book_id, UserId(current_user.id.value)
     )
     return CollectionResponse[EreaderChapterDigestItem](
         items=[
@@ -183,14 +183,14 @@ async def get_ereader_book_digest(
     status_code=status.HTTP_200_OK,
 )
 async def get_ereader_book_highlights(
-    client_book_id: str,
+    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookHighlightsUseCase = Depends(
         inject_use_case(container.reading.get_ereader_book_highlights_use_case)
     ),
 ) -> CollectionResponse[EreaderHighlightItem]:
     """
-    Get every highlight of a book by client_book_id.
+    Get every highlight of a book by its E-reader Book ID.
 
     The server is the master copy: this returns all live highlights of the book,
     including ones made on other devices and ones the e-reader has already seen.
@@ -199,7 +199,7 @@ async def get_ereader_book_highlights(
 
     \f
     Args:
-        client_book_id: The client-provided stable book identifier
+        ereader_book_id: The book's E-reader Book ID
         current_user: Authenticated user
         use_case: GetEreaderBookHighlightsUseCase injected via dependency container
 
@@ -207,10 +207,10 @@ async def get_ereader_book_highlights(
         CollectionResponse with one item per live highlight
 
     Raises:
-        BookNotFoundError: If no book matches client_book_id (answers 404)
+        BookNotFoundError: If no book has this E-reader Book ID (answers 404)
     """
-    items = await use_case.get_highlights_for_client_book(
-        client_book_id, UserId(current_user.id.value)
+    items = await use_case.get_highlights_for_ereader_book(
+        ereader_book_id, UserId(current_user.id.value)
     )
     return CollectionResponse[EreaderHighlightItem](
         items=[

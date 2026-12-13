@@ -30,17 +30,17 @@ MIN_VERSION = "0.18.1"
 UPGRADE_REQUIRED_CODE = "client_upgrade_required"
 UPDATE_URL = "https://github.com/Crossbill-App/koreader-plugin"
 
-CLIENT_BOOK_ID = "gated-book"
+EREADER_BOOK_ID = "gated-book"
 
 # The whole plugin-only surface. The structural tests at the bottom hold this
 # list against the app's routing table and its OpenAPI schema, so a gate added
 # or lost anywhere fails here.
 GATED_ROUTES: list[tuple[str, str]] = [
     ("POST", "/api/v1/ereader/books"),
-    ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}"),
-    ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/digest"),
-    ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/highlights"),
-    ("GET", f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/flashcards"),
+    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}"),
+    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/digest"),
+    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/highlights"),
+    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/flashcards"),
     ("POST", "/api/v1/ereader/flashcard_reviews"),
     ("POST", "/api/v1/highlights/sync"),
     ("POST", "/api/v1/reading_sessions/sync"),
@@ -48,13 +48,13 @@ GATED_ROUTES: list[tuple[str, str]] = [
 
 # The same surface as route templates, which is how the app describes itself.
 EXPECTED_GATED_OPERATIONS = {
-    (method, path.replace(CLIENT_BOOK_ID, "{client_book_id}")) for method, path in GATED_ROUTES
+    (method, path.replace(EREADER_BOOK_ID, "{client_book_id}")) for method, path in GATED_ROUTES
 }
 
 HTTP_METHODS = {"GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE"}
 
 HIGHLIGHT_PUSH = {
-    "client_book_id": CLIENT_BOOK_ID,
+    "client_book_id": EREADER_BOOK_ID,
     "highlights": [
         {
             "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
@@ -66,7 +66,7 @@ HIGHLIGHT_PUSH = {
 }
 
 SESSION_PUSH = {
-    "client_book_id": CLIENT_BOOK_ID,
+    "client_book_id": EREADER_BOOK_ID,
     "sessions": [
         {
             "start_time": "2026-01-15T10:00:00Z",
@@ -104,12 +104,12 @@ def expected_body(received_version: str | None) -> dict[str, Any]:
 
 @pytest.fixture
 async def gated_book(db_session: AsyncSession) -> models.Book:
-    """A book the plugin would address by its client_book_id."""
+    """A book the plugin would address by its ereader_book_id."""
     return await create_test_book(
         db_session=db_session,
         user_id=1,
         title="Gated Book",
-        client_book_id=CLIENT_BOOK_ID,
+        ereader_book_id=EREADER_BOOK_ID,
     )
 
 
@@ -169,13 +169,13 @@ async def test_an_outdated_plugin_is_turned_away_before_it_authenticates(
     The 401 half is the control: without it this would pass on a route that
     answers 426 to everyone.
     """
-    outdated = await unauthenticated_client.get(f"/api/v1/ereader/books/{CLIENT_BOOK_ID}")
+    outdated = await unauthenticated_client.get(f"/api/v1/ereader/books/{EREADER_BOOK_ID}")
 
     assert outdated.status_code == status.HTTP_426_UPGRADE_REQUIRED, outdated.text
     assert outdated.json() == expected_body(received_version=None)
 
     current = await unauthenticated_client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: f"{PLUGIN}/{MIN_VERSION}"},
     )
 
@@ -195,7 +195,7 @@ async def test_version_below_the_minimum_is_rejected(
     client: AsyncClient, gated_book: models.Book, version: str
 ) -> None:
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: f"{PLUGIN}/{version}"},
     )
 
@@ -219,7 +219,7 @@ async def test_version_we_cannot_read_is_rejected(
 ) -> None:
     """Fail closed: an unreadable version is not evidence of a new enough client."""
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: f"{PLUGIN}/{version}"},
     )
 
@@ -232,7 +232,7 @@ async def test_an_oversized_version_number_is_rejected_not_crashed(
 ) -> None:
     """A version too long for ``int()`` is unreadable, not a 500 before auth."""
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: f"{PLUGIN}/1.1.{'9' * 5000}"},
     )
 
@@ -246,7 +246,7 @@ async def test_a_header_that_names_no_client_is_rejected(
 ) -> None:
     """An empty value names no client, so it cannot pass as an unknown one."""
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: header_value},
     )
 
@@ -259,7 +259,7 @@ async def test_version_at_or_above_the_minimum_is_served(
     client: AsyncClient, gated_book: models.Book, version: str
 ) -> None:
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: f"{PLUGIN}/{version}"},
     )
 
@@ -272,7 +272,7 @@ async def test_client_we_have_no_requirement_for_is_served(
 ) -> None:
     """The gate polices our own clients' versions, not who may call the API."""
     response = await client.get(
-        f"/api/v1/ereader/books/{CLIENT_BOOK_ID}",
+        f"/api/v1/ereader/books/{EREADER_BOOK_ID}",
         headers={CLIENT_HEADER: "someones-script/0.0.1"},
     )
 

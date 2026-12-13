@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import models
 from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import (
-    EREADER_CLIENT_BOOK_ID,
+    EREADER_BOOK_ID,
     MINIMAL_EPUB,
     MINIMUM_READING_TIME_SECONDS,
     upload_epub,
@@ -82,7 +82,7 @@ async def push_ereader_highlights(
 ) -> Response:
     return await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "highlights": highlights},
+        json={"client_book_id": EREADER_BOOK_ID, "highlights": highlights},
     )
 
 
@@ -137,7 +137,7 @@ async def push_ereader_sessions(
 ) -> Response:
     return await plugin_client.post(
         "/api/v1/reading_sessions/sync",
-        json={"client_book_id": EREADER_CLIENT_BOOK_ID, "sessions": sessions},
+        json={"client_book_id": EREADER_BOOK_ID, "sessions": sessions},
     )
 
 

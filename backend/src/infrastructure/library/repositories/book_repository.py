@@ -17,15 +17,15 @@ class BookRepository:
         self.db = db
         self.mapper = BookMapper()
 
-    async def find_by_client_book_id(self, client_book_id: str, user_id: UserId) -> Book | None:
+    async def find_by_ereader_book_id(self, ereader_book_id: str, user_id: UserId) -> Book | None:
         """
-        Find book by client-provided book ID.
+        Find book by its E-reader Book ID.
 
         Used by a Push to find the book it belongs to.
         """
         stmt = (
             select(BookORM)
-            .where(BookORM.client_book_id == client_book_id)
+            .where(BookORM.ereader_book_id == ereader_book_id)
             .where(BookORM.user_id == user_id.value)
         )
         result = await self.db.execute(stmt)
@@ -59,8 +59,8 @@ class BookRepository:
             try:
                 await commit_or_rollback(self.db)
             except IntegrityError as e:
-                if book.client_book_id and "client_book_id" in str(e.orig):
-                    raise BookAlreadyExistsError(book.client_book_id) from e
+                if book.ereader_book_id and "ereader_book_id" in str(e.orig):
+                    raise BookAlreadyExistsError(book.ereader_book_id) from e
                 raise
             await self.db.refresh(orm_model)
             return self.mapper.to_domain(orm_model)

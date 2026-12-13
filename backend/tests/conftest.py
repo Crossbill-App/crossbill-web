@@ -191,7 +191,7 @@ async def create_test_book(
     description: str | None = None,
     language: str | None = None,
     page_count: int | None = None,
-    client_book_id: str | None = None,
+    ereader_book_id: str | None = None,
     ebook_file: str | None = None,
 ) -> Book:
     """Save a ``book_row``."""
@@ -203,7 +203,7 @@ async def create_test_book(
         description=description,
         language=language,
         page_count=page_count,
-        client_book_id=client_book_id,
+        ereader_book_id=ereader_book_id,
         ebook_file=ebook_file,
     )
     db_session.add(book)
@@ -238,7 +238,7 @@ async def readable_book(db_session: AsyncSession, test_book: Book, storage_dir: 
     return await attach_minimal_epub(db_session, test_book, storage_dir)
 
 
-EREADER_CLIENT_BOOK_ID = "locator-client-book"
+EREADER_BOOK_ID = "locator-client-book"
 
 
 async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB) -> int:
@@ -246,7 +246,7 @@ async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB)
     response = await plugin_client.post(
         "/api/v1/ereader/books",
         files={"epub": ("book.epub", content, "application/epub+zip")},
-        data={"client_book_id": EREADER_CLIENT_BOOK_ID},
+        data={"client_book_id": EREADER_BOOK_ID},
     )
     assert response.status_code == HTTP_200_OK, response.text
     return response.json()["book_id"]
@@ -797,7 +797,7 @@ CreateBookFunc = Callable[[dict[str, Any]], Awaitable[Book]]
 async def create_book(
     db_session: AsyncSession, test_user: User, storage_dir: Path
 ) -> CreateBookFunc:
-    """Fixture factory for the test user's books, keyed by ``client_book_id`` as synced ones are."""
+    """Fixture factory for the test user's books, keyed by ``ereader_book_id`` as synced ones are."""
 
     async def _create_book(book_data: dict[str, Any]) -> Book:
         book = await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)

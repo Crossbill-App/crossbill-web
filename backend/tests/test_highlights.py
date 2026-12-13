@@ -27,7 +27,7 @@ async def repush_edited_highlight(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     create_book: CreateBookFunc,
-    client_book_id: str,
+    ereader_book_id: str,
     first: dict[str, Any],
     edited: dict[str, Any],
 ) -> models.Highlight:
@@ -35,17 +35,17 @@ async def repush_edited_highlight(
 
     Returns the stored row; the second Push sends a Duplicate of it.
     """
-    await create_book({"client_book_id": client_book_id, "title": client_book_id})
+    await create_book({"ereader_book_id": ereader_book_id, "title": ereader_book_id})
 
     created = await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": client_book_id, "highlights": [first]},
+        json={"client_book_id": ereader_book_id, "highlights": [first]},
     )
     assert created.json()["highlights_created"] == 1
 
     repushed = await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": client_book_id, "highlights": [edited]},
+        json={"client_book_id": ereader_book_id, "highlights": [edited]},
     )
     assert repushed.json()["highlights_created"] == 0
     assert repushed.json()["highlights_skipped"] == 1
@@ -57,14 +57,14 @@ async def repush_edited_highlight(
 async def push_then_delete_highlight(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
-    client_book_id: str,
+    ereader_book_id: str,
     book_id: int,
     highlight: dict[str, Any],
 ) -> None:
     """Push one highlight and soft-delete it again, as a reader would."""
     pushed = await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": client_book_id, "highlights": [highlight]},
+        json={"client_book_id": ereader_book_id, "highlights": [highlight]},
     )
     assert pushed.json()["highlights_created"] == 1
 
@@ -89,7 +89,7 @@ class TestHighlightsPush:
         """Test a successful Push of highlights."""
         book = await create_book(
             {
-                "client_book_id": "test-client-book-id",
+                "ereader_book_id": "test-client-book-id",
                 "title": "Test Book",
                 "author": "Test Author",
                 "isbn": "1234567890",
@@ -148,7 +148,7 @@ class TestHighlightsPush:
         """Test pushing highlights with start_xpoint and end_xpoint fields."""
         book = await create_book(
             {
-                "client_book_id": "test-client-book-xpoints",
+                "ereader_book_id": "test-client-book-xpoints",
                 "title": "Test Book With Xpoints",
                 "author": "Test Author",
             }
@@ -189,7 +189,7 @@ class TestHighlightsPush:
         page: int | str,
     ) -> None:
         """KOReader sends its page number, or the xpoint when it has none."""
-        book = await create_book({"client_book_id": "client-with-page", "title": "With Page"})
+        book = await create_book({"ereader_book_id": "client-with-page", "title": "With Page"})
 
         response = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -230,7 +230,7 @@ class TestHighlightsPush:
     ) -> None:
         """A highlight is stored only with its place in the book, so the whole Push is refused."""
         book = await create_book(
-            {"client_book_id": "test-client-book-no-xpoints", "title": "No Xpoints"}
+            {"ereader_book_id": "test-client-book-no-xpoints", "title": "No Xpoints"}
         )
         placed = {
             "text": "Placed",
@@ -261,7 +261,7 @@ class TestHighlightsPush:
         """The e-reader's own datetime and note are stored, not replaced by server values."""
         await create_book(
             {
-                "client_book_id": "test-client-book-device-fields",
+                "ereader_book_id": "test-client-book-device-fields",
                 "title": "Device Fields Book",
                 "author": "Test Author",
             }
@@ -319,12 +319,12 @@ class TestHighlightsPush:
         plugin pull keeps KOReader's own format, because the plugin writes what
         it receives straight into a device annotation.
         """
-        client_book_id = "test-client-book-timestamp-shapes"
+        ereader_book_id = "test-client-book-timestamp-shapes"
         book = await create_test_book(
             db_session=db_session,
             user_id=test_user.id,
             title="Timestamp Shapes",
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
         )
         await attach_minimal_epub(db_session, book, storage_dir)
         await create_test_chapter(
@@ -338,7 +338,7 @@ class TestHighlightsPush:
         pushed = await plugin_client.post(
             "/api/v1/highlights/sync",
             json={
-                "client_book_id": client_book_id,
+                "client_book_id": ereader_book_id,
                 "highlights": [
                     {
                         "text": "Read on a device that knows no offset",
@@ -357,7 +357,7 @@ class TestHighlightsPush:
         on_the_web = [h for c in web.json()["chapters"] for h in c["highlights"]]
         assert [h["datetime"] for h in on_the_web] == ["2019-06-01T08:15:30"]
 
-        pull = await plugin_client.get(f"/api/v1/ereader/books/{client_book_id}/highlights")
+        pull = await plugin_client.get(f"/api/v1/ereader/books/{ereader_book_id}/highlights")
         assert pull.status_code == status.HTTP_200_OK
         assert [item["datetime"] for item in pull.json()["items"]] == ["2019-06-01 08:15:30"]
 
@@ -370,7 +370,7 @@ class TestHighlightsPush:
         """Older plugins send no device_id; the highlight simply has no origin."""
         await create_book(
             {
-                "client_book_id": "test-client-book-no-device",
+                "ereader_book_id": "test-client-book-no-device",
                 "title": "No Device Book",
                 "author": "Test Author",
             }
@@ -405,7 +405,7 @@ class TestHighlightsPush:
         create_book: CreateBookFunc,
     ) -> None:
         """Crossbill reserves that id for highlights made in the browser."""
-        await create_book({"client_book_id": "test-client-book-web-device", "title": "Web Device"})
+        await create_book({"ereader_book_id": "test-client-book-web-device", "title": "Web Device"})
 
         response = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -661,7 +661,7 @@ class TestHighlightsPush:
         """A deleted highlight stays deleted and keeps its note; it is not revived."""
         book = await create_book(
             {
-                "client_book_id": "test-client-book-note-deleted",
+                "ereader_book_id": "test-client-book-note-deleted",
                 "title": "Deleted Note Book",
                 "author": "Test Author",
             }
@@ -713,7 +713,7 @@ class TestHighlightsPush:
         """Xpoints already stored stay put when the device re-anchors the same text."""
         await create_book(
             {
-                "client_book_id": "test-client-book-xpoint-keeping",
+                "ereader_book_id": "test-client-book-xpoint-keeping",
                 "title": "Xpoint Keeping Book",
                 "author": "Test Author",
             }
@@ -772,7 +772,7 @@ class TestHighlightsPush:
         # Create the book
         await create_book(
             {
-                "client_book_id": "test-client-duplicate-book",
+                "ereader_book_id": "test-client-duplicate-book",
                 "title": "Duplicate Test Book",
                 "author": "Test Author",
             }
@@ -821,7 +821,7 @@ class TestHighlightsPush:
         # Create the book
         await create_book(
             {
-                "client_book_id": "test-client-partial-dup",
+                "ereader_book_id": "test-client-partial-dup",
                 "title": "Partial Duplicate Test Book",
                 "author": "Test Author",
             }
@@ -882,7 +882,7 @@ class TestHighlightsPush:
         # Create the book
         await create_book(
             {
-                "client_book_id": "test-client-empty",
+                "ereader_book_id": "test-client-empty",
                 "title": "Empty Highlights Book",
                 "author": "Test Author",
             }
@@ -914,7 +914,7 @@ class TestHighlightsPush:
         # Create the book
         await create_book(
             {
-                "client_book_id": "test-client-same-text",
+                "ereader_book_id": "test-client-same-text",
                 "title": "Same Text Test Book",
                 "author": "Test Author",
             }
@@ -958,7 +958,7 @@ class TestHighlightsPush:
         # Create the first book
         await create_book(
             {
-                "client_book_id": "test-client-first-book",
+                "ereader_book_id": "test-client-first-book",
                 "title": "First Book",
                 "author": "Author A",
             }
@@ -984,7 +984,7 @@ class TestHighlightsPush:
         # Create the second book
         await create_book(
             {
-                "client_book_id": "test-client-second-book",
+                "ereader_book_id": "test-client-second-book",
                 "title": "Second Book",
                 "author": "Author B",
             }
@@ -1144,7 +1144,7 @@ class TestWithheldHighlight:
         assert highlight.withheld_at is not None
 
 
-CLIENT_BOOK_ID = "client-withheld"
+EREADER_BOOK_ID = "client-withheld"
 
 PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
     {
@@ -1169,7 +1169,7 @@ async def push(
 ) -> dict[str, Any]:
     """Push the device's highlights, carrying its deletions in the same request."""
     payload: dict[str, Any] = {
-        "client_book_id": CLIENT_BOOK_ID,
+        "client_book_id": EREADER_BOOK_ID,
         "highlights": PUSHED_HIGHLIGHTS if highlights is None else highlights,
     }
     if ids_to_withhold is not None:
@@ -1182,14 +1182,14 @@ async def push(
 
 async def pulled_ids(plugin_client: AsyncClient) -> dict[str, int]:
     """What the e-reader gets back on its next pull, each text mapped to its ID."""
-    response = await plugin_client.get(f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/highlights")
+    response = await plugin_client.get(f"/api/v1/ereader/books/{EREADER_BOOK_ID}/highlights")
     assert response.status_code == status.HTTP_200_OK
     return {item["text"]: item["id"] for item in response.json()["items"]}
 
 
 async def pulled_texts(plugin_client: AsyncClient) -> list[str]:
     """The texts the e-reader gets back on its next pull."""
-    response = await plugin_client.get(f"/api/v1/ereader/books/{CLIENT_BOOK_ID}/highlights")
+    response = await plugin_client.get(f"/api/v1/ereader/books/{EREADER_BOOK_ID}/highlights")
     assert response.status_code == status.HTTP_200_OK
     return [item["text"] for item in response.json()["items"]]
 
@@ -1207,9 +1207,9 @@ async def another_readers_copy(
     datetime_str: str,
     withheld_at: datetime | None = None,
 ) -> models.Highlight:
-    """The same passage in another reader's copy of the same client_book_id.
+    """The same passage in another reader's copy of the same ereader_book_id.
 
-    Two readers syncing the same book share its client_book_id, so every write
+    Two readers syncing the same book share its ereader_book_id, so every write
     a Push makes has to be scoped by user as well as by book.
     """
     other_user = models.User(email=email)
@@ -1220,7 +1220,7 @@ async def another_readers_copy(
         db_session=db_session,
         user_id=other_user.id,
         title="Their Copy",
-        client_book_id=CLIENT_BOOK_ID,
+        ereader_book_id=EREADER_BOOK_ID,
     )
     return await create_test_highlight(
         db_session=db_session,
@@ -1244,7 +1244,7 @@ async def pushed_book(
         db_session=db_session,
         user_id=test_user.id,
         title="Pushed Book",
-        client_book_id=CLIENT_BOOK_ID,
+        ereader_book_id=EREADER_BOOK_ID,
     )
     await attach_minimal_epub(db_session, book, storage_dir)
     await create_test_chapter(
@@ -1288,7 +1288,7 @@ class TestHighlightPushWithholding:
         response = await plugin_client.post(
             "/api/v1/highlights/sync",
             json={
-                "client_book_id": CLIENT_BOOK_ID,
+                "client_book_id": EREADER_BOOK_ID,
                 "highlights": [],
                 "removed_ids": [ids["Deleted on the device"]],
             },
@@ -1400,7 +1400,7 @@ class TestHighlightPushWithholding:
             db_session=db_session,
             user_id=test_user.id,
             title="Edited After Withholding",
-            client_book_id="client-edited",
+            ereader_book_id="client-edited",
         )
         await attach_minimal_epub(db_session, book, storage_dir)
         noted = [
@@ -1445,7 +1445,7 @@ class TestHighlightPushWithholding:
         """A malformed ID is a client error, not an unhandled domain exception."""
         response = await plugin_client.post(
             "/api/v1/highlights/sync",
-            json={"client_book_id": CLIENT_BOOK_ID, "highlights": [], "removed_ids": [-1]},
+            json={"client_book_id": EREADER_BOOK_ID, "highlights": [], "removed_ids": [-1]},
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

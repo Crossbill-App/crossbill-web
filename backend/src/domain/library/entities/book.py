@@ -52,7 +52,7 @@ class Book(Entity[BookId]):
 
     # Optional fields
     author: str | None = None
-    client_book_id: str | None = None  # From KOReader for deduplication
+    ereader_book_id: str | None = None
     isbn: str | None = None
     description: str | None = None
     language: str | None = None
@@ -117,7 +117,7 @@ class Book(Entity[BookId]):
         title: str,
         total_characters: CharacterOffset,
         offsets_version: int,
-        client_book_id: str | None = None,
+        ereader_book_id: str | None = None,
         author: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
@@ -132,7 +132,7 @@ class Book(Entity[BookId]):
             id=BookId.generate(),
             user_id=user_id,
             title=title.strip()[:MAX_TITLE_LENGTH],
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
             author=author.strip()[:MAX_AUTHOR_LENGTH] if author else None,
             isbn=isbn,
             description=description[:MAX_DESCRIPTION_LENGTH] if description else None,
@@ -160,7 +160,7 @@ class Book(Entity[BookId]):
         updated_at: datetime,
         ebook_file: str,
         total_characters: CharacterOffset,
-        client_book_id: str | None = None,
+        ereader_book_id: str | None = None,
         author: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
@@ -179,7 +179,7 @@ class Book(Entity[BookId]):
             id=id,
             user_id=user_id,
             title=title,
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
             author=author,
             isbn=isbn,
             description=description,

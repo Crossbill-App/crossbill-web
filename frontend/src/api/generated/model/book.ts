@@ -26,7 +26,7 @@ export interface Book {
   /** Total page count from ebook metadata */
   page_count?: number | null;
   id: number;
-  client_book_id?: string | null;
+  ereader_book_id?: string | null;
   created_at: string;
   updated_at: string;
   last_viewed?: string | null;
