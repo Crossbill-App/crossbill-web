@@ -23,7 +23,15 @@ class DeviceEdit:
 
 
 class HighlightStoreProtocol(Protocol):
-    """Highlight writes that never commit: the calling use case's Transaction does."""
+    """Highlights, whose writes never commit: the calling use case's Transaction does."""
+
+    async def find_by_id(self, highlight_id: HighlightId, user_id: UserId) -> Highlight | None:
+        """The user's highlight in any state, or ``None`` if they have no such highlight."""
+        ...
+
+    async def find_by_ids(self, highlight_ids: list[int], user_id: UserId) -> list[Highlight]:
+        """The user's highlights among these ids, in any state."""
+        ...
 
     async def find_by_content_hashes(
         self, user_id: UserId, book_id: BookId, hashes: Collection[ContentHash]

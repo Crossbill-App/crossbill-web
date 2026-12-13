@@ -61,6 +61,24 @@ class HighlightStore:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def find_by_id(self, highlight_id: HighlightId, user_id: UserId) -> Highlight | None:
+        orm_model = await self.db.scalar(
+            select(HighlightORM)
+            .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
+            .options(*_UNLOADED_COLLECTIONS)
+        )
+        return _mapper.to_domain(orm_model) if orm_model else None
+
+    async def find_by_ids(self, highlight_ids: list[int], user_id: UserId) -> list[Highlight]:
+        if not highlight_ids:
+            return []
+        result = await self.db.scalars(
+            select(HighlightORM)
+            .where(HighlightORM.id.in_(highlight_ids), HighlightORM.user_id == user_id.value)
+            .options(*_UNLOADED_COLLECTIONS)
+        )
+        return [_mapper.to_domain(orm) for orm in result.all()]
+
     async def find_by_content_hashes(
         self, user_id: UserId, book_id: BookId, hashes: Collection[ContentHash]
     ) -> list[Highlight]:

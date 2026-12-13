@@ -14,7 +14,7 @@ class NotesContainer(containers.DeclarativeContainer):
     note_repository = providers.Dependency()
     book_repository = providers.Dependency()
     chapter_repository = providers.Dependency()
-    highlight_repository = providers.Dependency()
+    highlight_store = providers.Dependency()
     tag_store = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
 
@@ -27,7 +27,7 @@ class NotesContainer(containers.DeclarativeContainer):
         note_repository=note_repository,
         book_repository=book_repository,
         chapter_repository=chapter_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
         tag_store=tag_store,
         embedding_enqueuer=embedding_enqueuer,
     )
@@ -44,7 +44,7 @@ class NotesContainer(containers.DeclarativeContainer):
         UpdateNoteUseCase,
         note_repository=note_repository,
         chapter_repository=chapter_repository,
-        highlight_repository=highlight_repository,
+        highlight_store=highlight_store,
         tag_store=tag_store,
         embedding_enqueuer=embedding_enqueuer,
     )

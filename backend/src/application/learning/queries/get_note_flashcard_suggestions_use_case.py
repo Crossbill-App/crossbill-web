@@ -8,7 +8,7 @@ from src.application.learning.protocols.ai_flashcard_service import (
 )
 from src.application.learning.queries.flashcard_suggestions import FlashcardSuggestion
 from src.application.notes.protocols.note_repository import NoteRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.domain.common.value_objects.ids import HighlightId, NoteId, UserId
 from src.domain.notes.exceptions import NoteNotFoundError
 
@@ -21,11 +21,11 @@ class GetNoteFlashcardSuggestionsUseCase:
     def __init__(
         self,
         note_repository: NoteRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
         ai_flashcard_service: AIFlashcardServiceProtocol,
     ) -> None:
         self.note_repository = note_repository
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
         self.ai_flashcard_service = ai_flashcard_service
 
     async def get_suggestions(self, note_id: int, user_id: int) -> list[FlashcardSuggestion]:
@@ -55,9 +55,7 @@ class GetNoteFlashcardSuggestionsUseCase:
         if note.body.strip():
             content_parts.append(note.body)
         for highlight_id in note.highlight_ids:
-            highlight = await self.highlight_repository.find_by_id(
-                HighlightId(highlight_id), user_id_vo
-            )
+            highlight = await self.highlight_store.find_by_id(HighlightId(highlight_id), user_id_vo)
             # Soft-deleted highlights keep their link rows but are hidden from display
             if highlight and highlight.deleted_at is None:
                 content_parts.append(highlight.text)

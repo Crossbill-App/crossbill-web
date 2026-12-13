@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.reading.protocols.highlight_store import DeviceEdit
@@ -17,6 +17,7 @@ from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
     CharacterRange,
+    HighlightId,
     Placement,
     TagId,
     UserId,
@@ -24,7 +25,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
-from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
+from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from src.models import Book, Tag, User
 from src.models import Highlight as HighlightORM
@@ -53,13 +54,15 @@ def a_highlight(book: Book, paragraph: int) -> Highlight:
 
 
 @pytest.fixture
-def highlights(db_session: AsyncSession) -> HighlightRepository:
-    return HighlightRepository(db_session)
-
-
-@pytest.fixture
 def store(db_session: AsyncSession) -> HighlightStore:
     return HighlightStore(db_session)
+
+
+async def tag_ids_of(db_session: AsyncSession, highlight_id: HighlightId) -> list[int]:
+    linked = await db_session.scalars(
+        select(highlight_tags.c.tag_id).where(highlight_tags.c.highlight_id == highlight_id.value)
+    )
+    return list(linked)
 
 
 async def test_an_insert_takes_one_statement_however_many_highlights(
@@ -76,7 +79,6 @@ async def test_an_insert_takes_one_statement_however_many_highlights(
 async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     test_book: Book,
 ) -> None:
     saved = await store.insert([a_highlight(test_book, paragraph) for paragraph in (3, 1, 2)])
@@ -85,7 +87,7 @@ async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
     assert len({highlight.id for highlight in saved}) == 3
     db_session.expire_all()
     for highlight in saved:
-        stored = await highlights.find_by_id(highlight.id, READER)
+        stored = await store.find_by_id(highlight.id, READER)
         assert stored is not None
         assert asdict(stored) == asdict(highlight)
 
@@ -94,7 +96,6 @@ async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
 async def highlight(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     test_book: Book,
 ) -> Highlight:
     """Last written long ago, so that a later write's time cannot coincide with it."""
@@ -102,7 +103,7 @@ async def highlight(
     await db_session.execute(
         update(HighlightORM).where(HighlightORM.id == inserted.id.value).values(updated_at=LONG_AGO)
     )
-    stored = await highlights.find_by_id(inserted.id, READER)
+    stored = await store.find_by_id(inserted.id, READER)
     assert stored is not None
     return stored
 
@@ -122,7 +123,6 @@ async def test_a_save_takes_one_statement(
 async def test_a_save_returns_the_highlight_as_stored(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     highlight: Highlight,
 ) -> None:
     """Down to the time of the write, which the database sets."""
@@ -134,7 +134,7 @@ async def test_a_save_returns_the_highlight_as_stored(
     assert saved.deleted_at is not None
     assert saved.updated_at > last_written
     db_session.expire_all()
-    stored = await highlights.find_by_id(highlight.id, READER)
+    stored = await store.find_by_id(highlight.id, READER)
     assert stored is not None
     assert asdict(stored) == asdict(saved)
 
@@ -142,7 +142,6 @@ async def test_a_save_returns_the_highlight_as_stored(
 async def test_a_save_changes_no_highlight_of_another_reader(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     highlight: Highlight,
 ) -> None:
     claimed_by_another = replace(highlight, user_id=UserId(READER.value + 1))
@@ -152,7 +151,7 @@ async def test_a_save_changes_no_highlight_of_another_reader(
         await store.save_all([claimed_by_another])
 
     db_session.expire_all()
-    stored = await highlights.find_by_id(highlight.id, READER)
+    stored = await store.find_by_id(highlight.id, READER)
     assert stored is not None
     assert stored.deleted_at is None
 
@@ -160,7 +159,6 @@ async def test_a_save_changes_no_highlight_of_another_reader(
 async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     test_book: Book,
     test_tag: Tag,
 ) -> None:
@@ -184,16 +182,12 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     db_session.expire_all()
     assert await store.find_by_content_hashes(READER, book_id, [third.content_hash]) == []
     for highlight in (first, second):
-        stored = await highlights.find_by_id(highlight.id, READER)
+        stored = await store.find_by_id(highlight.id, READER)
         assert stored is not None
         assert (stored.deleted_at, stored.withheld_at) == (None, None)
         assert (stored.koreader_note, stored.color) == (highlight.koreader_note, "gray")
-    tag_ids = {}
-    for highlight in (first, second):
-        with_relations = await highlights.find_by_id_with_relations(highlight.id, READER)
-        assert with_relations is not None
-        tag_ids[highlight.id] = [t.id.value for t in with_relations[2]]
-    assert tag_ids == {first.id: [], second.id: [test_tag.id]}
+    assert await tag_ids_of(db_session, first.id) == []
+    assert await tag_ids_of(db_session, second.id) == [tag.value]
 
 
 async def test_linking_a_tag_takes_one_statement(
@@ -226,7 +220,6 @@ async def test_unlinking_a_tag_takes_one_statement(
 async def test_no_link_is_made_or_taken_across_readers(
     db_session: AsyncSession,
     store: HighlightStore,
-    highlights: HighlightRepository,
     test_book: Book,
     test_tag: Tag,
     other_user: User,
@@ -245,6 +238,4 @@ async def test_no_link_is_made_or_taken_across_readers(
     await store.add_tag_to_highlight(highlight.id, tag, READER)
     assert await store.remove_tag_from_highlight(highlight.id, tag, stranger) is False
 
-    with_relations = await highlights.find_by_id_with_relations(highlight.id, READER)
-    assert with_relations is not None
-    assert [t.id.value for t in with_relations[2]] == [test_tag.id]
+    assert await tag_ids_of(db_session, highlight.id) == [test_tag.id]

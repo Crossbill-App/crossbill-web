@@ -7,7 +7,7 @@ from src.application.library.protocols.book_repository import BookRepositoryProt
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.notes.commands.helpers import parse_note_kind, validate_link_targets
 from src.application.notes.protocols.note_repository import NoteRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.tagging.protocols.tag_store import (
@@ -27,14 +27,14 @@ class CreateNoteUseCase:
         note_repository: NoteRepositoryProtocol,
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
         tag_store: TagStoreProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.note_repository = note_repository
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
         self.tag_store = tag_store
         self._embedding_enqueuer = embedding_enqueuer
 
@@ -61,7 +61,7 @@ class CreateNoteUseCase:
             highlight_ids=highlight_ids,
             tag_ids=tag_ids,
             chapter_repository=self.chapter_repository,
-            highlight_repository=self.highlight_repository,
+            highlight_store=self.highlight_store,
             tag_store=self.tag_store,
         )
 

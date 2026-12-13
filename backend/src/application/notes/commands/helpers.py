@@ -9,7 +9,7 @@ contract.
 from collections.abc import Callable
 
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.tagging.protocols.tag_store import (
     TagStoreProtocol,
 )
@@ -41,7 +41,7 @@ async def validate_link_targets(
     highlight_ids: list[int],
     tag_ids: list[int],
     chapter_repository: ChapterRepositoryProtocol,
-    highlight_repository: HighlightRepositoryProtocol,
+    highlight_store: HighlightStoreProtocol,
     tag_store: TagStoreProtocol,
 ) -> None:
     """Validate that every linked entity exists, is owned, and belongs to a linked book.
@@ -58,7 +58,7 @@ async def validate_link_targets(
         "Chapter",
     )
 
-    highlights = await highlight_repository.find_by_ids(highlight_ids, user_id)
+    highlights = await highlight_store.find_by_ids(highlight_ids, user_id)
     _check_links(
         highlight_ids,
         {highlight.id.value: highlight.book_id.value for highlight in highlights},

@@ -5,7 +5,7 @@ import structlog
 from src.application.common.ownership import require_belongs_to_book, require_book
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.reading.protocols.bookmark_repository import BookmarkRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 from src.domain.reading.entities.bookmark import Bookmark
 from src.domain.reading.exceptions import HighlightNotFoundError
@@ -18,11 +18,11 @@ class CreateBookmarkUseCase:
         self,
         book_repository: BookRepositoryProtocol,
         bookmark_repository: BookmarkRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
     ) -> None:
         self.book_repository = book_repository
         self.bookmark_repository = bookmark_repository
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
 
     async def create_bookmark(self, book_id: int, highlight_id: int, user_id: int) -> Bookmark:
         """
@@ -49,7 +49,7 @@ class CreateBookmarkUseCase:
         await require_book(self.book_repository, book_id_vo, user_id_vo)
 
         # Validate highlight exists and belongs to user
-        highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
+        highlight = await self.highlight_store.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
 

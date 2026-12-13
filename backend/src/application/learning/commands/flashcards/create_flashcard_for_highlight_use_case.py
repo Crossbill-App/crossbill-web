@@ -3,7 +3,7 @@
 import structlog
 
 from src.application.learning.protocols.flashcard_repository import FlashcardRepositoryProtocol
-from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
+from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.domain.common.value_objects.ids import HighlightId, UserId
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
@@ -18,11 +18,11 @@ class CreateFlashcardForHighlightUseCase:
     def __init__(
         self,
         flashcard_repository: FlashcardRepositoryProtocol,
-        highlight_repository: HighlightRepositoryProtocol,
+        highlight_store: HighlightStoreProtocol,
     ) -> None:
         """Initialize use case with repository protocols."""
         self.flashcard_repository = flashcard_repository
-        self.highlight_repository = highlight_repository
+        self.highlight_store = highlight_store
 
     async def create_flashcard(
         self,
@@ -50,7 +50,7 @@ class CreateFlashcardForHighlightUseCase:
         highlight_id_vo = HighlightId(highlight_id)
         user_id_vo = UserId(user_id)
 
-        highlight = await self.highlight_repository.find_by_id(highlight_id_vo, user_id_vo)
+        highlight = await self.highlight_store.find_by_id(highlight_id_vo, user_id_vo)
         if not highlight:
             raise HighlightNotFoundError(highlight_id)
 
