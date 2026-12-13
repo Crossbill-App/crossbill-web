@@ -226,10 +226,10 @@ class TestManifestStructure:
         # The navigation document is not read through, so it states no layout.
         assert "properties" not in manifest["resources"][0]
 
-    async def test_renders_a_toc_heading_that_links_nowhere(
+    async def test_renders_a_toc_entry_that_links_nowhere(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
-        """Should keep an unlinked heading's title and children, pointing it at '#'."""
+        """Should keep an unlinked entry's title and children, pointing it at '#'."""
         await store_publication(
             db_session,
             test_book,

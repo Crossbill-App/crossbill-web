@@ -257,7 +257,7 @@ class TestANavigationEntryNamesSomethingTheEpubHolds:
 
         assert parse_epub(content).toc == (TocEntry("Chapter One", "text/a%3Ab.xhtml"),)
 
-    def test_a_heading_over_other_entries_is_kept_and_a_line_naming_nothing_is_not(self) -> None:
+    def test_an_unlinked_entry_with_children_is_kept_and_a_line_naming_nothing_is_not(self) -> None:
         content = epub_with_nav(
             nav_document(
                 "<li><span>Part One</span>"

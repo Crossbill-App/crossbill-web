@@ -133,7 +133,7 @@ async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
     chapters = details.json()["chapters"]
     names = {chapter["id"]: chapter["name"] for chapter in chapters}
     # "Appendix" heads nothing the book can place, "Loose" and "Missing" link outside
-    # the reading order and one heading has no title: none of them is a chapter, and
+    # the reading order and one entry has no title: none of them is a chapter, and
     # "Epilogue" hangs off no chapter because none of those above it is one.
     assert [
         (chapter["chapter_number"], chapter["name"], names.get(chapter["parent_id"]))
@@ -158,7 +158,7 @@ async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text
     book_id = await uploaded_book_id(client, epub_with_toc())
 
     rows = await stored_chapters(db_session, book_id)
-    # A fragment the document lacks leads to the document's start, and a heading
+    # A fragment the document lacks leads to the document's start, and an entry
     # without a link starts where the first chapter under it does. The end xpoint is
     # the start of the chapter at the end offset, which need not be the next entry:
     # "Lost anchor" ends where the "Summary" before it starts. Of the three chapters
