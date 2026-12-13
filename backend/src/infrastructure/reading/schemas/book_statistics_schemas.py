@@ -43,15 +43,19 @@ class BookReadingStatistics(BaseModel):
     offset is not at 0% -- it is unknown.
     """
 
-    session_count: int = Field(..., description="Reading Sessions recorded for the book")
+    reading_session_count: int = Field(..., description="Reading Sessions recorded for the book")
     total_reading_seconds: int = Field(
         ..., description="Reading Time of every Reading Session of the book, in seconds"
     )
-    average_session_seconds: int | None = Field(
+    average_reading_session_seconds: int | None = Field(
         None, description="Mean Reading Time of a Reading Session, in seconds"
     )
-    first_session_start: dt | None = Field(None, description="When the first Reading Session began")
-    last_session_end: dt | None = Field(None, description="When the last Reading Session ended")
+    first_reading_session_start: dt | None = Field(
+        None, description="When the first Reading Session began"
+    )
+    last_reading_session_end: dt | None = Field(
+        None, description="When the last Reading Session ended"
+    )
     span_days: int | None = Field(
         None,
         description=(

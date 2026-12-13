@@ -52,7 +52,7 @@ async def test_missing_book_is_distinguished_from_a_book_without_reading_session
 ) -> None:
     empty = await query.get_statistics(BookId(test_book.id), UserId(DEFAULT_USER_ID), TODAY, UTC)
     assert empty is not None
-    assert empty.session_count == 0
+    assert empty.reading_session_count == 0
     assert empty.total_reading_seconds == 0
 
     missing = await query.get_statistics(
@@ -80,9 +80,9 @@ async def test_reading_sessions_are_summed_across_the_book(
     )
 
     assert statistics is not None
-    assert statistics.session_count == 2
+    assert statistics.reading_session_count == 2
     assert statistics.total_reading_seconds == 40 * 60
-    assert statistics.average_session_seconds == 20 * 60
+    assert statistics.average_reading_session_seconds == 20 * 60
     assert statistics.span_days == 5
 
 
@@ -101,7 +101,7 @@ async def test_reading_sessions_of_another_book_or_another_user_are_excluded(
     )
 
     assert statistics is not None
-    assert statistics.session_count == 1
+    assert statistics.reading_session_count == 1
     assert statistics.total_reading_seconds == 30 * 60
 
 

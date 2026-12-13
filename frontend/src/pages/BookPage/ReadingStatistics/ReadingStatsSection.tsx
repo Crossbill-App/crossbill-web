@@ -85,18 +85,18 @@ export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
 
   // A book with no session behind it is at the start of it rather than at an
   // unknown place, so the bar reads 0% instead of going missing.
-  const progress = data.progress_percent ?? (data.session_count === 0 ? 0 : null);
+  const progress = data.progress_percent ?? (data.reading_session_count === 0 ? 0 : null);
 
   const stats: StatProps[] = [
     {
       value: formatSeconds(data.total_reading_seconds),
       label: t('book.statistics.stats.timeRead'),
     },
-    { value: String(data.session_count), label: t('common.entities.sessions') },
-    ...(data.average_session_seconds != null
+    { value: String(data.reading_session_count), label: t('common.entities.sessions') },
+    ...(data.average_reading_session_seconds != null
       ? [
           {
-            value: formatSeconds(data.average_session_seconds),
+            value: formatSeconds(data.average_reading_session_seconds),
             label: t('book.statistics.stats.averageSession'),
           },
         ]
@@ -109,8 +109,8 @@ export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
           },
         ]
       : []),
-    ...(data.last_session_end != null
-      ? [{ value: formatDate(data.last_session_end), label: t('common.labels.lastRead') }]
+    ...(data.last_reading_session_end != null
+      ? [{ value: formatDate(data.last_reading_session_end), label: t('common.labels.lastRead') }]
       : []),
   ];
 
