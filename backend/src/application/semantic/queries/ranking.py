@@ -47,7 +47,7 @@ CROSS_BOOK_SCORE = 0.62
 #: How many such candidates the pooled ranking needs before the cap fires.
 #:
 #: The cap is gated rather than unconditional because an unconditional one drops
-#: related precision@10 from 0.73 to 0.29 on the lab's seven "isolated" anchors
+#: related precision@10 from 0.73 to 0.29 on the lab's seven "isolated" subjects
 #: -- technical books and novels, where the only real neighbours are in the same
 #: book and capping them backfills noise. At 10 the gate matched 21 of the
 #: owner's 28 side-by-side choices, always capping the 15 it should and never
@@ -68,31 +68,31 @@ def above_floor(hits: Sequence[SemanticSearchHit], floor: float) -> list[Semanti
     return [hit for hit in hits if hit.score >= floor]
 
 
-def is_cross_book(hit: SemanticSearchHit, anchor_book_id: int | None) -> bool:
-    """Whether a candidate comes from somewhere other than the anchor's book.
+def is_cross_book(hit: SemanticSearchHit, subject_book_id: int | None) -> bool:
+    """Whether a candidate comes from somewhere other than the subject's book.
 
     A hit with no book is always cross-book. ``embeddings.book_id`` is NULL for
     a note linked to zero or several books (ADR-0002, *Storage*), and such a
     note is exactly the kind of connection across the library that the gate
     below exists to detect -- counting it as same-book would hide it.
     """
-    return hit.book_id is None or hit.book_id != anchor_book_id
+    return hit.book_id is None or hit.book_id != subject_book_id
 
 
 def has_cross_book_neighbourhood(
-    pooled: Sequence[SemanticSearchHit], anchor_book_id: int | None
+    pooled: Sequence[SemanticSearchHit], subject_book_id: int | None
 ) -> bool:
-    """Whether the anchor's neighbourhood reaches beyond its own book.
+    """Whether the subject's neighbourhood reaches beyond its own book.
 
     Counted over the *pooled* candidates of every content type, not per type: it
-    is one question about the anchor, and a note-poor library would answer it
+    is one question about the subject, and a note-poor library would answer it
     differently for each type otherwise.
     """
     return (
         sum(
             1
             for hit in pooled
-            if hit.score >= CROSS_BOOK_SCORE and is_cross_book(hit, anchor_book_id)
+            if hit.score >= CROSS_BOOK_SCORE and is_cross_book(hit, subject_book_id)
         )
         >= CROSS_BOOK_GATE
     )
@@ -123,7 +123,7 @@ def cap_per_book(hits: Sequence[SemanticSearchHit], limit: int) -> list[Semantic
 def related_page(
     candidates: Mapping[ContentType, Sequence[SemanticSearchHit]],
     *,
-    anchor_book_id: int | None,
+    subject_book_id: int | None,
     limit: int,
 ) -> dict[ContentType, list[SemanticSearchHit]]:
     """Turn over-fetched candidates into the page ``/related`` answers with.
@@ -134,7 +134,7 @@ def related_page(
     happened to be looking at.
     """
     pooled = [hit for hits in candidates.values() for hit in hits]
-    spread = has_cross_book_neighbourhood(pooled, anchor_book_id)
+    spread = has_cross_book_neighbourhood(pooled, subject_book_id)
     return {
         content_type: above_floor(
             cap_per_book(hits, limit) if spread else list(hits[:limit]),

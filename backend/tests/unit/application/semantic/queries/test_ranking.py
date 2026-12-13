@@ -20,14 +20,14 @@ from src.application.semantic.queries.ranking import (
 )
 from src.application.semantic.queries.semantic_search import SemanticSearchHit
 
-ANCHOR_BOOK = 1
+SUBJECT_BOOK = 1
 OTHER_BOOK = 2
 
 
 def hit(
     content_id: int,
     *,
-    book_id: int | None = ANCHOR_BOOK,
+    book_id: int | None = SUBJECT_BOOK,
     score: float = 1.0,
     content_type: ContentType = ContentType.HIGHLIGHT,
 ) -> SemanticSearchHit:
@@ -52,13 +52,13 @@ class TestAboveFloor:
 
 
 class TestIsCrossBook:
-    def test_the_anchors_own_book_is_not_cross_book(self) -> None:
-        assert not is_cross_book(hit(1, book_id=ANCHOR_BOOK), ANCHOR_BOOK)
+    def test_the_subjects_own_book_is_not_cross_book(self) -> None:
+        assert not is_cross_book(hit(1, book_id=SUBJECT_BOOK), SUBJECT_BOOK)
 
     def test_another_book_is(self) -> None:
-        assert is_cross_book(hit(1, book_id=OTHER_BOOK), ANCHOR_BOOK)
+        assert is_cross_book(hit(1, book_id=OTHER_BOOK), SUBJECT_BOOK)
 
-    def test_a_bookless_hit_is_cross_book_even_against_a_bookless_anchor(self) -> None:
+    def test_a_bookless_hit_is_cross_book_even_against_a_bookless_subject(self) -> None:
         """Two notes each linked to several books are a connection across the library.
 
         Both rows carry NULL, and comparing the columns would call them the same
@@ -66,7 +66,7 @@ class TestIsCrossBook:
         """
         assert is_cross_book(hit(1, book_id=None), None)
 
-    def test_a_bookless_anchor_is_not_the_same_book_as_everything(self) -> None:
+    def test_a_bookless_subject_is_not_the_same_book_as_everything(self) -> None:
         assert is_cross_book(hit(1, book_id=OTHER_BOOK), None)
 
 
@@ -76,14 +76,14 @@ class TestHasCrossBookNeighbourhood:
             hit(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE)
         ]
 
-        assert has_cross_book_neighbourhood(pooled, ANCHOR_BOOK)
+        assert has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
     def test_does_not_fire_one_candidate_short(self) -> None:
         pooled = [
             hit(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE - 1)
         ]
 
-        assert not has_cross_book_neighbourhood(pooled, ANCHOR_BOOK)
+        assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
     def test_a_candidate_just_under_the_score_does_not_count(self) -> None:
         """Weak cross-book matches are the noise the gate exists to ignore.
@@ -96,12 +96,12 @@ class TestHasCrossBookNeighbourhood:
             for i in range(CROSS_BOOK_GATE)
         ]
 
-        assert not has_cross_book_neighbourhood(pooled, ANCHOR_BOOK)
+        assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
-    def test_the_anchors_own_book_cannot_open_the_gate(self) -> None:
+    def test_the_subjects_own_book_cannot_open_the_gate(self) -> None:
         pooled = [hit(i, score=1.0) for i in range(CROSS_BOOK_GATE * 2)]
 
-        assert not has_cross_book_neighbourhood(pooled, ANCHOR_BOOK)
+        assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
 
 class TestCapPerBook:
@@ -137,7 +137,7 @@ class TestRelatedPage:
             ContentType.DIGEST: [],
         }
 
-        page = related_page(candidates, anchor_book_id=ANCHOR_BOOK, limit=3)
+        page = related_page(candidates, subject_book_id=SUBJECT_BOOK, limit=3)
 
         assert ids(page[ContentType.HIGHLIGHT]) == [1, 2, 3]
 
@@ -159,7 +159,7 @@ class TestRelatedPage:
             ContentType.DIGEST: [],
         }
 
-        page = related_page(candidates, anchor_book_id=ANCHOR_BOOK, limit=3)
+        page = related_page(candidates, subject_book_id=SUBJECT_BOOK, limit=3)
 
         assert ids(page[ContentType.HIGHLIGHT]) == [1, 2, 10]
 
@@ -180,6 +180,6 @@ class TestRelatedPage:
             ContentType.DIGEST: [],
         }
 
-        page = related_page(candidates, anchor_book_id=ANCHOR_BOOK, limit=3)
+        page = related_page(candidates, subject_book_id=SUBJECT_BOOK, limit=3)
 
         assert ids(page[ContentType.HIGHLIGHT]) == [1, 3]

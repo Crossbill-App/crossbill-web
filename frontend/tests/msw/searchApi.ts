@@ -17,7 +17,7 @@ export const globalSearchApi = (byQuery: Record<string, Partial<GlobalSearchResu
 ];
 
 /**
- * `GET /semantic/related` answering with one grouped body whatever the anchor.
+ * `GET /semantic/related` answering with one grouped body whatever the subject.
  *
  * The score floor and the per-book cap are the endpoint's, so a test states
  * what came back rather than what was indexed — and a body that skips them is

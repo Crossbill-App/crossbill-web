@@ -25,7 +25,7 @@ class SemanticSearchHit:
 
 
 @dataclass(frozen=True)
-class AnchorEmbedding:
+class SubjectEmbedding:
     """The stored vector of the unit a related search ranks against, and its book.
 
     ``book_id`` rides along because the ranking rules need it to tell a
@@ -60,8 +60,8 @@ class SemanticSearchQueryProtocol(Protocol):
         """
         ...
 
-    async def get_anchor(
+    async def get_subject(
         self, *, content_type: ContentType, content_id: int, user_id: int
-    ) -> AnchorEmbedding | None:
+    ) -> SubjectEmbedding | None:
         """Return a content unit's stored vector and book, or ``None`` if it is not indexed."""
         ...

@@ -17,16 +17,16 @@ interface UseRelatedItemsOptions {
 const DEFAULT_LIMIT = 10;
 
 /**
- * Content semantically related to one anchor, as a single ranked list.
+ * Content semantically related to one subject, as a single ranked list.
  *
  * One list rather than a strip per content type: cosine similarity is one
- * scale for highlights, notes and digests, so the best matches for an anchor
+ * scale for highlights, notes and digests, so the best matches for a subject
  * are simply the best matches. Splitting them by type also gave each type its
- * own floor to clear, which emptied the note strip on most anchors while the
+ * own floor to clear, which emptied the note strip on most subjects while the
  * merged page it belonged in was full.
  *
  * Weak matches never arrive — the endpoint holds the floor — so an empty
- * list means the anchor has no strong neighbours, not that filtering ate
+ * list means the subject has no strong neighbours, not that filtering ate
  * them. Suspends until the ranking arrives.
  */
 export const useRelatedItems = ({

@@ -588,31 +588,31 @@ class TestRelatedEndpoint:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        anchor = await plant_indexed_highlight(db_session, test_book, "anchor", vector=[1.0, 0.0])
+        subject = await plant_indexed_highlight(db_session, test_book, "subject", vector=[1.0, 0.0])
         neighbour = await plant_indexed_highlight(
             db_session, test_book, "neighbour", vector=[0.9, 0.1]
         )
 
-        groups = await related_groups(client, content_type="highlight", content_id=anchor.id)
+        groups = await related_groups(client, content_type="highlight", content_id=subject.id)
 
         ids = [item["id"] for item in groups["highlights"]]
         assert neighbour.id in ids
-        assert anchor.id not in ids
+        assert subject.id not in ids
 
-    async def test_ranks_every_type_against_the_anchor(
+    async def test_ranks_every_type_against_the_subject(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """The anchor is one type; its neighbours are all of them."""
-        anchor, note, digest = await plant_one_of_each_type(db_session, test_book)
-        # Each table numbers from 1, so the note shares the anchor's id here. That
+        """The subject is one type; its neighbours are all of them."""
+        subject, note, digest = await plant_one_of_each_type(db_session, test_book)
+        # Each table numbers from 1, so the note shares the subject's id here. That
         # is the case worth having: self-exclusion is by (type, id) pair, and
         # excluding by id alone would silently drop this note.
-        assert note.id == anchor.id, "expected the id sequences to collide"
+        assert note.id == subject.id, "expected the id sequences to collide"
 
-        groups = await related_groups(client, content_type="highlight", content_id=anchor.id)
+        groups = await related_groups(client, content_type="highlight", content_id=subject.id)
 
         assert [item["id"] for item in groups["notes"]] == [note.id]
         assert [item["id"] for item in groups["digests"]] == [digest.id]
@@ -748,47 +748,47 @@ class TestScoreFloors:
         apart rather than pinning either number -- collapsing them to one value
         would fail here whichever value won.
         """
-        anchor = await plant_indexed_highlight(db_session, test_book, "anchor", vector=[1.0, 0.0])
+        subject = await plant_indexed_highlight(db_session, test_book, "subject", vector=[1.0, 0.0])
         middling = await plant_indexed_highlight(
             db_session, test_book, "middling", vector=[0.5, 0.9]
         )
 
         assert middling.id in await search_highlight_ids(client)
 
-        groups = await related_groups(client, content_type="highlight", content_id=anchor.id)
+        groups = await related_groups(client, content_type="highlight", content_id=subject.id)
         assert groups["highlights"] == []
 
 
 async def _plant_two_book_neighbourhood(
     db_session: AsyncSession,
-    anchor_book: Book,
+    subject_book: Book,
     *,
     same_book: int,
     cross_book: int,
 ) -> tuple[Highlight, Book]:
-    """Plant an anchor and equally-scoring neighbours split over two books.
+    """Plant a subject and equally-scoring neighbours split over two books.
 
     Every vector is identical, so the ranking is decided by insertion order
-    alone: the anchor's own book fills the head of the list and the other book
+    alone: the subject's own book fills the head of the list and the other book
     follows. That is the arrangement the cap exists to break up, and leaving
     scores out of it keeps the cap the only thing under test.
     """
-    anchor = await plant_indexed_highlight(db_session, anchor_book, "anchor", vector=[1.0, 0.0])
+    subject = await plant_indexed_highlight(db_session, subject_book, "subject", vector=[1.0, 0.0])
     for index in range(same_book):
-        await plant_indexed_highlight(db_session, anchor_book, f"same {index}", vector=[1.0, 0.0])
+        await plant_indexed_highlight(db_session, subject_book, f"same {index}", vector=[1.0, 0.0])
 
-    other_book = book_row(user_id=anchor_book.user_id, title="The Other Book")
+    other_book = book_row(user_id=subject_book.user_id, title="The Other Book")
     db_session.add(other_book)
     await db_session.commit()
     await db_session.refresh(other_book)
     for index in range(cross_book):
         await plant_indexed_highlight(db_session, other_book, f"cross {index}", vector=[1.0, 0.0])
 
-    return anchor, other_book
+    return subject, other_book
 
 
 class TestPerBookCap:
-    """Whether one book may fill a related page depends on the anchor's neighbourhood."""
+    """Whether one book may fill a related page depends on the subject's neighbourhood."""
 
     async def test_spreads_the_page_when_the_neighbourhood_spans_the_library(
         self,
@@ -796,7 +796,7 @@ class TestPerBookCap:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """Ten strong cross-book neighbours: the anchor is not an isolated topic.
+        """Ten strong cross-book neighbours: the subject is not an isolated topic.
 
         The third row proves the page is chosen from more candidates than it
         returns -- it sits at rank six of the raw ranking, which a plain top-five
@@ -804,12 +804,12 @@ class TestPerBookCap:
         because two books can offer no more: a short page is the honest answer,
         and backfilling it is exactly what the cap is refusing to do.
         """
-        anchor, other_book = await _plant_two_book_neighbourhood(
+        subject, other_book = await _plant_two_book_neighbourhood(
             db_session, test_book, same_book=5, cross_book=10
         )
 
         groups = await related_groups(
-            client, content_type="highlight", content_id=anchor.id, limit=5
+            client, content_type="highlight", content_id=subject.id, limit=5
         )
 
         assert [item["book_id"] for item in groups["highlights"]] == [
@@ -819,7 +819,7 @@ class TestPerBookCap:
             other_book.id,
         ]
 
-    async def test_leaves_an_isolated_anchor_its_own_books_neighbours(
+    async def test_leaves_an_isolated_subject_its_own_books_neighbours(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -831,12 +831,12 @@ class TestPerBookCap:
         genuinely relate to a chapter are in the same book, and capping them
         would fill the page with the noise underneath instead.
         """
-        anchor, _ = await _plant_two_book_neighbourhood(
+        subject, _ = await _plant_two_book_neighbourhood(
             db_session, test_book, same_book=5, cross_book=9
         )
 
         groups = await related_groups(
-            client, content_type="highlight", content_id=anchor.id, limit=5
+            client, content_type="highlight", content_id=subject.id, limit=5
         )
 
         assert [item["book_id"] for item in groups["highlights"]] == [test_book.id] * 5

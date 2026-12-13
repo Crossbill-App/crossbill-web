@@ -35,19 +35,19 @@ class RelatedContentUseCase:
         already filled its share. A group may come back shorter than ``limit``
         -- the score floor is applied last and nothing backfills below it.
         """
-        anchor = await self.query.get_anchor(
+        subject = await self.query.get_subject(
             content_type=content_type, content_id=content_id, user_id=user_id
         )
-        if anchor is None:
+        if subject is None:
             return RankedContentGroupsView(highlights=(), notes=(), digests=())
 
         # Bound out here so the group being ranked cannot shadow it: the unit to
-        # exclude is the anchor, whatever type the scan is currently over.
+        # exclude is the subject, whatever type the scan is currently over.
         exclude = (content_type, content_id)
 
         async def scan(group: ContentType) -> list[SemanticSearchHit]:
             return await self.query.nearest(
-                embedding=anchor.vector,
+                embedding=subject.vector,
                 user_id=user_id,
                 book_id=None,
                 limit=limit * CANDIDATE_FACTOR,
@@ -60,5 +60,5 @@ class RelatedContentUseCase:
             ContentType.NOTE: await scan(ContentType.NOTE),
             ContentType.DIGEST: await scan(ContentType.DIGEST),
         }
-        page = related_page(candidates, anchor_book_id=anchor.book_id, limit=limit)
+        page = related_page(candidates, subject_book_id=subject.book_id, limit=limit)
         return await hydrate_by_content_type(page, self.hydration, user_id)

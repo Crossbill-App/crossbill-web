@@ -18,7 +18,7 @@ interface RelatedContentStripProps {
  * Trailing strip of semantically related content: one ranking, every type.
  *
  * Renders nothing when there is nothing to relate — every match scoring below
- * the endpoint's floor or the anchor not being embedded yet arrive here as an
+ * the endpoint's floor or the subject not being embedded yet arrive here as an
  * empty list, and none of them is worth a heading over an empty row.
  */
 const RelatedContent = ({
@@ -44,7 +44,7 @@ const RelatedContent = ({
 };
 
 /**
- * The strip for one anchor, fetched only when embeddings are on and the anchor
+ * The strip for one subject, fetched only when embeddings are on and the subject
  * exists: `content_id` is required, so without one the request cannot be honest.
  */
 export const RelatedContentStrip = ({
