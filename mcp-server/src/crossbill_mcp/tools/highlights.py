@@ -35,7 +35,7 @@ def register_highlight_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool()
     async def update_highlight_note(highlight_id: int, note: str | None = None) -> str:
-        """Add or update a note/annotation on a highlight.
+        """Add or update a note on a highlight.
 
         Args:
             highlight_id: The ID of the highlight

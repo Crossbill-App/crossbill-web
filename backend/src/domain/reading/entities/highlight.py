@@ -35,7 +35,7 @@ class Highlight(AggregateRoot[HighlightId]):
     """
     Highlight aggregate root.
 
-    Represents a text highlight from an e-reader with optional annotations.
+    Represents a passage of text the user marked on an e-reader or in the Web Reader.
 
     Business Rules:
     - Cannot have empty text
