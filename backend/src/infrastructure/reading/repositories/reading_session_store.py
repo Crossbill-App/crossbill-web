@@ -3,13 +3,12 @@
 from collections.abc import Sequence
 
 from sqlalchemy import and_, insert, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import BookId, ReadingSessionId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.exceptions import ReadingSessionNotFoundError
-from src.infrastructure.common.sql import dialect_insert, is_postgres
+from src.infrastructure.common.sql import dialect_insert
 from src.infrastructure.reading.mappers.reading_session_mapper import ReadingSessionMapper
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -31,8 +30,7 @@ class ReadingSessionStore:
     ) -> int:
         """Insert the sessions whose content hash is new, with their Page Views.
 
-        Postgres skips a stored hash with ON CONFLICT DO NOTHING, SQLite with INSERT OR
-        IGNORE. A Duplicate's Page Views are not stored.
+        A Duplicate's Page Views are not stored.
         """
         if not sessions:
             return 0
@@ -47,33 +45,13 @@ class ReadingSessionStore:
             for session in session_by_hash.values()
         ]
 
-        if is_postgres(self.db):
-            result = await self.db.execute(
-                pg_insert(ReadingSessionORM)
-                .values(values)
-                .on_conflict_do_nothing(index_elements=["user_id", "content_hash"])
-                .returning(ReadingSessionORM.id, ReadingSessionORM.content_hash)
-            )
-            created = [(row.id, row.content_hash) for row in result]
-        else:
-            already_stored = set(
-                (
-                    await self.db.scalars(
-                        select(ReadingSessionORM.content_hash).where(
-                            ReadingSessionORM.user_id == user_id.value,
-                            ReadingSessionORM.content_hash.in_(session_by_hash),
-                        )
-                    )
-                ).all()
-            )
-            await self.db.execute(insert(ReadingSessionORM).values(values).prefix_with("OR IGNORE"))
-            result = await self.db.execute(
-                select(ReadingSessionORM.id, ReadingSessionORM.content_hash).where(
-                    ReadingSessionORM.user_id == user_id.value,
-                    ReadingSessionORM.content_hash.in_(session_by_hash.keys() - already_stored),
-                )
-            )
-            created = [(row.id, row.content_hash) for row in result]
+        result = await self.db.execute(
+            dialect_insert(self.db, ReadingSessionORM)
+            .values(values)
+            .on_conflict_do_nothing(index_elements=["user_id", "content_hash"])
+            .returning(ReadingSessionORM.id, ReadingSessionORM.content_hash)
+        )
+        created = [(row.id, row.content_hash) for row in result]
 
         await self._insert_page_views(
             [(session_id, session_by_hash[content_hash]) for session_id, content_hash in created]
