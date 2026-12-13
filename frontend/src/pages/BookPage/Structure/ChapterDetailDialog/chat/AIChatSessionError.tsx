@@ -2,19 +2,19 @@ import { RetryIcon } from '@/theme/Icons.tsx';
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-interface AiChatSessionErrorProps {
+interface AIChatSessionErrorProps {
   error: string | null;
-  hasAiChatSession: boolean;
+  hasAIChatSession: boolean;
   isCreating: boolean;
   onRetry: () => void;
 }
 
-export const AiChatSessionError = ({
+export const AIChatSessionError = ({
   error,
-  hasAiChatSession,
+  hasAIChatSession,
   isCreating,
   onRetry,
-}: AiChatSessionErrorProps) => {
+}: AIChatSessionErrorProps) => {
   const { t } = useTranslation();
 
   if (isCreating) {
@@ -25,7 +25,7 @@ export const AiChatSessionError = ({
     );
   }
 
-  if (error && !hasAiChatSession) {
+  if (error && !hasAIChatSession) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, gap: 2 }}>
         <Alert severity="error" sx={{ width: '100%', maxWidth: 400 }}>
@@ -38,7 +38,7 @@ export const AiChatSessionError = ({
     );
   }
 
-  if (error && hasAiChatSession) {
+  if (error && hasAIChatSession) {
     return (
       <Alert severity="error" sx={{ alignSelf: 'flex-start', maxWidth: '80%' }}>
         {error}

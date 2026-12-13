@@ -39,7 +39,7 @@ class StartQuizSessionUseCase:
         # 1. Extract chapter content
         content = (await self.chapter_text_reader.read(chapter_id_vo, user_id_vo)).text
 
-        # 3. Create AI chat session
+        # 3. Create AI Chat Session
         ai_chat_session = AIChatSession.create(
             user_id=user_id_vo,
             chapter_id=chapter_id_vo,
@@ -58,7 +58,7 @@ class StartQuizSessionUseCase:
             content, QUIZ_DEFAULT_QUESTION_COUNT, usage_context
         )
 
-        # 5. Persist the AI chat session with its message history
+        # 5. Persist the AI Chat Session with its message history
         ai_chat_session.message_history = message_history
         saved = await self.ai_chat_session_repo.create(ai_chat_session)
 

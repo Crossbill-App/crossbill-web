@@ -15,20 +15,20 @@ export interface ChatVariant {
   title: (chapterName: string) => string;
   /** What the input asks for. The two variants ask for different things. */
   inputPlaceholder: () => string;
-  useCreateAiChatSession: typeof useCreateDiscussionSession;
+  useCreateAIChatSession: typeof useCreateDiscussionSession;
   useSendMessage: typeof useSendDiscussionMessage;
 }
 
 export const DISCUSSION_VARIANT: ChatVariant = {
   title: (chapterName) => i18n.t('structure.chapterDetail.chat.chatTitle', { chapterName }),
   inputPlaceholder: () => i18n.t('structure.chapterDetail.chat.chatPlaceholder'),
-  useCreateAiChatSession: useCreateDiscussionSession,
+  useCreateAIChatSession: useCreateDiscussionSession,
   useSendMessage: useSendDiscussionMessage,
 };
 
 export const QUIZ_VARIANT: ChatVariant = {
   title: (chapterName) => i18n.t('structure.chapterDetail.chat.quizTitle', { chapterName }),
   inputPlaceholder: () => i18n.t('structure.chapterDetail.chat.quizPlaceholder'),
-  useCreateAiChatSession: useCreateQuizSession,
+  useCreateAIChatSession: useCreateQuizSession,
   useSendMessage: useSendQuizMessage,
 };

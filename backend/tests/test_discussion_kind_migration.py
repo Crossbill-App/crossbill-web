@@ -1,11 +1,12 @@
-"""Migration 122 stores the open flow of an AI Chat Session as "discussion", not "chat"."""
+"""Migration 122 stores the open flow of an AI Chat Session as "discussion", not "chat".
+
+The rename runs on its own, since SQLite cannot add the check constraint that follows it.
+"""
 
 from collections.abc import Iterator
 
 import pytest
 import sqlalchemy as sa
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 
 from tests.migrations import connection_to, load_migration
 
@@ -33,11 +34,6 @@ def connection() -> Iterator[sa.Connection]:
         yield connection
 
 
-def run(connection: sa.Connection, step: str) -> None:
-    with Operations.context(MigrationContext.configure(connection)):
-        getattr(migration, step)()
-
-
 def kinds(connection: sa.Connection) -> list[tuple[int, str]]:
     rows = connection.execute(
         sa.select(ai_chat_sessions.c.id, ai_chat_sessions.c.session_type).order_by(
@@ -50,13 +46,13 @@ def kinds(connection: sa.Connection) -> list[tuple[int, str]]:
 def test_upgrade_turns_every_chat_into_a_discussion_and_leaves_quizzes(
     connection: sa.Connection,
 ) -> None:
-    run(connection, "upgrade")
+    migration._rename_kind(connection, "chat", "discussion")
 
     assert kinds(connection) == [(1, "discussion"), (2, "quiz"), (3, "discussion")]
 
 
 def test_downgrade_turns_every_discussion_back_into_a_chat(connection: sa.Connection) -> None:
-    run(connection, "upgrade")
-    run(connection, "downgrade")
+    migration._rename_kind(connection, "chat", "discussion")
+    migration._rename_kind(connection, "discussion", "chat")
 
     assert kinds(connection) == [(1, "chat"), (2, "quiz"), (3, "chat")]

@@ -38,7 +38,7 @@ class StartDiscussionSessionUseCase:
         # 1. Extract chapter content
         content = (await self.chapter_text_reader.read(chapter_id_vo, user_id_vo)).text
 
-        # 3. Create AI chat session
+        # 3. Create AI Chat Session
         ai_chat_session = AIChatSession.create(
             user_id=user_id_vo,
             chapter_id=chapter_id_vo,

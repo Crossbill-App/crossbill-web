@@ -31,10 +31,10 @@ class TestCreateDiscussionSession:
         assert data["message"] == DISCUSSION_OPENER
         assert await stored_kind(db_session, data["ai_chat_session_id"]) == "discussion"
 
-        # The opener is fixed, not model-generated: no AI round-trip at session start.
+        # The opener is fixed, not model-generated: no AI round-trip when the discussion starts.
         assert chat_agent.received_prompts == []
 
-        # The chapter content is seeded into the session history so the model can
+        # The chapter content is seeded into the message history so the model can
         # refer to it on the first real message.
         assert "The chapter is about testing." in await seeded_history(
             db_session, data["ai_chat_session_id"]

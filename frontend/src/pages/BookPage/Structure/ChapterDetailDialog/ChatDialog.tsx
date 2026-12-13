@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 
-import { AiChatSessionError } from './chat/AiChatSessionError.tsx';
+import { AIChatSessionError } from './chat/AIChatSessionError.tsx';
 import { ChatInput } from './chat/ChatInput.tsx';
 import { type ChatMessage, ChatMessageList } from './chat/ChatMessageList.tsx';
 import type { ChatVariant } from './chatVariants.ts';
@@ -46,14 +46,14 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
   const { t } = useTranslation();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [aiChatSessionId, setAiChatSessionId] = useState<number | null>(null);
+  const [aiChatSessionId, setAIChatSessionId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { mutate: createAiChatSession, isPending: isCreating } = variant.useCreateAiChatSession({
+  const { mutate: createAIChatSession, isPending: isCreating } = variant.useCreateAIChatSession({
     mutation: {
       onSuccess: (data) => {
         setError(null);
-        setAiChatSessionId(data.ai_chat_session_id);
+        setAIChatSessionId(data.ai_chat_session_id);
         setMessages([{ role: 'assistant', content: data.message }]);
       },
       onError: () => {
@@ -83,10 +83,9 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
     },
   });
 
-  // Start the AI chat session on mount
   useEffect(() => {
-    createAiChatSession({ chapterId });
-  }, [createAiChatSession, chapterId]);
+    createAIChatSession({ chapterId });
+  }, [createAIChatSession, chapterId]);
 
   const handleSend = useCallback(() => {
     if (!input.trim() || !aiChatSessionId || isSending) return;
@@ -101,16 +100,16 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
 
   const handleRetryCreate = useCallback(() => {
     setError(null);
-    createAiChatSession({ chapterId });
-  }, [createAiChatSession, chapterId]);
+    createAIChatSession({ chapterId });
+  }, [createAIChatSession, chapterId]);
 
-  const hasAiChatSessionError = !!(error && !aiChatSessionId);
+  const hasAIChatSessionError = !!(error && !aiChatSessionId);
 
   return (
     <>
-      <AiChatSessionError
+      <AIChatSessionError
         error={error}
-        hasAiChatSession={aiChatSessionId !== null}
+        hasAIChatSession={aiChatSessionId !== null}
         isCreating={isCreating}
         onRetry={handleRetryCreate}
       />
@@ -125,7 +124,7 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
         placeholder={variant.inputPlaceholder()}
         onChange={setInput}
         onSend={handleSend}
-        disabled={isSending || isCreating || hasAiChatSessionError}
+        disabled={isSending || isCreating || hasAIChatSessionError}
         sendDisabled={!input.trim() || isSending || isCreating}
       />
     </>

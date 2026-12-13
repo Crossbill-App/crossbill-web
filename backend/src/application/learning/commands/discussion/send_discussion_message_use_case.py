@@ -29,7 +29,7 @@ class SendDiscussionMessageUseCase:
         ai_chat_session_id_vo = AIChatSessionId(ai_chat_session_id)
         user_id_vo = UserId(user_id)
 
-        # 1. Load the AI chat session
+        # 1. Load the AI Chat Session
         ai_chat_session = await require_ai_chat_session(
             self.ai_chat_session_repo, ai_chat_session_id_vo, user_id_vo
         )
@@ -45,7 +45,7 @@ class SendDiscussionMessageUseCase:
             user_message, ai_chat_session.message_history, usage_context
         )
 
-        # 3. Update the AI chat session
+        # 3. Update the AI Chat Session
         await self.ai_chat_session_repo.update_message_history(
             ai_chat_session_id_vo, updated_history
         )

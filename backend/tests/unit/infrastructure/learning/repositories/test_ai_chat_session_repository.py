@@ -3,9 +3,10 @@
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.common.value_objects.ids import AIChatSessionId, ChapterId, UserId
+from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.domain.learning.entities.ai_chat_session import AIChatSession, AIChatSessionKind
 from src.infrastructure.learning.repositories.ai_chat_session_repository import (
     AIChatSessionRepository,
@@ -40,14 +41,17 @@ async def test_a_stored_ai_chat_session_keeps_its_kind(
     assert found.kind is kind
 
 
-async def test_a_stored_kind_that_is_neither_quiz_nor_discussion_does_not_load(
-    repository: AIChatSessionRepository, db_session: AsyncSession, test_chapter: Chapter
+async def test_the_database_refuses_a_kind_that_is_neither_quiz_nor_discussion(
+    db_session: AsyncSession, test_chapter: Chapter
 ) -> None:
-    row = AIChatSessionModel(
-        user_id=READER.value, chapter_id=test_chapter.id, session_type="chat", message_history=[]
+    db_session.add(
+        AIChatSessionModel(
+            user_id=READER.value,
+            chapter_id=test_chapter.id,
+            session_type="chat",
+            message_history=[],
+        )
     )
-    db_session.add(row)
-    await db_session.commit()
 
-    with pytest.raises(ValueError, match="chat"):
-        await repository.find_by_id(AIChatSessionId(row.id), READER)
+    with pytest.raises(IntegrityError, match="ck_ai_chat_sessions_kind"):
+        await db_session.flush()
