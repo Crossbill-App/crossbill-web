@@ -1,4 +1,7 @@
+from sqlalchemy import TableClause
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import DeclarativeBase
 
 LIKE_ESCAPE_CHAR = "\\"
 
@@ -10,6 +13,15 @@ def is_postgres(db: AsyncSession) -> bool:
     Postgres; this is the one place that spells out how the dialect is detected.
     """
     return db.bind.dialect.name == "postgresql"
+
+
+def dialect_insert(
+    db: AsyncSession, table: TableClause | type[DeclarativeBase]
+) -> postgresql.Insert | sqlite.Insert:
+    """An INSERT into ``table`` in the session's dialect, which can take ON CONFLICT."""
+    if is_postgres(db):
+        return postgresql.insert(table)
+    return sqlite.insert(table)
 
 
 def escape_like_pattern(text: str) -> str:

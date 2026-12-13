@@ -4,8 +4,6 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import case, select
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Executable
@@ -19,6 +17,7 @@ from src.domain.common.value_objects import (
     XPoint,
 )
 from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
+from src.infrastructure.common.sql import dialect_insert
 from src.infrastructure.web_reader.orm.web_reading_position_model import (
     WebReadingPosition as WebReadingPositionORM,
 )
@@ -72,7 +71,7 @@ class WebReadingPositionStore:
             "recorded_at": position.recorded_at,
         }
         stmt = _record_statement(
-            self.db.bind.dialect.name,
+            self.db,
             values={
                 "user_id": position.user_id.value,
                 "book_id": position.book_id.value,
@@ -85,14 +84,13 @@ class WebReadingPositionStore:
         return _row_to_domain(row) if row else None
 
 
-def _record_statement(dialect: str, values: dict[str, Any], written_at: datetime) -> Executable:
+def _record_statement(db: AsyncSession, values: dict[str, Any], written_at: datetime) -> Executable:
     """The one statement a position write is, weighing both clocks at once.
 
     Which clock settles what, and why one field cannot do both, is
     :class:`WebReadingPosition`'s docstring.
     """
-    insert = postgresql_insert if dialect == "postgresql" else sqlite_insert
-    stmt = insert(WebReadingPositionORM).values(**values)
+    stmt = dialect_insert(db, WebReadingPositionORM).values(**values)
     advances = stmt.excluded.recorded_at >= WebReadingPositionORM.recorded_at
     return stmt.on_conflict_do_update(
         index_elements=["user_id", "book_id"],

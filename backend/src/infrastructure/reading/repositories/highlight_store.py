@@ -5,8 +5,6 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import and_, delete, insert, inspect, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, raiseload
 
@@ -14,7 +12,7 @@ from src.application.reading.protocols.highlight_store import DeviceEdit
 from src.domain.common.value_objects import BookId, ContentHash, HighlightId, TagId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
-from src.infrastructure.common.sql import is_postgres
+from src.infrastructure.common.sql import dialect_insert
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.mappers.highlight_mapper import HighlightMapper
 from src.infrastructure.reading.orm.associations import highlight_tags
@@ -215,9 +213,8 @@ class HighlightStore:
             )
             .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
         )
-        insert_link = pg_insert if is_postgres(self.db) else sqlite_insert
         linked = await self.db.scalar(
-            insert_link(highlight_tags)
+            dialect_insert(self.db, highlight_tags)
             .from_select(["highlight_id", "tag_id"], owned_pair)
             .on_conflict_do_nothing()
             .returning(highlight_tags.c.highlight_id)
