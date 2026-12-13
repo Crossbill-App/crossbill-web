@@ -1309,15 +1309,15 @@ test('a passage extended across a page turn is highlighted from its first words 
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
   const chapter = visibleFrame(document)!.contentDocument!;
-  const anchor = paragraphsOnThePage(chapter)[0];
-  selectInBook(document, 'rarest and purest', anchor);
+  const firstParagraph = paragraphsOnThePage(chapter)[0];
+  selectInBook(document, 'rarest and purest', firstParagraph);
   await screen
     .getByRole('toolbar', { name: 'Selected text' })
     .getByRole('button', { name: 'Extend' })
     .click();
 
   await screen.getByRole('button', { name: 'Next page' }).click();
-  await expect.poll(() => paragraphsOnThePage(chapter)[0]).toBeGreaterThan(anchor);
+  await expect.poll(() => paragraphsOnThePage(chapter)[0]).toBeGreaterThan(firstParagraph);
   tapAt(chapter, endOf(rangeOver(chapter, 'generosity', paragraphsOnThePage(chapter)[0])));
   await pressHighlight(screen);
 
