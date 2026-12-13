@@ -82,7 +82,6 @@ export const chapterHintForChapter = (
   // chapter under it is where it starts.
   chapterHint(chapters, (chapter) => chapter.id === chapterId, true);
 
-/** The first entry beneath this one that is somewhere to go. */
 const firstEntryUnder = (parent: EbookTocEntry) => flattenToc(parent.children).find(isNavigable);
 
 const chapterEntry = (toc: EbookTocEntry[], hint: ChapterHint | null) => {

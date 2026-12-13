@@ -232,10 +232,10 @@ def _nav_entries(ordered_list: etree._Element, nav_dir: str) -> tuple[TocEntry, 
         link = item.find("a")
         href = link.get("href") if link is not None else None
         if sublist is not None:
-            heading = link if link is not None else item.find("span")
+            label = link if link is not None else item.find("span")
             entries.append(
                 TocEntry(
-                    _text_content(heading) if heading is not None else "",
+                    _text_content(label) if label is not None else "",
                     _entry_href(nav_dir, href),
                     _nav_entries(sublist, nav_dir),
                 )
