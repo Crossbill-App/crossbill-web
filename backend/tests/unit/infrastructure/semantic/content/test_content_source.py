@@ -103,7 +103,7 @@ def content_source(db_session: AsyncSession) -> ContentSource:
 
 
 class TestGetEmbeddable:
-    async def test_note_resolves_text_hash_user_and_single_book(
+    async def test_note_carries_text_hash_user_and_single_book(
         self, content_source: ContentSource, db_session: AsyncSession
     ) -> None:
         book = await _add_book(db_session)
@@ -140,7 +140,7 @@ class TestGetEmbeddable:
         assert emb is not None
         assert emb.book_id is None
 
-    async def test_highlight_resolves_text_user_and_book(
+    async def test_highlight_carries_text_user_and_book(
         self, content_source: ContentSource, db_session: AsyncSession
     ) -> None:
         book = await _add_book(db_session)
@@ -267,7 +267,7 @@ class TestFindUnitsNeedingEmbedding:
 
 
 class TestGetEmbeddableMany:
-    async def test_resolves_a_batch_and_omits_dead_sources(
+    async def test_builds_a_batch_and_omits_dead_sources(
         self, content_source: ContentSource, db_session: AsyncSession
     ) -> None:
         book = await _add_book(db_session)

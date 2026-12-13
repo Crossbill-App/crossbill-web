@@ -121,10 +121,10 @@ class GlobalSearchResultsView(RankedContentGroupsView):
 
 
 class SearchHydrationQueryProtocol(Protocol):
-    """Port for resolving hits into renderable items, one method per content type.
+    """Port for hydrating hits into renderable items, one method per content type.
 
     Each method preserves the ranking order of ``hits`` and drops any hit whose
-    source row does not resolve -- which is what makes "deleted content never
+    source row is gone or soft-deleted -- which is what makes "deleted content never
     surfaces" true (ADR-0002's consistency model, rule 2). ``user_id`` is
     enforced again here rather than trusted from the scan.
     """
@@ -132,19 +132,19 @@ class SearchHydrationQueryProtocol(Protocol):
     async def highlights(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Resolve highlight hits, dropping any that are gone or soft-deleted."""
+        """Hydrate highlight hits, dropping any that are gone or soft-deleted."""
         ...
 
     async def notes(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Resolve note hits together with the books each links to."""
+        """Hydrate note hits together with the books each links to."""
         ...
 
     async def digests(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[DigestSearchView, ...]:
-        """Resolve digest hits, carrying their chapter and book context."""
+        """Hydrate digest hits, carrying their chapter and book context."""
         ...
 
 
@@ -153,7 +153,7 @@ async def hydrate_by_content_type(
     hydration: SearchHydrationQueryProtocol,
     user_id: int,
 ) -> RankedContentGroupsView:
-    """Resolve an already-chosen page, one hydration query per content type.
+    """Hydrate an already-chosen page, one hydration query per content type.
 
     Both ranked reads end here. ``/related`` calls it directly because it cannot
     hydrate a type until every type has been ranked -- its per-book cap is gated
