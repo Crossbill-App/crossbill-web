@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Annotated
 
 from pydantic import AfterValidator, BaseModel, Field
 
+from src.infrastructure.common.ereader_book_id import EreaderBookIdField
+
 if TYPE_CHECKING:
     # Import at runtime is handled below to avoid circular imports
     pass
@@ -104,13 +106,7 @@ class ReadingSessionPushItem(BaseModel):
 class ReadingSessionPushRequest(BaseModel):
     """Schema for a Push of one book's Reading Sessions from KOReader."""
 
-    ereader_book_id: str = Field(
-        ...,
-        min_length=1,
-        max_length=255,
-        validation_alias="client_book_id",
-        description="The E-reader Book ID: the id the e-reader names the book by",
-    )
+    ereader_book_id: EreaderBookIdField
     sessions: list[ReadingSessionPushItem] = Field(
         ..., min_length=1, description="List of Reading Sessions for this book"
     )

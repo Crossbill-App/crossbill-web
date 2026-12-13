@@ -3,7 +3,7 @@
 from contextlib import suppress
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Path, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 
 from src.application.library.commands.book_management.create_book_from_epub_use_case import (
     CreateBookFromEpubUseCase,
@@ -27,6 +27,7 @@ from src.infrastructure.common.client_version import (
     require_koreader_plugin,
 )
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.ereader_book_id import EreaderBookIdForm, EreaderBookIdPath
 from src.infrastructure.common.schemas import CollectionResponse
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.library.routers.epub_upload import read_epub_upload
@@ -64,7 +65,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
 )
 async def upload_book(
     epub: Annotated[UploadFile, File(...)],
-    ereader_book_id: Annotated[str, Form(alias="client_book_id", min_length=1, max_length=255)],
+    ereader_book_id: EreaderBookIdForm,
     current_user: Annotated[User, Depends(get_current_user)],
     page_count: Annotated[int | None, Form(ge=1)] = None,
     create_use_case: CreateBookFromEpubUseCase = Depends(
@@ -101,7 +102,7 @@ async def upload_book(
     status_code=status.HTTP_200_OK,
 )
 async def get_book_metadata(
-    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
+    ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderMetadataUseCase = Depends(
         inject_use_case(container.library.get_ereader_metadata_use_case)
@@ -132,7 +133,7 @@ async def get_book_metadata(
     status_code=status.HTTP_200_OK,
 )
 async def get_ereader_book_digest(
-    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
+    ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookDigestsUseCase = Depends(
         inject_use_case(container.reading.get_ereader_book_digests_use_case)
@@ -183,7 +184,7 @@ async def get_ereader_book_digest(
     status_code=status.HTTP_200_OK,
 )
 async def get_ereader_book_highlights(
-    ereader_book_id: Annotated[str, Path(alias="client_book_id")],
+    ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookHighlightsUseCase = Depends(
         inject_use_case(container.reading.get_ereader_book_highlights_use_case)
