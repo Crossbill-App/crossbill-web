@@ -11,7 +11,7 @@
  * indentation of its markup between elements, and none of that is text anyone
  * reading the book can see, so collapsing keeps the context's few characters
  * for words. The backend's `crossbill-location` drops all whitespace from both
- * sides of its comparison, so it resolves a quote whether or not a break between
+ * sides of its comparison, so it places a quote whether or not a break between
  * blocks reads as a space (ADR-0004 §4).
  */
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';

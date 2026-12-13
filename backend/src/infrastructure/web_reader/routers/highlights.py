@@ -55,7 +55,7 @@ async def create_highlight(
 ) -> CreatedHighlightResponse:
     """Store a passage the reader selected in the browser.
 
-    The selection is converted to the canonical KOReader xpoints before anything
+    The selection is placed as the canonical KOReader xpoints before anything
     is stored and refused with 422 if the book does not hold the selected text, or
     holds it in so many places that which one was meant cannot be said. What is
     stored is an ordinary highlight, so it reaches the e-reader through the sync

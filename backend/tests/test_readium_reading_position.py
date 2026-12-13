@@ -40,8 +40,8 @@ CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"
 MEDIA_TYPE = "application/xhtml+xml"
 
-# One sentence per chapter that occurs nowhere else in the book, and the place each
-# one resolves to. `THE_SAME_TWICE` is chapter one's repeated sentence.
+# One sentence per chapter that occurs nowhere else in the book, and where each one
+# is placed. `THE_SAME_TWICE` is chapter one's repeated sentence.
 CH1_QUOTE = "Nothing else in the house moved"
 CH1_XPOINT = "/body/DocFragment[1]/body/div/p[4]/text().0"
 CH1_SELECTOR = "#intro > p:nth-child(5)"
@@ -274,7 +274,7 @@ async def test_a_write_the_server_clock_cannot_separate_is_answered_not_refused(
     assert body["xpoint"] == CH2_XPOINT
 
 
-async def test_a_locator_that_will_not_convert_is_rejected_and_stores_nothing(
+async def test_a_locator_that_cannot_be_placed_is_rejected_and_stores_nothing(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     response = await write(client, readable_book, locator("resources/OEBPS/chapter9.xhtml"))
@@ -325,7 +325,7 @@ async def test_a_textless_locator_naming_only_an_element_is_rejected(
     assert refusal_events(logs) == ["refusing_unplaceable_locator"]
 
 
-async def test_a_textless_locator_resolves_through_its_progression_whatever_element_it_names(
+async def test_a_textless_locator_is_placed_by_its_progression_whatever_element_it_names(
     client: AsyncClient, readable_book: models.Book, clock: Clock
 ) -> None:
     body = await accepted(

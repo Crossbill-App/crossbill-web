@@ -353,5 +353,5 @@ device wrote, at its `end_time`. A tie goes to the browser's position.
 - **A synced Reading Session's times are normalised to UTC at the schema**,
   because they are compared with a browser's clock. A time sent without a UTC
   offset is read as UTC.
-- **A Stop that no longer resolves gives way.** Resume logs
+- **A Stop the book no longer holds gives way.** Resume logs
   `resume_stop_not_placed` and answers the browser's position, or none.

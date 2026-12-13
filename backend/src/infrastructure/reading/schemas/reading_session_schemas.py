@@ -94,7 +94,7 @@ class ReadingSessionPushItem(BaseModel):
         ...,
         min_length=1,
         description=(
-            "The Reading Session's Page Views. One that does not resolve in the "
+            "The Reading Session's Page Views. One that cannot be placed in the "
             "book, or lasts longer than a day, is refused; a Reading Session left with "
             "none is refused. The Reading Session stopped at the start of the one shown last."
         ),

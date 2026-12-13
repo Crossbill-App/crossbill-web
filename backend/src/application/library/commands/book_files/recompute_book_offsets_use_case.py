@@ -150,7 +150,7 @@ class RecomputeBookOffsetsUseCase:
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
         # Off the event loop, which the worker shares with the app: placing
-        # every row of a book resolves each of its xpoints against the EPUB.
+        # every row of a book looks up each of its xpoints in the EPUB.
         update = await asyncio.to_thread(_recomputed, book_locations, rows)
         for chapter_id, xpoint in rows.chapters_in_toc_order:
             if chapter_id not in update.chapters:

@@ -61,7 +61,7 @@ def anchor_locator(locator: BrowserLocatorSchema) -> Locator:
     The href is the one translation that matters: every href a navigator ever saw came
     out of the manifest or the position list, so it names this endpoint's URL for a
     file rather than the file's path inside the container -- and the container path is
-    what a conversion against the EPUB resolves.
+    what placing a Locator in the EPUB looks up.
 
     Takes the input locator of any write the browser makes, a reading position or a
     selection, since a selection is that same document with its quote required.
