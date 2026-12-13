@@ -68,7 +68,7 @@
       "quizMe": "Quiz me",
       "chatAboutChapter": "Chat about the chapter",
       "generateDigest": "Generate digest",
-      "regenerateDigest": "Regenerate summary and questions",
+      "regenerateDigest": "Regenerate digest",
       "regenerateConfirm": {
         "confirm": "Regenerate",
         "message": "Regenerating this chapter replaces its summary, key points, and questions. Any saved answers to the current questions will be deleted."

@@ -18,7 +18,7 @@ if you wrote one.
 
 - To generate a digest, open a chapter and choose **Generate digest**. The
   summary and key points appear in the chapter with the date they were made.
-- To replace a digest, choose **Regenerate**.
+- To replace a digest, choose **Regenerate digest**.
 - To generate digests for the whole book, choose **Generate missing digests**.
   The tab shows the progress, and you can cancel the run.
 

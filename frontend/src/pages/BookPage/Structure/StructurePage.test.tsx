@@ -566,7 +566,7 @@ test('regenerating one chapter warns before replacing its questions and answers'
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=11' });
   await userEvent.click(
-    screen.getByRole('dialog').getByRole('button', { name: 'Regenerate summary and questions' })
+    screen.getByRole('dialog').getByRole('button', { name: 'Regenerate digest' })
   );
 
   const confirmation = screen.getByRole('alertdialog');
