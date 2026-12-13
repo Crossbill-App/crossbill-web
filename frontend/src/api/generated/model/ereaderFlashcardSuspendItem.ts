@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export interface EreaderFlashcardSuspend {
+export interface EreaderFlashcardSuspendItem {
   flashcard_id: number;
   action: 'suspend';
 }

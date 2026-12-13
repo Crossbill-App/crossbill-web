@@ -74,7 +74,7 @@ async def upload_book(
         inject_use_case(container.library.get_ereader_metadata_use_case)
     ),
 ) -> EreaderBookMetadata:
-    """Create a book from its EPUB under the device's client_book_id, in one call.
+    """Create a book from its EPUB under the e-reader's client_book_id, in one call.
 
     Title, author and language come from the file. A book already in the library
     is left as it is, and its metadata is returned all the same.
@@ -193,8 +193,8 @@ async def get_ereader_book_highlights(
     Get every highlight of a book by client_book_id.
 
     The server is the master copy: this returns all live highlights of the book,
-    including ones made on other devices and ones the device has already seen.
-    Deleted highlights are omitted, so a device that removes what it cannot find
+    including ones made on other devices and ones the e-reader has already seen.
+    Deleted highlights are omitted, so an e-reader that removes what it cannot find
     here converges on the server's set.
 
     \f

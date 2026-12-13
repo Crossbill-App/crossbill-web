@@ -56,7 +56,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Create a book from its EPUB under the device's client_book_id, in one call.
+ * Create a book from its EPUB under the e-reader's client_book_id, in one call.
  *
  * Title, author and language come from the file. A book already in the library
  * is left as it is, and its metadata is returned all the same.
@@ -582,8 +582,8 @@ export function useGetEreaderBookDigestSuspense<
  * Get every highlight of a book by client_book_id.
  *
  * The server is the master copy: this returns all live highlights of the book,
- * including ones made on other devices and ones the device has already seen.
- * Deleted highlights are omitted, so a device that removes what it cannot find
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted highlights are omitted, so an e-reader that removes what it cannot find
  * here converges on the server's set.
  * @summary Get Ereader Book Highlights
  */
@@ -810,9 +810,9 @@ export function useGetEreaderBookHighlightsSuspense<
 }
 
 /**
- * Every active flashcard of a book, for the device to review as a Reading Session starts.
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
- * The device shows a new card, or one whose `due` has passed by its own clock.
+ * The e-reader shows a new card, or one whose `due` has passed by its own clock.
  * Raises 404 if no book matches client_book_id.
  * @summary Get Ereader Book Flashcards
  */
@@ -1039,7 +1039,7 @@ export function useGetEreaderBookFlashcardsSuspense<
 }
 
 /**
- * Record the ratings and suspends the device queued; a re-sent entry changes nothing.
+ * Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing.
  * @summary Record Ereader Flashcard Reviews
  */
 export const recordEreaderFlashcardReviews = (

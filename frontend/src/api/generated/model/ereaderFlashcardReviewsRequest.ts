@@ -4,13 +4,13 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { EreaderFlashcardRating } from './ereaderFlashcardRating.ts';
-import type { EreaderFlashcardSuspend } from './ereaderFlashcardSuspend.ts';
+import type { EreaderFlashcardReviewItem } from './ereaderFlashcardReviewItem.ts';
+import type { EreaderFlashcardSuspendItem } from './ereaderFlashcardSuspendItem.ts';
 
 /**
- * Ratings and suspends made on the device, oldest first.
+ * Ratings and suspends made on the e-reader, oldest first.
  */
 export interface EreaderFlashcardReviewsRequest {
   /** @maxItems 1000 */
-  reviews: (EreaderFlashcardRating | EreaderFlashcardSuspend)[];
+  reviews: (EreaderFlashcardReviewItem | EreaderFlashcardSuspendItem)[];
 }

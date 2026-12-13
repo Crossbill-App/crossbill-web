@@ -10,7 +10,7 @@ from src.domain.reading.exceptions import BookNotFoundError
 
 
 class GetEreaderBookHighlightsUseCase:
-    """Serve a book's highlights to the device that identifies it by client id."""
+    """Serve a book's highlights to the e-reader that identifies it by client id."""
 
     def __init__(
         self,

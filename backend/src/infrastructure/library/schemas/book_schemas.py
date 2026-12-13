@@ -100,7 +100,7 @@ class BookWithHighlightCount(BaseModel):
     updated_at: datetime
     last_viewed: datetime | None = None
     last_synced: datetime | None = Field(
-        None, description="When a device last successfully sent data for this book"
+        None, description="When an e-reader last successfully sent data for this book"
     )
 
     model_config = {"from_attributes": True}

@@ -6,10 +6,10 @@
  */
 
 /**
- * A single highlight as the device receives it back.
+ * A single highlight as the e-reader receives it back.
  *
  * ``note`` is the note written on the e-reader, not a Crossbill note.
- * ``datetime_updated`` is when it was last edited on a device, null until it
+ * ``datetime_updated`` is when it was last edited on an e-reader, null until it
  * has been. ``device_color`` and ``device_style`` are the highlight's Colour and
  * Drawing Style, under the names released plugins read.
  */

@@ -8,7 +8,7 @@ from src.domain.common.value_objects.ids import UserId
 
 
 class GetRecentBooksUseCase:
-    """Serve the books the user last opened or a device last synced."""
+    """Serve the books the user last opened or an e-reader last synced."""
 
     def __init__(self, book_list_query: BookListQueryProtocol) -> None:
         self.book_list_query = book_list_query

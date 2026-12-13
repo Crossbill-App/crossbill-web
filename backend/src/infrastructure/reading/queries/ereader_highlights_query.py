@@ -1,6 +1,6 @@
 """Query adapter for the ereader's highlight list.
 
-The device needs a highlight's text, where it sits in the book and how it was
+The e-reader needs a highlight's text, where it sits in the book and how it was
 drawn -- two tables, neither of which it wants as an aggregate. One select with
 an outer join covers it.
 """
@@ -24,7 +24,7 @@ class EreaderHighlightsQuery:
     async def list_for_book(
         self, book_id: BookId, user_id: UserId
     ) -> tuple[EreaderHighlightView, ...]:
-        """Return the book's device-visible highlights, in the order they sit in the book.
+        """Return the book's e-reader-visible highlights, in the order they sit in the book.
 
         Two states withhold a highlight here. Soft deletion takes it off the web
         as well; withholding keeps it on the web, with its flashcards

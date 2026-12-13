@@ -7,7 +7,7 @@
 import type { RatingPreviews } from './ratingPreviews.ts';
 
 /**
- * An active flashcard as the device caches it.
+ * An active flashcard as the e-reader caches it.
  */
 export interface EreaderFlashcard {
   id: number;
