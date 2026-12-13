@@ -92,12 +92,12 @@ export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
       value: formatSeconds(data.total_reading_seconds),
       label: t('book.statistics.stats.timeRead'),
     },
-    { value: String(data.reading_session_count), label: t('common.entities.sessions') },
+    { value: String(data.reading_session_count), label: t('common.entities.readingSessions') },
     ...(data.average_reading_session_seconds != null
       ? [
           {
             value: formatSeconds(data.average_reading_session_seconds),
-            label: t('book.statistics.stats.averageSession'),
+            label: t('book.statistics.stats.averageReadingSession'),
           },
         ]
       : []),
