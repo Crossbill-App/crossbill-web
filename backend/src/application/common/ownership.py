@@ -64,7 +64,7 @@ async def require_book_if_given(
     book_id: int | None,
     user_id: UserId,
 ) -> BookId | None:
-    """Check a user owns the book a list is narrowed to, if it is narrowed to one."""
+    """If a list is narrowed to a book, check that book belongs to the user."""
     if book_id is None:
         return None
     await require_book(book_repository, BookId(book_id), user_id)

@@ -19,7 +19,7 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
     """Repository for Bookmark domain entities.
 
     Bookmarks carry no ``user_id`` column, so ownership is enforced through a
-    join to the bookmarked highlight (see :meth:`_ownership_filter`).
+    join to the bookmarked highlight (see :meth:`_scope_to_user`).
     ``delete_in_book`` narrows the inherited ``delete`` to one book; ``save`` is
     overridden because bookmarks are immutable.
     """
@@ -28,15 +28,15 @@ class BookmarkRepository(BaseRepository[Bookmark, BookmarkORM]):
         self.mapper = BookmarkMapper()
         super().__init__(db, BookmarkORM, self.mapper)
 
-    def _ownership_filter(self, stmt: Select[Any], user_id: UserId) -> Select[Any]:
-        """Scope bookmarks to their owner via the highlight they bookmark."""
+    def _scope_to_user(self, stmt: Select[Any], user_id: UserId) -> Select[Any]:
+        """Scope bookmarks to the user via the highlight they bookmark."""
         return stmt.join(HighlightORM, BookmarkORM.highlight_id == HighlightORM.id).where(
             HighlightORM.user_id == user_id.value
         )
 
     async def find_book_id(self, bookmark_id: BookmarkId, user_id: UserId) -> BookId | None:
         """Find the book a user's bookmark is in, which is its highlight's book."""
-        stmt = self._ownership_filter(
+        stmt = self._scope_to_user(
             select(HighlightORM.book_id).select_from(BookmarkORM), user_id
         ).where(BookmarkORM.id == bookmark_id.value)
         book_id = (await self.db.execute(stmt)).scalar_one_or_none()
