@@ -1,4 +1,3 @@
-import type { EbookChapterProgress } from '@/components/reader/engine/EbookReader.ts';
 import type { readerPageColors } from '@/components/reader/preferences/readerPreferences.ts';
 import { BookCoverIcon, PagesLeftIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
@@ -9,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 export interface ReaderFooterProps {
   progression: number | undefined;
-  chapterProgress: EbookChapterProgress | null;
+  pagesLeftInChapter: number | null;
   colors: ReturnType<typeof readerPageColors>;
 }
 
@@ -37,7 +36,7 @@ const FooterStat = ({ Icon, label, value, colors }: FooterStatProps) => (
 );
 
 /** The strip under the page: how much of the chapter is left, and how far into the book. */
-export const ReaderFooter = ({ progression, chapterProgress, colors }: ReaderFooterProps) => {
+export const ReaderFooter = ({ progression, pagesLeftInChapter, colors }: ReaderFooterProps) => {
   const { t } = useTranslation();
 
   return (
@@ -61,11 +60,11 @@ export const ReaderFooter = ({ progression, chapterProgress, colors }: ReaderFoo
       }}
     >
       <Box>
-        {chapterProgress && (
+        {pagesLeftInChapter !== null && (
           <FooterStat
             Icon={PagesLeftIcon}
             label={t('reader.footer.pagesLeftInChapter')}
-            value={String(chapterProgress.pagesLeft)}
+            value={String(pagesLeftInChapter)}
             colors={colors}
           />
         )}

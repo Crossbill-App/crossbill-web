@@ -1,8 +1,8 @@
 import type { EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
 import {
-  chapterProgressAt,
   chapterStartsIn,
-} from '@/components/reader/engine/readium/chapterProgress.ts';
+  pagesLeftInChapterAt,
+} from '@/components/reader/engine/readium/pagesLeftInChapter.ts';
 import { Locator } from '@readium/shared';
 import { expect, test } from 'vitest';
 
@@ -47,7 +47,7 @@ const layout = (page: number, pageCount: number, sectionStarts: number[] = []) =
 });
 
 const pagesLeft = (locator: Locator, onScreen: ReturnType<typeof layout>) =>
-  chapterProgressAt(locator, onScreen, STARTS, POSITIONS)?.pagesLeft;
+  pagesLeftInChapterAt(locator, onScreen, STARTS, POSITIONS);
 
 test('a chapter starts at each resource the contents link to, sections and all', () => {
   expect(STARTS).toEqual([1, 2, 5]);
@@ -73,8 +73,8 @@ test('the pages before the first chapter count as a chapter of their own', () =>
   expect(pagesLeft(at(COVER, 1), layout(0, 1))).toBe(0);
 });
 
-test('a place with no position number has no chapter progress', () => {
+test('a place with no position number has no count of pages left in its chapter', () => {
   const nowhere = new Locator({ href: CHAPTER_TWO, type: 'application/xhtml+xml' });
 
-  expect(chapterProgressAt(nowhere, layout(0, 10), STARTS, POSITIONS)).toBeNull();
+  expect(pagesLeftInChapterAt(nowhere, layout(0, 10), STARTS, POSITIONS)).toBeNull();
 });

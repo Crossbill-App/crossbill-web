@@ -236,7 +236,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
 
       <ReaderFooter
         progression={book.location?.locations.totalProgression}
-        chapterProgress={book.chapterProgress}
+        pagesLeftInChapter={book.pagesLeftInChapter}
         colors={pageColors}
       />
 

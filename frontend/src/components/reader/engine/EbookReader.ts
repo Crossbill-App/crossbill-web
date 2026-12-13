@@ -81,18 +81,6 @@ export interface EbookTocEntry {
   children: EbookTocEntry[];
 }
 
-/**
- * How much of the chapter is left, in screen pages at the current size and font.
- *
- * A chapter runs from a resource the contents link to up to the next one, so
- * sections inside one file count toward the chapter that file starts, and
- * whatever comes before the first linked resource is a chapter of its own.
- */
-export interface EbookChapterProgress {
-  /** Page turns to the chapter's last page; 0 on it. */
-  pagesLeft: number;
-}
-
 /** What a book says about itself once it is on screen. */
 export interface OpenedEbook {
   pageCount: number;
@@ -100,8 +88,15 @@ export interface OpenedEbook {
   /** The contents entry the book opened at, or null where none covers it. */
   tocHref: string | null;
   location: EbookLocation;
-  /** Null for a book with no position list. */
-  chapterProgress: EbookChapterProgress | null;
+  /**
+   * Page turns to the chapter's last page, in screen pages at the current size
+   * and font; 0 on it. Null for a book with no position list.
+   *
+   * A chapter runs from a resource the contents link to up to the next one, so
+   * sections inside one file count toward the chapter that file starts, and
+   * whatever comes before the first linked resource is a chapter of its own.
+   */
+  pagesLeftInChapter: number | null;
   /** Whether the place asked for named a resource this publication has; `'start'`
    * says the book opened at its beginning instead, and is what an apology hangs on. */
   landedAt: 'requested' | 'start';
@@ -185,8 +180,8 @@ export interface EbookReader {
   onPageTurnRequested(listener: (direction: PageTurnDirection) => void): () => void;
   /** The reader has moved into a different contents entry; `OpenedEbook.tocHref` is the first. */
   onTocEntryChanged(listener: (href: string | null) => void): () => void;
-  /** A page turn or a reflow moved the reader; `OpenedEbook.chapterProgress` is the first. */
-  onChapterProgressChanged(listener: (progress: EbookChapterProgress | null) => void): () => void;
+  /** A page turn or a reflow moved the reader; `OpenedEbook.pagesLeftInChapter` is the first. */
+  onPagesLeftInChapterChanged(listener: (pages: number | null) => void): () => void;
   /** Once per Page View, a relayout included; `null` for a page with no text to measure. */
   onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void;
   destroy(): Promise<void>;

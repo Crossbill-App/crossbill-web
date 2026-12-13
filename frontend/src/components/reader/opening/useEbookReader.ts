@@ -1,7 +1,6 @@
 import {
   PublicationUnavailableError,
   type EbookAppearance,
-  type EbookChapterProgress,
   type EbookDecoration,
   type EbookLocation,
   type EbookPageView,
@@ -69,7 +68,7 @@ export interface EbookReaderState {
   /** The contents entry covering where the reader is, or null where none does. */
   currentTocHref: string | null;
   /** Null until a book with page numbers is on screen. */
-  chapterProgress: EbookChapterProgress | null;
+  pagesLeftInChapter: number | null;
   /** Whether the book opened where it was asked to; null until one is on screen. */
   landedAt: OpenedEbook['landedAt'] | null;
   /** Null until a book is on screen: only an engine with one can report it. */
@@ -119,7 +118,7 @@ export const useEbookReader = ({
   const [opened, setOpened] = useState<OpenedEbook | null>(null);
   const [location, setLocation] = useState<EbookLocation | null>(null);
   const [currentTocHref, setCurrentTocHref] = useState<string | null>(null);
-  const [chapterProgress, setChapterProgress] = useState<EbookChapterProgress | null>(null);
+  const [pagesLeftInChapter, setPagesLeftInChapter] = useState<number | null>(null);
   const [selection, setSelection] = useState<EbookSelection | null>(null);
   const [attempt, setAttempt] = useState(0);
   const readerRef = useRef<EbookReader | null>(null);
@@ -177,7 +176,7 @@ export const useEbookReader = ({
       reader.onPageViewShown((pageView) => reportPageView(pageView)),
       reader.onSelectionChanged(setSelection),
       reader.onTocEntryChanged(setCurrentTocHref),
-      reader.onChapterProgressChanged(setChapterProgress),
+      reader.onPagesLeftInChapterChanged(setPagesLeftInChapter),
       reader.onDecorationActivated((id) => activateDecoration(id)),
       reader.onLinkFollowed(() => followLink()),
       reader.onSelectionExtensionRefused(() => refuseExtension()),
@@ -198,7 +197,7 @@ export const useEbookReader = ({
       setOpened(opened);
       setLocation(opened.location);
       setCurrentTocHref(opened.tocHref);
-      setChapterProgress(opened.chapterProgress);
+      setPagesLeftInChapter(opened.pagesLeftInChapter);
       const destination = finishTheLanding(opened);
       if (destination) {
         // A move that never finishes still owes the reader the book, where it opened.
@@ -281,7 +280,7 @@ export const useEbookReader = ({
     // Nothing from the last attempt survives into the new one.
     setOpened(null);
     setCurrentTocHref(null);
-    setChapterProgress(null);
+    setPagesLeftInChapter(null);
     setAttempt((count) => count + 1);
   }, []);
 
@@ -303,7 +302,7 @@ export const useEbookReader = ({
     location,
     toc: opened?.toc ?? NO_TOC,
     currentTocHref,
-    chapterProgress,
+    pagesLeftInChapter,
     landedAt: opened?.landedAt ?? null,
     fontSizeRange: opened?.fontSizeRange ?? null,
     selection,
