@@ -26,7 +26,7 @@ from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
 from src.infrastructure.reading.repositories.highlight_repository import HighlightRepository
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
-from src.models import Book, Tag
+from src.models import Book, Tag, User
 from src.models import Highlight as HighlightORM
 from tests.conftest import device_datetime, recorded_statements
 
@@ -194,3 +194,51 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
         assert with_relations is not None
         tag_ids[highlight.id] = [t.id.value for t in with_relations[2]]
     assert tag_ids == {first.id: [], second.id: [test_tag.id]}
+
+
+async def test_linking_a_tag_takes_one_statement(
+    db_session: AsyncSession, store: HighlightStore, test_book: Book, test_tag: Tag
+) -> None:
+    (highlight,) = await store.insert([a_highlight(test_book, 1)])
+
+    with recorded_statements(db_session) as statements:
+        first = await store.add_tag_to_highlight(highlight.id, TagId(test_tag.id), READER)
+        again = await store.add_tag_to_highlight(highlight.id, TagId(test_tag.id), READER)
+
+    assert (first, again) == (True, False)
+    assert [statement.split()[0] for statement in statements] == ["INSERT", "INSERT"]
+
+
+async def test_unlinking_a_tag_takes_one_statement(
+    db_session: AsyncSession, store: HighlightStore, test_book: Book, test_tag: Tag
+) -> None:
+    (highlight,) = await store.insert([a_highlight(test_book, 1)])
+    await store.add_tag_to_highlight(highlight.id, TagId(test_tag.id), READER)
+
+    with recorded_statements(db_session) as statements:
+        first = await store.remove_tag_from_highlight(highlight.id, TagId(test_tag.id), READER)
+        again = await store.remove_tag_from_highlight(highlight.id, TagId(test_tag.id), READER)
+
+    assert (first, again) == (True, False)
+    assert [statement.split()[0] for statement in statements] == ["DELETE", "DELETE"]
+
+
+async def test_no_link_is_made_or_taken_across_readers(
+    db_session: AsyncSession,
+    store: HighlightStore,
+    highlights: HighlightRepository,
+    test_book: Book,
+    test_tag: Tag,
+    other_user: User,
+) -> None:
+    (highlight,) = await store.insert([a_highlight(test_book, 1)])
+    stranger = UserId(other_user.id)
+    tag = TagId(test_tag.id)
+
+    assert await store.add_tag_to_highlight(highlight.id, tag, stranger) is False
+    await store.add_tag_to_highlight(highlight.id, tag, READER)
+    assert await store.remove_tag_from_highlight(highlight.id, tag, stranger) is False
+
+    with_relations = await highlights.find_by_id_with_relations(highlight.id, READER)
+    assert with_relations is not None
+    assert [t.id.value for t in with_relations[2]] == [test_tag.id]

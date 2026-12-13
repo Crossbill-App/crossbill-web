@@ -91,7 +91,8 @@ class HighlightRepository:
             .where(HighlightORM.id == highlight_id.value)
             .where(HighlightORM.user_id == user_id.value)
         )
-        result = await self.db.execute(stmt)
+        # populate_existing, so links a statement wrote earlier in the request are read as stored.
+        result = await self.db.execute(stmt, execution_options={"populate_existing": True})
         orm_model = result.unique().scalar_one_or_none()
 
         if not orm_model:

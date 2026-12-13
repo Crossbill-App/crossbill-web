@@ -4,16 +4,20 @@ from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, insert, inspect, select, update
+from sqlalchemy import and_, delete, insert, inspect, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import noload, raiseload, selectinload
+from sqlalchemy.orm import noload, raiseload
 
 from src.application.reading.protocols.highlight_store import DeviceEdit
 from src.domain.common.value_objects import BookId, ContentHash, HighlightId, TagId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
+from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.mappers.highlight_mapper import HighlightMapper
+from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
@@ -203,43 +207,42 @@ class HighlightStore:
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
         """Link the tag to the highlight; False if either is not the user's or they are linked."""
-        found = await self._owned_highlight_and_tag(highlight_id, tag_id, user_id)
-        if found is None:
-            return False
-        highlight, tag = found
-        if tag in highlight.tags:
-            return False
-        highlight.tags.append(tag)
-        return True
+        owned_pair = (
+            select(HighlightORM.id, TagORM.id)
+            .join(
+                TagORM,
+                and_(TagORM.id == tag_id.value, TagORM.user_id == HighlightORM.user_id),
+            )
+            .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
+        )
+        insert_link = pg_insert if is_postgres(self.db) else sqlite_insert
+        linked = await self.db.scalar(
+            insert_link(highlight_tags)
+            .from_select(["highlight_id", "tag_id"], owned_pair)
+            .on_conflict_do_nothing()
+            .returning(highlight_tags.c.highlight_id)
+        )
+        return linked is not None
 
     async def remove_tag_from_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
-        """Unlink the tag from the highlight; False if either is not the user's or they are not linked."""
-        found = await self._owned_highlight_and_tag(highlight_id, tag_id, user_id)
-        if found is None:
-            return False
-        highlight, tag = found
-        if tag not in highlight.tags:
-            return False
-        highlight.tags.remove(tag)
-        return True
-
-    async def _owned_highlight_and_tag(
-        self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
-    ) -> tuple[HighlightORM, TagORM] | None:
-        """The user's highlight, its tags loaded, and their tag; None if either is not theirs."""
-        highlight_orm = await self.db.scalar(
-            select(HighlightORM)
-            .options(selectinload(HighlightORM.tags))
+        """Unlink the tag from the highlight; False if the highlight is not the user's or they are not linked."""
+        owned_highlight = (
+            select(HighlightORM.id)
             .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)
+            .exists()
         )
-        tag_orm = await self.db.scalar(
-            select(TagORM).where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
+        unlinked = await self.db.scalar(
+            delete(highlight_tags)
+            .where(
+                highlight_tags.c.highlight_id == highlight_id.value,
+                highlight_tags.c.tag_id == tag_id.value,
+                owned_highlight,
+            )
+            .returning(highlight_tags.c.highlight_id)
         )
-        if highlight_orm is None or tag_orm is None:
-            return None
-        return highlight_orm, tag_orm
+        return unlinked is not None
 
 
 def _insert_values(highlight: Highlight) -> dict[str, Any]:
