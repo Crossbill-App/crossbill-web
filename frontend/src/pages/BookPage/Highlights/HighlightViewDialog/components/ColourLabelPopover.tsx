@@ -22,7 +22,7 @@ const LABELABLE_COLOR_OPTIONS: readonly ColorOption[] = LABEL_COLORS.filter(
 const swatchFor = (color: string): string | null =>
   LABELABLE_COLOR_OPTIONS.find((option) => option.color === color)?.value ?? null;
 
-interface HighlightStyleContentProps {
+interface ColourLabelContentProps {
   bookId: number;
   highlightId: number;
   /** The colour the highlight is drawn in, by the name KOReader stores. */
@@ -31,13 +31,13 @@ interface HighlightStyleContentProps {
   onClose: () => void;
 }
 
-const HighlightStyleContent = ({
+const ColourLabelContent = ({
   bookId,
   highlightId,
   color,
   submitRef,
   onClose,
-}: HighlightStyleContentProps) => {
+}: ColourLabelContentProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
   const mutationErrorHandler = useMutationErrorHandler();
@@ -65,7 +65,7 @@ const HighlightStyleContent = ({
       },
       onError: (error: unknown) => {
         saveStatus.reset();
-        mutationErrorHandler(t('highlights.stylePopover.errors.changeColour'))(error);
+        mutationErrorHandler(t('highlights.colourLabelPopover.errors.changeColour'))(error);
       },
     },
   });
@@ -89,12 +89,12 @@ const HighlightStyleContent = ({
     colorMutation.mutate({ bookId, highlightId, data: { color: chosen } });
   };
 
-  const labelFor = t('highlights.stylePopover.labelFor', { colour: colorName(color) });
+  const labelFor = t('highlights.colourLabelPopover.labelFor', { colour: colorName(color) });
 
   return (
     <Box sx={{ p: 2, width: 300 }}>
       <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-        {t('highlights.stylePopover.title')}
+        {t('highlights.colourLabelPopover.title')}
       </Typography>
       <ColorSwatchPicker
         label={t('common.labels.highlightColour')}
@@ -126,7 +126,7 @@ const HighlightStyleContent = ({
   );
 };
 
-interface HighlightStylePopoverProps {
+interface ColourLabelPopoverProps {
   anchorEl: HTMLElement | null;
   open: boolean;
   onClose: () => void;
@@ -136,14 +136,14 @@ interface HighlightStylePopoverProps {
 }
 
 /** What a highlight is drawn with: its own colour, and the name of that colour. */
-export const HighlightStylePopover = ({
+export const ColourLabelPopover = ({
   anchorEl,
   open,
   onClose,
   bookId,
   highlightId,
   color,
-}: HighlightStylePopoverProps) => {
+}: ColourLabelPopoverProps) => {
   const submitRef = useRef<(() => void) | null>(null);
 
   const handleClose = () => {
@@ -160,7 +160,7 @@ export const HighlightStylePopover = ({
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}
     >
       {open && (
-        <HighlightStyleContent
+        <ColourLabelContent
           bookId={bookId}
           highlightId={highlightId}
           color={color}
