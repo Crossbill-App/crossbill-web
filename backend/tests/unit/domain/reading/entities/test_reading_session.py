@@ -130,7 +130,7 @@ class TestExtendedSession:
         with pytest.raises(DomainError):
             begun_from()
 
-    def test_adding_moves_the_end_and_the_stop_to_the_page_views_added(self) -> None:
+    def test_extending_moves_the_end_and_the_stop_to_the_page_views_it_brings(self) -> None:
         session = begun_from(shown(4, seconds=60, at=minutes_in(0)))
 
         session.extend(

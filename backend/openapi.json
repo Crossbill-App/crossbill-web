@@ -8544,98 +8544,6 @@
         "title": "HighlightColorLabel",
         "description": "A colour and the label it was just given."
       },
-      "HighlightCreate": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Text",
-            "description": "Highlighted text"
-          },
-          "datetime": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Datetime",
-            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
-          },
-          "start_xpoint": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Start Xpoint",
-            "description": "KOReader xpoint where the highlight starts"
-          },
-          "end_xpoint": {
-            "type": "string",
-            "minLength": 1,
-            "title": "End Xpoint",
-            "description": "KOReader xpoint where it ends"
-          },
-          "color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color",
-            "description": "Highlight color from KOReader (e.g. 'gray', 'yellow')"
-          },
-          "drawer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Drawer",
-            "description": "The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note",
-            "description": "Note attached to the highlight in KOReader"
-          },
-          "datetime_updated": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Datetime Updated",
-            "description": "When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree."
-          },
-          "is_new": {
-            "type": "boolean",
-            "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "text",
-          "datetime",
-          "start_xpoint",
-          "end_xpoint"
-        ],
-        "title": "HighlightCreate",
-        "description": "Schema for creating a Highlight."
-      },
       "HighlightDeleteRequest": {
         "properties": {
           "highlight_ids": {
@@ -8809,6 +8717,98 @@
         "title": "HighlightLocatorResponse",
         "description": "Where one highlight is in the book's EPUB."
       },
+      "HighlightPushItem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text",
+            "description": "Highlighted text"
+          },
+          "datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datetime",
+            "description": "When the highlight was made, on the device's own clock. Sent without a UTC offset because the e-reader does not know one; KOReader's 'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
+          },
+          "start_xpoint": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Start Xpoint",
+            "description": "KOReader xpoint where the highlight starts"
+          },
+          "end_xpoint": {
+            "type": "string",
+            "minLength": 1,
+            "title": "End Xpoint",
+            "description": "KOReader xpoint where it ends"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color",
+            "description": "Highlight color from KOReader (e.g. 'gray', 'yellow')"
+          },
+          "drawer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawer",
+            "description": "The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Note attached to the highlight in KOReader"
+          },
+          "datetime_updated": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datetime Updated",
+            "description": "When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree."
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "datetime",
+          "start_xpoint",
+          "end_xpoint"
+        ],
+        "title": "HighlightPushItem",
+        "description": "One highlight in a Push."
+      },
       "HighlightPushRequest": {
         "properties": {
           "client_book_id": {
@@ -8833,7 +8833,7 @@
           },
           "highlights": {
             "items": {
-              "$ref": "#/components/schemas/HighlightCreate"
+              "$ref": "#/components/schemas/HighlightPushItem"
             },
             "type": "array",
             "title": "Highlights",
@@ -10932,7 +10932,7 @@
           "datetime"
         ],
         "title": "SelectionHighlightCreate",
-        "description": "What the reader sends when they have highlighted a passage.\n\nNamed for the selection rather than for the highlight because the KOReader\nPush's own item is already ``HighlightCreate``, and two schemas of\nthat name would leave every generated client calling both by their full\nmodule paths."
+        "description": "What the reader sends when they have highlighted a passage."
       },
       "SendChatMessageRequest": {
         "properties": {

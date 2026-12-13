@@ -65,8 +65,8 @@ class HighlightBase(BaseModel):
     )
 
 
-class HighlightCreate(HighlightBase):
-    """Schema for creating a Highlight."""
+class HighlightPushItem(HighlightBase):
+    """One highlight in a Push."""
 
     start_xpoint: str = Field(
         ..., min_length=1, description="KOReader xpoint where the highlight starts"
@@ -201,7 +201,7 @@ class HighlightPushRequest(BaseModel):
     device_id: PushDeviceId | None = Field(
         None, description="Identifier of the device the highlights come from"
     )
-    highlights: list[HighlightCreate] = Field(..., description="List of highlights to push")
+    highlights: list[HighlightPushItem] = Field(..., description="List of highlights to push")
     removed_ids: list[Annotated[int, Field(ge=0)]] = Field(
         default_factory=list,
         description=(

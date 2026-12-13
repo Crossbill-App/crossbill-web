@@ -79,7 +79,9 @@ def highlight(text: str, start: str, end: str) -> dict[str, Any]:
     }
 
 
-async def push(plugin_client: AsyncClient, highlights: list[dict[str, Any]]) -> Response:
+async def push_ereader_highlights(
+    plugin_client: AsyncClient, highlights: list[dict[str, Any]]
+) -> Response:
     return await plugin_client.post(
         "/api/v1/highlights/sync",
         json={"client_book_id": EREADER_CLIENT_BOOK_ID, "highlights": highlights},
@@ -132,7 +134,9 @@ def reading_session(device_id: str, *page_views: dict[str, Any]) -> dict[str, An
     }
 
 
-async def push_sessions(plugin_client: AsyncClient, sessions: list[dict[str, Any]]) -> Response:
+async def push_ereader_sessions(
+    plugin_client: AsyncClient, sessions: list[dict[str, Any]]
+) -> Response:
     return await plugin_client.post(
         "/api/v1/reading_sessions/sync",
         json={"client_book_id": EREADER_CLIENT_BOOK_ID, "sessions": sessions},
@@ -153,7 +157,7 @@ async def test_a_highlight_push_succeeds_while_locator_derivation_is_broken(
 ) -> None:
     await upload_epub(plugin_client)
 
-    response = await push(
+    response = await push_ereader_highlights(
         plugin_client,
         [
             highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END),
@@ -174,7 +178,7 @@ async def test_a_session_push_succeeds_while_locator_derivation_is_broken(
 ) -> None:
     await upload_epub(plugin_client)
 
-    response = await push_sessions(
+    response = await push_ereader_sessions(
         plugin_client,
         [reading_session("kobo-1"), reading_session("kobo-2", page_view(SESSION_END, CH2_P1_END))],
     )
@@ -191,7 +195,7 @@ async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_besid
 ) -> None:
     await upload_epub(plugin_client)
 
-    response = await push_sessions(
+    response = await push_ereader_sessions(
         plugin_client,
         [
             reading_session("kobo-1"),

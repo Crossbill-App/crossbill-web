@@ -29,8 +29,8 @@ class HighlightDeleteUseCase:
         Soft delete highlights from a book.
 
         This performs a soft delete by marking the highlights as deleted.
-        A Push does not recreate a deleted highlight, so the user's deletion
-        persists across Syncs.
+        A Push does not recreate a deleted highlight unless it flags it new, so
+        the user's deletion persists across Syncs.
 
         Also cascades to delete all bookmarks and flashcards associated with
         the deleted highlights.

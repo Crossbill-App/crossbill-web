@@ -84,7 +84,7 @@ when it started and ended, its Page Views, and its Stop. The pages can lie
 anywhere in the book and in any order, so a session has no range from start to
 end. An e-reader sends each session whole, in a Push. The Web Reader's
 sessions are stored while they happen: each Page View it sends is _assigned_
-to a session. It _extends_ the latest session if it was shown within the gap
+to a session: it _extends_ the latest session if it was shown within the gap
 that separates two Reading Sessions, and otherwise _begins_ a new one.
 _Avoid_: session (bare — see AI Chat Session), sitting; join, grow, add (say
 assign, extend)
@@ -197,7 +197,7 @@ _Avoid_: skipped, repeat, copy
 
 **Push**:
 One request in which an e-reader sends a Book's Highlights, or its Reading
-Sessions, to Crossbill. What a Push refuses is logged, and the rest is stored.
+Sessions, to Crossbill. What Crossbill refuses of a Push is logged, and the rest is stored.
 _Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
 
 **Sync**:

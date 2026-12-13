@@ -114,7 +114,7 @@ async def push_reading_sessions(
         BookNotFoundError: If no book matches client_book_id (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    session_data = [
+    sessions = [
         PushedReadingSession(
             start_time=s.start_time,
             end_time=s.end_time,
@@ -133,7 +133,7 @@ async def push_reading_sessions(
 
     result = await use_case.push_reading_sessions(
         client_book_id=request.client_book_id,
-        sessions=session_data,
+        sessions=sessions,
         user_id=current_user.id.value,
     )
 

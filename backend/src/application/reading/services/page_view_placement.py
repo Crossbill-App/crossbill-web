@@ -50,16 +50,16 @@ def place_between(
 
 async def place_received_page_views[R: ReceivedPageView](
     book_id: BookId,
-    received: Sequence[R],
+    page_views: Sequence[R],
     place: Callable[[R], Placement | PageViewRefusal],
     limits: PageViewLimits | None = None,
 ) -> list[PageView]:
     """The received Page Views placed in the book; each one refused is logged with a reason."""
     outcomes = await asyncio.to_thread(
-        lambda: [_placed(place, page_view, limits) for page_view in received]
+        lambda: [_placed(place, page_view, limits) for page_view in page_views]
     )
     placed: list[PageView] = []
-    for page_view, outcome in zip(received, outcomes, strict=True):
+    for page_view, outcome in zip(page_views, outcomes, strict=True):
         if isinstance(outcome, PageViewRefusal):
             logger.warning(
                 "refusing_page_view",
@@ -73,25 +73,25 @@ async def place_received_page_views[R: ReceivedPageView](
 
 
 def _placed[R: ReceivedPageView](
-    place: Callable[[R], Placement | PageViewRefusal], received: R, limits: PageViewLimits | None
+    place: Callable[[R], Placement | PageViewRefusal], page_view: R, limits: PageViewLimits | None
 ) -> PageView | PageViewRefusal:
-    if (refusal := _refusal_by_time(received, limits)) is not None:
+    if (refusal := _refusal_by_time(page_view, limits)) is not None:
         return refusal
-    where = place(received)
+    where = place(page_view)
     if isinstance(where, PageViewRefusal):
         return where
-    return PageView(placement=where, shown_at=received.shown_at, duration_ms=received.duration_ms)
+    return PageView(placement=where, shown_at=page_view.shown_at, duration_ms=page_view.duration_ms)
 
 
 def _refusal_by_time(
-    received: ReceivedPageView, limits: PageViewLimits | None
+    page_view: ReceivedPageView, limits: PageViewLimits | None
 ) -> PageViewRefusal | None:
-    if (refusal := PageView.duration_refusal(received.duration_ms)) is not None:
+    if (refusal := PageView.duration_refusal(page_view.duration_ms)) is not None:
         return refusal
     if limits is None:
         return None
-    if not limits.shown_after <= received.shown_at <= limits.shown_before:
+    if not limits.shown_after <= page_view.shown_at <= limits.shown_before:
         return PageViewRefusal.OUTSIDE_SHOWN_WINDOW
-    if received.duration_ms > limits.longest / timedelta(milliseconds=1):
+    if page_view.duration_ms > limits.longest / timedelta(milliseconds=1):
         return PageViewRefusal.LONGER_THAN_LIMIT
     return None

@@ -4,7 +4,7 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { HighlightCreate } from './highlightCreate.ts';
+import type { HighlightPushItem } from './highlightPushItem.ts';
 
 /**
  * Schema for a Push of one book's highlights from KOReader.
@@ -19,7 +19,7 @@ export interface HighlightPushRequest {
   /** Identifier of the device the highlights come from */
   device_id?: string | null;
   /** List of highlights to push */
-  highlights: HighlightCreate[];
+  highlights: HighlightPushItem[];
   /**
    * IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent Push is harmless.
    * @items.minimum 0

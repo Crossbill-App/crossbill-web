@@ -1196,7 +1196,7 @@ class TestBookLastSynced:
         plugin_client: AsyncClient,
         create_book: CreateBookFunc,
     ) -> None:
-        """A Push carrying only reading sessions counts as a sync too."""
+        """A Push of only reading sessions stamps last_synced too."""
         await create_book({"client_book_id": "session-book", "title": "Session Book"})
 
         pushed = await plugin_client.post(

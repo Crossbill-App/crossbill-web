@@ -28,8 +28,8 @@ from tests.test_locator_ingest import (
     highlight,
     offsets,
     page_view,
-    push,
-    push_sessions,
+    push_ereader_highlights,
+    push_ereader_sessions,
     reading_session,
     stored,
     stored_session,
@@ -39,7 +39,7 @@ from tests.test_locator_ingest import (
 async def test_a_pushed_highlight_stores_the_characters_it_spans(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await push(
+    response = await push_ereader_highlights(
         plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
     )
 
@@ -51,7 +51,9 @@ async def test_a_pushed_highlight_stores_the_characters_it_spans(
 async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
     client: AsyncClient, plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    await push(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
+    await push_ereader_highlights(
+        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
+    )
     row = await stored(db_session, PLACEABLE_TEXT)
 
     response = await client.patch(
@@ -75,7 +77,7 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     end: str,
 ) -> None:
     """The rest of the Push is stored beside it, a malformed xpoint included."""
-    response = await push(
+    response = await push_ereader_highlights(
         plugin_client,
         [
             highlight(UNPLACEABLE_TEXT, start, end),
@@ -93,7 +95,7 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
 async def test_a_pushed_session_stores_where_it_stopped_and_nothing_of_where_it_began(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await push_sessions(
+    response = await push_ereader_sessions(
         plugin_client,
         [
             reading_session(
@@ -112,7 +114,7 @@ async def test_a_pushed_session_stores_where_it_stopped_and_nothing_of_where_it_
 async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
-    response = await push_sessions(
+    response = await push_ereader_sessions(
         plugin_client,
         [
             reading_session(

@@ -1,7 +1,7 @@
 """A book whose stored EPUB is missing or unreadable answers 503 on every endpoint that opens it.
 
-The book is ``minimal.epub``, uploaded by the e-reader, which pushed to it while its EPUB was
-whole, so each endpoint reaches the point of opening the EPUB before it fails.
+The book is ``minimal.epub``, uploaded by the e-reader, with a highlight and a Reading Session
+pushed while its EPUB was whole, so each endpoint reaches the point of opening the EPUB before it fails.
 """
 
 from collections.abc import Awaitable, Callable
@@ -23,8 +23,8 @@ from tests.test_locator_ingest import (
     PLACEABLE_START,
     PLACEABLE_TEXT,
     highlight,
-    push,
-    push_sessions,
+    push_ereader_highlights,
+    push_ereader_sessions,
     reading_session,
     stored,
 )
@@ -52,10 +52,10 @@ BREAKAGES: dict[str, Callable[[Path], object]] = {
 }
 
 TEXT_REQUESTS: dict[str, Request] = {
-    "highlight push": lambda book: push(
+    "highlight push": lambda book: push_ereader_highlights(
         book.plugin_client, [highlight("Another passage", CH1_P4, CH1_P4_END)]
     ),
-    "reading session push": lambda book: push_sessions(
+    "reading session push": lambda book: push_ereader_sessions(
         book.plugin_client, [reading_session("kobo-2")]
     ),
     "highlight create": lambda book: book.client.post(
@@ -96,9 +96,11 @@ async def pushed_book(
     uploaded_book_id: int,
     storage_dir: Path,
 ) -> PushedBook:
-    pushed = await push(plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)])
+    pushed = await push_ereader_highlights(
+        plugin_client, [highlight(PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)]
+    )
     assert pushed.status_code == status.HTTP_200_OK, pushed.text
-    sessions = await push_sessions(plugin_client, [reading_session("kobo-1")])
+    sessions = await push_ereader_sessions(plugin_client, [reading_session("kobo-1")])
     assert sessions.status_code == status.HTTP_200_OK, sessions.text
     highlight_id = (await stored(db_session, PLACEABLE_TEXT)).id
     chapter_id = await db_session.scalar(

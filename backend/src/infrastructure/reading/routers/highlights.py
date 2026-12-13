@@ -103,7 +103,7 @@ async def push_highlights(
         BookNotFoundError: If no book matches client_book_id (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    highlight_data_list = [
+    highlights = [
         PushedHighlight(
             text=h.text,
             start_xpoint=h.start_xpoint,
@@ -120,7 +120,7 @@ async def push_highlights(
 
     result = await use_case.push_highlights(
         client_book_id=request.client_book_id,
-        highlight_data_list=highlight_data_list,
+        highlights=highlights,
         user_id=current_user.id.value,
         device_id=request.device_id,
         removed_ids=request.removed_ids,

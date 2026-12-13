@@ -80,7 +80,7 @@ class HighlightPushUseCase:
     async def push_highlights(
         self,
         client_book_id: str,
-        highlight_data_list: list[PushedHighlight],
+        highlights: list[PushedHighlight],
         user_id: int,
         device_id: str | None = None,
         removed_ids: list[int] | None = None,
@@ -90,7 +90,7 @@ class HighlightPushUseCase:
 
         Args:
             client_book_id: Book identifier from client
-            highlight_data_list: The highlights the e-reader pushed
+            highlights: The highlights the e-reader pushed
             user_id: User ID (primitive int, converted to value object)
             device_id: Device the whole Push comes from, stamped on every highlight created
             removed_ids: Highlights the reader deleted on an e-reader, to withhold from every e-reader
@@ -105,7 +105,7 @@ class HighlightPushUseCase:
         logger.info(
             "processing_highlight_push",
             book_client_id=client_book_id,
-            highlight_count=len(highlight_data_list),
+            highlight_count=len(highlights),
         )
 
         user_id_vo = UserId(user_id)
@@ -128,8 +128,8 @@ class HighlightPushUseCase:
         withheld_count = await self._withhold_deleted(removed_ids or [], user_id_vo, book_id)
 
         placed: list[PlacedHighlight] = []
-        for data in highlight_data_list:
-            xpoints = XPointRange.parse(data.start_xpoint, data.end_xpoint)
+        for pushed in highlights:
+            xpoints = XPointRange.parse(pushed.start_xpoint, pushed.end_xpoint)
             offsets = book_locations.range_of(xpoints)
             if offsets is None:
                 # Xpoints the book's EPUB has no place for are wrong for this book, so
@@ -137,12 +137,12 @@ class HighlightPushUseCase:
                 logger.warning(
                     "refusing_unplaceable_highlight",
                     book_id=book_id.value,
-                    start_xpoint=data.start_xpoint,
-                    end_xpoint=data.end_xpoint,
+                    start_xpoint=pushed.start_xpoint,
+                    end_xpoint=pushed.end_xpoint,
                 )
                 continue
-            placed.append(_placed(data, Placement(xpoints, offsets), device_id))
-        refused = len(highlight_data_list) - len(placed)
+            placed.append(_placed(pushed, Placement(xpoints, offsets), device_id))
+        refused = len(highlights) - len(placed)
 
         recorded = await self.highlight_recorder.record(book_id, user_id_vo, placed)
         await self._apply_device_edits_of_duplicates(placed, recorded.matched, book_id)
@@ -288,15 +288,17 @@ class HighlightPushUseCase:
         return highlight.koreader_updated_at is not None or highlight.koreader_note is not None
 
 
-def _placed(data: PushedHighlight, placement: Placement, device_id: str | None) -> PlacedHighlight:
+def _placed(
+    pushed: PushedHighlight, placement: Placement, device_id: str | None
+) -> PlacedHighlight:
     return PlacedHighlight(
-        text=data.text,
+        text=pushed.text,
         placement=placement,
-        device_datetime=data.datetime,
+        device_datetime=pushed.datetime,
         origin_device_id=device_id,
-        revive=data.is_new,
-        color=data.color,
-        drawing_style=data.drawing_style,
-        koreader_updated_at=data.datetime_updated,
-        koreader_note=data.koreader_note,
+        revive=pushed.is_new,
+        color=pushed.color,
+        drawing_style=pushed.drawing_style,
+        koreader_updated_at=pushed.datetime_updated,
+        koreader_note=pushed.koreader_note,
     )

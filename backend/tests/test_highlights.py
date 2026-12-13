@@ -1195,7 +1195,7 @@ async def pulled_texts(plugin_client: AsyncClient) -> list[str]:
 
 
 def pushed_as_new(text: str, **overrides: str) -> dict[str, Any]:
-    """The device's Push of a highlight it created after its last pull."""
+    """A highlight as the device pushes it after creating it since its last pull."""
     original = next(h for h in PUSHED_HIGHLIGHTS if h["text"] == text)
     return {**original, "is_new": True, **overrides}
 
@@ -1210,7 +1210,7 @@ async def another_readers_copy(
     """The same passage in another reader's copy of the same client_book_id.
 
     Two readers syncing the same book share its client_book_id, so every write
-    the Push does has to be scoped by user as well as by book.
+    a Push makes has to be scoped by user as well as by book.
     """
     other_user = models.User(email=email)
     db_session.add(other_user)
