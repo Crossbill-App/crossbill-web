@@ -1,12 +1,12 @@
 import structlog
 
 from src.application.ai.ai_usage_context import AIUsageContext
+from src.application.learning.commands.require_ai_chat_session import require_ai_chat_session
 from src.application.learning.protocols.ai_chat_service import AIChatServiceProtocol
 from src.application.learning.protocols.ai_chat_session_repository import (
     AIChatSessionRepositoryProtocol,
 )
 from src.domain.common.value_objects.ids import AIChatSessionId, UserId
-from src.domain.learning.exceptions import AIChatSessionNotFoundError
 
 logger = structlog.get_logger(__name__)
 
@@ -30,11 +30,9 @@ class SendDiscussionMessageUseCase:
         user_id_vo = UserId(user_id)
 
         # 1. Load the AI chat session
-        ai_chat_session = await self.ai_chat_session_repo.find_by_id(
-            ai_chat_session_id_vo, user_id_vo
+        ai_chat_session = await require_ai_chat_session(
+            self.ai_chat_session_repo, ai_chat_session_id_vo, user_id_vo
         )
-        if not ai_chat_session:
-            raise AIChatSessionNotFoundError(ai_chat_session_id)
 
         # 2. Run AI with message history
         usage_context = AIUsageContext(
