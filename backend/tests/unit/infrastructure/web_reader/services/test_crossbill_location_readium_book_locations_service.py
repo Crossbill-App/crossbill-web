@@ -462,11 +462,13 @@ class TestLocatorToPlacementFailure:
         with pytest.raises(LocatorNotFoundError):
             book.place(chapter_one_locator(highlight=MISSPELLED_SENTENCE))
 
-    def test_an_entirely_anchorless_locator_is_not_found(self, book: ReadiumBookLocations) -> None:
+    def test_a_locator_with_neither_quote_nor_progression_is_not_found(
+        self, book: ReadiumBookLocations
+    ) -> None:
         with pytest.raises(LocatorNotFoundError):
             book.place(Locator(href="OEBPS/chapter1.xhtml", type="application/xhtml+xml"))
 
-    def test_whitespace_only_text_is_treated_as_an_anchorless_locator(
+    def test_a_quote_of_only_whitespace_counts_as_no_quote(
         self, book: ReadiumBookLocations
     ) -> None:
         with pytest.raises(LocatorNotFoundError):

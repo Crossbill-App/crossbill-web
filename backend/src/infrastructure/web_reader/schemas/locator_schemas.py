@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 
 class LocatorTextSchema(BaseModel):
-    """A Locator's ``text``: the anchored text and what surrounds it."""
+    """A Locator's ``text``: the quoted text and what surrounds it."""
 
     before: str | None = None
     highlight: str | None = None

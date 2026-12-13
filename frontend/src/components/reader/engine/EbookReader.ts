@@ -58,10 +58,10 @@ export interface EbookRect {
 /**
  * A passage the reader has selected in the book.
  *
- * The location is anchored well enough for another reader to find the same
- * words -- a selector for the element holding them, the quote, and the text on
- * either side -- which is what makes a selection into a highlight another
- * client can place. The rectangle is where those words are on screen, so
+ * The location carries enough for another reader to find the same words -- a
+ * selector for the element holding them, the quote, and the text on either
+ * side -- which is what makes a selection into a highlight another client can
+ * place. The rectangle is where those words are on screen, so
  * something can be put beside them.
  */
 export interface EbookSelection {

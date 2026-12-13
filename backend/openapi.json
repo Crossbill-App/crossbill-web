@@ -9419,7 +9419,7 @@
         },
         "type": "object",
         "title": "LocatorTextSchema",
-        "description": "A Locator's ``text``: the anchored text and what surrounds it."
+        "description": "A Locator's ``text``: the quoted text and what surrounds it."
       },
       "Note": {
         "properties": {
@@ -10880,7 +10880,7 @@
         "properties": {
           "locator": {
             "$ref": "#/components/schemas/BrowserLocatorSchema",
-            "description": "What the reader selected. Unlike the reading position's locator this one must quote its `text.highlight`: that is the selected text, and it is both what gets anchored in the book and what gets stored as the highlight."
+            "description": "What the reader selected. Unlike the reading position's locator this one must quote its `text.highlight`: that is the selected text, and it is both what gets placed in the book and what gets stored as the highlight."
           },
           "datetime": {
             "type": "string",

@@ -38,7 +38,7 @@ class PlacementConfidence(StrEnum):
 
 @dataclass(frozen=True)
 class LocatorText:
-    """A Locator's text quote: the anchored text and what surrounds it.
+    """A Locator's text: the quoted text and what surrounds it.
 
     Attributes:
         before: Text immediately preceding the quote in the resource.
@@ -94,7 +94,7 @@ class Locator:
             base.
         type: The resource's media type.
         locations: Alternative expressions of the position.
-        text: The textual anchor.
+        text: The quoted text and what surrounds it.
     """
 
     href: str

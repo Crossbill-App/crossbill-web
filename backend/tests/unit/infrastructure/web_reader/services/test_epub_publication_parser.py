@@ -2,7 +2,7 @@
 
 The hrefs asserted here are the same strings a derived Locator will carry for
 the same file: relative to the EPUB container root, percent-encoded exactly
-once. A highlight cannot be anchored to a resource the index names differently.
+once. A highlight cannot be placed in a resource the index names differently.
 """
 
 import hashlib

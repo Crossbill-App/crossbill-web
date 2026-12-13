@@ -55,7 +55,7 @@ def served_locator_schema(locator: Locator) -> LocatorSchema:
     )
 
 
-def anchor_locator(locator: BrowserLocatorSchema) -> Locator:
+def container_locator(locator: BrowserLocatorSchema) -> Locator:
     """Read a navigator's locator into the vocabulary the book-locations port speaks.
 
     The href is the one translation that matters: every href a navigator ever saw came

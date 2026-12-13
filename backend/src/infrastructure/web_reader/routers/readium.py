@@ -49,7 +49,7 @@ from src.infrastructure.identity import AuthenticatedCaller, get_authenticated_c
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.dependencies import PublicationReader
-from src.infrastructure.web_reader.schemas.locator_builders import anchor_locator, served_href
+from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
     BrowserLocatorSchema,
     ReadingPosition,
@@ -369,14 +369,14 @@ async def put_reading_position(
     stored = await use_case.save_reading_position(
         book_id=book_id,
         user_id=current_user.id.value,
-        locator=anchor_locator(update.locator),
+        locator=container_locator(update.locator),
         stored_locator=update.locator.model_dump(mode="json", by_alias=True, exclude_none=True),
         recorded_at=update.recorded_at,
         now=now,
         page_views=[
             LocatorPageView(
-                start=anchor_locator(page_view.start),
-                end=anchor_locator(page_view.end),
+                start=container_locator(page_view.start),
+                end=container_locator(page_view.end),
                 shown_at=now - timedelta(milliseconds=page_view.shown_ms_before_send),
                 duration_ms=page_view.duration_ms,
             )

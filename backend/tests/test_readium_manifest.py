@@ -11,7 +11,7 @@ The three fixture EPUBs behind these are described in ``tests.readium_helpers``;
 The hrefs asserted here are the same strings ``crossbill-location`` puts in a derived
 Locator's ``href`` -- relative to the EPUB container root, percent-encoded --
 prefixed with the path the resource endpoint will serve them from. A highlight
-cannot be anchored to a resource the manifest names differently, so that
+cannot be placed in a resource the manifest names differently, so that
 agreement is the point rather than a formatting preference.
 """
 
