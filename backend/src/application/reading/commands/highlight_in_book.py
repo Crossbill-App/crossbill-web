@@ -1,4 +1,4 @@
-"""Finding the highlight a tag association changes."""
+"""Finding the highlight a command on one book changes."""
 
 from src.application.common.ownership import require_belongs_to_book
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol

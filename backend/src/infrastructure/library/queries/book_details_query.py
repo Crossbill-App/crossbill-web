@@ -27,7 +27,11 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.library.entities.book import ReadingStage
 from src.domain.reading.services.chapter_coverage import ChapterReadState
 from src.domain.reading.services.reading_statistics_calculator import progress_percent
-from src.infrastructure.common.queries.row_mappers import flashcard_ref, highlight_row
+from src.infrastructure.common.queries.row_mappers import (
+    flashcard_ref,
+    highlight_row,
+    highlight_row_relations,
+)
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
@@ -225,10 +229,7 @@ class BookDetailsQuery:
             select(HighlightORM)
             .options(
                 joinedload(HighlightORM.chapter),
-                joinedload(HighlightORM.tags),
-                joinedload(HighlightORM.flashcards),
-                # Highlight.reading_sessions is lazy="selectin" and unused here.
-                noload(HighlightORM.reading_sessions),
+                *highlight_row_relations(),
             )
             .where(
                 HighlightORM.book_id == book_id.value,

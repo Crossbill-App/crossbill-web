@@ -2,12 +2,12 @@
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload
+from sqlalchemy.orm import noload
 
 from src.application.common.queries.highlight_row import HighlightRow
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
-from src.infrastructure.common.queries.row_mappers import highlight_row
+from src.infrastructure.common.queries.row_mappers import highlight_row, highlight_row_relations
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
 
@@ -23,15 +23,14 @@ class HighlightQuery:
     ) -> HighlightRow | None:
         """The chapter is not loaded: the tag responses have never named it.
 
-        populate_existing, so links a statement wrote earlier in the request are read as
-        stored; call it only after the request's writes commit.
+        populate_existing, so links a statement wrote earlier in the request replace any
+        copy of them the session already holds.
         """
         result = await self.db.execute(
             select(HighlightORM)
             .options(
-                joinedload(HighlightORM.flashcards),
-                joinedload(HighlightORM.tags),
                 noload(HighlightORM.chapter),
+                *highlight_row_relations(),
             )
             .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value),
             execution_options={"populate_existing": True},

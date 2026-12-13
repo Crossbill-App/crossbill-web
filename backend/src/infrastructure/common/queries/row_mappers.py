@@ -7,6 +7,9 @@ the domain put it (ADR-0001, rule 1).
 
 from collections.abc import Mapping
 
+from sqlalchemy.orm import joinedload, noload
+from sqlalchemy.orm.interfaces import LoaderOption
+
 from src.application.common.queries.highlight_row import HighlightLabelView, HighlightRow
 from src.application.common.queries.refs import FlashcardRef, TagRef
 from src.domain.common.time import as_aware
@@ -45,6 +48,19 @@ def flashcard_ref(row: FlashcardORM) -> FlashcardRef:
         origin=FlashcardOrigin(row.origin),
         due=as_aware(row.due) if row.due else None,
         last_review=as_aware(row.last_review) if row.last_review else None,
+    )
+
+
+def highlight_row_relations() -> tuple[LoaderOption, ...]:
+    """The relations ``highlight_row`` reads besides the chapter, which each view loads its own way.
+
+    Built per query: a loader option made at import would configure the ORM before every
+    model is registered. Highlight.reading_sessions is lazy="selectin" and no view renders it.
+    """
+    return (
+        joinedload(HighlightORM.tags),
+        joinedload(HighlightORM.flashcards),
+        noload(HighlightORM.reading_sessions),
     )
 
 

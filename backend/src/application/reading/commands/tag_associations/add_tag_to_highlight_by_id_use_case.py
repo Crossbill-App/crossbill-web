@@ -5,7 +5,7 @@ Use case for adding an existing tag to a highlight by ID.
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.reading.commands.tag_associations.highlight_in_book import (
+from src.application.reading.commands.highlight_in_book import (
     require_highlight_in_book,
 )
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
