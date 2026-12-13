@@ -158,12 +158,12 @@ class TagStore:
         return _group_mapper.to_domain(orm_model)
 
     async def delete_group(self, group_id: TagGroupId, user_id: UserId) -> bool:
-        """A group has no owner of its own: it belongs to whoever owns its book. Its
-        tags lose their group by the foreign key's ON DELETE SET NULL."""
-        owned_books = select(BookORM.id).where(BookORM.user_id == user_id.value)
+        """A group belongs to its book's user. Its tags lose their group by the
+        foreign key's ON DELETE SET NULL."""
+        user_books = select(BookORM.id).where(BookORM.user_id == user_id.value)
         deleted_id = await self.db.scalar(
             delete(TagGroupORM)
-            .where(TagGroupORM.id == group_id.value, TagGroupORM.book_id.in_(owned_books))
+            .where(TagGroupORM.id == group_id.value, TagGroupORM.book_id.in_(user_books))
             .returning(TagGroupORM.id)
         )
         return deleted_id is not None

@@ -1,14 +1,14 @@
 """Generic repository base collapsing the common find/save/delete boilerplate.
 
 Simple, single-table entity repositories share the same shape: look a row up by
-id (scoped to the owner), persist via a create-vs-update sentinel on the domain
-id, and delete by id (scoped to the owner). ``BaseRepository`` provides those
+id (scoped to the user), persist via a create-vs-update sentinel on the domain
+id, and delete by id (scoped to the user). ``BaseRepository`` provides those
 three operations plus ``find_by_ids`` so concrete repositories only implement the
 queries that are genuinely bespoke.
 
 Ownership scoping varies between tables — most carry a ``user_id`` column, but a
 few enforce ownership through a relationship (e.g. bookmarks via their highlight).
-The overridable ``_ownership_filter`` hook accommodates both.
+The overridable ``_scope_to_user`` hook accommodates both.
 """
 
 from typing import Any, Generic, Protocol, TypeVar
@@ -52,8 +52,8 @@ class BaseRepository(Generic[TDomain, TOrm]):
         self._orm_class: Any = orm_class
         self._mapper = mapper
 
-    def _ownership_filter(self, stmt: Select[Any], user_id: UserId) -> Select[Any]:
-        """Restrict a query to rows owned by ``user_id``.
+    def _scope_to_user(self, stmt: Select[Any], user_id: UserId) -> Select[Any]:
+        """Restrict a query to the rows that belong to ``user_id``.
 
         The default assumes the table has a ``user_id`` column. Repositories
         whose ownership is enforced through a relationship override this hook.
@@ -61,8 +61,8 @@ class BaseRepository(Generic[TDomain, TOrm]):
         return stmt.where(self._orm_class.user_id == user_id.value)
 
     async def find_by_id(self, entity_id: EntityId, user_id: UserId) -> TDomain | None:
-        """Load a single owned row by id, or ``None`` when absent."""
-        stmt = self._ownership_filter(select(self._orm_class), user_id).where(
+        """Load one of the user's rows by id, or ``None`` when absent."""
+        stmt = self._scope_to_user(select(self._orm_class), user_id).where(
             self._orm_class.id == entity_id.value
         )
         result = await self.db.execute(stmt)
@@ -70,10 +70,10 @@ class BaseRepository(Generic[TDomain, TOrm]):
         return self._mapper.to_domain(orm_model) if orm_model is not None else None
 
     async def find_by_ids(self, entity_ids: list[int], user_id: UserId) -> list[TDomain]:
-        """Load owned rows for the given ids (empty input yields an empty list)."""
+        """Load the user's rows for the given ids (empty input yields an empty list)."""
         if not entity_ids:
             return []
-        stmt = self._ownership_filter(select(self._orm_class), user_id).where(
+        stmt = self._scope_to_user(select(self._orm_class), user_id).where(
             self._orm_class.id.in_(entity_ids)
         )
         result = await self.db.execute(stmt)
@@ -99,17 +99,17 @@ class BaseRepository(Generic[TDomain, TOrm]):
     async def delete(
         self, entity_id: EntityId, user_id: UserId, *criteria: ColumnElement[bool]
     ) -> bool:
-        """Delete an owned row by id, returning whether a row was removed.
+        """Delete one of the user's rows by id, returning whether a row was removed.
 
-        ``criteria`` narrow which owned row matches. The row's dependents go by
-        the foreign keys' ``ON DELETE`` rules, not ORM cascades.
+        ``criteria`` narrow the match further. The row's dependents go by the
+        foreign keys' ``ON DELETE`` rules, not ORM cascades.
         """
-        owned = self._ownership_filter(select(self._orm_class.id), user_id).where(
+        matching_id = self._scope_to_user(select(self._orm_class.id), user_id).where(
             self._orm_class.id == entity_id.value, *criteria
         )
         stmt = (
             delete(self._orm_class)
-            .where(self._orm_class.id.in_(owned))
+            .where(self._orm_class.id.in_(matching_id))
             .returning(self._orm_class.id)
         )
         deleted_id = (await self.db.execute(stmt)).scalar_one_or_none()
