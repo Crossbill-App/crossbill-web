@@ -10,11 +10,11 @@ from src.infrastructure.learning.schemas.flashcard_schemas import (
     RatingPreviews,
 )
 
-MAX_DEVICE_REVIEWS = 1000
+MAX_EREADER_REVIEWS = 1000
 
 
 class EreaderFlashcard(BaseModel):
-    """An active flashcard as the device caches it."""
+    """An active flashcard as the e-reader caches it."""
 
     id: int
     question: str
@@ -36,13 +36,13 @@ class EreaderFlashcards(BaseModel):
     flashcards: list[EreaderFlashcard]
 
 
-class EreaderFlashcardRating(BaseModel):
+class EreaderFlashcardReviewItem(BaseModel):
     flashcard_id: int
     rating: FlashcardRatingLiteral
     reviewed_at: AwareDatetime
 
 
-class EreaderFlashcardSuspend(BaseModel):
+class EreaderFlashcardSuspendItem(BaseModel):
     flashcard_id: int
     action: Literal["suspend"]
 
@@ -57,16 +57,16 @@ def _entry_kind(entry: Any) -> str | None:  # noqa: ANN401
 
 
 EreaderFlashcardEntry = Annotated[
-    Annotated[EreaderFlashcardRating, Tag("rating")]
-    | Annotated[EreaderFlashcardSuspend, Tag("suspend")],
+    Annotated[EreaderFlashcardReviewItem, Tag("rating")]
+    | Annotated[EreaderFlashcardSuspendItem, Tag("suspend")],
     Discriminator(_entry_kind),
 ]
 
 
 class EreaderFlashcardReviewsRequest(BaseModel):
-    """Ratings and suspends made on the device, oldest first."""
+    """Ratings and suspends made on the e-reader, oldest first."""
 
-    reviews: list[EreaderFlashcardEntry] = Field(..., max_length=MAX_DEVICE_REVIEWS)
+    reviews: list[EreaderFlashcardEntry] = Field(..., max_length=MAX_EREADER_REVIEWS)
 
 
 class EreaderFlashcardReviewsResponse(BaseModel):

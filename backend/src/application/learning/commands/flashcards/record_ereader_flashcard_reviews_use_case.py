@@ -19,17 +19,17 @@ logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
-class DeviceRating:
+class EreaderFlashcardReview:
     flashcard_id: int
     review: FlashcardReview
 
 
 @dataclass(frozen=True)
-class DeviceSuspend:
+class EreaderFlashcardSuspend:
     flashcard_id: int
 
 
-class RecordDeviceFlashcardReviewsUseCase:
+class RecordEreaderFlashcardReviewsUseCase:
     def __init__(
         self,
         record_review_use_case: RecordFlashcardReviewUseCase,
@@ -38,7 +38,9 @@ class RecordDeviceFlashcardReviewsUseCase:
         self.record_review_use_case = record_review_use_case
         self.set_status_use_case = set_status_use_case
 
-    async def record(self, user_id: int, entries: Sequence[DeviceRating | DeviceSuspend]) -> int:
+    async def record(
+        self, user_id: int, entries: Sequence[EreaderFlashcardReview | EreaderFlashcardSuspend]
+    ) -> int:
         """Apply each entry in order and count the applied; a gone or suspended card's are ignored."""
         applied = 0
         for entry in entries:
@@ -47,14 +49,16 @@ class RecordDeviceFlashcardReviewsUseCase:
                 applied += 1
             except (FlashcardNotFoundError, FlashcardSuspendedError) as e:
                 logger.info(
-                    "device_flashcard_entry_ignored",
+                    "ereader_flashcard_entry_ignored",
                     flashcard_id=entry.flashcard_id,
                     reason=type(e).__name__,
                 )
         return applied
 
-    async def _apply(self, user_id: int, entry: DeviceRating | DeviceSuspend) -> None:
-        if isinstance(entry, DeviceRating):
+    async def _apply(
+        self, user_id: int, entry: EreaderFlashcardReview | EreaderFlashcardSuspend
+    ) -> None:
+        if isinstance(entry, EreaderFlashcardReview):
             await self.record_review_use_case.record_review(
                 entry.flashcard_id, user_id, entry.review
             )

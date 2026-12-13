@@ -18,8 +18,8 @@ from src.application.learning.commands.flashcards.create_flashcard_for_note_use_
 from src.application.learning.commands.flashcards.delete_flashcard_use_case import (
     DeleteFlashcardUseCase,
 )
-from src.application.learning.commands.flashcards.record_device_flashcard_reviews_use_case import (
-    RecordDeviceFlashcardReviewsUseCase,
+from src.application.learning.commands.flashcards.record_ereader_flashcard_reviews_use_case import (
+    RecordEreaderFlashcardReviewsUseCase,
 )
 from src.application.learning.commands.flashcards.record_flashcard_review_use_case import (
     RecordFlashcardReviewUseCase,
@@ -130,8 +130,8 @@ class LearningContainer(containers.DeclarativeContainer):
         SetFlashcardStatusUseCase,
         flashcard_repository=flashcard_repository,
     )
-    record_device_flashcard_reviews_use_case = providers.Factory(
-        RecordDeviceFlashcardReviewsUseCase,
+    record_ereader_flashcard_reviews_use_case = providers.Factory(
+        RecordEreaderFlashcardReviewsUseCase,
         record_review_use_case=record_flashcard_review_use_case,
         set_status_use_case=set_flashcard_status_use_case,
     )
