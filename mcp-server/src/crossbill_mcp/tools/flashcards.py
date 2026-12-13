@@ -35,7 +35,7 @@ def register_flashcard_tools(server: FastMCP, client: CrossbillClient) -> None:
 
         A flashcard always belongs to a book, and can additionally be anchored
         to the highlight, note or chapter it came from. Give at most one of
-        highlight_id, note_id and chapter_id; a card with none of them is filed
+        highlight_id, note_id and chapter_id; a flashcard with none of them is filed
         under the book alone. When anchored to a note, the book must be one the
         note is linked to.
 
