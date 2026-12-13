@@ -23,7 +23,8 @@ from src.infrastructure.web_reader.orm.web_reading_position_model import (
 
 
 class ResumePositionQuery:
-    """Reads the browser's stored position and where the latest KOReader session stopped."""
+    """Reads the browser's stored position and the Stop of the latest Reading Session from
+    KOReader."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -80,7 +81,7 @@ def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
 
 
 def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
-    # Sessions the web reader itself wrote are left out: one describes the same
+    # Reading Sessions the web reader itself wrote are left out: one describes the same
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
     return (

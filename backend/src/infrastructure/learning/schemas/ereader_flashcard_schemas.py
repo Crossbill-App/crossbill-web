@@ -30,7 +30,7 @@ class EreaderFlashcards(BaseModel):
     """A book's active flashcards: due by fetched_at, then not yet due, then new."""
 
     review_at_session_start: bool = Field(
-        ..., description="Whether the book's sessions start with a review"
+        ..., description="Whether the book's Reading Sessions start with a review"
     )
     fetched_at: dt
     flashcards: list[EreaderFlashcard]

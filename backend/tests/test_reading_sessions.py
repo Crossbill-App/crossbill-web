@@ -125,7 +125,7 @@ async def stored_sessions(db_session: AsyncSession) -> list[models.ReadingSessio
 class TestPushReadingSessions:
     """Test suite for POST /reading_sessions/sync endpoint."""
 
-    async def test_a_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
+    async def test_a_reading_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Plugins up to 0.17 send a range and pages, which the schema drops."""
@@ -157,7 +157,7 @@ class TestPushReadingSessions:
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 11, tzinfo=UTC)
         assert (session.stop_xpoint, session.stop_offset) == (CH1_P1, CharacterOffset(11))
 
-    async def test_a_session_whose_page_views_run_backward_is_stored_with_all_of_them(
+    async def test_a_reading_session_whose_page_views_run_backward_is_stored_with_all_of_them(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Where it stopped is its last Page View, behind every other one."""
@@ -185,7 +185,7 @@ class TestPushReadingSessions:
         )
         assert list(page_view_starts) == [CharacterOffset(n) for n in (136, 103, 11)]
 
-    async def test_sessions_that_cannot_be_kept_are_refused_counted_and_answered_with_200(
+    async def test_reading_sessions_that_cannot_be_kept_are_refused_counted_and_answered_with_200(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Every refusal is permanent, so the plugin is right to mark them sent."""
@@ -257,7 +257,7 @@ class TestPushReadingSessions:
         assert session.start_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 8, tzinfo=UTC)
         assert session.end_time.replace(tzinfo=UTC) == datetime(2024, 1, 15, 9, tzinfo=UTC)
 
-    async def test_push_bulk_sessions_success(
+    async def test_push_bulk_reading_sessions_success(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         response = await push_sessions(
@@ -274,7 +274,7 @@ class TestPushReadingSessions:
             for session in await stored_sessions(db_session)
         ] == [15, 16, 17]
 
-    async def test_push_duplicate_sessions_skipped(
+    async def test_push_duplicate_reading_sessions_skipped(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         session = pushed_session(
@@ -338,7 +338,7 @@ class TestPushReadingSessions:
             "mixed_valid_invalid",
         ],
     )
-    async def test_push_invalid_sessions_returns_422(
+    async def test_push_invalid_reading_sessions_returns_422(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -355,7 +355,7 @@ class TestPushReadingSessions:
 class TestGetBookReadingSessions:
     """Test suite for GET /books/:id/reading_sessions endpoint."""
 
-    async def test_get_sessions_success(
+    async def test_get_reading_sessions_success(
         self, client: AsyncClient, book_with_sessions: BookWithSessions
     ) -> None:
         """Test successful retrieval of reading sessions for a book."""
@@ -374,7 +374,7 @@ class TestGetBookReadingSessions:
         expected_ids = {s.id for s in sessions}
         assert returned_ids == expected_ids
 
-    async def test_get_sessions_ordered_by_start_time_desc(
+    async def test_get_reading_sessions_ordered_by_start_time_desc(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Test that sessions are ordered by start_time descending (newest first)."""
@@ -397,7 +397,7 @@ class TestGetBookReadingSessions:
         assert sessions[1]["id"] == older_session.id
         assert sessions[1]["device_id"] == "device-older"
 
-    async def test_a_session_shows_the_pages_it_read_once_each(
+    async def test_a_reading_session_shows_the_pages_it_read_once_each(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -424,7 +424,7 @@ class TestGetBookReadingSessions:
         assert "start_page" not in session
         assert "end_page" not in session
 
-    async def test_a_session_whose_only_page_was_shown_too_briefly_read_no_pages(
+    async def test_a_reading_session_whose_only_page_was_shown_too_briefly_read_no_pages(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -440,7 +440,7 @@ class TestGetBookReadingSessions:
         assert session["pages_read"] == 0
         assert session["read_ranges"] == []
 
-    async def test_a_session_carries_its_page_views_time_on_screen_not_its_span(
+    async def test_a_reading_session_carries_its_page_views_time_on_screen_not_its_span(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -458,7 +458,7 @@ class TestGetBookReadingSessions:
         assert session["start_time"].startswith("2024-01-15T10:00:00")
         assert session["end_time"].startswith("2024-01-15T11:00:00")
 
-    async def test_each_session_counts_only_its_own_page_views(
+    async def test_each_reading_session_counts_only_its_own_page_views(
         self, client: AsyncClient, db_session: AsyncSession, book_with_sessions: BookWithSessions
     ) -> None:
         book, (first, second) = book_with_sessions
@@ -470,7 +470,9 @@ class TestGetBookReadingSessions:
         pages = {item["id"]: item["pages_read"] for item in response.json()["items"]}
         assert pages == {first.id: 2, second.id: 6}
 
-    async def test_get_sessions_empty(self, client: AsyncClient, test_book: models.Book) -> None:
+    async def test_get_reading_sessions_empty(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
         """Test getting sessions when book has none."""
         response = await client.get(f"/api/v1/books/{test_book.id}/reading_sessions")
 
@@ -479,13 +481,13 @@ class TestGetBookReadingSessions:
         assert data["items"] == []
         assert data["total"] == 0
 
-    async def test_get_sessions_book_not_found(self, client: AsyncClient) -> None:
+    async def test_get_reading_sessions_book_not_found(self, client: AsyncClient) -> None:
         """Test getting sessions for non-existent book."""
         response = await client.get("/api/v1/books/99999/reading_sessions")
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    async def test_get_sessions_pagination(
+    async def test_get_reading_sessions_pagination(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         """Test pagination of reading sessions."""
@@ -513,7 +515,7 @@ class TestGetBookReadingSessions:
 class TestReadingSessionCascadeDelete:
     """Test suite for cascade deletion of reading sessions."""
 
-    async def test_sessions_deleted_when_book_deleted(
+    async def test_reading_sessions_deleted_when_book_deleted(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -578,7 +580,7 @@ class TestLinkingHighlightsToPushedSessions:
         [highlights] = (await session_highlights(client, book)).values()
         return highlights
 
-    async def test_a_session_that_flips_back_links_only_the_page_views_it_showed(
+    async def test_a_reading_session_that_flips_back_links_only_the_page_views_it_showed(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
@@ -625,7 +627,7 @@ class TestLinkingHighlightsToPushedSessions:
 
         assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
 
-    async def test_a_highlight_deleted_when_the_session_was_pushed_shows_on_it_once_revived(
+    async def test_a_highlight_deleted_when_the_reading_session_was_pushed_shows_on_it_once_revived(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,

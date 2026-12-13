@@ -19,39 +19,38 @@ logger = structlog.get_logger(__name__)
 @dataclass(frozen=True)
 class Assignment:
     extending: tuple[PageView, ...]
-    new_sessions: tuple[tuple[PageView, ...], ...]
+    new_reading_sessions: tuple[tuple[PageView, ...], ...]
     late: tuple[PageView, ...]
 
 
 def assign(
     latest: ReadingSession | None, page_views: Sequence[PageView], idle_gap: timedelta
 ) -> Assignment:
-    """Give each Page View, in the order shown, to the session its time puts it in.
+    """Give each Page View, in the order shown, to the Reading Session its time puts it in.
 
-    One shown before the latest session started is late, and is assigned to none: a
-    session begun since stands between it and any session it could extend. One shown
-    within the idle gap after the session before it ended extends that session; any
-    other begins one.
+    One shown before the latest Reading Session started is late, and is assigned to none:
+    one begun since stands between it and any it could extend. One shown within the idle
+    gap after the one before it ended extends that one; any other begins a new one.
     """
     extending: list[PageView] = []
-    new_sessions: list[list[PageView]] = []
+    new_reading_sessions: list[list[PageView]] = []
     late: list[PageView] = []
-    session_end: datetime | None = as_aware(latest.end_time) if latest else None
+    end: datetime | None = as_aware(latest.end_time) if latest else None
     current = extending
     for page_view in sorted(page_views, key=lambda page_view: page_view.shown_at):
         if latest is not None and page_view.shown_at < as_aware(latest.start_time):
             late.append(page_view)
             continue
-        if session_end is None or page_view.shown_at - session_end > idle_gap:
+        if end is None or page_view.shown_at - end > idle_gap:
             current = []
-            new_sessions.append(current)
-            session_end = page_view.ended_at
+            new_reading_sessions.append(current)
+            end = page_view.ended_at
         else:
-            session_end = max(session_end, page_view.ended_at)
+            end = max(end, page_view.ended_at)
         current.append(page_view)
     return Assignment(
         extending=tuple(extending),
-        new_sessions=tuple(tuple(group) for group in new_sessions),
+        new_reading_sessions=tuple(tuple(group) for group in new_reading_sessions),
         late=tuple(late),
     )
 
@@ -82,5 +81,5 @@ class ReadingSessionAssigner:
             )
         if latest is not None and assignment.extending:
             await self.recorder.extend(latest, assignment.extending)
-        for group in assignment.new_sessions:
+        for group in assignment.new_reading_sessions:
             await self.recorder.begin(book_id, user_id, WEB_READER_DEVICE_ID, group)

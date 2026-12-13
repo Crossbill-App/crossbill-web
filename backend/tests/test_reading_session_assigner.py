@@ -91,7 +91,7 @@ def write(
     return written
 
 
-async def test_writes_extend_the_latest_session_and_begin_a_new_one_after_the_idle_gap(
+async def test_writes_extend_the_latest_reading_session_and_begin_a_new_one_after_the_idle_gap(
     db_session: AsyncSession, write: Write
 ) -> None:
     await write((1, 0))

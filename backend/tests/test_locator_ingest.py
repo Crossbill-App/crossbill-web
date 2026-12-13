@@ -171,7 +171,7 @@ async def test_a_highlight_push_succeeds_while_locator_derivation_is_broken(
 
 
 @pytest.mark.usefixtures("broken_locators")
-async def test_a_session_push_succeeds_while_locator_derivation_is_broken(
+async def test_a_reading_session_push_succeeds_while_locator_derivation_is_broken(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,
@@ -188,7 +188,7 @@ async def test_a_session_push_succeeds_while_locator_derivation_is_broken(
     assert (await stored_session(db_session, "kobo-2")).stop_offset == CharacterOffset(193)
 
 
-async def test_a_session_whose_page_views_the_epub_cannot_place_is_refused_beside_one_that_is(
+async def test_a_reading_session_whose_page_views_the_epub_cannot_place_is_refused_beside_one_that_is(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     storage_dir: Path,

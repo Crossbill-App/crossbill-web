@@ -1,4 +1,4 @@
-"""API routes for reading sessions management."""
+"""API routes for Reading Sessions."""
 
 from typing import Annotated
 
@@ -36,10 +36,10 @@ from src.infrastructure.reading.schemas import (
 router = APIRouter(prefix="", tags=["reading_sessions"])
 
 
-def _build_session_schema(view: ReadingSessionView) -> ReadingSession:
-    """Build the ReadingSession schema from the session-list read model.
+def _build_reading_session_schema(view: ReadingSessionView) -> ReadingSession:
+    """Build the ReadingSession schema from the Reading Session list read model.
 
-    A session's highlights are rendered without their chapter, tags or
+    A Reading Session's highlights are rendered without their chapter, tags or
     flashcards; this list has never loaded them.
     """
     return ReadingSession(
@@ -98,13 +98,13 @@ async def push_reading_sessions(
     ),
 ) -> ReadingSessionPushResponse:
     """
-    Store a Push of one book's reading sessions from KOReader.
+    Store a Push of one book's Reading Sessions from KOReader.
 
-    All sessions in a request must be for the same book.
+    All Reading Sessions in a request must be for the same book.
 
     \f
     Args:
-        request: The book's client_book_id and its reading sessions
+        request: The book's client_book_id and its Reading Sessions
         use_case: ReadingSessionPushUseCase injected via dependency container
 
     Returns:
@@ -114,7 +114,7 @@ async def push_reading_sessions(
         BookNotFoundError: If no book matches client_book_id (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    sessions = [
+    reading_sessions = [
         PushedReadingSession(
             start_time=s.start_time,
             end_time=s.end_time,
@@ -133,7 +133,7 @@ async def push_reading_sessions(
 
     result = await use_case.push_reading_sessions(
         client_book_id=request.client_book_id,
-        sessions=sessions,
+        reading_sessions=reading_sessions,
         user_id=current_user.id.value,
     )
 
@@ -166,31 +166,31 @@ async def push_reading_sessions(
 async def get_book_reading_sessions(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    limit: int = Query(30, ge=1, le=1000, description="Maximum sessions to return"),
-    offset: int = Query(0, ge=0, description="Number of sessions to skip"),
+    limit: int = Query(30, ge=1, le=1000, description="Maximum Reading Sessions to return"),
+    offset: int = Query(0, ge=0, description="Number of Reading Sessions to skip"),
     use_case: ReadingSessionQueryUseCase = Depends(
         inject_use_case(container.reading.reading_session_query_use_case)
     ),
 ) -> PaginatedResponse[ReadingSession]:
     """
-    Get reading sessions for a specific book.
+    Get Reading Sessions for a specific book.
 
-    Returns reading sessions ordered by start time (newest first).
+    Returns Reading Sessions ordered by start time (newest first).
 
     \f
     Args:
         book_id: ID of the book
-        limit: Maximum number of sessions
+        limit: Maximum number of Reading Sessions
         offset: Pagination offset
         use_case: ReadingSessionQueryUseCase injected via dependency container
 
     Returns:
-        PaginatedResponse with sessions list
+        PaginatedResponse with the Reading Sessions
 
     Raises:
         BookNotFoundError: If the book is not found (answers 404)
     """
-    page = await use_case.get_sessions_for_book(
+    page = await use_case.get_reading_sessions_for_book(
         book_id=book_id,
         user_id=current_user.id.value,
         limit=limit,
@@ -198,7 +198,7 @@ async def get_book_reading_sessions(
     )
 
     return PaginatedResponse[ReadingSession](
-        items=[_build_session_schema(view) for view in page.sessions],
+        items=[_build_reading_session_schema(view) for view in page.reading_sessions],
         total=page.total,
         offset=offset,
         limit=limit,

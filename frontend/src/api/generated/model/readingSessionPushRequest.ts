@@ -7,7 +7,7 @@
 import type { ReadingSessionPushItem } from './readingSessionPushItem.ts';
 
 /**
- * Schema for a Push of one book's reading sessions from KOReader.
+ * Schema for a Push of one book's Reading Sessions from KOReader.
  */
 export interface ReadingSessionPushRequest {
   /**
@@ -17,7 +17,7 @@ export interface ReadingSessionPushRequest {
    */
   client_book_id: string;
   /**
-   * List of reading sessions for this book
+   * List of Reading Sessions for this book
    * @minItems 1
    */
   sessions: ReadingSessionPushItem[];

@@ -50,7 +50,8 @@ Offsets are stored columns. The worker's offsets recompute fills them whenever
 the counting rule changes, and records the rule's version per book once the
 book's offsets are all written. A Chapter, Stop or stored position the EPUB no
 longer places is a fault: the recompute logs it (`chapter_not_placed`,
-`session_not_placed`, `position_not_placed`) and leaves its offset as it was.
+`reading_session_not_placed`, `position_not_placed`) and leaves its offset as it
+was.
 
 ## §3 Locators are derived on read and never stored
 
@@ -211,54 +212,55 @@ design makes that awkward.
 
 ## §10 Web reading is recorded as ordinary Reading Sessions
 
-A Web Reader session is a `reading_sessions` row like a KOReader one, with
-`device_id` `crossbill-web-reader` (`WEB_READER_DEVICE_ID`). Statistics,
-progress and the session list therefore need no case for it. The session sync
-requires a `device_id`, and both KOReader syncs refuse that one: on
-`/reading_sessions/sync`, and as a highlight's origin device. Nothing synced can
-pass for the browser.
+A Reading Session from the Web Reader is a `reading_sessions` row like one from
+KOReader, with `device_id` `crossbill-web-reader` (`WEB_READER_DEVICE_ID`).
+Statistics, progress and the Reading Session list therefore need no case for it.
+The Reading Session sync requires a `device_id`, and both KOReader syncs refuse
+that one: on `/reading_sessions/sync`, and as a highlight's origin device.
+Nothing synced can pass for the browser.
 
-`ReadingSessionRecorder` records both readers' sessions through a Store that
-never commits, and each use case commits once. Each reader places its own Page
-Views first; one that cannot be placed is a Refusal, logged as
+`ReadingSessionRecorder` records both readers' Reading Sessions through a Store
+that never commits, and each use case commits once. Each reader places its own
+Page Views first; one that cannot be placed is a Refusal, logged as
 `refusing_page_view` with its reason.
 
 The browser sends its Page Views on the position write, and the server assigns
 each by its own time:
 
-- **It joins the reader's latest Web Reader session** of the book when shown no
-  more than `WEB_READING_SESSION_IDLE_SECONDS` (30 minutes) after that session's
-  end, and moves the end forward. Otherwise it begins a new session. A write
-  whose Page Views span a gap is split at it. A write without Page Views records
-  no session.
-- **One shown before the latest session began is `late`**, and refused. Only two
-  tabs writing out of order produce one.
+- **It joins the reader's latest Reading Session from the Web Reader** of the
+  book when shown no more than `WEB_READING_SESSION_IDLE_SECONDS` (30 minutes)
+  after that Reading Session's end, and moves the end forward. Otherwise it
+  begins a new Reading Session. A write whose Page Views span a gap is split at
+  it. A write without Page Views records no Reading Session.
+- **One shown before the latest Reading Session began is `late`**, and refused.
+  Only two tabs writing out of order produce one.
 - **Times are the server's.** Each Page View arrives with `shown_ms_before_send`,
   and its `shown_at` is the request's arrival minus that.
 - **Two tabs do not race.** The position upsert locks the reader's row for the
   book until the commit, even when it does not apply the write.
-- **A session's Stop** is where the last Page View shown starts. In the Web
-  Reader it is the last one shown in the write that grew the session.
-- **A Web Reader session is kept from its first Page View.** A session that can
-  still grow has no moment at which it is finished. A KOReader session is
-  refused when its Page Views add up to less than
+- **A Reading Session's Stop** is where the last Page View shown starts. In the
+  Web Reader it is the last one shown in the write that grew the Reading
+  Session.
+- **A Reading Session from the Web Reader is kept from its first Page View.** A
+  Reading Session that can still grow has no moment at which it is finished. One
+  from KOReader is refused when its Page Views add up to less than
   `MINIMUM_READING_TIME_SECONDS`.
 
 Rejected:
 
-- **A write that opens or closes a session**, a pointer to the open session, or
-  a job that closes idle ones. A Page View's own time says which session it
-  belongs to, whichever write carried it.
+- **A write that opens or closes a Reading Session**, a pointer to the open
+  Reading Session, or a job that closes idle ones. A Page View's own time says
+  which Reading Session it belongs to, whichever write carried it.
 - **Calling a Page View late against the end of the latest Page View.** Each
   write's `shown_at` comes from that request's arrival, so network latency
   moves it, and two pages shown back to back can appear to overlap. Comparing
-  with the session's start leaves that noise inside the session.
+  with the Reading Session's start leaves that noise inside the Reading Session.
 - **Placing Page Views in the recorder.** The two readers report different
   shapes, and each use case has already opened the book it places them in.
 
 **Accepted costs.** Progress lags one page in the Web Reader, because a page
 turn reports the page the reader left. A late Page View loses its time. A book
-opened and closed at once keeps its one Page View as a session.
+opened and closed at once keeps its one Page View as a Reading Session.
 
 ## §11 Page Views are measured in the frame
 
@@ -273,13 +275,13 @@ and the error is largest at a chapter's end, where a Chapter would cross the
 Read Chapter threshold. The browser's position keeps `progression` (§5),
 because a position slightly off costs little.
 
-## §12 Reading Time is the sum of a session's Page View durations
+## §12 Reading Time is the sum of a Reading Session's Page View durations
 
-A session's Reading Time is the sum of its Page Views' `duration_ms`, derived on
-read. Every Page View counts, a page flicked past included; whether it stayed
-long enough to read decides only Pages Read and Chapter Coverage. `start_time`
-and `end_time` decide the day a session falls on, the order of sessions,
-resume, `content_hash` and the idle gap.
+A Reading Session's Reading Time is the sum of its Page Views' `duration_ms`,
+derived on read. Every Page View counts, a page flicked past included; whether
+it stayed long enough to read decides only Pages Read and Chapter Coverage.
+`start_time` and `end_time` decide the day a Reading Session falls on, the order
+of Reading Sessions, resume, `content_hash` and the idle gap.
 
 The Web Reader's durations come from the browser, so the server bounds them:
 
@@ -294,7 +296,7 @@ one the offsets recompute can no longer place. A tab the system discards while
 hidden never sends the Page View that was showing. A reader who stays on one
 visible page longer than the idle gap loses that page's time.
 
-## §13 A session links the highlights made on its Page Views
+## §13 A Reading Session links the highlights made on its Page Views
 
 A Reading Session is linked to the highlights of its book whose start offset
 lies inside one of its Page Views, as a half-open range: a highlight starting
@@ -303,12 +305,13 @@ short, because a highlight is made on the page that is showing. A deleted
 highlight is linked too and hidden on read, so one that is Revived shows again.
 
 Links are made where Page Views are stored, in the same commit, so both readers
-share the rule. A highlight that reaches the server after its session's Page
-Views is not linked to that session; the plugin syncs a book's highlights before
-its sessions, and the browser sends a Page View only once its page has gone.
+share the rule. A highlight that reaches the server after its Reading Session's
+Page Views is not linked to that Reading Session; the plugin syncs a book's
+highlights before its Reading Sessions, and the browser sends a Page View only
+once its page has gone.
 
 Not by time: `highlights.datetime` is device-local time without a zone, so it
-cannot be placed inside a session's span.
+cannot be placed inside a Reading Session's span.
 
 ## §14 The browser stores its own position on two clocks
 
@@ -340,15 +343,15 @@ design.
 
 `GET .../reading-position` answers the Reading Position, where the book should
 open, not what the browser last stored. It weighs the browser's stored position
-at its `recorded_at` against the Stop of the latest session another device
-wrote, at its `end_time`. A tie goes to the browser's position.
+at its `recorded_at` against the Stop of the latest Reading Session another
+device wrote, at its `end_time`. A tie goes to the browser's position.
 
-- **Web Reader sessions are left out.** Nearly every position write grows one,
-  and it would often win on the server's clock against the reader's own
-  `recorded_at`, throwing over the exact position for a session about the same
-  page.
-- **A synced session's times are normalised to UTC at the schema**, because
-  they are compared with a browser's clock. A time sent without a UTC offset is
-  read as UTC.
+- **Reading Sessions from the Web Reader are left out.** Nearly every position
+  write grows one, and it would often win on the server's clock against the
+  reader's own `recorded_at`, throwing over the exact position for a Reading
+  Session about the same page.
+- **A synced Reading Session's times are normalised to UTC at the schema**,
+  because they are compared with a browser's clock. A time sent without a UTC
+  offset is read as UTC.
 - **A Stop that no longer resolves gives way.** Resume logs
   `resume_stop_not_placed` and answers the browser's position, or none.

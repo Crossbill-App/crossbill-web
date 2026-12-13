@@ -44,7 +44,7 @@ def session(connection: sa.Connection, id: int, lacking: str | None = None) -> N
 
 
 @pytest.mark.parametrize("column", ["end_xpoint", "end_offset", "end_locator", "device_id"])
-def test_a_session_lacking_its_stop_or_device_stops_the_migration(
+def test_a_reading_session_lacking_its_stop_or_device_stops_the_migration(
     connection: sa.Connection, column: str
 ) -> None:
     session(connection, 1)
@@ -64,7 +64,7 @@ def test_a_locator_stored_as_json_null_stops_the_migration(connection: sa.Connec
         migration._require_stops(connection)
 
 
-def test_sessions_that_all_have_a_stop_and_a_device_let_the_migration_run(
+def test_reading_sessions_that_all_have_a_stop_and_a_device_let_the_migration_run(
     connection: sa.Connection,
 ) -> None:
     session(connection, 1)

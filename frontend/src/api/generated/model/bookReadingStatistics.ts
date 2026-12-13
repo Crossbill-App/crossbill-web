@@ -7,27 +7,27 @@
 import type { BookActivity } from './bookActivity.ts';
 
 /**
- * Schema for what a book's reading sessions add up to.
+ * Schema for what a book's Reading Sessions add up to.
  *
  * A field is null when there is nothing to compute it from, rather than zero:
- * a book nobody has opened has no average session, and one with no reading
+ * a book nobody has opened has no average Reading Session, and one with no reading
  * offset is not at 0% -- it is unknown.
  */
 export interface BookReadingStatistics {
-  /** Reading sessions recorded for the book */
+  /** Reading Sessions recorded for the book */
   session_count: number;
-  /** Reading Time of every session of the book, in seconds */
+  /** Reading Time of every Reading Session of the book, in seconds */
   total_reading_seconds: number;
-  /** Mean Reading Time of a session, in seconds */
+  /** Mean Reading Time of a Reading Session, in seconds */
   average_session_seconds?: number | null;
-  /** When the first session began */
+  /** When the first Reading Session began */
   first_session_start?: string | null;
-  /** When the last session ended */
+  /** When the last Reading Session ended */
   last_session_end?: string | null;
-  /** Calendar days from the first session to the last, counted inclusively in the requested timezone */
+  /** Calendar days from the first Reading Session to the last, counted inclusively in the requested timezone */
   span_days?: number | null;
   /** How far through the book the reader has got, 0-100 */
   progress_percent?: number | null;
-  /** Daily reading activity for the grid, or null when no session falls inside the window */
+  /** Daily reading activity for the grid, or null when no Reading Session falls inside the window */
   activity?: BookActivity | null;
 }

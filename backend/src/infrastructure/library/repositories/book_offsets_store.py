@@ -90,7 +90,7 @@ def _spanning(name: str, owner: str, *more: ColumnClause[Any]) -> TableClause:
 
 
 _highlights = _spanning("highlights", "book_id", column("chapter_id"))
-_sessions = table(
+_reading_sessions = table(
     "reading_sessions",
     column("id"),
     column("book_id"),
@@ -125,8 +125,8 @@ class BookOffsetsStore:
     async def xpoints_of(self, book_id: BookId) -> BookXPoints:
         page_views = await self.db.execute(
             select(_page_views.c.id, _page_views.c.start_xpoint, _page_views.c.end_xpoint)
-            .join(_sessions, _sessions.c.id == _page_views.c.reading_session_id)
-            .where(_sessions.c.book_id == book_id.value)
+            .join(_reading_sessions, _reading_sessions.c.id == _page_views.c.reading_session_id)
+            .where(_reading_sessions.c.book_id == book_id.value)
         )
         chapters = await self.db.execute(
             select(_chapters.c.id, _chapters.c.start_xpoint)
@@ -143,8 +143,11 @@ class BookOffsetsStore:
                 HighlightId,
                 lambda row: XPointRange.parse(row.start_xpoint, row.end_xpoint),
             ),
-            sessions=await self._of_book(
-                _sessions, book_id, ReadingSessionId, lambda row: XPoint.parse(row.stop_xpoint)
+            reading_sessions=await self._of_book(
+                _reading_sessions,
+                book_id,
+                ReadingSessionId,
+                lambda row: XPoint.parse(row.stop_xpoint),
             ),
             positions=await self._of_book(
                 _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
@@ -166,7 +169,7 @@ class BookOffsetsStore:
                 for highlight_id, placed in offsets.highlights.items()
             },
         )
-        await self._write_single(_sessions, "stop_offset", offsets.sessions)
+        await self._write_single(_reading_sessions, "stop_offset", offsets.reading_sessions)
         await self._write_pairs(_page_views, offsets.page_views)
         await self._delete(_highlights, offsets.unplaced_highlights)
         await self._delete(_page_views, offsets.unplaced_page_views)

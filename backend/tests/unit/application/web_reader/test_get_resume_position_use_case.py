@@ -62,13 +62,13 @@ async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> ty
     return type(resume)
 
 
-async def test_a_zoneless_session_a_minute_later_still_beats_the_browser() -> None:
+async def test_a_zoneless_reading_session_a_minute_later_still_beats_the_browser() -> None:
     later = (NOON + timedelta(minutes=1)).replace(tzinfo=None)
 
     assert await answer(device_ended_at=later, browser_recorded_at=NOON) == DevicePosition
 
 
-async def test_a_zoneless_session_a_minute_earlier_still_loses_to_the_browser() -> None:
+async def test_a_zoneless_reading_session_a_minute_earlier_still_loses_to_the_browser() -> None:
     earlier = (NOON - timedelta(minutes=1)).replace(tzinfo=None)
 
     assert await answer(device_ended_at=earlier, browser_recorded_at=NOON) == BrowserPosition

@@ -45,7 +45,7 @@ def levels_by_day(
     return {day.day: day.level for day in activity.days}
 
 
-def test_a_book_with_no_sessions_has_no_grid(calculator: ReadingActivityCalculator) -> None:
+def test_a_book_with_no_reading_sessions_has_no_grid(calculator: ReadingActivityCalculator) -> None:
     assert calculator.calculate([], RECENTLY, UTC) is None
 
 
@@ -62,7 +62,9 @@ def test_a_day_counts_the_standard_pages_read_on_it(
     assert [day.value for day in activity.days] == [10, 30]
 
 
-def test_sessions_on_one_day_are_added_together(calculator: ReadingActivityCalculator) -> None:
+def test_reading_sessions_on_one_day_are_added_together(
+    calculator: ReadingActivityCalculator,
+) -> None:
     morning = read_at(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), pages=12)
     evening = read_at(datetime(2024, 3, 1, 20, 0, tzinfo=UTC), pages=8)
 
@@ -91,7 +93,7 @@ def test_a_day_is_the_readers_own_day(calculator: ReadingActivityCalculator) -> 
     assert [(day.day, day.value) for day in in_helsinki.days] == [(date(2024, 3, 16), 40)]
 
 
-def test_a_session_running_past_midnight_counts_on_the_day_it_began(
+def test_a_reading_session_running_past_midnight_counts_on_the_day_it_began(
     calculator: ReadingActivityCalculator,
 ) -> None:
     late = read_at(datetime(2024, 3, 1, 23, 30, tzinfo=UTC), pages=25, minutes=90)
@@ -105,7 +107,7 @@ def test_a_session_running_past_midnight_counts_on_the_day_it_began(
 def test_characters_are_summed_before_they_are_rounded_to_pages(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Two short sittings make a page between them, not nothing twice over."""
+    """Two short Reading Sessions make a page between them, not nothing twice over."""
     stretches = [
         read_at(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), pages=0.4),
         read_at(datetime(2024, 3, 1, 9, 0, tzinfo=UTC), pages=0.4),
@@ -212,7 +214,7 @@ def test_the_window_ends_today_for_a_book_read_within_the_year(
     assert activity.range_start == date(2023, 6, 3)
 
 
-def test_the_window_ends_on_the_last_session_for_a_book_left_long_ago(
+def test_the_window_ends_on_the_last_reading_session_for_a_book_left_long_ago(
     calculator: ReadingActivityCalculator,
 ) -> None:
     """Anchoring on today would render a year of nothing."""
@@ -223,7 +225,7 @@ def test_the_window_ends_on_the_last_session_for_a_book_left_long_ago(
     assert activity.range_start == date(2023, 3, 3)
 
 
-def test_a_session_dated_in_the_future_does_not_move_the_window(
+def test_a_reading_session_dated_in_the_future_does_not_move_the_window(
     calculator: ReadingActivityCalculator,
 ) -> None:
     """A device with a reset clock must not carry the grid off after it.

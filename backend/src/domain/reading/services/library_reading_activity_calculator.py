@@ -78,11 +78,11 @@ class LibraryReadingActivityCalculator:
         for book_id, stretches in stretches_by_book.items():
             for stretch in stretches:
                 started = moment_in(stretch.start_time, zone)
-                first_sitting = opened.setdefault(day_in(stretch.start_time, zone), {})
-                if book_id not in first_sitting or started < first_sitting[book_id]:
-                    first_sitting[book_id] = started
+                first_starts = opened.setdefault(day_in(stretch.start_time, zone), {})
+                if book_id not in first_starts or started < first_starts[book_id]:
+                    first_starts[book_id] = started
 
         return {
-            day: tuple(sorted(first_sitting, key=lambda book: (first_sitting[book], book.value)))
-            for day, first_sitting in opened.items()
+            day: tuple(sorted(first_starts, key=lambda book: (first_starts[book], book.value)))
+            for day, first_starts in opened.items()
         }

@@ -1,4 +1,4 @@
-"""Loads the Page Views of the reading sessions a query adapter selects."""
+"""Loads the Page Views of the Reading Sessions a query adapter selects."""
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -16,29 +16,35 @@ from src.infrastructure.reading.orm.page_view_model import PageView as PageViewO
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
 
-async def fetch_read_text(db: AsyncSession, *session_filters: ColumnElement[bool]) -> ReadText:
-    """What the sessions matching ``session_filters`` read, taken together."""
-    return ReadText.of(_span(row) for row in await db.execute(_select(session_filters)))
+async def fetch_read_text(
+    db: AsyncSession, *reading_session_filters: ColumnElement[bool]
+) -> ReadText:
+    """What the Reading Sessions matching ``reading_session_filters`` read, taken together."""
+    return ReadText.of(_span(row) for row in await db.execute(_select(reading_session_filters)))
 
 
-async def fetch_page_view_totals_by_session(
-    db: AsyncSession, *session_filters: ColumnElement[bool]
+async def fetch_page_view_totals_by_reading_session(
+    db: AsyncSession, *reading_session_filters: ColumnElement[bool]
 ) -> Mapping[int, PageViewTotals]:
-    """What the Page Views of each session matching ``session_filters`` add up to, by
-    session id. A session without a Page View read nothing, for no time."""
-    # Spans are built and freed one session at a time: a year of them alive at
+    """What the Page Views of each Reading Session matching ``reading_session_filters``
+    add up to, by its id. One without a Page View read nothing, for no time."""
+    # Spans are built and freed one Reading Session at a time: a year of them alive at
     # once sets off the garbage collector's full passes.
-    rows = await db.execute(_select(session_filters).order_by(PageViewORM.reading_session_id))
+    rows = await db.execute(
+        _select(reading_session_filters).order_by(PageViewORM.reading_session_id)
+    )
     return defaultdict(
         lambda: PageViewTotals.of(()),
         {
-            session_id: PageViewTotals.of(_span(row) for row in session_rows)
-            for session_id, session_rows in groupby(rows, key=attrgetter("reading_session_id"))
+            reading_session_id: PageViewTotals.of(_span(row) for row in reading_session_rows)
+            for reading_session_id, reading_session_rows in groupby(
+                rows, key=attrgetter("reading_session_id")
+            )
         },
     )
 
 
-def _select(session_filters: Sequence[ColumnElement[bool]]) -> Select[Any]:
+def _select(reading_session_filters: Sequence[ColumnElement[bool]]) -> Select[Any]:
     return (
         select(
             PageViewORM.reading_session_id,
@@ -47,7 +53,7 @@ def _select(session_filters: Sequence[ColumnElement[bool]]) -> Select[Any]:
             PageViewORM.duration_ms,
         )
         .join(ReadingSessionORM, ReadingSessionORM.id == PageViewORM.reading_session_id)
-        .where(*session_filters)
+        .where(*reading_session_filters)
     )
 
 

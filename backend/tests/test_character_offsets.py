@@ -92,7 +92,7 @@ async def test_a_highlight_whose_xpoints_name_no_place_in_the_book_is_refused(
     assert stored_texts == [PLACEABLE_TEXT]
 
 
-async def test_a_pushed_session_stores_where_it_stopped_and_nothing_of_where_it_began(
+async def test_a_pushed_reading_session_stores_where_it_stopped_and_nothing_of_where_it_began(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await push_ereader_sessions(
@@ -111,7 +111,7 @@ async def test_a_pushed_session_stores_where_it_stopped_and_nothing_of_where_it_
     assert (row.stop_xpoint, row.stop_offset) == (CH1_P4, CharacterOffset(136))
 
 
-async def test_a_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
+async def test_a_reading_session_whose_last_page_view_the_book_lacks_stops_at_the_last_one_it_places(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await push_ereader_sessions(

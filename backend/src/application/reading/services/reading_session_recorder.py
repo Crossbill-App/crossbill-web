@@ -15,8 +15,8 @@ logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
-class PlacedSession:
-    """A whole session a reader sent, with its Page Views placed in the book."""
+class PlacedReadingSession:
+    """A whole Reading Session a reader sent, with its Page Views placed in the book."""
 
     start_time: datetime
     end_time: datetime
@@ -25,14 +25,14 @@ class PlacedSession:
 
 
 @dataclass(frozen=True)
-class RecordedSessions:
+class RecordedReadingSessions:
     created: int
     duplicates: int
     refused: int
 
 
 class ReadingSessionRecorder:
-    """Keeps or refuses a session, and stores what it keeps.
+    """Keeps or refuses a Reading Session, and stores what it keeps.
 
     Nothing here commits: the calling use case does.
     """
@@ -45,28 +45,28 @@ class ReadingSessionRecorder:
         self,
         book_id: BookId,
         user_id: UserId,
-        sessions: Sequence[PlacedSession],
-    ) -> RecordedSessions:
-        """Store the sessions worth keeping, each logged with its reason when refused.
+        reading_sessions: Sequence[PlacedReadingSession],
+    ) -> RecordedReadingSessions:
+        """Store the Reading Sessions worth keeping, each logged with its reason when refused.
 
-        A session whose content hash is already stored counts as a duplicate.
+        A Reading Session whose content hash is already stored counts as a duplicate.
         """
         kept = [
-            session
-            for placed in sessions
-            if (session := self._kept(placed, book_id, user_id)) is not None
+            reading_session
+            for placed in reading_sessions
+            if (reading_session := self._kept(placed, book_id, user_id)) is not None
         ]
-        created = await self.store.create_sessions(user_id, kept)
-        return RecordedSessions(
+        created = await self.store.create_reading_sessions(user_id, kept)
+        return RecordedReadingSessions(
             created=created,
             duplicates=len(kept) - created,
-            refused=len(sessions) - len(kept),
+            refused=len(reading_sessions) - len(kept),
         )
 
     async def find_latest(
         self, book_id: BookId, user_id: UserId, device_id: str
     ) -> ReadingSession | None:
-        """The session of the reader, book and device that started last."""
+        """The Reading Session of the reader, book and device that started last."""
         return await self.store.find_latest(book_id, user_id, device_id)
 
     async def begin(
@@ -76,32 +76,33 @@ class ReadingSessionRecorder:
         device_id: str,
         page_views: Sequence[PageView],
     ) -> None:
-        """Store a new session begun from its first Page Views.
+        """Store a new Reading Session begun from its first Page Views.
 
-        No minimum applies: a session still being extended is stored however short it is so far.
+        No minimum applies: a Reading Session still being extended is stored however short
+        it is so far.
         """
-        session = ReadingSession.begin(
+        reading_session = ReadingSession.begin(
             user_id=user_id, book_id=book_id, device_id=device_id, page_views=page_views
         )
-        await self.store.insert(session)
+        await self.store.insert(reading_session)
 
     async def extend(
         self,
-        session: ReadingSession,
+        reading_session: ReadingSession,
         page_views: Sequence[PageView],
     ) -> None:
-        """Extend a stored session by Page Views shown since it started."""
-        session.extend(page_views)
-        await self.store.update(session)
+        """Extend a stored Reading Session by Page Views shown since it started."""
+        reading_session.extend(page_views)
+        await self.store.update(reading_session)
 
     def _kept(
         self,
-        placed: PlacedSession,
+        placed: PlacedReadingSession,
         book_id: BookId,
         user_id: UserId,
     ) -> ReadingSession | None:
-        """The session to store, or ``None`` when it is refused."""
-        session = ReadingSession.create(
+        """The Reading Session to store, or ``None`` when it is refused."""
+        reading_session = ReadingSession.create(
             user_id=user_id,
             book_id=book_id,
             start_time=placed.start_time,
@@ -110,12 +111,12 @@ class ReadingSessionRecorder:
             page_views=placed.page_views,
             minimum_reading_time=self.minimum_reading_time,
         )
-        if isinstance(session, ReadingSessionRefusal):
-            self._log_refused(placed, session)
+        if isinstance(reading_session, ReadingSessionRefusal):
+            self._log_refused(placed, reading_session)
             return None
-        return session
+        return reading_session
 
-    def _log_refused(self, placed: PlacedSession, reason: ReadingSessionRefusal) -> None:
+    def _log_refused(self, placed: PlacedReadingSession, reason: ReadingSessionRefusal) -> None:
         logger.info(
             "refusing_reading_session",
             reason=reason,

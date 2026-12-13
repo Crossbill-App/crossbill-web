@@ -7,12 +7,12 @@
 import type { PageViewPushItem } from './pageViewPushItem.ts';
 
 /**
- * Schema for a single reading session in a Push.
+ * Schema for a single Reading Session in a Push.
  */
 export interface ReadingSessionPushItem {
-  /** Session start timestamp */
+  /** Reading Session start timestamp */
   start_time: string;
-  /** Session end timestamp */
+  /** Reading Session end timestamp */
   end_time: string;
   /**
    * Device identifier
@@ -21,7 +21,7 @@ export interface ReadingSessionPushItem {
    */
   device_id: string;
   /**
-   * The session's Page Views. One that does not resolve in the book, or lasts longer than a day, is refused; a session left with none is refused. The session stopped at the start of the one shown last.
+   * The Reading Session's Page Views. One that does not resolve in the book, or lasts longer than a day, is refused; a Reading Session left with none is refused. The Reading Session stopped at the start of the one shown last.
    * @minItems 1
    */
   page_views: PageViewPushItem[];

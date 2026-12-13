@@ -65,7 +65,7 @@ async def test_a_pushed_page_view_is_stored_with_its_character_offsets(
 
 
 @pytest.mark.parametrize("page_views", [None, []], ids=["missing", "empty"])
-async def test_a_session_without_page_views_is_unprocessable_and_nothing_is_stored(
+async def test_a_reading_session_without_page_views_is_unprocessable_and_nothing_is_stored(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     uploaded_book_id: int,
@@ -83,7 +83,7 @@ async def test_a_session_without_page_views_is_unprocessable_and_nothing_is_stor
     assert await db_session.scalar(select(models.ReadingSession.id)) is None
 
 
-async def test_page_views_reaching_past_the_sessions_ends_are_kept(
+async def test_page_views_reaching_past_the_reading_sessions_ends_are_kept(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await push_ereader_sessions(
@@ -138,7 +138,7 @@ async def test_page_views_off_the_book_or_lasting_over_a_day_are_refused_and_the
     ] == [("10:42:00", DAY_SECONDS * 1000)]
 
 
-async def test_a_session_sent_twice_in_one_push_is_stored_as_its_first_copy(
+async def test_a_reading_session_sent_twice_in_one_push_is_stored_as_its_first_copy(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     response = await push_ereader_sessions(
@@ -172,7 +172,7 @@ async def test_a_session_sent_twice_in_one_push_is_stored_as_its_first_copy(
     ],
     ids=["below-the-minimum", "the-minimum", "the-minimum-over-two-pages"],
 )
-async def test_a_session_is_kept_by_its_page_views_time_on_screen_however_long_it_ran(
+async def test_a_reading_session_is_kept_by_its_page_views_time_on_screen_however_long_it_ran(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     uploaded_book_id: int,
@@ -211,7 +211,7 @@ async def test_a_page_view_the_book_cannot_place_adds_no_time_on_screen(
     assert await stored_page_views(db_session) == []
 
 
-async def test_a_repushed_session_adds_no_page_views(
+async def test_a_repushed_reading_session_adds_no_page_views(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     first = page_view(CH1_P1, CH1_P3_END, "10:05:00", 420)

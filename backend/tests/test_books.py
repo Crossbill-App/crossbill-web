@@ -732,7 +732,7 @@ class TestGetBookDetails:
         assert response.status_code == status.HTTP_200_OK
         assert tag_id in [tag["id"] for tag in response.json()["tags"]]
 
-    async def test_book_details_report_how_far_the_latest_session_reached(
+    async def test_book_details_report_how_far_the_latest_reading_session_reached(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -758,7 +758,7 @@ class TestGetBookDetails:
         assert data["reading_offset"] == 3000
         assert data["progress_percent"] == 75
 
-    async def test_book_details_report_no_reading_offset_before_any_session(
+    async def test_book_details_report_no_reading_offset_before_any_reading_session(
         self,
         client: AsyncClient,
         db_session: AsyncSession,

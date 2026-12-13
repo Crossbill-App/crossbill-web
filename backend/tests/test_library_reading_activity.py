@@ -162,7 +162,7 @@ class TestGetLibraryReadingActivity:
             "books_read": 2,
         }
 
-    async def test_time_read_is_the_page_views_time_on_screen_not_the_sessions_span(
+    async def test_time_read_is_the_page_views_time_on_screen_not_the_reading_sessions_span(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         """The flicked-past page counts too: it was on screen, only too briefly to read."""

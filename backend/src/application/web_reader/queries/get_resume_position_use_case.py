@@ -54,7 +54,7 @@ class GetResumePositionUseCase:
             raise BookNotFoundError(book_id.value)
         browser, device = candidates.browser, candidates.device
         # Both moments are a reader's own clock saying when they were at a place,
-        # which is the only comparison available: a KOReader session arrives here
+        # which is the only comparison available: a Reading Session from KOReader arrives here
         # whenever the device next syncs. A tie goes to the browser, whose locator
         # is what a navigator itself produced.
         if device is not None and (

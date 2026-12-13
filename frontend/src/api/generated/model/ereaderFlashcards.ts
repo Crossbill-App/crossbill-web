@@ -10,7 +10,7 @@ import type { EreaderFlashcard } from './ereaderFlashcard.ts';
  * A book's active flashcards: due by fetched_at, then not yet due, then new.
  */
 export interface EreaderFlashcards {
-  /** Whether the book's sessions start with a review */
+  /** Whether the book's Reading Sessions start with a review */
   review_at_session_start: boolean;
   fetched_at: string;
   flashcards: EreaderFlashcard[];

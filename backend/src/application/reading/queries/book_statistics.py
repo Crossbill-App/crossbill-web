@@ -14,7 +14,7 @@ from src.domain.reading.services.reading_statistics_calculator import ReadingSta
 
 
 class BookStatisticsQueryProtocol(Protocol):
-    """Port for reading what a book's reading sessions add up to."""
+    """Port for reading what a book's Reading Sessions add up to."""
 
     async def get_statistics(
         self, book_id: BookId, user_id: UserId, today: date, zone: tzinfo
@@ -22,7 +22,7 @@ class BookStatisticsQueryProtocol(Protocol):
         """Return the book's statistics, or ``None`` if the user has no such book.
 
         ``zone`` is the reader's timezone: it decides which calendar day each
-        session falls on, and so how many days the reading spanned. ``today``
+        Reading Session falls on, and so how many days the reading spanned. ``today``
         is that reader's own today, which the activity grid's window ends on;
         it is passed in rather than read from the clock so that what the grid
         covers is decided at the edge, not deep inside the domain.

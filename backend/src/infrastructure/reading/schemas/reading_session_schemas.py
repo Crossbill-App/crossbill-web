@@ -26,8 +26,8 @@ class ReadingSessionBase(BaseModel):
     book_id: int
     device_id: str
     content_hash: str
-    start_time: dt = Field(..., description="Session start timestamp")
-    end_time: dt = Field(..., description="Session end timestamp")
+    start_time: dt = Field(..., description="Reading Session start timestamp")
+    end_time: dt = Field(..., description="Reading Session end timestamp")
 
 
 class StandardPageRange(BaseModel):
@@ -52,7 +52,7 @@ class ReadingSession(ReadingSessionBase):
         ...,
         ge=0,
         description=(
-            "Reading Time in whole seconds: how long the session's Page Views were on "
+            "Reading Time in whole seconds: how long the Reading Session's Page Views were on "
             "screen, summed, whether or not they stayed long enough to read"
         ),
     )
@@ -60,7 +60,7 @@ class ReadingSession(ReadingSessionBase):
         ...,
         ge=0,
         description=(
-            "Standard pages of 1,500 characters the session had on screen long enough "
+            "Standard pages of 1,500 characters the Reading Session had on screen long enough "
             "to read, each counted once"
         ),
     )
@@ -69,14 +69,14 @@ class ReadingSession(ReadingSessionBase):
     )
     created_at: dt
     highlights: list[Highlight] = Field(
-        ..., description="Highlights that appear within this reading session"
+        ..., description="Highlights that appear within this Reading Session"
     )
 
     model_config = {"from_attributes": True}
 
 
 class PageViewPushItem(BaseModel):
-    """Schema for one Page View of a pushed reading session."""
+    """Schema for one Page View of a pushed Reading Session."""
 
     start_xpoint: str = Field(..., description="Where the text on screen starts (xpoint string)")
     end_xpoint: str = Field(..., description="Where the text on screen ends (xpoint string)")
@@ -85,24 +85,24 @@ class PageViewPushItem(BaseModel):
 
 
 class ReadingSessionPushItem(BaseModel):
-    """Schema for a single reading session in a Push."""
+    """Schema for a single Reading Session in a Push."""
 
-    start_time: _UtcDatetime = Field(..., description="Session start timestamp")
-    end_time: _UtcDatetime = Field(..., description="Session end timestamp")
+    start_time: _UtcDatetime = Field(..., description="Reading Session start timestamp")
+    end_time: _UtcDatetime = Field(..., description="Reading Session end timestamp")
     device_id: PushDeviceId = Field(..., min_length=1, description="Device identifier")
     page_views: list[PageViewPushItem] = Field(
         ...,
         min_length=1,
         description=(
-            "The session's Page Views. One that does not resolve in the "
-            "book, or lasts longer than a day, is refused; a session left with none "
-            "is refused. The session stopped at the start of the one shown last."
+            "The Reading Session's Page Views. One that does not resolve in the "
+            "book, or lasts longer than a day, is refused; a Reading Session left with "
+            "none is refused. The Reading Session stopped at the start of the one shown last."
         ),
     )
 
 
 class ReadingSessionPushRequest(BaseModel):
-    """Schema for a Push of one book's reading sessions from KOReader."""
+    """Schema for a Push of one book's Reading Sessions from KOReader."""
 
     client_book_id: str = Field(
         ...,
@@ -111,24 +111,26 @@ class ReadingSessionPushRequest(BaseModel):
         description="Client-provided stable book identifier for deduplication",
     )
     sessions: list[ReadingSessionPushItem] = Field(
-        ..., min_length=1, description="List of reading sessions for this book"
+        ..., min_length=1, description="List of Reading Sessions for this book"
     )
 
 
 class ReadingSessionPushResponse(BaseModel):
-    """Schema for the response to a Push of reading sessions.
+    """Schema for the response to a Push of Reading Sessions.
 
     A body that fails validation is answered with 422 instead, and nothing is stored.
     """
 
     message: str = Field(..., description="Response message")
-    book_id: int = Field(..., description="ID of the book for these sessions")
-    created_count: int = Field(0, description="Number of sessions created")
-    skipped_duplicate_count: int = Field(0, description="Sessions skipped because already pushed")
+    book_id: int = Field(..., description="ID of the book for these Reading Sessions")
+    created_count: int = Field(0, description="Number of Reading Sessions created")
+    skipped_duplicate_count: int = Field(
+        0, description="Reading Sessions skipped because already pushed"
+    )
     refused_count: int = Field(
         0,
         description=(
-            "Sessions not stored: ending before they start, without a Page View the book "
+            "Reading Sessions not stored: ending before they start, without a Page View the book "
             "can place, or whose placed Page Views were on screen for less than the "
             "minimum. Sending them again changes nothing."
         ),
