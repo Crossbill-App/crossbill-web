@@ -307,9 +307,9 @@ class TestHighlightPush:
         with embeddings_enabled():
             await push_highlights(plugin_client, "book-1", "first idea")
             job_queue.enqueued.clear()
-            repeat = await push_highlights(plugin_client, "book-1", "first idea")
+            duplicate = await push_highlights(plugin_client, "book-1", "first idea")
 
-        assert repeat["highlights_created"] == 0
+        assert duplicate["highlights_created"] == 0
         assert embedding_calls(job_queue) == []
 
 

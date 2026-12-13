@@ -8795,7 +8795,7 @@
           "is_new": {
             "type": "boolean",
             "title": "Is New",
-            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was.",
+            "description": "True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is a Duplicate that leaves it gone.",
             "default": false
           }
         },
@@ -8869,7 +8869,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Highlights Skipped",
-            "description": "Number of highlights skipped (duplicates)"
+            "description": "Number of Duplicates: highlights of text the book already has a highlight of"
           },
           "highlights_removed": {
             "type": "integer",
@@ -10429,7 +10429,7 @@
           "skipped_duplicate_count": {
             "type": "integer",
             "title": "Skipped Duplicate Count",
-            "description": "Reading Sessions skipped because already pushed",
+            "description": "Number of Duplicates: Reading Sessions already stored",
             "default": 0
           },
           "refused_count": {

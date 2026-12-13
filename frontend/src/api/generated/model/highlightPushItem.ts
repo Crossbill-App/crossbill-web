@@ -34,6 +34,6 @@ export interface HighlightPushItem {
   note?: string | null;
   /** When the highlight was last edited on the device, on that device's own clock; absent until the highlight is first edited. The newest edit wins when devices disagree. */
   datetime_updated?: string | null;
-  /** True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is skipped, as it always was. */
+  /** True when the device created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged push of the text of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one is a Duplicate that leaves it gone. */
   is_new?: boolean;
 }

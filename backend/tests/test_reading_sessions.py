@@ -274,7 +274,7 @@ class TestPushReadingSessions:
             for session in await stored_sessions(db_session)
         ] == [15, 16, 17]
 
-    async def test_push_duplicate_reading_sessions_skipped(
+    async def test_a_duplicate_reading_session_is_stored_once(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         session = pushed_session(

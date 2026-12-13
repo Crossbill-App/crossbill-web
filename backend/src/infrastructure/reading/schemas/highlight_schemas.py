@@ -94,7 +94,7 @@ class HighlightPushItem(HighlightBase):
             "True when the device created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
             "push of the text of a Withheld highlight, or of one deleted on the web, brings that "
-            "highlight back; an unflagged one is skipped, as it always was."
+            "highlight back; an unflagged one is a Duplicate that leaves it gone."
         ),
     )
 
@@ -218,7 +218,9 @@ class HighlightPushResponse(BaseModel):
 
     highlights_created: int = Field(..., ge=0, description="Number of highlights created")
     highlights_skipped: int = Field(
-        ..., ge=0, description="Number of highlights skipped (duplicates)"
+        ...,
+        ge=0,
+        description="Number of Duplicates: highlights of text the book already has a highlight of",
     )
     highlights_withheld: int = Field(
         ...,

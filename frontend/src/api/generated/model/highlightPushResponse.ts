@@ -15,7 +15,7 @@ export interface HighlightPushResponse {
    */
   highlights_created: number;
   /**
-   * Number of highlights skipped (duplicates)
+   * Number of Duplicates: highlights of text the book already has a highlight of
    * @minimum 0
    */
   highlights_skipped: number;
