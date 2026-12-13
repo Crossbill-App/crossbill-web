@@ -19,6 +19,12 @@ show:
 - **Value objects → primitives before Pydantic**:
   `BookSchema(xpoint=book.xpoint.value)`, not
   `BookSchema(xpoint=book.xpoint)`.
+- **Routers parse the wire; use cases decide.** A router turns the request
+  into the use case's input DTO. It may fill it with value objects that cannot
+  fail to construct (`XPointRange`, `FlashcardReview`) and with conversions
+  only the wire format needs (seconds to milliseconds). The use case does
+  everything that can refuse or needs the domain: lookups, Placement,
+  Refusals, building entities.
 - **`joinedload()` with collections needs `.unique()`** on the result.
 - **Domain services live in the domain layer** — except services that assemble
   read models across modules (e.g. `LabelResolutionService`), which are
