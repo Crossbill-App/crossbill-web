@@ -26,7 +26,7 @@ import {
   useReaderLanding,
   type ReaderTarget,
 } from '@/components/reader/opening/useReaderLanding.ts';
-import { useReaderSession } from '@/components/reader/opening/useReaderSession.ts';
+import { useReadiumSession } from '@/components/reader/opening/useReadiumSession.ts';
 import { useLinkHistory } from '@/components/reader/position/useLinkHistory.ts';
 import { useReadingPositionWriter } from '@/components/reader/position/useReadingPositionWriter.ts';
 import {
@@ -56,7 +56,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   // A fixed overlay never scrolls the body, which is what arms pull-to-refresh.
   useBodyScrollLock(true);
   const { t } = useTranslation();
-  const { status: sessionStatus, isRenewing } = useReaderSession(bookId);
+  const { status: readiumSessionStatus, isRenewing } = useReadiumSession(bookId);
   const { data: details } = useGetBookDetails(bookId);
   const title = details?.title ?? '';
   // A new array every render would be a new set of decorations every render.
@@ -106,7 +106,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
     manifestUrl: manifestUrl(bookId),
     // A navigator takes its initial position once, at construction, so the book
     // waits for the answer rather than opening somewhere and being corrected.
-    enabled: sessionStatus === 'ready' && landing !== undefined,
+    enabled: readiumSessionStatus === 'ready' && landing !== undefined,
     // Held while a lapsed cookie is being replaced: a page fetched with a dead
     // credential comes back blank. Held too while a dialog is up, because Readium
     // steps aside only while focus is on what it counts as interactive, and a
@@ -175,8 +175,10 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
 
   useLandingApology(book, landing, jump);
 
-  if (sessionStatus === 'error') {
-    return <ReaderMessage onClose={onClose}>{t('reader.shell.sessionFailed')}</ReaderMessage>;
+  if (readiumSessionStatus === 'error') {
+    return (
+      <ReaderMessage onClose={onClose}>{t('reader.shell.readiumSessionFailed')}</ReaderMessage>
+    );
   }
   if (book.status === 'error') {
     return (

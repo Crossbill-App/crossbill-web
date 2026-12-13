@@ -8,8 +8,8 @@ from src.application.web_reader.commands.create_highlight_from_locator_use_case 
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
-from src.application.web_reader.commands.start_publication_session_use_case import (
-    StartPublicationSessionUseCase,
+from src.application.web_reader.commands.start_readium_session_use_case import (
+    StartReadiumSessionUseCase,
 )
 from src.application.web_reader.queries.get_book_highlight_locators_use_case import (
     GetBookHighlightLocatorsUseCase,
@@ -117,8 +117,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
         file_repository=file_repository,
         book_locations_service=book_locations_service,
     )
-    start_publication_session_use_case = providers.Factory(
-        StartPublicationSessionUseCase,
+    start_readium_session_use_case = providers.Factory(
+        StartReadiumSessionUseCase,
         book_repository=book_repository,
         publication_token_service=publication_token_service,
     )

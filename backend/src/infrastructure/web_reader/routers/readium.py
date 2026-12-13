@@ -12,8 +12,8 @@ from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.commands.save_reading_position_use_case import (
     SaveReadingPositionUseCase,
 )
-from src.application.web_reader.commands.start_publication_session_use_case import (
-    StartPublicationSessionUseCase,
+from src.application.web_reader.commands.start_readium_session_use_case import (
+    StartReadiumSessionUseCase,
 )
 from src.application.web_reader.dtos import PublicationToken
 from src.application.web_reader.locator_placement import LocatorPageView
@@ -68,7 +68,7 @@ from src.infrastructure.web_reader.schemas.readium_schemas import (
     ReadiumProperties,
     WebPublicationManifest,
 )
-from src.infrastructure.web_reader.schemas.session_schemas import PublicationSession
+from src.infrastructure.web_reader.schemas.readium_session_schemas import ReadiumSession
 from src.infrastructure.web_reader.services.publication_token_service import (
     PUBLICATION_COOKIE_NAME,
 )
@@ -160,23 +160,23 @@ def _publication_cookie_samesite(cookie_secure: bool) -> Literal["none", "lax"]:
 
 @router.post(
     "/books/{book_id}/session",
-    response_model=PublicationSession,
+    response_model=ReadiumSession,
     status_code=status.HTTP_200_OK,
 )
-async def start_publication_session(
+async def start_readium_session(
     book_id: int,
     response: Response,
     caller: Annotated[AuthenticatedCaller, Depends(get_authenticated_caller)],
-    use_case: StartPublicationSessionUseCase = Depends(
-        inject_use_case(container.web_reader.start_publication_session_use_case)
+    use_case: StartReadiumSessionUseCase = Depends(
+        inject_use_case(container.web_reader.start_readium_session_use_case)
     ),
-) -> PublicationSession:
+) -> ReadiumSession:
     """Hand the browser a cookie that lets it load this book's resources.
 
     Bearer-only by design: a publication cookie can never extend itself. The 200
     body says when to re-mint, which the httpOnly cookie cannot.
     """
-    token = await use_case.start_publication_session(
+    token = await use_case.start_readium_session(
         book_id=book_id,
         user_id=caller.user.id.value,
         not_after=caller.access_token_expires_at,
@@ -184,9 +184,9 @@ async def start_publication_session(
     # `Max-Age=0` would delete the cookie the browser still holds, so a spent
     # access token is refused rather than answered.
     if token.expires_in <= 0:
-        raise AuthenticationError("Access token too close to expiry to start a session")
+        raise AuthenticationError("Access token too close to expiry to start a Readium session")
     set_publication_cookie(response, book_id, token)
-    return PublicationSession(expires_in=token.expires_in)
+    return ReadiumSession(expires_in=token.expires_in)
 
 
 @router.get(

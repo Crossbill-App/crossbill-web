@@ -30,9 +30,9 @@ import {
 import type {
   HTTPValidationError,
   PositionList,
-  PublicationSession,
   ReadingPosition,
   ReadingPositionUpdate,
+  ReadiumSession,
   ResumePositionResponse,
   WebPublicationManifest,
 } from '../model';
@@ -59,35 +59,35 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * Bearer-only by design: a publication cookie can never extend itself. The 200
  * body says when to re-mint, which the httpOnly cookie cannot.
- * @summary Start Publication Session
+ * @summary Start Readium Session
  */
-export const startPublicationSession = (bookId: number, signal?: AbortSignal) => {
-  return axiosInstance<PublicationSession>({
+export const startReadiumSession = (bookId: number, signal?: AbortSignal) => {
+  return axiosInstance<ReadiumSession>({
     url: `/api/v1/readium/books/${bookId}/session`,
     method: 'POST',
     signal,
   });
 };
 
-export const getStartPublicationSessionMutationKey = () => ['startPublicationSession'] as const;
+export const getStartReadiumSessionMutationKey = () => ['startReadiumSession'] as const;
 
-export const getStartPublicationSessionMutationOptions = <
+export const getStartReadiumSessionMutationOptions = <
   TError = HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof startPublicationSession>>,
+    Awaited<ReturnType<typeof startReadiumSession>>,
     TError,
-    StartPublicationSessionMutationVariables,
+    StartReadiumSessionMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof startPublicationSession>>,
+  Awaited<ReturnType<typeof startReadiumSession>>,
   TError,
-  StartPublicationSessionMutationVariables,
+  StartReadiumSessionMutationVariables,
   TContext
 > => {
-  const mutationKey = getStartPublicationSessionMutationKey();
+  const mutationKey = getStartReadiumSessionMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -95,44 +95,44 @@ export const getStartPublicationSessionMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof startPublicationSession>>,
-    StartPublicationSessionMutationVariables
+    Awaited<ReturnType<typeof startReadiumSession>>,
+    StartReadiumSessionMutationVariables
   > = (props) => {
     const { bookId } = props ?? {};
 
-    return startPublicationSession(bookId);
+    return startReadiumSession(bookId);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type StartPublicationSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof startPublicationSession>>
+export type StartReadiumSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startReadiumSession>>
 >;
 
-export type StartPublicationSessionMutationError = HTTPValidationError;
-export type StartPublicationSessionMutationVariables = { bookId: number };
+export type StartReadiumSessionMutationError = HTTPValidationError;
+export type StartReadiumSessionMutationVariables = { bookId: number };
 
 /**
- * @summary Start Publication Session
+ * @summary Start Readium Session
  */
-export const useStartPublicationSession = <TError = HTTPValidationError, TContext = unknown>(
+export const useStartReadiumSession = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof startPublicationSession>>,
+      Awaited<ReturnType<typeof startReadiumSession>>,
       TError,
-      StartPublicationSessionMutationVariables,
+      StartReadiumSessionMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof startPublicationSession>>,
+  Awaited<ReturnType<typeof startReadiumSession>>,
   TError,
-  StartPublicationSessionMutationVariables,
+  StartReadiumSessionMutationVariables,
   TContext
 > => {
-  return useMutation(getStartPublicationSessionMutationOptions(options), queryClient);
+  return useMutation(getStartReadiumSessionMutationOptions(options), queryClient);
 };
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.

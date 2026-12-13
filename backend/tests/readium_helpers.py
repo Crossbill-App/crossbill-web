@@ -56,7 +56,7 @@ def positions_url(book_id: int) -> str:
     return f"/api/v1/readium/books/{book_id}/positions.json"
 
 
-def session_url(book_id: int) -> str:
+def readium_session_url(book_id: int) -> str:
     return f"/api/v1/readium/books/{book_id}/session"
 
 
@@ -136,9 +136,11 @@ async def assert_another_users_book_is_not_found(
     assert response.json()["error"] == "not_found"
 
 
-async def start_session(browser_client: AsyncClient, user_id: int, book_id: int) -> Response:
+async def start_readium_session(
+    browser_client: AsyncClient, user_id: int, book_id: int
+) -> Response:
     return await browser_client.post(
-        session_url(book_id),
+        readium_session_url(book_id),
         headers={"Authorization": f"Bearer {create_access_token(user_id)}"},
     )
 
@@ -159,5 +161,5 @@ async def hold_publication_cookie(
 ) -> None:
     """Give a browser client this book's publication cookie and no other credential."""
     await store_fixture(db_session, book, "minimal")
-    minted = await start_session(browser_client, user_id, book.id)
+    minted = await start_readium_session(browser_client, user_id, book.id)
     present(browser_client, minted.cookies[PUBLICATION_COOKIE_NAME])
