@@ -41,11 +41,9 @@ UNPLACEABLE_TEXT = "A passage of a chapter this book does not have"
 UNPLACEABLE_START = "/body/DocFragment[9]/body/div/p[1]/text().0"
 UNPLACEABLE_END = "/body/DocFragment[9]/body/div/p[1]/text().5"
 
-# The starts of chapter one's and chapter two's first paragraphs. Where a session
-# stopped is a caret at one of them rather than a selection.
-SESSION_START = "/body/DocFragment[1]/body/div/p[1]/text().0"
-SESSION_END = "/body/DocFragment[2]/body/div/p[1]/text().0"
-SESSION_END_SELECTOR = "#second > p:nth-child(2)"
+# The start of chapter two's first paragraph, at offset 193.
+CH2_P1 = "/body/DocFragment[2]/body/div/p[1]/text().0"
+CH2_P1_SELECTOR = "#second > p:nth-child(2)"
 CH2_P1_END = "/body/DocFragment[2]/body/div/p[1]/text().32"
 
 # The starts of chapter one's first and fourth paragraphs, at offsets 11 and 136.
@@ -120,7 +118,7 @@ def page_view(
 
 
 # Chapter one's first paragraph to chapter two's; a session of it alone stops at offset 11.
-ACROSS_CHAPTERS = page_view(SESSION_START, SESSION_END)
+ACROSS_CHAPTERS = page_view(CH1_P1, CH2_P1)
 
 
 def reading_session(device_id: str, *page_views: dict[str, Any]) -> dict[str, Any]:
@@ -180,7 +178,7 @@ async def test_a_reading_session_push_succeeds_while_locator_derivation_is_broke
 
     response = await push_ereader_sessions(
         plugin_client,
-        [reading_session("kobo-1"), reading_session("kobo-2", page_view(SESSION_END, CH2_P1_END))],
+        [reading_session("kobo-1"), reading_session("kobo-2", page_view(CH2_P1, CH2_P1_END))],
     )
 
     assert response.status_code == 200, response.text

@@ -24,8 +24,8 @@ from tests.readium_helpers import assert_another_users_book_is_not_found, hold_p
 from tests.test_locator_ingest import (
     CH1_P4,
     CH1_P4_SELECTOR,
-    SESSION_END,
-    SESSION_END_SELECTOR,
+    CH2_P1,
+    CH2_P1_SELECTOR,
     UNPLACEABLE_START,
 )
 
@@ -161,13 +161,13 @@ async def test_a_device_reading_session_later_than_the_browser_position_wins_fro
 ) -> None:
     await store_browser_position(db_session, readable_book, test_user.id, NOON)
     await store_session(
-        db_session, readable_book, test_user.id, NOON + timedelta(minutes=1), SESSION_END
+        db_session, readable_book, test_user.id, NOON + timedelta(minutes=1), CH2_P1
     )
 
     answer = await resume(client, readable_book)
 
     assert answer["source"] == "koreader"
-    assert answer["locator"]["locations"]["cssSelector"] == SESSION_END_SELECTOR
+    assert answer["locator"]["locations"]["cssSelector"] == CH2_P1_SELECTOR
     assert moment(answer) == NOON + timedelta(minutes=1)
     assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
 
@@ -204,7 +204,7 @@ async def test_the_latest_of_several_device_reading_sessions_is_the_one_answered
         readable_book,
         test_user.id,
         NOON,
-        stop=SESSION_END,
+        stop=CH2_P1,
         device_id="kindle",
     )
 
@@ -227,7 +227,7 @@ async def test_the_last_written_of_two_reading_sessions_ending_together_is_the_o
         readable_book,
         test_user.id,
         NOON,
-        stop=SESSION_END,
+        stop=CH2_P1,
         device_id="kindle",
     )
 

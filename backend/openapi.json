@@ -5800,7 +5800,7 @@
               }
             ],
             "title": "Reading Offset",
-            "description": "Character Offset the latest reading session ended at, or null with none"
+            "description": "Character Offset of the latest Reading Session's Stop, or null with none"
           },
           "progress_percent": {
             "anyOf": [
@@ -10804,7 +10804,7 @@
                 "type": "null"
               }
             ],
-            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the end of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
+            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
           },
           "recorded_at": {
             "anyOf": [

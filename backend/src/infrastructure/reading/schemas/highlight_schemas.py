@@ -300,7 +300,7 @@ class BookDetails(BaseModel):
     )
     reading_offset: int | None = Field(
         None,
-        description="Character Offset the latest reading session ended at, or null with none",
+        description="Character Offset of the latest Reading Session's Stop, or null with none",
     )
     progress_percent: int | None = Field(
         None, description="How far through the book's text the reader has got, 0-100"

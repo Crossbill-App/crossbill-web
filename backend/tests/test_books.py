@@ -732,7 +732,7 @@ class TestGetBookDetails:
         assert response.status_code == status.HTTP_200_OK
         assert tag_id in [tag["id"] for tag in response.json()["tags"]]
 
-    async def test_book_details_report_how_far_the_latest_reading_session_reached(
+    async def test_book_details_report_progress_at_the_latest_reading_sessions_stop(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -742,13 +742,13 @@ class TestGetBookDetails:
         book, _chapter = book_with_chapter
         book.total_characters = CharacterOffset(4000)
         await db_session.commit()
-        for day, end in ((14, 3500), (15, 3000)):
+        for day, stop in ((14, 3500), (15, 3000)):
             await create_test_reading_session(
                 db_session,
                 book,
                 DEFAULT_USER_ID,
                 datetime(2024, 1, day, 14, tzinfo=UTC),
-                stop_offset=end,
+                stop_offset=stop,
             )
 
         response = await client.get(f"/api/v1/books/{book.id}")

@@ -32,7 +32,7 @@ class XPoint:
 
 @dataclass(frozen=True)
 class XPointRange:
-    """The xpoints a highlight or a reading session starts and ends at."""
+    """The xpoints a highlight or a Page View starts and ends at."""
 
     start: XPoint
     end: XPoint
