@@ -135,7 +135,7 @@ interface ColourLabelPopoverProps {
   color: string;
 }
 
-/** What a highlight is drawn with: its own colour, and the name of that colour. */
+/** Picks a highlight's colour and edits its book's label for that colour. */
 export const ColourLabelPopover = ({
   anchorEl,
   open,
