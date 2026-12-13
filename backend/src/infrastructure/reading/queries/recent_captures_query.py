@@ -25,6 +25,7 @@ from src.application.reading.services.label_resolution_service import LabelResol
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
 from src.infrastructure.common.queries.row_mappers import label_view
+from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_books
@@ -56,7 +57,7 @@ class CaptureRow(NamedTuple):
     of_that_kind_that_day: int
 
 
-def _local_note_time(zone: tzinfo, dialect: str) -> ColumnElement[Any]:
+def _local_note_time(zone: tzinfo, on_postgres: bool) -> ColumnElement[Any]:
     """The later of a note's two timestamps, read in the reader's zone.
 
     PostgreSQL converts per row, so historical offsets are right. SQLite has no
@@ -67,7 +68,7 @@ def _local_note_time(zone: tzinfo, dialect: str) -> ColumnElement[Any]:
         (NoteORM.updated_at > NoteORM.created_at, NoteORM.updated_at),
         else_=NoteORM.created_at,
     )
-    if dialect == "postgresql":
+    if on_postgres:
         return func.timezone(getattr(zone, "key", "UTC"), newest)
 
     offset_hours = (dt.now(zone).utcoffset() or timedelta()).total_seconds() / 3600
@@ -127,9 +128,8 @@ class RecentCapturesQuery:
         is counted apart: "+N more" leads to a book's highlights or to its
         notes, never to both.
         """
-        dialect = self.db.bind.dialect.name
         captures = union_all(
-            self._highlight_leg(user_id), self._note_leg(user_id, zone, dialect)
+            self._highlight_leg(user_id), self._note_leg(user_id, zone, is_postgres(self.db))
         ).subquery("captures")
 
         day = func.date(captures.c.captured_at)
@@ -177,7 +177,7 @@ class RecentCapturesQuery:
             )
         )
 
-    def _note_leg(self, user_id: UserId, zone: tzinfo, dialect: str) -> Select[Any]:
+    def _note_leg(self, user_id: UserId, zone: tzinfo, on_postgres: bool) -> Select[Any]:
         """The reader's notes, on the reader's clock, gists left out.
 
         A note is filed under its latest edit rather than its creation: a note
@@ -197,7 +197,7 @@ class RecentCapturesQuery:
                 NoteORM.body.label("text"),
                 NoteORM.kind.label("note_kind"),
                 sql_cast(null(), String).label("color"),
-                _local_note_time(zone, dialect).label("captured_at"),
+                _local_note_time(zone, on_postgres).label("captured_at"),
             )
             .select_from(NoteORM)
             .join(first_book, first_book.c.note_id == NoteORM.id)
