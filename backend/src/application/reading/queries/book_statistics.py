@@ -22,7 +22,7 @@ class BookStatisticsQueryProtocol(Protocol):
         """Return the book's statistics, or ``None`` if the user has no such book.
 
         ``zone`` is the reader's timezone: it decides which calendar day each
-        session falls on, and so how many days the reading spanned. ``today``
+        Reading Session falls on, and so how many days the reading spanned. ``today``
         is that reader's own today, which the activity grid's window ends on;
         it is passed in rather than read from the clock so that what the grid
         covers is decided at the edge, not deep inside the domain.

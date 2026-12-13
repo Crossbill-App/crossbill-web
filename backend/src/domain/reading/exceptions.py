@@ -15,10 +15,10 @@ class BookNotFoundError(EntityNotFoundError):
 
 
 class ReadingSessionNotFoundError(EntityNotFoundError):
-    """Raised when a reading session cannot be found."""
+    """Raised when a Reading Session cannot be found."""
 
-    def __init__(self, session_id: int) -> None:
-        super().__init__("ReadingSession", session_id)
+    def __init__(self, reading_session_id: int) -> None:
+        super().__init__("ReadingSession", reading_session_id)
 
 
 class HighlightNotFoundError(EntityNotFoundError):

@@ -55,7 +55,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Store a Push of one book's reading sessions from KOReader.
  *
- * All sessions in a request must be for the same book.
+ * All Reading Sessions in a request must be for the same book.
  * @summary Push Reading Sessions
  */
 export const pushReadingSessions = (

@@ -169,9 +169,9 @@ class Settings(BaseSettings):
     # deployment that sets it is not given the default unnoticed.
     MINIMUM_READING_SESSION_DURATION: str | None = None
 
-    # A Web Reader Page View shown more than this many seconds after the latest session
-    # ended begins a new session; one longer than this is refused, so a tab left open
-    # all night does not stretch its session.
+    # A Web Reader Page View shown more than this many seconds after the latest Reading
+    # Session ended begins a new one; one longer than this is refused, so a tab left open
+    # all night does not stretch its Reading Session.
     WEB_READING_SESSION_IDLE_SECONDS: int = 1800
 
     # AI configuration

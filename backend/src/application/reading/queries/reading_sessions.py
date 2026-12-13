@@ -1,4 +1,4 @@
-"""Read model for a book's reading-session list.
+"""Read model for a book's Reading Session list.
 
 These are view DTOs, not domain entities: they exist to be rendered and must
 never be fed back into a command. See ``docs/adr/0001-read-models-and-query-services.md``.
@@ -15,11 +15,11 @@ from src.domain.reading.services.read_text import StandardPageRange
 
 
 @dataclass(frozen=True)
-class SessionHighlightView:
-    """A highlight recorded during a session.
+class ReadingSessionHighlightView:
+    """A highlight recorded during a Reading Session.
 
     Deliberately thinner than the book-details highlight: this list has never
-    carried a session highlight's chapter, tags or flashcards.
+    carried a Reading Session highlight's chapter, tags or flashcards.
     """
 
     id: int
@@ -47,22 +47,23 @@ class ReadingSessionView:
     pages_read: int
     read_ranges: tuple[StandardPageRange, ...]
     created_at: dt
-    highlights: tuple[SessionHighlightView, ...]
+    highlights: tuple[ReadingSessionHighlightView, ...]
 
 
 @dataclass(frozen=True)
 class ReadingSessionPageView:
     """One page of a book's reading sessions, plus the unpaginated total."""
 
-    sessions: tuple[ReadingSessionView, ...]
+    reading_sessions: tuple[ReadingSessionView, ...]
     total: int
 
 
 class ReadingSessionQueryProtocol(Protocol):
-    """Port for reading a book's session list."""
+    """Port for reading a book's Reading Session list."""
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> ReadingSessionPageView | None:
-        """Return a page of sessions newest first, or ``None`` if the user has no such book."""
+        """Return a page of Reading Sessions newest first, or ``None`` if the user has no
+        such book."""
         ...

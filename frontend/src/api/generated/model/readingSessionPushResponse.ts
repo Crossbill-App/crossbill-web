@@ -13,12 +13,12 @@
 export interface ReadingSessionPushResponse {
   /** Response message */
   message: string;
-  /** ID of the book for these sessions */
+  /** ID of the book for these Reading Sessions */
   book_id: number;
-  /** Number of sessions created */
+  /** Number of Reading Sessions created */
   created_count?: number;
-  /** Sessions skipped because already pushed */
+  /** Reading Sessions skipped because already pushed */
   skipped_duplicate_count?: number;
-  /** Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing. */
+  /** Reading Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing. */
   refused_count?: number;
 }

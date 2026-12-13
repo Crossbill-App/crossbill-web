@@ -15,7 +15,7 @@ class BookActivityDay(BaseModel):
         ...,
         description=(
             "Shade of the square, 1-4; a day of 0 pages still gets 1, and days without "
-            "a session are omitted"
+            "a Reading Session are omitted"
         ),
     )
 
@@ -23,37 +23,39 @@ class BookActivityDay(BaseModel):
 class BookActivity(BaseModel):
     """A book's reading laid out day by day, for the activity grid.
 
-    Sparse on purpose: ``days`` carries only the days with a session,
-    oldest first, and the window the grid spans is ``range_start`` to
+    Sparse on purpose: ``days`` carries only the days with a Reading
+    Session, oldest first, and the window the grid spans is ``range_start`` to
     ``range_end`` regardless. The client fills the gaps.
     """
 
     range_start: calendar_date = Field(..., description="First day of the window the grid spans")
     range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
-    days: list[BookActivityDay] = Field(..., description="Days with a session, oldest first")
+    days: list[BookActivityDay] = Field(
+        ..., description="Days with a Reading Session, oldest first"
+    )
 
 
 class BookReadingStatistics(BaseModel):
-    """Schema for what a book's reading sessions add up to.
+    """Schema for what a book's Reading Sessions add up to.
 
     A field is null when there is nothing to compute it from, rather than zero:
-    a book nobody has opened has no average session, and one with no reading
+    a book nobody has opened has no average Reading Session, and one with no reading
     offset is not at 0% -- it is unknown.
     """
 
-    session_count: int = Field(..., description="Reading sessions recorded for the book")
+    session_count: int = Field(..., description="Reading Sessions recorded for the book")
     total_reading_seconds: int = Field(
-        ..., description="Reading Time of every session of the book, in seconds"
+        ..., description="Reading Time of every Reading Session of the book, in seconds"
     )
     average_session_seconds: int | None = Field(
-        None, description="Mean Reading Time of a session, in seconds"
+        None, description="Mean Reading Time of a Reading Session, in seconds"
     )
-    first_session_start: dt | None = Field(None, description="When the first session began")
-    last_session_end: dt | None = Field(None, description="When the last session ended")
+    first_session_start: dt | None = Field(None, description="When the first Reading Session began")
+    last_session_end: dt | None = Field(None, description="When the last Reading Session ended")
     span_days: int | None = Field(
         None,
         description=(
-            "Calendar days from the first session to the last, counted inclusively "
+            "Calendar days from the first Reading Session to the last, counted inclusively "
             "in the requested timezone"
         ),
     )
@@ -63,6 +65,7 @@ class BookReadingStatistics(BaseModel):
     activity: BookActivity | None = Field(
         None,
         description=(
-            "Daily reading activity for the grid, or null when no session falls inside the window"
+            "Daily reading activity for the grid, or null when no Reading Session falls inside "
+            "the window"
         ),
     )

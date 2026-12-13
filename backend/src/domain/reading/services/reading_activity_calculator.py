@@ -1,6 +1,6 @@
-"""Domain service turning reading sessions into a year of daily activity.
+"""Domain service turning Reading Sessions into a year of daily activity.
 
-The calendar grid the reader sees has a square for each day with a session,
+The calendar grid the reader sees has a square for each day with a Reading Session,
 coloured by how much was read on it.
 Every rule that decides a square's colour lives here: which 365 days the grid
 covers, and where the four shades divide. A day's number is the standard pages
@@ -35,7 +35,7 @@ class ActivityDay:
 class ReadingActivity:
     """The reading, day by day, over the window the grid shows.
 
-    ``days`` carries only the days with a session, oldest first. The
+    ``days`` carries only the days with a Reading Session, oldest first. The
     window is ``range_start``..``range_end`` regardless, so the grid spans a
     full year whether there was reading on three days or three hundred.
     """
@@ -51,7 +51,7 @@ class ReadingActivityCalculator:
     The shades divide at multiples of the typical day of *that* reading, so a
     dense book nobody gets through quickly still shows its good days as good
     days. Which reading a grid covers is the caller's to decide -- one book's
-    sessions, or a whole library's.
+    Reading Sessions, or a whole library's.
     """
 
     def calculate(
@@ -66,8 +66,8 @@ class ReadingActivityCalculator:
         than read from the clock, so the window a test asserts on is the window
         it asked for.
 
-        Every day with a session in the window gets a square, however few
-        pages it read. Returns ``None`` when there is no session in the window.
+        Every day with a Reading Session in the window gets a square, however few
+        pages it read. Returns ``None`` when there is no Reading Session in the window.
         """
         if not stretches:
             return None
@@ -107,18 +107,18 @@ class ReadingActivityCalculator:
         ago still ends on its final reading day rather than showing a year of
         nothing.
 
-        A session dated in the future never moves the window. A device with a
+        A Reading Session dated in the future never moves the window. A device with a
         reset clock can date one years ahead, and anchoring on it would carry
         the window off with it and leave every real reading day outside; such
-        a session is simply not drawn.
+        a Reading Session is simply not drawn.
         """
         last_day = max(day_in(stretch.start_time, zone) for stretch in stretches)
         return last_day if last_day < today - timedelta(days=WINDOW_DAYS - 1) else today
 
     def _daily_pages(self, stretches: Sequence[ReadingStretch], zone: tzinfo) -> dict[date, int]:
-        """Add each session up onto the day it began, in characters, then count pages.
+        """Add each Reading Session up onto the day it began, in characters, then count pages.
 
-        A session that runs past midnight counts wholly towards the day the
+        A Reading Session that runs past midnight counts wholly towards the day the
         reader sat down, which is the day they would say they read on.
         """
         characters: dict[date, int] = {}

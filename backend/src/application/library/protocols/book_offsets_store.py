@@ -1,6 +1,6 @@
 """The rows a book's Character Offsets are recomputed from and written to.
 
-A chapter xpoint that is absent arrives as ``None``. A highlight, a session, a Page
+A chapter xpoint that is absent arrives as ``None``. A highlight, a Reading Session, a Page
 View and a position always have their xpoints.
 """
 
@@ -42,7 +42,7 @@ class BookXPoints:
 
     chapters_in_toc_order: list[tuple[ChapterId, XPoint | None]]
     highlights: dict[HighlightId, XPointRange]
-    sessions: dict[ReadingSessionId, XPoint]
+    reading_sessions: dict[ReadingSessionId, XPoint]
     positions: dict[WebReadingPositionId, XPoint]
     page_views: dict[PageViewId, XPointRange]
 
@@ -61,14 +61,14 @@ class BookOffsetsUpdate:
     ``None`` storing ``NULL``.
 
     A highlight or Page View the book cannot place has no offsets to store, and is
-    deleted instead. A chapter, session or position the book cannot place is absent from
-    ``chapters``, ``sessions`` or ``positions`` and keeps the offsets it has.
+    deleted instead. A chapter, Reading Session or position the book cannot place is absent
+    from ``chapters``, ``reading_sessions`` or ``positions`` and keeps the offsets it has.
     """
 
     length: CharacterOffset
     chapters: dict[ChapterId, CharacterRange]
     highlights: dict[HighlightId, HighlightOffsets]
-    sessions: dict[ReadingSessionId, CharacterOffset]
+    reading_sessions: dict[ReadingSessionId, CharacterOffset]
     positions: dict[WebReadingPositionId, CharacterOffset]
     page_views: dict[PageViewId, CharacterRange]
     unplaced_highlights: list[HighlightId]

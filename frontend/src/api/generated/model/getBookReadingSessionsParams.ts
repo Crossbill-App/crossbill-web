@@ -7,13 +7,13 @@
 
 export type GetBookReadingSessionsParams = {
   /**
-   * Maximum sessions to return
+   * Maximum Reading Sessions to return
    * @minimum 1
    * @maximum 1000
    */
   limit?: number;
   /**
-   * Number of sessions to skip
+   * Number of Reading Sessions to skip
    * @minimum 0
    */
   offset?: number;

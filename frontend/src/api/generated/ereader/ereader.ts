@@ -810,7 +810,8 @@ export function useGetEreaderBookHighlightsSuspense<
 }
 
 /**
- * Every active flashcard of a book, for the device to review at session start.
+ * Every active flashcard of a book, for the device to review when a Reading Session
+ * starts.
  *
  * The device shows a new card, or one whose `due` has passed by its own clock.
  * Raises 404 if no book matches client_book_id.

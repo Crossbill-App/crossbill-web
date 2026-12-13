@@ -149,7 +149,7 @@ class ResumePositionResponse(BaseModel):
         None,
         description=(
             "Which reader the position came from -- 'web' for this browser's own "
-            "stored place, 'koreader' for the end of a session pushed from an "
+            "stored place, 'koreader' for the end of a Reading Session pushed from an "
             "e-reader. Null when the book has been read nowhere."
         ),
     )

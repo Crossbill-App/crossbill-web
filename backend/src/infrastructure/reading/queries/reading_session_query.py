@@ -1,4 +1,4 @@
-"""Query adapter for a book's reading-session list.
+"""Query adapter for a book's Reading Session list.
 
 Every column the view renders comes from Postgres. The adapter reaches for
 ``LabelResolutionService`` and ``PageViewTotals`` to reuse the label rule, the
@@ -13,9 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
 from src.application.reading.queries.reading_sessions import (
+    ReadingSessionHighlightView,
     ReadingSessionPageView,
     ReadingSessionView,
-    SessionHighlightView,
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import BookId, UserId
@@ -26,11 +26,13 @@ from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.associations import reading_session_highlights
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_totals_by_session
+from src.infrastructure.reading.queries.page_view_spans import (
+    fetch_page_view_totals_by_reading_session,
+)
 
 
 class ReadingSessionQuery:
-    """Serves the reading-session list from targeted selects."""
+    """Serves the Reading Session list from targeted selects."""
 
     def __init__(
         self,
@@ -43,32 +45,36 @@ class ReadingSessionQuery:
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> ReadingSessionPageView | None:
-        """Return a page of sessions newest first, or ``None`` if the user has no such book."""
+        """Return a page of Reading Sessions newest first, or ``None`` if the user has no
+        such book."""
         if not await self._book_exists(book_id, user_id):
             return None
 
-        sessions = await self._fetch_sessions(book_id, user_id, limit, offset)
-        total = await self._count_sessions(book_id, user_id)
+        reading_sessions = await self._fetch_reading_sessions(book_id, user_id, limit, offset)
+        total = await self._count_reading_sessions(book_id, user_id)
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
-        session_ids = [row.id for row in sessions]
-        highlights = await self._fetch_highlights_by_session(session_ids, user_id, labels)
-        totals = await self._fetch_page_view_totals(session_ids, user_id)
+        reading_session_ids = [row.id for row in reading_sessions]
+        highlights = await self._fetch_highlights_by_reading_session(
+            reading_session_ids, user_id, labels
+        )
+        totals = await self._fetch_page_view_totals(reading_session_ids, user_id)
 
         return ReadingSessionPageView(
-            sessions=tuple(
-                _session_view(row, totals[row.id], highlights.get(row.id, ())) for row in sessions
+            reading_sessions=tuple(
+                _reading_session_view(row, totals[row.id], highlights.get(row.id, ()))
+                for row in reading_sessions
             ),
             total=total,
         )
 
     async def _fetch_page_view_totals(
-        self, session_ids: list[int], user_id: UserId
+        self, reading_session_ids: list[int], user_id: UserId
     ) -> Mapping[int, PageViewTotals]:
-        if not session_ids:
+        if not reading_session_ids:
             return {}
-        return await fetch_page_view_totals_by_session(
+        return await fetch_page_view_totals_by_reading_session(
             self.db,
-            ReadingSessionORM.id.in_(session_ids),
+            ReadingSessionORM.id.in_(reading_session_ids),
             ReadingSessionORM.user_id == user_id.value,
         )
 
@@ -80,10 +86,10 @@ class ReadingSessionQuery:
         )
         return (await self.db.execute(stmt)).first() is not None
 
-    async def _fetch_sessions(
+    async def _fetch_reading_sessions(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
     ) -> Sequence[ReadingSessionORM]:
-        """Load one page of the book's sessions, newest first."""
+        """Load one page of the book's Reading Sessions, newest first."""
         stmt = (
             select(ReadingSessionORM)
             # ReadingSession.highlights is lazy="selectin"; the view loads them
@@ -99,22 +105,22 @@ class ReadingSessionQuery:
         )
         return (await self.db.execute(stmt)).scalars().all()
 
-    async def _count_sessions(self, book_id: BookId, user_id: UserId) -> int:
-        """Count the book's sessions, ignoring the page window."""
+    async def _count_reading_sessions(self, book_id: BookId, user_id: UserId) -> int:
+        """Count the book's Reading Sessions, ignoring the page window."""
         stmt = select(func.count(ReadingSessionORM.id)).where(
             ReadingSessionORM.book_id == book_id.value,
             ReadingSessionORM.user_id == user_id.value,
         )
         return (await self.db.execute(stmt)).scalar() or 0
 
-    async def _fetch_highlights_by_session(
+    async def _fetch_highlights_by_reading_session(
         self,
-        session_ids: list[int],
+        reading_session_ids: list[int],
         user_id: UserId,
         labels: dict[str, str],
-    ) -> dict[int, tuple[SessionHighlightView, ...]]:
-        """Load the live highlights of each session, in the order they sit in the book."""
-        if not session_ids:
+    ) -> dict[int, tuple[ReadingSessionHighlightView, ...]]:
+        """Load the live highlights of each Reading Session, in the order they sit in the book."""
+        if not reading_session_ids:
             return {}
 
         stmt = (
@@ -126,7 +132,7 @@ class ReadingSessionQuery:
                 noload(HighlightORM.reading_sessions),
             )
             .where(
-                reading_session_highlights.c.reading_session_id.in_(session_ids),
+                reading_session_highlights.c.reading_session_id.in_(reading_session_ids),
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.deleted_at.is_(None),
             )
@@ -135,17 +141,19 @@ class ReadingSessionQuery:
         rows = (await self.db.execute(stmt)).all()
 
         grouped: dict[int, list[HighlightORM]] = defaultdict(list)
-        for session_id, highlight in rows:
-            grouped[session_id].append(highlight)
+        for reading_session_id, highlight in rows:
+            grouped[reading_session_id].append(highlight)
 
         return {
-            session_id: tuple(_highlight_view(row, labels) for row in highlights)
-            for session_id, highlights in grouped.items()
+            reading_session_id: tuple(_highlight_view(row, labels) for row in highlights)
+            for reading_session_id, highlights in grouped.items()
         }
 
 
-def _session_view(
-    row: ReadingSessionORM, totals: PageViewTotals, highlights: tuple[SessionHighlightView, ...]
+def _reading_session_view(
+    row: ReadingSessionORM,
+    totals: PageViewTotals,
+    highlights: tuple[ReadingSessionHighlightView, ...],
 ) -> ReadingSessionView:
     return ReadingSessionView(
         id=row.id,
@@ -162,9 +170,9 @@ def _session_view(
     )
 
 
-def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> SessionHighlightView:
-    """Map a session's highlight row to the view DTO."""
-    return SessionHighlightView(
+def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> ReadingSessionHighlightView:
+    """Map a Reading Session's highlight row to the view DTO."""
+    return ReadingSessionHighlightView(
         id=row.id,
         book_id=row.book_id,
         chapter_id=row.chapter_id,

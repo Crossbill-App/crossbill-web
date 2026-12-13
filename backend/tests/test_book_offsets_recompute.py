@@ -209,8 +209,8 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
-    viewed = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    viewed = await page_view(db_session, reading_session, CH1_P1, PLACEABLE_END)
     reached = await position(db_session, minimal_book, CH1_P4)
 
     await recompute_outdated(db_session)
@@ -221,7 +221,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert offsets(await stored(db_session, first_chapter)) == at(0, 182)
     assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
-    assert (await stored(db_session, sitting)).stop_offset == CharacterOffset(193)
+    assert (await stored(db_session, reading_session)).stop_offset == CharacterOffset(193)
     assert offsets(await stored(db_session, viewed)) == at(11, 135)
     assert (await stored(db_session, reached)).offset == CharacterOffset(136)
 
@@ -271,9 +271,9 @@ async def test_a_session_whose_stop_the_book_cannot_place_keeps_its_offset(
     assert (await stored(db_session, lost)).stop_offset == STALE[0]
     assert (await stored(db_session, placed)).stop_offset == CharacterOffset(193)
     assert [
-        (entry["log_level"], entry["session_id"])
+        (entry["log_level"], entry["reading_session_id"])
         for entry in logs
-        if entry["event"] == "session_not_placed"
+        if entry["event"] == "reading_session_not_placed"
     ] == [("error", lost_id)]
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
@@ -347,14 +347,14 @@ async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(
 async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
-    kept = await page_view(db_session, sitting, CH1_P1, PLACEABLE_END)
-    await page_view(db_session, sitting, CH1_P1, UNPLACEABLE_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    kept = await page_view(db_session, reading_session, CH1_P1, PLACEABLE_END)
+    await page_view(db_session, reading_session, CH1_P1, UNPLACEABLE_END)
 
     await recompute_outdated(db_session)
 
     assert await page_view_ids(db_session) == [kept.id]
-    assert (await stored(db_session, sitting)).stop_offset == CharacterOffset(193)
+    assert (await stored(db_session, reading_session)).stop_offset == CharacterOffset(193)
 
 
 async def test_the_books_of_every_user_are_recomputed(
@@ -410,12 +410,12 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets(
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
-    sitting = await session(db_session, minimal_book, "kobo-1", SESSION_END)
+    reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)
 
     await recompute_outdated(db_session)
 
     assert offsets(await stored(db_session, placed)) == at(103, 135)
-    assert (await stored(db_session, sitting)).stop_offset == CharacterOffset(193)
+    assert (await stored(db_session, reading_session)).stop_offset == CharacterOffset(193)
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
 

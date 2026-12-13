@@ -29,13 +29,15 @@ class LibraryActivityDay(BookActivityDay):
 class LibraryActivity(BaseModel):
     """Every book's reading laid out day by day, for the activity grid.
 
-    Sparse twice over: ``days`` carries only the days with a session, and each
+    Sparse twice over: ``days`` carries only the days with a Reading Session, and each
     title is sent once in ``books`` for the days to reference by id.
     """
 
     range_start: calendar_date = Field(..., description="First day of the window the grid spans")
     range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
-    days: list[LibraryActivityDay] = Field(..., description="Days with a session, oldest first")
+    days: list[LibraryActivityDay] = Field(
+        ..., description="Days with a Reading Session, oldest first"
+    )
     books: list[ActivityBook] = Field(
         ..., description="Every book the days name, alphabetically by title"
     )
@@ -68,7 +70,8 @@ class LibraryReadingActivityResponse(BaseModel):
 
     activity: LibraryActivity | None = Field(
         None,
-        description="The reader's daily activity, or null when no session falls inside the window",
+        description="The reader's daily activity, or null when no Reading Session falls inside "
+        "the window",
     )
     stats: LibraryStats | None = Field(
         None,

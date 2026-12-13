@@ -1,4 +1,4 @@
-"""Read use case for a book's reading-session list."""
+"""Read use case for a book's Reading Session list."""
 
 from src.application.reading.queries.reading_sessions import (
     ReadingSessionPageView,
@@ -9,15 +9,15 @@ from src.domain.reading.exceptions import BookNotFoundError
 
 
 class ReadingSessionQueryUseCase:
-    """Serve a page of a book's reading sessions."""
+    """Serve a page of a book's Reading Sessions."""
 
     def __init__(self, reading_session_query: ReadingSessionQueryProtocol) -> None:
         self.reading_session_query = reading_session_query
 
-    async def get_sessions_for_book(
+    async def get_reading_sessions_for_book(
         self, book_id: int, user_id: int, limit: int, offset: int
     ) -> ReadingSessionPageView:
-        """Return the requested page of sessions, newest first.
+        """Return the requested page of Reading Sessions, newest first.
 
         Raises:
             BookNotFoundError: If the user has no such book.

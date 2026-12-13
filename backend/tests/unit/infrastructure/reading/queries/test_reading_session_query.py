@@ -65,7 +65,7 @@ async def list_first_session_highlights(query: ReadingSessionQuery, book: Book) 
     """The highlight texts of the book's first (newest) session."""
     page = await query.list_for_book(BookId(book.id), UserId(DEFAULT_USER_ID), 30, 0)
     assert page is not None
-    return [h.text for h in page.sessions[0].highlights]
+    return [h.text for h in page.reading_sessions[0].highlights]
 
 
 async def test_missing_book_is_distinguished_from_a_book_without_sessions(
@@ -73,7 +73,7 @@ async def test_missing_book_is_distinguished_from_a_book_without_sessions(
 ) -> None:
     empty = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), 30, 0)
     assert empty is not None
-    assert empty.sessions == ()
+    assert empty.reading_sessions == ()
     assert empty.total == 0
 
     assert (
@@ -99,7 +99,7 @@ async def test_sessions_are_paginated_newest_first_with_an_unpaginated_total(
 
     assert page is not None
     assert page.total == 3
-    assert [s.start_time.day for s in page.sessions] == [2, 1]
+    assert [s.start_time.day for s in page.reading_sessions] == [2, 1]
 
 
 async def test_sessions_of_another_book_are_excluded(
@@ -116,7 +116,7 @@ async def test_sessions_of_another_book_are_excluded(
     page = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), 30, 0)
 
     assert page is not None
-    assert [s.id for s in page.sessions] == [mine.id]
+    assert [s.id for s in page.reading_sessions] == [mine.id]
     assert page.total == 1
 
 

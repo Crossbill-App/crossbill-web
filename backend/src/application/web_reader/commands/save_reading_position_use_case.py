@@ -43,7 +43,8 @@ PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 
 class SaveReadingPositionUseCase:
-    """Store a reading position from the browser, and give its Page Views to sessions.
+    """Store a reading position from the browser, and give its Page Views to Reading
+    Sessions.
 
     The locator the navigator produced is resolved back to the canonical KOReader
     xpoint (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
@@ -51,7 +52,7 @@ class SaveReadingPositionUseCase:
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets browser
     reading reach the progress bar and the reading statistics without either knowing
-    the web reader exists. Which session each is assigned to is the
+    the web reader exists. Which Reading Session each is assigned to is the
     :class:`ReadingSessionAssigner`'s to decide, by the Page View's own time.
     """
 
@@ -105,7 +106,8 @@ class SaveReadingPositionUseCase:
                 writes is later.
             page_views: The Page Views shown since the last accepted write. One that
                 cannot be placed, that stayed on screen longer than the idle gap, or
-                that was shown before the reader's latest session began, is refused.
+                that was shown before the reader's latest Reading Session began, is
+                refused.
 
         Raises:
             BookNotFoundError: If the user has no such book.

@@ -17,9 +17,9 @@ class ReadingStatistics:
     """What a book's reading sessions add up to.
 
     Every field is ``None`` when there is nothing to compute it from, rather
-    than zero: a book nobody has opened has no average session, one with no
+    than zero: a book nobody has opened has no average Reading Session, one with no
     recorded reading offset is not at 0% -- it is unknown -- and a book with no
-    session inside the window has no activity grid.
+    Reading Session inside the window has no activity grid.
     """
 
     session_count: int
@@ -87,7 +87,7 @@ class ReadingStatisticsCalculator:
 
         total_seconds = reading_seconds(stretches)
         first_start = min(stretch.start_time for stretch in stretches)
-        # The stretch that ended last, which overlapping sessions can make a
+        # The stretch that ended last, which overlapping Reading Sessions can make a
         # different one from the stretch that started last.
         last_end = max(stretch.end_time for stretch in stretches)
 
@@ -105,7 +105,7 @@ class ReadingStatisticsCalculator:
     def _span_days(self, first_start: datetime, last_end: datetime, zone: tzinfo) -> int:
         """The calendar days the reading spanned, counted inclusively.
 
-        A book read in one sitting spans one day, not none: the number answers
+        A book read in one Reading Session spans one day, not none: the number answers
         "over how many days", so the day the reader started on counts.
         """
         return (day_in(last_end, zone) - day_in(first_start, zone)).days + 1

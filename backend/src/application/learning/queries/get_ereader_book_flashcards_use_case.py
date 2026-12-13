@@ -1,4 +1,4 @@
-"""Read use case for the flashcards a device caches for session-start review."""
+"""Read use case for the flashcards a device caches to review when a Reading Session starts."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,7 +16,8 @@ from src.domain.common.value_objects.ids import UserId
 
 @dataclass(frozen=True)
 class EreaderFlashcardsView:
-    """A book's active flashcards with previews, and whether its session start reviews them."""
+    """A book's active flashcards with previews, and whether its Reading Sessions start by
+    reviewing them."""
 
     review_at_session_start: bool
     flashcards: tuple[DueFlashcardView, ...]

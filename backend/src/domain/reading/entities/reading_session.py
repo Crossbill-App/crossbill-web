@@ -31,14 +31,14 @@ class ReadingSessionRefusal(StrEnum):
 @dataclass
 class ReadingSession(AggregateRoot[ReadingSessionId]):
     """
-    Reading session aggregate root.
+    Reading Session aggregate root.
 
     Represents one continuous stretch of reading: its Page Views and its Stop.
 
     Business Rules:
     - Start time must be before end time
     - Reading Time is the sum of its Page Views' durations, not its span
-    - Content hash prevents duplicate sessions
+    - Content hash prevents duplicate Reading Sessions
     """
 
     # Identity
@@ -76,7 +76,8 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         page_views: Sequence[PageView],
         minimum_reading_time: timedelta,
     ) -> "ReadingSession | ReadingSessionRefusal":
-        """A new session stopped where its last shown Page View starts, or why it is refused."""
+        """A new Reading Session stopped where its last shown Page View starts, or why it is
+        refused."""
         if not page_views:
             return ReadingSessionRefusal.NO_PAGE_VIEW
         if _ends_before_it_starts(start_time, end_time):
@@ -100,14 +101,14 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         device_id: str,
         page_views: Sequence[PageView],
     ) -> "ReadingSession":
-        """A session begun from its first Page Views and extended as more arrive: it
+        """A Reading Session begun from its first Page Views and extended as more arrive: it
         starts when the first was shown and ends when the last ended.
 
         Raises:
             DomainError: If there is no Page View.
         """
         if not page_views:
-            raise DomainError("A reading session has at least one Page View")
+            raise DomainError("A Reading Session has at least one Page View")
         return cls._new(
             user_id=user_id,
             book_id=book_id,
@@ -127,7 +128,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
         device_id: str,
         page_views: Sequence[PageView],
     ) -> "ReadingSession":
-        session = cls(
+        reading_session = cls(
             id=ReadingSessionId.generate(),
             user_id=user_id,
             book_id=book_id,
@@ -137,24 +138,24 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
             device_id=device_id,
             content_hash=ContentHash.compute(f"{book_id}|{user_id}|{start_time}|{device_id}"),
         )
-        session._record_page_views(list(page_views))
-        return session
+        reading_session._record_page_views(list(page_views))
+        return reading_session
 
     def extend(self, page_views: Sequence[PageView]) -> None:
-        """Extend the session by Page Views shown since it started.
+        """Extend the Reading Session by Page Views shown since it started.
 
         Its end moves to the latest end, never back, and it stops at the start of the
         one shown last among them.
 
         Raises:
-            DomainError: If one was shown before the session started.
+            DomainError: If one was shown before the Reading Session started.
         """
         if not page_views:
             return
         if any(
             as_aware(page_view.shown_at) < as_aware(self.start_time) for page_view in page_views
         ):
-            raise DomainError("A Page View cannot extend a session that started after it")
+            raise DomainError("A Page View cannot extend a Reading Session that started after it")
         self.end_time = max(
             as_aware(self.end_time), *(as_aware(page_view.ended_at) for page_view in page_views)
         )
@@ -163,7 +164,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
 
     @property
     def new_page_views(self) -> list[PageView]:
-        """The Page Views recorded since the session was loaded, for the store to insert."""
+        """The Page Views recorded since the Reading Session was loaded, for the store to insert."""
         return list(self._new_page_views)
 
     def _record_page_views(self, page_views: list[PageView]) -> None:

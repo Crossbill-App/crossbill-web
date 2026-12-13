@@ -20,7 +20,7 @@ from src.application.reading.services.page_view_placement import (
     place_received_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
-    PlacedSession,
+    PlacedReadingSession,
     ReadingSessionRecorder,
 )
 from src.domain.common.value_objects import (
@@ -46,7 +46,7 @@ class XPointPageView:
 
 @dataclass(frozen=True)
 class PushedReadingSession:
-    """A session KOReader pushes, its Page Views parsed but not yet placed."""
+    """A Reading Session KOReader pushes, its Page Views parsed but not yet placed."""
 
     start_time: datetime
     end_time: datetime
@@ -84,7 +84,7 @@ class ReadingSessionPushUseCase:
     async def push_reading_sessions(
         self,
         client_book_id: str,
-        sessions: list[PushedReadingSession],
+        reading_sessions: list[PushedReadingSession],
         user_id: int,
     ) -> ReadingSessionPushResult:
         """
@@ -92,13 +92,13 @@ class ReadingSessionPushUseCase:
 
         This method:
         1. Looks up the book by client_book_id and opens its EPUB
-        2. Places each session's Page Views, refusing those the book cannot place
-        3. Records the sessions, which refuses those not worth keeping, and commits
+        2. Places each Reading Session's Page Views, refusing those the book cannot place
+        3. Records the Reading Sessions, which refuses those not worth keeping, and commits
         4. Marks the book synced
 
         Args:
             client_book_id: Client-provided book identifier
-            sessions: List of validated reading sessions for this book
+            reading_sessions: The validated Reading Sessions of this book
             user_id: ID of the user
 
         Returns:
@@ -110,7 +110,7 @@ class ReadingSessionPushUseCase:
         """
         logger.info(
             "processing_reading_session_push",
-            session_count=len(sessions),
+            reading_session_count=len(reading_sessions),
             client_book_id=client_book_id,
         )
 
@@ -130,13 +130,13 @@ class ReadingSessionPushUseCase:
 
         place = partial(_place_xpoint_page_view, book_locations)
         placed = [
-            PlacedSession(
+            PlacedReadingSession(
                 start_time=item.start_time,
                 end_time=item.end_time,
                 device_id=item.device_id,
                 page_views=await place_received_page_views(book.id, item.page_views, place),
             )
-            for item in sessions
+            for item in reading_sessions
         ]
         recorded = await self.recorder.record(book.id, user_id_vo, placed)
         await self.transaction.commit()

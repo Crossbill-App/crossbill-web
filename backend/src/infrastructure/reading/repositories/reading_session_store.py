@@ -23,26 +23,26 @@ class ReadingSessionStore:
         self.db = db
         self.mapper = ReadingSessionMapper()
 
-    async def create_sessions(
+    async def create_reading_sessions(
         self,
         user_id: UserId,
-        sessions: Sequence[ReadingSession],
+        reading_sessions: Sequence[ReadingSession],
     ) -> int:
-        """Insert the sessions whose content hash is new, with their Page Views.
+        """Insert the Reading Sessions whose content hash is new, with their Page Views.
 
         A Duplicate's Page Views are not stored.
         """
-        if not sessions:
+        if not reading_sessions:
             return 0
 
         # First wins, as the insert keeps the first row of a hash.
-        session_by_hash: dict[str, ReadingSession] = {}
-        for session in sessions:
-            session_by_hash.setdefault(session.content_hash.value, session)
+        reading_session_by_hash: dict[str, ReadingSession] = {}
+        for reading_session in reading_sessions:
+            reading_session_by_hash.setdefault(reading_session.content_hash.value, reading_session)
 
         values = [
-            {"user_id": user_id.value, **self.mapper.row_values(session)}
-            for session in session_by_hash.values()
+            {"user_id": user_id.value, **self.mapper.row_values(reading_session)}
+            for reading_session in reading_session_by_hash.values()
         ]
 
         result = await self.db.execute(
@@ -54,7 +54,10 @@ class ReadingSessionStore:
         created = [(row.id, row.content_hash) for row in result]
 
         await self._insert_page_views(
-            [(session_id, session_by_hash[content_hash]) for session_id, content_hash in created]
+            [
+                (reading_session_id, reading_session_by_hash[content_hash])
+                for reading_session_id, content_hash in created
+            ]
         )
         return len(created)
 
@@ -73,43 +76,50 @@ class ReadingSessionStore:
         )
         return self.mapper.to_domain(orm) if orm else None
 
-    async def insert(self, session: ReadingSession) -> ReadingSessionId:
-        session_id = await self.db.scalar(
+    async def insert(self, reading_session: ReadingSession) -> ReadingSessionId:
+        reading_session_id = await self.db.scalar(
             insert(ReadingSessionORM)
-            .values(user_id=session.user_id.value, **self.mapper.row_values(session))
+            .values(
+                user_id=reading_session.user_id.value, **self.mapper.row_values(reading_session)
+            )
             .returning(ReadingSessionORM.id)
         )
-        assert session_id is not None
-        await self._insert_page_views([(session_id, session)])
-        return ReadingSessionId(session_id)
+        assert reading_session_id is not None
+        await self._insert_page_views([(reading_session_id, reading_session)])
+        return ReadingSessionId(reading_session_id)
 
-    async def update(self, session: ReadingSession) -> None:
+    async def update(self, reading_session: ReadingSession) -> None:
         updated = await self.db.scalar(
             update(ReadingSessionORM)
             .where(
-                ReadingSessionORM.id == session.id.value,
-                ReadingSessionORM.user_id == session.user_id.value,
+                ReadingSessionORM.id == reading_session.id.value,
+                ReadingSessionORM.user_id == reading_session.user_id.value,
             )
-            .values(**self.mapper.row_values(session))
+            .values(**self.mapper.row_values(reading_session))
             .returning(ReadingSessionORM.id)
         )
         if updated is None:
-            raise ReadingSessionNotFoundError(session.id.value)
-        await self._insert_page_views([(session.id.value, session)])
+            raise ReadingSessionNotFoundError(reading_session.id.value)
+        await self._insert_page_views([(reading_session.id.value, reading_session)])
 
-    async def _insert_page_views(self, sessions: Sequence[tuple[int, ReadingSession]]) -> None:
-        """Insert each stored session's new Page Views, and link it to the highlights on them."""
+    async def _insert_page_views(
+        self, reading_sessions: Sequence[tuple[int, ReadingSession]]
+    ) -> None:
+        """Insert each stored Reading Session's new Page Views, and link it to the highlights
+        on them."""
         rows = [
-            self.mapper.page_view_values(session_id, page_view)
-            for session_id, session in sessions
-            for page_view in session.new_page_views
+            self.mapper.page_view_values(reading_session_id, page_view)
+            for reading_session_id, reading_session in reading_sessions
+            for page_view in reading_session.new_page_views
         ]
         if rows:
             await self.db.execute(insert(PageViewORM), rows)
-            await self._link_highlights_on_page_views([session_id for session_id, _ in sessions])
+            await self._link_highlights_on_page_views(
+                [reading_session_id for reading_session_id, _ in reading_sessions]
+            )
 
     async def _link_highlights_on_page_views(self, reading_session_ids: Sequence[int]) -> None:
-        """Link each session to its book's highlights whose start lies inside one of its
+        """Link each Reading Session to its book's highlights whose start lies inside one of its
         Page Views, read or not: a highlight is made on the page on screen."""
         starts = HighlightORM.start_offset
         shown = (

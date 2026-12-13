@@ -44,7 +44,7 @@ class ChapterCoverage:
 def measure_chapter_coverage(
     chapters_in_toc_order: Sequence[ChapterText], read: ReadText
 ) -> tuple[ChapterCoverage, ...]:
-    """Measure every chapter's coverage from what all its book's sessions read."""
+    """Measure every chapter's coverage from what all its book's Reading Sessions read."""
     return tuple(
         ChapterCoverage(chapter.chapter_id, _coverage(chapter.offsets, read.ranges))
         for chapter in chapters_in_toc_order

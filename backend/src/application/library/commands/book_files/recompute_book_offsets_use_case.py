@@ -88,7 +88,7 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             highlight_id: HighlightOffsets(span, chapter_at(chapters, span.start))
             for highlight_id, span in highlights.items()
         },
-        sessions=_points(book_locations, rows.sessions),
+        reading_sessions=_points(book_locations, rows.reading_sessions),
         positions=_points(book_locations, rows.positions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
@@ -143,7 +143,7 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter, reading session or web reading position whose xpoint names no place in
+        A chapter, Reading Session or web reading position whose xpoint names no place in
         the EPUB is a fault, since each is only ever placed in that EPUB: it is logged and
         keeps the offsets it has.
         """
@@ -161,7 +161,7 @@ class RecomputeBookOffsetsUseCase:
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
                 )
         points = (
-            ("session", rows.sessions, update.sessions),
+            ("reading_session", rows.reading_sessions, update.reading_sessions),
             ("position", rows.positions, update.positions),
         )
         for kind, stored, placed in points:

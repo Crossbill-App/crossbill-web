@@ -105,7 +105,7 @@ def test_a_session_running_past_midnight_counts_on_the_day_it_began(
 def test_characters_are_summed_before_they_are_rounded_to_pages(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Two short sittings make a page between them, not nothing twice over."""
+    """Two short Reading Sessions make a page between them, not nothing twice over."""
     stretches = [
         read_at(datetime(2024, 3, 1, 8, 0, tzinfo=UTC), pages=0.4),
         read_at(datetime(2024, 3, 1, 9, 0, tzinfo=UTC), pages=0.4),

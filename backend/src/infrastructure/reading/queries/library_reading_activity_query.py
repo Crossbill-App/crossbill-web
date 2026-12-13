@@ -1,8 +1,8 @@
 """Query adapter for the reader's whole library on one activity grid.
 
-Gathers the sessions a grid could be drawn from, hands them to the two
+Gathers the Reading Sessions a grid could be drawn from, hands them to the two
 calculators, and names the books that ended up on it. Nothing here decides which
-day a session belongs to, how dark a square is, or what a streak means.
+day a Reading Session belongs to, how dark a square is, or what a streak means.
 """
 
 from collections.abc import Collection, Sequence
@@ -27,12 +27,14 @@ from src.domain.reading.services.reading_activity_calculator import WINDOW_DAYS
 from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.queries.page_view_spans import fetch_page_view_totals_by_session
+from src.infrastructure.reading.queries.page_view_spans import (
+    fetch_page_view_totals_by_reading_session,
+)
 
-SessionRow = tuple[int, int, dt, dt]
+ReadingSessionRow = tuple[int, int, dt, dt]
 
 DATE_LINE_SLACK = timedelta(days=1)
-"""A day either side of the bound, so no timezone can put a session outside it."""
+"""A day either side of the bound, so no timezone can put a Reading Session outside it."""
 
 
 class LibraryReadingActivityQuery:
@@ -52,26 +54,26 @@ class LibraryReadingActivityQuery:
         self, user_id: UserId, today: date, zone: tzinfo
     ) -> LibraryReadingActivityView | None:
         """Return the reader's activity grid, or ``None`` when there is none to draw."""
-        last_read = await self._fetch_last_session_start(user_id)
+        last_read = await self._fetch_last_reading_session_start(user_id)
         if last_read is None:
             return None
 
         since = self._earliest_of_interest(day_in(last_read, zone), today)
-        session_filters = (
+        reading_session_filters = (
             ReadingSessionORM.user_id == user_id.value,
             ReadingSessionORM.start_time >= dt.combine(since, dt.min.time()),
         )
-        totals = await fetch_page_view_totals_by_session(self.db, *session_filters)
+        totals = await fetch_page_view_totals_by_reading_session(self.db, *reading_session_filters)
         stretches_by_book: dict[BookId, list[ReadingStretch]] = {}
-        for session_id, book_id, start_time, end_time in await self._fetch_sessions(
-            session_filters
+        for reading_session_id, book_id, start_time, end_time in await self._fetch_reading_sessions(
+            reading_session_filters
         ):
             stretches_by_book.setdefault(BookId(book_id), []).append(
                 ReadingStretch(
                     start_time=start_time,
                     end_time=end_time,
-                    reading_time=totals[session_id].reading_time,
-                    characters_read=totals[session_id].read_text.characters,
+                    reading_time=totals[reading_session_id].reading_time,
+                    characters_read=totals[reading_session_id].read_text.characters,
                 )
             )
 
@@ -86,14 +88,14 @@ class LibraryReadingActivityQuery:
         return LibraryReadingActivityView(activity=activity, stats=stats, books=books)
 
     def _earliest_of_interest(self, last_read: date, today: date) -> date:
-        """The first day a session could still land on the grid.
+        """The first day a Reading Session could still land on the grid.
 
         A bound, not the window: which day the grid ends on stays the
-        calculator's to decide, from the sessions this lets through.
+        calculator's to decide, from the Reading Sessions this lets through.
         """
         return min(last_read, today) - timedelta(days=WINDOW_DAYS - 1) - DATE_LINE_SLACK
 
-    async def _fetch_last_session_start(self, user_id: UserId) -> dt | None:
+    async def _fetch_last_reading_session_start(self, user_id: UserId) -> dt | None:
         """When the reader last sat down, or ``None`` if they never have.
 
         Asked on its own because it is all the window's end depends on, and it
@@ -104,10 +106,11 @@ class LibraryReadingActivityQuery:
         )
         return (await self.db.execute(stmt)).scalar_one_or_none()
 
-    async def _fetch_sessions(
-        self, session_filters: tuple[ColumnElement[bool], ...]
-    ) -> Sequence[SessionRow]:
-        """Load the sessions matching ``session_filters``, with the book each belongs to.
+    async def _fetch_reading_sessions(
+        self, reading_session_filters: tuple[ColumnElement[bool], ...]
+    ) -> Sequence[ReadingSessionRow]:
+        """Load the Reading Sessions matching ``reading_session_filters``, with the book each
+        belongs to.
 
         A column list rather than the ORM entity: ``ReadingSession.highlights``
         is ``lazy="selectin"`` and the grid renders none of them.
@@ -119,7 +122,7 @@ class LibraryReadingActivityQuery:
                 ReadingSessionORM.start_time,
                 ReadingSessionORM.end_time,
             )
-            .where(*session_filters)
+            .where(*reading_session_filters)
             .order_by(ReadingSessionORM.start_time)
         )
         return (await self.db.execute(stmt)).tuples().all()

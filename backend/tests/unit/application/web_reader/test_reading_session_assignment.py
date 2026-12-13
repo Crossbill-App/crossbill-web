@@ -48,7 +48,7 @@ def test_with_no_session_the_page_views_begin_one() -> None:
     assignment = assign(None, [shown(0), shown(1)], IDLE_GAP)
 
     assert assignment.extending == ()
-    assert [minutes_of(group) for group in assignment.new_sessions] == [[0, 1]]
+    assert [minutes_of(group) for group in assignment.new_reading_sessions] == [[0, 1]]
 
 
 def test_a_page_view_within_the_idle_gap_of_the_latest_session_extends_it() -> None:
@@ -57,7 +57,7 @@ def test_a_page_view_within_the_idle_gap_of_the_latest_session_extends_it() -> N
     assignment = assign(latest, [shown(31)], IDLE_GAP)
 
     assert minutes_of(assignment.extending) == [31]
-    assert assignment.new_sessions == ()
+    assert assignment.new_reading_sessions == ()
 
 
 def test_a_page_view_past_the_idle_gap_begins_a_new_session() -> None:
@@ -66,7 +66,7 @@ def test_a_page_view_past_the_idle_gap_begins_a_new_session() -> None:
     assignment = assign(latest, [shown(31.5)], IDLE_GAP)
 
     assert assignment.extending == ()
-    assert [minutes_of(group) for group in assignment.new_sessions] == [[31.5]]
+    assert [minutes_of(group) for group in assignment.new_reading_sessions] == [[31.5]]
 
 
 def test_page_views_spanning_the_idle_gap_are_split_at_it() -> None:
@@ -76,20 +76,20 @@ def test_page_views_spanning_the_idle_gap_are_split_at_it() -> None:
     assignment = assign(latest, [shown(2), shown(40), shown(41), shown(100)], IDLE_GAP)
 
     assert minutes_of(assignment.extending) == [2]
-    assert [minutes_of(group) for group in assignment.new_sessions] == [[40, 41], [100]]
+    assert [minutes_of(group) for group in assignment.new_reading_sessions] == [[40, 41], [100]]
 
 
 def test_the_gap_runs_from_where_the_page_views_so_far_end() -> None:
     """Each extending Page View carries the session's end forward, and the gap with it."""
     assignment = assign(None, [shown(0), shown(25), shown(50)], IDLE_GAP)
 
-    assert [minutes_of(group) for group in assignment.new_sessions] == [[0, 25, 50]]
+    assert [minutes_of(group) for group in assignment.new_reading_sessions] == [[0, 25, 50]]
 
 
 def test_page_views_are_assigned_in_the_order_shown_whatever_order_they_arrive_in() -> None:
     assignment = assign(None, [shown(100), shown(1), shown(0)], IDLE_GAP)
 
-    assert [minutes_of(group) for group in assignment.new_sessions] == [[0, 1], [100]]
+    assert [minutes_of(group) for group in assignment.new_reading_sessions] == [[0, 1], [100]]
 
 
 def test_a_page_view_shown_before_the_latest_session_started_is_late() -> None:
@@ -99,4 +99,4 @@ def test_a_page_view_shown_before_the_latest_session_started_is_late() -> None:
 
     assert minutes_of(assignment.late) == [10]
     assert minutes_of(assignment.extending) == [61]
-    assert assignment.new_sessions == ()
+    assert assignment.new_reading_sessions == ()

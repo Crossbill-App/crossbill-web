@@ -20,7 +20,7 @@ class LibraryReadingStats:
     """What the year on the grid adds up to.
 
     Never ``None``: computed only for a reader who has a grid, which takes a
-    session inside the window.
+    Reading Session inside the window.
     """
 
     last_read_day: date
@@ -43,7 +43,7 @@ class LibraryReadingStatsCalculator:
     ) -> LibraryReadingStats:
         """Sum up the year ``activity`` spans, as a reader in ``zone`` counts it.
 
-        Takes every session the reader has, window or not, and narrows to the
+        Takes every Reading Session the reader has, window or not, and narrows to the
         window here so the numbers cover the year the grid was drawn over.
         """
         read = self._within_window(stretches_by_book, activity, zone)

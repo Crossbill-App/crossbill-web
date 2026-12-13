@@ -1,4 +1,4 @@
-"""What one reading session contributes to the numbers computed from it.
+"""What one Reading Session contributes to the numbers computed from it.
 
 Its own module because both ``ReadingStatisticsCalculator`` and
 ``ReadingActivityCalculator`` are fed the same stretches and must bucket them
@@ -17,7 +17,7 @@ def moment_in(moment: datetime, zone: tzinfo) -> datetime:
     """A moment as the clock on the reader's wall showed it.
 
     Two timestamps are only comparable once both have been read this way: the
-    stores we load sessions from record UTC, but not all of them say so.
+    stores we load Reading Sessions from record UTC, but not all of them say so.
     """
     return as_aware(moment).astimezone(zone)
 
@@ -29,11 +29,11 @@ def day_in(moment: datetime, zone: tzinfo) -> date:
 
 @dataclass(frozen=True)
 class ReadingStretch:
-    """What one reading session contributes: when it ran, how long its pages were on
+    """What one Reading Session contributes: when it ran, how long its pages were on
     screen, and how much text it read.
 
     Carries no identity, device or reading position. ``characters_read`` is the
-    session's ``ReadText`` in characters, kept unrounded so a day sums before it is
+    Reading Session's ``ReadText`` in characters, kept unrounded so a day sums before it is
     counted in pages.
     """
 
