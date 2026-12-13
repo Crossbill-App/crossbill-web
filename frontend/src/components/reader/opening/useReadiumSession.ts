@@ -9,7 +9,7 @@
  * Nothing here resets when `bookId` changes: the shell is keyed by book, so a
  * different book is a different component with its own state.
  */
-import { startPublicationSession } from '@/api/generated/readium/readium.ts';
+import { startReadiumSession } from '@/api/generated/readium/readium.ts';
 import { useEffect, useRef, useState } from 'react';
 
 // The cookie is httpOnly, so the page never sees it expire and can only go by
@@ -25,10 +25,10 @@ const WAKE_MARGIN_MS = 30_000;
 /** Backoff for a renewal that failed while the book is still open. */
 const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 15_000, 30_000];
 
-type ReaderSessionStatus = 'pending' | 'ready' | 'error';
+type ReadiumSessionStatus = 'pending' | 'ready' | 'error';
 
-export interface ReaderSession {
-  status: ReaderSessionStatus;
+export interface ReadiumSessionState {
+  status: ReadiumSessionStatus;
   /** True only while a cookie that has actually lapsed is being replaced. */
   isRenewing: boolean;
 }
@@ -37,8 +37,8 @@ const refreshDelayMs = (expiresIn: number) =>
   Math.max(expiresIn * 1000 * REFRESH_AT, MIN_REFRESH_MS);
 
 /** One book's publication cookie, minted on open and re-minted before it lapses. */
-export const useReaderSession = (bookId: number): ReaderSession => {
-  const [status, setStatus] = useState<ReaderSessionStatus>('pending');
+export const useReadiumSession = (bookId: number): ReadiumSessionState => {
+  const [status, setStatus] = useState<ReadiumSessionStatus>('pending');
   const [isRenewing, setIsRenewing] = useState(false);
   // Null until a cookie has ever been issued, which is what separates "this
   // reader never started" from "a renewal went wrong mid-book".
@@ -62,13 +62,13 @@ export const useReaderSession = (bookId: number): ReaderSession => {
       if (isStale() || inFlight) return;
       inFlight = true;
       try {
-        const session = await startPublicationSession(bookId);
+        const { expires_in: expiresIn } = await startReadiumSession(bookId);
         if (isStale()) return;
         failuresRef.current = 0;
-        expiresAtRef.current = Date.now() + session.expires_in * 1000;
+        expiresAtRef.current = Date.now() + expiresIn * 1000;
         setIsRenewing(false);
         setStatus('ready');
-        schedule(refreshDelayMs(session.expires_in));
+        schedule(refreshDelayMs(expiresIn));
       } catch {
         if (isStale()) return;
         // Never having held a cookie is fatal: nothing can load without one.

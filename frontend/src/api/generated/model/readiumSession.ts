@@ -8,6 +8,6 @@
 /**
  * What a reader learns when it is handed a publication cookie.
  */
-export interface PublicationSession {
+export interface ReadiumSession {
   expires_in: number;
 }

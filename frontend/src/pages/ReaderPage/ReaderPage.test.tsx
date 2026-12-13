@@ -34,7 +34,7 @@ import { aHold } from '@tests/msw/hold';
 import type { HighlightCreationAnswer } from '@tests/msw/readiumApi';
 import {
   aHeldFirstChapter,
-  aHeldSession,
+  aHeldReadiumSession,
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,
@@ -48,7 +48,7 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
-const SESSION_PATH = '/api/v1/readium/books/:bookId/session';
+const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
 
 const elementUnderTheAppBar = () => {
@@ -137,10 +137,10 @@ test('closing the reader leads to the book page', async () => {
   await expect.element(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();
 });
 
-test('a session that cannot be started reports it and offers the way back', async () => {
+test('a Readium session that cannot be started reports it and offers the way back', async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi());
-  worker.use(http.post(SESSION_PATH, () => new HttpResponse(null, { status: 500 })));
+  worker.use(http.post(READIUM_SESSION_PATH, () => new HttpResponse(null, { status: 500 })));
 
   const screen = await renderApp({ path: '/book/1/read' });
 
@@ -264,7 +264,7 @@ test('a book whose manifest cannot be read says so and offers a retry', async ()
   await expectProgress(screen, '0%');
 });
 
-test('a lapsed session holds the book until it has been renewed', async () => {
+test('a lapsed Readium session holds the book until it has been renewed', async () => {
   fakeTheClock();
   worker.use(...aReadableBook());
   worker.use(...readiumApi({ expiresIn: 1 }));
@@ -273,14 +273,14 @@ test('a lapsed session holds the book until it has been renewed', async () => {
 
   // The date jumps with no timer run, as on a machine that slept through the cookie.
   vi.setSystemTime(Date.now() + 2_000);
-  const session = aHeldSession();
-  worker.use(session.handler);
+  const readiumSession = aHeldReadiumSession();
+  worker.use(readiumSession.handler);
   window.dispatchEvent(new Event('focus'));
 
   await expect.element(screen.getByText('Reconnecting…')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 
-  session.release();
+  readiumSession.release();
   await expect.element(screen.getByText('Reconnecting…')).not.toBeInTheDocument();
   await expect.element(screen.getByRole('button', { name: 'Next page' })).toBeEnabled();
 });

@@ -27,7 +27,7 @@ from tests.readium_helpers import (
     manifest_url,
     positions_url,
     present,
-    start_session,
+    start_readium_session,
     store_fixture,
 )
 from tests.test_readium_resources import CHAPTER_1, resource_url, store_indexed_epub
@@ -70,7 +70,7 @@ class TestTheCookieAloneIsEnough:
     async def test_the_cookie_alone_serves_the_manifest(
         self, browser_client: AsyncClient, test_user: models.User, readable_book: models.Book
     ) -> None:
-        await start_session(browser_client, test_user.id, readable_book.id)
+        await start_readium_session(browser_client, test_user.id, readable_book.id)
 
         response = await browser_client.get(manifest_url(readable_book.id))
 
@@ -80,7 +80,7 @@ class TestTheCookieAloneIsEnough:
     async def test_the_cookie_alone_serves_the_position_list(
         self, browser_client: AsyncClient, test_user: models.User, readable_book: models.Book
     ) -> None:
-        await start_session(browser_client, test_user.id, readable_book.id)
+        await start_readium_session(browser_client, test_user.id, readable_book.id)
 
         response = await browser_client.get(positions_url(readable_book.id))
 
@@ -90,7 +90,7 @@ class TestTheCookieAloneIsEnough:
     async def test_the_cookie_alone_serves_a_resource(
         self, browser_client: AsyncClient, test_user: models.User, readable_book: models.Book
     ) -> None:
-        await start_session(browser_client, test_user.id, readable_book.id)
+        await start_readium_session(browser_client, test_user.id, readable_book.id)
 
         response = await browser_client.get(resource_url(readable_book.id, CHAPTER_1))
 
@@ -132,7 +132,7 @@ class TestACookieOpensOneBook:
         readable_book: models.Book,
         second_book: models.Book,
     ) -> None:
-        minted = await start_session(browser_client, test_user.id, second_book.id)
+        minted = await start_readium_session(browser_client, test_user.id, second_book.id)
         present(browser_client, minted.cookies[PUBLICATION_COOKIE_NAME])
 
         refused = await browser_client.get(manifest_url(readable_book.id))
@@ -147,7 +147,7 @@ class TestACookieOpensOneBook:
     async def test_the_browser_sends_the_cookie_only_to_this_books_routes(
         self, browser_client: AsyncClient, test_user: models.User, readable_book: models.Book
     ) -> None:
-        minted = await start_session(browser_client, test_user.id, readable_book.id)
+        minted = await start_readium_session(browser_client, test_user.id, readable_book.id)
         jar = Cookies()
         jar.extract_cookies(minted)
 
@@ -165,7 +165,7 @@ class TestACookieOpensOneBook:
     async def test_the_cookie_is_not_a_key_to_the_rest_of_the_api(
         self, browser_client: AsyncClient, test_user: models.User, readable_book: models.Book
     ) -> None:
-        minted = await start_session(browser_client, test_user.id, readable_book.id)
+        minted = await start_readium_session(browser_client, test_user.id, readable_book.id)
         present(browser_client, minted.cookies[PUBLICATION_COOKIE_NAME])
 
         response = await browser_client.get("/api/v1/users/me")

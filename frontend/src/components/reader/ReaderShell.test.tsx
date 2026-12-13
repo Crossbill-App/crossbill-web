@@ -46,7 +46,7 @@ import { visibleFrame } from '@tests/harness/textSelection';
 import { bookApi } from '@tests/msw/bookApi';
 import { aHold } from '@tests/msw/hold';
 import {
-  aHeldSession,
+  aHeldReadiumSession,
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,
@@ -189,8 +189,8 @@ const expectReconnecting = (screen: Screen) =>
 
 test('the shell waits for the cookie before opening the book', async () => {
   worker.use(...readiumApi());
-  const session = aHeldSession();
-  worker.use(session.handler);
+  const readiumSession = aHeldReadiumSession();
+  worker.use(readiumSession.handler);
   let isTheLandingAnswered = false;
   worker.use(
     http.get(POSITION_PATH, () => {
@@ -206,7 +206,7 @@ test('the shell waits for the cookie before opening the book', async () => {
   await expect.poll(() => isTheLandingAnswered).toBe(true);
   await afterTheAnswersRender(screen.queryClient);
   expect(readers).toHaveLength(0);
-  session.release();
+  readiumSession.release();
   await expect.poll(() => readers.length).toBe(1);
   expect(readers[0].openedWith.map((opened) => opened.manifestUrl)).toEqual([MANIFEST_URL]);
   await expect.element(screen.getByLabelText('Loading the book')).toBeVisible();
@@ -253,15 +253,15 @@ test('a page turn asked for while the cookie is being renewed is dropped', async
 
   // The date jumps with no timer run, as on a machine that slept through the cookie.
   vi.setSystemTime(Date.now() + 2_000);
-  const session = aHeldSession();
-  worker.use(session.handler);
+  const readiumSession = aHeldReadiumSession();
+  worker.use(readiumSession.handler);
   window.dispatchEvent(new Event('focus'));
 
   await expectReconnecting(screen);
   readers[0].requestPageTurn('next');
   expect(readers[0].nextCalls).toBe(0);
 
-  session.release();
+  readiumSession.release();
   await expect.element(screen.getByText('Reconnecting…')).not.toBeInTheDocument();
   readers[0].requestPageTurn('next');
   expect(readers[0].nextCalls).toBe(1);

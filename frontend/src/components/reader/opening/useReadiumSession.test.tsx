@@ -1,7 +1,7 @@
 import {
-  useReaderSession,
-  type ReaderSession,
-} from '@/components/reader/opening/useReaderSession.ts';
+  useReadiumSession,
+  type ReadiumSessionState,
+} from '@/components/reader/opening/useReadiumSession.ts';
 import { fakeTheClock } from '@tests/harness/fakeClock';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
-const SESSION_PATH = '/api/v1/readium/books/:bookId/session';
+const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const REFRESH_PATH = '/api/v1/auth/refresh';
 
 const posts: string[] = [];
@@ -20,15 +20,15 @@ beforeEach(() => {
   renewals.length = 0;
 });
 
-const aSessionLasting = (seconds: number) =>
-  http.post(SESSION_PATH, () => {
+const aReadiumSessionLasting = (seconds: number) =>
+  http.post(READIUM_SESSION_PATH, () => {
     posts.push('minted');
     return HttpResponse.json({ expires_in: seconds });
   });
 
-const aRefusedSession = (status: number, options?: { once: boolean }) =>
+const aRefusedReadiumSession = (status: number, options?: { once: boolean }) =>
   http.post(
-    SESSION_PATH,
+    READIUM_SESSION_PATH,
     () => {
       posts.push('refused');
       return new HttpResponse(null, { status });
@@ -43,7 +43,7 @@ const COOKIE_LIFE_S = 900;
 const sleepThroughTheCookie = () => vi.setSystemTime(Date.now() + COOKIE_LIFE_S * 1000);
 
 const Probe = () => {
-  const { status, isRenewing } = useReaderSession(1);
+  const { status, isRenewing } = useReadiumSession(1);
 
   useEffect(() => {
     if (renewals[renewals.length - 1] !== isRenewing) renewals.push(isRenewing);
@@ -59,18 +59,18 @@ const Probe = () => {
 
 type Screen = Awaited<ReturnType<typeof render>>;
 
-const expectStatus = (screen: Screen, status: ReaderSession['status']) =>
+const expectStatus = (screen: Screen, status: ReadiumSessionState['status']) =>
   expect.element(screen.getByTestId('status')).toMatchTextContent(status);
 
-/** A mint the last session wrongly sent would reach the server before this one's and be counted. */
-const expectTheNextSessionToMintAfter = async (earlier: string[]) => {
+/** A mint the last Readium session wrongly sent would reach the server first and be counted. */
+const expectTheNextReadiumSessionToMintAfter = async (earlier: string[]) => {
   const screen = await render(<Probe />);
   await expectStatus(screen, 'ready');
   expect(posts).toEqual([...earlier, 'minted']);
 };
 
-test('a session is ready once the first cookie has been minted', async () => {
-  worker.use(aSessionLasting(COOKIE_LIFE_S));
+test('a Readium session is ready once the first cookie has been minted', async () => {
+  worker.use(aReadiumSessionLasting(COOKIE_LIFE_S));
 
   const screen = await render(<Probe />);
 
@@ -79,10 +79,10 @@ test('a session is ready once the first cookie has been minted', async () => {
   expect(posts).toEqual(['minted']);
 });
 
-test('a session the server refuses before any cookie exists is fatal', async () => {
+test('a Readium session the server refuses before any cookie exists is fatal', async () => {
   fakeTheClock();
-  worker.use(aSessionLasting(COOKIE_LIFE_S));
-  worker.use(aRefusedSession(500, { once: true }));
+  worker.use(aReadiumSessionLasting(COOKIE_LIFE_S));
+  worker.use(aRefusedReadiumSession(500, { once: true }));
 
   const screen = await render(<Probe />);
   await expectStatus(screen, 'error');
@@ -91,7 +91,7 @@ test('a session the server refuses before any cookie exists is fatal', async () 
   await vi.advanceTimersByTimeAsync(60_000);
   await screen.unmount();
 
-  await expectTheNextSessionToMintAfter(['refused']);
+  await expectTheNextReadiumSessionToMintAfter(['refused']);
 });
 
 test('a 401 the app cannot refresh past is fatal too', async () => {
@@ -99,7 +99,7 @@ test('a 401 the app cannot refresh past is fatal too', async () => {
   // says so by navigating to /login — which would unload the test page. On that
   // path the redirect is a no-op, leaving only the rejection the hook sees.
   window.history.pushState(null, '', '/login');
-  worker.use(aRefusedSession(401));
+  worker.use(aRefusedReadiumSession(401));
   worker.use(http.post(REFRESH_PATH, () => new HttpResponse(null, { status: 401 })));
 
   const screen = await render(<Probe />);
@@ -107,15 +107,15 @@ test('a 401 the app cannot refresh past is fatal too', async () => {
   await expectStatus(screen, 'error');
 });
 
-test('a failed renewal keeps the session and retries', async () => {
+test('a failed renewal keeps the Readium session and retries', async () => {
   fakeTheClock();
-  worker.use(aSessionLasting(COOKIE_LIFE_S));
+  worker.use(aReadiumSessionLasting(COOKIE_LIFE_S));
 
   const screen = await render(<Probe />);
   await expectStatus(screen, 'ready');
 
   sleepThroughTheCookie();
-  worker.use(aRefusedSession(500, { once: true }));
+  worker.use(aRefusedReadiumSession(500, { once: true }));
   window.dispatchEvent(new Event('focus'));
 
   await expect.element(screen.getByTestId('renewing')).toMatchTextContent('true');
@@ -130,7 +130,7 @@ test('a failed renewal keeps the session and retries', async () => {
 
 test('renewing before the cookie lapses is invisible', async () => {
   fakeTheClock();
-  worker.use(aSessionLasting(COOKIE_LIFE_S));
+  worker.use(aReadiumSessionLasting(COOKIE_LIFE_S));
 
   const screen = await render(<Probe />);
   await expectStatus(screen, 'ready');
@@ -143,18 +143,18 @@ test('renewing before the cookie lapses is invisible', async () => {
   expect(renewals).toEqual([false]);
 });
 
-test('an unmounted session mints nothing more', async () => {
+test('an unmounted Readium session mints nothing more', async () => {
   fakeTheClock();
-  worker.use(aSessionLasting(COOKIE_LIFE_S));
+  worker.use(aReadiumSessionLasting(COOKIE_LIFE_S));
 
   const screen = await render(<Probe />);
   await expectStatus(screen, 'ready');
   await screen.unmount();
 
-  // Past the scheduled renewal and the cookie, so a session still mounted would
+  // Past the scheduled renewal and the cookie, so a Readium session still mounted would
   // renew both on its timer and on this focus.
   await vi.advanceTimersByTimeAsync(COOKIE_LIFE_S * 1000);
   window.dispatchEvent(new Event('focus'));
 
-  await expectTheNextSessionToMintAfter(['minted']);
+  await expectTheNextReadiumSessionToMintAfter(['minted']);
 });

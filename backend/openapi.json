@@ -4506,9 +4506,9 @@
         "tags": [
           "readium"
         ],
-        "summary": "Start Publication Session",
+        "summary": "Start Readium Session",
         "description": "Hand the browser a cookie that lets it load this book's resources.\n\nBearer-only by design: a publication cookie can never extend itself. The 200\nbody says when to re-mint, which the httpOnly cookie cannot.",
-        "operationId": "start_publication_session",
+        "operationId": "start_readium_session",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -4531,7 +4531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicationSession"
+                  "$ref": "#/components/schemas/ReadiumSession"
                 }
               }
             }
@@ -10136,20 +10136,6 @@
         "title": "PositionList",
         "description": "The document a publication's ``position-list`` link resolves to.\n\n``total`` is redundant with the length of ``positions`` and is what the\nformat states anyway: a reader showing \"page 7 of 240\" needs the count, and\nreading it off the array only works for a reader that fetched the whole\narray."
       },
-      "PublicationSession": {
-        "properties": {
-          "expires_in": {
-            "type": "integer",
-            "title": "Expires In"
-          }
-        },
-        "type": "object",
-        "required": [
-          "expires_in"
-        ],
-        "title": "PublicationSession",
-        "description": "What a reader learns when it is handed a publication cookie."
-      },
       "RankedContentGroups": {
         "properties": {
           "highlights": {
@@ -10653,6 +10639,20 @@
         "type": "object",
         "title": "ReadiumProperties",
         "description": "A Link's ``properties``; only ``layout`` is populated today."
+      },
+      "ReadiumSession": {
+        "properties": {
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expires_in"
+        ],
+        "title": "ReadiumSession",
+        "description": "What a reader learns when it is handed a publication cookie."
       },
       "RecentCapture": {
         "properties": {

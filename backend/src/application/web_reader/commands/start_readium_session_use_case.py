@@ -11,7 +11,7 @@ from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
 
 
-class StartPublicationSessionUseCase:
+class StartReadiumSessionUseCase:
     """Hand a user a publication token for a book they own."""
 
     def __init__(
@@ -22,7 +22,7 @@ class StartPublicationSessionUseCase:
         self.book_repository = book_repository
         self.publication_token_service = publication_token_service
 
-    async def start_publication_session(
+    async def start_readium_session(
         self, book_id: int, user_id: int, not_after: datetime
     ) -> PublicationToken:
         """Mint a token for this user's book, expiring at ``not_after`` at the latest.

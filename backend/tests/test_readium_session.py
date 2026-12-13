@@ -28,7 +28,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
     verify_publication_token,
 )
 from src.models import Book, User
-from tests.readium_helpers import another_users_book, session_url, start_session
+from tests.readium_helpers import another_users_book, readium_session_url, start_readium_session
 
 
 def _sign(claims: dict[str, object]) -> str:
@@ -39,11 +39,11 @@ def _future() -> datetime:
     return datetime.now(UTC) + timedelta(minutes=5)
 
 
-class TestStartingAPublicationSession:
+class TestStartingAReadiumSession:
     async def test_the_cookie_is_httponly_secure_and_scoped_to_this_book(
         self, browser_client: AsyncClient, test_user: User, test_book: Book
     ) -> None:
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         assert response.status_code == status.HTTP_200_OK, response.text
         set_cookie = response.headers["set-cookie"]
@@ -62,7 +62,7 @@ class TestStartingAPublicationSession:
         stricter one is not a tightening -- it is every image, stylesheet and
         font in every book failing to load.
         """
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         assert "SameSite=none" in response.headers["set-cookie"]
 
@@ -80,7 +80,7 @@ class TestStartingAPublicationSession:
         """
         monkeypatch.setattr(get_settings(), "COOKIE_SECURE", False)
 
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         set_cookie = response.headers["set-cookie"]
         assert "SameSite=lax" in set_cookie
@@ -89,7 +89,7 @@ class TestStartingAPublicationSession:
     async def test_the_cookie_names_the_caller_and_the_book_asked_for(
         self, browser_client: AsyncClient, test_user: User, test_book: Book
     ) -> None:
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         claims = verify_publication_token(response.cookies[PUBLICATION_COOKIE_NAME])
 
@@ -100,7 +100,7 @@ class TestStartingAPublicationSession:
     async def test_the_body_says_when_the_browser_will_drop_the_cookie(
         self, browser_client: AsyncClient, test_user: User, test_book: Book
     ) -> None:
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         expires_in = response.json()["expires_in"]
         assert 0 < expires_in <= PUBLICATION_TOKEN_EXPIRE_MINUTES * 60
@@ -115,7 +115,7 @@ class TestStartingAPublicationSession:
     ) -> None:
         monkeypatch.setattr(token_service, "ACCESS_TOKEN_EXPIRE_MINUTES", 1)
 
-        response = await start_session(browser_client, test_user.id, test_book.id)
+        response = await start_readium_session(browser_client, test_user.id, test_book.id)
 
         expires_in = response.json()["expires_in"]
         assert 0 < expires_in <= 60, (
@@ -139,7 +139,7 @@ class TestStartingAPublicationSession:
         )
 
         response = await browser_client.post(
-            session_url(test_book.id), headers={"Authorization": f"Bearer {nearly_spent}"}
+            readium_session_url(test_book.id), headers={"Authorization": f"Bearer {nearly_spent}"}
         )
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
@@ -147,7 +147,7 @@ class TestStartingAPublicationSession:
     async def test_without_a_bearer_token_nothing_is_minted(
         self, browser_client: AsyncClient, test_book: Book
     ) -> None:
-        response = await browser_client.post(session_url(test_book.id))
+        response = await browser_client.post(readium_session_url(test_book.id))
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
 
@@ -156,21 +156,21 @@ class TestStartingAPublicationSession:
     ) -> None:
         theirs = await another_users_book(db_session)
 
-        response = await start_session(browser_client, test_user.id, theirs.id)
+        response = await start_readium_session(browser_client, test_user.id, theirs.id)
 
         assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
 
     async def test_an_unknown_book_mints_nothing(
         self, browser_client: AsyncClient, test_user: User
     ) -> None:
-        response = await start_session(browser_client, test_user.id, 999999)
+        response = await start_readium_session(browser_client, test_user.id, 999999)
 
         assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
 
     async def test_the_minted_token_is_refused_as_a_bearer_token(
         self, browser_client: AsyncClient, test_user: User, test_book: Book
     ) -> None:
-        minted = await start_session(browser_client, test_user.id, test_book.id)
+        minted = await start_readium_session(browser_client, test_user.id, test_book.id)
         token = minted.cookies[PUBLICATION_COOKIE_NAME]
 
         response = await browser_client.get(

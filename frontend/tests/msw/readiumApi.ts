@@ -14,7 +14,7 @@ import { aHold } from './hold';
 
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
 const POSITIONS_PATH = '/api/v1/readium/books/:bookId/positions.json';
-const SESSION_PATH = '/api/v1/readium/books/:bookId/session';
+const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const RESOURCE_PATH = '/api/v1/readium/books/:bookId/resources/*';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
 const HIGHLIGHT_LOCATORS_PATH = '/api/v1/books/:bookId/highlight-locators';
@@ -224,7 +224,7 @@ export const highlightCreationApi = (
 interface ReadiumApiOptions {
   manifest?: WebPublicationManifest;
   positions?: PositionList;
-  /** Seconds of life the session endpoint claims for the publication cookie. */
+  /** Seconds of life the Readium session endpoint claims for the publication cookie. */
   expiresIn?: number;
   /** Serve the first chapter as a book that attacks the page that opened it. */
   hostile?: boolean;
@@ -254,7 +254,7 @@ export const readiumApi = ({
   picture = false,
   onRequest = () => {},
 }: ReadiumApiOptions = {}) => [
-  http.post(SESSION_PATH, ({ request }) => {
+  http.post(READIUM_SESSION_PATH, ({ request }) => {
     onRequest(request);
     return HttpResponse.json({ expires_in: expiresIn });
   }),
@@ -297,10 +297,10 @@ export const readiumApi = ({
   }),
 ];
 
-/** A session endpoint that answers only once the test releases it. */
-export const aHeldSession = () => {
+/** A Readium session endpoint that answers only once the test releases it. */
+export const aHeldReadiumSession = () => {
   const { released, release } = aHold();
-  const handler = http.post(SESSION_PATH, async () => {
+  const handler = http.post(READIUM_SESSION_PATH, async () => {
     await released;
     return HttpResponse.json({ expires_in: 900 });
   });
