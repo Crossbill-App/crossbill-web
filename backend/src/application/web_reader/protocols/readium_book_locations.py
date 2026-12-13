@@ -1,5 +1,5 @@
-"""Port for the Web Reader's questions of a book's EPUB: conversion between xpoints and
-Readium Locators."""
+"""Port for the Web Reader's questions of a book's EPUB: placing Readium Locators in
+the book, and deriving Locators from xpoints."""
 
 from typing import Protocol
 

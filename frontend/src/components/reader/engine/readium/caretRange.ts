@@ -1,5 +1,5 @@
-/** A place in a chapter, as a tap or a selection boundary names one. */
-export interface CaretPoint {
+/** A Caret in a loaded chapter, as the DOM names one. */
+export interface DomCaret {
   node: Node;
   offset: number;
 }
@@ -9,7 +9,7 @@ export interface CaretPoint {
 type CaretFinder = Partial<Pick<Document, 'caretPositionFromPoint' | 'caretRangeFromPoint'>>;
 
 /** Where in a document a point on screen lands, or `null` where nothing does. */
-export const caretAt = (document: CaretFinder, x: number, y: number): CaretPoint | null => {
+export const caretAt = (document: CaretFinder, x: number, y: number): DomCaret | null => {
   const position = document.caretPositionFromPoint?.(x, y);
   if (position) return { node: position.offsetNode, offset: position.offset };
   const range = document.caretRangeFromPoint?.(x, y);
@@ -30,17 +30,17 @@ const isInsideWord = (text: string, offset: number): boolean =>
  * `step` is -1 for a range's start and 1 for its end; a boundary already on an edge,
  * or in anything but text, stays where it is rather than being guessed at.
  */
-export const wordEdgeAt = (point: CaretPoint, step: -1 | 1): CaretPoint => {
-  const text = point.node.nodeType === Node.TEXT_NODE ? (point.node as Text).data : null;
-  if (text === null || !isInsideWord(text, point.offset)) return point;
-  let offset = point.offset;
+export const wordEdgeAt = (caret: DomCaret, step: -1 | 1): DomCaret => {
+  const text = caret.node.nodeType === Node.TEXT_NODE ? (caret.node as Text).data : null;
+  if (text === null || !isInsideWord(text, caret.offset)) return caret;
+  let offset = caret.offset;
   // Backwards reads the character before the boundary, forwards the one at it.
   while (WORD_CHARACTER.test(text[step < 0 ? offset - 1 : offset] ?? '')) offset += step;
-  return { node: point.node, offset };
+  return { node: caret.node, offset };
 };
 
 /** The anchor and a caret as one range, running forwards whichever of them the reader tapped. */
-export const rangeBetween = (anchor: CaretPoint, caret: CaretPoint): Range | null => {
+export const rangeBetween = (anchor: DomCaret, caret: DomCaret): Range | null => {
   const chapter = anchor.node.ownerDocument;
   if (!chapter) return null;
   const range = chapter.createRange();

@@ -78,7 +78,7 @@ ACROSS_CHAPTERS = XPointRange.parse(
     "/body/DocFragment[2]/body/div/p[1]/text().8",
 )
 
-CHAPTER_TWO_POINT = XPoint.parse("/body/DocFragment[2]/body/div/p[1]/text().8")
+CHAPTER_TWO_CARET = XPoint.parse("/body/DocFragment[2]/body/div/p[1]/text().8")
 
 # A caret at offset 0 serializes without its ``/text().0``, which is the ordinary
 # shape of a KOReader caret and the one an element-boundary range would mistake.
@@ -86,7 +86,7 @@ PARAGRAPH_START = XPoint.parse("/body/DocFragment[2]/body/div/p[1]/text().0")
 
 # crengine before DOM version 20200223 wrapped runs in boxing elements, and
 # devices still hold highlights written against that DOM.
-BOXED_POINT = XPoint.parse("/body/DocFragment[1]/body/autoBoxing[1]/p/text().0")
+BOXED_CARET = XPoint.parse("/body/DocFragment[1]/body/autoBoxing[1]/p/text().0")
 
 
 def with_corrupt_stream(epub: bytes, member: str) -> bytes:
@@ -186,7 +186,7 @@ class TestXPointToLocator:
     def test_a_single_position_is_a_caret_with_context_but_no_quote(
         self, book: ReadiumBookLocations
     ) -> None:
-        locator = caret(book, CHAPTER_TWO_POINT)
+        locator = caret(book, CHAPTER_TWO_CARET)
 
         assert locator.href == "OEBPS/chapter2.xhtml"
         assert locator.text.highlight == ""
@@ -227,7 +227,7 @@ class TestReadiumJsonShape:
         }
 
     def test_a_caret_serializes_its_empty_highlight(self, book: ReadiumBookLocations) -> None:
-        locator = caret(book, CHAPTER_TWO_POINT)
+        locator = caret(book, CHAPTER_TWO_CARET)
 
         assert locator.to_dict()["text"] == {  # pyright: ignore[reportUnknownMemberType]
             "before": locator.text.before,
@@ -252,13 +252,13 @@ class TestXPointToLocatorFailure:
         """A Locator names one resource, so no Locator holds both ends."""
         assert book.locator_of(ACROSS_CHAPTERS) is None
 
-    def test_a_point_that_does_not_resolve_is_none(self, book: ReadiumBookLocations) -> None:
+    def test_a_caret_the_book_does_not_hold_is_none(self, book: ReadiumBookLocations) -> None:
         nowhere = XPoint.parse("/body/DocFragment[1]/body/div/p[99]/text().0")
 
         assert book.caret_locator_of(nowhere) is None
 
     def test_an_xpoint_into_an_older_dom_is_none(self, book: ReadiumBookLocations) -> None:
-        assert book.caret_locator_of(BOXED_POINT) is None
+        assert book.caret_locator_of(BOXED_CARET) is None
 
     @pytest.mark.parametrize("spelling", ["", "not an xpoint", "/body/DocFragment[1]/body/p_1"])
     def test_an_xpoint_the_library_cannot_read_is_none(
@@ -266,7 +266,7 @@ class TestXPointToLocatorFailure:
     ) -> None:
         unreadable = XPoint.parse(spelling)
 
-        assert book.locator_of(XPointRange(unreadable, CHAPTER_TWO_POINT)) is None
+        assert book.locator_of(XPointRange(unreadable, CHAPTER_TWO_CARET)) is None
         assert book.caret_locator_of(unreadable) is None
 
 
@@ -328,13 +328,13 @@ class TestLocatorToPlacement:
         self, book: ReadiumBookLocations
     ) -> None:
         """A caret has no quote, only the two contexts meeting at it."""
-        placed = book.place(caret(book, CHAPTER_TWO_POINT))
+        placed = book.place(caret(book, CHAPTER_TWO_CARET))
 
-        assert placed.placement.xpoints.start == placed.placement.xpoints.end == CHAPTER_TWO_POINT
+        assert placed.placement.xpoints.start == placed.placement.xpoints.end == CHAPTER_TWO_CARET
         assert (
             placed.placement.offsets.start
             == placed.placement.offsets.end
-            == book.offset_of(CHAPTER_TWO_POINT)
+            == book.offset_of(CHAPTER_TWO_CARET)
         )
         assert placed.confidence is PlacementConfidence.EXACT
 

@@ -51,7 +51,7 @@ def _offset(book_locations: BookLocations, xpoint: XPoint | None) -> CharacterOf
     return book_locations.offset_of(xpoint) if xpoint is not None else None
 
 
-def _points[K](book_locations: BookLocations, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
+def _carets[K](book_locations: BookLocations, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
     """The offset of each row's xpoint; a row the book cannot place is left out."""
     return {
         key: offset
@@ -88,8 +88,8 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             highlight_id: HighlightOffsets(span, chapter_at(chapters, span.start))
             for highlight_id, span in highlights.items()
         },
-        reading_sessions=_points(book_locations, rows.reading_sessions),
-        positions=_points(book_locations, rows.positions),
+        reading_sessions=_carets(book_locations, rows.reading_sessions),
+        positions=_carets(book_locations, rows.positions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
         unplaced_page_views=unplaced_page_views,
@@ -150,7 +150,7 @@ class RecomputeBookOffsetsUseCase:
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
         # Off the event loop, which the worker shares with the app: placing
-        # every row of a book resolves each of its xpoints against the EPUB.
+        # every row of a book looks up each of its xpoints in the EPUB.
         update = await asyncio.to_thread(_recomputed, book_locations, rows)
         for chapter_id, xpoint in rows.chapters_in_toc_order:
             if chapter_id not in update.chapters:
@@ -160,11 +160,11 @@ class RecomputeBookOffsetsUseCase:
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
                 )
-        points = (
+        carets = (
             ("reading_session", rows.reading_sessions, update.reading_sessions),
             ("position", rows.positions, update.positions),
         )
-        for kind, stored, placed in points:
+        for kind, stored, placed in carets:
             for row_id, xpoint in stored.items():
                 if row_id not in placed:
                     logger.error(

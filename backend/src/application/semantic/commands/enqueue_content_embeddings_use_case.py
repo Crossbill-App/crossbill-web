@@ -19,7 +19,7 @@ logger = structlog.get_logger(__name__)
 def _slices(items: list[PendingUnit]) -> list[tuple[ContentType, list[int]]]:
     """Group pending units by content type, then cut each group into job-sized slices.
 
-    One slice never mixes types -- the job resolves its ids through a single
+    One slice never mixes types -- the job reads its ids in a single
     ``get_embeddable_many`` call, which reads one type's table.
     """
     by_type: dict[ContentType, list[int]] = {}

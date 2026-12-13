@@ -21,7 +21,7 @@ export interface ReadingSessionPushItem {
    */
   device_id: string;
   /**
-   * The Reading Session's Page Views. One that does not resolve in the book, or lasts longer than a day, is refused; a Reading Session left with none is refused. The Reading Session stopped at the start of the one shown last.
+   * The Reading Session's Page Views. One that cannot be placed in the book, or lasts longer than a day, is refused; a Reading Session left with none is refused. The Reading Session stopped at the start of the one shown last.
    * @minItems 1
    */
   page_views: PageViewPushItem[];

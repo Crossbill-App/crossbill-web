@@ -36,12 +36,12 @@ class GenerateContentEmbeddingsUseCase:
         if not content_ids:
             return
 
-        resolved = await self._content_source.get_embeddable_many(content_type, content_ids)
+        embeddable = await self._content_source.get_embeddable_many(content_type, content_ids)
 
-        # Ids that resolved to nothing have lost their source row or had it
+        # Ids missing from the result have lost their source row or had it
         # soft-deleted, so the embedding left behind is exactly what the
         # backfill's orphan sweep handed this slice to prune.
-        missing = [content_id for content_id in content_ids if content_id not in resolved]
+        missing = [content_id for content_id in content_ids if content_id not in embeddable]
         await self._repo.delete_for(content_type, missing)
 
         # Deliberately re-checking what the backfill scan already filtered on.
@@ -52,10 +52,10 @@ class GenerateContentEmbeddingsUseCase:
         # dedupes yet (#531). One indexed SELECT here is what stops either from
         # paying for a second slice of model calls. The rule itself lives in one
         # place, so the two checks cannot disagree about what "current" means.
-        states = await self._repo.get_states(content_type, list(resolved))
+        states = await self._repo.get_states(content_type, list(embeddable))
         pending = [
             content
-            for content_id, content in resolved.items()
+            for content_id, content in embeddable.items()
             if not is_current(states.get(content_id), content.content_hash, self._settings)
         ]
         if not pending:

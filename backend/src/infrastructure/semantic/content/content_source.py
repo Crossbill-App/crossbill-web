@@ -1,4 +1,4 @@
-"""Cross-module resolver of embeddable text and the reconciliation query.
+"""Cross-module builder of embeddable text and the reconciliation query.
 
 This is the one sanctioned place where the ``semantic`` context reads other
 modules' ORM directly (ADR-0002): it turns a ``(ContentType, content_id)`` key
@@ -76,7 +76,7 @@ def _content_hash(text: str) -> str:
 
 
 class ContentSource:
-    """Reads source-module ORM to resolve embeddable text and pending work."""
+    """Reads source-module ORM to build embeddable text and find pending work."""
 
     def __init__(self, db: AsyncSession, settings: Settings) -> None:
         self.db = db
@@ -85,14 +85,14 @@ class ContentSource:
     async def get_embeddable(
         self, content_type: ContentType, content_id: int
     ) -> EmbeddableContent | None:
-        """Resolve one unit. A special case of the bulk path, so the two cannot drift."""
+        """Build one unit's text. A special case of the bulk path, so the two cannot drift."""
         found = await self.get_embeddable_many(content_type, [content_id])
         return found.get(content_id)
 
     async def get_embeddable_many(
         self, content_type: ContentType, content_ids: list[int]
     ) -> dict[int, EmbeddableContent]:
-        """Resolve many units of one type, keyed by id; missing ids are simply absent."""
+        """Build the text of many units of one type, keyed by id; missing ids are simply absent."""
         if not content_ids:
             return {}
         if content_type == ContentType.NOTE:
@@ -154,11 +154,11 @@ class ContentSource:
         for note_id, book_id in rows:
             links.setdefault(note_id, []).append(book_id)
 
-        resolved: dict[int, EmbeddableContent] = {}
+        embeddable: dict[int, EmbeddableContent] = {}
         for note in notes:
             linked = links.get(note.id, [])
             text = _note_text(note.title, note.body)
-            resolved[note.id] = EmbeddableContent(
+            embeddable[note.id] = EmbeddableContent(
                 content_type=ContentType.NOTE,
                 content_id=note.id,
                 user_id=note.user_id,
@@ -173,7 +173,7 @@ class ContentSource:
                 text=text,
                 content_hash=_content_hash(text),
             )
-        return resolved
+        return embeddable
 
     async def _highlights(self, content_ids: list[int]) -> dict[int, EmbeddableContent]:
         highlights = (
@@ -189,10 +189,10 @@ class ContentSource:
                 )
             )
         ).all()
-        resolved: dict[int, EmbeddableContent] = {}
+        embeddable: dict[int, EmbeddableContent] = {}
         for highlight in highlights:
             text = _highlight_text(highlight.text)
-            resolved[highlight.id] = EmbeddableContent(
+            embeddable[highlight.id] = EmbeddableContent(
                 content_type=ContentType.HIGHLIGHT,
                 content_id=highlight.id,
                 user_id=highlight.user_id,
@@ -200,7 +200,7 @@ class ContentSource:
                 text=text,
                 content_hash=_content_hash(text),
             )
-        return resolved
+        return embeddable
 
     async def _digests(self, content_ids: list[int]) -> dict[int, EmbeddableContent]:
         rows = (
@@ -218,10 +218,10 @@ class ContentSource:
             )
         ).all()
 
-        resolved: dict[int, EmbeddableContent] = {}
+        embeddable: dict[int, EmbeddableContent] = {}
         for digest_id, summary, keypoints, book_id, user_id in rows:
             text = _digest_text(summary, keypoints)
-            resolved[digest_id] = EmbeddableContent(
+            embeddable[digest_id] = EmbeddableContent(
                 content_type=ContentType.DIGEST,
                 content_id=digest_id,
                 user_id=user_id,
@@ -229,7 +229,7 @@ class ContentSource:
                 text=text,
                 content_hash=_content_hash(text),
             )
-        return resolved
+        return embeddable
 
     def _note_scope(self, user_id: int, book_id: int | None) -> Select[Any]:
         stmt = select(NoteORM.id.label("content_id"), NoteORM.title, NoteORM.body).where(
@@ -320,7 +320,7 @@ class ContentSource:
         race ordering: the FK check takes ``FOR KEY SHARE`` on the referenced
         row, so a concurrent DELETE either waits for the insert and then
         cascades it, or wins and the insert fails on the FK -- leaving the retry
-        to resolve ``None`` and delete. Sweeping them too meant an unindexed
+        to find ``None`` and delete. Sweeping them too meant an unindexed
         anti-join across all of the user's notes and digests, per backfill,
         hunting rows that cannot exist.
 

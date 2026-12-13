@@ -347,9 +347,9 @@ async def put_reading_position(
     """Record where the reader has got to, and the Page Views they saw on the way.
 
     Bearer-only, though the publication cookie's path scope contains this route: the
-    cookie is a read credential and stays one. The position is converted to the
+    cookie is a read credential and stays one. The position is placed as the
     canonical KOReader xpoint before anything is stored and refused if the
-    conversion is too weak to say where it is. The Page Views go to real reading
+    placement is too weak to say where it is. The Page Views go to real reading
     sessions, which is how browser reading reaches the progress bar and the reading
     statistics.
 

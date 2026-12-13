@@ -5,11 +5,11 @@ across module boundaries (ADR-0002), but for display fields rather than for the
 text to embed. One select per content type, plus one for the note-to-book links,
 so a page costs a fixed number of statements regardless of the limit.
 
-Each method drops hits it cannot resolve. That is not a safety net over the
-cascading content keys -- it is what makes "deleted content never surfaces" true
-(ADR-0002's consistency model, rule 2), and it carries real weight for a
-soft-deleted highlight, whose embedding survives until the next backfill sweep
-because no foreign key can see an UPDATE of ``deleted_at``.
+Each method drops hits whose source row is gone or soft-deleted. That is not a
+safety net over the cascading content keys -- it is what makes "deleted content
+never surfaces" true (ADR-0002's consistency model, rule 2), and it carries real
+weight for a soft-deleted highlight, whose embedding survives until the next
+backfill sweep because no foreign key can see an UPDATE of ``deleted_at``.
 """
 
 from collections.abc import Callable, Sequence
@@ -34,7 +34,7 @@ from src.infrastructure.reading.orm.highlight_model import Highlight as Highligh
 
 
 class SearchHydrationQuery:
-    """Resolves search hits into the items each content type's list renders."""
+    """Hydrates search hits into the items each content type's list renders."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -42,7 +42,7 @@ class SearchHydrationQuery:
     async def _matched(
         self, hits: Sequence[SemanticSearchHit], statement: Callable[[list[int]], Select[Any]]
     ) -> list[tuple[float, Row[Any]]]:
-        """Score and source row for every hit that resolves, in ranking order.
+        """Score and source row for every hit ``statement`` still selects, in ranking order.
 
         ``statement`` receives the hit ids and must select the source rows with
         their own ``id``. Rows come back in whatever order the IN clause yields,
@@ -63,7 +63,7 @@ class SearchHydrationQuery:
     async def highlights(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Resolve highlight hits, dropping any that are gone or soft-deleted."""
+        """Hydrate highlight hits, dropping any that are gone or soft-deleted."""
         matched = await self._matched(
             hits,
             lambda ids: (
@@ -108,7 +108,7 @@ class SearchHydrationQuery:
     async def notes(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Resolve note hits together with the books each links to."""
+        """Hydrate note hits together with the books each links to."""
         matched = await self._matched(
             hits,
             lambda ids: select(NoteORM.id, NoteORM.title, NoteORM.body, NoteORM.kind).where(
@@ -131,7 +131,7 @@ class SearchHydrationQuery:
     async def digests(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[DigestSearchView, ...]:
-        """Resolve digest hits, carrying their chapter and book context.
+        """Hydrate digest hits, carrying their chapter and book context.
 
         A digest has no ``user_id`` of its own, so ownership is enforced on the
         book the chapter belongs to -- the same join the scope query uses.

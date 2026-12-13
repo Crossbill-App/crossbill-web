@@ -137,7 +137,7 @@ class TestBackfillEndpoint:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """A job resolves its ids through one type's table, so a mixed slice would lose rows."""
+        """A job reads its ids from one type's table, so a mixed slice would lose rows."""
         first_note = await plant_note(db_session, test_book, "First")
         highlight = await plant_highlight(db_session, test_book, "a highlight")
         second_note = await plant_note(db_session, test_book, "Second")

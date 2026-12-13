@@ -46,7 +46,7 @@ class CreatedHighlight:
 class CreateHighlightFromLocatorUseCase:
     """Turn a browser selection into a highlight both readers can see.
 
-    The locator the navigator produced is resolved back to the canonical KOReader
+    The locator the navigator produced is placed as the canonical KOReader
     xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
@@ -87,7 +87,7 @@ class CreateHighlightFromLocatorUseCase:
 
         The passage is looked up by its text before the EPUB is read, so marking one
         the book already holds costs two queries rather than a parse -- and answers
-        with the stored highlight whatever this selection would have resolved to. A
+        with the stored highlight wherever this selection would have been placed. A
         note or colour sent with such a selection is ignored: this creates a
         highlight, and changing one that exists is an edit (M4.4).
 

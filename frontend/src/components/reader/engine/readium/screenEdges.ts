@@ -3,7 +3,7 @@ import {
   caretAt,
   isOnScreen,
   wordEdgeAt,
-  type CaretPoint,
+  type DomCaret,
 } from '@/components/reader/engine/readium/caretRange.ts';
 import {
   selectionLocation,
@@ -57,7 +57,7 @@ const placementOf = (frame: Window, { node, index }: Character): Placement => {
 };
 
 /** The first laid-out character from a caret, if it is on screen. */
-const nearestOnScreen = (frame: Window, caret: CaretPoint, direction: Direction) => {
+const nearestOnScreen = (frame: Window, caret: DomCaret, direction: Direction) => {
   if (!isText(caret.node)) return null;
   for (const character of charactersFrom(caret.node, caret.offset, direction)) {
     const placement = placementOf(frame, character);
@@ -98,9 +98,9 @@ const screenEdge = (frame: Window, inward: Direction): Character | null => {
 };
 
 /** Where a quote of the few words from `node`/`offset` in `direction` ends, on a word's edge. */
-const quoteEnd = (node: Text, offset: number, direction: Direction): CaretPoint => {
+const quoteEnd = (node: Text, offset: number, direction: Direction): DomCaret => {
   let counted = 0;
-  let reached: CaretPoint = { node, offset };
+  let reached: DomCaret = { node, offset };
   for (const character of charactersFrom(node, offset, direction)) {
     reached = { node: character.node, offset: character.index + (direction > 0 ? 1 : 0) };
     if (/\S/.test(character.node.data[character.index])) counted += 1;
@@ -109,7 +109,7 @@ const quoteEnd = (node: Text, offset: number, direction: Direction): CaretPoint 
   return wordEdgeAt(reached, direction);
 };
 
-const rangeOf = (start: CaretPoint, end: CaretPoint): Range => {
+const rangeOf = (start: DomCaret, end: DomCaret): Range => {
   const range = start.node.ownerDocument!.createRange();
   range.setStart(start.node, start.offset);
   range.setEnd(end.node, end.offset);
@@ -124,14 +124,14 @@ export const pageViewIn = (frame: Window, resource: EbookResource): EbookPageVie
   const last = foundLast ?? (foundFirst && furthestOnScreen(frame, foundFirst, 1));
   if (!first || !last) return null;
 
-  const startPoint = { node: first.node, offset: first.index };
-  const endPoint = { node: last.node, offset: last.index + 1 };
+  const startCaret = { node: first.node, offset: first.index };
+  const endCaret = { node: last.node, offset: last.index + 1 };
   const start = selectionLocation(
-    rangeOf(startPoint, quoteEnd(first.node, first.index, 1)),
+    rangeOf(startCaret, quoteEnd(first.node, first.index, 1)),
     resource
   );
   const end = selectionLocation(
-    rangeOf(quoteEnd(last.node, last.index + 1, -1), endPoint),
+    rangeOf(quoteEnd(last.node, last.index + 1, -1), endCaret),
     resource
   );
   return start && end ? { start, end } : null;

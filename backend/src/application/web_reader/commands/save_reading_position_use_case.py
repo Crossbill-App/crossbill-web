@@ -45,7 +45,7 @@ PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 class SaveReadingPositionUseCase:
     """Store a browser reading position, and give its Page Views to Reading Sessions.
 
-    The locator the navigator produced is resolved back to the canonical KOReader
+    The locator the navigator produced is placed as the canonical KOReader
     xpoint (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
     it so the browser can be put back exactly where it was.
 
