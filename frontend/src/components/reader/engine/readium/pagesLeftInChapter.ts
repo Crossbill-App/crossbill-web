@@ -8,7 +8,7 @@ export interface ResourceLayout {
   /** The page on screen, counting from 0. */
   page: number;
   /** Where each contents entry inside the resource begins, in pages from its start; 1.5 is half-way down page 1. */
-  sectionStarts: number[];
+  tocEntryStarts: number[];
 }
 
 const hrefsIn = (entries: EbookTocEntry[]): string[] =>
@@ -19,7 +19,7 @@ const bare = (href: string) => href.split('#')[0];
 /**
  * The first position of every resource the contents link to, in order.
  *
- * Readium's timeline would name these, but it leaves a resource with sections
+ * Readium's timeline would name these, but it leaves a resource with subchapters
  * of its own in the contents without a position, and that is most chapters.
  */
 export const chapterStartsIn = (toc: EbookTocEntry[], positions: Locator[]): number[] => {
@@ -34,7 +34,7 @@ export const chapterStartsIn = (toc: EbookTocEntry[], positions: Locator[]): num
 };
 
 /** The ids of the contents entries that start part-way into the resource at `href`. */
-export const sectionIdsIn = (toc: EbookTocEntry[], href: string): string[] =>
+export const tocEntryIdsIn = (toc: EbookTocEntry[], href: string): string[] =>
   hrefsIn(toc)
     .filter((entry) => bare(entry) === href && entry.includes('#'))
     .map((entry) => decodeURIComponent(entry.slice(entry.indexOf('#') + 1)))
@@ -44,18 +44,18 @@ export const sectionIdsIn = (toc: EbookTocEntry[], href: string): string[] =>
  * Measures a paginated resource the way Readium's column snapper pages it:
  * one page is the frame's width, scrolled sideways.
  */
-export const resourceLayoutIn = (frame: Window, sectionIds: string[]): ResourceLayout => {
+export const resourceLayoutIn = (frame: Window, tocEntryIds: string[]): ResourceLayout => {
   const root = frame.document.scrollingElement ?? frame.document.documentElement;
   const width = frame.innerWidth;
   const scrolled = Math.abs(root.scrollLeft);
-  const sectionStarts = sectionIds
+  const tocEntryStarts = tocEntryIds
     .map((id) => frame.document.getElementById(id))
     .filter((element) => element !== null)
     .map((element) => (element.getBoundingClientRect().left + scrolled) / width);
   return {
     pageCount: Math.max(1, Math.round(root.scrollWidth / width)),
     page: Math.round(scrolled / width),
-    sectionStarts,
+    tocEntryStarts,
   };
 };
 
@@ -76,10 +76,10 @@ export const pagesLeftInChapterAt = (
   const position = locator.locations.position;
   if (position === undefined) return null;
 
-  // A section starting at the very top of this page is the one being read.
-  const nextSection = sortBy(layout.sectionStarts).find((start) => start > layout.page + 0.01);
-  if (nextSection !== undefined) {
-    return Math.max(0, Math.ceil(nextSection) - 1 - layout.page);
+  // An entry starting at the very top of this page is the one being read.
+  const nextEntryStart = sortBy(layout.tocEntryStarts).find((start) => start > layout.page + 0.01);
+  if (nextEntryStart !== undefined) {
+    return Math.max(0, Math.ceil(nextEntryStart) - 1 - layout.page);
   }
 
   const inResource = positions

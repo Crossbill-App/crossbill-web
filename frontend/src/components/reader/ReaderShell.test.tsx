@@ -1325,13 +1325,13 @@ const anIntroduction = (href: string): EbookTocEntry => ({
   children: [],
 });
 
-/** Two parts, each opening with an introduction, under headings that link nowhere. */
+/** Two parts, each opening with an introduction, under entries that link nowhere. */
 const A_TOC_OF_PARTS: EbookTocEntry[] = [
   { href: '#', type: '', title: 'Part one', children: [anIntroduction('part1/intro.xhtml')] },
   { href: '#', type: '', title: 'Part two', children: [anIntroduction('part2/intro.xhtml')] },
 ];
 
-/** Where the second part begins, its own heading linking nowhere. */
+/** Where the second part begins, its own entry linking nowhere. */
 const THE_START_OF_PART_TWO = {
   href: 'part2/intro.xhtml',
   type: 'application/xhtml+xml',
@@ -1394,7 +1394,7 @@ test('a chapter title differing only in spacing and case still matches', async (
   await expectTheChapterFallback(screen);
 });
 
-test('a heading that links nowhere is never the fallback', async () => {
+test('a contents entry that links nowhere is never the fallback', async () => {
   const { screen } = await aJump();
 
   readers[0].resolveOpen({
@@ -1439,7 +1439,7 @@ test("a chapter jump opens the book at that chapter's place in the contents", as
   await expectNoApology(screen);
 });
 
-test('a part whose heading links nowhere opens at its first section', async () => {
+test('a part whose entry links nowhere opens at the first chapter under it', async () => {
   const screen = await aChapterJump(aChapter({ id: 11, name: 'Part two' }));
 
   readers[0].resolveOpen({ toc: A_TOC_OF_PARTS });

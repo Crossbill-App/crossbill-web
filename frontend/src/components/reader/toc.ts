@@ -3,10 +3,10 @@
  */
 import type { EbookLocation, EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
 
-/** The href a manifest gives a heading that groups chapters and links nowhere — a part title, say. */
+/** The href a manifest gives an entry that groups chapters and links nowhere — a part title, say. */
 const UNLINKED_HREF = '#';
 
-/** Whether a contents entry is somewhere to go, rather than a heading over the entries below it. */
+/** Whether a contents entry is somewhere to go, rather than a title over the entries below it. */
 export const isNavigable = (entry: EbookTocEntry): boolean => entry.href !== UNLINKED_HREF;
 
 /** Every entry of a nested contents tree, parents before their children. */

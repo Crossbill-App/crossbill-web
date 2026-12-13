@@ -16,10 +16,10 @@ export interface ChapterHint {
   occurrence: number;
   namesakes: number;
   /**
-   * Whether a heading of this title that links nowhere may be answered with the
-   * first entry beneath it.
+   * Whether a contents entry of this title that links nowhere may be answered
+   * with the first entry beneath it.
    */
-  headingMayStandIn: boolean;
+  unlinkedEntryMayStandIn: boolean;
 }
 
 interface JumpLanding {
@@ -46,7 +46,7 @@ const placesWithinResource = ({ locations, text }: EbookLocation) =>
 const chapterHint = (
   chapters: ChapterWithHighlights[],
   pick: (chapter: ChapterWithHighlights) => boolean,
-  headingMayStandIn: boolean
+  unlinkedEntryMayStandIn: boolean
 ): ChapterHint | null => {
   const ordered = [...chapters].sort(byBookOrder);
   const chapter = ordered.find(pick);
@@ -57,7 +57,7 @@ const chapterHint = (
     title,
     occurrence: namesakes.indexOf(chapter),
     namesakes: namesakes.length,
-    headingMayStandIn,
+    unlinkedEntryMayStandIn,
   };
 };
 
@@ -66,7 +66,7 @@ export const chapterHintForHighlight = (
   chapters: ChapterWithHighlights[],
   highlightId: number
 ): ChapterHint | null =>
-  // A part's own heading is not where the passage is, so it never stands in for one.
+  // A part's own entry is not where the passage is, so it never stands in for one.
   chapterHint(
     chapters,
     (chapter) => chapter.highlights.some((highlight) => highlight.id === highlightId),
@@ -78,19 +78,19 @@ export const chapterHintForChapter = (
   chapters: ChapterWithHighlights[],
   chapterId: number
 ): ChapterHint | null =>
-  // A part is itself what was asked for, and where it links nowhere, its first
-  // section is where it starts.
+  // A part is itself what was asked for, and where it links nowhere, the first
+  // chapter under it is where it starts.
   chapterHint(chapters, (chapter) => chapter.id === chapterId, true);
 
-/** The first entry beneath a heading that is somewhere to go. */
-const firstEntryUnder = (heading: EbookTocEntry) => flattenToc(heading.children).find(isNavigable);
+/** The first entry beneath this one that is somewhere to go. */
+const firstEntryUnder = (parent: EbookTocEntry) => flattenToc(parent.children).find(isNavigable);
 
 const chapterEntry = (toc: EbookTocEntry[], hint: ChapterHint | null) => {
   if (!hint) return undefined;
   const matches = flattenToc(toc)
     .filter((entry) => comparableTitle(entry.title) === hint.title)
     .map((entry) =>
-      isNavigable(entry) ? entry : hint.headingMayStandIn ? firstEntryUnder(entry) : undefined
+      isNavigable(entry) ? entry : hint.unlinkedEntryMayStandIn ? firstEntryUnder(entry) : undefined
     )
     .filter((entry): entry is EbookTocEntry => entry !== undefined);
   if (matches.length === 1) return matches[0];

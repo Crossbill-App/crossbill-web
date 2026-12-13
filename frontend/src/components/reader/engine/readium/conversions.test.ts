@@ -60,7 +60,7 @@ test('the contents keep their nesting, and say nothing rather than undefined', (
   const entries = tocEntriesFrom(links?.items ?? []);
 
   expect(entries.map((entry) => entry.title)).toEqual(['On Attention', 'Part two', '']);
-  // A part heading links nowhere; its chapters do.
+  // A part's entry links nowhere; its chapters do.
   expect(entries[1].children.map((child) => child.href)).toEqual([
     'resources/OEBPS/chapter2.xhtml',
   ]);

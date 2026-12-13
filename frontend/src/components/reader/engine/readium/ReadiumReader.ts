@@ -27,7 +27,7 @@ import {
   chapterStartsIn,
   pagesLeftInChapterAt,
   resourceLayoutIn,
-  sectionIdsIn,
+  tocEntryIdsIn,
 } from '@/components/reader/engine/readium/pagesLeftInChapter.ts';
 import { sanitizeResponse } from '@/components/reader/engine/readium/sanitizeResponse.ts';
 import { pageViewIn } from '@/components/reader/engine/readium/screenEdges.ts';
@@ -561,7 +561,7 @@ export class ReadiumReader implements EbookReader {
   private pagesLeftInChapterAt(locator: Locator): number | null {
     const frame = this.frames.get(locator.href);
     if (!frame) return null;
-    const layout = resourceLayoutIn(frame, sectionIdsIn(this.toc, locator.href));
+    const layout = resourceLayoutIn(frame, tocEntryIdsIn(this.toc, locator.href));
     return pagesLeftInChapterAt(locator, layout, this.chapterStarts, this.positions);
   }
 
