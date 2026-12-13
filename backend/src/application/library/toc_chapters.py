@@ -23,10 +23,10 @@ def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list
     """One chapter per entry that has a title and a place, in reading order, numbered
     from 1.
 
-    An entry that links somewhere is placed there. A heading that links nowhere takes
+    An entry that links somewhere is placed there. An entry that links nowhere takes
     the place of the first chapter under it. An entry without a title, one whose link
-    the book cannot place and a heading with no chapter under it are no chapters, and
-    the chapters under them hang off the chapter above.
+    the book cannot place and one that links nowhere with no chapter under it are no
+    chapters, and the chapters under them hang off the chapter above.
 
     A chapter's end xpoint names the place its text ends at: the start xpoint of the
     first chapter in reading order that starts there. A chapter whose text runs to the

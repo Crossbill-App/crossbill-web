@@ -72,7 +72,7 @@ export interface EbookSelection {
   shownAsSelected: boolean;
 }
 
-/** One heading of the book's table of contents. */
+/** One entry of the book's table of contents. */
 export interface EbookTocEntry {
   href: string;
   /** Empty for the many manifests whose contents links declare no media type. */
@@ -92,9 +92,10 @@ export interface OpenedEbook {
    * Page turns to the chapter's last page, in screen pages at the current size
    * and font; 0 on it. Null for a book with no position list.
    *
-   * A chapter runs from a resource the contents link to up to the next one, so
-   * sections inside one file count toward the chapter that file starts, and
-   * whatever comes before the first linked resource is a chapter of its own.
+   * A chapter runs up to the next contents entry: one that starts further into
+   * the resource on screen, such as a subchapter, or else the next resource the
+   * contents link to. Whatever comes before the first linked resource is a
+   * chapter of its own.
    */
   pagesLeftInChapter: number | null;
   /** Whether the place asked for named a resource this publication has; `'start'`

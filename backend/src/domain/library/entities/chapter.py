@@ -28,7 +28,7 @@ class Chapter(Entity[ChapterId]):
     """
     Chapter entity.
 
-    Represents a chapter/section in a book's table of contents.
+    Represents a chapter in a book's table of contents.
     Supports hierarchical structure via parent_id.
     """
 

@@ -32,7 +32,7 @@ const POSITIONS = [
   at(CHAPTER_TWO, 7),
 ];
 
-/** Chapter one's sections live in its own file, which is how most books nest their contents. */
+/** Chapter one's subchapters live in its own file, which is how most books nest their contents. */
 const TOC = [
   entry(CHAPTER_ONE, [entry(`${CHAPTER_ONE}#section-1`), entry(`${CHAPTER_ONE}#section-2`)]),
   entry(CHAPTER_TWO),
@@ -40,31 +40,31 @@ const TOC = [
 
 const STARTS = chapterStartsIn(TOC, POSITIONS);
 
-const layout = (page: number, pageCount: number, sectionStarts: number[] = []) => ({
+const layout = (page: number, pageCount: number, tocEntryStarts: number[] = []) => ({
   page,
   pageCount,
-  sectionStarts,
+  tocEntryStarts,
 });
 
 const pagesLeft = (locator: Locator, onScreen: ReturnType<typeof layout>) =>
   pagesLeftInChapterAt(locator, onScreen, STARTS, POSITIONS);
 
-test('a chapter starts at each resource the contents link to, sections and all', () => {
+test('a chapter starts at each resource the contents link to, subchapters and all', () => {
   expect(STARTS).toEqual([1, 2, 5]);
 });
 
-test('a section ends on the page the next one starts on', () => {
-  // The next section starts part-way down page 4, which the current one shares.
+test('a subchapter ends on the page the next one starts on', () => {
+  // The next subchapter starts part-way down page 4, which the current one shares.
   expect(pagesLeft(at(CHAPTER_ONE, 2), layout(1, 8, [0.2, 4.5]))).toBe(3);
   // One starting at the top of page 4 leaves page 3 as this one's last.
   expect(pagesLeft(at(CHAPTER_ONE, 2), layout(1, 8, [4]))).toBe(2);
 });
 
-test('a section starting at the top of the page on screen is the one being read', () => {
+test('a subchapter starting at the top of the page on screen is the one being read', () => {
   expect(pagesLeft(at(CHAPTER_ONE, 2), layout(4, 8, [4, 6]))).toBe(1);
 });
 
-test('after the last section, a later resource of the chapter is estimated at this one’s pages per position', () => {
+test('after the last subchapter, a later resource of the chapter is estimated at this one’s pages per position', () => {
   // Four pages over two positions, and chapter one continues for one more position.
   expect(pagesLeft(at(CHAPTER_ONE, 2), layout(0, 4))).toBe(5);
 });

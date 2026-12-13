@@ -80,7 +80,7 @@ router = APIRouter(prefix="/readium", tags=["readium"])
 # `/readium/books/7/positions.json` with no base URL to configure.
 POSITION_LIST_HREF = "positions.json"
 
-# A table-of-contents heading that links nowhere. A Readium Link must have an
+# A table-of-contents entry that links nowhere. A Readium Link must have an
 # href, so the entry keeps its title and points at the manifest itself.
 UNLINKED_TOC_HREF = "#"
 

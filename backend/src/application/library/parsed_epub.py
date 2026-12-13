@@ -13,7 +13,7 @@ class TocEntry:
         title: The entry's text.
         href: Where it points: a path inside the EPUB container, relative to the
             container root and percent-encoded, possibly carrying a fragment.
-            ``None`` for a heading that links nowhere.
+            ``None`` for an entry that links nowhere.
         children: The entries nested below this one, in reading order.
     """
 
