@@ -58,7 +58,7 @@ class Highlight(AggregateRoot[HighlightId]):
     placement: Placement
     chapter_id: ChapterId | None = None
 
-    # Style
+    # Colour and Drawing Style
     # The e-reader's own names, kept as sent so a Sync can bring them back.
     color: str = DEFAULT_COLOR
     drawing_style: str = DEFAULT_DRAWING_STYLE
