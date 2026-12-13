@@ -15,7 +15,10 @@ _Avoid_: title, publication, document, work
 
 **Chapter**:
 An entry in a book's table of contents. Chapters nest, so a chapter may be a
-part, a section, or a leaf.
+part, a section, or a leaf. In code, one line of the EPUB's own table of
+contents is a _table-of-contents entry_ (`TocEntry`, `EbookTocEntry`): Chapters
+are read from these lines, but a line with no title or place becomes none, and
+a line that links nowhere takes the place of the first Chapter under it.
 _Avoid_: section, TOC entry, heading
 
 **Reading Stage**:
