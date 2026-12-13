@@ -42,7 +42,7 @@ def upgrade() -> None:
         # cannot carry a constraint, so deleting a note or a digest would leave
         # its embedding orphaned -- and deletion often bypasses application code
         # entirely, cascading from a book. These three columns exist purely as
-        # cascade anchors: exactly one is set, it always equals content_id
+        # content keys: exactly one is set, it always equals content_id
         # (enforced by the CHECK below), and the database prunes the row when its
         # source goes.
         sa.Column(
@@ -93,16 +93,16 @@ def upgrade() -> None:
         # a unique constraint is backed by a unique index, so a separate one
         # would only add write cost.
         sa.UniqueConstraint("content_type", "content_id", name="uq_embeddings_content"),
-        # Keeps the anchor columns from drifting out of step with the logical
+        # Keeps the content keys from drifting out of step with the logical
         # key: exactly one typed id is set, and it matches content_id.
         #
         # Each branch tests IS NOT NULL before comparing, and that is load
-        # bearing rather than belt-and-braces. Comparing a NULL anchor to
+        # bearing rather than belt-and-braces. Comparing a NULL content key to
         # content_id yields NULL, so the whole disjunction yields NULL, and SQL
         # takes any CHECK that is not false as satisfied -- which would admit
         # precisely the row this constraint exists to forbid: one that no
         # foreign key can cascade and that the orphan sweep, which reads the
-        # anchor, cannot see either.
+        # content key, cannot see either.
         sa.CheckConstraint(
             "(content_type = 'note' AND note_id IS NOT NULL AND note_id = content_id "
             "AND highlight_id IS NULL AND digest_id IS NULL) OR "
@@ -119,7 +119,7 @@ def upgrade() -> None:
     # delete would otherwise seq-scan this table.
     op.create_index("ix_embeddings_user_id", "embeddings", ["user_id"])
     op.create_index("ix_embeddings_book_id", "embeddings", ["book_id"])
-    # Partial: each anchor is set on only the rows of its own content type, so
+    # Partial: each content key is set on only the rows of its own content type, so
     # indexing the NULLs would be dead weight. The ORM declares the same
     # postgresql_where, or autogenerate would report a diff forever.
     for column in ("note_id", "highlight_id", "digest_id"):

@@ -48,7 +48,7 @@ time.
 3. **Hard deletes are the database's job.** Deletion frequently bypasses
    application code entirely: `BookRepository.delete` issues one `DELETE` and
    lets `ON DELETE CASCADE` clear the highlights, chapters and digests beneath
-   it, so no application seam can fire. Typed FK cascade anchors are what prune
+   it, so no application seam can fire. Typed FK content keys are what prune
    the index (see *Storage*).
 4. **Soft deletes are cleaned up at the delete site, with the sweep as the
    backstop.** A soft delete is an `UPDATE` of `deleted_at`; the row never
@@ -127,7 +127,7 @@ embeddings(
   user_id,                 -- FK -> users ON DELETE CASCADE; ownership filter for NN search
   content_type,            -- 'note' | 'highlight' | 'digest'
   content_id,              -- id within that type (no FK: polymorphic)
-  note_id, highlight_id, digest_id,   -- cascade anchors, exactly one set
+  note_id, highlight_id, digest_id,   -- content keys, exactly one set
   book_id,                 -- FK -> books ON DELETE SET NULL (scope, not identity)
   embedding vector(1024),
   model_name, model_version,   -- idempotency spine
@@ -136,29 +136,29 @@ embeddings(
   UNIQUE (content_type, content_id)
 )
 -- HNSW index on embedding (vector_cosine_ops); btree on user_id, book_id;
--- partial btree on each anchor WHERE <anchor> IS NOT NULL
+-- partial btree on each content key WHERE <key> IS NOT NULL
 ```
 
 `content_type` + `content_id` is the logical key, but a polymorphic id cannot
 carry a constraint, so nothing would prune an embedding whose note or digest was
-deleted. Hence three nullable **cascade anchors**, `note_id` / `highlight_id` /
+deleted. Hence three nullable **content keys**, `note_id` / `highlight_id` /
 `digest_id`, each a real FK with `ON DELETE CASCADE`. Exactly one is set and it
 always equals `content_id`, enforced by a `CHECK`. Queries continue to use
-`content_type` + `content_id`; the anchors exist only so the database can prune.
+`content_type` + `content_id`; the content keys exist only so the database can prune.
 
-The `CHECK` tests each anchor for `IS NOT NULL` *before* comparing it to
-`content_id`, and that is not decoration. Comparing a NULL anchor to
+The `CHECK` tests each content key for `IS NOT NULL` *before* comparing it to
+`content_id`, and that is not decoration. Comparing a NULL content key to
 `content_id` yields NULL, the whole disjunction yields NULL, and SQL treats any
 `CHECK` that is not false as satisfied — so the naive form admits precisely the
-row the anchors exist to forbid: one that no foreign key can cascade and that
-the orphan sweep, which reads the anchor, cannot see either.
+row the content keys exist to forbid: one that no foreign key can cascade and that
+the orphan sweep, which reads the content key, cannot see either.
 
 `book_id` is `ON DELETE SET NULL`, not `CASCADE`: it is a scoping hint, not
 identity. A note can outlive the book it was linked to, so deleting that book
 must clear the scope rather than drop a live note's embedding. Content that
-genuinely dies with the book is cascaded by the typed anchors instead.
+genuinely dies with the book is cascaded by the typed content keys instead.
 
-The anchor indexes are **partial** (`WHERE <anchor> IS NOT NULL`), because each
+The content key indexes are **partial** (`WHERE <key> IS NOT NULL`), because each
 is set only on rows of its own content type. The ORM declares them in
 `__table_args__` with the same `postgresql_where`, rather than `index=True` on
 the columns — plain `index=True` builds a same-named non-partial index, which
@@ -274,7 +274,7 @@ Work items also include **orphans** — embeddings a soft-deleted highlight left
 behind. They need no special delete path: the job's `get_embeddable` returns
 `None` and the spine's "source missing → `delete_for`" branch prunes the row.
 Only highlights can strand an embedding: notes and digests are hard-deleted
-only, and their typed FK anchors cascade the row away in either race ordering
+only, and their typed FK content keys cascade the row away in either race ordering
 (the FK check takes `FOR KEY SHARE` on the referenced row, so a concurrent
 `DELETE` either waits for the insert and then cascades it, or wins and the
 insert fails on the FK, leaving the retry to resolve `None`). Sweeping for notes
@@ -558,7 +558,7 @@ bound, and that group comes back short or empty. Correctness is unaffected —
 hydration still drops anything unresolved — but this is the same failure the
 amendment exists to prevent, digests losing to a crowded type, relocated from
 the ranking step into the index scan itself. The mitigation is the same shape
-as the anchor indexes already in `Embedding.__table_args__`
+as the content key indexes already in `Embedding.__table_args__`
 (`infrastructure/semantic/orm/embedding_model.py`): a partial HNSW index per
 content type, so each type's scan never has to cross another's tuples to fill
 its page.
@@ -572,7 +572,7 @@ one with a good answer. `/search` holds a cosine floor of **0.45**, `/related`
 one of **0.60**, and a group that clears neither comes back empty. `/related`
 additionally caps a page at **two results per book** per content type, but only
 when at least **ten** pooled candidates scoring **0.62** or better come from
-outside the anchor's book.
+outside the book of the subject, the unit the page is ranked against.
 
 The numbers come from the semantic-lab research repo (experiments 003 to 006):
 the owner's library, two judges' relevance labels, and frozen evalsets. They are
@@ -584,7 +584,7 @@ changing any of them. Three things are worth repeating here:
   0.55 changes precision — the best nonsense query scores 0.435 and the worst
   real query's top hit 0.529 — so 0.45 is a wide target, not a tuned one.
 - **The cap had to be gated.** Applied unconditionally it drops related
-  precision@10 from 0.73 to 0.29 on the seven anchors whose only genuine
+  precision@10 from 0.73 to 0.29 on the seven subjects whose only genuine
   neighbours are in their own book: a technical book or a novel. Gated, it
   leaves those at baseline and lifts distinct books per page from 2.5 to 4.0
   everywhere else.
@@ -688,8 +688,8 @@ builds its use case inline and is registered once, in the `functions` list of
 ## Amendment 2026-12-07 — the typed keys are the only key
 
 `content_type` and `content_id` are gone from `embeddings`, with
-`uq_embeddings_content` and the `CHECK` that held them equal to the anchors.
-What the *Storage* section calls the cascade anchors, `note_id`, `highlight_id`
+`uq_embeddings_content` and the `CHECK` that held them equal to the content keys.
+The content keys of the *Storage* section, `note_id`, `highlight_id`
 and `digest_id`, are now the row's only key: which one is set says what the row
 embeds. `ck_embeddings_one_content_key` requires exactly one, and each key's
 partial index (`WHERE <key> IS NOT NULL`) is unique, so a unit holds at most one
@@ -699,7 +699,7 @@ embedding. Deletes cascade from notes, highlights and chapter digests as before.
 needs it stored. Every read and write that knows its type filters on that
 type's key column (`CONTENT_KEYS` in `infrastructure/semantic/orm/embedding_model.py`):
 the repository's upsert, state lookup and `delete_for`, the reconciliation
-join, the orphan sweep, the anchor lookup of `/related`, and the per-type scans
+join, the orphan sweep, the subject lookup of `/related`, and the per-type scans
 of `/search`. The nearest-neighbour scans, the cross-type one behind `/related`
 included, derive each hit's type and id in their `SELECT` from which key is set.
 The HNSW scan never filtered through the `(content_type, content_id)` index, so
@@ -712,6 +712,6 @@ An upsert now runs one statement per content type in the slice, since
 `ON CONFLICT` names one unique index. A job's slice is of one type, so it is
 still one statement in practice.
 
-Excluding the anchor from a `/related` scan compares with `IS DISTINCT FROM`:
-every row of another type holds NULL in the anchor's key column, and `<>`
+Excluding the subject from a `/related` scan compares with `IS DISTINCT FROM`:
+every row of another type holds NULL in the subject's key column, and `<>`
 would drop them all.
