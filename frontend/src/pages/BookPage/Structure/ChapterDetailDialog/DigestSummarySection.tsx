@@ -17,7 +17,7 @@ export const DigestSummarySection = ({ digestSummary, toolbar }: DigestSummarySe
 
   return (
     <Box sx={{ py: 1.5 }}>
-      <SectionTitle component="h3">{t('structure.chapterDetail.summary.title')}</SectionTitle>
+      <SectionTitle component="h3">{t('structure.chapterDetail.digest.title')}</SectionTitle>
       {digestSummary && <DigestContent content={digestSummary} />}
       <DialogMetadataRow actions={toolbar} sx={{ mt: digestSummary ? 2 : 0, mb: 3 }}>
         {digestSummary ? (
@@ -28,7 +28,7 @@ export const DigestSummarySection = ({ digestSummary, toolbar }: DigestSummarySe
           </Typography>
         ) : (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('structure.chapterDetail.summary.empty')}
+            {t('structure.chapterDetail.digest.empty')}
           </Typography>
         )}
       </DialogMetadataRow>

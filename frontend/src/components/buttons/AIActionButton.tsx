@@ -17,7 +17,7 @@ interface AIActionButtonProps {
 /**
  * Every AI action in the app, so they read as one family: the sparkle is the
  * mark, and the weight never implies how big the job is — a batch across a
- * whole library and a single chapter's summary are the same control.
+ * whole library and a single chapter's digest are the same control.
  */
 export const AIActionButton = ({
   text,

@@ -415,7 +415,7 @@ test('the chapter dialog offers a copy-link, with or without AI', async () => {
 
   await expect.element(dialog.getByRole('button', { name: 'Copy link to chapter' })).toBeVisible();
   // The generate button is the AI feature, not the toolbar it sits in.
-  expect(dialog.getByRole('button', { name: /Generate summary/ }).elements()).toHaveLength(0);
+  expect(dialog.getByRole('button', { name: /Generate digest/ }).elements()).toHaveLength(0);
 });
 
 test('the chapter dialog offers the reader, opened at the chapter', async () => {
@@ -442,7 +442,7 @@ test('a book with no chapters keeps the structure header', async () => {
   await expect.element(screen.getByRole('heading', { name: 'Structure' })).toBeVisible();
 });
 
-test('the structure toolbar confirms and requests replacing every summary', async () => {
+test('the structure toolbar confirms and requests replacing every digest', async () => {
   const book = aBookDetails({
     chapters: [
       aChapter({ id: 10, name: 'Existing', start_offset: 0 }),
@@ -495,13 +495,13 @@ test('the structure toolbar confirms and requests replacing every summary', asyn
   );
 
   const screen = await renderApp({ path: '/book/1/structure' });
-  const generateMissing = screen.getByRole('button', { name: 'Generate missing summaries' });
-  const moreActions = screen.getByRole('button', { name: 'More summary actions' });
+  const generateMissing = screen.getByRole('button', { name: 'Generate missing digests' });
+  const moreActions = screen.getByRole('button', { name: 'More digest actions' });
   await expect.element(generateMissing).toBeEnabled();
   await expect.element(moreActions).toBeEnabled();
 
   await userEvent.click(moreActions);
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Regenerate all summaries' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Regenerate all digests' }));
 
   const confirmation = screen.getByRole('alertdialog');
   await expect
@@ -514,7 +514,7 @@ test('the structure toolbar confirms and requests replacing every summary', asyn
   await expect.poll(() => overwriteExisting).toBe('true');
 });
 
-test('summary actions are disabled when they have nothing to do', async () => {
+test('digest actions are disabled when they have nothing to do', async () => {
   worker.use(
     settingsWithAi(true),
     ...bookApi({
@@ -527,12 +527,12 @@ test('summary actions are disabled when they have nothing to do', async () => {
 
   const screen = await renderApp({ path: '/book/1/structure' });
   await expect
-    .element(screen.getByRole('button', { name: 'Generate missing summaries' }))
+    .element(screen.getByRole('button', { name: 'Generate missing digests' }))
     .toBeDisabled();
-  await expect.element(screen.getByRole('button', { name: 'More summary actions' })).toBeEnabled();
+  await expect.element(screen.getByRole('button', { name: 'More digest actions' })).toBeEnabled();
 });
 
-test('regenerate is unavailable before the book has a summary', async () => {
+test('regenerate is unavailable before the book has a digest', async () => {
   worker.use(
     settingsWithAi(true),
     ...bookApi({
@@ -544,9 +544,9 @@ test('regenerate is unavailable before the book has a summary', async () => {
 
   const screen = await renderApp({ path: '/book/1/structure' });
   await expect
-    .element(screen.getByRole('button', { name: 'Generate missing summaries' }))
+    .element(screen.getByRole('button', { name: 'Generate missing digests' }))
     .toBeEnabled();
-  await expect.element(screen.getByRole('button', { name: 'More summary actions' })).toBeDisabled();
+  await expect.element(screen.getByRole('button', { name: 'More digest actions' })).toBeDisabled();
 });
 
 test('regenerating one chapter warns before replacing its questions and answers', async () => {
@@ -723,7 +723,7 @@ test("a flashcard made from a chapter's dialog lists under that chapter", async 
   expect(api.state.book.book_flashcards?.map((card) => card.origin)).toEqual(['manual']);
 });
 
-test('a chapter with no summary suggests flashcards, and an accepted one is saved as generated', async () => {
+test('a chapter with no digest suggests flashcards, and an accepted one is saved as generated', async () => {
   const api = bookApi({
     book: aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] }),
   });
