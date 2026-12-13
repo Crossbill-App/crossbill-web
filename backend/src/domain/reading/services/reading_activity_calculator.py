@@ -60,7 +60,7 @@ class ReadingActivityCalculator:
         today: date,
         zone: tzinfo,
     ) -> ReadingActivity | None:
-        """Lay the reading out over the window ending at the anchor day.
+        """Lay the reading out over the window the grid shows.
 
         ``today`` is the reader's own today, in ``zone`` -- passed in rather
         than read from the clock, so the window a test asserts on is the window
@@ -72,7 +72,7 @@ class ReadingActivityCalculator:
         if not stretches:
             return None
 
-        range_end = self._anchor(stretches, today, zone)
+        range_end = self._window_end(stretches, today, zone)
         range_start = range_end - timedelta(days=WINDOW_DAYS - 1)
 
         # Narrowed before anything is measured, so that the shades are decided
@@ -98,7 +98,7 @@ class ReadingActivityCalculator:
             days=days,
         )
 
-    def _anchor(self, stretches: Sequence[ReadingStretch], today: date, zone: tzinfo) -> date:
+    def _window_end(self, stretches: Sequence[ReadingStretch], today: date, zone: tzinfo) -> date:
         """The last day of the window.
 
         Today, unless the book was last read longer ago than the window is
@@ -108,9 +108,9 @@ class ReadingActivityCalculator:
         nothing.
 
         A Reading Session dated in the future never moves the window. A device with a
-        reset clock can date one years ahead, and anchoring on it would carry
-        the window off with it and leave every real reading day outside; such
-        a Reading Session is simply not drawn.
+        reset clock can date one years ahead, and ending the window there would
+        carry it off and leave every real reading day outside; such a Reading
+        Session is simply not drawn.
         """
         last_day = max(day_in(stretch.start_time, zone) for stretch in stretches)
         return last_day if last_day < today - timedelta(days=WINDOW_DAYS - 1) else today

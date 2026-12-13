@@ -217,7 +217,7 @@ def test_the_window_ends_today_for_a_book_read_within_the_year(
 def test_the_window_ends_on_the_last_reading_session_for_a_book_left_long_ago(
     calculator: ReadingActivityCalculator,
 ) -> None:
-    """Anchoring on today would render a year of nothing."""
+    """Ending the window on today would render a year of nothing."""
     activity = calculator.calculate([paged(date(2024, 3, 1), pages=20)], YEARS_LATER, UTC)
 
     assert activity is not None
@@ -230,7 +230,7 @@ def test_a_reading_session_dated_in_the_future_does_not_move_the_window(
 ) -> None:
     """A device with a reset clock must not carry the grid off after it.
 
-    Anchoring on the future day would put the window years ahead and leave
+    Ending the window on the future day would put it years ahead and leave
     every real reading day outside it -- the reader would lose the whole grid
     to one bad timestamp.
     """
