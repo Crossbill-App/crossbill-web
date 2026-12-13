@@ -15,9 +15,6 @@ from src.application.reading.protocols.highlight_repository import (
 )
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
-)
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
 from src.domain.tagging.entities.tag import Tag
@@ -33,14 +30,12 @@ class AddTagToHighlightByNameUseCase:
         highlight_repository: HighlightRepositoryProtocol,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
-        tag_repository: TagRepositoryProtocol,
         tag_store: TagStoreProtocol,
         label_resolution_service: LabelResolutionService | None = None,
     ) -> None:
         self.highlight_repository = highlight_repository
         self.highlight_store = highlight_store
         self.transaction = transaction
-        self.tag_repository = tag_repository
         self.tag_store = tag_store
         self.label_resolution_service = label_resolution_service
 
@@ -70,7 +65,7 @@ class AddTagToHighlightByNameUseCase:
             self.highlight_repository, book_id_vo, highlight_id_vo, user_id_vo
         )
 
-        tag = await self.tag_repository.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
+        tag = await self.tag_store.find_by_book_and_name(book_id_vo, tag_name, user_id_vo)
         if tag is None:
             tag = await self.tag_store.insert(
                 Tag.create(user_id=user_id_vo, book_id=book_id_vo, name=tag_name)

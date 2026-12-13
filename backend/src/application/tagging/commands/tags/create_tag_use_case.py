@@ -3,9 +3,10 @@
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.tagging.entities.tag import Tag
@@ -18,11 +19,13 @@ class CreateTagUseCase:
 
     def __init__(
         self,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         book_repository: BookRepositoryProtocol,
+        transaction: Transaction,
     ) -> None:
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self.book_repository = book_repository
+        self.transaction = transaction
 
     async def create_tag(self, book_id: int, name: str, user_id: int) -> Tag:
         """
@@ -44,7 +47,7 @@ class CreateTagUseCase:
 
         await require_book(self.book_repository, book_id_vo, user_id_vo)
 
-        existing_tag = await self.tag_repository.find_by_book_and_name(
+        existing_tag = await self.tag_store.find_by_book_and_name(
             book_id_vo, name.strip(), user_id_vo
         )
         if existing_tag:
@@ -56,7 +59,8 @@ class CreateTagUseCase:
             name=name,
         )
 
-        tag = await self.tag_repository.save(tag)
+        tag = await self.tag_store.insert(tag)
+        await self.transaction.commit()
 
         logger.info("created_tag", tag_id=tag.id.value, book_id=book_id)
         return tag

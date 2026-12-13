@@ -15,8 +15,8 @@ from src.application.reading.protocols.highlight_repository import (
 )
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, HighlightId, TagId, UserId
 from src.domain.tagging.exceptions import TagNotFoundError
@@ -32,13 +32,13 @@ class AddTagToHighlightByIdUseCase:
         highlight_repository: HighlightRepositoryProtocol,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         label_resolution_service: LabelResolutionService | None = None,
     ) -> None:
         self.highlight_repository = highlight_repository
         self.highlight_store = highlight_store
         self.transaction = transaction
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self.label_resolution_service = label_resolution_service
 
     async def add_tag(
@@ -69,7 +69,7 @@ class AddTagToHighlightByIdUseCase:
             self.highlight_repository, BookId(book_id), highlight_id_vo, user_id_vo
         )
 
-        tag = await self.tag_repository.find_by_id(tag_id_vo, user_id_vo)
+        tag = await self.tag_store.find_by_id(tag_id_vo, user_id_vo)
         if not tag:
             raise TagNotFoundError(tag_id)
 

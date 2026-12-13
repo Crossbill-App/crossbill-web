@@ -2,8 +2,9 @@
 
 import structlog
 
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.common.transaction import Transaction
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, TagId, UserId
 
@@ -15,9 +16,11 @@ class DeleteTagUseCase:
 
     def __init__(
         self,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
+        transaction: Transaction,
     ) -> None:
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
+        self.transaction = transaction
 
     async def delete_tag(self, book_id: int, tag_id: int, user_id: int) -> bool:
         """
@@ -31,9 +34,10 @@ class DeleteTagUseCase:
         Returns:
             True if deleted, False if the user has no such tag in the book
         """
-        success = await self.tag_repository.delete_in_book(
+        success = await self.tag_store.delete_in_book(
             TagId(tag_id), BookId(book_id), UserId(user_id)
         )
+        await self.transaction.commit()
         if success:
             logger.info("deleted_tag", tag_id=tag_id, book_id=book_id)
 

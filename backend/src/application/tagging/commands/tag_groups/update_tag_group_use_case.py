@@ -5,9 +5,10 @@ Use case for updating a tag group's name.
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, TagGroupId, UserId
 from src.domain.tagging.entities.tag_group import TagGroup
@@ -24,11 +25,13 @@ class UpdateTagGroupUseCase:
 
     def __init__(
         self,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         book_repository: BookRepositoryProtocol,
+        transaction: Transaction,
     ) -> None:
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self.book_repository = book_repository
+        self.transaction = transaction
 
     async def update_group(
         self, group_id: int, book_id: int, new_name: str, user_id: int
@@ -57,18 +60,19 @@ class UpdateTagGroupUseCase:
         await require_book(self.book_repository, book_id_vo, user_id_vo)
 
         # Load group and verify it belongs to the correct book
-        group = await self.tag_repository.find_group_by_id(group_id_vo, book_id_vo)
+        group = await self.tag_store.find_group_by_id(group_id_vo, book_id_vo)
         if not group:
             raise TagGroupNotFoundError(group_id)
 
         # Check for duplicate (if name changed)
         if new_name.strip() != group.name:
-            existing = await self.tag_repository.find_group_by_name(book_id_vo, new_name.strip())
+            existing = await self.tag_store.find_group_by_name(book_id_vo, new_name.strip())
             if existing:
                 raise DuplicateTagGroupNameError(new_name)
 
         group.rename(new_name)
-        group = await self.tag_repository.save_group(group)
+        group = await self.tag_store.update_group(group)
+        await self.transaction.commit()
 
         logger.info("updated_tag_group", group_id=group_id, new_name=new_name)
         return group

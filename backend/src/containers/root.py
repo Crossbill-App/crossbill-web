@@ -54,7 +54,6 @@ class RootContainer(containers.DeclarativeContainer):
         book_repository=shared.book_repository,
         bookmark_repository=shared.bookmark_repository,
         highlight_repository=shared.highlight_repository,
-        tag_repository=shared.tag_repository,
         tag_store=shared.tag_store,
         chapter_repository=shared.chapter_repository,
         highlight_recorder=shared.highlight_recorder,
@@ -83,8 +82,9 @@ class RootContainer(containers.DeclarativeContainer):
 
     tagging = providers.Container(
         TaggingContainer,
-        tag_repository=shared.tag_repository,
+        tag_store=shared.tag_store,
         book_repository=shared.book_repository,
+        transaction=shared.transaction,
     )
 
     web_reader = providers.Container(
@@ -142,7 +142,7 @@ class RootContainer(containers.DeclarativeContainer):
         book_repository=shared.book_repository,
         chapter_repository=shared.chapter_repository,
         highlight_repository=shared.highlight_repository,
-        tag_repository=shared.tag_repository,
+        tag_store=shared.tag_store,
         note_query=shared.note_query,
         embedding_enqueuer=embedding_enqueuer,
     )

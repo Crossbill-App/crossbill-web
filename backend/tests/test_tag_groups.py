@@ -638,3 +638,77 @@ class TestCascadeDelete:
             text("SELECT id FROM tag_groups WHERE id = :id"), {"id": tag_group_id}
         )
         assert result.scalar_one_or_none() is None
+
+
+class TestTagWritesOutlastTheRequest:
+    """The app shares the test's session, so a rollback discards what it left uncommitted."""
+
+    async def test_a_created_tag_outlasts_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        response = await client.post(f"/api/v1/books/{test_book.id}/tag", json={"name": "Kept"})
+        await db_session.rollback()
+
+        stored = await db_session.get(models.Tag, response.json()["id"], populate_existing=True)
+        assert stored is not None
+        assert stored.name == "Kept"
+
+    async def test_an_updated_tag_outlasts_the_request(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_tag: models.Tag,
+        test_tag_group: models.TagGroup,
+    ) -> None:
+        await client.post(
+            f"/api/v1/books/{test_tag.book_id}/tag/{test_tag.id}",
+            json={"name": "Renamed", "tag_group": {"tag_group_id": test_tag_group.id}},
+        )
+        await db_session.rollback()
+
+        await db_session.refresh(test_tag)
+        assert (test_tag.name, test_tag.tag_group_id) == ("Renamed", test_tag_group.id)
+
+    async def test_a_deleted_tag_stays_deleted_after_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_tag: models.Tag
+    ) -> None:
+        tag_id = test_tag.id
+        await client.delete(f"/api/v1/books/{test_tag.book_id}/tag/{tag_id}")
+        await db_session.rollback()
+
+        assert await db_session.get(models.Tag, tag_id, populate_existing=True) is None
+
+    async def test_a_created_tag_group_outlasts_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        response = await client.post(
+            "/api/v1/tag-groups", json={"book_id": test_book.id, "name": "Kept"}
+        )
+        await db_session.rollback()
+
+        stored = await db_session.get(
+            models.TagGroup, response.json()["id"], populate_existing=True
+        )
+        assert stored is not None
+        assert stored.name == "Kept"
+
+    async def test_an_updated_tag_group_outlasts_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_tag_group: models.TagGroup
+    ) -> None:
+        await client.post(
+            "/api/v1/tag-groups",
+            json={"id": test_tag_group.id, "book_id": test_tag_group.book_id, "name": "Renamed"},
+        )
+        await db_session.rollback()
+
+        await db_session.refresh(test_tag_group)
+        assert test_tag_group.name == "Renamed"
+
+    async def test_a_deleted_tag_group_stays_deleted_after_the_request(
+        self, client: AsyncClient, db_session: AsyncSession, test_tag_group: models.TagGroup
+    ) -> None:
+        group_id = test_tag_group.id
+        await client.delete(f"/api/v1/tag-groups/{group_id}")
+        await db_session.rollback()
+
+        assert await db_session.get(models.TagGroup, group_id, populate_existing=True) is None

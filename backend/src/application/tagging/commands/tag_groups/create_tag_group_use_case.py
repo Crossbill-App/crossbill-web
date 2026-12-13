@@ -5,9 +5,10 @@ Use case for creating a new tag group.
 import structlog
 
 from src.application.common.ownership import require_book
+from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.tagging.entities.tag_group import TagGroup
@@ -21,11 +22,13 @@ class CreateTagGroupUseCase:
 
     def __init__(
         self,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         book_repository: BookRepositoryProtocol,
+        transaction: Transaction,
     ) -> None:
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self.book_repository = book_repository
+        self.transaction = transaction
 
     async def create_group(self, book_id: int, name: str, user_id: int) -> TagGroup:
         """
@@ -50,12 +53,13 @@ class CreateTagGroupUseCase:
         await require_book(self.book_repository, book_id_vo, user_id_vo)
 
         # Check for duplicate name
-        existing = await self.tag_repository.find_group_by_name(book_id_vo, name.strip())
+        existing = await self.tag_store.find_group_by_name(book_id_vo, name.strip())
         if existing:
             raise DuplicateTagGroupNameError(name)
 
         group = TagGroup.create(book_id=book_id_vo, name=name)
-        group = await self.tag_repository.save_group(group)
+        group = await self.tag_store.insert_group(group)
+        await self.transaction.commit()
 
         logger.info("created_tag_group", group_id=group.id.value, book_id=book_id)
         return group

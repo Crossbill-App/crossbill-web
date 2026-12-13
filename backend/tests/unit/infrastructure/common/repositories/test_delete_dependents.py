@@ -1,8 +1,9 @@
-"""The database must clean up after every row ``BaseRepository.delete`` removes.
+"""The database must clean up after every row a single ``DELETE`` statement removes.
 
-That delete is one SQL statement, so the ORM unit of work never sees the row's
-dependents: only a foreign key's ``ON DELETE`` rule reaches them. These fail when
-a model deleted that way has dependents the database would leave behind.
+``BaseRepository.delete`` and ``TagStore`` delete that way, so the ORM unit of work
+never sees the row's dependents: only a foreign key's ``ON DELETE`` rule reaches
+them. These fail when a model deleted that way has dependents the database would
+leave behind.
 """
 
 import importlib
@@ -62,10 +63,10 @@ def dependents_the_database_would_leave(orm_class: type[DeclarativeBase]) -> lis
     return sorted(left)
 
 
-def test_every_model_the_base_repository_deletes_is_cleaned_up_by_the_database() -> None:
-    deleted = models_deleted_through_the_base_repository()
+def test_every_model_deleted_in_one_statement_is_cleaned_up_by_the_database() -> None:
+    deleted = models_deleted_through_the_base_repository() | {models.Tag, models.TagGroup}
 
-    assert {models.Tag, models.Bookmark} <= deleted
+    assert models.Bookmark in deleted
     assert {model.__name__: dependents_the_database_would_leave(model) for model in deleted} == {
         model.__name__: [] for model in deleted
     }

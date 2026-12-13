@@ -8,8 +8,8 @@ from src.application.notes.protocols.note_repository import NoteRepositoryProtoc
 from src.application.reading.protocols.highlight_repository import HighlightRepositoryProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects import NoteId, UserId
 from src.domain.notes.entities.note import Note
@@ -26,13 +26,13 @@ class UpdateNoteUseCase:
         note_repository: NoteRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         highlight_repository: HighlightRepositoryProtocol,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.note_repository = note_repository
         self.chapter_repository = chapter_repository
         self.highlight_repository = highlight_repository
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
         self._embedding_enqueuer = embedding_enqueuer
 
     async def update_note(
@@ -59,7 +59,7 @@ class UpdateNoteUseCase:
             tag_ids=tag_ids,
             chapter_repository=self.chapter_repository,
             highlight_repository=self.highlight_repository,
-            tag_repository=self.tag_repository,
+            tag_store=self.tag_store,
         )
 
         note.update_content(title=title, body=body, kind=parse_note_kind(kind))

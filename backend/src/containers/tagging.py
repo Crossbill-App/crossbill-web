@@ -27,41 +27,48 @@ class TaggingContainer(containers.DeclarativeContainer):
     """Tagging module use cases."""
 
     # Dependencies from shared
-    tag_repository = providers.Dependency()
+    tag_store = providers.Dependency()
     book_repository = providers.Dependency()
+    transaction = providers.Dependency()
 
     # Tags
     create_tag_use_case = providers.Factory(
         CreateTagUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         book_repository=book_repository,
+        transaction=transaction,
     )
     delete_tag_use_case = providers.Factory(
         DeleteTagUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
+        transaction=transaction,
     )
     update_tag_use_case = providers.Factory(
         UpdateTagUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
+        transaction=transaction,
     )
     get_tags_for_book_use_case = providers.Factory(
         GetTagsForBookUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         book_repository=book_repository,
     )
 
     # Tag groups
     create_tag_group_use_case = providers.Factory(
         CreateTagGroupUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         book_repository=book_repository,
+        transaction=transaction,
     )
     update_tag_group_use_case = providers.Factory(
         UpdateTagGroupUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
         book_repository=book_repository,
+        transaction=transaction,
     )
     delete_tag_group_use_case = providers.Factory(
         DeleteTagGroupUseCase,
-        tag_repository=tag_repository,
+        tag_store=tag_store,
+        transaction=transaction,
     )

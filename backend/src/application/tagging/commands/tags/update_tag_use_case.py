@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import structlog
 
 from src.application.common.ownership import require_belongs_to_book
-from src.application.tagging.protocols.tag_repository import (
-    TagRepositoryProtocol,
+from src.application.common.transaction import Transaction
+from src.application.tagging.protocols.tag_store import (
+    TagStoreProtocol,
 )
 from src.domain.common.value_objects.ids import BookId, TagGroupId, TagId, UserId
 from src.domain.tagging.entities.tag import Tag
@@ -44,9 +45,11 @@ class UpdateTagUseCase:
 
     def __init__(
         self,
-        tag_repository: TagRepositoryProtocol,
+        tag_store: TagStoreProtocol,
+        transaction: Transaction,
     ) -> None:
-        self.tag_repository = tag_repository
+        self.tag_store = tag_store
+        self.transaction = transaction
 
     async def update_tag(
         self,
@@ -77,7 +80,7 @@ class UpdateTagUseCase:
         user_id_vo = UserId(user_id)
         book_id_vo = BookId(book_id)
 
-        tag = await self.tag_repository.find_by_id(TagId(tag_id), user_id_vo)
+        tag = await self.tag_store.find_by_id(TagId(tag_id), user_id_vo)
         if not tag:
             raise TagNotFoundError(tag_id)
 
@@ -90,20 +93,21 @@ class UpdateTagUseCase:
             case KeepTagGroup():
                 pass
             case MoveToTagGroup(tag_group_id=tag_group_id):
-                if not await self.tag_repository.find_group_by_id(tag_group_id, book_id_vo):
+                if not await self.tag_store.find_group_by_id(tag_group_id, book_id_vo):
                     raise TagGroupNotFoundError(tag_group_id.value)
                 tag.update_group(tag_group_id)
             case RemoveFromTagGroup():
                 tag.update_group(None)
 
-        tag = await self.tag_repository.save(tag)
+        tag = await self.tag_store.update(tag)
+        await self.transaction.commit()
 
         logger.info("updated_tag", tag_id=tag_id, tag_group_id=tag.tag_group_id)
         return tag
 
     async def _rename(self, tag: Tag, new_name: str, user_id: UserId) -> None:
         if new_name.strip() != tag.name:
-            existing = await self.tag_repository.find_by_book_and_name(
+            existing = await self.tag_store.find_by_book_and_name(
                 tag.book_id, new_name.strip(), user_id
             )
             if existing:
