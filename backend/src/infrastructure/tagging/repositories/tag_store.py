@@ -1,7 +1,8 @@
 """Tags and tag groups, written inside a transaction the calling use case commits."""
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from src.domain.common.value_objects.ids import BookId, TagGroupId, TagId, UserId
 from src.domain.tagging.entities.tag import Tag
@@ -18,6 +19,8 @@ from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 _mapper = TagMapper()
 _group_mapper = TagGroupMapper()
+# The domain tag carries no highlights; raiseload keeps a read from loading them.
+_UNLOADED_HIGHLIGHTS = raiseload(TagORM.highlights)
 
 
 class TagStore:
@@ -30,7 +33,9 @@ class TagStore:
 
     async def find_by_id(self, tag_id: TagId, /, user_id: UserId) -> Tag | None:
         orm_model = await self.db.scalar(
-            select(TagORM).where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
+            select(TagORM)
+            .where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
+            .options(_UNLOADED_HIGHLIGHTS)
         )
         return _mapper.to_domain(orm_model) if orm_model else None
 
@@ -38,7 +43,9 @@ class TagStore:
         if not tag_ids:
             return []
         orm_models = await self.db.scalars(
-            select(TagORM).where(TagORM.id.in_(tag_ids), TagORM.user_id == user_id.value)
+            select(TagORM)
+            .where(TagORM.id.in_(tag_ids), TagORM.user_id == user_id.value)
+            .options(_UNLOADED_HIGHLIGHTS)
         )
         return [_mapper.to_domain(orm) for orm in orm_models]
 
@@ -46,11 +53,13 @@ class TagStore:
         self, book_id: BookId, name: str, user_id: UserId
     ) -> Tag | None:
         orm_model = await self.db.scalar(
-            select(TagORM).where(
+            select(TagORM)
+            .where(
                 TagORM.book_id == book_id.value,
                 TagORM.name == name,
                 TagORM.user_id == user_id.value,
             )
+            .options(_UNLOADED_HIGHLIGHTS)
         )
         return _mapper.to_domain(orm_model) if orm_model else None
 
@@ -75,6 +84,7 @@ class TagStore:
                 or_(has_active_highlight, has_note),
             )
             .order_by(TagORM.name)
+            .options(_UNLOADED_HIGHLIGHTS)
         )
         return [_mapper.to_domain(orm) for orm in orm_models]
 
@@ -85,13 +95,17 @@ class TagStore:
         return _mapper.to_domain(orm_model)
 
     async def update(self, tag: Tag, /) -> Tag:
-        orm_model = await self.db.get(TagORM, tag.id.value)
-        if orm_model is None or orm_model.user_id != tag.user_id.value:
+        """populate_existing makes the returned row, with the group it is in now, the answer."""
+        orm_model = await self.db.scalar(
+            update(TagORM)
+            .where(TagORM.id == tag.id.value, TagORM.user_id == tag.user_id.value)
+            .values(name=tag.name, tag_group_id=tag.tag_group_id)
+            .returning(TagORM)
+            .options(_UNLOADED_HIGHLIGHTS),
+            execution_options={"populate_existing": True},
+        )
+        if orm_model is None:
             raise TagNotFoundError(tag.id.value)
-        _mapper.to_orm(tag, orm_model)
-        await self.db.flush()
-        # The group the tag was loaded with may not be the one it is in now.
-        await self.db.refresh(orm_model, ["tag_group"])
         return _mapper.to_domain(orm_model)
 
     async def delete_in_book(self, tag_id: TagId, book_id: BookId, user_id: UserId) -> bool:
@@ -132,11 +146,15 @@ class TagStore:
         return _group_mapper.to_domain(orm_model)
 
     async def update_group(self, group: TagGroup, /) -> TagGroup:
-        orm_model = await self.db.get(TagGroupORM, group.id.value)
-        if orm_model is None or orm_model.book_id != group.book_id.value:
+        orm_model = await self.db.scalar(
+            update(TagGroupORM)
+            .where(TagGroupORM.id == group.id.value, TagGroupORM.book_id == group.book_id.value)
+            .values(name=group.name)
+            .returning(TagGroupORM),
+            execution_options={"populate_existing": True},
+        )
+        if orm_model is None:
             raise TagGroupNotFoundError(group.id.value)
-        _group_mapper.to_orm(group, orm_model)
-        await self.db.flush()
         return _group_mapper.to_domain(orm_model)
 
     async def delete_group(self, group_id: TagGroupId, user_id: UserId) -> bool:

@@ -1,44 +1,16 @@
-"""The database must clean up after every row a single ``DELETE`` statement removes.
+"""The database must clean up after any row a single ``DELETE`` statement removes.
 
-``BaseRepository.delete`` and ``TagStore`` delete that way, so the ORM unit of work
-never sees the row's dependents: only a foreign key's ``ON DELETE`` rule reaches
-them. These fail when a model deleted that way has dependents the database would
-leave behind.
+Repositories and stores delete that way, so the ORM unit of work never sees the
+row's dependents: only a foreign key's ``ON DELETE`` rule reaches them. These fail
+when a model has dependents the database would leave behind.
 """
-
-import importlib
-import pkgutil
-from types import get_original_bases
-from typing import Any, get_args, get_origin
 
 from sqlalchemy import ForeignKey, inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, RelationshipDirection, mapped_column
 from sqlalchemy.orm import relationship as orm_relationship
 
-import src.infrastructure
 from src import models
-from src.infrastructure.common.repositories import BaseRepository
-
-type _Repository = type[BaseRepository[Any, Any]]
-
-
-def _all_subclasses(cls: _Repository) -> list[_Repository]:
-    direct = cls.__subclasses__()
-    return direct + [sub for child in direct for sub in _all_subclasses(child)]
-
-
-def models_deleted_through_the_base_repository() -> set[type[DeclarativeBase]]:
-    """The ORM class of every repository that inherits ``BaseRepository.delete``."""
-    for module in pkgutil.walk_packages(src.infrastructure.__path__, "src.infrastructure."):
-        if ".repositories." in module.name:
-            importlib.import_module(module.name)
-    return {
-        get_args(base)[1]
-        for repository in _all_subclasses(BaseRepository)
-        if repository.delete is BaseRepository.delete
-        for base in get_original_bases(repository)
-        if get_origin(base) is BaseRepository
-    }
+from src.database import Base
 
 
 def dependents_the_database_would_leave(orm_class: type[DeclarativeBase]) -> list[str]:
@@ -63,13 +35,13 @@ def dependents_the_database_would_leave(orm_class: type[DeclarativeBase]) -> lis
     return sorted(left)
 
 
-def test_every_model_deleted_in_one_statement_is_cleaned_up_by_the_database() -> None:
-    deleted = models_deleted_through_the_base_repository() | {models.Tag, models.TagGroup}
+def test_every_model_is_cleaned_up_after_by_the_database() -> None:
+    every_model = {mapper.class_ for mapper in Base.registry.mappers}
 
-    assert models.Bookmark in deleted
-    assert {model.__name__: dependents_the_database_would_leave(model) for model in deleted} == {
-        model.__name__: [] for model in deleted
-    }
+    assert {models.Tag, models.TagGroup, models.Bookmark} <= every_model
+    assert {
+        model.__name__: dependents_the_database_would_leave(model) for model in every_model
+    } == {model.__name__: [] for model in every_model}
 
 
 class _Sketch(DeclarativeBase):
