@@ -42,8 +42,8 @@ Two tabs on a book page have their own search field:
 
 ## Indexing your library
 
-Crossbill indexes new content in the background. Uploading highlights, writing
-or editing a [note](../notes/), and generating a
+Crossbill indexes new content in the background. Highlights arriving from your
+e-reader, writing or editing a [note](../notes/), and generating a
 [chapter digest](../chapter-digests/) each start an indexing job. The
 [background worker](../../getting-started/optional-components/#background-worker)
 runs these jobs.

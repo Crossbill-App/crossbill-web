@@ -12,7 +12,8 @@ about a highlight, use a [note](../notes/).
 - In the [web reader](../web-reader/#highlighting), select a passage and
   highlight it.
 - On your e-reader, the [KOReader plugin](../../getting-started/koreader-plugin/)
-  uploads your highlights. Syncing a book again does not create duplicates.
+  sends your highlights to Crossbill. Sending a highlight again does not
+  create a duplicate.
 
 If you delete a highlight on the e-reader, Crossbill keeps it and marks it
 **Deleted on the e-reader**. It no longer syncs to your devices. If you delete

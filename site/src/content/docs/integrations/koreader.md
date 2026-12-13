@@ -9,9 +9,9 @@ with. The Crossbill plugin runs inside KOReader on the device.
 ## What the plugin does
 
 - Syncs your **highlights** with Crossbill and between your devices.
-- Uploads the **colour** and drawing style of each highlight, so you can give
+- Sends the **colour** and drawing style of each highlight, so you can give
   your colours [labels](../../features/tags-and-organization/) in Crossbill.
-- Uploads your **reading sessions**: when each session started and ended, and
+- Sends your **reading sessions**: when each session started and ended, and
   how far you got in the book.
 - Downloads **chapter digests** to the device, so you can read a chapter's
   summary and key points while you read.
