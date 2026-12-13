@@ -12,8 +12,8 @@ from src.application.web_reader.protocols.readium_book_locations import (
 )
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
-    DevicePosition,
-    DeviceStop,
+    EreaderPosition,
+    EreaderStop,
     ResumeCandidates,
     ResumePositionQueryProtocol,
 )
@@ -39,10 +39,10 @@ class GetResumePositionUseCase:
 
     async def get_resume_position(
         self, book_id: BookId, user_id: UserId
-    ) -> BrowserPosition | DevicePosition | None:
+    ) -> BrowserPosition | EreaderPosition | None:
         """Return where to open this book, or ``None`` if it has been read nowhere.
 
-        A device's stop the book no longer places is logged and passed over for the
+        An e-reader's stop the book no longer places is logged and passed over for the
         browser's position: it is the latest place still known.
 
         Raises:
@@ -52,31 +52,31 @@ class GetResumePositionUseCase:
         candidates = await self.resume_position_query.resume_candidates(book_id, user_id)
         if candidates is None:
             raise BookNotFoundError(book_id.value)
-        browser, device = candidates.browser, candidates.device
+        browser, ereader = candidates.browser, candidates.ereader
         # Both moments are a reader's own clock saying when they were at a place,
         # which is the only comparison available: a Reading Session from KOReader arrives here
-        # whenever the device next syncs. A tie goes to the browser, whose locator
+        # whenever the e-reader next syncs. A tie goes to the browser, whose locator
         # is what a navigator itself produced.
-        if device is not None and (
-            browser is None or as_aware(device.ended_at) > as_aware(browser.recorded_at)
+        if ereader is not None and (
+            browser is None or as_aware(ereader.ended_at) > as_aware(browser.recorded_at)
         ):
-            position = await self._device_position(candidates, device, book_id)
+            position = await self._ereader_position(candidates, ereader, book_id)
             if position is not None:
                 return position
         if browser is None:
             return None
         return replace(browser, recorded_at=as_aware(browser.recorded_at))
 
-    async def _device_position(
-        self, candidates: ResumeCandidates, device: DeviceStop, book_id: BookId
-    ) -> DevicePosition | None:
+    async def _ereader_position(
+        self, candidates: ResumeCandidates, ereader: EreaderStop, book_id: BookId
+    ) -> EreaderPosition | None:
         book_locations = await read_stored_epub(
             candidates, self.file_repository, self.book_locations_service
         )
-        locator = await asyncio.to_thread(book_locations.caret_locator_of, device.xpoint)
+        locator = await asyncio.to_thread(book_locations.caret_locator_of, ereader.xpoint)
         if locator is None:
             logger.error(
-                "resume_stop_not_placed", book_id=book_id.value, xpoint=device.xpoint.to_string()
+                "resume_stop_not_placed", book_id=book_id.value, xpoint=ereader.xpoint.to_string()
             )
             return None
-        return DevicePosition(locator=locator, ended_at=as_aware(device.ended_at))
+        return EreaderPosition(locator=locator, ended_at=as_aware(ereader.ended_at))

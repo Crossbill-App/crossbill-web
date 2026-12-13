@@ -13,8 +13,8 @@ from src.application.web_reader.queries.get_resume_position_use_case import (
 )
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
-    DevicePosition,
-    DeviceStop,
+    EreaderPosition,
+    EreaderStop,
     ResumeCandidates,
 )
 from src.domain.common.value_objects import XPoint
@@ -38,23 +38,23 @@ class StoredCandidates:
         return self.candidates
 
 
-def candidates(device_ended_at: datetime, browser_recorded_at: datetime) -> ResumeCandidates:
+def candidates(ereader_ended_at: datetime, browser_recorded_at: datetime) -> ResumeCandidates:
     return ResumeCandidates(
         ebook_file="book.epub",
         browser=BrowserPosition(
             locator={"href": "resources/OEBPS/chapter2.xhtml", "type": "application/xhtml+xml"},
             recorded_at=browser_recorded_at,
         ),
-        device=DeviceStop(
+        ereader=EreaderStop(
             xpoint=XPoint.parse("/body/DocFragment[1]/body/div/p[4]/text().0"),
-            ended_at=device_ended_at,
+            ended_at=ereader_ended_at,
         ),
     )
 
 
-async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> type:
+async def answer(ereader_ended_at: datetime, browser_recorded_at: datetime) -> type:
     use_case = GetResumePositionUseCase(
-        StoredCandidates(candidates(device_ended_at, browser_recorded_at)),
+        StoredCandidates(candidates(ereader_ended_at, browser_recorded_at)),
         EpubsByName({"book.epub": MINIMAL_EPUB}),
         CrossbillLocationReadiumBookLocationsService(),
     )
@@ -65,10 +65,10 @@ async def answer(device_ended_at: datetime, browser_recorded_at: datetime) -> ty
 async def test_a_zoneless_reading_session_a_minute_later_still_beats_the_browser() -> None:
     later = (NOON + timedelta(minutes=1)).replace(tzinfo=None)
 
-    assert await answer(device_ended_at=later, browser_recorded_at=NOON) == DevicePosition
+    assert await answer(ereader_ended_at=later, browser_recorded_at=NOON) == EreaderPosition
 
 
 async def test_a_zoneless_reading_session_a_minute_earlier_still_loses_to_the_browser() -> None:
     earlier = (NOON - timedelta(minutes=1)).replace(tzinfo=None)
 
-    assert await answer(device_ended_at=earlier, browser_recorded_at=NOON) == BrowserPosition
+    assert await answer(ereader_ended_at=earlier, browser_recorded_at=NOON) == BrowserPosition

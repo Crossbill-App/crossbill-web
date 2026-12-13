@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.web_reader.queries.resume_position import (
     BrowserPosition,
-    DeviceStop,
+    EreaderStop,
     ResumeCandidates,
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
@@ -38,15 +38,15 @@ class ResumePositionQuery:
         return ResumeCandidates(
             ebook_file=row.ebook_file,
             browser=_browser_position(row),
-            device=await self._device_stop(book_id, user_id),
+            ereader=await self._ereader_stop(book_id, user_id),
         )
 
-    async def _device_stop(self, book_id: BookId, user_id: UserId) -> DeviceStop | None:
-        result = await self.db.execute(_device_row(book_id, user_id))
+    async def _ereader_stop(self, book_id: BookId, user_id: UserId) -> EreaderStop | None:
+        result = await self.db.execute(_ereader_row(book_id, user_id))
         row = result.one_or_none()
         if row is None:
             return None
-        return DeviceStop(xpoint=XPoint.parse(row.stop_xpoint), ended_at=row.end_time)
+        return EreaderStop(xpoint=XPoint.parse(row.stop_xpoint), ended_at=row.end_time)
 
 
 def _browser_position(row: Row[Any]) -> BrowserPosition | None:
@@ -80,7 +80,7 @@ def _browser_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     )
 
 
-def _device_row(book_id: BookId, user_id: UserId) -> Select[Any]:
+def _ereader_row(book_id: BookId, user_id: UserId) -> Select[Any]:
     # Reading Sessions the web reader itself wrote are left out: one describes the same
     # moment as the position row beside it, but by the server's clock rather than
     # the reader's, so it would win ties it says nothing new about.
