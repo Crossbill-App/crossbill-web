@@ -261,7 +261,7 @@ class TestDueFlashcards:
 
         assert await due_ids(client) == [early_in_book.id, later_in_book.id, in_other_book.id]
 
-    async def test_flashcards_not_yet_due_and_suspended_flashcards_stay_out(
+    async def test_flashcards_not_yet_due_and_suspended_ones_stay_out(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         due = await create_test_flashcard(db_session, test_book)

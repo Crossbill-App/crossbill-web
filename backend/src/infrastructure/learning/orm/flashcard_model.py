@@ -31,7 +31,7 @@ class Flashcard(Base):
     chapter_id: Mapped[int | None] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), index=True, nullable=True
     )
-    # SET NULL: notes are hard-deleted; the flashcard survives as a book-level flashcard
+    # SET NULL: notes are hard-deleted; the flashcard survives at book level
     note_id: Mapped[int | None] = mapped_column(
         ForeignKey("notes.id", ondelete="SET NULL"), index=True, nullable=True
     )

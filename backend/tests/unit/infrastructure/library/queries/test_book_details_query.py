@@ -157,7 +157,7 @@ async def test_book_flashcards_exclude_highlight_flashcards(
 async def test_book_flashcards_carry_the_note_they_came_from(
     query: BookDetailsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
-    # Callers use note_id to tell a note's flashcard apart from a plain book flashcard;
+    # Callers use note_id to tell a note's flashcard apart from a plain book-level one;
     # dropping it here is invisible until a cache goes stale somewhere else.
     note = Note(user_id=DEFAULT_USER_ID, title="Raskolnikov", body="")
     note.books = [test_book]

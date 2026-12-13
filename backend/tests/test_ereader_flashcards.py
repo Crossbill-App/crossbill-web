@@ -83,7 +83,7 @@ async def due_of(db_session: AsyncSession, flashcard: models.Flashcard) -> datet
 
 
 class TestFetchFlashcards:
-    async def test_due_flashcards_come_first_then_flashcards_not_yet_due_soonest_first_then_new_ones(
+    async def test_due_flashcards_come_first_then_ones_not_yet_due_soonest_first_then_new_ones(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,

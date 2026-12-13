@@ -236,7 +236,7 @@ class TestCreateFlashcardForNote:
         db_session: AsyncSession,
         test_book: models.Book,
     ) -> None:
-        """Deleting a note keeps its flashcards as book-level flashcards (note_id nulled)."""
+        """Deleting a note keeps its flashcards at book level (note_id nulled)."""
         book_id = test_book.id
         note_id = await self._create_note(client, book_id)
         response = await client.post(

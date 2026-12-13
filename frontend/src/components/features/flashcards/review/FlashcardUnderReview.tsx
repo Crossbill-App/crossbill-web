@@ -10,7 +10,7 @@ import { reviewInterval } from './reviewInterval.ts';
 import { GRADES } from './useReviewKeys.ts';
 import type { QueuedFlashcard } from './useReviewQueue.ts';
 
-interface ReviewFlashcardProps {
+interface FlashcardUnderReviewProps {
   flashcard: QueuedFlashcard;
   revealed: boolean;
   onReveal: () => void;
@@ -34,7 +34,7 @@ const FlashcardSource = ({ flashcard }: { flashcard: QueuedFlashcard }) => {
 const GradeButtons = ({
   flashcard,
   onGrade,
-}: Pick<ReviewFlashcardProps, 'flashcard' | 'onGrade'>) => {
+}: Pick<FlashcardUnderReviewProps, 'flashcard' | 'onGrade'>) => {
   const { t } = useTranslation();
 
   return (
@@ -68,14 +68,14 @@ const GradeButtons = ({
   );
 };
 
-export const ReviewFlashcard = ({
+export const FlashcardUnderReview = ({
   flashcard,
   revealed,
   onReveal,
   onGrade,
   onEdit,
   onSuspend,
-}: ReviewFlashcardProps) => {
+}: FlashcardUnderReviewProps) => {
   const { t } = useTranslation();
 
   return (

@@ -56,7 +56,7 @@ class DueFlashcardQuery:
     async def list_active_in_book(
         self, user_id: UserId, book_id: BookId, now: datetime
     ) -> tuple[FlashcardInContextView, ...]:
-        """Return every active flashcard of the book in queue order, flashcards not yet due included."""
+        """Return every active flashcard of the book in queue order, those not yet due included."""
         filters = [
             FlashcardORM.user_id == user_id.value,
             FlashcardORM.book_id == book_id.value,

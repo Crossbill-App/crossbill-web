@@ -84,7 +84,7 @@ class DueFlashcardQueryProtocol(Protocol):
     ) -> tuple[FlashcardInContextView, ...]:
         """Return every active flashcard of the book as an e-reader caches it for later review.
 
-        Flashcards due by ``now`` come first, lowest retrievability first; then flashcards
-        not yet due, soonest first; then new flashcards in book order.
+        Flashcards due by ``now`` come first, lowest retrievability first; then those
+        not yet due, soonest first; then new ones in book order.
         """
         ...

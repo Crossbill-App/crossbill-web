@@ -17,7 +17,7 @@ import { Alert, Box, Button, Typography } from '@mui/material';
 import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReviewFlashcard } from './ReviewFlashcard.tsx';
+import { FlashcardUnderReview } from './FlashcardUnderReview.tsx';
 import { useReviewKeys } from './useReviewKeys.ts';
 import { useReviewQueue, type QueuedFlashcard } from './useReviewQueue.ts';
 
@@ -141,7 +141,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     if (!current) return <Spinner />;
 
     return (
-      <ReviewFlashcard
+      <FlashcardUnderReview
         key={current.id}
         flashcard={current}
         revealed={revealed}

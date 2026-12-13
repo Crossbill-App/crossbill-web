@@ -59,9 +59,9 @@ async def get_due_flashcards(
         inject_use_case(container.learning.get_due_flashcards_use_case)
     ),
 ) -> PaginatedResponse[DueFlashcard]:
-    """List the active flashcards to review now: due flashcards, then flashcards never reviewed.
+    """List the active flashcards to review now: due ones, then those never reviewed.
 
-    Due flashcards come lowest retrievability first; new flashcards follow one book at a
+    Due flashcards come lowest retrievability first; new ones follow one book at a
     time, in book order with those without a chapter last. Each flashcard carries
     `previews`: the exact due date each rating given now would set.
     """

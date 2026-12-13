@@ -41,7 +41,7 @@ class RecordEreaderFlashcardReviewsUseCase:
     async def record(
         self, user_id: int, entries: Sequence[EreaderFlashcardReview | EreaderFlashcardSuspend]
     ) -> int:
-        """Apply each entry in order and count the applied; a gone or suspended flashcard's are ignored."""
+        """Apply each entry in order and count the applied; a gone or suspended flashcard's entries are ignored."""
         applied = 0
         for entry in entries:
             try:

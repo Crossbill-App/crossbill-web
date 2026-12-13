@@ -22,9 +22,7 @@ class EreaderFlashcard(BaseModel):
     chapter_name: str | None = Field(
         ..., description="The flashcard's chapter, else its highlight's"
     )
-    due: dt | None = Field(
-        ..., description="When the flashcard is next due; null for a new flashcard"
-    )
+    due: dt | None = Field(..., description="When the flashcard is next due; null for a new one")
     previews: RatingPreviews = Field(..., description="Due dates for a rating given at fetched_at")
 
 
