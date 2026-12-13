@@ -31,12 +31,12 @@ def register_flashcard_tools(server: FastMCP, client: CrossbillClient) -> None:
         note_id: int | None = None,
         chapter_id: int | None = None,
     ) -> str:
-        """Create a new flashcard for a book, optionally anchored to its source.
+        """Create a new flashcard for a book, optionally naming its source.
 
-        A flashcard always belongs to a book, and can additionally be anchored
-        to the highlight, note or chapter it came from. Give at most one of
+        A flashcard always belongs to a book, and can additionally name its
+        source: the highlight, note or chapter it came from. Give at most one of
         highlight_id, note_id and chapter_id; a flashcard with none of them is filed
-        under the book alone. When anchored to a note, the book must be one the
+        under the book alone. When the source is a note, the book must be one the
         note is linked to.
 
         Args:

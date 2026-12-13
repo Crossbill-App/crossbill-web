@@ -138,7 +138,7 @@ Every deletion tool in the server (these two plus `delete_note`, `delete_flashca
 ### Flashcards
 
 - **get_flashcards** - Get all flashcards for a book
-- **create_flashcard** - Create a flashcard, optionally anchored to a `highlight_id`, `note_id`, or `chapter_id` (give at most one)
+- **create_flashcard** - Create a flashcard, optionally naming its source: a `highlight_id`, `note_id`, or `chapter_id` (give at most one)
 - **update_flashcard** - Update a flashcard's question and/or answer
 - **delete_flashcard** - Delete a flashcard
 
