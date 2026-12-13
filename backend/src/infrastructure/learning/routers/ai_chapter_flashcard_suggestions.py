@@ -38,7 +38,7 @@ async def get_chapter_flashcard_suggestions(
         inject_use_case(container.learning.get_chapter_flashcard_suggestions_use_case)
     ),
 ) -> CollectionResponse[FlashcardSuggestionItem]:
-    """Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards.
+    """Suggest flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
 
     \f
     Raises:

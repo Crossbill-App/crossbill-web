@@ -28,13 +28,13 @@ export interface FlashcardWithHighlight {
    * @minLength 1
    */
   answer: string;
-  /** A suspended card is never due and takes no reviews */
+  /** A suspended flashcard is never due and takes no reviews */
   status: FlashcardWithHighlightStatus;
   /** Written by the reader or generated */
   origin: FlashcardWithHighlightOrigin;
-  /** When the card is next due; null until first reviewed */
+  /** When the flashcard is next due; null until first reviewed */
   due: string | null;
-  /** When the card was last reviewed */
+  /** When the flashcard was last reviewed */
   last_review: string | null;
   /** Associated highlight data with tags (if any) */
   highlight?: HighlightResponseBase | null;

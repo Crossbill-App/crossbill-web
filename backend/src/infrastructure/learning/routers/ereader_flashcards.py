@@ -57,7 +57,7 @@ async def get_ereader_book_flashcards(
 ) -> EreaderFlashcards:
     """Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
 
-    The e-reader shows a new card, or one whose `due` has passed by its own clock.
+    The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
     Raises 404 if no book has this E-reader Book ID.
     """
     view = await use_case.get_flashcards(ereader_book_id, current_user.id, now)
@@ -65,7 +65,8 @@ async def get_ereader_book_flashcards(
         review_at_session_start=view.review_at_session_start,
         fetched_at=now,
         flashcards=[
-            build_queued_flashcard_schema(card, EreaderFlashcard) for card in view.flashcards
+            build_queued_flashcard_schema(flashcard, EreaderFlashcard)
+            for flashcard in view.flashcards
         ],
     )
 

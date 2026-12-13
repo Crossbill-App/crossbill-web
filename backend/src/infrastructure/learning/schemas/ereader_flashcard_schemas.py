@@ -22,7 +22,9 @@ class EreaderFlashcard(BaseModel):
     chapter_name: str | None = Field(
         ..., description="The flashcard's chapter, else its highlight's"
     )
-    due: dt | None = Field(..., description="When the card is next due; null for a new card")
+    due: dt | None = Field(
+        ..., description="When the flashcard is next due; null for a new flashcard"
+    )
     previews: RatingPreviews = Field(..., description="Due dates for a rating given at fetched_at")
 
 
@@ -71,4 +73,4 @@ class EreaderFlashcardReviewsRequest(BaseModel):
 
 class EreaderFlashcardReviewsResponse(BaseModel):
     applied: int = Field(..., description="Entries recorded, re-sent duplicates included")
-    ignored: int = Field(..., description="Entries for a card that is gone or suspended")
+    ignored: int = Field(..., description="Entries for a flashcard that is gone or suspended")

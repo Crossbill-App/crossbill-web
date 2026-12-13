@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class Flashcard(Base):
-    """Flashcard model for creating study cards from highlights."""
+    """A question and answer reviewed by spaced repetition."""
 
     __tablename__ = "flashcards"
 
@@ -31,7 +31,7 @@ class Flashcard(Base):
     chapter_id: Mapped[int | None] = mapped_column(
         ForeignKey("chapters.id", ondelete="CASCADE"), index=True, nullable=True
     )
-    # SET NULL: notes are hard-deleted; the flashcard survives as a book-level card
+    # SET NULL: notes are hard-deleted; the flashcard survives as a book-level flashcard
     note_id: Mapped[int | None] = mapped_column(
         ForeignKey("notes.id", ondelete="SET NULL"), index=True, nullable=True
     )

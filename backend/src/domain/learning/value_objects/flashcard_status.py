@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class FlashcardStatus(StrEnum):
-    """A suspended card is never due and takes no reviews until it is unsuspended."""
+    """A suspended flashcard is never due and takes no reviews until it is unsuspended."""
 
     ACTIVE = "active"
     SUSPENDED = "suspended"

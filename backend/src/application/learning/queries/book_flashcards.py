@@ -35,7 +35,7 @@ class FlashcardWithHighlightView(FlashcardRef):
     """A flashcard of a book together with the highlight it came from.
 
     ``highlight_id`` is the flashcard's own column while ``highlight`` holds the
-    row only when the viewer may actually see it: a card pointing at a
+    row only when the viewer may actually see it: a flashcard pointing at a
     soft-deleted or another user's highlight keeps its id and renders as
     nothing. That is the API's behaviour, so the DTO carries both.
     """

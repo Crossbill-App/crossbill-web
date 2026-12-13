@@ -14,7 +14,7 @@ from src.domain.common.value_objects.ids import UserId
 
 
 class GetDueFlashcardsUseCase:
-    """Serve the cards a reader has to review, across the library or in one book."""
+    """Serve the flashcards a reader has to review, across the library or in one book."""
 
     def __init__(
         self,

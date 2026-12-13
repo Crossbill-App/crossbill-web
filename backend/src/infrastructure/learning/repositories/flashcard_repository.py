@@ -22,7 +22,7 @@ class FlashcardRepository(BaseRepository[Flashcard, FlashcardORM]):
     """Repository for Flashcard domain entities.
 
     ``delete`` is inherited from :class:`BaseRepository` (ownership scoped by
-    ``user_id``); the finders and ``save`` also carry the card's reviews.
+    ``user_id``); the finders and ``save`` also carry the flashcard's reviews.
     """
 
     def __init__(self, db: AsyncSession) -> None:

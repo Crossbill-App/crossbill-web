@@ -43,8 +43,8 @@ class GetEreaderBookFlashcardsUseCase:
             BookNotFoundError: If the user has no book with this E-reader Book ID.
         """
         book = await require_book_by_ereader_book_id(self.book_repository, ereader_book_id, user_id)
-        cards = await self.due_flashcard_query.list_active_in_book(user_id, book.id, now)
+        flashcards = await self.due_flashcard_query.list_active_in_book(user_id, book.id, now)
         return EreaderFlashcardsView(
             review_at_session_start=book.review_at_session_start,
-            flashcards=with_previews(cards, self.review_scheduler, now),
+            flashcards=with_previews(flashcards, self.review_scheduler, now),
         )

@@ -10,7 +10,7 @@ import type { FlashcardReviewRequestRating } from './flashcardReviewRequestRatin
  * Schema for recording a review of a flashcard.
  */
 export interface FlashcardReviewRequest {
-  /** How well the card was recalled */
+  /** How well the flashcard was recalled */
   rating: FlashcardReviewRequestRating;
   /** When the reader gave the rating */
   reviewed_at: string;

@@ -6,7 +6,7 @@
  */
 
 /**
- * How well the card was recalled
+ * How well the flashcard was recalled
  */
 export type FlashcardReviewRequestRating =
   (typeof FlashcardReviewRequestRating)[keyof typeof FlashcardReviewRequestRating];

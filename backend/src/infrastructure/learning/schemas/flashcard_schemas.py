@@ -28,11 +28,13 @@ class Flashcard(BaseModel):
     question: str = Field(..., min_length=1, description="Question text for the flashcard")
     answer: str = Field(..., min_length=1, description="Answer text for the flashcard")
     status: FlashcardStatusLiteral = Field(
-        ..., description="A suspended card is never due and takes no reviews"
+        ..., description="A suspended flashcard is never due and takes no reviews"
     )
     origin: FlashcardOriginLiteral = Field(..., description="Written by the reader or generated")
-    due: dt | None = Field(..., description="When the card is next due; null until first reviewed")
-    last_review: dt | None = Field(..., description="When the card was last reviewed")
+    due: dt | None = Field(
+        ..., description="When the flashcard is next due; null until first reviewed"
+    )
+    last_review: dt | None = Field(..., description="When the flashcard was last reviewed")
 
     model_config = {"from_attributes": True}
 
@@ -117,7 +119,7 @@ class FlashcardSuggestionItem(BaseModel):
 class FlashcardReviewRequest(BaseModel):
     """Schema for recording a review of a flashcard."""
 
-    rating: FlashcardRatingLiteral = Field(..., description="How well the card was recalled")
+    rating: FlashcardRatingLiteral = Field(..., description="How well the flashcard was recalled")
     reviewed_at: AwareDatetime = Field(..., description="When the reader gave the rating")
 
 

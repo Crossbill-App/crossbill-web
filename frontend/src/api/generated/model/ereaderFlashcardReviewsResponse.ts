@@ -8,6 +8,6 @@
 export interface EreaderFlashcardReviewsResponse {
   /** Entries recorded, re-sent duplicates included */
   applied: number;
-  /** Entries for a card that is gone or suspended */
+  /** Entries for a flashcard that is gone or suspended */
   ignored: number;
 }

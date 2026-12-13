@@ -8,7 +8,7 @@ from src.domain.common.exceptions import ValidationError
 
 
 class FlashcardRating(StrEnum):
-    """How well the reader recalled a card, on the four-point FSRS scale."""
+    """How well the reader recalled a flashcard, on the four-point FSRS scale."""
 
     AGAIN = "again"
     HARD = "hard"
@@ -17,7 +17,7 @@ class FlashcardRating(StrEnum):
 
 
 class ReviewArrival(StrEnum):
-    """Where a recorded review falls among the reviews a card already has."""
+    """Where a recorded review falls among the reviews a flashcard already has."""
 
     DUPLICATE = "duplicate"
     IN_ORDER = "in_order"

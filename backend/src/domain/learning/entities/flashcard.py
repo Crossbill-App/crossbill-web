@@ -25,7 +25,7 @@ from src.domain.learning.value_objects.review_state import ReviewState
 @dataclass
 class Flashcard(Entity[FlashcardId]):
     """
-    Flashcard for creating study cards from highlights.
+    A question and answer reviewed by spaced repetition.
 
     Business Rules:
     - Question and answer cannot be empty
@@ -87,21 +87,21 @@ class Flashcard(Entity[FlashcardId]):
 
     @property
     def reviews(self) -> tuple[FlashcardReview, ...]:
-        """Every review the card has: the stored ones in time order, then any just recorded."""
+        """Every review the flashcard has: the stored ones in time order, then any just recorded."""
         return tuple(self._reviews)
 
     @property
     def pending_review(self) -> FlashcardReview | None:
-        """The review recorded since the card was loaded, for the repository to insert."""
+        """The review recorded since the flashcard was loaded, for the repository to insert."""
         return self._pending_review
 
     def record_review(self, review: FlashcardReview) -> ReviewArrival:
-        """Add a review to the card's log, saying how its review state must follow.
+        """Add a review to the flashcard's log, saying how its review state must follow.
 
-        A review the card already holds is a duplicate even once the card is suspended.
+        A review the flashcard already holds is a duplicate even once the flashcard is suspended.
 
         Raises:
-            FlashcardSuspendedError: If the card is suspended and the review is new.
+            FlashcardSuspendedError: If the flashcard is suspended and the review is new.
         """
         if self._has_review_at(review.reviewed_at):
             return ReviewArrival.DUPLICATE
@@ -115,11 +115,11 @@ class Flashcard(Entity[FlashcardId]):
         return arrival
 
     def apply_review_state(self, review_state: ReviewState) -> None:
-        """Take the review state the card's reviews were scheduled to."""
+        """Take the review state the flashcard's reviews were scheduled to."""
         self.review_state = review_state
 
     def set_status(self, status: FlashcardStatus) -> None:
-        """Suspend or unsuspend the card, keeping its review state as it is."""
+        """Suspend or unsuspend the flashcard, keeping its review state as it is."""
         self.status = status
 
     def _has_review_at(self, moment: datetime) -> bool:

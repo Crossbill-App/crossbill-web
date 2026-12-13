@@ -375,9 +375,9 @@ export function useGetFlashcardsForBookSuspense<
 }
 
 /**
- * List the active flashcards to review now: due cards, then cards never reviewed.
+ * List the active flashcards to review now: due flashcards, then flashcards never reviewed.
  *
- * Due cards come lowest retrievability first; new cards follow one book at a
+ * Due flashcards come lowest retrievability first; new flashcards follow one book at a
  * time, in book order with those without a chapter last. Each flashcard carries
  * `previews`: the exact due date each rating given now would set.
  * @summary Get Due Flashcards
@@ -750,10 +750,10 @@ export const useDeleteFlashcard = <TError = HTTPValidationError, TContext = unkn
   return useMutation(getDeleteFlashcardMutationOptions(options), queryClient);
 };
 /**
- * Record a review of a flashcard and return the card as it is now scheduled.
+ * Record a review of a flashcard and return the flashcard as it is now scheduled.
  *
  * A review sent again with the same `reviewed_at` changes nothing. A suspended
- * card takes no reviews (409).
+ * flashcard takes no reviews (409).
  * @summary Record Flashcard Review
  */
 export const recordFlashcardReview = (
@@ -1178,7 +1178,7 @@ export function useGetHighlightFlashcardSuggestionsSuspense<
 }
 
 /**
- * Suggest flashcards from the chapter's text, highlights, gist, digest answers and cards.
+ * Suggest flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
  * @summary Get Chapter Flashcard Suggestions
  */
 export const getChapterFlashcardSuggestions = (chapterId: number, signal?: AbortSignal) => {

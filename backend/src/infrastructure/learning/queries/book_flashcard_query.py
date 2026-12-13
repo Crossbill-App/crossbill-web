@@ -1,6 +1,6 @@
 """Query adapter for a book's flashcard list.
 
-Rows map straight to view DTOs: the old path loaded every card as a
+Rows map straight to view DTOs: the old path loaded every flashcard as a
 ``Flashcard`` aggregate and every linked highlight as a ``Highlight`` with its
 ``Chapter`` and ``Tag`` entities, only to render a handful of their fields. The
 one rule-derived value here (a highlight's effective label) is delegated to
@@ -36,11 +36,13 @@ class BookFlashcardQuery:
         self, book_id: BookId, user_id: UserId
     ) -> tuple[FlashcardWithHighlightView, ...]:
         """Return the user's flashcards for a book, newest first."""
-        cards = await self._fetch_flashcards(book_id, user_id)
-        if not cards:
+        flashcards = await self._fetch_flashcards(book_id, user_id)
+        if not flashcards:
             return ()
 
-        highlight_ids = {card.highlight_id for card in cards if card.highlight_id is not None}
+        highlight_ids = {
+            flashcard.highlight_id for flashcard in flashcards if flashcard.highlight_id is not None
+        }
         highlights: dict[int, FlashcardHighlightView] = {}
         if highlight_ids:
             labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
@@ -48,12 +50,12 @@ class BookFlashcardQuery:
 
         return tuple(
             FlashcardWithHighlightView(
-                **asdict(flashcard_ref(card)),
-                highlight=highlights.get(card.highlight_id)
-                if card.highlight_id is not None
+                **asdict(flashcard_ref(flashcard)),
+                highlight=highlights.get(flashcard.highlight_id)
+                if flashcard.highlight_id is not None
                 else None,
             )
-            for card in cards
+            for flashcard in flashcards
         )
 
     async def _fetch_flashcards(self, book_id: BookId, user_id: UserId) -> Sequence[FlashcardORM]:

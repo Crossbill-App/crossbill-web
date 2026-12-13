@@ -16,12 +16,12 @@ class DigestAnswer:
 
 @dataclass(frozen=True)
 class ChapterGenerationContext:
-    """The chapter's highlights in reading order, gist, digest answers and card questions."""
+    """The chapter's highlights in reading order, gist, digest answers and flashcard questions."""
 
     highlights: tuple[str, ...]
     gist: str | None
     digest_answers: tuple[DigestAnswer, ...]
-    card_questions: tuple[str, ...]
+    flashcard_questions: tuple[str, ...]
 
 
 @dataclass(frozen=True)

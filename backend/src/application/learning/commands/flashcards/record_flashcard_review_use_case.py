@@ -13,7 +13,7 @@ logger = structlog.get_logger(__name__)
 
 
 class RecordFlashcardReviewUseCase:
-    """Log a review of a flashcard and reschedule the card from it."""
+    """Log a review of a flashcard and reschedule the flashcard from it."""
 
     def __init__(
         self,
@@ -26,7 +26,7 @@ class RecordFlashcardReviewUseCase:
     async def record_review(
         self, flashcard_id: int, user_id: int, review: FlashcardReview
     ) -> Flashcard:
-        """Record the review, returning the card as rescheduled; a re-sent one changes nothing.
+        """Record the review, returning the flashcard as rescheduled; a re-sent one changes nothing.
 
         Raises:
             FlashcardNotFoundError: If the user has no such flashcard.
