@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from src.application.common.ownership import require_book_by_client_id
+from src.application.common.ownership import require_book_by_ereader_book_id
 from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
     DueFlashcardQueryProtocol,
@@ -35,14 +35,14 @@ class GetEreaderBookFlashcardsUseCase:
         self.review_scheduler = review_scheduler
 
     async def get_flashcards(
-        self, client_book_id: str, user_id: UserId, now: datetime
+        self, ereader_book_id: str, user_id: UserId, now: datetime
     ) -> EreaderFlashcardsView:
         """Every active flashcard of the book, with the previews of a rating given at ``now``.
 
         Raises:
-            BookNotFoundError: If no book matches client_book_id for the user.
+            BookNotFoundError: If the user has no book with this E-reader Book ID.
         """
-        book = await require_book_by_client_id(self.book_repository, client_book_id, user_id)
+        book = await require_book_by_ereader_book_id(self.book_repository, ereader_book_id, user_id)
         cards = await self.due_flashcard_query.list_active_in_book(user_id, book.id, now)
         return EreaderFlashcardsView(
             review_at_session_start=book.review_at_session_start,

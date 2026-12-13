@@ -56,7 +56,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Create a book from its EPUB under the e-reader's client_book_id, in one call.
+ * Create a book from its EPUB under its E-reader Book ID, in one call.
  *
  * Title, author and language come from the file. A book already in the library
  * is left as it is, and its metadata is returned all the same.
@@ -143,7 +143,7 @@ export const useUploadBook = <TError = HTTPValidationError, TContext = unknown>(
   return useMutation(getUploadBookMutationOptions(options), queryClient);
 };
 /**
- * Get basic book metadata by client_book_id for ereader operations.
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
  */
 export const getBookMetadata = (clientBookId: string, signal?: AbortSignal) => {
@@ -353,7 +353,7 @@ export function useGetBookMetadataSuspense<
 }
 
 /**
- * Get every chapter digest for a book by client_book_id.
+ * Get every chapter digest for a book by its E-reader Book ID.
  *
  * Returns one item per chapter that has a generated digest, ordered
  * by the server-side chapter number. Questions are exposed as plain strings
@@ -579,7 +579,7 @@ export function useGetEreaderBookDigestSuspense<
 }
 
 /**
- * Get every highlight of a book by client_book_id.
+ * Get every highlight of a book by its E-reader Book ID.
  *
  * The server is the master copy: this returns all live highlights of the book,
  * including ones made on other devices and ones the e-reader has already seen.
@@ -813,7 +813,7 @@ export function useGetEreaderBookHighlightsSuspense<
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
  * The e-reader shows a new card, or one whose `due` has passed by its own clock.
- * Raises 404 if no book matches client_book_id.
+ * Raises 404 if no book has this E-reader Book ID.
  * @summary Get Ereader Book Flashcards
  */
 export const getEreaderBookFlashcards = (clientBookId: string, signal?: AbortSignal) => {

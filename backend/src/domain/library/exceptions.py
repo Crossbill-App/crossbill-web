@@ -30,9 +30,9 @@ class InvalidEbookError(ValidationError):
 class BookAlreadyExistsError(ConflictError):
     """Raised when an uploaded EPUB's book already exists with a file of its own."""
 
-    def __init__(self, client_book_id: str) -> None:
-        super().__init__(f"A book with client id {client_book_id} already has a file")
-        self.client_book_id = client_book_id
+    def __init__(self, ereader_book_id: str) -> None:
+        super().__init__(f"A book with E-reader Book ID {ereader_book_id} already has a file")
+        self.ereader_book_id = ereader_book_id
 
 
 class EpubUnavailableError(DomainError):

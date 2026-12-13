@@ -57,7 +57,7 @@ async def test_book(db_session: AsyncSession, storage_dir: Path) -> models.Book:
         user_id=DEFAULT_USER_ID,
         title="Test Book",
         author="Test Author",
-        client_book_id="test-client-book-id",
+        ereader_book_id="test-client-book-id",
     )
     return await attach_minimal_epub(db_session, book, storage_dir)
 
@@ -659,7 +659,7 @@ class TestLinkingHighlightsToPushedSessions:
         test_book: models.Book,
     ) -> None:
         other_book = await create_test_book(
-            db_session, user_id=DEFAULT_USER_ID, title="Other", client_book_id="other-book"
+            db_session, user_id=DEFAULT_USER_ID, title="Other", ereader_book_id="other-book"
         )
         await highlights_starting_at(db_session, other_book, 20)
         await highlights_starting_at(db_session, test_book, 30)

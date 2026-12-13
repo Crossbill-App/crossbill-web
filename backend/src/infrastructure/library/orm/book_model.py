@@ -26,12 +26,12 @@ class Book(Base):
     __tablename__ = "books"
     __table_args__ = (
         Index(
-            "uq_book_client_book_id",
+            "uq_book_ereader_book_id",
             "user_id",
-            "client_book_id",
+            "ereader_book_id",
             unique=True,
-            postgresql_where=text("client_book_id IS NOT NULL"),
-            sqlite_where=text("client_book_id IS NOT NULL"),
+            postgresql_where=text("ereader_book_id IS NOT NULL"),
+            sqlite_where=text("ereader_book_id IS NOT NULL"),
         ),
     )
 
@@ -48,9 +48,7 @@ class Book(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     language: Mapped[str | None] = mapped_column(String(10), nullable=True)
     page_count: Mapped[int | None] = mapped_column(nullable=True)
-    client_book_id: Mapped[str | None] = mapped_column(
-        String(255), nullable=True
-    )  # Client-provided stable book identifier
+    ereader_book_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

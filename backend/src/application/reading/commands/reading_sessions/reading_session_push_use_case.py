@@ -83,7 +83,7 @@ class ReadingSessionPushUseCase:
 
     async def push_reading_sessions(
         self,
-        client_book_id: str,
+        ereader_book_id: str,
         reading_sessions: list[PushedReadingSession],
         user_id: int,
     ) -> ReadingSessionPushResult:
@@ -91,13 +91,13 @@ class ReadingSessionPushUseCase:
         Store a Push of one book's Reading Sessions from KOReader.
 
         This method:
-        1. Looks up the book by client_book_id and opens its EPUB
+        1. Looks up the book by its E-reader Book ID and opens its EPUB
         2. Places each Reading Session's Page Views, refusing those the book cannot place
         3. Records the Reading Sessions, which refuses those not worth keeping, and commits
         4. Marks the book synced
 
         Args:
-            client_book_id: Client-provided book identifier
+            ereader_book_id: The book's E-reader Book ID
             reading_sessions: The validated Reading Sessions of this book
             user_id: ID of the user
 
@@ -111,18 +111,18 @@ class ReadingSessionPushUseCase:
         logger.info(
             "processing_reading_session_push",
             reading_session_count=len(reading_sessions),
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
         )
 
         user_id_vo = UserId(user_id)
-        book = await self.book_repository.find_by_client_book_id(client_book_id, user_id_vo)
+        book = await self.book_repository.find_by_ereader_book_id(ereader_book_id, user_id_vo)
 
         if not book:
             logger.error(
                 "book_not_found_for_reading_session_push",
-                client_book_id=client_book_id,
+                ereader_book_id=ereader_book_id,
             )
-            raise BookNotFoundError(client_book_id)
+            raise BookNotFoundError(ereader_book_id)
 
         book_locations = await read_stored_epub(
             book, self.file_repository, self.book_locations_service

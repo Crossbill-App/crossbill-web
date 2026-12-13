@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_
 
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.reading.value_objects.highlight_label import LabelableColor
+from src.infrastructure.common.ereader_book_id import EreaderBookIdField
 from src.infrastructure.reading.schemas.bookmark_schemas import Bookmark
 from src.infrastructure.tagging.schemas.tag_schemas import (
     TagGroupInBook,
@@ -194,12 +195,7 @@ class Highlight(HighlightResponseBase):
 class HighlightPushRequest(BaseModel):
     """Schema for a Push of one book's highlights from KOReader."""
 
-    client_book_id: str = Field(
-        ...,
-        min_length=1,
-        max_length=255,
-        description="Client-provided stable book identifier for deduplication",
-    )
+    ereader_book_id: EreaderBookIdField
     device_id: PushDeviceId | None = Field(
         None, description="Identifier of the device the highlights come from"
     )
@@ -274,7 +270,7 @@ class BookDetails(BaseModel):
     """Schema for detailed Book response with chapters and highlights."""
 
     id: int
-    client_book_id: str | None = None
+    ereader_book_id: str | None = None
     title: str
     author: str | None
     isbn: str | None

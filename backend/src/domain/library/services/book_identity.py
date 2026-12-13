@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from src.domain.library.exceptions import InvalidEbookError
 
 
-def koreader_client_book_id(title: str, authors: Sequence[str]) -> str:
-    """The ``client_book_id`` the KOReader plugin would send for this book.
+def ereader_book_id_for(title: str, authors: Sequence[str]) -> str:
+    """The E-reader Book ID the KOReader plugin would send for this book.
 
     Reproduces the plugin's ``md5("title|author")``, so a book imported on the web
     is the book the plugin later syncs into.
@@ -26,7 +26,7 @@ def book_title_for(metadata_title: str | None, file_name: str | None) -> str:
     """
     title = _title_for(metadata_title, file_name)
     # Refused rather than replaced: whether KOReader trims a blank title, and so
-    # which client book id the plugin hashes for it, is unconfirmed.
+    # which E-reader Book ID the plugin hashes for it, is unconfirmed.
     if not title.strip():
         raise InvalidEbookError("its title is blank", ebook_type="EPUB")
     return title

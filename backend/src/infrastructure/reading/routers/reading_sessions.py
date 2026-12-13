@@ -104,14 +104,14 @@ async def push_reading_sessions(
 
     \f
     Args:
-        request: The book's client_book_id and its Reading Sessions
+        request: The book's E-reader Book ID and its Reading Sessions
         use_case: ReadingSessionPushUseCase injected via dependency container
 
     Returns:
         ReadingSessionPushResponse with the Push's counts
 
     Raises:
-        BookNotFoundError: If no book matches client_book_id (answers 404)
+        BookNotFoundError: If no book has this E-reader Book ID (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     reading_sessions = [
@@ -132,7 +132,7 @@ async def push_reading_sessions(
     ]
 
     result = await use_case.push_reading_sessions(
-        client_book_id=request.client_book_id,
+        ereader_book_id=request.ereader_book_id,
         reading_sessions=reading_sessions,
         user_id=current_user.id.value,
     )

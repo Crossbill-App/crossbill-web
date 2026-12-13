@@ -72,7 +72,7 @@ def _build_book_with_counts_schema(view: BookWithCountsView) -> BookWithHighligh
     """Build the list-row schema shared by the library and recent-books lists."""
     return BookWithHighlightCount(
         id=view.id,
-        client_book_id=view.client_book_id,
+        ereader_book_id=view.ereader_book_id,
         title=view.title,
         author=view.author,
         isbn=view.isbn,
@@ -104,7 +104,7 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
     """
     return BookDetails(
         id=view.id,
-        client_book_id=view.client_book_id,
+        ereader_book_id=view.ereader_book_id,
         title=view.title,
         author=view.author,
         isbn=view.isbn,
@@ -208,7 +208,7 @@ async def create_book_from_epub(
     book = await use_case.create_book_from_epub(content, epub.filename, current_user.id)
     return Book(
         id=book.id.value,
-        client_book_id=book.client_book_id,
+        ereader_book_id=book.ereader_book_id,
         title=book.title,
         author=book.author,
         isbn=book.isbn,

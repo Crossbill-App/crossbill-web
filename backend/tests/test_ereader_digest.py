@@ -35,12 +35,12 @@ async def _add_digest(
 
 @pytest.fixture
 async def digest_book(db_session: AsyncSession, test_user: Book) -> Book:
-    """A book identified by client_book_id."""
+    """A book identified by its E-reader Book ID."""
     return await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
         title="Digest Book",
-        client_book_id="client-abc",
+        ereader_book_id="client-abc",
     )
 
 
@@ -146,7 +146,7 @@ async def test_book_with_zero_digest_returns_empty_list(
     assert response.json()["items"] == []
 
 
-async def test_unknown_client_book_id_returns_404(plugin_client: AsyncClient) -> None:
+async def test_unknown_ereader_book_id_returns_404(plugin_client: AsyncClient) -> None:
     response = await plugin_client.get("/api/v1/ereader/books/does-not-exist/digest")
 
     assert response.status_code == 404

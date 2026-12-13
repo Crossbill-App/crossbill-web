@@ -22,10 +22,12 @@ class _BookByIdLookup(Protocol):
     async def find_by_id(self, book_id: BookId, user_id: UserId) -> Book | None: ...
 
 
-class _BookByClientIdLookup(Protocol):
-    """Minimal book-repository surface needed to load a book by client id."""
+class _BookByEreaderBookIdLookup(Protocol):
+    """Minimal book-repository surface needed to load a book by its E-reader Book ID."""
 
-    async def find_by_client_book_id(self, client_book_id: str, user_id: UserId) -> Book | None: ...
+    async def find_by_ereader_book_id(
+        self, ereader_book_id: str, user_id: UserId
+    ) -> Book | None: ...
 
 
 class _FlashcardByIdLookup(Protocol):
@@ -93,15 +95,15 @@ async def require_flashcard(
     return flashcard
 
 
-async def require_book_by_client_id(
-    book_repository: _BookByClientIdLookup,
-    client_book_id: str,
+async def require_book_by_ereader_book_id(
+    book_repository: _BookByEreaderBookIdLookup,
+    ereader_book_id: str,
     user_id: UserId,
 ) -> Book:
-    """Load a user's book by client id, raising ``BookNotFoundError`` when absent."""
-    book = await book_repository.find_by_client_book_id(client_book_id, user_id)
+    """Load a user's book by its E-reader Book ID, raising ``BookNotFoundError`` when absent."""
+    book = await book_repository.find_by_ereader_book_id(ereader_book_id, user_id)
     if book is None:
-        raise BookNotFoundError(client_book_id)
+        raise BookNotFoundError(ereader_book_id)
     return book
 
 

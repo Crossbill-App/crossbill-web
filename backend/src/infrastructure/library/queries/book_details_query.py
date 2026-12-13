@@ -70,7 +70,7 @@ class BookDetailsQuery:
 
         return BookDetailsView(
             id=book.id,
-            client_book_id=book.client_book_id,
+            ereader_book_id=book.ereader_book_id,
             title=book.title,
             author=book.author,
             isbn=book.isbn,

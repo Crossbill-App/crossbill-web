@@ -25,19 +25,19 @@ class EreaderDigestQuery:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list_for_client_book(
-        self, client_book_id: str, user_id: UserId
+    async def list_for_ereader_book(
+        self, ereader_book_id: str, user_id: UserId
     ) -> tuple[EreaderChapterDigestView, ...] | None:
         """Return the chapters that have a digest, or ``None`` if no such book."""
-        book_id = await self._resolve_book(client_book_id, user_id)
+        book_id = await self._resolve_book(ereader_book_id, user_id)
         if book_id is None:
             return None
         return await self._fetch_digest(book_id)
 
-    async def _resolve_book(self, client_book_id: str, user_id: UserId) -> int | None:
-        """Resolve the client-side book id to the user's book."""
+    async def _resolve_book(self, ereader_book_id: str, user_id: UserId) -> int | None:
+        """Find the user's book by its E-reader Book ID."""
         stmt = select(BookORM.id).where(
-            BookORM.client_book_id == client_book_id,
+            BookORM.ereader_book_id == ereader_book_id,
             BookORM.user_id == user_id.value,
         )
         return (await self.db.execute(stmt)).scalar_one_or_none()

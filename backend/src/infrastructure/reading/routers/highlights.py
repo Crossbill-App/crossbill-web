@@ -79,7 +79,7 @@ async def push_highlights(
     """
     Store a Push of one book's highlights from KOReader.
 
-    Adds highlights to the book with ``client_book_id``, with automatic deduplication.
+    Adds highlights to the book its E-reader Book ID names, with automatic deduplication.
     Duplicates are identified by book and highlighted text alone: a highlight's
     timestamps say when the e-reader made and edited it, and take no part in
     deciding whether it is the same highlight.
@@ -93,14 +93,14 @@ async def push_highlights(
 
     \f
     Args:
-        request: The book's client_book_id, its highlights and the ids to withhold
+        request: The book's E-reader Book ID, its highlights and the ids to withhold
         use_case: HighlightPushUseCase injected via dependency container
 
     Returns:
         HighlightPushResponse with the Push's counts
 
     Raises:
-        BookNotFoundError: If no book matches client_book_id (answers 404)
+        BookNotFoundError: If no book has this E-reader Book ID (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
     highlights = [
@@ -119,7 +119,7 @@ async def push_highlights(
     ]
 
     result = await use_case.push_highlights(
-        client_book_id=request.client_book_id,
+        ereader_book_id=request.ereader_book_id,
         highlights=highlights,
         user_id=current_user.id.value,
         device_id=request.device_id,

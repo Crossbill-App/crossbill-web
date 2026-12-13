@@ -207,7 +207,7 @@ async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revive
 QUOTE = "Nothing else in the house moved"
 QUOTE_START = "/body/DocFragment[1]/body/div/p[4]/text().0"
 QUOTE_END = "/body/DocFragment[1]/body/div/p[4]/text().31"
-CLIENT_BOOK_ID = "client-remade"
+EREADER_BOOK_ID = "client-remade"
 
 
 async def remade_on_the_e_reader(
@@ -216,7 +216,7 @@ async def remade_on_the_e_reader(
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={
-            "client_book_id": CLIENT_BOOK_ID,
+            "client_book_id": EREADER_BOOK_ID,
             "highlights": [
                 {
                     "start_xpoint": QUOTE_START,
@@ -263,7 +263,7 @@ async def test_a_passage_remade_in_either_reader_comes_back_the_same_way(
     deleted: bool,
 ) -> None:
     book = await create_test_book(
-        db_session, user_id=test_user.id, title="Remade", client_book_id=CLIENT_BOOK_ID
+        db_session, user_id=test_user.id, title="Remade", ereader_book_id=EREADER_BOOK_ID
     )
     await attach_minimal_epub(db_session, book, storage_dir)
     gone = await create_test_highlight(

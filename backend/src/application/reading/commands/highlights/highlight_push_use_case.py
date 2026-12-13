@@ -79,7 +79,7 @@ class HighlightPushUseCase:
 
     async def push_highlights(
         self,
-        client_book_id: str,
+        ereader_book_id: str,
         highlights: list[PushedHighlight],
         user_id: int,
         device_id: str | None = None,
@@ -89,7 +89,7 @@ class HighlightPushUseCase:
         Store a KOReader Push of one book's highlights and withhold what it deleted.
 
         Args:
-            client_book_id: Book identifier from client
+            ereader_book_id: The book's E-reader Book ID
             highlights: The highlights the e-reader pushed
             user_id: User ID (primitive int, converted to value object)
             device_id: Device the whole Push comes from, stamped on every highlight created
@@ -104,19 +104,19 @@ class HighlightPushUseCase:
         """
         logger.info(
             "processing_highlight_push",
-            book_client_id=client_book_id,
+            ereader_book_id=ereader_book_id,
             highlight_count=len(highlights),
         )
 
         user_id_vo = UserId(user_id)
-        book = await self.book_repository.find_by_client_book_id(client_book_id, user_id_vo)
+        book = await self.book_repository.find_by_ereader_book_id(ereader_book_id, user_id_vo)
 
         if not book:
             logger.error(
                 "book_not_found_for_highlight_push",
-                client_book_id=client_book_id,
+                ereader_book_id=ereader_book_id,
             )
-            raise BookNotFoundError(client_book_id)
+            raise BookNotFoundError(ereader_book_id)
 
         book_id = book.id
         book_locations = await read_stored_epub(

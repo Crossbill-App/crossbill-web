@@ -25,7 +25,7 @@ def chars(start: int, end: int) -> CharacterRange:
 @pytest.fixture
 async def book(db_session: AsyncSession, test_user: User) -> Book:
     return await create_test_book(
-        db_session, test_user.id, title="Ordered Book", client_book_id="ordered"
+        db_session, test_user.id, title="Ordered Book", ereader_book_id="ordered"
     )
 
 

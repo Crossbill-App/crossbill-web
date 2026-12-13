@@ -21,6 +21,7 @@ from src.infrastructure.common.client_version import (
     require_koreader_plugin,
 )
 from src.infrastructure.common.di import inject_use_case
+from src.infrastructure.common.ereader_book_id import EreaderBookIdPath
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ereader_flashcard_schemas import (
     EreaderFlashcard,
@@ -47,7 +48,7 @@ router = APIRouter(
     status_code=status.HTTP_200_OK,
 )
 async def get_ereader_book_flashcards(
-    client_book_id: str,
+    ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
     use_case: GetEreaderBookFlashcardsUseCase = Depends(
@@ -57,9 +58,9 @@ async def get_ereader_book_flashcards(
     """Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
 
     The e-reader shows a new card, or one whose `due` has passed by its own clock.
-    Raises 404 if no book matches client_book_id.
+    Raises 404 if no book has this E-reader Book ID.
     """
-    view = await use_case.get_flashcards(client_book_id, current_user.id, now)
+    view = await use_case.get_flashcards(ereader_book_id, current_user.id, now)
     return EreaderFlashcards(
         review_at_session_start=view.review_at_session_start,
         fetched_at=now,

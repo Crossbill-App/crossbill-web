@@ -183,7 +183,7 @@ class TestHighlightPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             result = await push_highlights(plugin_client, "book-1", "first idea", "second idea")
@@ -205,7 +205,7 @@ class TestHighlightPush:
         in a book on every Push -- the job would find them current and skip, but
         only after a queue round trip each.
         """
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             await push_highlights(plugin_client, "book-1", "first idea")
@@ -225,7 +225,7 @@ class TestHighlightPush:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Five highlights at two per slice is three jobs, and the batch says three."""
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
         monkeypatch.setattr(SLICE_SIZE, 2)
 
         with embeddings_enabled():
@@ -246,7 +246,7 @@ class TestHighlightPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
         job_queue.fail_after = 0
 
         with embeddings_enabled():
@@ -265,7 +265,7 @@ class TestHighlightPush:
         create_book: CreateBookFunc,
     ) -> None:
         """The web delete took the embedding with it, so reviving the row must bring it back."""
-        book = await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        book = await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             stored = await push_one_highlight(plugin_client, db_session, job_queue)
@@ -290,7 +290,7 @@ class TestHighlightPush:
         create_book: CreateBookFunc,
     ) -> None:
         """Withholding a highlight never touched its embedding."""
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             stored = await push_one_highlight(plugin_client, db_session, job_queue)
@@ -302,7 +302,7 @@ class TestHighlightPush:
     async def test_a_push_that_creates_nothing_enqueues_nothing(
         self, plugin_client: AsyncClient, job_queue: FakeJobQueue, create_book: CreateBookFunc
     ) -> None:
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             await push_highlights(plugin_client, "book-1", "first idea")

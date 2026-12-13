@@ -24,7 +24,7 @@ from src.domain.library.exceptions import (
     InvalidEbookError,
     UnreadableEpubError,
 )
-from src.domain.library.services.book_identity import book_title_for, koreader_client_book_id
+from src.domain.library.services.book_identity import book_title_for, ereader_book_id_for
 
 # The width of the books.language column.
 _MAX_LANGUAGE_LENGTH = 10
@@ -70,7 +70,7 @@ class CreateBookFromEpubUseCase:
         file_name: str | None,
         user_id: UserId,
         *,
-        client_book_id: str | None = None,
+        ereader_book_id: str | None = None,
         page_count: int | None = None,
     ) -> Book:
         """Create the book with its EPUB and everything derived from it.
@@ -82,12 +82,12 @@ class CreateBookFromEpubUseCase:
         parsed = await asyncio.to_thread(self.epub_parser.parse_epub, content)
         metadata = parsed.metadata
         title = book_title_for(metadata.title, file_name)
-        client_book_id = self._resolve_client_book_id(
-            client_book_id, koreader_client_book_id(title, metadata.authors)
+        ereader_book_id = self._resolve_ereader_book_id(
+            ereader_book_id, ereader_book_id_for(title, metadata.authors)
         )
 
-        if await self.book_repository.find_by_client_book_id(client_book_id, user_id) is not None:
-            raise BookAlreadyExistsError(client_book_id)
+        if await self.book_repository.find_by_ereader_book_id(ereader_book_id, user_id) is not None:
+            raise BookAlreadyExistsError(ereader_book_id)
         derived = await asyncio.to_thread(self._derive, content, parsed)
 
         language = metadata.language
@@ -96,7 +96,7 @@ class CreateBookFromEpubUseCase:
             title=title,
             total_characters=derived.locations.length,
             offsets_version=self.book_locations_service.rule_version,
-            client_book_id=client_book_id,
+            ereader_book_id=ereader_book_id,
             author="\n".join(metadata.authors) or None,
             language=language if language and len(language) <= _MAX_LANGUAGE_LENGTH else None,
             page_count=page_count,
@@ -151,13 +151,13 @@ class CreateBookFromEpubUseCase:
         await self.file_repository.delete_cover(book.cover_file)
 
     @staticmethod
-    def _resolve_client_book_id(device_id: str | None, file_id: str) -> str:
-        if device_id is None:
-            return file_id
-        if device_id != file_id:
+    def _resolve_ereader_book_id(sent: str | None, from_metadata: str) -> str:
+        if sent is None:
+            return from_metadata
+        if sent != from_metadata:
             logger.warning(
-                "client_book_id_mismatch",
-                device_client_book_id=device_id,
-                file_client_book_id=file_id,
+                "ereader_book_id_mismatch",
+                sent_ereader_book_id=sent,
+                metadata_ereader_book_id=from_metadata,
             )
-        return device_id
+        return sent

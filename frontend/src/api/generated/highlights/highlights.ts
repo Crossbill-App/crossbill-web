@@ -63,7 +63,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * Store a Push of one book's highlights from KOReader.
  *
- * Adds highlights to the book with ``client_book_id``, with automatic deduplication.
+ * Adds highlights to the book its E-reader Book ID names, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
  * timestamps say when the e-reader made and edited it, and take no part in
  * deciding whether it is the same highlight.

@@ -167,7 +167,7 @@ def _book_view(
     """Map a book row and its counts to the view DTO."""
     return BookWithCountsView(
         id=row.id,
-        client_book_id=row.client_book_id,
+        ereader_book_id=row.ereader_book_id,
         title=row.title,
         author=row.author,
         isbn=row.isbn,

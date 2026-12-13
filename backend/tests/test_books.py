@@ -511,14 +511,14 @@ class TestHighlightPushWithSoftDelete:
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that a Push does not recreate soft-deleted highlights."""
-        # Create book with soft-deleted highlight and matching client_book_id
+        # Create book with soft-deleted highlight and matching ereader_book_id
         book = await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Test Book",
             author="Test Author",
             isbn="1234567890",
-            client_book_id="test-client-book-id",
+            ereader_book_id="test-client-book-id",
         )
         await attach_minimal_epub(db_session, book, storage_dir)
         await create_test_highlight(
@@ -566,7 +566,7 @@ class TestHighlightPushWithSoftDelete:
             user_id=DEFAULT_USER_ID,
             title="Test Book",
             author="Test Author",
-            client_book_id="test-client-book-id-2",
+            ereader_book_id="test-client-book-id-2",
         )
         await attach_minimal_epub(db_session, book, storage_dir)
 
@@ -1141,11 +1141,13 @@ def parse_stamp(value: object) -> datetime:
 class TestBookLastSynced:
     """A book's ``last_synced`` records that a device successfully sent its data."""
 
-    async def _list_row(self, client: AsyncClient, client_book_id: str) -> dict[str, object]:
+    async def _list_row(self, client: AsyncClient, ereader_book_id: str) -> dict[str, object]:
         """Read one book back off the library list, where the stamp is exposed."""
         response = await client.get("/api/v1/books/")
         assert response.status_code == status.HTTP_200_OK
-        rows = [row for row in response.json()["items"] if row["client_book_id"] == client_book_id]
+        rows = [
+            row for row in response.json()["items"] if row["ereader_book_id"] == ereader_book_id
+        ]
         assert len(rows) == 1
         return rows[0]
 
@@ -1153,7 +1155,7 @@ class TestBookLastSynced:
         self, client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
         """Creating a book is not a sync: nothing has been sent for it yet."""
-        await create_book({"client_book_id": "never-synced", "title": "Never Synced"})
+        await create_book({"ereader_book_id": "never-synced", "title": "Never Synced"})
 
         row = await self._list_row(client, "never-synced")
 
@@ -1166,7 +1168,7 @@ class TestBookLastSynced:
         create_book: CreateBookFunc,
     ) -> None:
         """A successful highlight Push records when the device sent it."""
-        await create_book({"client_book_id": "synced-book", "title": "Synced Book"})
+        await create_book({"ereader_book_id": "synced-book", "title": "Synced Book"})
 
         pushed = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -1197,7 +1199,7 @@ class TestBookLastSynced:
         create_book: CreateBookFunc,
     ) -> None:
         """A Push of only reading sessions stamps last_synced too."""
-        await create_book({"client_book_id": "session-book", "title": "Session Book"})
+        await create_book({"ereader_book_id": "session-book", "title": "Session Book"})
 
         pushed = await plugin_client.post(
             "/api/v1/reading_sessions/sync",
@@ -1226,7 +1228,7 @@ class TestBookLastSynced:
         create_book: CreateBookFunc,
     ) -> None:
         """A device with a wrong clock cannot dictate where the book sorts."""
-        await create_book({"client_book_id": "clock-skew", "title": "Clock Skew"})
+        await create_book({"ereader_book_id": "clock-skew", "title": "Clock Skew"})
 
         pushed = await plugin_client.post(
             "/api/v1/reading_sessions/sync",

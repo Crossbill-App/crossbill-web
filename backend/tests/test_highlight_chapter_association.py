@@ -21,7 +21,7 @@ from tests.conftest import (
     create_test_chapter,
 )
 
-CLIENT_BOOK_ID = "chaptered-book"
+EREADER_BOOK_ID = "chaptered-book"
 IN_CHAPTER_ONE = "/body/DocFragment[1]/body/div/p[1]/text()"
 IN_CHAPTER_TWO = "/body/DocFragment[2]/body/div/p[1]/text()"
 CHAPTER_ONE_STARTS_AT = CharacterOffset(11)
@@ -48,7 +48,7 @@ async def chapters(
         db_session=db_session,
         user_id=test_user.id,
         title="Chaptered",
-        client_book_id=CLIENT_BOOK_ID,
+        ereader_book_id=EREADER_BOOK_ID,
     )
     await attach_minimal_epub(db_session, book, storage_dir)
     rows = [
@@ -76,7 +76,7 @@ async def pushed(
     """Push the highlights and answer the chapter each was stored under, by its text."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
-        json={"client_book_id": CLIENT_BOOK_ID, "highlights": list(highlights)},
+        json={"client_book_id": EREADER_BOOK_ID, "highlights": list(highlights)},
     )
     assert response.status_code == 200, response.text
     assert response.json()["highlights_created"] == len(highlights)

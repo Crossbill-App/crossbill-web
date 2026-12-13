@@ -265,7 +265,7 @@ class TestOneBackfillAtATime:
         backfill reject the batch a Push opens, and the pushed highlights
         would go unembedded until the next reconcile.
         """
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             backfill = await client.post("/api/v1/semantic/backfill")
@@ -319,7 +319,7 @@ class TestActiveBackfillEndpoint:
         job_queue: FakeJobQueue,
         create_book: CreateBookFunc,
     ) -> None:
-        await create_book({"client_book_id": "book-1", "title": "Crime and Punishment"})
+        await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
             await push_highlights(plugin_client, "book-1", "just pushed")

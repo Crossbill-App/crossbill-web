@@ -314,6 +314,14 @@ When two e-readers edit the same highlight, the newer edit wins.
 _Avoid_: client, device (that is any reader, see Device), KOReader (when
 speaking of the role rather than the software)
 
+**E-reader Book ID**:
+The id an e-reader names a Book by, since it does not know Crossbill's own.
+The KOReader plugin computes it from the book's title and authors, so an EPUB
+uploaded in the browser gets the same one. Every Push and pull of an e-reader
+finds the Book by it, and a User has at most one Book with a given E-reader
+Book ID.
+_Avoid_: client book id, client id
+
 **Device**:
 Whichever reader sent something: an e-reader, told apart from the others by
 its own id, or the Web Reader. A Highlight records the device it was made on,

@@ -22,7 +22,7 @@ from tests.conftest import (
 
 pytestmark = pytest.mark.usefixtures("unfuzzed_scheduler")
 
-CLIENT_BOOK_ID = "device-book"
+EREADER_BOOK_ID = "device-book"
 T = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 NOW = T + timedelta(days=10)
 
@@ -30,13 +30,13 @@ NOW = T + timedelta(days=10)
 @pytest.fixture
 async def device_book(db_session: AsyncSession, test_user: models.User) -> models.Book:
     return await create_test_book(
-        db_session, test_user.id, "Device Book", client_book_id=CLIENT_BOOK_ID
+        db_session, test_user.id, "Device Book", ereader_book_id=EREADER_BOOK_ID
     )
 
 
-async def fetch(plugin_client: AsyncClient, client_book_id: str = CLIENT_BOOK_ID) -> Response:
+async def fetch(plugin_client: AsyncClient, ereader_book_id: str = EREADER_BOOK_ID) -> Response:
     with readers_now(NOW):
-        return await plugin_client.get(f"/api/v1/ereader/books/{client_book_id}/flashcards")
+        return await plugin_client.get(f"/api/v1/ereader/books/{ereader_book_id}/flashcards")
 
 
 async def fetched(plugin_client: AsyncClient) -> dict[str, Any]:
@@ -160,7 +160,7 @@ class TestFetchFlashcards:
         self, plugin_client: AsyncClient, db_session: AsyncSession, other_user: models.User
     ) -> None:
         their_book = await create_test_book(
-            db_session, other_user.id, "Their Book", client_book_id="their-book"
+            db_session, other_user.id, "Their Book", ereader_book_id="their-book"
         )
         await create_test_flashcard(db_session, their_book)
 

@@ -20,7 +20,7 @@ class BookWithCountsView:
     """A book as the library lists render it, with its highlight, card and note counts."""
 
     id: int
-    client_book_id: str | None
+    ereader_book_id: str | None
     title: str
     author: str | None
     isbn: str | None

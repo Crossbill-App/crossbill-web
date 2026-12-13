@@ -69,7 +69,7 @@ class Book(BookBase):
     """Schema for Book response."""
 
     id: int
-    client_book_id: str | None = None
+    ereader_book_id: str | None = None
     created_at: datetime
     updated_at: datetime
     last_viewed: datetime | None = None
@@ -81,7 +81,7 @@ class BookWithHighlightCount(BaseModel):
     """Schema for Book with highlight, flashcard and note counts."""
 
     id: int
-    client_book_id: str | None = None
+    ereader_book_id: str | None = None
     title: str
     author: str | None
     isbn: str | None

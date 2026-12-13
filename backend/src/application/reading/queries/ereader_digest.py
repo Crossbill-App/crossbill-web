@@ -30,10 +30,10 @@ class EreaderChapterDigestView:
 
 
 class EreaderDigestQueryProtocol(Protocol):
-    """Port for reading a book's digest by its client-side id."""
+    """Port for reading a book's digest by its E-reader Book ID."""
 
-    async def list_for_client_book(
-        self, client_book_id: str, user_id: UserId
+    async def list_for_ereader_book(
+        self, ereader_book_id: str, user_id: UserId
     ) -> tuple[EreaderChapterDigestView, ...] | None:
         """Return the chapters that have a digest, or ``None`` if no such book."""
         ...
