@@ -33,7 +33,7 @@ async def repush_edited_highlight(
 ) -> models.Highlight:
     """Push a highlight, then push it again as a device has since edited it.
 
-    Returns the stored row, of which the second Push sent a Duplicate.
+    Returns the stored row; the second Push sends a Duplicate of it.
     """
     await create_book({"client_book_id": client_book_id, "title": client_book_id})
 
@@ -1265,8 +1265,8 @@ class TestHighlightPushWithholding:
         book, ids = pushed_book
 
         # The device pushes its whole set again, so the Withheld highlight's own
-        # text arrives alongside its ID to withhold. Withholding runs first, so that text
-        # counts as the Duplicate it is instead of reviving the highlight.
+        # text arrives alongside its ID to withhold. Withholding runs first, so that text is
+        # an unflagged Duplicate of a Withheld highlight and leaves it Withheld.
         result = await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
 
         assert result["highlights_removed"] == 1

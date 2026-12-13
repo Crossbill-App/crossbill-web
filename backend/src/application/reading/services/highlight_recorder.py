@@ -28,8 +28,8 @@ logger = structlog.get_logger(__name__)
 class PlacedHighlight:
     """A highlight a reader made, already placed in the book's EPUB.
 
-    ``revive`` says the reader marked the passage on purpose, so the stored highlight it
-    is a Duplicate of comes back rather than staying gone when deleted or Withheld.
+    ``revive`` says the reader marked the passage on purpose, so a Duplicate of a deleted
+    or Withheld highlight brings it back.
     """
 
     text: str

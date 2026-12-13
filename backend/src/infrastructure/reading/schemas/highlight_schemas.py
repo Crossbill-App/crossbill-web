@@ -93,8 +93,8 @@ class HighlightPushItem(HighlightBase):
         description=(
             "True when the device created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
-            "push of the text of a Withheld highlight, or of one deleted on the web, brings that "
-            "highlight back; an unflagged one is a Duplicate that leaves it gone."
+            "Duplicate of a Withheld highlight, or of one deleted on the web, brings that "
+            "highlight back; an unflagged one leaves it gone."
         ),
     )
 
