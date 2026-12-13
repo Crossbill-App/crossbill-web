@@ -68,7 +68,7 @@ async def list_first_session_highlights(query: ReadingSessionQuery, book: Book) 
     return [h.text for h in page.reading_sessions[0].highlights]
 
 
-async def test_missing_book_is_distinguished_from_a_book_without_sessions(
+async def test_missing_book_is_distinguished_from_a_book_without_reading_sessions(
     query: ReadingSessionQuery, test_book: Book
 ) -> None:
     empty = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID), 30, 0)
@@ -88,7 +88,7 @@ async def test_another_users_book_is_invisible(
     assert await query.list_for_book(BookId(test_book.id), UserId(other_user.id), 30, 0) is None
 
 
-async def test_sessions_are_paginated_newest_first_with_an_unpaginated_total(
+async def test_reading_sessions_are_paginated_newest_first_with_an_unpaginated_total(
     query: ReadingSessionQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     base = datetime(2024, 1, 1, tzinfo=UTC)
@@ -102,7 +102,7 @@ async def test_sessions_are_paginated_newest_first_with_an_unpaginated_total(
     assert [s.start_time.day for s in page.reading_sessions] == [2, 1]
 
 
-async def test_sessions_of_another_book_are_excluded(
+async def test_reading_sessions_of_another_book_are_excluded(
     query: ReadingSessionQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     other_book = await create_test_book(

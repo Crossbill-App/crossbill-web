@@ -32,7 +32,7 @@ def stretch(start: datetime, minutes: int) -> ReadingStretch:
     )
 
 
-def test_the_reading_ends_when_the_last_session_ends_not_when_the_last_one_starts(
+def test_the_reading_ends_when_the_last_reading_session_ends_not_when_the_last_one_starts(
     calculator: ReadingStatisticsCalculator,
 ) -> None:
     """Sessions from two devices can overlap, and the later start can end first."""

@@ -70,7 +70,7 @@ async def add_sessions_either_side_of_utc_midnight(db_session: AsyncSession, boo
 class TestGetBookStatistics:
     """GET /api/v1/books/{book_id}/statistics."""
 
-    async def test_totals_every_session_of_the_book(
+    async def test_totals_every_reading_session_of_the_book(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         test_book.total_characters = CharacterOffset(4000)
@@ -99,7 +99,7 @@ class TestGetBookStatistics:
         assert body["span_days"] == 4
         assert body["progress_percent"] == 75
 
-    async def test_reading_time_is_the_page_views_time_on_screen_not_the_sessions_span(
+    async def test_reading_time_is_the_page_views_time_on_screen_not_the_reading_sessions_span(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         """The flicked-past page counts too: it was on screen, only too briefly to read."""
@@ -217,7 +217,7 @@ class TestBookActivityGrid:
             "2024-03-03",
         ]
 
-    async def test_pages_paged_back_over_in_one_session_count_once(
+    async def test_pages_paged_back_over_in_one_reading_session_count_once(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         session = await create_test_reading_session(

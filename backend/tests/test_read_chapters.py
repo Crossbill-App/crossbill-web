@@ -113,7 +113,7 @@ async def test_a_chapter_is_read_once_80_percent_of_its_text_was_read(
     assert await read_states(client, test_book) == {"Short": "not_read", "Enough": "read"}
 
 
-async def test_coverage_is_the_union_of_sessions_on_every_device(
+async def test_coverage_is_the_union_of_reading_sessions_on_every_device(
     client: AsyncClient, db_session: AsyncSession, test_book: Book, session: ReadingSession
 ) -> None:
     await lay_out_book(db_session, test_book, One=(0, 600))

@@ -47,7 +47,7 @@ async def create_minutes_on_screen(
     await create_test_page_view(db_session, session, 0, 1500, seconds=minutes * 60)
 
 
-async def test_missing_book_is_distinguished_from_a_book_without_sessions(
+async def test_missing_book_is_distinguished_from_a_book_without_reading_sessions(
     query: BookStatisticsQuery, test_book: Book
 ) -> None:
     empty = await query.get_statistics(BookId(test_book.id), UserId(DEFAULT_USER_ID), TODAY, UTC)
@@ -69,7 +69,7 @@ async def test_another_users_book_is_invisible(
     )
 
 
-async def test_sessions_are_summed_across_the_book(
+async def test_reading_sessions_are_summed_across_the_book(
     query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     for day, minutes in [(1, 30), (5, 10)]:
@@ -86,7 +86,7 @@ async def test_sessions_are_summed_across_the_book(
     assert statistics.span_days == 5
 
 
-async def test_sessions_of_another_book_or_another_user_are_excluded(
+async def test_reading_sessions_of_another_book_or_another_user_are_excluded(
     query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book, other_user: User
 ) -> None:
     other_book = await create_test_book(
@@ -105,7 +105,7 @@ async def test_sessions_of_another_book_or_another_user_are_excluded(
     assert statistics.total_reading_seconds == 30 * 60
 
 
-async def test_progress_is_measured_from_the_latest_sessions_stop(
+async def test_progress_is_measured_from_the_latest_reading_sessions_stop(
     query: BookStatisticsQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     await set_length(db_session, test_book, 2000)

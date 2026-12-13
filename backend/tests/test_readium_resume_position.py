@@ -132,7 +132,7 @@ async def test_a_browser_position_is_answered_with_the_locator_the_navigator_sen
     assert answer["recorded_at"] == NOON_ON_THE_WIRE
 
 
-async def test_a_device_session_is_answered_with_the_caret_locator_of_its_stop(
+async def test_a_device_reading_session_is_answered_with_the_caret_locator_of_its_stop(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -152,7 +152,7 @@ async def test_a_device_session_is_answered_with_the_caret_locator_of_its_stop(
     assert answer["recorded_at"] == NOON_ON_THE_WIRE
 
 
-async def test_a_device_session_later_than_the_browser_position_wins_from_one_parse(
+async def test_a_device_reading_session_later_than_the_browser_position_wins_from_one_parse(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -172,7 +172,7 @@ async def test_a_device_session_later_than_the_browser_position_wins_from_one_pa
     assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
 
 
-async def test_a_browser_position_later_than_the_device_session_wins_without_a_parse(
+async def test_a_browser_position_later_than_the_device_reading_session_wins_without_a_parse(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -192,7 +192,7 @@ async def test_a_browser_position_later_than_the_device_session_wins_without_a_p
     assert observed_book_locations.opens == 0
 
 
-async def test_the_latest_of_several_device_sessions_is_the_one_answered(
+async def test_the_latest_of_several_device_reading_sessions_is_the_one_answered(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -214,7 +214,7 @@ async def test_the_latest_of_several_device_sessions_is_the_one_answered(
     assert moment(answer) == NOON + timedelta(hours=1)
 
 
-async def test_the_last_written_of_two_sessions_ending_together_is_the_one_answered(
+async def test_the_last_written_of_two_reading_sessions_ending_together_is_the_one_answered(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -252,7 +252,7 @@ async def test_a_tie_goes_to_the_browsers_own_locator(
     assert answer["locator"] == BROWSER_LOCATOR
 
 
-async def test_a_session_the_web_reader_wrote_is_no_device_candidate(
+async def test_a_reading_session_the_web_reader_wrote_is_no_device_candidate(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,
@@ -294,7 +294,7 @@ async def test_another_users_position_on_this_book_is_not_answered(
     assert moment(answer) == NOON
 
 
-async def test_another_users_session_on_this_book_is_not_answered(
+async def test_another_users_reading_session_on_this_book_is_not_answered(
     client: AsyncClient,
     db_session: AsyncSession,
     test_user: models.User,

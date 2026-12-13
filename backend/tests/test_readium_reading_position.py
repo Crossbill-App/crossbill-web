@@ -509,7 +509,7 @@ async def test_a_page_view_is_stored_with_its_place_and_time(
     assert stored.duration_ms == 40_000
 
 
-async def test_a_write_without_page_views_stores_the_position_and_no_session(
+async def test_a_write_without_page_views_stores_the_position_and_no_reading_session(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     await accepted(client, readable_book, locator(CH1_HREF, quote=CH1_QUOTE))
@@ -518,7 +518,7 @@ async def test_a_write_without_page_views_stores_the_position_and_no_session(
     assert await stored_sessions(db_session, readable_book) == []
 
 
-async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the_last_shown_starts(
+async def test_the_first_page_views_begin_a_reading_session_stopped_where_the_last_shown_starts(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     await send(
@@ -534,7 +534,7 @@ async def test_the_first_page_views_begin_a_web_reader_session_stopped_where_the
     assert (session.stop_xpoint, session.stop_offset) == (CH2_XPOINT, CharacterOffset(193))
 
 
-async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(
+async def test_a_reading_session_stops_where_the_last_page_shown_starts_though_the_reader_went_back(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     await send(client, readable_book, clock, [in_chapter_two(10_000, 10_000)])
@@ -550,7 +550,7 @@ async def test_a_session_stops_where_the_last_page_shown_starts_though_the_reade
 
 
 @pytest.mark.parametrize(("gap", "sessions"), [(IDLE_SECONDS, 1), (IDLE_SECONDS + 1, 2)])
-async def test_page_views_extend_the_latest_session_up_to_the_idle_gap_after_it_ended(
+async def test_page_views_extend_the_latest_reading_session_up_to_the_idle_gap_after_it_ended(
     client: AsyncClient,
     db_session: AsyncSession,
     readable_book: models.Book,
@@ -567,7 +567,7 @@ async def test_page_views_extend_the_latest_session_up_to_the_idle_gap_after_it_
     assert len(await stored_page_views(db_session)) == 2
 
 
-async def test_a_page_view_shown_before_the_latest_session_began_is_refused(
+async def test_a_page_view_shown_before_the_latest_reading_session_began_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
     """Another tab's write began a session since: the late Page View is assigned to none."""
@@ -725,7 +725,7 @@ async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the
 
 
 # The default Page View shows chapter one's characters [44, 182).
-async def test_a_session_is_linked_to_the_highlights_on_its_page_views(
+async def test_a_reading_session_is_linked_to_the_highlights_on_its_page_views(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     await highlights_starting_at(db_session, a_minute_in, 20, 60, 181, 182, 200)

@@ -258,7 +258,7 @@ async def test_a_highlight_before_the_first_chapter_is_left_under_no_chapter(
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
-async def test_a_session_whose_stop_the_book_cannot_place_keeps_its_offset(
+async def test_a_reading_session_whose_stop_the_book_cannot_place_keeps_its_offset(
     db_session: AsyncSession, minimal_book: models.Book, xpoint: str
 ) -> None:
     lost = await session(db_session, minimal_book, "kobo-1", xpoint)
@@ -344,7 +344,7 @@ async def test_a_highlight_the_book_cannot_place_is_deleted_with_its_flashcards(
     assert (await db_session.scalars(select(models.Flashcard.id))).all() == []
 
 
-async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_session_kept(
+async def test_a_page_view_the_book_cannot_place_is_deleted_and_its_reading_session_kept(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
     reading_session = await session(db_session, minimal_book, "kobo-1", SESSION_END)

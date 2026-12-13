@@ -55,7 +55,7 @@ def books_by_day(activity: LibraryReadingActivity) -> dict[date, tuple[BookId, .
     return {day.day: day.book_ids for day in activity.days}
 
 
-def test_a_reader_with_no_sessions_has_no_grid(
+def test_a_reader_with_no_reading_sessions_has_no_grid(
     calculator: LibraryReadingActivityCalculator,
 ) -> None:
     assert calculator.calculate({}, RECENTLY, UTC) is None

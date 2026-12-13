@@ -73,7 +73,9 @@ class TestCreating:
         assert isinstance(session, ReadingSession)
         assert session.stop == reaching(2)
 
-    def test_a_session_without_a_page_view_is_refused_for_that_before_its_times(self) -> None:
+    def test_a_reading_session_without_a_page_view_is_refused_for_that_before_its_times(
+        self,
+    ) -> None:
         ended = STARTED - timedelta(seconds=1)
 
         assert created_from(end_time=ended) == ReadingSessionRefusal.NO_PAGE_VIEW
@@ -83,17 +85,19 @@ class TestRefusal:
     """A session is kept when its Page Views were on screen for the minimum, however long
     it ran; otherwise the refusal says why not."""
 
-    def test_a_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
+    def test_a_reading_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
         session = created_from(shown(3, seconds=60), shown(4, seconds=60))
 
         assert isinstance(session, ReadingSession)
 
-    def test_a_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
+    def test_a_reading_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
         session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
         assert session == ReadingSessionRefusal.TOO_SHORT
 
-    def test_a_short_session_that_ends_before_it_starts_is_refused_for_its_times(self) -> None:
+    def test_a_short_reading_session_that_ends_before_it_starts_is_refused_for_its_times(
+        self,
+    ) -> None:
         ended = STARTED - timedelta(seconds=1)
 
         assert created_from(shown(3, seconds=1), end_time=ended) == (
@@ -126,7 +130,7 @@ class TestExtendedSession:
         assert session.end_time == minutes_in(3.5)
         assert session.stop == reaching(5)
 
-    def test_a_session_cannot_be_begun_without_a_page_view(self) -> None:
+    def test_a_reading_session_cannot_be_begun_without_a_page_view(self) -> None:
         with pytest.raises(DomainError):
             begun_from()
 
@@ -141,7 +145,7 @@ class TestExtendedSession:
         assert session.end_time == minutes_in(6)
         assert session.stop == reaching(2)
 
-    def test_a_page_view_ending_before_the_session_does_leaves_its_end(self) -> None:
+    def test_a_page_view_ending_before_the_reading_session_does_leaves_its_end(self) -> None:
         """Two writes' times drift by their network delay, so back-to-back pages can seem
         to overlap; the end never moves back for that."""
         session = begun_from(shown(4, seconds=120, at=minutes_in(0)))
@@ -151,7 +155,7 @@ class TestExtendedSession:
         assert session.end_time == minutes_in(2)
         assert session.stop == reaching(5)
 
-    def test_a_page_view_shown_before_the_session_started_is_refused(self) -> None:
+    def test_a_page_view_shown_before_the_reading_session_started_is_refused(self) -> None:
         session = begun_from(shown(4, seconds=60, at=minutes_in(10)))
 
         with pytest.raises(DomainError):

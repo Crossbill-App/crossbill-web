@@ -71,7 +71,7 @@ async def stored_row(db_session: AsyncSession, session_id: ReadingSessionId) -> 
     return row
 
 
-async def test_extending_a_reloaded_session_leaves_the_identity_it_deduplicates_on(
+async def test_extending_a_reloaded_reading_session_leaves_the_identity_it_deduplicates_on(
     store: ReadingSessionStore, test_book: Book, db_session: AsyncSession
 ) -> None:
     """Reloaded first, as the next write finds it: on SQLite the start comes back naive."""
@@ -89,7 +89,7 @@ async def test_extending_a_reloaded_session_leaves_the_identity_it_deduplicates_
     assert (extended.start_time, extended.content_hash) == identity
 
 
-async def test_extending_a_session_that_is_gone_is_refused(
+async def test_extending_a_reading_session_that_is_gone_is_refused(
     store: ReadingSessionStore, test_book: Book
 ) -> None:
     """Not silently re-inserted under the id it claims: the row it names was deleted."""

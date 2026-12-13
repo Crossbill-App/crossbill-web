@@ -85,7 +85,7 @@ def ends_of(view: sa.Row[tuple[object, ...]]) -> tuple[Place, Place]:
     return (view.start_xpoint, view.start_offset), (view.end_xpoint, view.end_offset)
 
 
-def test_a_session_without_page_views_gets_one_spanning_its_range_for_its_whole_duration(
+def test_a_reading_session_without_page_views_gets_one_spanning_its_range_for_its_whole_duration(
     connection: sa.Connection,
 ) -> None:
     session = session_from(connection, 1, EARLIER, LATER, minutes=25)
@@ -99,7 +99,7 @@ def test_a_session_without_page_views_gets_one_spanning_its_range_for_its_whole_
     assert view.duration_ms == 25 * 60_000
 
 
-def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_in_book_order(
+def test_a_reading_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_in_book_order(
     connection: sa.Connection,
 ) -> None:
     backward = session_from(connection, 1, LATER, EARLIER, minutes=40)
@@ -113,7 +113,7 @@ def test_a_session_that_stopped_earlier_in_the_book_than_it_began_gets_its_ends_
     assert (ends_of(forward_view), forward_view.duration_ms) == ((LATER, FURTHER), 25 * 60_000)
 
 
-def test_a_session_that_already_has_page_views_is_left_as_it_is(
+def test_a_reading_session_that_already_has_page_views_is_left_as_it_is(
     connection: sa.Connection,
 ) -> None:
     session = session_from(connection, 1, EARLIER, LATER)
@@ -135,7 +135,7 @@ def test_a_session_that_already_has_page_views_is_left_as_it_is(
     assert [view.id for view in page_views_of(connection, session)] == [7]
 
 
-def test_a_session_without_page_views_or_a_stored_range_stops_the_migration(
+def test_a_reading_session_without_page_views_or_a_stored_range_stops_the_migration(
     connection: sa.Connection,
 ) -> None:
     placed = session_from(connection, 1, EARLIER, LATER)
@@ -146,7 +146,7 @@ def test_a_session_without_page_views_or_a_stored_range_stops_the_migration(
     assert page_views_of(connection, placed) == []
 
 
-def test_a_session_without_page_views_lasting_longer_than_a_day_stops_the_migration(
+def test_a_reading_session_without_page_views_lasting_longer_than_a_day_stops_the_migration(
     connection: sa.Connection,
 ) -> None:
     left_open = session_from(connection, 1, EARLIER, LATER, minutes=24 * 60 + 1)
