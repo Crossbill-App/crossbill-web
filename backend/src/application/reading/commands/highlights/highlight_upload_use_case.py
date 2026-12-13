@@ -151,7 +151,7 @@ class HighlightUploadUseCase:
             placed.append(_placed(data, Placement(xpoints, offsets), device_id))
         refused = len(highlight_data_list) - len(placed)
 
-        recorded = await self.highlight_recorder.record_highlights(book_id, user_id_vo, placed)
+        recorded = await self.highlight_recorder.record(book_id, user_id_vo, placed)
         await self._sync_device_edits_of_duplicates(placed, recorded.matched, book_id)
         await self.transaction.commit()
 

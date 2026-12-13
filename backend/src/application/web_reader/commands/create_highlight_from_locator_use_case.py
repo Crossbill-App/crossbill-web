@@ -139,7 +139,7 @@ class CreateHighlightFromLocatorUseCase:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnplaceableLocatorError("The selection covers no text of the book")
 
-        recorded = await self.highlight_recorder.record_highlights(
+        recorded = await self.highlight_recorder.record(
             book_id_vo,
             user,
             [

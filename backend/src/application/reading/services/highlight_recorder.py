@@ -49,7 +49,7 @@ class PlacedHighlight:
 
 @dataclass(frozen=True)
 class RecordedHighlights:
-    """What record_highlights stored, and the stored highlights its Duplicates matched."""
+    """What HighlightRecorder.record stored, and the stored highlights its Duplicates matched."""
 
     created: list[Highlight]
     # As they are after any revival.
@@ -89,7 +89,7 @@ class HighlightRecorder:
         self.store = store
         self.chapter_repository = chapter_repository
 
-    async def record_highlights(
+    async def record(
         self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]
     ) -> RecordedHighlights:
         """Store the highlights the book holds no copy of; of one passage, the first wins."""
