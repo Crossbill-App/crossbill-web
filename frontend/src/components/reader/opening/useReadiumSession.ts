@@ -62,13 +62,13 @@ export const useReadiumSession = (bookId: number): ReadiumSessionState => {
       if (isStale() || inFlight) return;
       inFlight = true;
       try {
-        const readiumSession = await startReadiumSession(bookId);
+        const { expires_in: expiresIn } = await startReadiumSession(bookId);
         if (isStale()) return;
         failuresRef.current = 0;
-        expiresAtRef.current = Date.now() + readiumSession.expires_in * 1000;
+        expiresAtRef.current = Date.now() + expiresIn * 1000;
         setIsRenewing(false);
         setStatus('ready');
-        schedule(refreshDelayMs(readiumSession.expires_in));
+        schedule(refreshDelayMs(expiresIn));
       } catch {
         if (isStale()) return;
         // Never having held a cookie is fatal: nothing can load without one.

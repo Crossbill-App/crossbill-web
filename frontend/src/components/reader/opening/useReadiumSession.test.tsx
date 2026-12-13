@@ -62,7 +62,7 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const expectStatus = (screen: Screen, status: ReadiumSessionState['status']) =>
   expect.element(screen.getByTestId('status')).toMatchTextContent(status);
 
-/** A mint the last Readium session wrongly sent would reach the server before this one's and be counted. */
+/** A mint the last Readium session wrongly sent would reach the server first and be counted. */
 const expectTheNextReadiumSessionToMintAfter = async (earlier: string[]) => {
   const screen = await render(<Probe />);
   await expectStatus(screen, 'ready');
