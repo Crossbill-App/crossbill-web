@@ -653,7 +653,7 @@ test('arrow keys page the chapter dialog and stop at the ends of the book', asyn
 test('a dialog stacked on the chapter dialog shadows it, and closing it restores paging', async () => {
   worker.use(
     http.post('/api/v1/chapters/:chapterId/quiz-sessions', () =>
-      HttpResponse.json({ session_id: 1, message: 'Name one thing attention filters out.' })
+      HttpResponse.json({ ai_chat_session_id: 1, message: 'Name one thing attention filters out.' })
     )
   );
   const { screen, dialog } = await openFirstChapterDialog();

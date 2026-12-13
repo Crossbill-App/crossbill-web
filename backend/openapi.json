@@ -3392,7 +3392,7 @@
     "/api/v1/chapters/{chapter_id}/quiz-sessions": {
       "post": {
         "tags": [
-          "chat"
+          "ai-chat-sessions"
         ],
         "summary": "Create Quiz Session",
         "description": "Start a new quiz session for a chapter.",
@@ -3419,7 +3419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateChatSessionResponse"
+                  "$ref": "#/components/schemas/CreateAIChatSessionResponse"
                 }
               }
             }
@@ -3440,10 +3440,10 @@
         }
       }
     },
-    "/api/v1/quiz-sessions/{session_id}/messages": {
+    "/api/v1/quiz-sessions/{ai_chat_session_id}/messages": {
       "post": {
         "tags": [
-          "chat"
+          "ai-chat-sessions"
         ],
         "summary": "Send Quiz Message",
         "description": "Send a message to an existing quiz session.",
@@ -3455,12 +3455,12 @@
         ],
         "parameters": [
           {
-            "name": "session_id",
+            "name": "ai_chat_session_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Session Id"
+              "title": "Ai Chat Session Id"
             }
           }
         ],
@@ -3498,14 +3498,14 @@
         }
       }
     },
-    "/api/v1/chapters/{chapter_id}/chat-sessions": {
+    "/api/v1/chapters/{chapter_id}/discussion-sessions": {
       "post": {
         "tags": [
-          "chat"
+          "ai-chat-sessions"
         ],
-        "summary": "Create Chat Session",
-        "description": "Start a chat session for a chapter.",
-        "operationId": "create_chat_session",
+        "summary": "Create Discussion Session",
+        "description": "Start a discussion session for a chapter.",
+        "operationId": "create_discussion_session",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -3528,7 +3528,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateChatSessionResponse"
+                  "$ref": "#/components/schemas/CreateAIChatSessionResponse"
                 }
               }
             }
@@ -3549,14 +3549,14 @@
         }
       }
     },
-    "/api/v1/chat-sessions/{session_id}/messages": {
+    "/api/v1/discussion-sessions/{ai_chat_session_id}/messages": {
       "post": {
         "tags": [
-          "chat"
+          "ai-chat-sessions"
         ],
-        "summary": "Send Chat Message",
-        "description": "Send a message to an existing chat session.",
-        "operationId": "send_chat_message",
+        "summary": "Send Discussion Message",
+        "description": "Send a message to an existing discussion session.",
+        "operationId": "send_discussion_message",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -3564,12 +3564,12 @@
         ],
         "parameters": [
           {
-            "name": "session_id",
+            "name": "ai_chat_session_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Session Id"
+              "title": "Ai Chat Session Id"
             }
           }
         ],
@@ -7018,11 +7018,11 @@
         "title": "ContentType",
         "description": "A kind of natural-language unit that can be embedded."
       },
-      "CreateChatSessionResponse": {
+      "CreateAIChatSessionResponse": {
         "properties": {
-          "session_id": {
+          "ai_chat_session_id": {
             "type": "integer",
-            "title": "Session Id"
+            "title": "Ai Chat Session Id"
           },
           "message": {
             "type": "string",
@@ -7031,10 +7031,10 @@
         },
         "type": "object",
         "required": [
-          "session_id",
+          "ai_chat_session_id",
           "message"
         ],
-        "title": "CreateChatSessionResponse"
+        "title": "CreateAIChatSessionResponse"
       },
       "CreatedHighlightResponse": {
         "properties": {

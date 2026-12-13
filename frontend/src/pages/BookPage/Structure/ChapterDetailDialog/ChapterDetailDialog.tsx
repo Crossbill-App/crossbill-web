@@ -24,7 +24,7 @@ import { ChapterGistSection } from './ChapterGistSection.tsx';
 import { ChapterReviewSection } from './ChapterReviewSection.tsx';
 import { ChapterToolbar } from './ChapterToolbar.tsx';
 import { ChatDialog } from './ChatDialog.tsx';
-import { CHAT_VARIANT, QUIZ_VARIANT } from './chatVariants.ts';
+import { DISCUSSION_VARIANT, QUIZ_VARIANT } from './chatVariants.ts';
 import { DigestSummarySection } from './DigestSummarySection.tsx';
 import { FlashcardsSection } from './FlashcardsSection.tsx';
 import { HighlightsSection } from './HighlightsSection.tsx';
@@ -47,7 +47,7 @@ interface ChapterDetailContentProps extends Omit<
   activeTab: number;
   onTabChange: (index: number) => void;
   onStartQuiz: () => void;
-  onStartChat: () => void;
+  onStartDiscussion: () => void;
 }
 
 /** Everything that reads chapter data, so its loading suspends inside the dialog. */
@@ -61,7 +61,7 @@ const ChapterDetailContent = ({
   activeTab,
   onTabChange,
   onStartQuiz,
-  onStartChat,
+  onStartDiscussion,
 }: ChapterDetailContentProps) => {
   const { t } = useTranslation();
 
@@ -136,7 +136,7 @@ const ChapterDetailContent = ({
             bookId={bookId}
             hasSummary={!!digestSummary}
             onStartQuiz={onStartQuiz}
-            onStartChat={onStartChat}
+            onStartDiscussion={onStartDiscussion}
           />
         }
       />
@@ -163,11 +163,11 @@ export const ChapterDetailDialog = ({
   bookFlashcards,
 }: ChapterDetailDialogProps) => {
   const [quizOpen, setQuizOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [discussionOpen, setDiscussionOpen] = useState(false);
   // Lifted out of DialogTabs so the active tab survives chapter navigation
   // (the tab content remounts inside the chapter-keyed FadeInOut).
   const [activeTab, setActiveTab] = useState(0);
-  const [chatNoteBody, setChatNoteBody] = useState<string | null>(null);
+  const [discussionNoteBody, setDiscussionNoteBody] = useState<string | null>(null);
 
   // Callers render this dialog only while a chapter is active
   const chapter = controller.activeItem!;
@@ -209,7 +209,7 @@ export const ChapterDetailDialog = ({
             activeTab={activeTab}
             onTabChange={setActiveTab}
             onStartQuiz={() => setQuizOpen(true)}
-            onStartChat={() => setChatOpen(true)}
+            onStartDiscussion={() => setDiscussionOpen(true)}
           />
         </FadeInOut>
       </CommonDialog>
@@ -221,17 +221,17 @@ export const ChapterDetailDialog = ({
         variant={QUIZ_VARIANT}
       />
       <ChatDialog
-        open={chatOpen}
-        onClose={() => setChatOpen(false)}
+        open={discussionOpen}
+        onClose={() => setDiscussionOpen(false)}
         chapterId={chapter.id}
         chapterName={chapter.name}
-        variant={CHAT_VARIANT}
-        onSaveNote={(content) => setChatNoteBody(content)}
+        variant={DISCUSSION_VARIANT}
+        onSaveNote={(content) => setDiscussionNoteBody(content)}
       />
       <NoteEditorDialog
-        open={chatNoteBody !== null}
-        onClose={() => setChatNoteBody(null)}
-        initialBody={chatNoteBody ?? ''}
+        open={discussionNoteBody !== null}
+        onClose={() => setDiscussionNoteBody(null)}
+        initialBody={discussionNoteBody ?? ''}
         initialChapterIds={[chapter.id]}
       />
     </>

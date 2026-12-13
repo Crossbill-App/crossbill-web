@@ -52,7 +52,7 @@ export * from './collectionResponseNoteWithLinks.ts';
 export * from './collectionResponseRecentCapture.ts';
 export * from './collectionResponseTag.ts';
 export * from './contentType.ts';
-export * from './createChatSessionResponse.ts';
+export * from './createAIChatSessionResponse.ts';
 export * from './createdHighlightResponse.ts';
 export * from './digestAnswerUpdate.ts';
 export * from './digestQuestionResponse.ts';
