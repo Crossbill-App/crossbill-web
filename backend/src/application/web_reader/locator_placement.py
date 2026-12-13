@@ -33,7 +33,7 @@ ACCEPTED_FOR_PAGE_VIEW = frozenset({PlacementConfidence.EXACT})
 
 @dataclass(frozen=True)
 class LocatorPageView:
-    """A Page View the Web Reader reports: quotes of its first and last words."""
+    """A Page View the Web Reader sends: quotes of its first and last words."""
 
     start: Locator
     end: Locator
@@ -77,13 +77,13 @@ async def place_or_refuse(
 
 
 def place_locator_page_view(
-    book_locations: ReadiumBookLocations, report: LocatorPageView
+    book_locations: ReadiumBookLocations, page_view: LocatorPageView
 ) -> Placement | PageViewRefusal:
     """Where the book holds a Page View's first and last words, placed exactly."""
-    first_words = _placed_for_page_view(book_locations, report.start)
+    first_words = _placed_for_page_view(book_locations, page_view.start)
     if isinstance(first_words, PageViewRefusal):
         return first_words
-    last_words = _placed_for_page_view(book_locations, report.end)
+    last_words = _placed_for_page_view(book_locations, page_view.end)
     if isinstance(last_words, PageViewRefusal):
         return last_words
     return place_between(

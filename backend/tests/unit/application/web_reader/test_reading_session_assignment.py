@@ -1,4 +1,4 @@
-"""Which Reading Session each Page View the Web Reader reports joins, by its time alone."""
+"""Which Reading Session each Page View the Web Reader sends joins, by its time alone."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta

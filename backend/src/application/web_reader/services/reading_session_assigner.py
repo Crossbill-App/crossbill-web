@@ -1,4 +1,4 @@
-"""Which Reading Session each Page View the Web Reader reports joins."""
+"""Which Reading Session each Page View the Web Reader sends joins."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

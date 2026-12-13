@@ -64,7 +64,7 @@ def created_from(
 class TestCreating:
     def test_the_stop_is_the_start_of_the_page_view_shown_last(self) -> None:
         """Not the furthest in the book, nor the last in the list: a reader can page back,
-        and a reader's report can arrive out of order."""
+        and what a reader sends can arrive out of order."""
         session = created_from(
             shown(2, seconds=60, at=STARTED + timedelta(minutes=5)),
             shown(9, seconds=60, at=STARTED + timedelta(minutes=1)),

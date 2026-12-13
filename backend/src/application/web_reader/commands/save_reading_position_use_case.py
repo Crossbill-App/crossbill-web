@@ -13,7 +13,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     PageViewLimits,
-    place_reported_page_views,
+    place_received_page_views,
 )
 from src.application.web_reader.locator_placement import (
     ACCEPTED_FOR_POSITION,
@@ -123,7 +123,7 @@ class SaveReadingPositionUseCase:
             book, self.file_repository, self.book_locations_service
         )
         placement = await place_or_refuse(book_locations, locator, ACCEPTED_FOR_POSITION, book.id)
-        placed = await place_reported_page_views(
+        placed = await place_received_page_views(
             book.id,
             page_views,
             partial(place_locator_page_view, book_locations),

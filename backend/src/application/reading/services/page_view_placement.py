@@ -1,4 +1,4 @@
-"""Placing the Page Views a reader reports in the book, for every reader that reports them."""
+"""Placing the Page Views a reader sends in the book, for every reader that sends them."""
 
 import asyncio
 from collections.abc import Callable, Sequence
@@ -20,8 +20,8 @@ from src.domain.reading.value_objects.page_view import PageView, PageViewRefusal
 logger = structlog.get_logger(__name__)
 
 
-class ReportedPageView(Protocol):
-    """A Page View a reader reports, before it is placed in the book."""
+class ReceivedPageView(Protocol):
+    """A Page View as the server received it, before it is placed in the book."""
 
     @property
     def shown_at(self) -> datetime: ...
@@ -48,50 +48,50 @@ def place_between(
     return Placement(xpoints, CharacterRange(start, end))
 
 
-async def place_reported_page_views[R: ReportedPageView](
+async def place_received_page_views[R: ReceivedPageView](
     book_id: BookId,
-    reports: Sequence[R],
+    received: Sequence[R],
     place: Callable[[R], Placement | PageViewRefusal],
     limits: PageViewLimits | None = None,
 ) -> list[PageView]:
-    """The reported Page Views placed in the book; each one refused is logged with a reason."""
+    """The received Page Views placed in the book; each one refused is logged with a reason."""
     outcomes = await asyncio.to_thread(
-        lambda: [_placed(place, report, limits) for report in reports]
+        lambda: [_placed(place, page_view, limits) for page_view in received]
     )
     placed: list[PageView] = []
-    for report, outcome in zip(reports, outcomes, strict=True):
+    for page_view, outcome in zip(received, outcomes, strict=True):
         if isinstance(outcome, PageViewRefusal):
             logger.warning(
                 "refusing_page_view",
                 book_id=book_id.value,
                 reason=outcome,
-                shown_at=report.shown_at,
+                shown_at=page_view.shown_at,
             )
         else:
             placed.append(outcome)
     return placed
 
 
-def _placed[R: ReportedPageView](
-    place: Callable[[R], Placement | PageViewRefusal], report: R, limits: PageViewLimits | None
+def _placed[R: ReceivedPageView](
+    place: Callable[[R], Placement | PageViewRefusal], received: R, limits: PageViewLimits | None
 ) -> PageView | PageViewRefusal:
-    if (refusal := _refusal_by_time(report, limits)) is not None:
+    if (refusal := _refusal_by_time(received, limits)) is not None:
         return refusal
-    where = place(report)
+    where = place(received)
     if isinstance(where, PageViewRefusal):
         return where
-    return PageView(placement=where, shown_at=report.shown_at, duration_ms=report.duration_ms)
+    return PageView(placement=where, shown_at=received.shown_at, duration_ms=received.duration_ms)
 
 
 def _refusal_by_time(
-    report: ReportedPageView, limits: PageViewLimits | None
+    received: ReceivedPageView, limits: PageViewLimits | None
 ) -> PageViewRefusal | None:
-    if (refusal := PageView.duration_refusal(report.duration_ms)) is not None:
+    if (refusal := PageView.duration_refusal(received.duration_ms)) is not None:
         return refusal
     if limits is None:
         return None
-    if not limits.shown_after <= report.shown_at <= limits.shown_before:
+    if not limits.shown_after <= received.shown_at <= limits.shown_before:
         return PageViewRefusal.OUTSIDE_SHOWN_WINDOW
-    if report.duration_ms > limits.longest / timedelta(milliseconds=1):
+    if received.duration_ms > limits.longest / timedelta(milliseconds=1):
         return PageViewRefusal.LONGER_THAN_LIMIT
     return None

@@ -17,7 +17,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.library.stored_epub import read_stored_epub
 from src.application.reading.services.page_view_placement import (
     place_between,
-    place_reported_page_views,
+    place_received_page_views,
 )
 from src.application.reading.services.reading_session_recorder import (
     PlacedSession,
@@ -134,7 +134,7 @@ class ReadingSessionPushUseCase:
                 start_time=item.start_time,
                 end_time=item.end_time,
                 device_id=item.device_id,
-                page_views=await place_reported_page_views(book.id, item.page_views, place),
+                page_views=await place_received_page_views(book.id, item.page_views, place),
             )
             for item in sessions
         ]
@@ -161,10 +161,10 @@ class ReadingSessionPushUseCase:
 
 
 def _place_xpoint_page_view(
-    book_locations: BookLocations, report: XPointPageView
+    book_locations: BookLocations, page_view: XPointPageView
 ) -> Placement | PageViewRefusal:
-    start = book_locations.offset_of(report.xpoints.start)
-    end = book_locations.offset_of(report.xpoints.end)
+    start = book_locations.offset_of(page_view.xpoints.start)
+    end = book_locations.offset_of(page_view.xpoints.end)
     if start is None or end is None:
         return PageViewRefusal.NOT_IN_BOOK
-    return place_between(report.xpoints, start, end)
+    return place_between(page_view.xpoints, start, end)
