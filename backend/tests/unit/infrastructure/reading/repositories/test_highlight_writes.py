@@ -28,7 +28,7 @@ from src.infrastructure.reading.repositories.highlight_repository import Highlig
 from src.infrastructure.reading.repositories.highlight_store import HighlightStore
 from src.models import Book, Tag, User
 from src.models import Highlight as HighlightORM
-from tests.conftest import device_datetime, recorded_statements
+from tests.conftest import create_test_book, device_datetime, recorded_statements
 
 READER = UserId(1)
 MADE_AT = device_datetime("2026-03-01 09:00:00")
@@ -235,7 +235,13 @@ async def test_no_link_is_made_or_taken_across_readers(
     stranger = UserId(other_user.id)
     tag = TagId(test_tag.id)
 
+    their_book = await create_test_book(db_session, other_user.id, title="Their Book")
+    their_tag = Tag(book_id=their_book.id, user_id=other_user.id, name="Theirs")
+    db_session.add(their_tag)
+    await db_session.flush()
+
     assert await store.add_tag_to_highlight(highlight.id, tag, stranger) is False
+    assert await store.add_tag_to_highlight(highlight.id, TagId(their_tag.id), READER) is False
     await store.add_tag_to_highlight(highlight.id, tag, READER)
     assert await store.remove_tag_from_highlight(highlight.id, tag, stranger) is False
 
