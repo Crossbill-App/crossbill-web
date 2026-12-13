@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects.ids import HighlightId, UserId
 from src.infrastructure.reading.queries.highlight_query import HighlightQuery
-from src.models import Book, Highlight, HighlightLabel, Tag, User
+from src.models import Book, Chapter, Highlight, HighlightLabel, Tag, User
 from tests.conftest import create_test_flashcard, create_test_highlight
 from tests.unit.infrastructure.conftest import DEFAULT_USER_ID, LABEL_COLOR, LABEL_TEXT
 
@@ -52,6 +52,24 @@ async def test_a_highlight_reads_back_with_its_tags_flashcards_and_label(
     assert [flashcard.id for flashcard in row.flashcards] == [card.id]
     assert row.label is not None
     assert (row.label.color, row.label.text) == (LABEL_COLOR, LABEL_TEXT)
+
+
+async def test_a_highlight_in_a_chapter_reads_back_without_naming_it(
+    db_session: AsyncSession, query: HighlightQuery, test_book: Book, test_chapter: Chapter
+) -> None:
+    highlight = await create_test_highlight(
+        db_session,
+        test_book,
+        DEFAULT_USER_ID,
+        "A passage",
+        "2024-01-15 14:30:22",
+        chapter_id=test_chapter.id,
+    )
+
+    row = await query.get_highlight(HighlightId(highlight.id), UserId(DEFAULT_USER_ID))
+
+    assert row is not None
+    assert (row.chapter_name, row.chapter_number) == (None, None)
 
 
 async def test_another_users_highlight_is_not_found(

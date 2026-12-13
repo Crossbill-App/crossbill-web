@@ -1,4 +1,4 @@
-"""Writes of highlights inside a transaction the calling use case commits."""
+"""Highlights, written inside a transaction the calling use case commits."""
 
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
@@ -21,7 +21,7 @@ from src.infrastructure.reading.orm.highlight_model import Highlight as Highligh
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 _mapper = HighlightMapper()
-# The domain entity carries neither collection; raiseload keeps a write from loading them.
+# The domain entity carries neither collection; raiseload keeps a read from loading them.
 _UNLOADED_COLLECTIONS = (raiseload(HighlightORM.tags), raiseload(HighlightORM.reading_sessions))
 
 
