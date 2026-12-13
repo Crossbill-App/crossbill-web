@@ -285,7 +285,7 @@ of Reading Sessions, resume, `content_hash` and the idle gap.
 
 The Web Reader's durations come from the browser, so the server bounds them:
 
-- **A Web Reader Page View longer than the idle gap is dropped.** KOReader drops
+- **A Web Reader Page View longer than the idle gap is refused.** KOReader drops
   a page left showing past its own gap the same way. A page showing that long is
   not being read.
 - **Every Page View lasts at most a day**, and a Web Reader Page View was shown
