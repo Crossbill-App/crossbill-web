@@ -19,7 +19,7 @@ import {
   caretAt,
   rangeBetween,
   visibleRect,
-  type CaretPoint,
+  type DomCaret,
 } from '@/components/reader/engine/readium/caretRange.ts';
 import {
   selectionLocation,
@@ -38,10 +38,10 @@ const SELECTION_SETTLE_MS = 200;
 /** Which event asked for a report: only the reader's own tap can let a held passage go. */
 type ReportSource = 'tap' | 'settled';
 
-/** A passage the engine is holding on to, with the point a further extension runs from. */
+/** A passage the engine is holding on to, with the caret a further extension runs from. */
 interface HeldPassage {
   selection: EbookSelection;
-  start: CaretPoint;
+  start: DomCaret;
 }
 
 /** The selections made inside the frames of one book, and the taps that extend them. */
@@ -51,7 +51,7 @@ export class SelectionTracker {
   /** The last selection reported, as its own JSON, so the same one is not reported twice. */
   private reportedSelection: string | null = null;
   /** Where the selection being extended starts; `null` while none is being extended. */
-  private extensionAnchor: CaretPoint | null = null;
+  private extensionAnchor: DomCaret | null = null;
   /** The passage an extension ended on, kept so that the browser alone cannot take it away. */
   private heldPassage: HeldPassage | null = null;
   private swallowNextClick = false;
@@ -172,7 +172,7 @@ export class SelectionTracker {
   }
 
   /** Awaits the tap that ends a passage starting here, with nothing selected meanwhile. */
-  private extendFrom(start: CaretPoint): void {
+  private extendFrom(start: DomCaret): void {
     this.extensionAnchor = start;
     this.heldPassage = null;
     // Let go now rather than on `selectionchange`: nothing may hold the reader's
