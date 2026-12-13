@@ -65,14 +65,14 @@ async def push_one_highlight(
 
 
 async def rehighlight(
-    plugin_client: AsyncClient, removed_ids: list[int] | None = None
+    plugin_client: AsyncClient, ids_to_withhold: list[int] | None = None
 ) -> dict[str, Any]:
     """Push REHIGHLIGHTED_TEXT as a highlight the device made after its last pull."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={
             "client_book_id": "book-1",
-            "removed_ids": removed_ids or [],
+            "removed_ids": ids_to_withhold or [],
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -256,7 +256,7 @@ class TestHighlightPush:
         texts = (await db_session.execute(select(models.Highlight.text))).scalars().all()
         assert sorted(texts) == ["first idea", "second idea"]
 
-    async def test_a_restored_highlight_is_enqueued_again(
+    async def test_a_revived_deleted_highlight_is_enqueued_again(
         self,
         client: AsyncClient,
         plugin_client: AsyncClient,
@@ -282,7 +282,7 @@ class TestHighlightPush:
         assert revived["highlights_created"] == 0
         assert [call["content_ids"] for call in embedding_calls(job_queue)] == [[stored.id]]
 
-    async def test_a_highlight_only_returned_to_e_readers_is_not_enqueued_again(
+    async def test_a_revived_withheld_highlight_is_not_enqueued_again(
         self,
         plugin_client: AsyncClient,
         job_queue: FakeJobQueue,
@@ -294,9 +294,9 @@ class TestHighlightPush:
 
         with embeddings_enabled():
             stored = await push_one_highlight(plugin_client, db_session, job_queue)
-            returned = await rehighlight(plugin_client, removed_ids=[stored.id])
+            result = await rehighlight(plugin_client, ids_to_withhold=[stored.id])
 
-        assert returned["highlights_removed"] == 1
+        assert result["highlights_removed"] == 1
         assert embedding_calls(job_queue) == []
 
     async def test_a_push_that_creates_nothing_enqueues_nothing(

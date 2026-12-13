@@ -83,7 +83,7 @@ class HighlightPushUseCase:
         highlights: list[PushedHighlight],
         user_id: int,
         device_id: str | None = None,
-        removed_ids: list[int] | None = None,
+        ids_to_withhold: list[int] | None = None,
     ) -> HighlightPushResult:
         """
         Store a KOReader Push of one book's highlights and withhold what it deleted.
@@ -93,7 +93,7 @@ class HighlightPushUseCase:
             highlights: The highlights the e-reader pushed
             user_id: User ID (primitive int, converted to value object)
             device_id: Device the whole Push comes from, stamped on every highlight created
-            removed_ids: Highlights the reader deleted on an e-reader, to withhold from every e-reader
+            ids_to_withhold: Highlights the reader deleted on an e-reader, to withhold from every e-reader
 
         Returns:
             HighlightPushResult with the created, duplicate, refused and withheld counts
@@ -125,7 +125,7 @@ class HighlightPushUseCase:
 
         # Before recording, so this Push's edits skip what it withholds and a flagged
         # re-mark of it wins.
-        withheld_count = await self._withhold_deleted(removed_ids or [], user_id_vo, book_id)
+        withheld_count = await self._withhold_deleted(ids_to_withhold or [], user_id_vo, book_id)
 
         placed: list[PlacedHighlight] = []
         for pushed in highlights:
@@ -180,7 +180,7 @@ class HighlightPushUseCase:
 
     async def _withhold_deleted(
         self,
-        removed_ids: list[int],
+        ids_to_withhold: list[int],
         user_id: UserId,
         book_id: BookId,
     ) -> int:
@@ -193,26 +193,28 @@ class HighlightPushUseCase:
         deliberately not the web's delete cascade.
 
         Args:
-            removed_ids: Highlight IDs the device sends as deleted, unverified
+            ids_to_withhold: Highlight IDs the device sends as deleted, unverified
             user_id: User the Push belongs to
             book_id: Book the Push belongs to
 
         Returns:
             Number of highlights this call withheld
         """
-        if not removed_ids:
+        if not ids_to_withhold:
             return 0
 
         # Repeats cost a bind parameter each and mark nothing extra; the list is
         # unbounded caller input, so collapse them before it reaches the query.
-        unique_ids = list(dict.fromkeys(HighlightId(highlight_id) for highlight_id in removed_ids))
+        unique_ids = list(
+            dict.fromkeys(HighlightId(highlight_id) for highlight_id in ids_to_withhold)
+        )
 
         withheld = await self.highlight_store.withhold(unique_ids, user_id, book_id)
 
         logger.info(
             "highlights_withheld",
             book_id=book_id.value,
-            requested=len(removed_ids),
+            requested=len(ids_to_withhold),
             withheld=len(withheld),
         )
 
@@ -258,7 +260,7 @@ class HighlightPushUseCase:
 
         edits: list[DeviceEdit] = []
         for highlight in matched:
-            if not highlight.is_live():
+            if highlight.is_revivable():
                 continue
             sent = sent_by_hash[highlight.content_hash]
 

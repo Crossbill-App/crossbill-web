@@ -625,7 +625,7 @@ class TestLinkingHighlightsToPushedSessions:
 
         assert await self.linked(client, test_book) == ["Starts at 20", "Starts at 200"]
 
-    async def test_a_highlight_deleted_when_the_session_was_pushed_shows_on_it_once_restored(
+    async def test_a_highlight_deleted_when_the_session_was_pushed_shows_on_it_once_revived(
         self,
         plugin_client: AsyncClient,
         client: AsyncClient,
@@ -636,7 +636,7 @@ class TestLinkingHighlightsToPushedSessions:
             db_session,
             test_book,
             test_book.user_id,
-            text="Restored",
+            text="Revived",
             datetime_str="2024-01-15 10:30:00",
             deleted_at=datetime(2024, 1, 15, 10, 45, tzinfo=UTC),
             offsets=CharacterRange(CharacterOffset(20), CharacterOffset(25)),
@@ -647,7 +647,7 @@ class TestLinkingHighlightsToPushedSessions:
         deleted.deleted_at = None
         await db_session.commit()
 
-        assert await self.linked(client, test_book) == ["Restored"]
+        assert await self.linked(client, test_book) == ["Revived"]
 
     async def test_highlights_of_another_book_are_not_linked(
         self,

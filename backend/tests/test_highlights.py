@@ -1144,7 +1144,7 @@ class TestWithheldHighlight:
         assert highlight.withheld_at is not None
 
 
-CLIENT_BOOK_ID = "client-removals"
+CLIENT_BOOK_ID = "client-withheld"
 
 PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
     {
@@ -1164,7 +1164,7 @@ PUSHED_HIGHLIGHTS: list[dict[str, Any]] = [
 
 async def push(
     plugin_client: AsyncClient,
-    removed_ids: list[int] | None = None,
+    ids_to_withhold: list[int] | None = None,
     highlights: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Push the device's highlights, carrying its deletions in the same request."""
@@ -1172,8 +1172,8 @@ async def push(
         "client_book_id": CLIENT_BOOK_ID,
         "highlights": PUSHED_HIGHLIGHTS if highlights is None else highlights,
     }
-    if removed_ids is not None:
-        payload["removed_ids"] = removed_ids
+    if ids_to_withhold is not None:
+        payload["removed_ids"] = ids_to_withhold
 
     response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
     assert response.status_code == status.HTTP_200_OK, response.text
@@ -1256,7 +1256,7 @@ async def pushed_book(
     return book, await pulled_ids(plugin_client)
 
 
-class TestHighlightPushRemovals:
+class TestHighlightPushWithholding:
     """A highlight deleted on an e-reader rides out in the next Push."""
 
     async def test_withheld_highlight_leaves_the_pull_but_stays_on_the_web(
@@ -1265,9 +1265,9 @@ class TestHighlightPushRemovals:
         book, ids = pushed_book
 
         # The device pushes its whole set again, so the Withheld highlight's own
-        # text arrives alongside the removal. Removals run first, so the Push is
-        # skipped as the duplicate it is instead of resurrecting the highlight.
-        result = await push(plugin_client, removed_ids=[ids["Deleted on the device"]])
+        # text arrives alongside its ID to withhold. Withholding runs first, so the Push is
+        # skipped as the duplicate it is instead of reviving the highlight.
+        result = await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
 
         assert result["highlights_removed"] == 1
         assert result["highlights_created"] == 0
@@ -1279,41 +1279,67 @@ class TestHighlightPushRemovals:
         on_the_web = [h["text"] for c in details.json()["chapters"] for h in c["highlights"]]
         assert sorted(on_the_web) == ["Deleted on the device", "Kept on the device"]
 
+    async def test_the_plugin_keeps_its_wire_keys(
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
+    ) -> None:
+        """The KOReader plugin sends and reads these exact keys."""
+        _, ids = pushed_book
+
+        response = await plugin_client.post(
+            "/api/v1/highlights/sync",
+            json={
+                "client_book_id": CLIENT_BOOK_ID,
+                "highlights": [],
+                "removed_ids": [ids["Deleted on the device"]],
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {
+            "highlights_created": 0,
+            "highlights_skipped": 0,
+            "highlights_removed": 1,
+            "highlights_refused": 0,
+        }
+        assert await pulled_texts(plugin_client) == ["Kept on the device"]
+
     async def test_flashcards_and_bookmarks_of_a_withheld_highlight_survive(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """The reason a device deletion cannot become a real delete."""
         book, ids = pushed_book
-        removed_id = ids["Deleted on the device"]
+        withheld_id = ids["Deleted on the device"]
 
         flashcard = await plugin_client.post(
-            f"/api/v1/highlights/{removed_id}/flashcards",
+            f"/api/v1/highlights/{withheld_id}/flashcards",
             json={"question": "Why keep it?", "answer": "The flashcard hangs off it"},
         )
         assert flashcard.status_code == status.HTTP_201_CREATED
         bookmark = await plugin_client.post(
-            f"/api/v1/books/{book.id}/bookmarks", json={"highlight_id": removed_id}
+            f"/api/v1/books/{book.id}/bookmarks", json={"highlight_id": withheld_id}
         )
         assert bookmark.status_code == status.HTTP_201_CREATED
 
-        assert (await push(plugin_client, removed_ids=[removed_id]))["highlights_removed"] == 1
+        assert (await push(plugin_client, ids_to_withhold=[withheld_id]))["highlights_removed"] == 1
 
         details = await plugin_client.get(f"/api/v1/books/{book.id}")
         highlights = {h["id"]: h for c in details.json()["chapters"] for h in c["highlights"]}
-        assert [f["question"] for f in highlights[removed_id]["flashcards"]] == ["Why keep it?"]
+        assert [f["question"] for f in highlights[withheld_id]["flashcards"]] == ["Why keep it?"]
 
         bookmarks = await plugin_client.get(f"/api/v1/books/{book.id}/bookmarks")
-        assert [b["highlight_id"] for b in bookmarks.json()["items"]] == [removed_id]
+        assert [b["highlight_id"] for b in bookmarks.json()["items"]] == [withheld_id]
 
-    async def test_resending_the_same_removal_changes_nothing(
+    async def test_resending_the_same_ids_to_withhold_changes_nothing(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        """A Push interrupted after the removal is retried whole by the plugin."""
+        """A Push interrupted after withholding is retried whole by the plugin."""
         _, ids = pushed_book
-        removed_ids = [ids["Deleted on the device"]]
-        assert (await push(plugin_client, removed_ids=removed_ids))["highlights_removed"] == 1
+        ids_to_withhold = [ids["Deleted on the device"]]
+        assert (await push(plugin_client, ids_to_withhold=ids_to_withhold))[
+            "highlights_removed"
+        ] == 1
 
-        repeat = await push(plugin_client, removed_ids=removed_ids)
+        repeat = await push(plugin_client, ids_to_withhold=ids_to_withhold)
 
         assert repeat["highlights_removed"] == 0
         assert repeat["highlights_created"] == 0
@@ -1331,7 +1357,7 @@ class TestHighlightPushRemovals:
         )
         assert deletion.json()["deleted_count"] == 1
 
-        result = await push(plugin_client, removed_ids=[deleted_id, 999999])
+        result = await push(plugin_client, ids_to_withhold=[deleted_id, 999999])
 
         assert result["highlights_removed"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
@@ -1342,18 +1368,18 @@ class TestHighlightPushRemovals:
         db_session: AsyncSession,
         pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
-        """A removal must not cross users."""
+        """Withholding must not cross users."""
         theirs = await another_readers_copy(
-            db_session, "other-removals@test.com", "Theirs", "2024-01-15 14:00:00"
+            db_session, "other-withheld@test.com", "Theirs", "2024-01-15 14:00:00"
         )
 
-        result = await push(plugin_client, removed_ids=[theirs.id])
+        result = await push(plugin_client, ids_to_withhold=[theirs.id])
 
         assert result["highlights_removed"] == 0
         await db_session.refresh(theirs)
         assert theirs.withheld_at is None
 
-    async def test_push_without_removed_ids_removes_nothing(
+    async def test_push_without_ids_to_withhold_withholds_nothing(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A legacy plugin omits the field and gets today's behaviour."""
@@ -1373,7 +1399,7 @@ class TestHighlightPushRemovals:
         book = await create_test_book(
             db_session=db_session,
             user_id=test_user.id,
-            title="Edited After Removal",
+            title="Edited After Withholding",
             client_book_id="client-edited",
         )
         await attach_minimal_epub(db_session, book, storage_dir)
@@ -1396,8 +1422,8 @@ class TestHighlightPushRemovals:
             await db_session.execute(select(models.Highlight).filter_by(text="Noted then deleted"))
         ).scalar_one()
 
-        # The same Push removes the highlight and carries a newer, note-less edit
-        # of it. Without the removal the edit would win and clear the note.
+        # The same Push withholds the highlight and carries a newer, note-less edit
+        # of it. Were it not Withheld, the edit would win and clear the note.
         edited = [{**noted[0], "datetime_updated": "2026-01-01 00:00:00", "note": ""}]
         second = await plugin_client.post(
             "/api/v1/highlights/sync",
@@ -1413,7 +1439,7 @@ class TestHighlightPushRemovals:
         assert stored.koreader_note == "keep this"
         assert stored.koreader_updated_at == device_datetime("2025-01-01 00:00:00")
 
-    async def test_a_negative_removed_id_is_rejected(
+    async def test_a_negative_id_to_withhold_is_rejected(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A malformed ID is a client error, not an unhandled domain exception."""
@@ -1430,7 +1456,9 @@ class TestHighlightPushRehighlights:
     """A passage marked again on the device brings its highlight back."""
 
     async def _withhold(self, plugin_client: AsyncClient, highlight_id: int) -> None:
-        assert (await push(plugin_client, removed_ids=[highlight_id]))["highlights_removed"] == 1
+        assert (await push(plugin_client, ids_to_withhold=[highlight_id]))[
+            "highlights_removed"
+        ] == 1
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
     async def _delete_on_the_web(
@@ -1442,7 +1470,7 @@ class TestHighlightPushRehighlights:
         assert deletion.status_code == status.HTTP_200_OK
         assert deletion.json()["deleted_count"] == len(ids)
 
-    async def test_a_flagged_rehighlight_returns_a_withheld_highlight_to_e_readers(
+    async def test_a_flagged_rehighlight_revives_a_withheld_highlight(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         _, ids = pushed_book
@@ -1458,7 +1486,7 @@ class TestHighlightPushRehighlights:
         # The same row is back, not a second one beside it.
         assert await pulled_ids(plugin_client) == ids
 
-    async def test_a_flagged_rehighlight_restores_a_web_deleted_highlight(
+    async def test_a_flagged_rehighlight_revives_a_web_deleted_highlight(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """What the web delete cascaded away stays gone; the highlight itself returns."""
@@ -1568,15 +1596,15 @@ class TestHighlightPushRehighlights:
         await db_session.refresh(stored)
         assert stored.koreader_note == "Still here"
 
-    async def test_a_flagged_rehighlight_outlives_a_removal_in_the_same_request(
+    async def test_a_flagged_rehighlight_outlives_withholding_in_the_same_request(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        """Removals run first, so re-marking the passage wins -- deterministically."""
+        """Withholding runs first, so re-marking the passage wins -- deterministically."""
         _, ids = pushed_book
 
         result = await push(
             plugin_client,
-            removed_ids=[ids["Deleted on the device"]],
+            ids_to_withhold=[ids["Deleted on the device"]],
             highlights=[PUSHED_HIGHLIGHTS[0], pushed_as_new("Deleted on the device")],
         )
 
@@ -1589,7 +1617,7 @@ class TestHighlightPushRehighlights:
         db_session: AsyncSession,
         pushed_book: tuple[models.Book, dict[str, int]],
     ) -> None:
-        """Two readers can remove the same passage; a revival must not cross users."""
+        """Two readers can delete the same passage on an e-reader; a revival must not cross users."""
         theirs = await another_readers_copy(
             db_session,
             "other-rehighlights@test.com",
