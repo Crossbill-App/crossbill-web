@@ -10,7 +10,7 @@ from src.application.library.protocols.book_locations_service import BookLocatio
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.reading.protocols.highlight_store import DeviceEdit, HighlightStoreProtocol
+from src.application.reading.protocols.highlight_store import EreaderEdit, HighlightStoreProtocol
 from src.application.reading.services.highlight_recorder import HighlightRecorder, PlacedHighlight
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
@@ -40,7 +40,7 @@ class PushedHighlight:
     drawing_style: str | None = None
     datetime_updated: dt | None = None
     koreader_note: str | None = None
-    # Set by the device for a highlight it created after its last pull; tells a
+    # Set by the e-reader for a highlight it created after its last pull; tells a
     # deliberate re-highlight from a stale echo of one already Withheld or deleted.
     is_new: bool = False
 
@@ -145,7 +145,7 @@ class HighlightPushUseCase:
         refused = len(highlights) - len(placed)
 
         recorded = await self.highlight_recorder.record(book_id, user_id_vo, placed)
-        await self._apply_device_edits_of_duplicates(placed, recorded.matched, book_id)
+        await self._apply_ereader_edits_of_duplicates(placed, recorded.matched, book_id)
         await self.transaction.commit()
 
         # Last, so the stamp says the Push landed rather than that it was attempted
@@ -188,12 +188,12 @@ class HighlightPushUseCase:
         Withhold from every e-reader the highlights deleted on one of them.
 
         The e-reader cannot delete a highlight outright: the reader's
-        flashcards, bookmarks and notes hang off it, so a device-side deletion
+        flashcards, bookmarks and notes hang off it, so a deletion on the e-reader
         only marks the highlight withheld and leaves the web copy whole. This is
         deliberately not the web's delete cascade.
 
         Args:
-            ids_to_withhold: Highlight IDs the device sends as deleted, unverified
+            ids_to_withhold: Highlight IDs the e-reader sends as deleted, unverified
             user_id: User the Push belongs to
             book_id: Book the Push belongs to
 
@@ -220,7 +220,7 @@ class HighlightPushUseCase:
 
         return len(withheld)
 
-    async def _apply_device_edits_of_duplicates(
+    async def _apply_ereader_edits_of_duplicates(
         self,
         placed: list[PlacedHighlight],
         matched: list[Highlight],
@@ -229,28 +229,28 @@ class HighlightPushUseCase:
         """
         Carry the e-reader's note, colour and drawing style edits onto Duplicates.
 
-        A note or highlighter changed on the device after its highlight was
+        A note or highlighter changed on the e-reader after its highlight was
         first pushed arrives inside a Duplicate, of which nothing else is
-        stored. Two devices can edit the same highlight, so the
-        newest edit wins, as it does in KOReader itself: the device's
+        stored. Two e-readers can edit the same highlight, so the
+        newest edit wins, as it does in KOReader itself: the e-reader's
         ``datetime_updated`` (its creation ``datetime`` until it is first
         edited) is compared against the one stored, and the incoming edit is
         applied only if it is strictly newer. Equal timestamps keep the
-        server's copy. Both sides are offsetless device wall clocks, so the
-        comparison is only as good as the devices' agreement about the time --
+        server's copy. Both sides are offsetless e-reader wall clocks, so the
+        comparison is only as good as the e-readers' agreement about the time --
         the same approximation KOReader itself lives with. A stored highlight
         that has never received a device edit accepts the first one whatever
         its time: there is nothing to protect, and rows pushed before notes
-        were kept carry a server-side ``datetime`` that a device edit made
+        were kept carry a server-side ``datetime`` that an e-reader edit made
         before that Push would never beat.
 
         An applied edit takes the incoming note, an empty one clearing the
-        stored note, and the colour and drawing style the device sent; where it sent
+        stored note, and the colour and drawing style the e-reader sent; where it sent
         none, the stored one stays. A soft-deleted highlight, or a Withheld
         one, takes no edits: what the reader deleted stays as it was.
 
         Args:
-            placed: What the device sent, placed in the book
+            placed: What the e-reader sent, placed in the book
             matched: The stored highlights the duplicates matched, after any revival
             book_id: Book the Push belongs to
         """
@@ -258,7 +258,7 @@ class HighlightPushUseCase:
             sent.content_hash: sent for sent in placed
         }
 
-        edits: list[DeviceEdit] = []
+        edits: list[EreaderEdit] = []
         for highlight in matched:
             if highlight.is_revivable():
                 continue
@@ -271,7 +271,7 @@ class HighlightPushUseCase:
                     continue
 
             edits.append(
-                DeviceEdit(
+                EreaderEdit(
                     highlight_id=highlight.id,
                     koreader_note=sent.koreader_note or None,
                     color=sent.color or highlight.color,
@@ -280,10 +280,10 @@ class HighlightPushUseCase:
                 )
             )
 
-        await self.highlight_store.apply_device_edits(edits)
+        await self.highlight_store.apply_ereader_edits(edits)
 
         if edits:
-            logger.info("highlight_device_edits_applied", book_id=book_id.value, count=len(edits))
+            logger.info("highlight_ereader_edits_applied", book_id=book_id.value, count=len(edits))
 
     @staticmethod
     def _has_recorded_device_edit(highlight: Highlight) -> bool:

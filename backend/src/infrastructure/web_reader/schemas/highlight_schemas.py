@@ -7,16 +7,13 @@ the highlight, and there is no second copy of it to disagree.
 """
 
 from datetime import datetime as dt
-from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
 from src.domain.reading.value_objects.highlight_label import LabelableColor
+from src.infrastructure.reading.schemas.highlight_schemas import EreaderName
 from src.infrastructure.web_reader.schemas.reading_position_schemas import BrowserLocatorSchema
-
-# As wide as the column the value is stored in.
-DeviceField = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
 class SelectionHighlightCreate(BaseModel):
@@ -53,7 +50,7 @@ class SelectionHighlightCreate(BaseModel):
             f"It wears the label that colour has in the book. Defaults to `{DEFAULT_COLOR}`."
         ),
     )
-    drawing_style: DeviceField | None = Field(
+    drawing_style: EreaderName | None = Field(
         None,
         description=(
             "The drawing style the colour is drawn with. Sent alongside `color`, and "

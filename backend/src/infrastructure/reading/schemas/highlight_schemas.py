@@ -23,9 +23,9 @@ if TYPE_CHECKING:
 
 
 def _drop_offset(value: dt) -> dt:
-    """Reduce a device timestamp to the offsetless wall clock we store.
+    """Reduce an e-reader timestamp to the offsetless wall clock we store.
 
-    KOReader sends device-local time with no offset, so there is nothing to
+    KOReader sends the e-reader's local time with no offset, so there is nothing to
     drop for the plugin. A client that does send one is converted to UTC rather
     than having its offset quietly ignored.
     """
@@ -34,10 +34,10 @@ def _drop_offset(value: dt) -> dt:
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
-DeviceDatetime = Annotated[dt, AfterValidator(_drop_offset)]
+EreaderDatetime = Annotated[dt, AfterValidator(_drop_offset)]
 
 # An e-reader's name for a Colour or a Drawing Style, as wide as the column it is stored in.
-DeviceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+EreaderName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
 def _not_the_web_reader(device_id: str) -> str:
@@ -55,11 +55,11 @@ class HighlightBase(BaseModel):
     """Base schema for Highlight."""
 
     text: str = Field(..., min_length=1, description="Highlighted text")
-    datetime: DeviceDatetime = Field(
+    datetime: EreaderDatetime = Field(
         ...,
         description=(
-            "When the highlight was made, on the device's own clock. Sent without a "
-            "UTC offset because the e-reader does not know one; KOReader's "
+            "When the highlight was made, on the clock of the device it was made on. An "
+            "e-reader sends it without a UTC offset because it does not know one; KOReader's "
             "'YYYY-MM-DD HH:MM:SS' is accepted on the way in."
         ),
     )
@@ -80,18 +80,18 @@ class HighlightPushItem(HighlightBase):
         description="The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')",
     )
     note: str | None = Field(None, description="Note attached to the highlight in KOReader")
-    datetime_updated: DeviceDatetime | None = Field(
+    datetime_updated: EreaderDatetime | None = Field(
         None,
         description=(
-            "When the highlight was last edited on the device, on that device's own "
+            "When the highlight was last edited on the e-reader, on that e-reader's own "
             "clock; absent until the highlight is first edited. The newest edit wins "
-            "when devices disagree."
+            "when e-readers disagree."
         ),
     )
     is_new: bool = Field(
         False,
         description=(
-            "True when the device created this highlight after its last pull, so the "
+            "True when the e-reader created this highlight after its last pull, so the "
             "server can tell a deliberate re-highlight from a stale echo. A flagged "
             "Duplicate of a Withheld highlight, or of one deleted on the web, brings that "
             "highlight back; an unflagged one leaves it gone."
@@ -351,7 +351,7 @@ class HighlightColorChange(BaseModel):
     """The colour one highlight should be drawn in from now on."""
 
     color: LabelableColor = Field(..., description="One of the nine KOReader colours")
-    drawing_style: DeviceName | None = Field(
+    drawing_style: EreaderName | None = Field(
         None,
         description="The drawing style to draw it with; the highlight keeps its own when omitted",
     )

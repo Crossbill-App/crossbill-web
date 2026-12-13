@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.reading.protocols.highlight_store import DeviceEdit
+from src.application.reading.protocols.highlight_store import EreaderEdit
 from src.domain.common.value_objects import (
     BookId,
     CharacterOffset,
@@ -173,7 +173,7 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     second.soft_delete()
     await store.save_all([second])
     await store.withhold([first.id], READER, book_id)
-    await store.apply_device_edits([DeviceEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
+    await store.apply_ereader_edits([EreaderEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
     assert await store.add_tag_to_highlight(first.id, tag, READER)
     assert await store.remove_tag_from_highlight(second.id, tag, READER)
     assert await store.soft_delete_by_ids([first.id], READER, book_id) == [first.id]

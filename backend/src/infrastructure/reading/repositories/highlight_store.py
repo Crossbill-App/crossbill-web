@@ -8,7 +8,7 @@ from sqlalchemy import and_, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, raiseload
 
-from src.application.reading.protocols.highlight_store import DeviceEdit
+from src.application.reading.protocols.highlight_store import EreaderEdit
 from src.domain.common.value_objects import BookId, ContentHash, HighlightId, TagId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.exceptions import HighlightNotFoundError
@@ -148,7 +148,7 @@ class HighlightStore:
         )
         return [HighlightId(hid) for hid in marked.all()]
 
-    async def apply_device_edits(self, edits: Sequence[DeviceEdit]) -> None:
+    async def apply_ereader_edits(self, edits: Sequence[EreaderEdit]) -> None:
         if not edits:
             return
 
