@@ -81,7 +81,7 @@ from src.infrastructure.semantic.content.content_source import ContentSource
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
-from src.infrastructure.tagging.repositories import TagRepository
+from src.infrastructure.tagging.repositories import TagRepository, TagStore
 from src.infrastructure.web_reader.queries.highlight_locator_query import HighlightLocatorQuery
 from src.infrastructure.web_reader.queries.publication_resource_query import (
     PublicationResourceQuery,
@@ -116,6 +116,7 @@ class SharedContainer(containers.DeclarativeContainer):
     highlight_repository = providers.Factory(HighlightRepository, db=db)
     highlight_store = providers.Factory(HighlightStore, db=db)
     tag_repository = providers.Factory(TagRepository, db=db)
+    tag_store = providers.Factory(TagStore, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
     book_offsets_store = providers.Factory(BookOffsetsStore, db=db)
     note_repository = providers.Factory(NoteRepository, db=db)

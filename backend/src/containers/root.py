@@ -55,6 +55,7 @@ class RootContainer(containers.DeclarativeContainer):
         bookmark_repository=shared.bookmark_repository,
         highlight_repository=shared.highlight_repository,
         tag_repository=shared.tag_repository,
+        tag_store=shared.tag_store,
         chapter_repository=shared.chapter_repository,
         highlight_recorder=shared.highlight_recorder,
         highlight_store=shared.highlight_store,
