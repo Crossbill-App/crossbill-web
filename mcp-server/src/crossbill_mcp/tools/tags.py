@@ -16,7 +16,7 @@ def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
         """Get every tag of a book, with the tag group each one belongs to.
 
         Tags belong to a single book and can be attached to that book's
-        highlights and notes. A tag group is an optional folder that gathers
+        highlights and notes. A tag group is an optional named cluster of
         related tags; a tag outside every group has a null tag_group_id.
 
         Args:
@@ -82,7 +82,7 @@ def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
     ) -> str:
         """Create a tag group in a book, or rename an existing one.
 
-        A tag group is a named folder for a book's tags. Passing a
+        A tag group is a named cluster of a book's tags. Passing a
         tag_group_id renames that group instead of creating a new one. Returns
         the group either way; put tags into it with update_tag.
 
