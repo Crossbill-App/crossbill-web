@@ -35,7 +35,7 @@ async def _add_digest(
 
 @pytest.fixture
 async def digest_book(db_session: AsyncSession, test_user: Book) -> Book:
-    """A book identified by ereader_book_id."""
+    """A book identified by its E-reader Book ID."""
     return await create_test_book(
         db_session=db_session,
         user_id=test_user.id,

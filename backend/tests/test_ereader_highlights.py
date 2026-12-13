@@ -34,7 +34,7 @@ async def _push(
 
 @pytest.fixture
 async def ereader_book(db_session: AsyncSession, test_user: User, storage_dir: Path) -> Book:
-    """A book identified by ereader_book_id."""
+    """A book identified by its E-reader Book ID."""
     book = await create_test_book(
         db_session=db_session,
         user_id=test_user.id,
@@ -181,7 +181,7 @@ async def test_unknown_ereader_book_id_returns_404(plugin_client: AsyncClient) -
     assert response.json()["error"] == "not_found"
 
 
-async def test_another_users_book_with_the_same_client_id_is_invisible(
+async def test_another_users_book_with_the_same_ereader_book_id_is_invisible(
     plugin_client: AsyncClient, db_session: AsyncSession, ereader_book: Book
 ) -> None:
     """Two devices can share an E-reader Book ID; the highlights must not cross users."""

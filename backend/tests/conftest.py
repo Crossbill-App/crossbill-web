@@ -797,7 +797,7 @@ CreateBookFunc = Callable[[dict[str, Any]], Awaitable[Book]]
 async def create_book(
     db_session: AsyncSession, test_user: User, storage_dir: Path
 ) -> CreateBookFunc:
-    """Fixture factory for the test user's books, keyed by ``ereader_book_id`` as synced ones are."""
+    """Fixture factory for the test user's books, keyed by their E-reader Book ID as synced ones are."""
 
     async def _create_book(book_data: dict[str, Any]) -> Book:
         book = await create_test_book(db_session=db_session, user_id=test_user.id, **book_data)

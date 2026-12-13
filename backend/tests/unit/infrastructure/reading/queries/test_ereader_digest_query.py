@@ -53,7 +53,7 @@ async def add_digest(
     return content
 
 
-async def test_unknown_client_book_is_distinguished_from_one_without_digest(
+async def test_an_unknown_ereader_book_is_told_apart_from_one_without_a_digest(
     query: EreaderDigestQuery, synced_book: Book, add_chapter: AddChapter
 ) -> None:
     await add_chapter(synced_book, "No digest", chapter_number=1)

@@ -104,7 +104,7 @@ def expected_body(received_version: str | None) -> dict[str, Any]:
 
 @pytest.fixture
 async def gated_book(db_session: AsyncSession) -> models.Book:
-    """A book the plugin would address by its ereader_book_id."""
+    """A book the plugin would address by its E-reader Book ID."""
     return await create_test_book(
         db_session=db_session,
         user_id=1,
