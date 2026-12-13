@@ -335,18 +335,18 @@ export function useGetActiveBackfillSuspense<
 }
 
 /**
- * Rank the user's embedded content by similarity to one already-indexed unit.
+ * Rank the user's embedded content by similarity to one already-indexed unit, its subject.
  *
  * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
  * applied per group, so one view can render either; only the unranked ``books``
- * of a global search are missing. The anchor is never among its own results,
- * and every group is empty when the anchor is not indexed.
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not indexed.
  *
  * Held to a higher similarity floor than global search: nobody asked for this
- * list, so a weak row costs more than a missing one. When the anchor's
+ * list, so a weak row costs more than a missing one. When the subject's
  * neighbourhood genuinely spans the library, no single book may take more than
  * two places in a group, which spreads the page instead of returning one
- * book's chapter-by-chapter neighbours. An anchor whose only real neighbours
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
  * are in its own book keeps them.
  * @summary Related Content
  */

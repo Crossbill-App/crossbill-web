@@ -51,7 +51,7 @@ export class SelectionTracker {
   /** The last selection reported, as its own JSON, so the same one is not reported twice. */
   private reportedSelection: string | null = null;
   /** Where the selection being extended starts; `null` while none is being extended. */
-  private extensionAnchor: DomCaret | null = null;
+  private extensionStart: DomCaret | null = null;
   /** The passage an extension ended on, kept so that the browser alone cannot take it away. */
   private heldPassage: HeldPassage | null = null;
   private swallowNextClick = false;
@@ -102,7 +102,7 @@ export class SelectionTracker {
   }
 
   cancelExtension(): void {
-    this.extensionAnchor = null;
+    this.extensionStart = null;
   }
 
   onChanged(listener: (selection: EbookSelection | null) => void): () => void {
@@ -115,7 +115,7 @@ export class SelectionTracker {
 
   destroy(): void {
     this.isDestroyed = true;
-    this.extensionAnchor = null;
+    this.extensionStart = null;
     this.heldPassage = null;
     this.selectionListeners.clear();
     this.extensionRefusedListeners.clear();
@@ -163,7 +163,7 @@ export class SelectionTracker {
     }
     // A selection found while an extension waits is a swipe's doing, not the reader's:
     // the tap that ends the passage arrives through `watchExtension` instead.
-    if (found && this.extensionAnchor) {
+    if (found && this.extensionStart) {
       frame.getSelection()?.removeAllRanges();
       return;
     }
@@ -173,7 +173,7 @@ export class SelectionTracker {
 
   /** Awaits the tap that ends a passage starting here, with nothing selected meanwhile. */
   private extendFrom(start: DomCaret): void {
-    this.extensionAnchor = start;
+    this.extensionStart = start;
     this.heldPassage = null;
     // Let go now rather than on `selectionchange`: nothing may hold the reader's
     // gestures back while they are turning pages towards the end of the passage.
@@ -189,26 +189,26 @@ export class SelectionTracker {
       event.stopPropagation();
     };
     const extend = (event: PointerEvent) => {
-      const anchor = this.extensionAnchor;
-      if (!anchor) return;
+      const start = this.extensionStart;
+      if (!start) return;
       // A finger lifting after a swipe says where the page turn ended, not where the
       // passage does, and a swipe is how the reader reaches the page they want.
       if (!this.gestures.isTap()) return;
       // Every tap while an extension waits is the extension's, wherever it lands.
       spend(event);
-      if (frame.document !== anchor.node.ownerDocument) {
-        // The anchor is kept: the reader can turn back to its chapter and tap again.
+      if (frame.document !== start.node.ownerDocument) {
+        // The start is kept: the reader can turn back to its chapter and tap again.
         this.extensionRefusedListeners.notify(undefined);
         return;
       }
       const caret = caretAt(frame.document, event.clientX, event.clientY);
-      const range = caret && rangeBetween(anchor, caret);
+      const range = caret && rangeBetween(start, caret);
       // Extend mode stays on: a tap picking no words is a miss, not a passage.
       if (!range || range.collapsed) return;
       const selection = frame.getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);
-      this.extensionAnchor = null;
+      this.extensionStart = null;
       const passage = this.selectionFound(frame);
       // Held, because the words are shown as selected by a browser that need not keep
       // showing them: WebKit collapses a selection nobody dragged.
@@ -247,7 +247,7 @@ export class SelectionTracker {
     const holdBack = (event: TouchEvent) => {
       // An extension waiting is the reader turning pages towards the end of the passage,
       // so nothing is held back: the selection a swipe leaves is dropped when reported.
-      const hold = !this.extensionAnchor && holdsWords();
+      const hold = !this.extensionStart && holdsWords();
       // The snapper runs a state machine over the three events: one it has already begun
       // is stranded part-turned unless it hears an end.
       if (hold && letThrough) frame.dispatchEvent(new TouchEvent('touchend'));

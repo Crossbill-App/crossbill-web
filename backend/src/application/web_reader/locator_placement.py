@@ -23,7 +23,7 @@ logger = structlog.get_logger(__name__)
 # a quote found in several places says nothing of where the reader is.
 ACCEPTED_FOR_POSITION = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
 
-# A highlight names one place: a quote found in several could anchor it over words never selected.
+# A highlight names one place: a quote found in several could place it over words never selected.
 ACCEPTED_FOR_HIGHLIGHT = frozenset({PlacementConfidence.EXACT})
 
 # A Page View is counted in characters: an approximate place miscounts them, and a quote

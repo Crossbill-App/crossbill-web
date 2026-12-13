@@ -143,7 +143,7 @@ const ChapterDetailContent = ({
 
       <DialogTabs tabs={tabs} activeTab={activeTab} onTabChange={onTabChange} />
 
-      {/* Anchored on the chapter's digest, which is what the whole chapter was
+      {/* Ranked against the chapter's digest, which is what the whole chapter was
           embedded as; one merged ranking belongs to the chapter, not to a tab. */}
       <RelatedContentStrip
         title={t('structure.chapterDetail.related')}

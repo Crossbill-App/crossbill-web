@@ -50,15 +50,15 @@ def register_search_tools(server: FastMCP, client: CrossbillClient) -> None:
         """Find content semantically similar to an existing note, highlight or digest.
 
         Use this to follow a thread from one item the user already has: it ranks
-        their other embedded content by similarity to that anchor. The ranked half
+        their other embedded content by similarity to that subject. The ranked half
         of search_library's response - the same groups, with the limit applied per
-        group, minus the books it matches by name. The anchor never appears among
-        its own results, and every group is empty when the anchor has not been
+        group, minus the books it matches by name. The subject never appears among
+        its own results, and every group is empty when the subject has not been
         indexed yet.
 
         Args:
-            content_type: Kind of the anchor item: "note", "highlight" or "digest"
-            content_id: The ID of the anchor item
+            content_type: Kind of the subject: "note", "highlight" or "digest"
+            content_id: The ID of the subject
             limit: Maximum items per content type, not overall (1-100, default 10)
         """
         try:

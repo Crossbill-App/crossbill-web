@@ -24,7 +24,7 @@ from src.infrastructure.web_reader.schemas.highlight_schemas import (
     CreatedHighlightResponse,
     SelectionHighlightCreate,
 )
-from src.infrastructure.web_reader.schemas.locator_builders import anchor_locator
+from src.infrastructure.web_reader.schemas.locator_builders import container_locator
 
 router = APIRouter(tags=["highlights"])
 
@@ -82,7 +82,7 @@ async def create_highlight(
     result = await use_case.create_highlight(
         book_id=book_id,
         user_id=current_user.id.value,
-        locator=anchor_locator(body.locator),
+        locator=container_locator(body.locator),
         device_datetime=body.datetime.replace(tzinfo=None),
         highlight_note=body.highlight_note,
         color=body.color,

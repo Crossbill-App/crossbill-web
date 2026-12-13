@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.queries.semantic_search import AnchorEmbedding, SemanticSearchHit
+from src.application.semantic.queries.semantic_search import SemanticSearchHit, SubjectEmbedding
 from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
@@ -85,9 +85,9 @@ class SemanticSearchQuery:
             return await self._nearest_postgres(embedding, filters, limit)
         return await self._nearest_python(embedding, filters, limit)
 
-    async def get_anchor(
+    async def get_subject(
         self, *, content_type: ContentType, content_id: int, user_id: int
-    ) -> AnchorEmbedding | None:
+    ) -> SubjectEmbedding | None:
         stmt = select(EmbeddingORM.embedding, EmbeddingORM.book_id).where(
             CONTENT_KEYS[content_type] == content_id,
             EmbeddingORM.user_id == user_id,
@@ -95,7 +95,7 @@ class SemanticSearchQuery:
         row = (await self.db.execute(stmt)).one_or_none()
         if row is None:
             return None
-        return AnchorEmbedding(
+        return SubjectEmbedding(
             vector=[float(value) for value in row.embedding], book_id=row.book_id
         )
 

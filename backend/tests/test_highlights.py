@@ -710,7 +710,7 @@ class TestHighlightsPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Xpoints already stored stay put when the device re-anchors the same text."""
+        """Xpoints already stored stay put when the device sends the same text at other xpoints."""
         await create_book(
             {
                 "ereader_book_id": "test-client-book-xpoint-keeping",
@@ -721,7 +721,7 @@ class TestHighlightsPush:
         highlight = {
             "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-            "text": "Passage anchored once",
+            "text": "Passage stored once",
             "datetime": "2019-06-01 08:15:30",
         }
 
@@ -756,7 +756,7 @@ class TestHighlightsPush:
         assert second.json()["highlights_skipped"] == 1
 
         result = await db_session.execute(
-            select(models.Highlight).filter_by(text="Passage anchored once")
+            select(models.Highlight).filter_by(text="Passage stored once")
         )
         stored = result.scalar_one()
         assert stored.start_xpoint == "/body/DocFragment[2]/body/div/p[1]/text().0"

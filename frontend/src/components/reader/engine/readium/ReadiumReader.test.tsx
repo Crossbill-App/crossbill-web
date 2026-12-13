@@ -715,13 +715,13 @@ const aPassageAcrossTwoPages = async () => {
   await expect.poll(visibleFrameText).toContain('On Memory');
   const recorded = recordEvents();
   const chapter = chapterOnScreen();
-  const anchor = paragraphsOnThePage(chapter)[0];
-  selectInBook('rarest', anchor);
+  const firstParagraph = paragraphsOnThePage(chapter)[0];
+  selectInBook('rarest', firstParagraph);
   await expect.poll(() => recorded.selections).toHaveLength(1);
 
   reader.startSelectionExtension();
   await reader.next();
-  await expect.poll(() => paragraphsOnThePage(chapter)[0]).toBeGreaterThan(anchor);
+  await expect.poll(() => paragraphsOnThePage(chapter)[0]).toBeGreaterThan(firstParagraph);
   tapAt(chapter, endOf(rangeOver(chapter, 'generosity', paragraphsOnThePage(chapter)[0])));
 
   await expect.poll(() => recorded.selections).toHaveLength(3);
@@ -964,7 +964,7 @@ test('a passage the browser took back is extended on from where it started', asy
   );
 });
 
-test('a tap that let the held passage go leaves the next extension anchored on nothing', async () => {
+test('a tap that let the held passage go leaves the next extension nothing to run from', async () => {
   const recorded = await aPassageExtended();
   await theBrowserDropsTheSelection();
   tapTheBook();
@@ -976,7 +976,7 @@ test('a tap that let the held passage go leaves the next extension anchored on n
   expect(lastReported(recorded.selections)).toBeNull();
 });
 
-test('clearSelection leaves the next extension anchored on nothing', async () => {
+test('clearSelection leaves the next extension nothing to run from', async () => {
   const recorded = await aPassageExtended();
   await theBrowserDropsTheSelection();
   reader.clearSelection();

@@ -39,12 +39,12 @@ export const wordEdgeAt = (caret: DomCaret, step: -1 | 1): DomCaret => {
   return { node: caret.node, offset };
 };
 
-/** The anchor and a caret as one range, running forwards whichever of them the reader tapped. */
-export const rangeBetween = (anchor: DomCaret, caret: DomCaret): Range | null => {
-  const chapter = anchor.node.ownerDocument;
+/** `from` and a tapped caret as one range, running forwards whichever of them comes first. */
+export const rangeBetween = (from: DomCaret, caret: DomCaret): Range | null => {
+  const chapter = from.node.ownerDocument;
   if (!chapter) return null;
   const range = chapter.createRange();
-  range.setStart(anchor.node, anchor.offset);
+  range.setStart(from.node, from.offset);
   if (range.comparePoint(caret.node, caret.offset) < 0) range.setStart(caret.node, caret.offset);
   else range.setEnd(caret.node, caret.offset);
   // Both ends, because a tap resolves to a character position and either end of the

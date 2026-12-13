@@ -603,7 +603,7 @@ async def test_an_overtaken_write_still_records_its_page_views(
     assert shown_at(stored) == START + timedelta(seconds=30)
 
 
-async def test_a_page_view_without_a_firm_anchor_at_both_ends_is_refused(
+async def test_a_page_view_without_an_exact_placement_at_both_ends_is_refused(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
     body = await send(

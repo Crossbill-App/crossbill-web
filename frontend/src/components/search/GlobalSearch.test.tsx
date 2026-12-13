@@ -176,14 +176,14 @@ test('a note with no linked book is left out, having no page to open', async () 
     attention: {
       notes: [
         aNoteHit({ id: 100, score: 0.9, title: 'Homeless note', books: [] }),
-        aNoteHit({ id: 101, score: 0.8, title: 'Anchored note' }),
+        aNoteHit({ id: 101, score: 0.8, title: 'Linked note' }),
       ],
     },
   });
 
   await search(screen, 'attention');
 
-  await expect.element(screen.getByText('Anchored note')).toBeVisible();
+  await expect.element(screen.getByText('Linked note')).toBeVisible();
   await expect.element(screen.getByText('Homeless note')).not.toBeInTheDocument();
 });
 

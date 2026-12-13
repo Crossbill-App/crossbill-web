@@ -6,7 +6,7 @@
  */
 
 /**
- * A Locator's ``text``: the anchored text and what surrounds it.
+ * A Locator's ``text``: the quoted text and what surrounds it.
  */
 export interface LocatorTextSchema {
   before?: string | null;
