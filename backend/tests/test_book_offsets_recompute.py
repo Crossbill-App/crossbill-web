@@ -46,7 +46,6 @@ from tests.conftest import (
 from tests.fakes import Breaks, EpubsByName, ObservedBookLocations
 from tests.test_locator_ingest import (
     CH1_P1,
-    CH1_P4,
     CH2_P1,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
@@ -71,7 +70,6 @@ SHOWN_AT = datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
 
 # Offsets no rule would count for the rows they are planted on.
 STALE = CharacterOffset(1), CharacterOffset(2)
-BROWSER_LOCATOR = {"href": "OEBPS/chapter1.xhtml", "locations": {"progression": 0.5}}
 
 
 async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
@@ -164,23 +162,6 @@ async def page_view(
     return row
 
 
-async def position(
-    db_session: AsyncSession, of: models.Book, xpoint: str
-) -> models.WebReadingPosition:
-    row = models.WebReadingPosition(
-        user_id=of.user_id,
-        book_id=of.id,
-        locator=BROWSER_LOCATOR,
-        xpoint=xpoint,
-        offset=STALE[0],
-        updated_at=SHOWN_AT,
-        recorded_at=SHOWN_AT,
-    )
-    db_session.add(row)
-    await db_session.commit()
-    return row
-
-
 async def stored[R: Base](db_session: AsyncSession, row: R) -> R:
     """The row as stored now; its identity outlives the expiry a rolled-back run leaves."""
     return await db_session.get_one(type(row), inspect(row).identity, populate_existing=True)
@@ -211,7 +192,6 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     )
     reading_session = await session(db_session, minimal_book, "kobo-1", CH2_P1)
     viewed = await page_view(db_session, reading_session, CH1_P1, PLACEABLE_END)
-    reached = await position(db_session, minimal_book, CH1_P4)
 
     await recompute_outdated(db_session)
 
@@ -223,7 +203,6 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert (await stored(db_session, reading_session)).stop_offset == CharacterOffset(193)
     assert offsets(await stored(db_session, viewed)) == at(11, 135)
-    assert (await stored(db_session, reached)).offset == CharacterOffset(136)
 
 
 async def test_a_highlight_is_moved_to_the_chapter_its_recomputed_start_falls_in(
@@ -274,25 +253,6 @@ async def test_a_reading_session_whose_stop_the_book_cannot_place_keeps_its_offs
         (entry["log_level"], entry["reading_session_id"])
         for entry in logs
         if entry["event"] == "reading_session_not_placed"
-    ] == [("error", lost_id)]
-    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
-
-
-@pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
-async def test_a_position_the_book_cannot_place_keeps_its_offset_and_is_reported_once(
-    db_session: AsyncSession, minimal_book: models.Book, xpoint: str
-) -> None:
-    lost = await position(db_session, minimal_book, xpoint)
-    lost_id = lost.id
-
-    with capture_logs() as logs:
-        await recompute_outdated(db_session)
-
-    assert (await stored(db_session, lost)).offset == STALE[0]
-    assert [
-        (entry["log_level"], entry["position_id"])
-        for entry in logs
-        if entry["event"] == "position_not_placed"
     ] == [("error", lost_id)]
     assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
 
@@ -451,17 +411,6 @@ async def test_a_book_whose_recompute_fails_is_left_unmarked_with_nothing_of_it_
     assert (left.total_characters, left.offsets_version) == (CharacterOffset(9999), None)
     assert offsets(await stored(db_session, first_chapter)) == STALE
     assert offsets(await stored(db_session, placed)) == STALE
-
-
-async def test_the_browsers_own_position_keeps_the_locator_it_sent(
-    db_session: AsyncSession, minimal_book: models.Book
-) -> None:
-    reached = await position(db_session, minimal_book, CH1_P4)
-
-    await recompute_outdated(db_session)
-
-    row = await stored(db_session, reached)
-    assert (row.offset, row.locator) == (CharacterOffset(136), BROWSER_LOCATOR)
 
 
 async def test_an_uploaded_book_is_counted_by_the_current_rule(

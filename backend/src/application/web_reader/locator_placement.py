@@ -19,10 +19,6 @@ from src.domain.web_reader.exceptions import UnplaceableLocatorError
 
 logger = structlog.get_logger(__name__)
 
-# A page turn arrives as a progression alone, which only ever places approximately;
-# a quote found in several places says nothing of where the reader is.
-ACCEPTED_FOR_POSITION = frozenset({PlacementConfidence.EXACT, PlacementConfidence.APPROXIMATE})
-
 # A highlight names one place: a quote found in several could place it over words never selected.
 ACCEPTED_FOR_HIGHLIGHT = frozenset({PlacementConfidence.EXACT})
 

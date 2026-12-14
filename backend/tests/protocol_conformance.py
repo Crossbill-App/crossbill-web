@@ -68,9 +68,6 @@ from src.application.web_reader.protocols.book_lock import BookLockProtocol
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
-from src.application.web_reader.protocols.web_reading_position_store import (
-    WebReadingPositionStoreProtocol,
-)
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -129,9 +126,6 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
 )
 from src.infrastructure.tagging.repositories import TagStore
 from src.infrastructure.web_reader.repositories.book_row_lock import BookRowLock
-from src.infrastructure.web_reader.repositories.web_reading_position_store import (
-    WebReadingPositionStore,
-)
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
     CrossbillLocationReadiumBookLocationsService,
 )
@@ -202,7 +196,6 @@ def repositories_satisfy_their_protocols(
         LibraryReadingActivityCalculator(activity_calculator=ReadingActivityCalculator()),
         LibraryReadingStatisticsCalculator(),
     )
-    _web_reading_position: WebReadingPositionStoreProtocol = WebReadingPositionStore(db)
     _book_lock: BookLockProtocol = BookRowLock(db)
 
 

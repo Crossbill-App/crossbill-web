@@ -19,11 +19,6 @@ class UnplaceableLocatorError(DomainError):
     """
 
 
-class OvertakenReadingPositionError(DomainError):
-    """Raised when a Reading Position write was overtaken by another whose position
-    was then removed, so neither is left to answer with."""
-
-
 class PublicationIndexUnavailableError(DomainError):
     """Raised when a book's index cannot be read back after being derived.
 

@@ -89,7 +89,6 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             for highlight_id, span in highlights.items()
         },
         reading_sessions=_carets(book_locations, rows.reading_sessions),
-        positions=_carets(book_locations, rows.positions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
         unplaced_page_views=unplaced_page_views,
@@ -143,9 +142,9 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter, Reading Session or web reading position whose xpoint names no place in
-        the EPUB is a fault, since each is only ever placed in that EPUB: it is logged and
-        keeps the offsets it has.
+        A chapter or Reading Session whose xpoint names no place in the EPUB is a fault,
+        since each is only ever placed in that EPUB: it is logged and keeps the offsets it
+        has.
         """
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
@@ -160,19 +159,14 @@ class RecomputeBookOffsetsUseCase:
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
                 )
-        carets = (
-            ("reading_session", rows.reading_sessions, update.reading_sessions),
-            ("position", rows.positions, update.positions),
-        )
-        for kind, stored, placed in carets:
-            for row_id, xpoint in stored.items():
-                if row_id not in placed:
-                    logger.error(
-                        f"{kind}_not_placed",
-                        book_id=book_id.value,
-                        **{f"{kind}_id": row_id.value},
-                        xpoint=xpoint.to_string(),
-                    )
+        for reading_session_id, xpoint in rows.reading_sessions.items():
+            if reading_session_id not in update.reading_sessions:
+                logger.error(
+                    "reading_session_not_placed",
+                    book_id=book_id.value,
+                    reading_session_id=reading_session_id.value,
+                    xpoint=xpoint.to_string(),
+                )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]
             logger.warning(

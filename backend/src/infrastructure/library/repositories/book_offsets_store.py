@@ -36,7 +36,6 @@ from src.domain.common.value_objects import (
     HighlightId,
     ReadingSessionId,
     UserId,
-    WebReadingPositionId,
     XPoint,
     XPointRange,
 )
@@ -70,9 +69,6 @@ _chapters = table(
     column("start_xpoint"),
     _offset("start_offset"),
     _offset("end_offset"),
-)
-_positions = table(
-    "web_reading_positions", column("id"), column("book_id"), column("xpoint"), _offset("offset")
 )
 
 
@@ -149,9 +145,6 @@ class BookOffsetsStore:
                 ReadingSessionId,
                 lambda row: XPoint.parse(row.stop_xpoint),
             ),
-            positions=await self._of_book(
-                _positions, book_id, WebReadingPositionId, lambda row: XPoint.parse(row.xpoint)
-            ),
             page_views={
                 PageViewId(row.id): XPointRange.parse(row.start_xpoint, row.end_xpoint)
                 for row in page_views
@@ -160,7 +153,6 @@ class BookOffsetsStore:
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
         await self._write_pairs(_chapters, offsets.chapters)
-        await self._write_single(_positions, "offset", offsets.positions)
         await self._write_pairs(
             _highlights,
             {highlight_id: placed.offsets for highlight_id, placed in offsets.highlights.items()},
