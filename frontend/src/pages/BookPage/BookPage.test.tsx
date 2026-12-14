@@ -2,7 +2,7 @@ import { getGetBookDetailsQueryKey } from '@/api/generated/books/books.ts';
 import { formatDate } from '@/utils/date';
 import { aBookCard, aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
-import { aReadingSession } from '@tests/fixtures/sessions';
+import { aBookStatistics, aReadingSession } from '@tests/fixtures/sessions';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames } from '@tests/harness/settle';
 import { atCompactViewport } from '@tests/harness/viewport';
@@ -79,12 +79,11 @@ test('the statistics strip counts highlights, notes, flashcards, bookmarks and s
   await expect.element(screen.getByText('8 sessions')).toBeVisible();
 });
 
-test('the statistics strip dates the last reading by when the latest session ended', async () => {
+test('the statistics strip dates the last reading by when the last session ended', async () => {
   const { handlers } = bookApi({
     book: aBookDetails(),
-    sessions: [
-      aReadingSession({ start_time: '2026-10-12T12:00:00Z', end_time: '2026-10-13T12:00:00Z' }),
-    ],
+    sessions: [aReadingSession({ start_time: '2026-10-12T12:00:00Z' })],
+    statistics: aBookStatistics({ last_reading_session_end: '2026-10-13T12:00:00Z' }),
   });
   worker.use(...handlers);
 

@@ -54,9 +54,7 @@ class LibraryReadingStatisticsCalculator:
         read_on = {day.day for day in activity.days}
 
         return LibraryReadingStatistics(
-            last_read_day=max(
-                day_in(contribution.end_time, zone) for contribution in self._all(read)
-            ),
+            last_read_day=self._last_read_day(self._all(read), activity, zone),
             reading_seconds_today=reading_seconds(
                 contribution
                 for contribution in self._all(read)
@@ -87,6 +85,19 @@ class LibraryReadingStatisticsCalculator:
         return {
             book_id: contributions for book_id, contributions in within.items() if contributions
         }
+
+    def _last_read_day(
+        self,
+        read: Sequence[ReadingSessionContribution],
+        activity: LibraryReadingActivity,
+        zone: tzinfo,
+    ) -> date:
+        """The day the latest Reading Session ended, never past the window.
+
+        A device with its clock ahead can end a Reading Session after today.
+        """
+        last_end = max(day_in(contribution.end_time, zone) for contribution in read)
+        return min(last_end, activity.window_end)
 
     def _all(
         self, read: Mapping[BookId, Sequence[ReadingSessionContribution]]

@@ -109,15 +109,15 @@ class ReadingActivityCalculator:
         Today, unless the book was last read longer ago than the window is
         wide -- so an active book's grid ends on the reader's own today and an
         unread fortnight shows as the gap it is, while a book left two years
-        ago still ends on its final reading day rather than showing a year of
-        nothing.
+        ago still ends on the day its final Reading Session ended rather than
+        showing a year of nothing.
 
         A Reading Session dated in the future never moves the window. A device with a
         reset clock can date one years ahead, and ending the window there would
         carry it off and leave every real reading day outside; such a Reading
         Session is simply not drawn.
         """
-        last_day = max(day_in(contribution.start_time, zone) for contribution in contributions)
+        last_day = max(day_in(contribution.end_time, zone) for contribution in contributions)
         return last_day if last_day < today - timedelta(days=ACTIVITY_WINDOW_DAYS - 1) else today
 
     def _daily_pages(
@@ -134,7 +134,7 @@ class ReadingActivityCalculator:
             characters[day] = characters.get(day, 0) + contribution.characters_read
         return {day: standard_pages(total) for day, total in characters.items()}
 
-    def _level(self, value: int, typical: float) -> int:
+    def _level(self, pages: int, typical: float) -> int:
         """Which of the four shades a day earns, against this book's typical day.
 
         The yardstick is the median rather than the mean so that one all-day
@@ -143,10 +143,10 @@ class ReadingActivityCalculator:
         than at either extreme. It is taken over the days that read any pages;
         a day of no pages still earns the lightest shade.
         """
-        if value <= 0.5 * typical:
+        if pages <= 0.5 * typical:
             return 1
-        if value <= typical:
+        if pages <= typical:
             return 2
-        if value <= 1.5 * typical:
+        if pages <= 1.5 * typical:
             return 3
         return MAX_LEVEL

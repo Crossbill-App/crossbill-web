@@ -229,6 +229,17 @@ def test_the_window_ends_on_the_last_reading_session_for_a_book_left_long_ago(
     assert activity.window_start == date(2023, 3, 3)
 
 
+def test_the_window_of_a_book_left_long_ago_ends_on_the_day_its_last_session_ended(
+    calculator: ReadingActivityCalculator,
+) -> None:
+    past_midnight = read_at(datetime(2024, 3, 1, 23, 0, tzinfo=UTC), pages=20, minutes=90)
+
+    activity = calculator.calculate([past_midnight], YEARS_LATER, UTC)
+
+    assert activity is not None
+    assert activity.window_end == date(2024, 3, 2)
+
+
 def test_a_reading_session_dated_in_the_future_does_not_move_the_window(
     calculator: ReadingActivityCalculator,
 ) -> None:

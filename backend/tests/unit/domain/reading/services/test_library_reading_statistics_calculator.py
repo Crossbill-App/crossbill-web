@@ -98,6 +98,25 @@ def test_days_and_books_count_what_the_grid_drew(
     assert statistics.books_read == 2
 
 
+def test_the_last_read_day_of_reading_left_long_ago_is_the_last_day_of_the_window(
+    calculator: LibraryReadingStatisticsCalculator,
+) -> None:
+    contributions = {DUNE: [session(date(2021, 3, 1), minutes=90, hour=23)]}
+
+    statistics = statistics_for(calculator, contributions)
+
+    assert statistics.last_read_day == date(2021, 3, 2)
+    assert statistics.last_read_day == grid(contributions).window_end
+
+
+def test_a_session_ending_after_today_leaves_the_last_read_day_at_today(
+    calculator: LibraryReadingStatisticsCalculator,
+) -> None:
+    statistics = statistics_for(calculator, {DUNE: [session(TODAY, minutes=90, hour=23)]})
+
+    assert statistics.last_read_day == TODAY
+
+
 def test_the_last_read_day_is_the_day_the_latest_session_ended(
     calculator: LibraryReadingStatisticsCalculator,
 ) -> None:
