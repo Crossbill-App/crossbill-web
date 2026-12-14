@@ -40,7 +40,7 @@ from src.infrastructure.learning.repositories.flashcard_repository import Flashc
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
-from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
+from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository, BookRowLock
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.repositories.s3_file_repository import build_s3_file_repository
@@ -90,9 +90,6 @@ from src.infrastructure.web_reader.queries.resume_position_query import ResumePo
 from src.infrastructure.web_reader.repositories.publication_repository import (
     PublicationRepository,
 )
-from src.infrastructure.web_reader.repositories.web_reading_position_store import (
-    WebReadingPositionStore,
-)
 from src.infrastructure.web_reader.services import epub_publication_parser
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
     CrossbillLocationReadiumBookLocationsService,
@@ -124,7 +121,7 @@ class SharedContainer(containers.DeclarativeContainer):
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)
     highlight_label_repository = providers.Factory(HighlightLabelRepository, db=db)
     publication_repository = providers.Factory(PublicationRepository, db=db)
-    web_reading_position_store = providers.Factory(WebReadingPositionStore, db=db)
+    book_lock = providers.Factory(BookRowLock, db=db)
     file_repository = providers.Selector(
         providers.Callable(
             lambda settings: "s3" if settings.s3_enabled else "local", settings=settings

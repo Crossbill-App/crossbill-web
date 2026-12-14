@@ -16,8 +16,8 @@ import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 export interface ResumePositionResponse {
   /** Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to */
   locator?: WebReaderLocatorSchema | null;
-  /** Which reader the position came from -- 'web' for the Web Reader's own stored place, 'ereader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere. */
+  /** Which reader recorded the Reading Session resumed from -- 'web' for the Web Reader, 'ereader' for an e-reader. Null when the book has been read nowhere. */
   source?: ResumeSource | null;
-  /** When the reader was at this position, by their own device's clock */
+  /** When that Reading Session ended */
   recorded_at?: string | null;
 }

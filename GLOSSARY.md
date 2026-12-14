@@ -108,10 +108,9 @@ is not the furthest place the session reached.
 _Avoid_: end, end position, stopping place, last position
 
 **Reading Position**:
-Where a user left off in a book. The Web Reader opens a book at the later of
-two: the position it last stored itself, and the Stop of the latest Reading
-Session another device recorded. The e-reader keeps its own place and never
-reads this.
+Where a user left off in a book: the Stop of their latest Reading Session of it,
+whichever device recorded it. The Web Reader opens a book there and stores no
+place of its own. The e-reader keeps its own place and never reads this.
 _Avoid_: progress (see Progress), bookmark, last page
 
 **Progress**:
@@ -151,10 +150,9 @@ _Avoid_: anchor, CFI, position (bare)
 
 **Placement**:
 Where in a Book something a reader sent lies, as xpoints and Character
-Offsets: a Highlight's passage, a Page View's text, a Reading Position. A
-Locator from the Web Reader places exactly by its quote, or only approximately
-when it carries no text; a Highlight and a Page View accept only an exact
-placement. What cannot be placed is not stored.
+Offsets: a Highlight's passage, a Page View's text. A Locator from the Web
+Reader places exactly by its quote, or only approximately when it carries no
+text; only an exact placement is accepted. What cannot be placed is not stored.
 _Avoid_: resolution, anchoring, anchor, location, position (bare)
 
 **Caret**:

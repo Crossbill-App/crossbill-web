@@ -1,9 +1,8 @@
 import type {
   CreatedHighlightResponse,
   HighlightLocatorResponse,
+  PageViewPush,
   PositionList,
-  ReadingPosition,
-  ReadingPositionUpdate,
   ResumePositionResponse,
   SelectionHighlightCreate,
   WebPublicationManifest,
@@ -17,6 +16,7 @@ const POSITIONS_PATH = '/api/v1/readium/books/:bookId/positions.json';
 const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const RESOURCE_PATH = '/api/v1/readium/books/:bookId/resources/*';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
+const PAGE_VIEWS_PATH = '/api/v1/readium/books/:bookId/page-views';
 const HIGHLIGHT_LOCATORS_PATH = '/api/v1/books/:bookId/highlight-locators';
 const HIGHLIGHT_LOCATOR_PATH = '/api/v1/highlights/:highlightId/locator';
 const HIGHLIGHTS_PATH = '/api/v1/books/:bookId/highlights';
@@ -122,24 +122,19 @@ const RESOURCES: Record<string, { body: string; type: string } | undefined> = {
 };
 
 /**
- * The reading-position endpoint: what the reader resumes from, and every write.
+ * Where the reader resumes from, and every Page View write.
  *
  * The reader writes debounced and again on the way out, so a test asserts on
  * `writes` rather than on a spy: what matters is what reached the server.
  * Register these after `readiumApi()`, which MSW resolves newest first.
  */
-export const readingPositionApi = (stored: ResumePositionResponse = nowhereToResume()) => {
-  const writes: ReadingPositionUpdate[] = [];
+export const resumeAndPageViewsApi = (stored: ResumePositionResponse = nowhereToResume()) => {
+  const writes: PageViewPush[] = [];
   const handlers = [
     http.get(POSITION_PATH, () => HttpResponse.json(stored)),
-    http.put(POSITION_PATH, async ({ request }) => {
-      const update = (await request.json()) as ReadingPositionUpdate;
-      writes.push(update);
-      return HttpResponse.json({
-        locator: update.locator,
-        xpoint: '/body/DocFragment[1]/body/div[1]/p[1]',
-        updated_at: update.recorded_at,
-      } satisfies ReadingPosition);
+    http.post(PAGE_VIEWS_PATH, async ({ request }) => {
+      writes.push((await request.json()) as PageViewPush);
+      return new HttpResponse(null, { status: 204 });
     }),
   ];
   return { handlers, writes };
@@ -266,11 +261,11 @@ export const readiumApi = ({
     onRequest(request);
     return HttpResponse.json(positions ?? aPositionList());
   }),
-  // An open reader asks where to resume and writes where it gets to, so every
-  // test that opens one meets these whether or not it is about them.
-  // `readingPositionApi` is the version with a place to resume from and a
+  // An open reader asks where to resume and sends the Page Views it shows, so
+  // every test that opens one meets these whether or not it is about them.
+  // `resumeAndPageViewsApi` is the version with a place to resume from and a
   // memory of what was written.
-  ...readingPositionApi().handlers,
+  ...resumeAndPageViewsApi().handlers,
   // And it asks where the book's highlights are, whether or not the test is about
   // them; `highlightLocatorsApi` with items is the version that has some.
   ...highlightLocatorsApi(),

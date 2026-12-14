@@ -1,6 +1,6 @@
 """Making a highlight by selecting text in the browser (M4.2, #751).
 
-``minimal.epub`` throughout, as the reading-position tests use it: each chapter
+``minimal.epub`` throughout, as the Page View tests use it: each chapter
 holds one sentence that occurs nowhere else in the book, and chapter one holds
 the same sentence twice, which is what makes an ambiguous quote observable.
 """

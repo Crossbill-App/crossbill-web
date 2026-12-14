@@ -10,6 +10,7 @@ from src.application.library.protocols.book_locations_service import (
     BookLocations,
     BookLocationsServiceProtocol,
 )
+from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import (
     BookFile,
     BookOffsetsStoreProtocol,
@@ -89,7 +90,6 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
             for highlight_id, span in highlights.items()
         },
         reading_sessions=_carets(book_locations, rows.reading_sessions),
-        positions=_carets(book_locations, rows.positions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
         unplaced_page_views=unplaced_page_views,
@@ -109,11 +109,13 @@ class RecomputeBookOffsetsUseCase:
     def __init__(
         self,
         store: BookOffsetsStoreProtocol,
+        book_lock: BookLockProtocol,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
     ) -> None:
         self._store = store
+        self._book_lock = book_lock
         self._transaction = transaction
         self._file_repository = file_repository
         self._book_locations_service = book_locations_service
@@ -143,9 +145,9 @@ class RecomputeBookOffsetsUseCase:
         it. Deleting a highlight takes what hangs off it with it, its flashcards
         included, so each one is logged by its xpoints.
 
-        A chapter, Reading Session or web reading position whose xpoint names no place in
-        the EPUB is a fault, since each is only ever placed in that EPUB: it is logged and
-        keeps the offsets it has.
+        A chapter or Reading Session whose xpoint names no place in the EPUB is a fault,
+        since each is only ever placed in that EPUB: it is logged and keeps the offsets it
+        has.
         """
         book_id = book.id
         rows = await self._store.xpoints_of(book_id)
@@ -160,19 +162,14 @@ class RecomputeBookOffsetsUseCase:
                     chapter_id=chapter_id.value,
                     start_xpoint=xpoint.to_string() if xpoint is not None else None,
                 )
-        carets = (
-            ("reading_session", rows.reading_sessions, update.reading_sessions),
-            ("position", rows.positions, update.positions),
-        )
-        for kind, stored, placed in carets:
-            for row_id, xpoint in stored.items():
-                if row_id not in placed:
-                    logger.error(
-                        f"{kind}_not_placed",
-                        book_id=book_id.value,
-                        **{f"{kind}_id": row_id.value},
-                        xpoint=xpoint.to_string(),
-                    )
+        for reading_session_id, xpoint in rows.reading_sessions.items():
+            if reading_session_id not in update.reading_sessions:
+                logger.error(
+                    "reading_session_not_placed",
+                    book_id=book_id.value,
+                    reading_session_id=reading_session_id.value,
+                    xpoint=xpoint.to_string(),
+                )
         for highlight_id in update.unplaced_highlights:
             xpoints = rows.highlights[highlight_id]
             logger.warning(
@@ -182,6 +179,9 @@ class RecomputeBookOffsetsUseCase:
                 start_xpoint=xpoints.start.to_string(),
                 end_xpoint=xpoints.end.to_string(),
             )
+        # Before the writes: a Web Reader Page View write takes the same lock before it
+        # updates the book's Reading Sessions, so the two cannot deadlock.
+        await self._book_lock.lock(book_id, book.user_id)
         await self._store.save(book_id, update)
         await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
         await self._transaction.commit()

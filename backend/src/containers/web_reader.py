@@ -5,8 +5,8 @@ from dependency_injector import containers, providers
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
     CreateHighlightFromLocatorUseCase,
 )
-from src.application.web_reader.commands.save_reading_position_use_case import (
-    SaveReadingPositionUseCase,
+from src.application.web_reader.commands.record_page_views_use_case import (
+    RecordPageViewsUseCase,
 )
 from src.application.web_reader.commands.start_readium_session_use_case import (
     StartReadiumSessionUseCase,
@@ -46,7 +46,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     highlight_recorder = providers.Dependency()
     reading_session_recorder = providers.Dependency()
     transaction = providers.Dependency()
-    web_reading_position_store = providers.Dependency()
+    book_lock = providers.Dependency()
     settings = providers.Dependency()
     book_locations_service = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
@@ -55,7 +55,10 @@ class WebReaderContainer(containers.DeclarativeContainer):
         timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_GAP_SECONDS
     )
     reading_session_assigner = providers.Factory(
-        ReadingSessionAssigner, recorder=reading_session_recorder, idle_gap=idle_gap
+        ReadingSessionAssigner,
+        recorder=reading_session_recorder,
+        book_lock=book_lock,
+        idle_gap=idle_gap,
     )
 
     # Commands
@@ -68,10 +71,9 @@ class WebReaderContainer(containers.DeclarativeContainer):
         book_locations_service=book_locations_service,
         embedding_enqueuer=embedding_enqueuer,
     )
-    save_reading_position_use_case = providers.Factory(
-        SaveReadingPositionUseCase,
+    record_page_views_use_case = providers.Factory(
+        RecordPageViewsUseCase,
         book_repository=book_repository,
-        position_store=web_reading_position_store,
         reading_session_assigner=reading_session_assigner,
         transaction=transaction,
         file_repository=file_repository,

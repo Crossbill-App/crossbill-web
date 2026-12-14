@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 import structlog
 
+from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
@@ -58,8 +59,11 @@ def assign(
 class ReadingSessionAssigner:
     """Gives the Web Reader's Page Views to Reading Sessions, beginning them as needed."""
 
-    def __init__(self, recorder: ReadingSessionRecorder, idle_gap: timedelta) -> None:
+    def __init__(
+        self, recorder: ReadingSessionRecorder, book_lock: BookLockProtocol, idle_gap: timedelta
+    ) -> None:
         self.recorder = recorder
+        self.book_lock = book_lock
         self.idle_gap = idle_gap
 
     async def assign_page_views(
@@ -70,6 +74,9 @@ class ReadingSessionAssigner:
     ) -> None:
         if not page_views:
             return
+        # Held until the commit, so that two writes cannot both find no Reading Session
+        # to extend and each begin one.
+        await self.book_lock.lock(book_id, user_id)
         latest = await self.recorder.find_latest(book_id, user_id, WEB_READER_DEVICE_ID)
         assignment = assign(latest, page_views, self.idle_gap)
         for page_view in assignment.late:

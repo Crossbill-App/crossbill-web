@@ -77,7 +77,8 @@ export const nowhereToResume = (): ResumePositionResponse => ({
 });
 
 /**
- * A place part-way through the second chapter of `aManifest`'s publication.
+ * A place part-way through the second chapter of `aManifest`'s publication, as
+ * the server derives the caret Locator of a Stop.
  *
  * Deliberately not where the book would open on its own, so that a test seeing
  * chapter two is seeing the Reading Position rather than a default.
@@ -88,7 +89,12 @@ export const aResumePosition = (
   locator: {
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',
-    locations: { progression: 0.5, totalProgression: 0.75 },
+    locations: { progression: 0.5, cssSelector: 'body > p:nth-child(122)' },
+    text: {
+      before: 'purest form of generosity.',
+      highlight: '',
+      after: 'Attention is the rarest',
+    },
   },
   source: 'web',
   recorded_at: '2026-09-01T19:30:00Z',

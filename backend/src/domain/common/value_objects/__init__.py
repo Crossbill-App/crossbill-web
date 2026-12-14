@@ -14,7 +14,6 @@ from .ids import (
     ReadingSessionId,
     TagId,
     UserId,
-    WebReadingPositionId,
 )
 from .placement import Placement
 from .xpoint import XPoint, XPointRange
@@ -35,7 +34,6 @@ __all__ = [
     "ReadingSessionId",
     "TagId",
     "UserId",
-    "WebReadingPositionId",
     "XPoint",
     "XPointRange",
 ]

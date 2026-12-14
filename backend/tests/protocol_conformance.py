@@ -28,6 +28,7 @@ from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProt
 from src.application.learning.protocols.flashcard_repository import FlashcardRepositoryProtocol
 from src.application.learning.queries.book_flashcards import BookFlashcardQueryProtocol
 from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
+from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import BookOffsetsStoreProtocol
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
@@ -67,9 +68,6 @@ from src.application.tagging.protocols.tag_store import TagStoreProtocol
 from src.application.web_reader.protocols.readium_book_locations import (
     ReadiumBookLocationsServiceProtocol,
 )
-from src.application.web_reader.protocols.web_reading_position_store import (
-    WebReadingPositionStoreProtocol,
-)
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -95,7 +93,7 @@ from src.infrastructure.learning.repositories.ai_chat_session_repository import 
 from src.infrastructure.learning.repositories.flashcard_repository import FlashcardRepository
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
-from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
+from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository, BookRowLock
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.services import epub_parser
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
@@ -127,9 +125,6 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
     BookReflectionRepository,
 )
 from src.infrastructure.tagging.repositories import TagStore
-from src.infrastructure.web_reader.repositories.web_reading_position_store import (
-    WebReadingPositionStore,
-)
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
     CrossbillLocationReadiumBookLocationsService,
 )
@@ -200,7 +195,7 @@ def repositories_satisfy_their_protocols(
         LibraryReadingActivityCalculator(activity_calculator=ReadingActivityCalculator()),
         LibraryReadingStatisticsCalculator(),
     )
-    _web_reading_position: WebReadingPositionStoreProtocol = WebReadingPositionStore(db)
+    _book_lock: BookLockProtocol = BookRowLock(db)
 
 
 def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:

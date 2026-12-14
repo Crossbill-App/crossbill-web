@@ -11,7 +11,7 @@ import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
  * What the reader sends when they have highlighted a passage.
  */
 export interface SelectionHighlightCreate {
-  /** What the reader selected. Unlike the reading position's locator this one must quote its `text.highlight`: that is the selected text, and it is both what gets placed in the book and what gets stored as the highlight. */
+  /** What the reader selected. Like a Page View's ends this locator must quote its `text.highlight`: that is the selected text, and it is both what gets placed in the book and what gets stored as the highlight. */
   locator: WebReaderLocatorSchema;
   /** When the reader made the highlight, on the browser's clock and with its UTC offset. Stored as that local wall clock without the offset, the convention an e-reader's own timestamp arrives in. */
   datetime: string;

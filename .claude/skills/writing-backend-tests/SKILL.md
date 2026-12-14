@@ -63,8 +63,6 @@ What remains in `tests/unit/application/`, and why:
 - `web_reader/test_publication_positions.py`: pure position-list arithmetic.
 - `web_reader/test_reading_session_assignment.py`: which Reading Session each Page View joins,
   by its time against the idle gap — pure, with every gap edge enumerable.
-- `web_reader/test_get_resume_position_use_case.py`: the mixed-timezone pair SQLite
-  cannot store, so no API test can build it.
 - `identity/.../test_authenticate_user_use_case.py`: every login verifies exactly one
   hash (the dummy one for unknown or passwordless users) — a timing rule invisible
   through the API, spied at the password-service seam.

@@ -29,9 +29,8 @@ import {
 
 import type {
   HTTPValidationError,
+  PageViewPush,
   PositionList,
-  ReadingPosition,
-  ReadingPositionUpdate,
   ReadiumSession,
   ResumePositionResponse,
   WebPublicationManifest,
@@ -577,10 +576,8 @@ export function useGetReadiumPositionsSuspense<
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
- * Not merely what the Web Reader itself last stored: a reader who left off on their
- * e-reader is answered with that place instead, if they were there later. The
- * Web Reader's place is answered as it stored it; an e-reader's is derived from the
- * book's EPUB.
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
  *
  * Always an object, never null: a book nobody has opened is an ordinary state.
  * A book that does not exist, or belongs to another user, answers 404.
@@ -800,50 +797,44 @@ export function useGetReadingPositionSuspense<
 }
 
 /**
- * Record where the reader has got to, and the Page Views they saw on the way.
+ * Record the Page Views the reader saw, in the Reading Sessions their times put them in.
  *
  * Bearer-only, though the publication cookie's path scope contains this route: the
- * cookie is a read credential and stays one. The position is placed as the
- * canonical KOReader xpoint before anything is stored and refused if the
- * placement is too weak to say where it is. The Page Views go to real reading
- * sessions, which is how Web Reader reading reaches the progress bar and the reading
- * statistics.
- *
- * A write saying nothing newer than what is stored is answered with what is stored
- * rather than refused: the write a closing tab sends and the one a page turn sends
- * race by design.
- * @summary Put Reading Position
+ * cookie is a read credential and stays one. The Page Views go to real Reading
+ * Sessions, which is how Web Reader reading reaches the progress bar, the reading
+ * statistics and the reading-position read. A Page View that is refused leaves the
+ * rest stored and the answer a 204.
+ * @summary Post Page Views
  */
-export const putReadingPosition = (
-  bookId: number,
-  readingPositionUpdate: ReadingPositionUpdate,
-  signal?: AbortSignal
-) => {
-  return axiosInstance<ReadingPosition>({
-    url: `/api/v1/readium/books/${bookId}/reading-position`,
-    method: 'PUT',
+export const postPageViews = (bookId: number, pageViewPush: PageViewPush, signal?: AbortSignal) => {
+  return axiosInstance<void>({
+    url: `/api/v1/readium/books/${bookId}/page-views`,
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    data: readingPositionUpdate,
+    data: pageViewPush,
     signal,
   });
 };
 
-export const getPutReadingPositionMutationKey = () => ['putReadingPosition'] as const;
+export const getPostPageViewsMutationKey = () => ['postPageViews'] as const;
 
-export const getPutReadingPositionMutationOptions = <TError = void, TContext = unknown>(options?: {
+export const getPostPageViewsMutationOptions = <
+  TError = HTTPValidationError | void,
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof putReadingPosition>>,
+    Awaited<ReturnType<typeof postPageViews>>,
     TError,
-    PutReadingPositionMutationVariables,
+    PostPageViewsMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof putReadingPosition>>,
+  Awaited<ReturnType<typeof postPageViews>>,
   TError,
-  PutReadingPositionMutationVariables,
+  PostPageViewsMutationVariables,
   TContext
 > => {
-  const mutationKey = getPutReadingPositionMutationKey();
+  const mutationKey = getPostPageViewsMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -851,44 +842,42 @@ export const getPutReadingPositionMutationOptions = <TError = void, TContext = u
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof putReadingPosition>>,
-    PutReadingPositionMutationVariables
+    Awaited<ReturnType<typeof postPageViews>>,
+    PostPageViewsMutationVariables
   > = (props) => {
     const { bookId, data } = props ?? {};
 
-    return putReadingPosition(bookId, data);
+    return postPageViews(bookId, data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type PutReadingPositionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof putReadingPosition>>
->;
-export type PutReadingPositionMutationBody = ReadingPositionUpdate;
-export type PutReadingPositionMutationError = void;
-export type PutReadingPositionMutationVariables = { bookId: number; data: ReadingPositionUpdate };
+export type PostPageViewsMutationResult = NonNullable<Awaited<ReturnType<typeof postPageViews>>>;
+export type PostPageViewsMutationBody = PageViewPush;
+export type PostPageViewsMutationError = HTTPValidationError | void;
+export type PostPageViewsMutationVariables = { bookId: number; data: PageViewPush };
 
 /**
- * @summary Put Reading Position
+ * @summary Post Page Views
  */
-export const usePutReadingPosition = <TError = void, TContext = unknown>(
+export const usePostPageViews = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof putReadingPosition>>,
+      Awaited<ReturnType<typeof postPageViews>>,
       TError,
-      PutReadingPositionMutationVariables,
+      PostPageViewsMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof putReadingPosition>>,
+  Awaited<ReturnType<typeof postPageViews>>,
   TError,
-  PutReadingPositionMutationVariables,
+  PostPageViewsMutationVariables,
   TContext
 > => {
-  return useMutation(getPutReadingPositionMutationOptions(options), queryClient);
+  return useMutation(getPostPageViewsMutationOptions(options), queryClient);
 };
 /**
  * Get one file of a book's publication, unchanged.

@@ -13,6 +13,7 @@ from src.application.web_reader.services.reading_session_assigner import Reading
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, Placement, UserId, XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
+from src.infrastructure.library.repositories.book_row_lock import BookRowLock
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
@@ -40,7 +41,7 @@ def assigner(db_session: AsyncSession) -> ReadingSessionAssigner:
     recorder = ReadingSessionRecorder(
         ReadingSessionStore(db_session), minimum_reading_time=timedelta(minutes=2)
     )
-    return ReadingSessionAssigner(recorder, IDLE_GAP)
+    return ReadingSessionAssigner(recorder, BookRowLock(db_session), IDLE_GAP)
 
 
 def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageView:

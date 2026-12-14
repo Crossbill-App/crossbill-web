@@ -1,4 +1,5 @@
 import type {
+  PageViewPush,
   PositionList,
   ResumePositionResponse,
   WebPublicationManifest,
@@ -39,8 +40,8 @@ import {
   highlightLocatorApi,
   highlightLocatorsApi,
   LINK_INTO_THE_BOOK,
-  readingPositionApi,
   readiumApi,
+  resumeAndPageViewsApi,
 } from '@tests/msw/readiumApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -50,6 +51,7 @@ import { userEvent } from 'vitest/browser';
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
 const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
+const PAGE_VIEWS_PATH = '/api/v1/readium/books/:bookId/page-views';
 
 const elementUnderTheAppBar = () => {
   const { left, top, width, height } = document.querySelector('header')!.getBoundingClientRect();
@@ -99,9 +101,9 @@ const watchTheEngine = () => {
 };
 
 afterEach(async () => {
-  // Unmounted here rather than by the global teardown: the reader writes where
-  // it left the reader on its way out, and that write has to land on this
-  // test's handlers rather than on the next test's.
+  // Unmounted here rather than by the global teardown: the reader sends its
+  // Page Views on its way out, and that write has to land on this test's
+  // handlers rather than on the next test's.
   await unmountAndAwaitItsWrites();
 });
 
@@ -712,23 +714,23 @@ test('an appearance of values we do not offer opens the book on the defaults', a
 });
 
 /**
- * The reader's place is written back so that both readers agree where it is,
- * and so that reading in the browser reaches the reading statistics.
+ * The Page Views the reader is shown are sent back, so that reading in the browser
+ * reaches the reading statistics and the place the book resumes at.
  */
-const aBookRecordingPositions = async () => {
+const aBookRecordingPageViews = async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi());
-  const positions = readingPositionApi();
-  worker.use(...positions.handlers);
+  const api = resumeAndPageViewsApi();
+  worker.use(...api.handlers);
   const requests: Request[] = [];
   // Answering nothing passes the write on to the handler that stores it.
   worker.use(
-    http.put(POSITION_PATH, ({ request }) => {
+    http.post(PAGE_VIEWS_PATH, ({ request }) => {
       requests.push(request);
     })
   );
   const screen = await openTheBook();
-  return { screen, writes: positions.writes, requests };
+  return { screen, writes: api.writes, requests };
 };
 
 /** A page read and the reader closed again, well inside the write debounce. */
@@ -740,30 +742,36 @@ const readAPageAndLeave = async (screen: Screen) => {
   await expect.element(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();
 };
 
-test('turning a page in the reader records where the reader got to', async () => {
+const hrefsOf = (push: PageViewPush) => push.page_views.map((view) => view.start.href);
+
+test('turning a page in the reader sends the Page View it ended', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookRecordingPositions();
-  // Where the book opened is where the reader already was, so opening it writes nothing.
+  const { screen, writes } = await aBookRecordingPageViews();
+  // The page on screen is still being read, so opening the book sends nothing.
+  await vi.advanceTimersByTimeAsync(10_000);
   expect(writes).toHaveLength(0);
 
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
+  expect(hrefsOf(writes[0])).toEqual(['resources/OEBPS/chapter1.xhtml']);
 });
 
-test('closing the reader writes the Reading Position', async () => {
-  const { screen, writes } = await aBookRecordingPositions();
+test('closing the reader sends the Page Views read', async () => {
+  const { screen, writes } = await aBookRecordingPageViews();
 
   await readAPageAndLeave(screen);
 
   await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
+  expect(hrefsOf(writes[0])).toEqual([
+    'resources/OEBPS/chapter1.xhtml',
+    'resources/OEBPS/chapter2.xhtml',
+  ]);
 });
 
 test('the departing write carries the access token', async () => {
-  const { screen, requests } = await aBookRecordingPositions();
+  const { screen, requests } = await aBookRecordingPageViews();
 
   await readAPageAndLeave(screen);
 
@@ -784,7 +792,7 @@ const LOST_THE_READING_POSITION =
 const aBookResumingAt = async (stored: ResumePositionResponse, positions?: PositionList) => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi(positions ? { positions } : {}));
-  const resume = readingPositionApi(stored);
+  const resume = resumeAndPageViewsApi(stored);
   worker.use(...resume.handlers);
   const screen = await renderApp({ path: '/book/1/read' });
   return { screen, writes: resume.writes };
@@ -814,40 +822,17 @@ test('a book opens where the reader left off', async () => {
   await expectHalfwayThroughChapterTwo(screen);
 });
 
-test('a place the e-reader recorded opens the same way', async () => {
-  // A place derived from an xpoint carries no position number: the server
-  // computes a progression against the EPUB and leaves the position list to
-  // whoever holds one.
-  const { screen } = await aBookResumingAt(
-    aResumePosition({
-      source: 'ereader',
-      locator: {
-        href: 'resources/OEBPS/chapter2.xhtml',
-        type: 'application/xhtml+xml',
-        locations: { progression: 0.5 },
-      },
-    }),
-    aDetailedPositionList()
-  );
-
-  await expectHalfwayThroughChapterTwo(screen);
-});
-
-test('the Reading Position the book opened at is not written back, and reading on is written', async () => {
+test('the page the book opened at is sent as a Page View once the reader reads on', async () => {
   fakeTheClock();
   const { screen, writes } = await aBookResumingAt(aResumePosition());
   await expectChapterTwo(screen);
-
-  // Where the book opened is where the reader already was, so it is not a move.
-  // Such a write would fire here and be the one the turn below is counted against.
   await vi.advanceTimersByTimeAsync(10_000);
+  expect(writes).toHaveLength(0);
 
   await screen.getByRole('button', { name: 'Next page' }).click();
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  // Past where they were put back, rather than merely in the same chapter: the
-  // resume already had them here, so only the progression is news.
-  expect(writes[0].locator.locations?.progression).toBeGreaterThan(0.5);
+  expect(hrefsOf(writes[0])).toEqual(['resources/OEBPS/chapter2.xhtml']);
 });
 
 test('a place in a chapter the book no longer has costs the Reading Position, not the book', async () => {
@@ -889,7 +874,7 @@ test('a book reopened in the same tab honours where another device left off', as
 test('a book that would not load keeps the reader their place for the retry', async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
-  worker.use(...readingPositionApi(aResumePosition()).handlers);
+  worker.use(...resumeAndPageViewsApi(aResumePosition()).handlers);
   worker.use(
     http.get(MANIFEST_PATH, () => new HttpResponse(null, { status: 503 }), { once: true })
   );
@@ -941,7 +926,7 @@ const aBookMarkedAtThePassage = () => {
   const highlights = [aHighlight({ id: 302, text: DRAWN_TEXT })];
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
-  const resume = readingPositionApi(aResumePosition());
+  const resume = resumeAndPageViewsApi(aResumePosition());
   worker.use(...resume.handlers);
   worker.use(...highlightLocatorsApi([aPassage(302)]));
   worker.use(...highlightLocatorApi([aPassage(302)]));
@@ -1011,19 +996,6 @@ test('a highlight whose chapter is not in this edition opens at the start, and s
       })
     )
     .toBeVisible();
-});
-
-test('jumping to a highlight writes no reading position', async () => {
-  fakeTheClock();
-  const { screen, writes } = await aJumpToAPassage();
-  await expectThePassageOnThePage();
-
-  await vi.advanceTimersByTimeAsync(10_000);
-
-  await screen.getByRole('button', { name: 'Next page' }).click();
-  await expectAWriteOnceTheDebounceRunsOut(writes);
-  // The page after the passage ends the chapter; the jump itself is short of it.
-  expect(writes[0].locator.locations?.progression).toBe(1);
 });
 
 test('a book is opened with its highlights drawn on the page', async () => {

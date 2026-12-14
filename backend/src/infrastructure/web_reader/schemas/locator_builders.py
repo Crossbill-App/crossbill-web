@@ -4,9 +4,9 @@ A ``ParsedPublication`` names every file by its path *inside the container*
 (``OEBPS/chapter1.xhtml``). The Web Reader only knows the hrefs the manifest gave it,
 which are this API's resource URLs (``resources/OEBPS/chapter1.xhtml``). The
 translation lives here rather than inline in the manifest renderer because the
-highlight locators and reading positions still to come cross the same boundary,
-and each of them naming a file differently is exactly the bug that would surface
-much later as a highlight rendering nowhere.
+highlight locators, the resume position and the Locators the Web Reader sends cross
+the same boundary, and each of them naming a file differently is the bug that would
+surface as a highlight rendering nowhere.
 """
 
 from src.application.web_reader.locators import Locator, LocatorLocations, LocatorText
@@ -63,7 +63,7 @@ def container_locator(locator: WebReaderLocatorSchema) -> Locator:
     file rather than the file's path inside the container -- and the container path is
     what placing a Locator in the EPUB looks up.
 
-    Takes the input locator of any write the Web Reader makes, a reading position or a
+    Takes the input locator of any write the Web Reader makes, a Page View's end or a
     selection, since a selection is that same document with its quote required.
     """
     return Locator(

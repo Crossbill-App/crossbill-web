@@ -44,6 +44,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_locations_service = providers.Dependency()
     cover_image_service = providers.Dependency()
     book_offsets_store = providers.Dependency()
+    book_lock = providers.Dependency()
     transaction = providers.Dependency()
 
     # Read models: the query adapters (port implementations) plus the read use
@@ -59,6 +60,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     recompute_book_offsets_use_case = providers.Factory(
         RecomputeBookOffsetsUseCase,
         store=book_offsets_store,
+        book_lock=book_lock,
         transaction=transaction,
         file_repository=file_repository,
         book_locations_service=book_locations_service,

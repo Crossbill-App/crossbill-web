@@ -172,7 +172,7 @@ test('opens the book at its first page and names its chapters', async () => {
   expect(frame()).not.toBeNull();
 });
 
-test('a book opened at a stored position opens there', async () => {
+test('a book opened at a requested place opens there', async () => {
   worker.use(...readiumApi());
 
   const opened = await openTheBookAt(aPositionList().positions[1]);

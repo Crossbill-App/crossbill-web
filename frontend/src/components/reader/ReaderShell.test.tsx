@@ -4,7 +4,7 @@ import type {
   Highlight,
   HighlightLabelInBook,
   HighlightLocatorResponse,
-  ReadingPositionUpdate,
+  PageViewPush,
 } from '@/api/generated/model';
 import type {
   EbookDecoration,
@@ -50,8 +50,8 @@ import {
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,
-  readingPositionApi,
   readiumApi,
+  resumeAndPageViewsApi,
 } from '@tests/msw/readiumApi';
 import { worker } from '@tests/msw/worker';
 import { DateTime } from 'luxon';
@@ -62,6 +62,7 @@ import { page, userEvent } from 'vitest/browser';
 
 const RESOURCE_PATH = '/api/v1/readium/books/:bookId/resources/*';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
+const PAGE_VIEWS_PATH = '/api/v1/readium/books/:bookId/page-views';
 const MANIFEST_URL = `${window.location.origin}/api/v1/readium/books/1/manifest.json`;
 
 /** Narrower than the `sm` breakpoint the reader lays itself out against. */
@@ -104,8 +105,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  // Unmounted here rather than by the global teardown: the shell writes where
-  // the reader was on its way out, and that write has to land on this test's
+  // Unmounted here rather than by the global teardown: the shell sends the Page
+  // View on show on its way out, and that write has to land on this test's
   // handlers rather than on the next test's.
   await unmountAndAwaitItsWrites();
   showTheTab();
@@ -713,165 +714,149 @@ test('Back from an entry something else pushed, as a dialog does, leaves the boo
 });
 
 /**
- * Where the reader gets to is written back, so that the two readers agree and
- * so that reading in the browser reaches the reading statistics.
+ * The Page Views the reader is shown are sent back, so that reading in the browser
+ * reaches the reading statistics and the place a book resumes at. Every write
+ * carries the Page Views ended since the last one that landed.
  */
 
-/** The shell open over position handlers that remember what the reader wrote. */
-const aBookRecordingPositions = async () => {
+/** The shell on its way to a book, over handlers that remember what was written. */
+const aShellRecordingPageViews = async () => {
   worker.use(...readiumApi());
-  const positions = readingPositionApi();
-  worker.use(...positions.handlers);
-  const screen = await anOpenBook();
-  return { screen, writes: positions.writes };
+  const api = resumeAndPageViewsApi();
+  worker.use(...api.handlers);
+  const screen = await renderShell();
+  await expect.poll(() => readers.length).toBe(1);
+  return { screen, writes: api.writes };
 };
 
-test('turning a page writes the new position, once the reader settles', async () => {
-  fakeTheClock();
-  const { writes } = await aBookRecordingPositions();
+/** The shell open on the last of `pageViews`, each shown while the book came up. */
+const aBookShowing = async (...pageViews: EbookPageText[]) => {
+  const { screen, writes } = await aShellRecordingPageViews();
+  for (const shown of pageViews) readers[0].showPageView(shown);
+  readers[0].resolveOpen();
+  await expectTheBookOpen(screen);
+  return { screen, writes };
+};
 
-  readers[0].reportLocation(aFakeLocation(2));
+const startsOf = (push: PageViewPush | undefined) =>
+  push?.page_views.map((view) => view.start.text?.highlight);
+
+/** Unmounted, and the write it sends on the way out. */
+const theClosingWrite = async (screen: Screen, writes: PageViewPush[]) => {
+  await unmountAndAwaitItsWrites(() => screen.unmount());
+  return writes[writes.length - 1];
+};
+
+test('turning a page sends the Page View it ended, once the reader settles', async () => {
+  fakeTheClock();
+  const { writes } = await aBookShowing(aFakePageView(1));
+  await vi.advanceTimersByTimeAsync(3_000);
+
+  readers[0].showPageView(aFakePageView(2));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.href).toBe('resources/OEBPS/chapter2.xhtml');
-  expect(writes[0].locator.locations).not.toHaveProperty('position');
+  expect(startsOf(writes[0])).toEqual(['Page 1 opens']);
+  expect(writes[0].page_views[0].duration_ms).toBeGreaterThanOrEqual(3_000);
+  // Shown before the turn, which was sent a debounce later.
+  expect(writes[0].page_views[0].shown_ms_before_send).toBeGreaterThanOrEqual(8_000);
 });
 
-test('a run of page turns is written once, and only once it has stopped', async () => {
+test('a run of page turns is sent once, and only once it has stopped', async () => {
   fakeTheClock();
-  const { writes } = await aBookRecordingPositions();
+  const { writes } = await aBookShowing(aFakePageView(1));
 
-  readers[0].reportLocation(aFakeLocation(2));
+  readers[0].showPageView(aFakePageView(2));
   await vi.advanceTimersByTimeAsync(4_000);
-  readers[0].reportLocation(aFakeLocation(1));
+  readers[0].showPageView(aFakePageView(3));
   // Past the first turn's own deadline: a reader still turning pages has not
   // settled anywhere, so the wait starts again rather than running out.
   await vi.advanceTimersByTimeAsync(4_000);
-  readers[0].reportLocation(aFakeLocation(3));
+  readers[0].showPageView(aFakePageView(4));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.href).toBe(aFakeLocation(3).href);
+  expect(startsOf(writes[0])).toEqual(['Page 1 opens', 'Page 2 opens', 'Page 3 opens']);
 });
 
-/** A write already waiting would fire in the jump and be the one the next turn is counted as. */
-const expectNothingWrittenBeforeTheNextTurn = async (writes: ReadingPositionUpdate[]) => {
-  await vi.advanceTimersByTimeAsync(10_000);
-  readers[0].reportLocation(aFakeLocation(2));
-  await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
-};
-
-test('a reader who has not moved since the book opened writes nothing at all', async () => {
+test('a reader who stays on one visible page sends nothing while they stay', async () => {
   fakeTheClock();
-  const { writes } = await aBookRecordingPositions();
-
-  // A preference change, a resize and a re-render all re-announce the same place.
-  readers[0].reportLocation(aFakeLocation(1));
-
-  await expectNothingWrittenBeforeTheNextTurn(writes);
-});
-
-test('a reader who stays on one visible page writes nothing while they stay', async () => {
-  fakeTheClock();
-  const { writes } = await aBookRecordingPositions();
+  const { writes } = await aBookShowing(aFakePageView(1));
 
   // Most of the server's 30-minute idle gap.
   await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
 
-  await expectNothingWrittenBeforeTheNextTurn(writes);
+  // A write already waiting would fire in the jump and be the one the turn is counted as.
+  await vi.advanceTimersByTimeAsync(10_000);
+  readers[0].showPageView(aFakePageView(2));
+  await expectAWriteOnceTheDebounceRunsOut(writes);
+  expect(startsOf(writes[0])).toEqual(['Page 1 opens']);
 });
 
-test('a hidden tab writes what is pending', async () => {
-  const { writes } = await aBookRecordingPositions();
-  readers[0].reportLocation(aFakeLocation(2));
+test('a hidden tab sends the Page Views that have ended', async () => {
+  const { writes } = await aBookShowing(aFakePageView(1));
+  readers[0].showPageView(aFakePageView(2));
 
   hideTheTab();
 
   await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
+  expect(startsOf(writes[0])).toEqual(['Page 1 opens']);
 });
 
-test('closing the reader writes the Reading Position', async () => {
-  const { screen, writes } = await aBookRecordingPositions();
-  readers[0].reportLocation(aFakeLocation(2));
+test('a hidden tab with no Page View ended sends nothing', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
 
-  screen.unmount();
+  await unmountAndAwaitItsWrites(hideTheTab);
+  showTheTab();
 
-  await expect.poll(() => writes.length).toBe(1);
-  expect(writes[0].locator.href).toBe(aFakeLocation(2).href);
+  expect(writes).toEqual([]);
+  expect(startsOf(await theClosingWrite(screen, writes))).toEqual(['Page 1 opens']);
 });
 
-test('a book opened and closed again writes once, where it opened', async () => {
-  const { screen, writes } = await aBookRecordingPositions();
+test('a book opened and closed again sends once, the Page View on show', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
 
-  await unmountAndAwaitItsWrites(() => screen.unmount());
+  const closing = await theClosingWrite(screen, writes);
 
   expect(writes).toHaveLength(1);
-  expect(writes[0].locator.href).toBe(aFakeLocation(1).href);
+  expect(closing.page_views).toEqual([
+    expect.objectContaining({ start: aFakePageView(1).start, end: aFakePageView(1).end }),
+  ]);
 });
 
-test('closing the tab writes once', async () => {
-  const { screen, writes } = await aBookRecordingPositions();
+test('closing the reader sends the Page Views still waiting out the debounce', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
+  readers[0].showPageView(aFakePageView(2));
 
+  const closing = await theClosingWrite(screen, writes);
+
+  expect(writes).toHaveLength(1);
+  expect(startsOf(closing)).toEqual(['Page 1 opens', 'Page 2 opens']);
+});
+
+/** The tab closed, and the one write that sends. */
+const closeTheTab = async (writes: PageViewPush[]) => {
   // Persisted, as a page kept for the back button is: MSW unhooks the test page on any other.
   window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
-
   await expect.poll(() => writes.length).toBe(1);
+};
+
+test('closing the tab sends once', async () => {
+  const { screen, writes } = await aBookShowing(aFakePageView(1));
+
+  await closeTheTab(writes);
+
   await unmountAndAwaitItsWrites(() => screen.unmount());
   expect(writes).toHaveLength(1);
 });
 
-/** The shell on its way to a book, over position handlers that remember what was written. */
-const aShellRecordingPositions = async () => {
-  worker.use(...readiumApi());
-  const positions = readingPositionApi();
-  worker.use(...positions.handlers);
-  const screen = await renderShell();
-  await expect.poll(() => readers.length).toBe(1);
-  return { screen, positions };
-};
-
-test('a book that never came up writes nothing on the way out', async () => {
-  const { screen, positions } = await aShellRecordingPositions();
-  readers[0].reportLocation(aFakeLocation(1));
+test('a book that never came up sends nothing on the way out', async () => {
+  const { screen, writes } = await aShellRecordingPageViews();
+  readers[0].showPageView(aFakePageView(1));
   readers[0].rejectOpen();
   await expect.element(screen.getByRole('alert')).toBeVisible();
 
   await unmountAndAwaitItsWrites(() => screen.unmount());
 
-  expect(positions.writes).toEqual([]);
-});
-
-/**
- * Every write carries the Page Views ended since the last one that landed: each
- * page the reader saw, and for how long.
- */
-
-/** The shell open on the last of `pageViews`, each shown while the book came up. */
-const aBookShowing = async (...pageViews: EbookPageText[]) => {
-  const { screen, positions } = await aShellRecordingPositions();
-  for (const shown of pageViews) readers[0].showPageView(shown);
-  readers[0].resolveOpen();
-  await expectTheBookOpen(screen);
-  return { screen, ...positions };
-};
-
-const startsOf = (update: ReadingPositionUpdate | undefined) =>
-  update?.page_views.map((view) => view.start.text?.highlight);
-
-/** Unmounted, and the write it sends on the way out. */
-const theClosingWrite = async (screen: Screen, writes: ReadingPositionUpdate[]) => {
-  await unmountAndAwaitItsWrites(() => screen.unmount());
-  return writes[writes.length - 1];
-};
-
-test('the closing write carries the Page View on show', async () => {
-  const { screen, writes } = await aBookShowing(aFakePageView(1));
-
-  const closing = await theClosingWrite(screen, writes);
-  expect(closing.page_views).toEqual([
-    expect.objectContaining({ start: aFakePageView(1).start, end: aFakePageView(1).end }),
-  ]);
+  expect(writes).toEqual([]);
 });
 
 test('Page Views shown while the book comes up are not recorded', async () => {
@@ -885,8 +870,7 @@ test('Page Views shown while the book comes up are not recorded', async () => {
 test('a page brought back from the back-forward cache records its Page View again', async () => {
   fakeTheClock();
   const { screen, writes } = await aBookShowing(aFakePageView(1));
-  window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
-  await expect.poll(() => writes.length).toBe(1);
+  await closeTheTab(writes);
 
   window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   await vi.advanceTimersByTimeAsync(60_000);
@@ -894,21 +878,6 @@ test('a page brought back from the back-forward cache records its Page View agai
   const closing = await theClosingWrite(screen, writes);
   expect(startsOf(closing)).toEqual(['Page 1 opens']);
   expect(closing.page_views[0].duration_ms).toBeGreaterThanOrEqual(60_000);
-});
-
-test('a move write carries the Page Views that ended before it', async () => {
-  fakeTheClock();
-  const { writes } = await aBookShowing(aFakePageView(1));
-  await vi.advanceTimersByTimeAsync(3_000);
-
-  readers[0].showPageView(aFakePageView(2));
-  readers[0].reportLocation(aFakeLocation(2));
-
-  await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(startsOf(writes[0])).toEqual(['Page 1 opens']);
-  expect(writes[0].page_views[0].duration_ms).toBeGreaterThanOrEqual(3_000);
-  // Shown before the move, which was sent a debounce later.
-  expect(writes[0].page_views[0].shown_ms_before_send).toBeGreaterThanOrEqual(8_000);
 });
 
 test('time the tab spends hidden is not counted as time on the page', async () => {
@@ -933,19 +902,18 @@ test('time the tab spends hidden is not counted as time on the page', async () =
 test('the Page Views of a refused write go with the next one', async () => {
   fakeTheClock();
   const { writes } = await aBookShowing(aFakePageView(1));
-  const refused: ReadingPositionUpdate[] = [];
+  const refused: PageViewPush[] = [];
   worker.use(
-    http.put(
-      POSITION_PATH,
+    http.post(
+      PAGE_VIEWS_PATH,
       async ({ request }) => {
-        refused.push((await request.json()) as ReadingPositionUpdate);
+        refused.push((await request.json()) as PageViewPush);
         return new HttpResponse(null, { status: 503 });
       },
       { once: true }
     )
   );
   readers[0].showPageView(aFakePageView(2));
-  readers[0].reportLocation(aFakeLocation(2));
   await expect
     .poll(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
@@ -955,7 +923,6 @@ test('the Page Views of a refused write go with the next one', async () => {
 
   await vi.advanceTimersByTimeAsync(10_000);
   readers[0].showPageView(aFakePageView(3));
-  readers[0].reportLocation(aFakeLocation(3));
 
   await expectAWriteOnceTheDebounceRunsOut(writes);
   expect(startsOf(refused[0])).toEqual(['Page 1 opens']);
@@ -970,7 +937,6 @@ test('a Page View a write delivered is not sent again', async () => {
   fakeTheClock();
   const { screen, writes } = await aBookShowing(aFakePageView(1));
   readers[0].showPageView(aFakePageView(2));
-  readers[0].reportLocation(aFakeLocation(2));
   await expectAWriteOnceTheDebounceRunsOut(writes);
 
   const closing = await theClosingWrite(screen, writes);
@@ -988,19 +954,19 @@ test('a page with nothing to measure ends the Page View and starts none', async 
 });
 
 /** The shell open on Readium itself, at the first of the counting chapter's pages. */
-const aRealBookRecordingPositions = async (options: Parameters<typeof readiumApi>[0] = {}) => {
+const aRealBookRecordingPageViews = async (options: Parameters<typeof readiumApi>[0] = {}) => {
   switchToTheRealEngine();
   worker.use(...readiumApi(options));
-  const positions = readingPositionApi();
-  worker.use(...positions.handlers);
+  const api = resumeAndPageViewsApi();
+  worker.use(...api.handlers);
   const screen = await renderShell();
   await expectTheBookOpen(screen, 5_000);
-  return { screen, ...positions };
+  return { screen, writes: api.writes };
 };
 
 test('a page turned on Readium ends one Page View and starts the next', async () => {
   fakeTheClock();
-  const { screen, writes } = await aRealBookRecordingPositions({ counting: true });
+  const { screen, writes } = await aRealBookRecordingPageViews({ counting: true });
 
   await screen.getByRole('button', { name: 'Next page' }).click();
 
@@ -1013,7 +979,7 @@ test('a page turned on Readium ends one Page View and starts the next', async ()
 test('a new font size ends the Page View, even with the same words on screen', async () => {
   fakeTheClock();
   // Chapter one is a heading and one paragraph, on screen whole at either size.
-  const { screen, writes } = await aRealBookRecordingPositions();
+  const { screen, writes } = await aRealBookRecordingPageViews();
   await openTheAppearance(screen);
 
   await screen.getByRole('button', { name: 'Larger text' }).click();
@@ -1054,7 +1020,7 @@ const aHeldResumeAnswer = () => {
 /** The shell over a place stored part-way through the book's second chapter. */
 const aResumedBook = async () => {
   worker.use(...readiumApi());
-  worker.use(...readingPositionApi(aResumePosition()).handlers);
+  worker.use(...resumeAndPageViewsApi(aResumePosition()).handlers);
   const screen = await renderShell();
   await expect.poll(() => readers.length).toBe(1);
   return screen;
@@ -1083,7 +1049,7 @@ test('the book is opened at the place the reader left off', async () => {
   expect(readers[0].openedWith[0].initialLocation).toEqual({
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',
-    locations: { progression: 0.5, totalProgression: 0.75 },
+    locations: { progression: 0.5 },
   });
 });
 
@@ -1138,7 +1104,7 @@ const aJump = async (
   { detailsDelayMs = 0 } = {}
 ) => {
   worker.use(...readiumApi());
-  worker.use(...readingPositionApi(aResumePosition()).handlers);
+  worker.use(...resumeAndPageViewsApi(aResumePosition()).handlers);
   worker.use(...bookApi({ book: aBookDetails({ chapters }) }).handlers);
   if (detailsDelayMs) {
     worker.use(

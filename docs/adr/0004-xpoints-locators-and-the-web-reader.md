@@ -24,9 +24,7 @@ book's EPUB therefore stays true for as long as the book exists.
 Every place Crossbill stores is an xpoint, with the Character Offsets derived
 from it: a Highlight's range, a Chapter's bounds, a Page View's ends, a Reading
 Session's Stop. Whatever the Web Reader sends is placed, converted to xpoints,
-before anything is written. The one exception is the Web Reader's stored
-position (§14), which keeps the Locator the Web Reader sent beside the xpoint it
-placed at.
+before anything is written.
 
 The xpoint is the string KOReader sends back to recognise its own highlights,
 so it must survive any round trip. A Locator depends on the EPUB file it was
@@ -49,18 +47,17 @@ Reader highlight's Chapter is the one whose offset range holds its start.
 
 Offsets are stored columns. The worker's offsets recompute fills them whenever
 the counting rule changes, and records the rule's version per book once the
-book's offsets are all written. A Chapter, Stop or stored position the EPUB no
-longer places is a fault: the recompute logs it (`chapter_not_placed`,
-`reading_session_not_placed`, `position_not_placed`) and leaves its offset as it
-was.
+book's offsets are all written. A Chapter or Stop the EPUB no longer places is a
+fault: the recompute logs it (`chapter_not_placed`, `reading_session_not_placed`)
+and leaves its offset as it was.
 
 ## §3 Locators are derived on read and never stored
 
 No table stores a Locator derived from an xpoint. The highlight Locator reads
 (`GET /books/{book_id}/highlight-locators` and
 `GET /highlights/{highlight_id}/locator`) open the book's EPUB once and derive
-each highlight's Locator from its xpoints. Resume derives the Caret Locator of an
-e-reader Stop when that Stop wins (§15). A Web Reader highlight's Locator is
+each highlight's Locator from its xpoints. Resume derives the Caret Locator of the
+latest Stop (§15). A Web Reader highlight's Locator is
 derived like any other: the one the Web Reader sent places the selection and is
 then discarded.
 
@@ -76,8 +73,8 @@ cheap.
 
 **Accepted costs.**
 
-- Each highlight-Locator read, and each resume from an e-reader Stop, parses the
-  book. Measured 2026-12-12 on 41 EPUBs, single cold runs: opening a book takes
+- Each highlight-Locator read, and each resume from a Stop, parses the book.
+  Measured 2026-12-12 on 41 EPUBs, single cold runs: opening a book takes
   about 90 ms median and 387 ms at worst (6.9 MB); deriving every highlight's
   Locator about 2 ms median and 15 ms at worst (159 highlights). The fetch from
   storage is not measured. If the cost is felt, the fix is a cache owned by
@@ -123,7 +120,6 @@ the grades its claim can bear:
 | --- | --- | --- |
 | A new highlight | `EXACT` | Refused, 422 |
 | A Page View's ends | `EXACT` | Refused as `not_exact`, logged |
-| Its own position | `EXACT` or `APPROXIMATE` | Refused, 422 |
 
 A highlight is a claim about these words. Refusing a selection costs one
 selection, on a page still showing the text, at the one moment the reader can
@@ -132,11 +128,9 @@ a highlight with no xpoint exists on the web and on no e-reader, and a
 low-confidence xpoint puts a guess in the canonical column that every reader of
 it would have to know about.
 
-The Web Reader's position takes an approximate place, because a page turn's
-Locator has no text, only a `progression`. Refusing approximate places would
-refuse to record where the reader is at all, and a position slightly off costs a
-moment finding one's place. `AMBIGUOUS`, a quote found in several places, is
-refused everywhere.
+A Page View is counted in characters, so it claims as much as a highlight does.
+`APPROXIMATE`, the place a Locator with no text gets from its `progression`
+alone, and `AMBIGUOUS`, a quote found in several places, are refused everywhere.
 
 ## §6 CFI is export only
 
@@ -147,8 +141,8 @@ If an export is ever built, it is derived from the xpoint on request.
 
 Everything the Web Reader alone needs lives in `domain/web_reader/`,
 `application/web_reader/` and `infrastructure/web_reader/`: serving
-publications, the Web Reader's stored position, the highlight Locator reads and
-the selection write. `reading` records what both readers report and does not
+publications, resume, the Page View write, the highlight Locator reads and the
+selection write. `reading` records what both readers report and does not
 know the Web Reader exists. The `web-reader-is-a-leaf` import contract in
 `backend/pyproject.toml` keeps every other module from importing it.
 
@@ -225,21 +219,21 @@ that never commits, and each use case commits once. Each reader places its own
 Page Views first; one that cannot be placed is a Refusal, logged as
 `refusing_page_view` with its reason.
 
-The Web Reader sends its Page Views on the position write, and the server
+The Web Reader sends its Page Views on the Page View write (§14), and the server
 assigns each by its own time:
 
 - **It is assigned to the reader's latest Reading Session from the Web Reader**
   of the book when shown no more than `WEB_READING_SESSION_IDLE_GAP_SECONDS` (30
   minutes) after that Reading Session's end, and extends it. Otherwise it begins
   a new Reading Session. A write whose Page Views span a gap is split at it. A
-  write without Page Views records no Reading Session.
+  write whose Page Views are all refused records no Reading Session.
 - **One shown before the latest Reading Session began is `late`**, and refused.
   Only two tabs writing out of order produce one.
 - **Times are the server's.** Each Page View arrives with
   `shown_ms_before_send`, and its `shown_at` is the request's arrival minus
   that.
-- **Two tabs do not race.** The position upsert locks the reader's row for the
-  book until the commit, even when it does not apply the write.
+- **Two tabs do not race.** The write locks the reader's Book (§14) before it
+  reads the latest Reading Session, until the commit.
 - **A Reading Session's Stop** is where the last Page View shown starts. In the
   Web Reader it is the last one shown in the write that extended the Reading
   Session.
@@ -274,8 +268,7 @@ with quotes. They are placed at `EXACT` only (§5).
 Readium's `progression` would be wrong exactly where it matters: it divides by
 `scrollWidth − innerWidth`, so the last page of a resource always reports 1.0,
 and the error is largest at a chapter's end, where a Chapter would cross the
-Read Chapter threshold. The Web Reader's position keeps `progression` (§5),
-because a position slightly off costs little.
+Read Chapter threshold.
 
 ## §12 Reading Time is the sum of a Reading Session's Page View durations
 
@@ -315,46 +308,58 @@ only once its page has gone.
 Not by time: `highlights.datetime` is device-local time without a zone, so it
 cannot be placed inside a Reading Session's span.
 
-## §14 The Web Reader stores its own position on two clocks
+## §14 The Web Reader stores no position, and a Book lock serializes its writes
 
-`web_reading_positions` holds one row per reader and book: the Locator the Web
-Reader sent, the xpoint and Character Offset it placed at, and when the reader
-was there. It is where the Web Reader is put back to. It is not where progress
-is answered; that is the latest Reading Session's Stop (§2).
+The Web Reader keeps no place of its own. Every screen it shows reaches a
+Reading Session as a Page View, and a Reading Session's Stop is the start of the
+Page View shown last, so the latest Reading Session already says where the reader
+left off (§15). Progress is answered from the same Stop (§2).
 
-The Web Reader writes when it settles on a new place, when it is hidden with a
-move still waiting, and when the reader leaves, with the place the book opened
-at if they never moved. Nothing the book reports while it is still opening is a
-move.
+`POST /api/v1/readium/books/{book_id}/page-views` is Bearer-only (§8) and carries
+Page Views alone, at least one. It answers 204 with no body, whichever of them are
+refused. The Web Reader sends the Page Views that have ended once the reader has
+stopped turning pages for five seconds, and when the tab is hidden; when the
+reader leaves, it ends the one on screen and sends that too, with `keepalive`. A
+write that fails gives its Page Views back for the next one.
 
-`GET` and `PUT /api/v1/readium/books/{book_id}/reading-position` are
-Bearer-only (§8). A write is one conditional upsert that weighs two clocks:
+Two writes for one reader and Book do not each begin a Reading Session. Before
+the assigner reads the latest Reading Session it locks the Book's row, scoped to
+its owner, with `SELECT ... FOR NO KEY UPDATE`, and holds the lock until the
+commit. It takes the lock after the EPUB is parsed and the Page Views are placed,
+so parsing happens outside it. `FOR NO KEY UPDATE` conflicts with another such
+lock but not with the key-share lock an insert that references the book takes,
+so other writes to the book's rows do not wait. The offsets recompute takes the
+same lock before it writes, so it and this write cannot deadlock on the book's
+Reading Sessions. SQLite ignores row locks, so the test suite cannot show the wait.
 
-- **`updated_at`, the server's clock, decides whether a write lands at all.**
-  Ordering by the reader's clock would leave a device whose clock runs slow
-  refused for good, a permanent and silent failure.
-- **`recorded_at`, the reader's clock, decides whether a write moves the
-  position.** Arrival cannot: a tab idling on page 20 while another reads on to
-  page 100 sends its last write after the other's.
+Rejected: **a position stored beside the Reading Sessions.** It repeats the
+latest Stop, at the cost of a table, a second clock from the reader, rules for
+which of two writes moves it, and its own offsets in the recompute.
 
-A write that is overtaken is answered with what is stored rather than refused,
-because the write a closing tab sends and the one a page turn sends race by
-design.
+**Accepted costs.** Each costs at most one page.
 
-## §15 Resume answers the Reading Position: the later of two
+- A book reopened after a normal close opens at the first words of the page
+  shown last, not at the exact place on it.
+- A tab that crashes, or whose closing write is lost, opens one page back: the
+  screen on show is sent only once it goes away.
+- A last page with no text, such as a cover or an image, cannot be placed, so the
+  book opens at the last page with text.
+- A page left on screen longer than the Idle Gap is refused (§12), so the book
+  opens at the page before it.
 
-`GET .../reading-position` answers the Reading Position, where the book should
-open, not what the Web Reader last stored. It weighs the Web Reader's stored
-position at its `recorded_at` against the Stop of the latest Reading Session
-another device wrote, at its `end_time`. A tie goes to the Web Reader's
-position.
+## §15 Resume answers the Reading Position: the latest Stop from any device
 
-- **Reading Sessions from the Web Reader are left out.** Nearly every position
-  write extends one, and it would often win on the server's clock against the
-  reader's own `recorded_at`, throwing over the exact position for a Reading
-  Session about the same page.
+`GET .../reading-position` answers the Reading Position: the Stop of the
+reader's latest Reading Session of the book by `end_time`, then by id, from any
+device, as a Caret Locator derived from the EPUB (§3). `source` is `web` for a
+Reading Session the Web Reader recorded and `ereader` for any other, and
+`recorded_at` is the Reading Session's `end_time`. A book never read answers an
+empty object; a book that is not the reader's answers 404.
+
 - **A synced Reading Session's times are normalised to UTC at the schema**,
-  because they are compared with a browser's clock. A time sent without a UTC
-  offset is read as UTC.
-- **A Stop the book no longer holds gives way.** Resume logs
-  `resume_stop_not_placed` and answers the Web Reader's position, or none.
+  because they are ordered against the Web Reader's, which are the server's. A
+  time sent without a UTC offset is read as UTC.
+- **A Stop the book no longer holds is a fault.** Resume logs
+  `resume_stop_not_placed` and answers the empty object. It does not fall back to
+  an older Reading Session: a book's EPUB is never replaced, so an unplaceable
+  Stop is a defect to see, not a case to work around.

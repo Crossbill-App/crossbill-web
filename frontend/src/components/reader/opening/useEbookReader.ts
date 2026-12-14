@@ -26,12 +26,10 @@ type EbookReaderStatus = 'idle' | 'opening' | EbookReaderOutcome;
 
 /** What a book on screen reports, as one group of listeners. */
 interface EbookReaderListeners {
-  /** Every place the book reports while it is still coming up; the last one is where it opened. */
-  arrivedAt?: (location: EbookLocation) => void;
+  /** Every place the book reports, while it comes up and after; where it opened included. */
+  locationReported?: (location: EbookLocation) => void;
   /** The book is on screen, at the last place it arrived at. */
   opened?: () => void;
-  /** A place the book reports once it is on screen. */
-  movedTo?: (location: EbookLocation) => void;
   /** Every Page View, while the book comes up as well as after; `null` for a page with no text. */
   pageViewShown?: (pageView: EbookPageText | null) => void;
   /** The id of a decoration the reader tapped. */
@@ -130,9 +128,10 @@ export const useEbookReader = ({
   // opens, and an answer arriving a second time cannot rebuild the reader around
   // it, while a retry opens on the current pair rather than the one from mount.
   const mayTurnPage = useEffectEvent(() => canTurnPage());
-  const reportArrival = useEffectEvent((location: EbookLocation) => on?.arrivedAt?.(location));
+  const reportLocation = useEffectEvent((location: EbookLocation) =>
+    on?.locationReported?.(location)
+  );
   const reportOpened = useEffectEvent(() => on?.opened?.());
-  const reportMove = useEffectEvent((location: EbookLocation) => on?.movedTo?.(location));
   const reportPageView = useEffectEvent((pageView: EbookPageText | null) =>
     on?.pageViewShown?.(pageView)
   );
@@ -167,9 +166,7 @@ export const useEbookReader = ({
     const unsubscribes = [
       reader.onLocationChanged((location) => {
         setLocation(location);
-        // Nothing a book reports before it has finished arriving is a move.
-        if (isOpen) reportMove(location);
-        else reportArrival(location);
+        reportLocation(location);
         // Any report, a reflow included, leaves the selection's rectangle behind.
         reader.clearSelection();
       }),
@@ -191,9 +188,8 @@ export const useEbookReader = ({
 
     const onOpened = async (opened: OpenedEbook) => {
       if (isCancelled()) return;
-      // The place the book settled on may never have been reported as a change,
-      // so this is the only report a writer has to seed itself with.
-      reportArrival(opened.location);
+      // The place the book settled on may never have been reported as a change.
+      reportLocation(opened.location);
       setOpened(opened);
       setLocation(opened.location);
       setCurrentTocHref(opened.tocHref);

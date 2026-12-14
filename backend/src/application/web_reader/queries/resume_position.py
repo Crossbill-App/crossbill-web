@@ -1,18 +1,10 @@
-"""Read model for "where should the web reader open this book?".
+"""Read model for "where should the Web Reader open this book?": the Stop of the
+reader's latest Reading Session of it, from any device."""
 
-Not the same question as "what did the Web Reader last store". Somebody who read
-three chapters on their e-reader last night has no Web Reader position for those
-chapters at all, so both stored places are weighed and the later one wins.
-
-The Web Reader's place is stored as a Locator. A reading session stores only the
-xpoint where it stopped, so its Locator is derived when it is the one answered.
-"""
-
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Protocol
 
 from src.application.web_reader.locators import Locator
 from src.domain.common.value_objects import XPoint
@@ -20,52 +12,41 @@ from src.domain.common.value_objects.ids import BookId, UserId
 
 
 class ResumeSource(StrEnum):
-    """Which reader the position being resumed from came from."""
+    """Which reader recorded the Reading Session being resumed from."""
 
     WEB = "web"
     EREADER = "ereader"
 
 
 @dataclass(frozen=True)
-class BrowserPosition:
-    """Where the Web Reader last stored this reader, as it sent it.
-
-    Its locator is the navigator's own document, whose href names this API's
-    resource URL; an ``EreaderPosition``'s is in the EPUB's container paths.
-    """
-
-    locator: Mapping[str, Any]
-    recorded_at: datetime
-
-
-@dataclass(frozen=True)
-class EreaderStop:
-    """Where the latest reading session an e-reader wrote stopped."""
+class LatestStop:
+    """Where the reader's latest Reading Session of a book stopped, and who recorded it."""
 
     xpoint: XPoint
     ended_at: datetime
+    device_id: str
 
 
 @dataclass(frozen=True)
-class EreaderPosition:
-    """Where the latest reading session an e-reader wrote stopped, as a caret Locator."""
-
-    locator: Locator
-    ended_at: datetime
-
-
-@dataclass(frozen=True)
-class ResumeCandidates:
-    """Both stored places a book can be resumed from, and the EPUB file they lie in."""
+class ResumableBook:
+    """A book's EPUB file, and the Stop of its latest Reading Session if it has one."""
 
     ebook_file: str
-    browser: BrowserPosition | None
-    ereader: EreaderStop | None
+    latest_stop: LatestStop | None
+
+
+@dataclass(frozen=True)
+class ResumePosition:
+    """The latest Stop as a caret Locator in the EPUB's container paths."""
+
+    locator: Locator
+    source: ResumeSource
+    recorded_at: datetime
 
 
 class ResumePositionQueryProtocol(Protocol):
-    """Port reading both stored places."""
+    """Port reading the latest Stop of a book."""
 
-    async def resume_candidates(self, book_id: BookId, user_id: UserId) -> ResumeCandidates | None:
-        """Return the book's stored places, or ``None`` if the user has no such book."""
+    async def resumable_book(self, book_id: BookId, user_id: UserId) -> ResumableBook | None:
+        """Return the book and its latest Stop, or ``None`` if the user has no such book."""
         ...

@@ -33,21 +33,3 @@ export const fromLocatorSchema = (locator: LocatorSchema): EbookLocation => ({
     after: locator.text.after ?? undefined,
   },
 });
-
-// The serialised JSON is also the "has this moved?" key, so an engine that
-// reports no fragments one tick and an empty array the next must not read as a move.
-export const toWebReaderLocator = ({
-  href,
-  type,
-  title,
-  locations,
-}: EbookLocation): WebReaderLocatorSchema => ({
-  href,
-  type,
-  title,
-  locations: {
-    progression: locations.progression,
-    totalProgression: locations.totalProgression,
-    fragments: locations.fragments?.length ? locations.fragments : undefined,
-  },
-});
