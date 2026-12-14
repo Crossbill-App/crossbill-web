@@ -19,10 +19,10 @@ from src.application.identity.protocols.user_repository import UserRepositoryPro
 from src.application.jobs.protocols.job_batch_repository import JobBatchRepositoryProtocol
 from src.application.jobs.protocols.job_queue_service import JobQueueServiceProtocol
 from src.application.jobs.queries.job_batch import JobBatchQueryProtocol
-from src.application.learning.protocols.ai_chat_service import AIChatServiceProtocol
 from src.application.learning.protocols.ai_chat_session_repository import (
     AIChatSessionRepositoryProtocol,
 )
+from src.application.learning.protocols.ai_discussion_service import AIDiscussionServiceProtocol
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardServiceProtocol
 from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProtocol
 from src.application.learning.protocols.flashcard_repository import FlashcardRepositoryProtocol
@@ -209,7 +209,7 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
     service = AIService(usage_repository=AIUsageRepository(db=db))
     _digest: AIDigestServiceProtocol = service
     _quiz: AIQuizServiceProtocol = service
-    _chat: AIChatServiceProtocol = service
+    _discussion: AIDiscussionServiceProtocol = service
     _flashcards: AIFlashcardServiceProtocol = service
 
 

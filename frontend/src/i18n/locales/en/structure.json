@@ -66,7 +66,7 @@
     "toolbar": {
       "copyLink": "Copy link to chapter",
       "quizMe": "Quiz me",
-      "chatAboutChapter": "Chat about the chapter",
+      "discussChapter": "Chat about the chapter",
       "generateDigest": "Generate digest",
       "regenerateDigest": "Regenerate digest",
       "regenerateConfirm": {
@@ -86,9 +86,9 @@
     "highlights": {
       "empty": "No highlights in this chapter yet."
     },
-    "chat": {
-      "chatTitle": "Chat: {{chapterName}}",
-      "chatPlaceholder": "Ask about this chapter...",
+    "aiChatSession": {
+      "discussionTitle": "Chat: {{chapterName}}",
+      "discussionPlaceholder": "Ask about this chapter...",
       "quizTitle": "Quiz: {{chapterName}}",
       "quizPlaceholder": "Type your answer...",
       "error": "Something went wrong. The AI service may be temporarily unavailable.",

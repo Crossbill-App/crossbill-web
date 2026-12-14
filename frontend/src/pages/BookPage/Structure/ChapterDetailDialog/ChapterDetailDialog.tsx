@@ -20,11 +20,11 @@ import { Box } from '@mui/material';
 import { sumBy } from 'lodash';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AIChatSessionDialog } from './AIChatSessionDialog.tsx';
+import { DISCUSSION_VARIANT, QUIZ_VARIANT } from './aiChatSessionVariants.ts';
 import { ChapterGistSection } from './ChapterGistSection.tsx';
 import { ChapterReviewSection } from './ChapterReviewSection.tsx';
 import { ChapterToolbar } from './ChapterToolbar.tsx';
-import { ChatDialog } from './ChatDialog.tsx';
-import { DISCUSSION_VARIANT, QUIZ_VARIANT } from './chatVariants.ts';
 import { DigestSummarySection } from './DigestSummarySection.tsx';
 import { FlashcardsSection } from './FlashcardsSection.tsx';
 import { HighlightsSection } from './HighlightsSection.tsx';
@@ -213,14 +213,14 @@ export const ChapterDetailDialog = ({
           />
         </FadeInOut>
       </CommonDialog>
-      <ChatDialog
+      <AIChatSessionDialog
         open={quizOpen}
         onClose={() => setQuizOpen(false)}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={QUIZ_VARIANT}
       />
-      <ChatDialog
+      <AIChatSessionDialog
         open={discussionOpen}
         onClose={() => setDiscussionOpen(false)}
         chapterId={chapter.id}
