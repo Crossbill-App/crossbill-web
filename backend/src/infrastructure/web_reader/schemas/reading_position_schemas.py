@@ -1,10 +1,9 @@
-"""Pydantic shapes for the reading position the Web Reader stores and gets back.
+"""Pydantic shapes for the Page Views the Web Reader sends and the place it resumes at.
 
-An *input* locator, unlike the derived one ``locator_schemas`` serves: it arrives
-from the navigator rather than being computed, so every field is optional and the
-JSON keys are Readium's camelCase. The same document goes back out, which is why the
-aliases have to work in both directions -- whatever the Web Reader can be put back by is
-what it must be handed.
+The Locator here is the navigator's own document rather than the derived one
+``locator_schemas`` serves, so every field is optional and the JSON keys are Readium's
+camelCase. The resume answer goes out in the same shape, which is why the aliases work
+in both directions.
 """
 
 from datetime import datetime as dt
@@ -100,35 +99,19 @@ class PageViewUpdate(BaseModel):
     duration_ms: int = Field(..., description="Time on screen, not counting time hidden")
 
 
-class ReadingPositionUpdate(BaseModel):
-    """What the reader sends as they read: where they are, and the Page Views they saw."""
+class PageViewPush(BaseModel):
+    """The Page Views the Web Reader showed since its last accepted write."""
 
-    locator: WebReaderLocatorSchema = Field(..., description="Where the reader now is")
     page_views: list[PageViewUpdate] = Field(
         ...,
+        min_length=1,
         description=(
-            "The Page Views seen since the last accepted write, possibly none. Each extends "
-            "the reader's latest Reading Session when shown within the idle gap after "
-            "it ended, and otherwise begins one. One that cannot be placed, that stayed "
-            "on screen longer than the idle gap, or that was shown before the latest "
+            "Each extends the reader's latest Reading Session when shown within the idle "
+            "gap after it ended, and otherwise begins one. One that cannot be placed, that "
+            "stayed on screen longer than the idle gap, or that was shown before the latest "
             "Reading Session began, is refused."
         ),
     )
-    recorded_at: dt = Field(
-        ...,
-        description=(
-            "When the reader was there, by their own clock. Never read as later "
-            "than the moment the request arrives."
-        ),
-    )
-
-
-class ReadingPosition(BaseModel):
-    """Where a reader last was in a book, as the Web Reader gets it back."""
-
-    locator: WebReaderLocatorSchema = Field(..., description="The position, ready to navigate to")
-    xpoint: str = Field(..., description="The same position in the format both readers agree on")
-    updated_at: dt = Field(..., description="When this position was recorded")
 
 
 class ResumePositionResponse(BaseModel):

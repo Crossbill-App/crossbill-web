@@ -1,9 +1,9 @@
 """Pydantic shapes for a highlight the reader makes in the Web Reader.
 
-The request carries the same Readium Locator Object the reading-position write
-takes, with the one field a selection cannot do without: ``text.highlight`` is the
-selected text, so it is both what gets placed in the book and what gets stored as
-the highlight, and there is no second copy of it to disagree.
+The request carries the same Readium Locator Object a Page View's ends do, with the
+one field a selection cannot do without: ``text.highlight`` is the selected text, so
+it is both what gets placed in the book and what gets stored as the highlight, and
+there is no second copy of it to disagree.
 """
 
 from datetime import datetime as dt

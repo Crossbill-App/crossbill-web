@@ -4722,14 +4722,16 @@
             }
           }
         }
-      },
-      "put": {
+      }
+    },
+    "/api/v1/readium/books/{book_id}/page-views": {
+      "post": {
         "tags": [
           "readium"
         ],
-        "summary": "Put Reading Position",
-        "description": "Record where the reader has got to, and the Page Views they saw on the way.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is placed as the\ncanonical KOReader xpoint before anything is stored and refused if the\nplacement is too weak to say where it is. The Page Views go to real reading\nsessions, which is how Web Reader reading reaches the progress bar and the reading\nstatistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
-        "operationId": "put_reading_position",
+        "summary": "Post Page Views",
+        "description": "Record the Page Views the reader saw, in the Reading Sessions their times put them in.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The Page Views go to real Reading\nSessions, which is how Web Reader reading reaches the progress bar, the reading\nstatistics and the reading-position read. A Page View that is refused leaves the\nrest stored and the answer a 204.",
+        "operationId": "post_page_views",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -4751,27 +4753,27 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReadingPositionUpdate"
+                "$ref": "#/components/schemas/PageViewPush"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReadingPosition"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "The locator names no place this book can be shown to have."
+          "204": {
+            "description": "Successful Response"
           },
           "503": {
             "description": "The book's stored EPUB is missing or cannot be read."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -9815,6 +9817,25 @@
         "title": "NoteWithLinks",
         "description": "Note response with linked entity summaries."
       },
+      "PageViewPush": {
+        "properties": {
+          "page_views": {
+            "items": {
+              "$ref": "#/components/schemas/PageViewUpdate"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Page Views",
+            "description": "Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused."
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_views"
+        ],
+        "title": "PageViewPush",
+        "description": "The Page Views the Web Reader showed since its last accepted write."
+      },
       "PageViewPushItem": {
         "properties": {
           "start_xpoint": {
@@ -10062,63 +10083,6 @@
         ],
         "title": "RatingPreviews",
         "description": "When the flashcard would next be due after each rating given now."
-      },
-      "ReadingPosition": {
-        "properties": {
-          "locator": {
-            "$ref": "#/components/schemas/WebReaderLocatorSchema",
-            "description": "The position, ready to navigate to"
-          },
-          "xpoint": {
-            "type": "string",
-            "title": "Xpoint",
-            "description": "The same position in the format both readers agree on"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At",
-            "description": "When this position was recorded"
-          }
-        },
-        "type": "object",
-        "required": [
-          "locator",
-          "xpoint",
-          "updated_at"
-        ],
-        "title": "ReadingPosition",
-        "description": "Where a reader last was in a book, as the Web Reader gets it back."
-      },
-      "ReadingPositionUpdate": {
-        "properties": {
-          "locator": {
-            "$ref": "#/components/schemas/WebReaderLocatorSchema",
-            "description": "Where the reader now is"
-          },
-          "page_views": {
-            "items": {
-              "$ref": "#/components/schemas/PageViewUpdate"
-            },
-            "type": "array",
-            "title": "Page Views",
-            "description": "The Page Views seen since the last accepted write, possibly none. Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused."
-          },
-          "recorded_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Recorded At",
-            "description": "When the reader was there, by their own clock. Never read as later than the moment the request arrives."
-          }
-        },
-        "type": "object",
-        "required": [
-          "locator",
-          "page_views",
-          "recorded_at"
-        ],
-        "title": "ReadingPositionUpdate",
-        "description": "What the reader sends as they read: where they are, and the Page Views they saw."
       },
       "ReadingSession": {
         "properties": {

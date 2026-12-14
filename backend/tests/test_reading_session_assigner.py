@@ -19,6 +19,7 @@ from src.infrastructure.library.services.crossbill_location_book_locations_servi
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
+from src.infrastructure.web_reader.repositories.book_row_lock import BookRowLock
 from src.models import Book
 from tests.conftest import MINIMAL_EPUB
 
@@ -40,7 +41,7 @@ def assigner(db_session: AsyncSession) -> ReadingSessionAssigner:
     recorder = ReadingSessionRecorder(
         ReadingSessionStore(db_session), minimum_reading_time=timedelta(minutes=2)
     )
-    return ReadingSessionAssigner(recorder, IDLE_GAP)
+    return ReadingSessionAssigner(recorder, BookRowLock(db_session), IDLE_GAP)
 
 
 def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageView:

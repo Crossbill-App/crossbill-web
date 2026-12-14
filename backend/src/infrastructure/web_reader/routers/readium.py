@@ -1,4 +1,5 @@
-"""API router for a book's Readium manifest, position list, files and reading position."""
+"""API router for a book's Readium manifest, position list and files, and the Web Reader's
+reading position and Page Views."""
 
 import re
 from datetime import datetime, timedelta
@@ -9,8 +10,8 @@ from fastapi.responses import JSONResponse
 from starlette import status
 
 from src.application.library.parsed_epub import TocEntry
-from src.application.web_reader.commands.save_reading_position_use_case import (
-    SaveReadingPositionUseCase,
+from src.application.web_reader.commands.record_page_views_use_case import (
+    RecordPageViewsUseCase,
 )
 from src.application.web_reader.commands.start_readium_session_use_case import (
     StartReadiumSessionUseCase,
@@ -38,7 +39,6 @@ from src.core import container
 from src.domain.common.exceptions import AuthenticationError
 from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
-from src.domain.web_reader.entities.web_reading_position import WebReadingPosition
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity import AuthenticatedCaller, get_authenticated_caller
@@ -47,8 +47,7 @@ from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.dependencies import PublicationReader
 from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
-    ReadingPosition,
-    ReadingPositionUpdate,
+    PageViewPush,
     ResumePositionResponse,
     WebReaderLocatorSchema,
 )
@@ -144,7 +143,7 @@ def _publication_cookie_samesite(cookie_secure: bool) -> Literal["none", "lax"]:
     Every route the cookie authenticates is a GET of one book's files, scoped by
     path and expiring with the access token that minted it, so a cookie a
     cross-site embed can spend buys a response it cannot read for want of CORS.
-    The write, ``PUT .../reading-position``, is Bearer-only and stays that way.
+    The write, ``POST .../page-views``, is Bearer-only and stays that way.
 
     ``none`` requires ``Secure`` (RFC 6265bis §5.5), so a plain-http development
     server would have the cookie rejected outright rather than merely withheld.
@@ -305,55 +304,36 @@ def _resume_position(resume: ResumePosition | None) -> ResumePositionResponse:
     )
 
 
-@router.put(
-    "/books/{book_id}/reading-position",
-    response_model=ReadingPosition,
-    response_model_exclude_none=True,
-    status_code=status.HTTP_200_OK,
-    responses={
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {
-            "description": "The locator names no place this book can be shown to have."
-        },
-        **EPUB_UNAVAILABLE_RESPONSES,
-    },
+@router.post(
+    "/books/{book_id}/page-views",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
 )
-async def put_reading_position(
+async def post_page_views(
     book_id: int,
-    update: ReadingPositionUpdate,
+    push: PageViewPush,
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
-    use_case: SaveReadingPositionUseCase = Depends(
-        inject_use_case(container.web_reader.save_reading_position_use_case)
+    use_case: RecordPageViewsUseCase = Depends(
+        inject_use_case(container.web_reader.record_page_views_use_case)
     ),
-) -> ReadingPosition:
-    """Record where the reader has got to, and the Page Views they saw on the way.
+) -> None:
+    """Record the Page Views the reader saw, in the Reading Sessions their times put them in.
 
     Bearer-only, though the publication cookie's path scope contains this route: the
-    cookie is a read credential and stays one. The position is placed as the
-    canonical KOReader xpoint before anything is stored and refused if the
-    placement is too weak to say where it is. The Page Views go to real reading
-    sessions, which is how Web Reader reading reaches the progress bar and the reading
-    statistics.
-
-    A write saying nothing newer than what is stored is answered with what is stored
-    rather than refused: the write a closing tab sends and the one a page turn sends
-    race by design.
+    cookie is a read credential and stays one. The Page Views go to real Reading
+    Sessions, which is how Web Reader reading reaches the progress bar, the reading
+    statistics and the reading-position read. A Page View that is refused leaves the
+    rest stored and the answer a 204.
 
     \f
     Raises:
         BookNotFoundError: If the user has no such book (answers 404)
-        UnplaceableLocatorError: If the book does not hold the place the Locator
-            names, or holds it too weakly (answers 422)
-        OvertakenReadingPositionError: If the write was overtaken by another whose
-            position was then removed (answers 422)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    stored = await use_case.save_reading_position(
+    await use_case.record_page_views(
         book_id=book_id,
         user_id=current_user.id.value,
-        locator=container_locator(update.locator),
-        stored_locator=update.locator.model_dump(mode="json", by_alias=True, exclude_none=True),
-        recorded_at=update.recorded_at,
         now=now,
         page_views=[
             LocatorPageView(
@@ -362,18 +342,8 @@ async def put_reading_position(
                 shown_at=now - timedelta(milliseconds=page_view.shown_ms_before_send),
                 duration_ms=page_view.duration_ms,
             )
-            for page_view in update.page_views
+            for page_view in push.page_views
         ],
-    )
-    return _reading_position(stored)
-
-
-def _reading_position(stored: WebReadingPosition) -> ReadingPosition:
-    """Render a stored position as the Web Reader gets it back."""
-    return ReadingPosition(
-        locator=WebReaderLocatorSchema.model_validate(stored.locator),
-        xpoint=stored.caret.xpoint.to_string(),
-        updated_at=stored.updated_at,
     )
 
 

@@ -28,7 +28,7 @@ from tests.test_locator_ingest import (
     reading_session,
     stored,
 )
-from tests.test_readium_reading_position import CH1_HREF, CH1_QUOTE, locator
+from tests.test_readium_page_views import CH1_HREF, CH1_QUOTE, locator, page_view
 
 LOCATOR = locator(CH1_HREF, quote=CH1_QUOTE)
 
@@ -62,9 +62,9 @@ TEXT_REQUESTS: dict[str, Request] = {
         f"/api/v1/books/{book.book_id}/highlights",
         json={"locator": LOCATOR, "datetime": "2026-07-14T18:30:00+03:00"},
     ),
-    "reading position write": lambda book: book.client.put(
-        f"/api/v1/readium/books/{book.book_id}/reading-position",
-        json={"locator": LOCATOR, "page_views": [], "recorded_at": "2026-05-01T12:00:00Z"},
+    "page view write": lambda book: book.client.post(
+        f"/api/v1/readium/books/{book.book_id}/page-views",
+        json={"page_views": [page_view(50_000, 40_000)]},
     ),
     "highlight locators": lambda book: book.client.get(
         f"/api/v1/books/{book.book_id}/highlight-locators"
