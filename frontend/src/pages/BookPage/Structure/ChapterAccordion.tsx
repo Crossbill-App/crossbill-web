@@ -30,8 +30,7 @@ interface ChapterAccordionProps {
 }
 
 const readMarkOf = (chapter: ChapterInBook, isCurrent: boolean): ReadMark => {
-  if (isCurrent) return 'current';
-  return chapter.read_state === 'not_read' ? 'not_read' : chapter.read_state;
+  return isCurrent ? 'current' : chapter.read_state;
 };
 
 const GistLine = ({ gist }: { gist: string }) => (

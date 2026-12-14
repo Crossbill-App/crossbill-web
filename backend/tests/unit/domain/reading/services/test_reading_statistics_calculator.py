@@ -23,7 +23,7 @@ def calculator() -> ReadingStatisticsCalculator:
 
 
 def contribution(start: datetime, minutes: int) -> ReadingSessionContribution:
-    """A contribution of reading that ran for ``minutes`` from ``start``."""
+    """What a Reading Session that ran for ``minutes`` from ``start`` contributes."""
     return ReadingSessionContribution(
         start_time=start,
         end_time=start + timedelta(minutes=minutes),
@@ -74,7 +74,7 @@ def test_progress_is_the_share_of_the_books_text_read(
         (CharacterOffset(0), CharacterOffset(0)),
     ],
 )
-def test_progress_is_unknown_without_a_reading_offset_or_in_a_book_of_no_text(
+def test_progress_is_unknown_without_a_latest_reading_offset_or_in_a_book_of_no_text(
     calculator: ReadingStatisticsCalculator,
     latest_reading_offset: CharacterOffset | None,
     total_characters: CharacterOffset,

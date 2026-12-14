@@ -22,7 +22,7 @@ class ReadingStatistics:
 
     Every field is ``None`` when there is nothing to compute it from, rather
     than zero: a book nobody has opened has no average Reading Session, one with no
-    recorded reading offset is not at 0% -- it is unknown -- and a book with no
+    Latest Reading Offset is not at 0% -- it is unknown -- and a book with no
     Reading Session inside the window has no activity grid.
     """
 
@@ -40,7 +40,7 @@ def progress_percent(
     latest_reading_offset: CharacterOffset | None, total_characters: CharacterOffset
 ) -> int | None:
     """How far through the book's text the reader has got, or ``None`` when unknowable:
-    no reading offset recorded, or a book of no text.
+    no Latest Reading Offset, or a book of no text.
 
     Capped at 100: a reader who reached the end has finished the book,
     whatever the arithmetic says.
@@ -71,7 +71,7 @@ class ReadingStatisticsCalculator:
         today: date,
         zone: tzinfo,
     ) -> ReadingStatistics:
-        """Aggregate a book's contributions of reading, as a reader in ``zone`` counts them.
+        """Aggregate what a book's Reading Sessions contribute, as a reader in ``zone`` counts them.
 
         ``today`` is the reader's own today, which the activity grid's window ends on.
         """
@@ -89,16 +89,16 @@ class ReadingStatisticsCalculator:
                 activity=activity,
             )
 
-        total_seconds = reading_seconds(contributions)
+        total_reading_seconds = reading_seconds(contributions)
         first_start = min(contribution.start_time for contribution in contributions)
-        # The contribution that ended last, which overlapping Reading Sessions can make a
-        # different one from the contribution that started last.
+        # The Reading Session that ended last, which overlapping ones can make a
+        # different one from the Reading Session that started last.
         last_end = max(contribution.end_time for contribution in contributions)
 
         return ReadingStatistics(
             reading_session_count=len(contributions),
-            total_reading_seconds=total_seconds,
-            average_reading_session_seconds=round(total_seconds / len(contributions)),
+            total_reading_seconds=total_reading_seconds,
+            average_reading_session_seconds=round(total_reading_seconds / len(contributions)),
             first_reading_session_start=first_start,
             last_reading_session_end=last_end,
             reading_span_days=self._reading_span_days(first_start, last_end, zone),

@@ -87,7 +87,7 @@ test('leaving the search field runs the search without pressing Enter', async ()
 });
 
 /**
- * Three levels deep, with a reading offset that makes "Part Two" the true
+ * Three levels deep, with a Latest Reading Offset that makes "Part Two" the true
  * current chapter (read, and its next top-level sibling "Part Three" is not).
  * "Deep Topic" sits two levels under "Part One" (10 > 11 > 12), so a search
  * that matches only it must still expand both ancestors to reveal it.

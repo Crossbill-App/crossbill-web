@@ -192,9 +192,10 @@ Views count towards Chapter Coverage.
 _Avoid_: pages turned, start page, end page
 
 **Activity Window**:
-The 365 days the activity grid covers, ending on the last of them. Pages Read
-is shown for each day in it that has a Reading Session.
-_Avoid_: range, period, year, span
+The 365 days the activity grid covers. It ends today, or on the day the latest
+Reading Session ended when that is more than 365 days ago. Pages Read is shown
+for each day in it on which a Reading Session started.
+_Avoid_: range, period, span
 
 **Read Chapter**:
 A Chapter whose Chapter Coverage has passed the threshold for counting as read.

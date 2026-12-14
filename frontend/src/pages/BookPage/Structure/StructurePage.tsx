@@ -25,7 +25,7 @@ import { chapterMatchesFromDigests } from './chapterMatches.ts';
  * score, so deriving "current" from that map (e.g. by peeking at the next
  * rendered sibling) would put the indicator on whichever chapter happens to
  * render next rather than the next chapter in the book. At each level the
- * current chapter is the one the reading offset has reached while its next
+ * current chapter is the one the Latest Reading Offset has reached while its next
  * document-order sibling has not; its children are then walked the same way.
  */
 const currentChapterIdsAlongReadingPath = (
