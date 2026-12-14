@@ -115,9 +115,8 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
     appearance,
     initialLocation: landing?.locator ?? null,
     on: {
-      arrivedAt: linkHistory.record,
+      locationReported: linkHistory.record,
       opened,
-      movedTo: linkHistory.record,
       pageViewShown,
       linkFollowed: linkHistory.linkFollowed,
       decorationActivated: (id) => {
