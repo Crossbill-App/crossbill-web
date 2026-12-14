@@ -1,6 +1,6 @@
-"""Tests for the chapter-content cap shared by digest, quiz and chat.
+"""Tests for the chapter-content cap shared by digest, quiz and discussion.
 
-Digest already capped its input; quiz and chat did not, so a chapter with no
+Digest already capped its input; quiz and discussion did not, so a chapter with no
 real chapter boundaries (the whole book parsed as one chapter) sent the
 entire book as context. `truncate_chapter_content` is the one place all
 three now go through.

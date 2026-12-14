@@ -207,7 +207,7 @@ FORMAT:
 """
 
 
-CHAT_INSTRUCTIONS = """
+DISCUSSION_INSTRUCTIONS = """
 You are a reading comprehension tutor. Your goal is to help the reader to understand and
 deepen their understanding of a book chapter they have previously read.
 
@@ -239,5 +239,5 @@ def get_quiz_agent() -> Agent[None, str]:
     return _build_agent(str, QUIZ_INSTRUCTIONS)
 
 
-def get_chat_agent() -> Agent[None, str]:
-    return _build_agent(str, CHAT_INSTRUCTIONS)
+def get_discussion_agent() -> Agent[None, str]:
+    return _build_agent(str, DISCUSSION_INSTRUCTIONS)

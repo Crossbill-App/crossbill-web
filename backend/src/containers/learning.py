@@ -177,10 +177,10 @@ class LearningContainer(containers.DeclarativeContainer):
         StartDiscussionSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
         chapter_text_reader=chapter_text_reader,
-        ai_chat_service=ai_service,
+        ai_discussion_service=ai_service,
     )
     send_discussion_message_use_case = providers.Factory(
         SendDiscussionMessageUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        ai_chat_service=ai_service,
+        ai_discussion_service=ai_service,
     )

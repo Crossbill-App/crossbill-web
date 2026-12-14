@@ -180,7 +180,7 @@ class AIUsageRecordId(EntityId):
 
 @dataclass(frozen=True)
 class AIChatSessionId(EntityId):
-    """Strongly-typed AI chat session identifier."""
+    """Strongly-typed AI Chat Session identifier."""
 
     value: int
 

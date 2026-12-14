@@ -4,12 +4,12 @@ from src.application.ai.ai_usage_context import AIUsageContext
 from src.domain.common.types import SerializedMessageHistory
 
 
-class AIChatServiceProtocol(Protocol):
-    def seed_chat_context(
+class AIDiscussionServiceProtocol(Protocol):
+    def seed_discussion_context(
         self, chapter_content: str, assistant_opener: str, *, chapter_id: int
     ) -> SerializedMessageHistory: ...
 
-    async def continue_chat(
+    async def continue_discussion(
         self,
         user_message: str,
         message_history: SerializedMessageHistory,

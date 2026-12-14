@@ -19,8 +19,8 @@ from src.domain.common.types import SerializedMessageHistory
 from src.infrastructure.ai.ai_agents import (
     QuestionAnswer,
     get_chapter_flashcard_agent,
-    get_chat_agent,
     get_digest_agent,
+    get_discussion_agent,
     get_flashcard_agent,
     get_quiz_agent,
 )
@@ -193,12 +193,12 @@ class AIService:
             agent, usage_context, prompt=user_message, message_history=restored
         )
 
-    def seed_chat_context(
+    def seed_discussion_context(
         self, chapter_content: str, assistant_opener: str, *, chapter_id: int
     ) -> SerializedMessageHistory:
-        """Build an initial chat history seeded with the chapter content, without
+        """Build an initial message history seeded with the chapter content, without
         calling the model. The content is stored as the opening user turn (paired
-        with the fixed opener as the assistant turn) so that later continue_chat
+        with the fixed opener as the assistant turn) so that later continue_discussion
         calls have the chapter in context."""
         chapter_content = truncate_chapter_content(chapter_content, chapter_id=chapter_id)
         prompt = f"The reader wants to chat about the contents of this chapter.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"
@@ -208,13 +208,13 @@ class AIService:
         ]
         return to_jsonable_python(messages)
 
-    async def continue_chat(
+    async def continue_discussion(
         self,
         user_message: str,
         message_history: SerializedMessageHistory,
         usage_context: AIUsageContext,
     ) -> tuple[str, SerializedMessageHistory]:
-        agent = get_chat_agent()
+        agent = get_discussion_agent()
         restored = ModelMessagesTypeAdapter.validate_python(message_history)
         return await self._respond(
             agent, usage_context, prompt=user_message, message_history=restored

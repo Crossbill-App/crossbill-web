@@ -20,7 +20,7 @@ class TestCreateDiscussionSession:
         db_session: AsyncSession,
         epub_chapter: Chapter,
         chapter_text: FakeChapterText,
-        chat_agent: FakeAgent,
+        discussion_agent: FakeAgent,
     ) -> None:
         chapter_text.text = "The chapter is about testing."
 
@@ -32,7 +32,7 @@ class TestCreateDiscussionSession:
         assert await stored_kind(db_session, data["ai_chat_session_id"]) == "discussion"
 
         # The opener is fixed, not model-generated: no AI round-trip when the discussion starts.
-        assert chat_agent.received_prompts == []
+        assert discussion_agent.received_prompts == []
 
         # The chapter content is seeded into the message history so the model can
         # refer to it on the first real message.
@@ -89,7 +89,7 @@ class TestSendDiscussionMessage:
         ai_enabled: None,
         db_session: AsyncSession,
         test_chapter: Chapter,
-        chat_agent: FakeAgent,
+        discussion_agent: FakeAgent,
     ) -> None:
         ai_chat_session = AIChatSessionModel(
             user_id=1,
@@ -100,7 +100,7 @@ class TestSendDiscussionMessage:
         db_session.add(ai_chat_session)
         await db_session.commit()
         await db_session.refresh(ai_chat_session)
-        chat_agent.output = "Sure — what interested you in this chapter?"
+        discussion_agent.output = "Sure — what interested you in this chapter?"
 
         response = await client.post(
             f"/api/v1/discussion-sessions/{ai_chat_session.id}/messages",
@@ -109,7 +109,7 @@ class TestSendDiscussionMessage:
         assert response.status_code == 200
         data = response.json()
         assert data["message"] == "Sure — what interested you in this chapter?"
-        assert chat_agent.received_prompts == ["Let's talk about the main theme"]
+        assert discussion_agent.received_prompts == ["Let's talk about the main theme"]
         assert "Let's talk about the main theme" in await seeded_history(
             db_session, ai_chat_session.id
         )

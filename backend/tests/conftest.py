@@ -883,9 +883,9 @@ def quiz_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 
 
 @pytest.fixture
-def chat_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
-    """The agent ``continue_chat`` runs."""
-    return install_agent(monkeypatch, "get_chat_agent", FakeAgent("Tell me more."))
+def discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``continue_discussion`` runs."""
+    return install_agent(monkeypatch, "get_discussion_agent", FakeAgent("Tell me more."))
 
 
 @pytest.fixture
