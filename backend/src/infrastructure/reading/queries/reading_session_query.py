@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
 from src.application.reading.queries.reading_sessions import (
+    PaginatedReadingSessions,
     ReadingSessionHighlightView,
-    ReadingSessionPageView,
     ReadingSessionView,
 )
 from src.application.reading.services.label_resolution_service import LabelResolutionService
@@ -44,7 +44,7 @@ class ReadingSessionQuery:
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
-    ) -> ReadingSessionPageView | None:
+    ) -> PaginatedReadingSessions | None:
         """Return a page of Reading Sessions newest first, or ``None`` for a book the user lacks."""
         if not await self._book_exists(book_id, user_id):
             return None
@@ -58,7 +58,7 @@ class ReadingSessionQuery:
         )
         totals = await self._fetch_page_view_totals(reading_session_ids, user_id)
 
-        return ReadingSessionPageView(
+        return PaginatedReadingSessions(
             reading_sessions=tuple(
                 _reading_session_view(row, totals[row.id], highlights.get(row.id, ()))
                 for row in reading_sessions
@@ -163,7 +163,7 @@ def _reading_session_view(
         end_time=row.end_time,
         reading_time=totals.reading_time,
         pages_read=totals.read_text.pages,
-        read_ranges=totals.read_text.page_ranges,
+        standard_page_ranges=totals.read_text.standard_page_ranges,
         created_at=row.created_at,
         highlights=highlights,
     )

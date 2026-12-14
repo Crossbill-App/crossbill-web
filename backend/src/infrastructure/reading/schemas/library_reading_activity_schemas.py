@@ -33,8 +33,8 @@ class LibraryActivity(BaseModel):
     title is sent once in ``books`` for the days to reference by id.
     """
 
-    range_start: calendar_date = Field(..., description="First day of the window the grid spans")
-    range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
+    window_start: calendar_date = Field(..., description="First day of the window the grid spans")
+    window_end: calendar_date = Field(..., description="Last day of the window the grid spans")
     days: list[LibraryActivityDay] = Field(
         ..., description="Days with a Reading Session, oldest first"
     )
@@ -43,17 +43,19 @@ class LibraryActivity(BaseModel):
     )
 
 
-class LibraryStats(BaseModel):
+class LibraryStatistics(BaseModel):
     """The year on the grid, said in numbers rather than squares.
 
     Counted over the same window as ``LibraryActivity``, and over the same days.
     """
 
-    last_read: calendar_date = Field(..., description="Most recent day with reading on the grid")
-    seconds_today: int = Field(
+    last_read: calendar_date = Field(
+        ..., description="The day the latest Reading Session in the window ended"
+    )
+    reading_seconds_today: int = Field(
         ..., description="Seconds read today, zero on a day nothing has been opened yet"
     )
-    total_seconds: int = Field(..., description="Seconds read over the whole window")
+    total_reading_seconds: int = Field(..., description="Seconds read over the whole window")
     streak_days: int = Field(
         ...,
         description=(
@@ -73,7 +75,7 @@ class LibraryReadingActivityResponse(BaseModel):
         description="The reader's daily activity, or null when no Reading Session falls inside "
         "the window",
     )
-    stats: LibraryStats | None = Field(
+    statistics: LibraryStatistics | None = Field(
         None,
         description=("What that activity adds up to, or null whenever there is no activity"),
     )

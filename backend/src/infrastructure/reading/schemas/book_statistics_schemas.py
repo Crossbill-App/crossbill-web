@@ -10,7 +10,7 @@ class BookActivityDay(BaseModel):
     """One coloured square of the reading-activity grid."""
 
     date: calendar_date = Field(..., description="The calendar day, in the requested timezone")
-    value: int = Field(..., description="Standard pages of 1,500 characters read that day")
+    pages: int = Field(..., description="Standard pages of 1,500 characters read that day")
     level: int = Field(
         ...,
         description=(
@@ -24,12 +24,12 @@ class BookActivity(BaseModel):
     """A book's reading laid out day by day, for the activity grid.
 
     Sparse on purpose: ``days`` carries only the days with a Reading Session,
-    oldest first, and the window the grid spans is ``range_start`` to
-    ``range_end`` regardless. The client fills the gaps.
+    oldest first, and the window the grid spans is ``window_start`` to
+    ``window_end`` regardless. The client fills the gaps.
     """
 
-    range_start: calendar_date = Field(..., description="First day of the window the grid spans")
-    range_end: calendar_date = Field(..., description="Last day of the window the grid spans")
+    window_start: calendar_date = Field(..., description="First day of the window the grid spans")
+    window_end: calendar_date = Field(..., description="Last day of the window the grid spans")
     days: list[BookActivityDay] = Field(
         ..., description="Days with a Reading Session, oldest first"
     )
@@ -56,7 +56,7 @@ class BookReadingStatistics(BaseModel):
     last_reading_session_end: dt | None = Field(
         None, description="When the last Reading Session ended"
     )
-    span_days: int | None = Field(
+    reading_span_days: int | None = Field(
         None,
         description=(
             "Calendar days from the first Reading Session to the last, counted inclusively "

@@ -24,14 +24,14 @@
     "chipAriaDescription": "Selected tag, click to remove"
   },
   "readingActivityGrid": {
-    "period": "{{start}} – {{end}}",
+    "window": "{{start}} – {{end}}",
     "legend": {
       "less": "Less",
       "more": "More"
     },
     "totalCount": {
-      "pages": "{{period}} · pages read",
-      "empty": "{{period}} · nothing read yet"
+      "pages": "{{window}} · pages read",
+      "empty": "{{window}} · nothing read yet"
     },
     "dayLabel": {
       "pages_zero": "Under half a page on {{date}}",

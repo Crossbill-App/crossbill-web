@@ -66,7 +66,7 @@ class ReadingSession(ReadingSessionBase):
             "to read, each counted once"
         ),
     )
-    read_ranges: list[StandardPageRange] = Field(
+    standard_page_ranges: list[StandardPageRange] = Field(
         ..., description="The standard pages read, as ranges in book order"
     )
     created_at: dt

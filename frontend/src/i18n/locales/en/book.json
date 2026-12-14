@@ -8,7 +8,7 @@
   "title": {
     "progress": "{{progress}}% progress"
   },
-  "statsStrip": {
+  "statisticsStrip": {
     "added": "Added {{date}}",
     "lastRead": "Last read {{date}}"
   },
@@ -121,7 +121,7 @@
       "throughTheBook": "through the book",
       "ariaLabel": "Reading progress"
     },
-    "stats": {
+    "statistics": {
       "timeRead": "Time read",
       "averageReadingSession": "Average session",
       "readingSpan": "Reading span"

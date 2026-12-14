@@ -47,7 +47,7 @@ class ReadText:
     ranges: tuple[CharacterRange, ...]
 
     def __post_init__(self) -> None:
-        if any(span.length == 0 for span in self.ranges):
+        if any(read_range.length == 0 for read_range in self.ranges):
             raise DomainError("Read text cannot hold an empty range")
         if any(later.start <= earlier.end for earlier, later in pairwise(self.ranges)):
             raise DomainError("Read text ranges must be disjoint and in book order")
@@ -55,7 +55,11 @@ class ReadText:
     @classmethod
     def of(cls, page_view_spans: Iterable[PageViewSpan]) -> Self:
         merged: list[CharacterRange] = []
-        read = (span.characters for span in page_view_spans if span.stayed_long_enough_to_read)
+        read = (
+            page_view_span.characters
+            for page_view_span in page_view_spans
+            if page_view_span.stayed_long_enough_to_read
+        )
         for current in sorted(read, key=lambda r: r.start):
             if current.length == 0:
                 continue
@@ -67,19 +71,19 @@ class ReadText:
 
     @property
     def characters(self) -> int:
-        return sum(span.length for span in self.ranges)
+        return sum(read_range.length for read_range in self.ranges)
 
     @property
     def pages(self) -> int:
         return standard_pages(self.characters)
 
     @property
-    def page_ranges(self) -> tuple[StandardPageRange, ...]:
+    def standard_page_ranges(self) -> tuple[StandardPageRange, ...]:
         """The pages the ranges touch; ranges whose pages meet or overlap are joined."""
         joined: list[StandardPageRange] = []
-        for span in self.ranges:
-            first = span.start.value // STANDARD_PAGE_CHARACTERS + 1
-            last = (span.end.value - 1) // STANDARD_PAGE_CHARACTERS + 1
+        for read_range in self.ranges:
+            first = read_range.start.value // STANDARD_PAGE_CHARACTERS + 1
+            last = (read_range.end.value - 1) // STANDARD_PAGE_CHARACTERS + 1
             if joined and first <= joined[-1].last + 1:
                 joined[-1] = StandardPageRange(joined[-1].first, last)
             else:
@@ -96,8 +100,10 @@ class PageViewTotals:
 
     @classmethod
     def of(cls, page_view_spans: Iterable[PageViewSpan]) -> Self:
-        spans = tuple(page_view_spans)
+        page_view_spans = tuple(page_view_spans)
         return cls(
-            read_text=ReadText.of(spans),
-            reading_time=sum((span.duration for span in spans), timedelta()),
+            read_text=ReadText.of(page_view_spans),
+            reading_time=sum(
+                (page_view_span.duration for page_view_span in page_view_spans), timedelta()
+            ),
         )

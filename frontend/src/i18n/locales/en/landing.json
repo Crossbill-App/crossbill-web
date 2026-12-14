@@ -9,7 +9,7 @@
     "empty": "No reading recorded yet. Your reading days fill in here once you sync your e-reader.",
     "booksAndMore_one": "{{titles}} and {{count}} more",
     "booksAndMore_other": "{{titles}} and {{count}} more",
-    "stats": {
+    "statistics": {
       "timeReadToday": "Time read today",
       "currentStreak": "Current streak",
       "daysRead": "Days read",

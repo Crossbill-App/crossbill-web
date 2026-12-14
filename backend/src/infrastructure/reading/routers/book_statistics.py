@@ -29,10 +29,10 @@ def _activity_schema(activity: ReadingActivity | None) -> BookActivity | None:
     if activity is None:
         return None
     return BookActivity(
-        range_start=activity.range_start,
-        range_end=activity.range_end,
+        window_start=activity.window_start,
+        window_end=activity.window_end,
         days=[
-            BookActivityDay(date=day.day, value=day.value, level=day.level) for day in activity.days
+            BookActivityDay(date=day.day, pages=day.pages, level=day.level) for day in activity.days
         ],
     )
 
@@ -81,7 +81,7 @@ async def get_book_statistics(
         average_reading_session_seconds=statistics.average_reading_session_seconds,
         first_reading_session_start=statistics.first_reading_session_start,
         last_reading_session_end=statistics.last_reading_session_end,
-        span_days=statistics.span_days,
+        reading_span_days=statistics.reading_span_days,
         progress_percent=statistics.progress_percent,
         activity=_activity_schema(statistics.activity),
     )

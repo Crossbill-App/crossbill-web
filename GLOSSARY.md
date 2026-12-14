@@ -120,6 +120,11 @@ Stop lies, as a share of the book's text. Inferred from reading, unlike the
 Reading Stage, which the user declares.
 _Avoid_: completion
 
+**Latest Reading Offset**:
+The Character Offset of the latest Reading Session's Stop. Progress is measured
+from it, and a Chapter that holds it is the current one.
+_Avoid_: reading offset (bare), current offset, last offset
+
 **xpoint**:
 A place in a Book as KOReader writes it: a path to an element in one of the
 EPUB's files and a count of characters into its text. It is KOReader's term.
@@ -185,6 +190,12 @@ counted once however often its page was shown, in standard pages of 1,500
 characters. Shown with the standard pages the read text lies on. The same Page
 Views count towards Chapter Coverage.
 _Avoid_: pages turned, start page, end page
+
+**Activity Window**:
+The 365 days the activity grid covers. It ends today, or on the day the latest
+Reading Session ended when that is more than 365 days ago. Pages Read is shown
+for each day in it on which a Reading Session started.
+_Avoid_: range, period, span
 
 **Read Chapter**:
 A Chapter whose Chapter Coverage has passed the threshold for counting as read.

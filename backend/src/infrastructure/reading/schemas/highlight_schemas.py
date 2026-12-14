@@ -298,7 +298,7 @@ class BookDetails(BaseModel):
         ge=0,
         description="Live highlights on the book, including any that sit in no chapter",
     )
-    reading_offset: int | None = Field(
+    latest_reading_offset: int | None = Field(
         None,
         description="Character Offset of the latest Reading Session's Stop, or null with none",
     )

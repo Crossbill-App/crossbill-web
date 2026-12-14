@@ -1,6 +1,6 @@
 """Read model for a book's aggregated reading statistics.
 
-The numbers themselves are a domain value -- ``ReadingStatistics``, computed by
+The statistics themselves are a domain value -- ``ReadingStatistics``, computed by
 ``ReadingStatisticsCalculator`` -- so this module holds the port alone. What
 comes back exists to be rendered and must never be fed back into a command. See
 ``docs/adr/0001-read-models-and-query-services.md``.

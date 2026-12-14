@@ -1,7 +1,7 @@
 import type {
   BookWithHighlightCount,
   LibraryActivity,
-  LibraryStats,
+  LibraryStatistics,
   RecentCapture,
 } from '@/api/generated/model';
 import { http, HttpResponse } from 'msw';
@@ -17,7 +17,7 @@ export function libraryApi(
   books: BookWithHighlightCount[],
   recent: BookWithHighlightCount[] = [],
   activity: LibraryActivity | null = null,
-  stats: LibraryStats | null = null,
+  statistics: LibraryStatistics | null = null,
   captures: RecentCapture[] = []
 ) {
   return [
@@ -25,7 +25,9 @@ export function libraryApi(
       HttpResponse.json({ items: books, total: books.length, offset: 0, limit: 32 })
     ),
     http.get('/api/v1/books/recent', () => HttpResponse.json({ items: recent })),
-    http.get('/api/v1/statistics/reading-activity', () => HttpResponse.json({ activity, stats })),
+    http.get('/api/v1/statistics/reading-activity', () =>
+      HttpResponse.json({ activity, statistics })
+    ),
     http.get('/api/v1/captures/recent', () => HttpResponse.json({ items: captures })),
     nothingDue,
   ];

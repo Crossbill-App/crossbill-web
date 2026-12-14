@@ -12,7 +12,7 @@ from src.domain.reading.services.library_reading_activity_calculator import (
 )
 from src.domain.reading.services.read_text import STANDARD_PAGE_CHARACTERS
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
-from src.domain.reading.services.reading_stretch import ReadingStretch
+from src.domain.reading.services.reading_session_contribution import ReadingSessionContribution
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
 
@@ -29,13 +29,13 @@ def calculator() -> LibraryReadingActivityCalculator:
     return LibraryReadingActivityCalculator(ReadingActivityCalculator())
 
 
-def paged(day: date, pages: int, hour: int = 20) -> ReadingStretch:
+def paged(day: date, pages: int, hour: int = 20) -> ReadingSessionContribution:
     """A session on ``day`` that read ``pages`` standard pages."""
     return read_at(datetime(day.year, day.month, day.day, hour, 0, tzinfo=UTC), pages)
 
 
-def read_at(start: datetime, pages: int) -> ReadingStretch:
-    return ReadingStretch(
+def read_at(start: datetime, pages: int) -> ReadingSessionContribution:
+    return ReadingSessionContribution(
         start_time=start,
         end_time=start + timedelta(minutes=20),
         reading_time=timedelta(minutes=20),
@@ -43,7 +43,7 @@ def read_at(start: datetime, pages: int) -> ReadingStretch:
     )
 
 
-def two_days_of_dune() -> list[ReadingStretch]:
+def two_days_of_dune() -> list[ReadingSessionContribution]:
     """10 pages on 1 March and 30 on the 2nd -- reading for another book to sit beside."""
     return [
         paged(date(2024, 3, 1), pages=10),
@@ -76,7 +76,7 @@ def test_a_day_counts_every_book_read_on_it(
     )
 
     assert activity is not None
-    assert [(day.day, day.value) for day in activity.days] == [(date(2024, 3, 1), 40)]
+    assert [(day.day, day.pages) for day in activity.days] == [(date(2024, 3, 1), 40)]
     assert activity.days[0].book_ids == (DUNE, EMMA)
 
 
@@ -111,7 +111,7 @@ def test_a_book_read_twice_in_a_day_is_named_once(
     )
 
     assert activity is not None
-    assert [(day.value, day.book_ids) for day in activity.days] == [(25, (DUNE,))]
+    assert [(day.pages, day.book_ids) for day in activity.days] == [(25, (DUNE,))]
 
 
 def test_a_book_that_got_through_nothing_is_still_named_on_a_day_that_did(
@@ -128,7 +128,7 @@ def test_a_book_that_got_through_nothing_is_still_named_on_a_day_that_did(
     )
 
     assert activity is not None
-    assert [(day.value, day.book_ids) for day in activity.days] == [(10, (EMMA, DUNE))]
+    assert [(day.pages, day.book_ids) for day in activity.days] == [(10, (EMMA, DUNE))]
 
 
 def test_the_books_of_a_day_follow_the_readers_own_midnight(

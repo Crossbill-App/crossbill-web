@@ -6,10 +6,10 @@ import pytest
 
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
+from src.domain.reading.services.reading_session_contribution import ReadingSessionContribution
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatisticsCalculator,
 )
-from src.domain.reading.services.reading_stretch import ReadingStretch
 
 # Well after every fixture's reading, so the activity grid these tests ignore
 # never changes what the numbers they do assert on come out as.
@@ -22,9 +22,9 @@ def calculator() -> ReadingStatisticsCalculator:
     return ReadingStatisticsCalculator(activity_calculator=ReadingActivityCalculator())
 
 
-def stretch(start: datetime, minutes: int) -> ReadingStretch:
-    """A stretch of reading that ran for ``minutes`` from ``start``."""
-    return ReadingStretch(
+def contribution(start: datetime, minutes: int) -> ReadingSessionContribution:
+    """What a Reading Session that ran for ``minutes`` from ``start`` contributes."""
+    return ReadingSessionContribution(
         start_time=start,
         end_time=start + timedelta(minutes=minutes),
         reading_time=timedelta(minutes=minutes),
@@ -36,8 +36,8 @@ def test_the_reading_ends_when_the_last_reading_session_ends_not_when_the_last_o
     calculator: ReadingStatisticsCalculator,
 ) -> None:
     """Sessions from two devices can overlap, and the later start can end first."""
-    long_one = stretch(datetime(2024, 1, 1, 20, 0, tzinfo=UTC), minutes=120)
-    short_one = stretch(datetime(2024, 1, 1, 21, 0, tzinfo=UTC), minutes=10)
+    long_one = contribution(datetime(2024, 1, 1, 20, 0, tzinfo=UTC), minutes=120)
+    short_one = contribution(datetime(2024, 1, 1, 21, 0, tzinfo=UTC), minutes=10)
 
     statistics = calculator.calculate([long_one, short_one], None, BOOK_LENGTH, TODAY, UTC)
 
@@ -46,7 +46,7 @@ def test_the_reading_ends_when_the_last_reading_session_ends_not_when_the_last_o
 
 
 @pytest.mark.parametrize(
-    ("reading_offset", "total_characters", "expected"),
+    ("latest_reading_offset", "total_characters", "expected"),
     [
         (0, 2000, 0),
         (500, 2000, 25),
@@ -56,29 +56,29 @@ def test_the_reading_ends_when_the_last_reading_session_ends_not_when_the_last_o
 )
 def test_progress_is_the_share_of_the_books_text_read(
     calculator: ReadingStatisticsCalculator,
-    reading_offset: int,
+    latest_reading_offset: int,
     total_characters: int,
     expected: int,
 ) -> None:
     statistics = calculator.calculate(
-        [], CharacterOffset(reading_offset), CharacterOffset(total_characters), TODAY, UTC
+        [], CharacterOffset(latest_reading_offset), CharacterOffset(total_characters), TODAY, UTC
     )
 
     assert statistics.progress_percent == expected
 
 
 @pytest.mark.parametrize(
-    ("reading_offset", "total_characters"),
+    ("latest_reading_offset", "total_characters"),
     [
         (None, BOOK_LENGTH),
         (CharacterOffset(0), CharacterOffset(0)),
     ],
 )
-def test_progress_is_unknown_without_a_reading_offset_or_in_a_book_of_no_text(
+def test_progress_is_unknown_without_a_latest_reading_offset_or_in_a_book_of_no_text(
     calculator: ReadingStatisticsCalculator,
-    reading_offset: CharacterOffset | None,
+    latest_reading_offset: CharacterOffset | None,
     total_characters: CharacterOffset,
 ) -> None:
-    statistics = calculator.calculate([], reading_offset, total_characters, TODAY, UTC)
+    statistics = calculator.calculate([], latest_reading_offset, total_characters, TODAY, UTC)
 
     assert statistics.progress_percent is None

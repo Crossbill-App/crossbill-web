@@ -142,7 +142,9 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
         book_flashcards=[Flashcard.model_validate(f) for f in view.book_flashcards],
         chapters=[_build_chapter_schema(chapter) for chapter in view.chapters],
         highlight_count=view.highlight_count,
-        reading_offset=view.reading_offset.value if view.reading_offset else None,
+        latest_reading_offset=view.latest_reading_offset.value
+        if view.latest_reading_offset
+        else None,
         progress_percent=view.progress_percent,
         created_at=view.created_at,
         updated_at=view.updated_at,

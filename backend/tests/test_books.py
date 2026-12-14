@@ -755,10 +755,10 @@ class TestGetBookDetails:
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert data["reading_offset"] == 3000
+        assert data["latest_reading_offset"] == 3000
         assert data["progress_percent"] == 75
 
-    async def test_book_details_report_no_reading_offset_before_any_reading_session(
+    async def test_book_details_report_no_latest_reading_offset_before_any_reading_session(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -772,7 +772,7 @@ class TestGetBookDetails:
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert data["reading_offset"] is None
+        assert data["latest_reading_offset"] is None
         assert data["progress_percent"] is None
 
     async def test_book_details_report_where_each_chapter_starts(

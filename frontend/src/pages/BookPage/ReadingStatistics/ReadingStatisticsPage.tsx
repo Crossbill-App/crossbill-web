@@ -12,7 +12,7 @@ import { Alert, Box } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ReadingSessionCard } from './ReadingSessionCard';
-import { ReadingStatsSection } from './ReadingStatsSection.tsx';
+import { ReadingStatisticsSection } from './ReadingStatisticsSection.tsx';
 
 const READING_SESSIONS_PER_PAGE = 5;
 
@@ -47,7 +47,7 @@ export const ReadingStatisticsPage = () => {
     <Box>
       <PageHeader title={t(BOOK_PAGE_LABEL_KEYS.statistics)} />
 
-      <ReadingStatsSection bookId={book.id} />
+      <ReadingStatisticsSection bookId={book.id} />
 
       <SectionTitle showDivider>{t('common.entities.readingSessions')}</SectionTitle>
 

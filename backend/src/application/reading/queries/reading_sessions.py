@@ -45,13 +45,13 @@ class ReadingSessionView:
     end_time: dt
     reading_time: timedelta
     pages_read: int
-    read_ranges: tuple[StandardPageRange, ...]
+    standard_page_ranges: tuple[StandardPageRange, ...]
     created_at: dt
     highlights: tuple[ReadingSessionHighlightView, ...]
 
 
 @dataclass(frozen=True)
-class ReadingSessionPageView:
+class PaginatedReadingSessions:
     """One page of a book's Reading Sessions, plus the unpaginated total."""
 
     reading_sessions: tuple[ReadingSessionView, ...]
@@ -63,6 +63,6 @@ class ReadingSessionQueryProtocol(Protocol):
 
     async def list_for_book(
         self, book_id: BookId, user_id: UserId, limit: int, offset: int
-    ) -> ReadingSessionPageView | None:
+    ) -> PaginatedReadingSessions | None:
         """Return a page of Reading Sessions newest first, or ``None`` for a book the user lacks."""
         ...

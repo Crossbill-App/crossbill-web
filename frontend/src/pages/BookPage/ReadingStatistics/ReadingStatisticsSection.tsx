@@ -7,7 +7,7 @@ import { Box, LinearProgress, Typography } from '@mui/material';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface ReadingStatsSectionProps {
+interface ReadingStatisticsSectionProps {
   bookId: number;
 }
 
@@ -15,8 +15,8 @@ interface ReadingProgressProps {
   percent: number;
 }
 
-interface StatsGridProps {
-  stats: StatProps[];
+interface StatisticsGridProps {
+  statistics: StatProps[];
 }
 
 const ReadingProgress = ({ percent }: ReadingProgressProps) => {
@@ -42,19 +42,19 @@ const ReadingProgress = ({ percent }: ReadingProgressProps) => {
   );
 };
 
-const StatsGrid = ({ stats }: StatsGridProps) => (
+const StatisticsGrid = ({ statistics }: StatisticsGridProps) => (
   <Box
     sx={{
       display: 'grid',
       gridTemplateColumns: {
         xs: 'repeat(2, 1fr)',
         sm: 'repeat(3, 1fr)',
-        md: `repeat(${stats.length}, 1fr)`,
+        md: `repeat(${statistics.length}, 1fr)`,
       },
       gap: 2,
     }}
   >
-    {stats.map((stat) => (
+    {statistics.map((stat) => (
       <Stat key={stat.label} value={stat.value} label={stat.label} />
     ))}
   </Box>
@@ -66,7 +66,7 @@ const StatsGrid = ({ stats }: StatsGridProps) => (
  * with zeroes and an empty grid -- the sessions list below says the same in
  * words, and a summary that disappears reads as a page that failed to load.
  */
-export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
+export const ReadingStatisticsSection = ({ bookId }: ReadingStatisticsSectionProps) => {
   const { data, isError } = useGetBookStatistics(bookId, { tz: browserTimeZone() });
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
@@ -87,25 +87,25 @@ export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
   // unknown place, so the bar reads 0% instead of going missing.
   const progress = data.progress_percent ?? (data.reading_session_count === 0 ? 0 : null);
 
-  const stats: StatProps[] = [
+  const statistics: StatProps[] = [
     {
       value: formatSeconds(data.total_reading_seconds),
-      label: t('book.statistics.stats.timeRead'),
+      label: t('book.statistics.statistics.timeRead'),
     },
     { value: String(data.reading_session_count), label: t('common.entities.readingSessions') },
     ...(data.average_reading_session_seconds != null
       ? [
           {
             value: formatSeconds(data.average_reading_session_seconds),
-            label: t('book.statistics.stats.averageReadingSession'),
+            label: t('book.statistics.statistics.averageReadingSession'),
           },
         ]
       : []),
-    ...(data.span_days != null
+    ...(data.reading_span_days != null
       ? [
           {
-            value: t('common.counts.days', { count: data.span_days }),
-            label: t('book.statistics.stats.readingSpan'),
+            value: t('common.counts.days', { count: data.reading_span_days }),
+            label: t('book.statistics.statistics.readingSpan'),
           },
         ]
       : []),
@@ -117,7 +117,7 @@ export const ReadingStatsSection = ({ bookId }: ReadingStatsSectionProps) => {
   return (
     <Box sx={{ mb: 4 }}>
       {progress != null && <ReadingProgress percent={progress} />}
-      <StatsGrid stats={stats} />
+      <StatisticsGrid statistics={statistics} />
       {/* The grid is more of the same summary, not a section of its own, so it
           sits under the numbers rather than beside them with a heading. A book
           with nothing read yet gets the year empty rather than not at all. */}

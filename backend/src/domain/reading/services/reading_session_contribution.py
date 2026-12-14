@@ -1,7 +1,7 @@
-"""What one Reading Session contributes to the numbers computed from it.
+"""What one Reading Session contributes to the statistics computed from it.
 
 Its own module because both ``ReadingStatisticsCalculator`` and
-``ReadingActivityCalculator`` are fed the same stretches and must bucket them
+``ReadingActivityCalculator`` are fed the same contributions and must bucket them
 onto the same calendar days; leaving this in either service would make the two
 import each other.
 """
@@ -28,7 +28,7 @@ def day_in(moment: datetime, zone: tzinfo) -> date:
 
 
 @dataclass(frozen=True)
-class ReadingStretch:
+class ReadingSessionContribution:
     """What one Reading Session contributes: when it ran, how long its pages were on
     screen, and how much text it read.
 
@@ -43,6 +43,10 @@ class ReadingStretch:
     characters_read: int
 
 
-def reading_seconds(stretches: Iterable[ReadingStretch]) -> int:
-    """The stretches' Reading Time summed, in whole seconds."""
-    return round(sum((stretch.reading_time for stretch in stretches), timedelta()).total_seconds())
+def reading_seconds(contributions: Iterable[ReadingSessionContribution]) -> int:
+    """The contributions' Reading Time summed, in whole seconds."""
+    return round(
+        sum(
+            (contribution.reading_time for contribution in contributions), timedelta()
+        ).total_seconds()
+    )

@@ -6,7 +6,7 @@ from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 
 
-def latest_reading_offset(book_id: int, user_id: int) -> ScalarSelect[CharacterOffset | None]:
+def latest_reading_offset_of(book_id: int, user_id: int) -> ScalarSelect[CharacterOffset | None]:
     return (
         select(ReadingSessionORM.stop_offset)
         .where(

@@ -9,7 +9,7 @@ export const aReadingSession = (overrides: Partial<ReadingSession> = {}): Readin
   end_time: '2026-10-12T20:41:00Z',
   reading_seconds: 52 * 60 + 10,
   pages_read: 15,
-  read_ranges: [
+  standard_page_ranges: [
     { first: 102, last: 115 },
     { first: 140, last: 140 },
   ],
@@ -25,12 +25,12 @@ export const aReadingSession = (overrides: Partial<ReadingSession> = {}): Readin
  * with reading are listed.
  */
 export const aBookActivity = (overrides: Partial<BookActivity> = {}): BookActivity => ({
-  range_start: '2025-10-13',
-  range_end: '2026-10-12',
+  window_start: '2025-10-13',
+  window_end: '2026-10-12',
   days: [
-    { date: '2026-09-01', value: 10, level: 1 },
-    { date: '2026-09-02', value: 30, level: 2 },
-    { date: '2026-10-12', value: 60, level: 4 },
+    { date: '2026-09-01', pages: 10, level: 1 },
+    { date: '2026-09-02', pages: 30, level: 2 },
+    { date: '2026-10-12', pages: 60, level: 4 },
   ],
   ...overrides,
 });
@@ -43,7 +43,7 @@ export const aBookStatistics = (
   average_reading_session_seconds: 42 * 60,
   first_reading_session_start: '2026-09-01T18:00:00Z',
   last_reading_session_end: '2026-10-12T20:41:00Z',
-  span_days: 42,
+  reading_span_days: 42,
   progress_percent: 63,
   activity: aBookActivity(),
   ...overrides,
@@ -60,7 +60,7 @@ export const noBookStatistics = (): BookReadingStatistics =>
     average_reading_session_seconds: null,
     first_reading_session_start: null,
     last_reading_session_end: null,
-    span_days: null,
+    reading_span_days: null,
     progress_percent: null,
     activity: null,
   });

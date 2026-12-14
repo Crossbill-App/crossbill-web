@@ -1,19 +1,21 @@
 import type { BookDetails } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { useGetBookReadingSessions } from '@/api/generated/reading-sessions/reading-sessions';
+import { useGetBookStatistics } from '@/api/generated/statistics/statistics';
 import { MetadataRow } from '@/components/cards/MetadataRow.tsx';
 import { DEFAULT_NOTE_KINDS, noteKindOf } from '@/pages/BookPage/Notes/noteKinds';
-import { formatDate } from '@/utils/date';
+import { browserTimeZone, formatDate } from '@/utils/date';
 import { useTranslation } from 'react-i18next';
 
-interface BookStatsStripProps {
+interface BookStatisticsStripProps {
   book: BookDetails;
 }
 
-export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
+export const BookStatisticsStrip = ({ book }: BookStatisticsStripProps) => {
   const { t } = useTranslation();
   const { data: sessionsData } = useGetBookReadingSessions(book.id, { limit: 1 });
   const { data: notesData } = useGetNotesForBook(book.id);
+  const { data: statistics } = useGetBookStatistics(book.id, { tz: browserTimeZone() });
 
   const flashcardCount = book.book_flashcards?.length ?? 0;
 
@@ -22,8 +24,9 @@ export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
     DEFAULT_NOTE_KINDS.includes(noteKindOf(note.kind))
   ).length;
 
-  const latestSession = sessionsData?.items[0];
-  const lastReadDate = latestSession ? formatDate(latestSession.start_time) : null;
+  const lastReadDate = statistics?.last_reading_session_end
+    ? formatDate(statistics.last_reading_session_end)
+    : null;
 
   const items = [
     book.page_count ? t('common.counts.pages', { count: book.page_count }) : null,
@@ -32,8 +35,8 @@ export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
     t('common.counts.flashcards', { count: flashcardCount }),
     t('common.counts.bookmarks', { count: book.bookmarks.length }),
     t('common.counts.readingSessions', { count: sessionsData?.total ?? 0 }),
-    t('book.statsStrip.added', { date: formatDate(book.created_at) }),
-    lastReadDate ? t('book.statsStrip.lastRead', { date: lastReadDate }) : null,
+    t('book.statisticsStrip.added', { date: formatDate(book.created_at) }),
+    lastReadDate ? t('book.statisticsStrip.lastRead', { date: lastReadDate }) : null,
   ].filter(Boolean);
 
   return (

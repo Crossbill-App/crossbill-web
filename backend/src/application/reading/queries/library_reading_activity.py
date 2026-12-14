@@ -13,7 +13,9 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivity,
 )
-from src.domain.reading.services.library_reading_stats_calculator import LibraryReadingStats
+from src.domain.reading.services.library_reading_statistics_calculator import (
+    LibraryReadingStatistics,
+)
 
 
 @dataclass(frozen=True)
@@ -26,10 +28,10 @@ class ActivityBookView:
 
 @dataclass(frozen=True)
 class LibraryReadingActivityView:
-    """A library's activity grid, the numbers beside it, and the books it names."""
+    """A library's activity grid, the statistics beside it, and the books it names."""
 
     activity: LibraryReadingActivity
-    stats: LibraryReadingStats
+    statistics: LibraryReadingStatistics
     books: tuple[ActivityBookView, ...]
 
 

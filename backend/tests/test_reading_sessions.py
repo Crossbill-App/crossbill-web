@@ -420,7 +420,10 @@ class TestGetBookReadingSessions:
         assert response.status_code == status.HTTP_200_OK
         (session,) = response.json()["items"]
         assert session["pages_read"] == 4
-        assert session["read_ranges"] == [{"first": 105, "last": 107}, {"first": 141, "last": 141}]
+        assert session["standard_page_ranges"] == [
+            {"first": 105, "last": 107},
+            {"first": 141, "last": 141},
+        ]
         assert "start_page" not in session
         assert "end_page" not in session
 
@@ -438,7 +441,7 @@ class TestGetBookReadingSessions:
 
         (session,) = response.json()["items"]
         assert session["pages_read"] == 0
-        assert session["read_ranges"] == []
+        assert session["standard_page_ranges"] == []
 
     async def test_a_reading_session_carries_its_page_views_time_on_screen_not_its_span(
         self,

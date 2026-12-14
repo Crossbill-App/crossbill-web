@@ -13,7 +13,7 @@ interface BookBlurbProps {
 const COLLAPSED_LINES = 3;
 
 /**
- * The book's blurb, collapsed to a few lines under the header stats.
+ * The book's blurb, collapsed to a few lines under the header statistics.
  *
  * Publisher metadata arrives as HTML far more often than as Markdown, so
  * `rehypeRaw` renders the tags rather than showing them as text. That makes

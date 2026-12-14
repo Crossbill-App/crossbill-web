@@ -49,7 +49,7 @@ test('a session card headlines the session and lists its pages and reading time'
 
 test('a session that read no page long enough says it read none', async () => {
   const screen = await renderStatisticsTab({
-    sessions: [aReadingSession({ id: 200, pages_read: 0, read_ranges: [] })],
+    sessions: [aReadingSession({ id: 200, pages_read: 0, standard_page_ranges: [] })],
   });
 
   await expect.element(screen.getByText('0 pages read', { exact: true })).toBeVisible();
@@ -87,7 +87,7 @@ test('the tab summarises the reading above the list', async () => {
   await expect.element(screen.getByText('8h 25m')).toBeVisible();
   await expect.element(screen.getByText('42m')).toBeVisible();
   await expect.element(screen.getByText('42 days')).toBeVisible();
-  // The book's stats strip above the tabs says "Last read <date>" too, so this
+  // The book's statistics strip above the tabs says "Last read <date>" too, so this
   // one is matched exactly rather than by substring.
   await expect.element(screen.getByText('Last read', { exact: true })).toBeVisible();
 });
@@ -119,7 +119,7 @@ test('a book with no recorded position summarises the sessions without a progres
   expect(screen.getByRole('progressbar', { name: 'Reading progress' }).elements()).toHaveLength(0);
 });
 
-test('a failed summary reports itself and leaves the sessions listed', async () => {
+test('a failed statistics summary reports itself and leaves the sessions listed', async () => {
   const screen = await renderStatisticsTab(oneSession, statisticsFails);
 
   await expect
@@ -156,8 +156,8 @@ test('every square says what its day came to, tooltip or not', async () => {
 test('a day read under half a page says so rather than nothing read', async () => {
   const activity = aBookActivity({
     days: [
-      { date: '2026-09-01', value: 0, level: 1 },
-      { date: '2026-10-12', value: 60, level: 2 },
+      { date: '2026-09-01', pages: 0, level: 1 },
+      { date: '2026-10-12', pages: 60, level: 2 },
     ],
   });
   const screen = await renderStatisticsTab({

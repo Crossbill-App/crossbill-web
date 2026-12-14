@@ -412,7 +412,7 @@ test('a tag group collapses from the keyboard', async () => {
 
 const CLOSE_READING = { id: 5, book_id: 1, name: 'close reading' };
 
-// Counts land in three places on this screen — the stats strip above the tabs,
+// Counts land in three places on this screen — the statistics strip above the tabs,
 // the tab header, and the chapter sidebar — so the header's is only
 // unambiguous scoped to `main`.
 const aBookWithOneTaggedHighlight = () =>
@@ -440,7 +440,7 @@ test('the header says how many highlights the tab is rendering', async () => {
     .toBeVisible();
 });
 
-test('the header count follows the filter while the stats strip keeps the total', async () => {
+test('the header count follows the filter while the statistics strip keeps the total', async () => {
   worker.use(...bookApi({ book: aBookWithOneTaggedHighlight() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/highlights?tagId=5' });

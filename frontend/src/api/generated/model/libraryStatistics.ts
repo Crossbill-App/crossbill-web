@@ -10,13 +10,13 @@
  *
  * Counted over the same window as ``LibraryActivity``, and over the same days.
  */
-export interface LibraryStats {
-  /** Most recent day with reading on the grid */
+export interface LibraryStatistics {
+  /** The day the latest Reading Session in the window ended */
   last_read: string;
   /** Seconds read today, zero on a day nothing has been opened yet */
-  seconds_today: number;
+  reading_seconds_today: number;
   /** Seconds read over the whole window */
-  total_seconds: number;
+  total_reading_seconds: number;
   /** Days read in a row, counting back from today; a today with no reading yet does not end a streak */
   streak_days: number;
   /** Days in the window with reading on them */

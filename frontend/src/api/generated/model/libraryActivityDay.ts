@@ -12,7 +12,7 @@ export interface LibraryActivityDay {
   /** The calendar day, in the requested timezone */
   date: string;
   /** Standard pages of 1,500 characters read that day */
-  value: number;
+  pages: number;
   /** Shade of the square, 1-4; a day of 0 pages still gets 1, and days without a Reading Session are omitted */
   level: number;
   /** Books read that day, in the order the reader opened them. A book that got through nothing that day is listed all the same */

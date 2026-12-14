@@ -16,7 +16,7 @@ interface ChapterAccordionProps {
   noteCountByChapterId: Map<number, number>;
   bookId: number;
   depth?: number;
-  hasReadingOffset: boolean;
+  hasLatestReadingOffset: boolean;
   /**
    * Ids of chapters on the current reading path, derived once from
    * unfiltered document order (see `StructurePage`). Membership, not sibling
@@ -30,8 +30,7 @@ interface ChapterAccordionProps {
 }
 
 const readMarkOf = (chapter: ChapterInBook, isCurrent: boolean): ReadMark => {
-  if (isCurrent) return 'current';
-  return chapter.read_state === 'not_read' ? 'unread' : chapter.read_state;
+  return isCurrent ? 'current' : chapter.read_state;
 };
 
 const GistLine = ({ gist }: { gist: string }) => (
@@ -219,14 +218,14 @@ export const ChapterAccordion = ({
   noteCountByChapterId,
   bookId,
   depth = 0,
-  hasReadingOffset,
+  hasLatestReadingOffset,
   currentChapterIds,
   preExpanded = false,
   onChapterClick,
 }: ChapterAccordionProps) => {
   const isCurrent = currentChapterIds.has(chapter.id);
-  const readMark = hasReadingOffset ? readMarkOf(chapter, isCurrent) : undefined;
-  const [expanded, setExpanded] = useState(isCurrent || !hasReadingOffset || preExpanded);
+  const readMark = hasLatestReadingOffset ? readMarkOf(chapter, isCurrent) : undefined;
+  const [expanded, setExpanded] = useState(isCurrent || !hasLatestReadingOffset || preExpanded);
   const childrenId = useId();
 
   const childChapters = childrenByParentId.get(chapter.id) ?? [];
@@ -270,7 +269,7 @@ export const ChapterAccordion = ({
               noteCountByChapterId={noteCountByChapterId}
               bookId={bookId}
               depth={depth + 1}
-              hasReadingOffset={hasReadingOffset}
+              hasLatestReadingOffset={hasLatestReadingOffset}
               currentChapterIds={currentChapterIds}
               preExpanded={preExpanded}
               onChapterClick={onChapterClick}

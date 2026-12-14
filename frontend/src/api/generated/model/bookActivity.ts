@@ -10,14 +10,14 @@ import type { BookActivityDay } from './bookActivityDay.ts';
  * A book's reading laid out day by day, for the activity grid.
  *
  * Sparse on purpose: ``days`` carries only the days with a Reading Session,
- * oldest first, and the window the grid spans is ``range_start`` to
- * ``range_end`` regardless. The client fills the gaps.
+ * oldest first, and the window the grid spans is ``window_start`` to
+ * ``window_end`` regardless. The client fills the gaps.
  */
 export interface BookActivity {
   /** First day of the window the grid spans */
-  range_start: string;
+  window_start: string;
   /** Last day of the window the grid spans */
-  range_end: string;
+  window_end: string;
   /** Days with a Reading Session, oldest first */
   days: BookActivityDay[];
 }

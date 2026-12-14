@@ -25,17 +25,18 @@ import { chapterMatchesFromDigests } from './chapterMatches.ts';
  * score, so deriving "current" from that map (e.g. by peeking at the next
  * rendered sibling) would put the indicator on whichever chapter happens to
  * render next rather than the next chapter in the book. At each level the
- * current chapter is the one the reading offset has reached while its next
+ * current chapter is the one the Latest Reading Offset has reached while its next
  * document-order sibling has not; its children are then walked the same way.
  */
 const currentChapterIdsAlongReadingPath = (
   childrenByParentId: Map<number | null, ChapterInBook[]>,
-  readingOffset: number | null | undefined
+  latestReadingOffset: number | null | undefined
 ): Set<number> => {
   const ids = new Set<number>();
-  if (readingOffset == null) return ids;
+  if (latestReadingOffset == null) return ids;
 
-  const startsAtOrBeforeOffset = (chapter: ChapterInBook) => readingOffset >= chapter.start_offset;
+  const startsAtOrBeforeOffset = (chapter: ChapterInBook) =>
+    latestReadingOffset >= chapter.start_offset;
 
   let parentId: number | null = null;
   for (;;) {
@@ -168,13 +169,13 @@ export const StructurePage = () => {
     return map;
   }, [childrenByParentId, matches]);
 
-  const readingOffset = book.reading_offset;
+  const latestReadingOffset = book.latest_reading_offset;
 
   // Derived from the unfiltered tree so a search can never move the
   // current-chapter indicator (see the function's own doc comment).
   const currentChapterIds = useMemo(
-    () => currentChapterIdsAlongReadingPath(childrenByParentId, readingOffset),
-    [childrenByParentId, readingOffset]
+    () => currentChapterIdsAlongReadingPath(childrenByParentId, latestReadingOffset),
+    [childrenByParentId, latestReadingOffset]
   );
 
   const topLevelChapters = visibleChildrenByParentId.get(null) ?? [];
@@ -224,7 +225,7 @@ export const StructurePage = () => {
             gistByChapterId={gistByChapterId}
             noteCountByChapterId={noteCountByChapterId}
             bookId={book.id}
-            hasReadingOffset={readingOffset != null}
+            hasLatestReadingOffset={latestReadingOffset != null}
             currentChapterIds={currentChapterIds}
             preExpanded={search.hasQuery}
             onChapterClick={chapterDialog.open}

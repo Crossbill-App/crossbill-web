@@ -16,7 +16,7 @@ interface PageHeaderProps {
   /**
    * What this page is showing, and what to call it — `{ value: 42, unit:
    * 'highlights' }`. One number, never a `shown of total` pair: on a book tab
-   * the book's unfiltered totals already sit in `BookStatsStrip` above the tab
+   * the book's unfiltered totals already sit in `BookStatisticsStrip` above the tab
    * bar, so a pair would print the same number twice (ADR-0003). A page that
    * paginates counts the whole result set rather than the rows on screen —
    * "32 books" on every page of a library of 400 says nothing.

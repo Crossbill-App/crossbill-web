@@ -13,9 +13,12 @@ from datetime import date, timedelta, tzinfo
 from statistics import median
 
 from src.domain.reading.services.read_text import standard_pages
-from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
+from src.domain.reading.services.reading_session_contribution import (
+    ReadingSessionContribution,
+    day_in,
+)
 
-WINDOW_DAYS = 365
+ACTIVITY_WINDOW_DAYS = 365
 """Days the grid covers, the last one included."""
 
 MAX_LEVEL = 4
@@ -27,7 +30,7 @@ class ActivityDay:
     """One coloured square: a day, the standard pages read on it, and how dark it is."""
 
     day: date
-    value: int
+    pages: int
     level: int
 
 
@@ -36,12 +39,12 @@ class ReadingActivity:
     """The reading, day by day, over the window the grid shows.
 
     ``days`` carries only the days with a Reading Session, oldest first. The
-    window is ``range_start``..``range_end`` regardless, so the grid spans a
+    window is ``window_start``..``window_end`` regardless, so the grid spans a
     full year whether there was reading on three days or three hundred.
     """
 
-    range_start: date
-    range_end: date
+    window_start: date
+    window_end: date
     days: tuple[ActivityDay, ...]
 
 
@@ -56,7 +59,7 @@ class ReadingActivityCalculator:
 
     def calculate(
         self,
-        stretches: Sequence[ReadingStretch],
+        contributions: Sequence[ReadingSessionContribution],
         today: date,
         zone: tzinfo,
     ) -> ReadingActivity | None:
@@ -69,18 +72,18 @@ class ReadingActivityCalculator:
         Every day with a Reading Session in the window gets a square, however few
         pages it read. Returns ``None`` when there is no Reading Session in the window.
         """
-        if not stretches:
+        if not contributions:
             return None
 
-        range_end = self._window_end(stretches, today, zone)
-        range_start = range_end - timedelta(days=WINDOW_DAYS - 1)
+        window_end = self._window_end(contributions, today, zone)
+        window_start = window_end - timedelta(days=ACTIVITY_WINDOW_DAYS - 1)
 
         # Narrowed before anything is measured, so that the shades are decided
         # by the days the reader will actually see.
         drawn = [
-            stretch
-            for stretch in stretches
-            if range_start <= day_in(stretch.start_time, zone) <= range_end
+            contribution
+            for contribution in contributions
+            if window_start <= day_in(contribution.start_time, zone) <= window_end
         ]
         if not drawn:
             return None
@@ -89,45 +92,49 @@ class ReadingActivityCalculator:
         days_with_pages = [pages for pages in pages_by_day.values() if pages > 0]
         typical = median(days_with_pages or [0])
         days = tuple(
-            ActivityDay(day=day, value=pages, level=self._level(pages, typical))
+            ActivityDay(day=day, pages=pages, level=self._level(pages, typical))
             for day, pages in sorted(pages_by_day.items())
         )
         return ReadingActivity(
-            range_start=range_start,
-            range_end=range_end,
+            window_start=window_start,
+            window_end=window_end,
             days=days,
         )
 
-    def _window_end(self, stretches: Sequence[ReadingStretch], today: date, zone: tzinfo) -> date:
+    def _window_end(
+        self, contributions: Sequence[ReadingSessionContribution], today: date, zone: tzinfo
+    ) -> date:
         """The last day of the window.
 
         Today, unless the book was last read longer ago than the window is
         wide -- so an active book's grid ends on the reader's own today and an
         unread fortnight shows as the gap it is, while a book left two years
-        ago still ends on its final reading day rather than showing a year of
-        nothing.
+        ago still ends on the day its final Reading Session ended rather than
+        showing a year of nothing.
 
         A Reading Session dated in the future never moves the window. A device with a
         reset clock can date one years ahead, and ending the window there would
         carry it off and leave every real reading day outside; such a Reading
         Session is simply not drawn.
         """
-        last_day = max(day_in(stretch.start_time, zone) for stretch in stretches)
-        return last_day if last_day < today - timedelta(days=WINDOW_DAYS - 1) else today
+        last_day = max(day_in(contribution.end_time, zone) for contribution in contributions)
+        return last_day if last_day < today - timedelta(days=ACTIVITY_WINDOW_DAYS - 1) else today
 
-    def _daily_pages(self, stretches: Sequence[ReadingStretch], zone: tzinfo) -> dict[date, int]:
+    def _daily_pages(
+        self, contributions: Sequence[ReadingSessionContribution], zone: tzinfo
+    ) -> dict[date, int]:
         """Add each Reading Session up onto the day it began, in characters, then count pages.
 
         A Reading Session that runs past midnight counts wholly towards the day the
         reader sat down, which is the day they would say they read on.
         """
         characters: dict[date, int] = {}
-        for stretch in stretches:
-            day = day_in(stretch.start_time, zone)
-            characters[day] = characters.get(day, 0) + stretch.characters_read
+        for contribution in contributions:
+            day = day_in(contribution.start_time, zone)
+            characters[day] = characters.get(day, 0) + contribution.characters_read
         return {day: standard_pages(total) for day, total in characters.items()}
 
-    def _level(self, value: int, typical: float) -> int:
+    def _level(self, pages: int, typical: float) -> int:
         """Which of the four shades a day earns, against this book's typical day.
 
         The yardstick is the median rather than the mean so that one all-day
@@ -136,10 +143,10 @@ class ReadingActivityCalculator:
         than at either extreme. It is taken over the days that read any pages;
         a day of no pages still earns the lightest shade.
         """
-        if value <= 0.5 * typical:
+        if pages <= 0.5 * typical:
             return 1
-        if value <= typical:
+        if pages <= typical:
             return 2
-        if value <= 1.5 * typical:
+        if pages <= 1.5 * typical:
             return 3
         return MAX_LEVEL

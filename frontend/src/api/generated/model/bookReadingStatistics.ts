@@ -25,7 +25,7 @@ export interface BookReadingStatistics {
   /** When the last Reading Session ended */
   last_reading_session_end?: string | null;
   /** Calendar days from the first Reading Session to the last, counted inclusively in the requested timezone */
-  span_days?: number | null;
+  reading_span_days?: number | null;
   /** How far through the book the reader has got, 0-100 */
   progress_percent?: number | null;
   /** Daily reading activity for the grid, or null when no Reading Session falls inside the window */

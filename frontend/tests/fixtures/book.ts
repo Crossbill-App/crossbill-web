@@ -99,7 +99,7 @@ export const aBookDetails = (overrides: Partial<BookDetails> = {}): BookDetails 
     bookmarks: [],
     book_flashcards: [],
     chapters: [aChapter()],
-    reading_offset: null,
+    latest_reading_offset: null,
     progress_percent: null,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',

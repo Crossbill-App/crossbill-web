@@ -546,7 +546,7 @@ async def test_a_reading_session_stops_where_the_last_page_shown_starts_though_t
     assert as_aware(session.end_time) == clock.now - timedelta(seconds=10)
     assert session.stop_offset == CharacterOffset(44)
     details = (await client.get(f"/api/v1/books/{readable_book.id}")).json()
-    assert details["reading_offset"] == 44
+    assert details["latest_reading_offset"] == 44
 
 
 @pytest.mark.parametrize(("gap", "sessions"), [(IDLE_SECONDS, 1), (IDLE_SECONDS + 1, 2)])

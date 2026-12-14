@@ -97,7 +97,7 @@ intersecting them. That defect predates this ADR and is tracked as #687.
 ### Result counts
 
 Every list states how many rows it is showing. The unfiltered totals are
-already permanently on screen in `BookTitle/BookStatsStrip.tsx`, which renders
+already permanently on screen in `BookTitle/BookStatisticsStrip.tsx`, which renders
 above the tab bar on every tab, so a tab's own header carries **only the count
 of rows it is currently rendering** — not a `shown of total` pair, which would
 duplicate the strip.
@@ -116,7 +116,7 @@ field it read as part of that widget rather than as a fact about the tab.
   server-side, regenerating the Orval client, and fixing the MCP server — to
   shorten a 170-row page nobody has complained about.
 - **Virtualise the book tabs.** Rejected for now; see the trigger below.
-- **Make `BookStatsStrip` filter-aware** so one count serves both. Rejected:
+- **Make `BookStatisticsStrip` filter-aware** so one count serves both. Rejected:
   the strip is book-level and shared across six tabs, so coupling it to the
   highlights tab's filter state would make it wrong on the other five.
 

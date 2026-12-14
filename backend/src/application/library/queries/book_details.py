@@ -61,7 +61,7 @@ class BookDetailsView:
     book_flashcards: tuple[FlashcardRef, ...]
     chapters: tuple[ChapterWithHighlightsView, ...]
     highlight_count: int
-    reading_offset: CharacterOffset | None
+    latest_reading_offset: CharacterOffset | None
     progress_percent: int | None
     created_at: dt
     updated_at: dt

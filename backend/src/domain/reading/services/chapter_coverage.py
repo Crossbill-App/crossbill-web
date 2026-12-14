@@ -54,5 +54,5 @@ def measure_chapter_coverage(
 def _coverage(own_text: CharacterRange, read_ranges: Sequence[CharacterRange]) -> float | None:
     if own_text.length == 0:
         return None
-    characters_read = sum(own_text.overlap_length(span) for span in read_ranges)
+    characters_read = sum(own_text.overlap_length(read_range) for read_range in read_ranges)
     return characters_read / own_text.length

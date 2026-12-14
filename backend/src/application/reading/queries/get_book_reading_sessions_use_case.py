@@ -1,7 +1,7 @@
 """Read use case for a book's Reading Session list."""
 
 from src.application.reading.queries.reading_sessions import (
-    ReadingSessionPageView,
+    PaginatedReadingSessions,
     ReadingSessionQueryProtocol,
 )
 from src.domain.common.value_objects import BookId, UserId
@@ -16,7 +16,7 @@ class ReadingSessionQueryUseCase:
 
     async def get_reading_sessions_for_book(
         self, book_id: int, user_id: int, limit: int, offset: int
-    ) -> ReadingSessionPageView:
+    ) -> PaginatedReadingSessions:
         """Return the requested page of Reading Sessions, newest first.
 
         Raises:
