@@ -8,9 +8,10 @@
 /**
  * Which reader recorded the Reading Session being resumed from.
  */
-export type ResumeSource = (typeof ResumeSource)[keyof typeof ResumeSource];
+export type ReadingPositionSource =
+  (typeof ReadingPositionSource)[keyof typeof ReadingPositionSource];
 
-export const ResumeSource = {
+export const ReadingPositionSource = {
   web: 'web',
   ereader: 'ereader',
 } as const;

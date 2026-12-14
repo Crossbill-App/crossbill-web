@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 from starlette import status
 
 from src.application.library.parsed_epub import TocEntry
-from src.application.web_reader.commands.record_page_views_use_case import (
-    RecordPageViewsUseCase,
+from src.application.web_reader.commands.page_view_push_use_case import (
+    PageViewPushUseCase,
 )
 from src.application.web_reader.commands.start_readium_session_use_case import (
     StartReadiumSessionUseCase,
@@ -29,11 +29,11 @@ from src.application.web_reader.queries.get_publication_resource_use_case import
     GetPublicationResourceUseCase,
 )
 from src.application.web_reader.queries.get_publication_use_case import GetPublicationUseCase
-from src.application.web_reader.queries.get_resume_position_use_case import (
-    GetResumePositionUseCase,
+from src.application.web_reader.queries.get_reading_position_use_case import (
+    GetReadingPositionUseCase,
 )
 from src.application.web_reader.queries.publication_positions import PublicationPosition
-from src.application.web_reader.queries.resume_position import ResumePosition
+from src.application.web_reader.queries.reading_position import ReadingPosition
 from src.config import get_settings
 from src.core import container
 from src.domain.common.exceptions import AuthenticationError
@@ -48,7 +48,7 @@ from src.infrastructure.web_reader.dependencies import PublicationReader
 from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
     PageViewPush,
-    ResumePositionResponse,
+    ReadingPositionResponse,
     WebReaderLocatorSchema,
 )
 from src.infrastructure.web_reader.schemas.readium_schemas import (
@@ -143,7 +143,7 @@ def _publication_cookie_samesite(cookie_secure: bool) -> Literal["none", "lax"]:
     Every route the cookie authenticates is a GET of one book's files, scoped by
     path and expiring with the access token that minted it, so a cookie a
     cross-site embed can spend buys a response it cannot read for want of CORS.
-    The write, ``POST .../page-views``, is Bearer-only and stays that way.
+    The Push, ``POST .../page-views``, is Bearer-only and stays that way.
 
     ``none`` requires ``Secure`` (RFC 6265bis §5.5), so a plain-http development
     server would have the cookie rejected outright rather than merely withheld.
@@ -259,7 +259,7 @@ async def get_readium_positions(
 
 @router.get(
     "/books/{book_id}/reading-position",
-    response_model=ResumePositionResponse,
+    response_model=ReadingPositionResponse,
     response_model_exclude_none=True,
     status_code=status.HTTP_200_OK,
     responses=EPUB_UNAVAILABLE_RESPONSES,
@@ -267,10 +267,10 @@ async def get_readium_positions(
 async def get_reading_position(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: GetResumePositionUseCase = Depends(
-        inject_use_case(container.web_reader.get_resume_position_use_case)
+    use_case: GetReadingPositionUseCase = Depends(
+        inject_use_case(container.web_reader.get_reading_position_use_case)
     ),
-) -> ResumePositionResponse:
+) -> ReadingPositionResponse:
     """Get where the Web Reader should open this book, whichever device was there last.
 
     The answer is where the reader's latest Reading Session of the book stopped,
@@ -279,7 +279,7 @@ async def get_reading_position(
     Always an object, never null: a book nobody has opened is an ordinary state.
     A book that does not exist, or belongs to another user, answers 404.
 
-    Bearer-only, like the write: the publication cookie is a credential for a
+    Bearer-only, like the Push: the publication cookie is a credential for a
     book's files and stays one.
 
     \f
@@ -287,20 +287,21 @@ async def get_reading_position(
         BookNotFoundError: If the user has no such book (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    resume = await use_case.get_resume_position(BookId(book_id), current_user.id)
-    return _resume_position(resume)
+    reading_position = await use_case.get_reading_position(BookId(book_id), current_user.id)
+    return _reading_position_response(reading_position)
 
 
-def _resume_position(resume: ResumePosition | None) -> ResumePositionResponse:
+def _reading_position_response(reading_position: ReadingPosition | None) -> ReadingPositionResponse:
     """Render where to open a book, with its href pointed at the serving URL."""
-    if resume is None:
-        return ResumePositionResponse(locator=None, source=None, recorded_at=None)
-    return ResumePositionResponse(
+    if reading_position is None:
+        return ReadingPositionResponse(locator=None, source=None, recorded_at=None)
+    return ReadingPositionResponse(
         locator=WebReaderLocatorSchema.model_validate(
-            resume.locator.to_dict() | {"href": served_href(resume.locator.href)}
+            reading_position.locator.to_dict()
+            | {"href": served_href(reading_position.locator.href)}
         ),
-        source=resume.source,
-        recorded_at=resume.recorded_at,
+        source=reading_position.source,
+        recorded_at=reading_position.recorded_at,
     )
 
 
@@ -309,13 +310,13 @@ def _resume_position(resume: ResumePosition | None) -> ResumePositionResponse:
     status_code=status.HTTP_204_NO_CONTENT,
     responses=EPUB_UNAVAILABLE_RESPONSES,
 )
-async def post_page_views(
+async def push_page_views(
     book_id: int,
     push: PageViewPush,
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
-    use_case: RecordPageViewsUseCase = Depends(
-        inject_use_case(container.web_reader.record_page_views_use_case)
+    use_case: PageViewPushUseCase = Depends(
+        inject_use_case(container.web_reader.page_view_push_use_case)
     ),
 ) -> None:
     """Record the Page Views the reader saw, in the Reading Sessions their times put them in.
@@ -331,7 +332,7 @@ async def post_page_views(
         BookNotFoundError: If the user has no such book (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    await use_case.record_page_views(
+    await use_case.push_page_views(
         book_id=book_id,
         user_id=current_user.id.value,
         now=now,

@@ -127,7 +127,7 @@ const SENTENCE_TEXT_QUERY = [
 const REAL_TIME_WAIT_MESSAGE =
   'Wait on what the test is waiting for, not on the clock: expect.poll or expect.element for a ' +
   'state, fakeTheClock for a timer, aHold for a slow answer, and afterTheAnswersRender, ' +
-  'unmountAndAwaitItsWrites or afterFrames from @tests/harness/settle to prove an absence.';
+  'unmountAndAwaitItsPushes or afterFrames from @tests/harness/settle to prove an absence.';
 
 const REAL_TIME_WAIT = {
   paths: ['timers/promises', 'node:timers/promises'].map((name) => ({

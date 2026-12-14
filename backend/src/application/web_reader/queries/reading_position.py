@@ -11,7 +11,7 @@ from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 
 
-class ResumeSource(StrEnum):
+class ReadingPositionSource(StrEnum):
     """Which reader recorded the Reading Session being resumed from."""
 
     WEB = "web"
@@ -28,7 +28,7 @@ class LatestStop:
 
 
 @dataclass(frozen=True)
-class ResumableBook:
+class BookWithLatestStop:
     """A book's EPUB file, and the Stop of its latest Reading Session if it has one."""
 
     ebook_file: str
@@ -36,17 +36,19 @@ class ResumableBook:
 
 
 @dataclass(frozen=True)
-class ResumePosition:
+class ReadingPosition:
     """The latest Stop as a caret Locator in the EPUB's container paths."""
 
     locator: Locator
-    source: ResumeSource
+    source: ReadingPositionSource
     recorded_at: datetime
 
 
-class ResumePositionQueryProtocol(Protocol):
+class ReadingPositionQueryProtocol(Protocol):
     """Port reading the latest Stop of a book."""
 
-    async def resumable_book(self, book_id: BookId, user_id: UserId) -> ResumableBook | None:
+    async def book_with_latest_stop(
+        self, book_id: BookId, user_id: UserId
+    ) -> BookWithLatestStop | None:
         """Return the book and its latest Stop, or ``None`` if the user has no such book."""
         ...

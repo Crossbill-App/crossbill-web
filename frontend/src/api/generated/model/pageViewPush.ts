@@ -7,11 +7,11 @@
 import type { PageViewUpdate } from './pageViewUpdate.ts';
 
 /**
- * The Page Views the Web Reader showed since its last accepted write.
+ * The Page Views the Web Reader showed since its last accepted Push.
  */
 export interface PageViewPush {
   /**
-   * Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused.
+   * Each extends the reader's latest Reading Session when shown within the Idle Gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the Idle Gap, or that was shown before the latest Reading Session began, is refused.
    * @minItems 1
    */
   page_views: PageViewUpdate[];

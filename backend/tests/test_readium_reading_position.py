@@ -61,7 +61,7 @@ async def store_session(
     )
 
 
-async def resume(client: AsyncClient, book: models.Book) -> dict[str, Any]:
+async def reading_position(client: AsyncClient, book: models.Book) -> dict[str, Any]:
     response = await client.get(url(book.id))
     assert response.status_code == status.HTTP_200_OK, response.text
     return response.json()
@@ -77,7 +77,7 @@ async def test_a_book_read_nowhere_answers_a_position_of_none_without_reading_th
     observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     """Never opened is an ordinary state of an ordinary book."""
-    assert await resume(client, readable_book) == {}
+    assert await reading_position(client, readable_book) == {}
     assert observed_book_locations.opens == 0
 
 
@@ -89,7 +89,7 @@ async def test_an_ereader_reading_session_is_answered_with_the_caret_locator_of_
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
 
-    answer = await resume(client, readable_book)
+    answer = await reading_position(client, readable_book)
 
     assert answer["source"] == "ereader"
     locator = answer["locator"]
@@ -113,7 +113,7 @@ async def test_a_web_reader_reading_session_is_answered_as_the_web_readers_own(
         db_session, readable_book, test_user.id, NOON, stop=CH2_P1, device_id=WEB_READER_DEVICE_ID
     )
 
-    answer = await resume(client, readable_book)
+    answer = await reading_position(client, readable_book)
 
     assert answer["source"] == "web"
     assert answer["locator"]["href"] == CH2_HREF
@@ -147,7 +147,7 @@ async def test_the_reading_session_that_ended_last_is_answered_whichever_device_
         device_id=WEB_READER_DEVICE_ID,
     )
 
-    answer = await resume(client, readable_book)
+    answer = await reading_position(client, readable_book)
 
     assert (answer["source"], answer["locator"]["href"]) == (source, href)
     assert moment(answer) == max(NOON, web_reader_ended)
@@ -162,7 +162,7 @@ async def test_the_answer_reads_the_book_once(
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
 
-    await resume(client, readable_book)
+    await reading_position(client, readable_book)
 
     assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
 
@@ -184,7 +184,7 @@ async def test_the_last_written_of_two_reading_sessions_ending_together_is_the_o
         device_id="kindle",
     )
 
-    answer = await resume(client, readable_book)
+    answer = await reading_position(client, readable_book)
 
     assert answer["locator"]["href"] == CH2_HREF
 
@@ -203,7 +203,7 @@ async def test_another_users_reading_session_on_this_book_is_not_answered(
     )
     await store_session(db_session, readable_book, test_user.id, NOON)
 
-    answer = await resume(client, readable_book)
+    answer = await reading_position(client, readable_book)
 
     assert answer["locator"]["href"] == CH1_HREF
     assert moment(answer) == NOON
@@ -219,7 +219,7 @@ async def test_a_stop_the_book_cannot_place_answers_none_and_is_logged(
     await store_session(db_session, readable_book, test_user.id, NOON, stop=UNPLACEABLE_START)
 
     with capture_logs() as logs:
-        answer = await resume(client, readable_book)
+        answer = await reading_position(client, readable_book)
 
     assert answer == {}
     assert [entry["log_level"] for entry in logs if entry["event"] == "resume_stop_not_placed"] == [

@@ -4,20 +4,20 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { ResumeSource } from './resumeSource.ts';
+import type { ReadingPositionSource } from './readingPositionSource.ts';
 import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 
 /**
- * Where the web reader should open a book, whichever device was there last.
+ * Where the Web Reader should open a book, whichever device was there last.
  *
  * Read it as: navigate to ``locator`` if there is one; otherwise start at the
  * beginning.
  */
-export interface ResumePositionResponse {
+export interface ReadingPositionResponse {
   /** Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to */
   locator?: WebReaderLocatorSchema | null;
   /** Which reader recorded the Reading Session resumed from -- 'web' for the Web Reader, 'ereader' for an e-reader. Null when the book has been read nowhere. */
-  source?: ResumeSource | null;
+  source?: ReadingPositionSource | null;
   /** When that Reading Session ended */
   recorded_at?: string | null;
 }

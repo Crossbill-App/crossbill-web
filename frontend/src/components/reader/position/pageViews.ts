@@ -16,7 +16,7 @@ interface OpenPageView {
 }
 
 /**
- * The Page Views of an open book: the one on screen, and the ended ones no write
+ * The Page Views of an open book: the one on screen, and the ended ones no Push
  * has delivered yet.
  */
 export const pageViewLog = () => {
@@ -69,20 +69,20 @@ export const pageViewLog = () => {
     },
     /** The ended Page Views, which are the caller's to deliver or give back. */
     take: (): PageView[] => {
-      const batch = undelivered;
+      const taken = undelivered;
       undelivered = [];
-      return batch;
+      return taken;
     },
-    /** A batch whose write failed, kept for the next one ahead of anything newer. */
-    giveBack: (batch: PageView[]) => {
-      undelivered = [...batch, ...undelivered];
+    /** The Page Views of a failed Push, kept for the next one ahead of anything newer. */
+    giveBack: (pageViews: PageView[]) => {
+      undelivered = [...pageViews, ...undelivered];
     },
   };
 };
 
-/** The batch as a write sends it, its times as offsets from `sentAt`. */
-export const pageViewUpdates = (batch: PageView[], sentAt: number): PageViewUpdate[] =>
-  batch.map(({ start, end, shownAt, durationMs }) => ({
+/** Page Views as a Push sends them, their times as offsets from `sentAt`. */
+export const pageViewUpdates = (pageViews: PageView[], sentAt: number): PageViewUpdate[] =>
+  pageViews.map(({ start, end, shownAt, durationMs }) => ({
     start,
     end,
     shown_ms_before_send: Math.round(sentAt - shownAt),

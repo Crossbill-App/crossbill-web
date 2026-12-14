@@ -95,7 +95,7 @@ class RootContainer(containers.DeclarativeContainer):
         publication_parser=shared.publication_parser,
         publication_resource_query=shared.publication_resource_query,
         highlight_locator_query=shared.highlight_locator_query,
-        resume_position_query=shared.resume_position_query,
+        reading_position_query=shared.reading_position_query,
         publication_token_service=shared.publication_token_service,
         highlight_recorder=shared.highlight_recorder,
         reading_session_recorder=shared.reading_session_recorder,

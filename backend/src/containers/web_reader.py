@@ -5,8 +5,8 @@ from dependency_injector import containers, providers
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
     CreateHighlightFromLocatorUseCase,
 )
-from src.application.web_reader.commands.record_page_views_use_case import (
-    RecordPageViewsUseCase,
+from src.application.web_reader.commands.page_view_push_use_case import (
+    PageViewPushUseCase,
 )
 from src.application.web_reader.commands.start_readium_session_use_case import (
     StartReadiumSessionUseCase,
@@ -24,8 +24,8 @@ from src.application.web_reader.queries.get_publication_resource_use_case import
     GetPublicationResourceUseCase,
 )
 from src.application.web_reader.queries.get_publication_use_case import GetPublicationUseCase
-from src.application.web_reader.queries.get_resume_position_use_case import (
-    GetResumePositionUseCase,
+from src.application.web_reader.queries.get_reading_position_use_case import (
+    GetReadingPositionUseCase,
 )
 from src.application.web_reader.queries.highlight_locators import HighlightLocators
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
@@ -41,7 +41,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     publication_parser = providers.Dependency()
     publication_resource_query = providers.Dependency()
     highlight_locator_query = providers.Dependency()
-    resume_position_query = providers.Dependency()
+    reading_position_query = providers.Dependency()
     publication_token_service = providers.Dependency()
     highlight_recorder = providers.Dependency()
     reading_session_recorder = providers.Dependency()
@@ -71,8 +71,8 @@ class WebReaderContainer(containers.DeclarativeContainer):
         book_locations_service=book_locations_service,
         embedding_enqueuer=embedding_enqueuer,
     )
-    record_page_views_use_case = providers.Factory(
-        RecordPageViewsUseCase,
+    page_view_push_use_case = providers.Factory(
+        PageViewPushUseCase,
         book_repository=book_repository,
         reading_session_assigner=reading_session_assigner,
         transaction=transaction,
@@ -113,9 +113,9 @@ class WebReaderContainer(containers.DeclarativeContainer):
         highlight_locator_query=highlight_locator_query,
         highlight_locators=highlight_locators,
     )
-    get_resume_position_use_case = providers.Factory(
-        GetResumePositionUseCase,
-        resume_position_query=resume_position_query,
+    get_reading_position_use_case = providers.Factory(
+        GetReadingPositionUseCase,
+        reading_position_query=reading_position_query,
         file_repository=file_repository,
         book_locations_service=book_locations_service,
     )

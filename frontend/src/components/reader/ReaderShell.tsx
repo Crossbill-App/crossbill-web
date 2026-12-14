@@ -28,7 +28,7 @@ import {
 } from '@/components/reader/opening/useReaderLanding.ts';
 import { useReadiumSession } from '@/components/reader/opening/useReadiumSession.ts';
 import { useLinkHistory } from '@/components/reader/position/useLinkHistory.ts';
-import { usePageViewWriter } from '@/components/reader/position/usePageViewWriter.ts';
+import { usePageViewPusher } from '@/components/reader/position/usePageViewPusher.ts';
 import {
   readerPageColors,
   toEbookAppearance,
@@ -93,7 +93,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
       }),
     [theme, pageColor, fontSize, typeface, spacing, alignment, hyphenation, columns]
   );
-  const { opened, pageViewShown } = usePageViewWriter(bookId);
+  const { opened, pageViewShown } = usePageViewPusher(bookId);
   const linkHistory = useLinkHistory(bookId);
   // Latched, so that nothing done to the address after the book opens can move it.
   const [jump] = useState(target ?? null);

@@ -22,12 +22,12 @@ from src.application.web_reader.services.reading_session_assigner import Reading
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.exceptions import BookNotFoundError
 
-# The Page Views of a failed write are resent with the next one, so a Page View can wait
+# The Page Views of a failed Push are resent with the next one, so a Page View can wait
 # to be sent while the reader is away, but not for days.
 PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 
-class RecordPageViewsUseCase:
+class PageViewPushUseCase:
     """Place the Web Reader's Page Views and give them to Reading Sessions.
 
     The Page Views go to real ``reading_sessions`` rows, which is what lets Web Reader
@@ -52,7 +52,7 @@ class RecordPageViewsUseCase:
         self.book_locations_service = book_locations_service
         self.idle_gap = idle_gap
 
-    async def record_page_views(
+    async def push_page_views(
         self,
         book_id: int,
         user_id: int,
@@ -68,8 +68,8 @@ class RecordPageViewsUseCase:
             book_id: The book being read.
             user_id: Whose reading this is.
             now: The server's clock, read once at the edge.
-            page_views: The Page Views shown since the last accepted write. One that
-                cannot be placed, that stayed on screen longer than the idle gap, or
+            page_views: The Page Views shown since the last accepted Push. One that
+                cannot be placed, that stayed on screen longer than the Idle Gap, or
                 that was shown before the reader's latest Reading Session began, is
                 refused.
 

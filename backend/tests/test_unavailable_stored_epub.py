@@ -72,7 +72,7 @@ TEXT_REQUESTS: dict[str, Request] = {
     "highlight locator": lambda book: book.client.get(
         f"/api/v1/highlights/{book.highlight_id}/locator"
     ),
-    "resume position": lambda book: book.client.get(
+    "reading position": lambda book: book.client.get(
         f"/api/v1/readium/books/{book.book_id}/reading-position"
     ),
     "chapter content": lambda book: book.client.get(f"/api/v1/chapters/{book.chapter_id}/content"),
