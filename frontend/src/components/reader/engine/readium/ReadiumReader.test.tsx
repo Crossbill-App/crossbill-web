@@ -108,7 +108,7 @@ const A_HIGHLIGHT: EbookDecoration = {
     locations: { cssSelector: 'p' },
     text: { highlight: 'Attention' },
   },
-  tint: '#f59e0b',
+  colorCode: '#f59e0b',
   opacity: 0.35,
 };
 

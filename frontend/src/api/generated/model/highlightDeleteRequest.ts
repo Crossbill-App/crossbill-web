@@ -6,11 +6,11 @@
  */
 
 /**
- * Schema for soft deleting highlights.
+ * Schema for deleting highlights.
  */
 export interface HighlightDeleteRequest {
   /**
-   * List of highlight IDs to soft delete
+   * List of highlight IDs to delete
    * @minItems 1
    */
   highlight_ids: number[];

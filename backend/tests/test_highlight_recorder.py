@@ -104,7 +104,7 @@ async def test_a_passage_marked_again_on_purpose_brings_its_stored_highlight_bac
     [matched] = recorded.matched
     assert matched.id.value == row.id
     assert (matched.is_deleted(), matched.is_withheld()) == (False, False)
-    # Only a web delete took the embedding with it.
+    # Only a delete in Crossbill took the embedding with it.
     assert [highlight_id.value for highlight_id in recorded.to_embed] == (
         [row.id] if deleted else []
     )

@@ -38,7 +38,7 @@ class ContentSourceProtocol(Protocol):
     async def get_embeddable(
         self, content_type: ContentType, content_id: int
     ) -> EmbeddableContent | None:
-        """Build one unit's text, or ``None`` if its source row is gone or soft-deleted."""
+        """Build one unit's text, or ``None`` if its source row is gone or marked deleted."""
         ...
 
     async def get_embeddable_many(
@@ -46,7 +46,7 @@ class ContentSourceProtocol(Protocol):
     ) -> dict[int, EmbeddableContent]:
         """Build the text of many units of one type, keyed by id.
 
-        Ids whose source row is gone or soft-deleted are absent from the result
+        Ids whose source row is gone or marked deleted are absent from the result
         rather than mapping to ``None``. Search hydration uses this so a page of
         hits costs one query per content type instead of one per hit.
         """

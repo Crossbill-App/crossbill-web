@@ -189,12 +189,12 @@ async def test_label_comes_from_the_label_resolution_service(
     assert (
         labels["Labelled"].color,
         labels["Labelled"].text,
-        labels["Labelled"].display_color,
+        labels["Labelled"].color_code,
     ) == (labelled_colour.color, labelled_colour.label, "#F59E0B")
     assert (labels["Unnamed"].color, labels["Unnamed"].text) == ("blue", None)
 
 
-async def test_soft_deleted_highlight_keeps_its_id_but_is_not_rendered(
+async def test_deleted_highlight_keeps_its_id_but_is_not_rendered(
     query: BookFlashcardQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     highlight = await add_highlight(db_session, test_book, "Gone", deleted_at=datetime.now(UTC))

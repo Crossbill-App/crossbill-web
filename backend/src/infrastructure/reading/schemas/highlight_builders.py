@@ -23,7 +23,7 @@ def build_highlight_schema(highlight: HighlightRow) -> Highlight:
         label=HighlightLabel(
             color=highlight.label.color,
             text=highlight.label.text,
-            display_color=highlight.label.display_color,
+            color_code=highlight.label.color_code,
         )
         if highlight.label
         else None,

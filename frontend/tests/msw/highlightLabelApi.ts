@@ -1,6 +1,6 @@
 import type { BookDetails, HighlightLabel, HighlightLabelInBook } from '@/api/generated/model';
 import { http, HttpResponse } from 'msw';
-import { aBookDetails, aChapter, aHighlight, KOREADER_HUE } from '../fixtures/book';
+import { aBookDetails, aChapter, aHighlight, KOREADER_COLOR_CODE } from '../fixtures/book';
 import { bookApi } from './bookApi';
 import { worker } from './worker';
 
@@ -11,7 +11,7 @@ interface Recorded {
 
 export interface HighlightLabelApi {
   /** Every request that moved one highlight to another colour, in order. */
-  recolours: Recorded[];
+  colourChanges: Recorded[];
   /** Every request that named a colour or cleared its name, in order; a clear has no body. */
   relabels: Recorded[];
 }
@@ -24,7 +24,7 @@ const aBookOfOneHighlight = (): BookDetails =>
     ],
   });
 
-/** The book with one highlight now wearing another label, as a recolour leaves it. */
+/** The book with one highlight now wearing another label, as a change of Colour leaves it. */
 const withLabel = (book: BookDetails, highlightId: number, label: HighlightLabel): BookDetails => ({
   ...book,
   chapters: book.chapters.map((chapter) => ({
@@ -41,10 +41,10 @@ const withLabel = (book: BookDetails, highlightId: number, label: HighlightLabel
  * The two edits are told apart by which endpoint they reach, which is the whole
  * point of the split: `.../highlights/:id/color` moves one highlight, where
  * `.../highlight-labels/:color` writes the label every highlight of that colour
- * shares. A test asserting "only this highlight moved" reads it off `recolours`
+ * shares. A test asserting "only this highlight moved" reads it off `colourChanges`
  * being the only list with anything in it.
  *
- * A recolour really does move the highlight here, so the book served afterwards
+ * A change of Colour really does move the highlight here, so the book served afterwards
  * reports the label of the colour it landed in. That is what makes the swap
  * from an unnamed colour's dot to a named one's chip observable at all, and a
  * popover anchored to the old element is what put it in the screen's corner.
@@ -59,7 +59,7 @@ export function highlightLabelApi(
   labels: HighlightLabelInBook[],
   book: BookDetails = aBookOfOneHighlight()
 ): HighlightLabelApi {
-  const recolours: Recorded[] = [];
+  const colourChanges: Recorded[] = [];
   const relabels: Recorded[] = [];
   let served = book;
   let servedLabels = labels;
@@ -84,12 +84,12 @@ export function highlightLabelApi(
     http.patch(
       '/api/v1/books/:bookId/highlights/:highlightId/color',
       async ({ params, request }) => {
-        const body = await record(recolours, request);
+        const body = await record(colourChanges, request);
         const landed = servedLabels.find((label) => label.color === body.color);
         const moved: HighlightLabel = {
           color: body.color,
           text: landed?.label ?? null,
-          display_color: landed?.display_color ?? KOREADER_HUE.red,
+          color_code: landed?.color_code ?? KOREADER_COLOR_CODE.red,
         };
         served = withLabel(served, Number(params.highlightId), moved);
         return HttpResponse.json(moved);
@@ -109,5 +109,5 @@ export function highlightLabelApi(
 
   worker.use(...handlers, ...bookApi({ book }).handlers);
 
-  return { recolours, relabels };
+  return { colourChanges, relabels };
 }

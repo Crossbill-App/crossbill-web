@@ -8,8 +8,8 @@ import type {
   HighlightLabelInBook,
 } from '@/api/generated/model';
 
-/** The hues the server draws KOReader's colours in. */
-export const KOREADER_HUE = {
+/** The colour codes the server draws KOReader's colours in. */
+export const KOREADER_COLOR_CODE = {
   yellow: '#F59E0B',
   red: '#EF4444',
 } as const;
@@ -19,7 +19,7 @@ export const aHighlightLabel = (
   overrides: Partial<HighlightLabelInBook> = {}
 ): HighlightLabelInBook => ({
   color: 'yellow',
-  display_color: KOREADER_HUE.yellow,
+  color_code: KOREADER_COLOR_CODE.yellow,
   label: null,
   global_label: null,
   highlight_count: 2,

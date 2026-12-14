@@ -61,7 +61,7 @@ async def push_then_delete_highlight(
     book_id: int,
     highlight: dict[str, Any],
 ) -> None:
-    """Push one highlight and soft-delete it again, as a reader would."""
+    """Push one highlight and delete it again, as a reader would."""
     pushed = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={"client_book_id": ereader_book_id, "highlights": [highlight]},
@@ -451,7 +451,7 @@ class TestHighlightsPush:
         )
 
         assert stored.highlight_note == "edited note"
-        assert stored.koreader_updated_at == device_datetime("2019-06-02 09:00:00")
+        assert stored.ereader_updated_at == device_datetime("2019-06-02 09:00:00")
 
     async def test_repush_ignores_an_older_note_edit(
         self,
@@ -477,7 +477,7 @@ class TestHighlightsPush:
         )
 
         assert stored.highlight_note == "newer note"
-        assert stored.koreader_updated_at == device_datetime("2019-06-05 10:00:00")
+        assert stored.ereader_updated_at == device_datetime("2019-06-05 10:00:00")
 
     async def test_first_edit_is_accepted_even_when_older_than_the_stored_datetime(
         self,
@@ -512,7 +512,7 @@ class TestHighlightsPush:
         )
 
         assert stored.highlight_note == "written in June"
-        assert stored.koreader_updated_at == device_datetime("2025-06-01 09:00:00")
+        assert stored.ereader_updated_at == device_datetime("2025-06-01 09:00:00")
 
     async def test_repush_with_the_same_edit_time_keeps_the_stored_note(
         self,
@@ -569,7 +569,7 @@ class TestHighlightsPush:
         )
 
         assert stored.highlight_note == "note from the newer copy"
-        assert stored.koreader_updated_at == device_datetime("2019-06-02 08:15:30")
+        assert stored.ereader_updated_at == device_datetime("2019-06-02 08:15:30")
 
     async def test_repush_applies_a_newer_style_change(
         self,
@@ -577,11 +577,11 @@ class TestHighlightsPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """Recolouring a highlight on the device redraws the stored one."""
+        """Changing the Colour of a highlight on the device redraws the stored one."""
         highlight = {
             "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-            "text": "Passage recoloured",
+            "text": "Passage in a new colour",
             "datetime": "2019-06-01 08:15:30",
         }
 
@@ -652,7 +652,7 @@ class TestHighlightsPush:
 
         assert stored.highlight_note is None
 
-    async def test_repush_leaves_soft_deleted_duplicate_alone(
+    async def test_repush_leaves_deleted_duplicate_alone(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -1114,7 +1114,7 @@ class TestWithheldHighlight:
         }
         assert searched == {withheld.id: True, kept.id: False}
 
-    async def test_deleting_a_withheld_highlight_still_soft_deletes_it(
+    async def test_deleting_a_withheld_highlight_still_deletes_it(
         self, client: AsyncClient, db_session: AsyncSession, test_user: models.User
     ) -> None:
         book, highlight = await self._withheld_highlight(db_session, test_user)
@@ -1266,7 +1266,7 @@ class TestHighlightPushWithholding:
 
         # The device pushes its whole set again, so the Withheld highlight's own
         # text arrives alongside its ID to withhold. Withholding runs first, so that text is
-        # an unflagged Duplicate of a Withheld highlight and leaves it Withheld.
+        # a Duplicate of a Withheld highlight not flagged new and leaves it Withheld.
         result = await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
 
         assert result["highlights_removed"] == 1
@@ -1345,7 +1345,7 @@ class TestHighlightPushWithholding:
         assert repeat["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
-    async def test_unknown_and_soft_deleted_ids_are_ignored(
+    async def test_unknown_and_deleted_ids_are_ignored(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         book, ids = pushed_book
@@ -1437,7 +1437,7 @@ class TestHighlightPushWithholding:
 
         await db_session.refresh(stored)
         assert stored.highlight_note == "keep this"
-        assert stored.koreader_updated_at == device_datetime("2025-01-01 00:00:00")
+        assert stored.ereader_updated_at == device_datetime("2025-01-01 00:00:00")
 
     async def test_a_negative_id_to_withhold_is_rejected(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
@@ -1452,7 +1452,7 @@ class TestHighlightPushWithholding:
         assert await pulled_texts(plugin_client) == ["Kept on the device", "Deleted on the device"]
 
 
-class TestHighlightPushRehighlights:
+class TestHighlightPushRevives:
     """A passage marked again on the device brings its highlight back."""
 
     async def _withhold(self, plugin_client: AsyncClient, highlight_id: int) -> None:
@@ -1470,7 +1470,7 @@ class TestHighlightPushRehighlights:
         assert deletion.status_code == status.HTTP_200_OK
         assert deletion.json()["deleted_count"] == len(ids)
 
-    async def test_a_flagged_rehighlight_revives_a_withheld_highlight(
+    async def test_a_push_flagged_new_revives_a_withheld_highlight(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         _, ids = pushed_book
@@ -1486,10 +1486,10 @@ class TestHighlightPushRehighlights:
         # The same row is back, not a second one beside it.
         assert await pulled_ids(plugin_client) == ids
 
-    async def test_a_flagged_rehighlight_revives_a_web_deleted_highlight(
+    async def test_a_push_flagged_new_revives_a_highlight_deleted_in_crossbill(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        """What the web delete cascaded away stays gone; the highlight itself returns."""
+        """What the delete in Crossbill cascaded away stays gone; the highlight itself returns."""
         book, ids = pushed_book
         deleted_id = ids["Deleted on the device"]
         flashcard = await plugin_client.post(
@@ -1509,7 +1509,7 @@ class TestHighlightPushRehighlights:
         assert deleted_id in on_the_web
         assert on_the_web[deleted_id]["flashcards"] == []
 
-    async def test_a_flagged_rehighlight_takes_the_note_written_with_it(
+    async def test_a_revival_takes_the_note_written_with_it(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -1539,7 +1539,7 @@ class TestHighlightPushRehighlights:
         assert stored.highlight_note == "Marked it again"
         assert stored.withheld_at is None
 
-    async def test_an_unflagged_push_leaves_a_withheld_highlight_withheld(
+    async def test_a_push_not_flagged_new_leaves_a_withheld_highlight_withheld(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """A device that never learned the flag keeps today's behaviour."""
@@ -1551,7 +1551,7 @@ class TestHighlightPushRehighlights:
         assert result["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
-    async def test_an_unflagged_push_leaves_a_web_deleted_highlight_deleted(
+    async def test_a_push_not_flagged_new_leaves_a_highlight_deleted_in_crossbill_deleted(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         book, ids = pushed_book
@@ -1565,7 +1565,7 @@ class TestHighlightPushRehighlights:
         on_the_web = [h["text"] for c in details.json()["chapters"] for h in c["highlights"]]
         assert on_the_web == ["Kept on the device"]
 
-    async def test_a_flagged_push_of_a_live_highlight_only_merges_its_edits(
+    async def test_a_push_flagged_new_of_a_live_highlight_only_merges_its_edits(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -1596,10 +1596,10 @@ class TestHighlightPushRehighlights:
         await db_session.refresh(stored)
         assert stored.highlight_note == "Still here"
 
-    async def test_a_flagged_rehighlight_outlives_withholding_in_the_same_request(
+    async def test_a_revival_outlives_withholding_in_the_same_request(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
-        """Withholding runs first, so re-marking the passage wins -- deterministically."""
+        """Withholding runs first, so the revival wins -- deterministically."""
         _, ids = pushed_book
 
         result = await push(
@@ -1620,7 +1620,7 @@ class TestHighlightPushRehighlights:
         """Two readers can delete the same passage on an e-reader; a revival must not cross users."""
         theirs = await another_readers_copy(
             db_session,
-            "other-rehighlights@test.com",
+            "other-revives@test.com",
             "Deleted on the device",
             "2024-01-15 14:01:00",
             withheld_at=datetime(2024, 3, 1, tzinfo=UTC),

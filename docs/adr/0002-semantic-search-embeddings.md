@@ -63,7 +63,7 @@ time.
 
    The ids in a delete request are unverified caller input, and `delete_for`
    filters on `content_type` and id alone, so the cleanup is driven by the ids
-   `soft_delete_by_ids` reports it *actually* deleted. Passing the requested
+   `delete_by_ids` reports it *actually* deleted. Passing the requested
    ids instead lets one user prune another's embeddings — their highlight stays
    live while their content vanishes from search until a full backfill. A
    `user_id` filter on the delete would not be enough; it cannot see ids of

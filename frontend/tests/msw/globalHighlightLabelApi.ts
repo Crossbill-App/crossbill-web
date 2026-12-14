@@ -1,6 +1,6 @@
 import { LabelableColor, type GlobalHighlightLabel } from '@/api/generated/model';
 import { http, HttpResponse } from 'msw';
-import { KOREADER_HUE } from '../fixtures/book';
+import { KOREADER_COLOR_CODE } from '../fixtures/book';
 
 type GlobalLabels = Partial<Record<LabelableColor, string>>;
 
@@ -9,13 +9,15 @@ interface Recorded {
   body: unknown;
 }
 
-const hueOf = (color: LabelableColor): string =>
-  color in KOREADER_HUE ? KOREADER_HUE[color as keyof typeof KOREADER_HUE] : '#6B7280';
+const colorCodeOf = (color: LabelableColor): string =>
+  color in KOREADER_COLOR_CODE
+    ? KOREADER_COLOR_CODE[color as keyof typeof KOREADER_COLOR_CODE]
+    : '#6B7280';
 
 const listed = (labels: GlobalLabels): GlobalHighlightLabel[] =>
   Object.values(LabelableColor).map((color) => ({
     color,
-    display_color: hueOf(color),
+    color_code: colorCodeOf(color),
     label: labels[color] ?? null,
   }));
 

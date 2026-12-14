@@ -19,6 +19,7 @@ from tests.conftest import (
     create_test_chapter,
     create_test_highlight,
     create_test_highlight_label,
+    labels_on_the_book_page,
 )
 from tests.readium_helpers import another_users_book
 
@@ -69,17 +70,6 @@ async def global_labels(client: AsyncClient) -> dict[str, str | None]:
     return {item["color"]: item["label"] for item in response.json()["items"]}
 
 
-async def shown_labels(client: AsyncClient, book: models.Book) -> dict[int, dict[str, Any]]:
-    """The label each of the book's highlights wears on the book page, by highlight id."""
-    response = await client.get(f"/api/v1/books/{book.id}")
-    assert response.status_code == status.HTTP_200_OK, response.text
-    return {
-        highlight["id"]: highlight["label"]
-        for chapter in response.json()["chapters"]
-        for highlight in chapter["highlights"]
-    }
-
-
 async def test_a_books_listing_is_the_colours_its_live_highlights_are_drawn_in(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
@@ -96,14 +86,14 @@ async def test_a_books_listing_is_the_colours_its_live_highlights_are_drawn_in(
     assert await book_labels(client, book) == [
         {
             "color": "yellow",
-            "display_color": YELLOW,
+            "color_code": YELLOW,
             "label": "Key idea",
             "global_label": "Important",
             "highlight_count": 2,
         },
         {
             "color": "red",
-            "display_color": RED,
+            "color_code": RED,
             "label": None,
             "global_label": "Disagree",
             "highlight_count": 1,
@@ -120,7 +110,7 @@ async def test_a_colour_outside_the_nine_is_listed_in_the_neutral_colour(
     assert await book_labels(client, book) == [
         {
             "color": "magenta",
-            "display_color": NEUTRAL,
+            "color_code": NEUTRAL,
             "label": None,
             "global_label": None,
             "highlight_count": 1,
@@ -153,10 +143,10 @@ async def test_a_book_label_overrides_the_global_one_and_clearing_it_restores_th
     response = await client.put("/api/v1/highlight-labels/yellow", json={"label": "Important"})
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json() == {"color": "yellow", "label": "Important"}
-    assert (await shown_labels(client, book))[highlight.id] == {
+    assert (await labels_on_the_book_page(client, book.id))[highlight.id] == {
         "color": "yellow",
         "text": "Important",
-        "display_color": YELLOW,
+        "color_code": YELLOW,
     }
 
     response = await client.put(
@@ -164,11 +154,11 @@ async def test_a_book_label_overrides_the_global_one_and_clearing_it_restores_th
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json() == {"color": "yellow", "label": "Key idea"}
-    assert (await shown_labels(client, book))[highlight.id]["text"] == "Key idea"
+    assert (await labels_on_the_book_page(client, book.id))[highlight.id]["text"] == "Key idea"
 
     response = await client.delete(f"/api/v1/books/{book.id}/highlight-labels/yellow")
     assert response.status_code == status.HTTP_204_NO_CONTENT, response.text
-    assert (await shown_labels(client, book))[highlight.id]["text"] == "Important"
+    assert (await labels_on_the_book_page(client, book.id))[highlight.id]["text"] == "Important"
     [listed] = await book_labels(client, book)
     assert (listed["label"], listed["global_label"]) == (None, "Important")
 
@@ -184,7 +174,7 @@ async def test_a_book_label_names_that_colour_in_that_book_only(
 
     await client.put(f"/api/v1/books/{book.id}/highlight-labels/yellow", json={"label": "Key idea"})
 
-    assert (await shown_labels(client, elsewhere))[there.id]["text"] is None
+    assert (await labels_on_the_book_page(client, elsewhere.id))[there.id]["text"] is None
     assert [item["label"] for item in await book_labels(client, book)] == [None]
 
 
@@ -216,7 +206,7 @@ async def test_the_global_listing_is_the_nine_colours_with_the_names_given_so_fa
 
     items = response.json()["items"]
     assert [item["color"] for item in items] == NINE_COLOURS
-    assert items[0] == {"color": "yellow", "display_color": YELLOW, "label": None}
+    assert items[0] == {"color": "yellow", "color_code": YELLOW, "label": None}
     assert await global_labels(client) == dict.fromkeys(NINE_COLOURS) | {"green": "Agree"}
 
 
@@ -279,7 +269,7 @@ async def test_another_readers_global_labels_are_theirs_alone(
     highlight = await a_highlight(db_session, book, "Mine", "yellow", chapter_id=chapter.id)
 
     assert (await global_labels(client))["yellow"] is None
-    assert (await shown_labels(client, book))[highlight.id]["text"] is None
+    assert (await labels_on_the_book_page(client, book.id))[highlight.id]["text"] is None
 
     await client.put("/api/v1/highlight-labels/yellow", json={"label": "Mine"})
     await client.delete("/api/v1/highlight-labels/yellow")

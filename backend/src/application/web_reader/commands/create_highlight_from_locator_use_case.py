@@ -50,7 +50,7 @@ class CreateHighlightFromLocatorUseCase:
     xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
-    a KOReader Push writes, wearing the web reader's device id -- which is what
+    an e-reader Push writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
     The locator only places the selection and is not stored: the one the reader is
@@ -148,7 +148,7 @@ class CreateHighlightFromLocatorUseCase:
                     placement=placement,
                     device_datetime=device_datetime,
                     origin_device_id=WEB_READER_DEVICE_ID,
-                    # Selecting a passage is as deliberate as a KOReader Push flagged new.
+                    # Selecting a passage is as deliberate as an e-reader Push flagged new.
                     revive=True,
                     color=color,
                     drawing_style=drawing_style,

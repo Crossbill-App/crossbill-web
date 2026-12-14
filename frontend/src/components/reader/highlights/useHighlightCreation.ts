@@ -63,7 +63,7 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
   const create = (location: EbookLocation, option: HighlightColor) => {
     sequence.current += 1;
     const madeAt = DateTime.now().toISO();
-    const standIn = standInDecoration(sequence.current, location, option.tint);
+    const standIn = standInDecoration(sequence.current, location, option.colorCode);
     setStandIns((current) => [...current, standIn]);
 
     void (async () => {

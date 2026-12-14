@@ -12,7 +12,7 @@ export interface HighlightLabelInBook {
   /** The e-reader's name for the colour, such as `yellow` */
   color: string;
   /** Hex colour the app draws this colour in */
-  display_color: string;
+  color_code: string;
   /** The book's own label for this colour */
   label?: string | null;
   /** The global label this colour wears while the book has none */

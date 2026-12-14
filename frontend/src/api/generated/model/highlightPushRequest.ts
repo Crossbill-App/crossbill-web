@@ -7,7 +7,7 @@
 import type { HighlightPushItem } from './highlightPushItem.ts';
 
 /**
- * Schema for a Push of one book's highlights from KOReader.
+ * Schema for a Push of one book's highlights from an e-reader.
  */
 export interface HighlightPushRequest {
   /**

@@ -53,7 +53,7 @@ class NoteWithLinksView:
 
     The ``*_ids`` tuples are the note's raw link sets, while ``chapters``,
     ``highlights`` and ``tags`` carry only the links the viewer may actually
-    see: a link to a soft-deleted highlight or to another user's row keeps its
+    see: a link to a deleted highlight or to another user's row keeps its
     id but resolves to nothing.
 
     Both query methods fill every field. The list view used to leave

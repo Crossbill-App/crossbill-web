@@ -94,7 +94,7 @@ when it pulls the highlight. No label depends on it.
 
 ### The display colour is fixed
 
-`display_color_for` in the same value-object module maps each colour to the hex
+`color_code_for` in the same value-object module maps each colour to the hex
 colour the app draws it in. A user cannot change it.
 
 ### Nine labelable colours

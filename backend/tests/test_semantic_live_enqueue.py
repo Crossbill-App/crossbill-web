@@ -34,7 +34,7 @@ from tests.semantic_helpers import (
 SLICE_SIZE = "src.application.semantic.batching.EMBEDDING_SLICE_SIZE"
 
 #: The passage the revival tests delete or withhold and then mark again.
-REHIGHLIGHTED_TEXT = "first idea"
+REVIVED_TEXT = "first idea"
 
 
 def embedding_calls(job_queue: FakeJobQueue) -> list[dict[str, Any]]:
@@ -57,17 +57,17 @@ async def create_note(client: AsyncClient, book: Book) -> dict[str, Any]:
 async def push_one_highlight(
     plugin_client: AsyncClient, db_session: AsyncSession, job_queue: FakeJobQueue
 ) -> models.Highlight:
-    """Push REHIGHLIGHTED_TEXT and hand back its row, with the queue reset after."""
-    await push_highlights(plugin_client, "book-1", REHIGHLIGHTED_TEXT)
+    """Push REVIVED_TEXT and hand back its row, with the queue reset after."""
+    await push_highlights(plugin_client, "book-1", REVIVED_TEXT)
     stored = (await db_session.execute(select(models.Highlight))).scalars().one()
     job_queue.enqueued.clear()
     return stored
 
 
-async def rehighlight(
+async def revive(
     plugin_client: AsyncClient, ids_to_withhold: list[int] | None = None
 ) -> dict[str, Any]:
-    """Push REHIGHLIGHTED_TEXT as a highlight the device made after its last pull."""
+    """Push REVIVED_TEXT as a highlight the device made after its last pull."""
     response = await plugin_client.post(
         "/api/v1/highlights/sync",
         json={
@@ -77,7 +77,7 @@ async def rehighlight(
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
-                    "text": REHIGHLIGHTED_TEXT,
+                    "text": REVIVED_TEXT,
                     "datetime": "2024-01-15 14:30:00",
                     "is_new": True,
                 }
@@ -199,7 +199,7 @@ class TestHighlightPush:
     async def test_duplicates_are_not_re_enqueued(
         self, plugin_client: AsyncClient, job_queue: FakeJobQueue, create_book: CreateBookFunc
     ) -> None:
-        """A KOReader Push resends the whole book, so this is the common case.
+        """An e-reader Push resends the whole book, so this is the common case.
 
         Enqueuing the deduplicated ids would mean re-embedding every highlight
         in a book on every Push -- the job would find them current and skip, but
@@ -264,7 +264,7 @@ class TestHighlightPush:
         db_session: AsyncSession,
         create_book: CreateBookFunc,
     ) -> None:
-        """The web delete took the embedding with it, so reviving the row must bring it back."""
+        """The delete in Crossbill took the embedding with it, so reviving the row must bring it back."""
         book = await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
         with embeddings_enabled():
@@ -277,7 +277,7 @@ class TestHighlightPush:
             assert deletion.json()["deleted_count"] == 1
             job_queue.enqueued.clear()
 
-            revived = await rehighlight(plugin_client)
+            revived = await revive(plugin_client)
 
         assert revived["highlights_created"] == 0
         assert [call["content_ids"] for call in embedding_calls(job_queue)] == [[stored.id]]
@@ -294,7 +294,7 @@ class TestHighlightPush:
 
         with embeddings_enabled():
             stored = await push_one_highlight(plugin_client, db_session, job_queue)
-            result = await rehighlight(plugin_client, ids_to_withhold=[stored.id])
+            result = await revive(plugin_client, ids_to_withhold=[stored.id])
 
         assert result["highlights_removed"] == 1
         assert embedding_calls(job_queue) == []

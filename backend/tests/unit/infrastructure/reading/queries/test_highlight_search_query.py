@@ -120,7 +120,7 @@ async def test_a_chapters_own_timestamps_are_reported(
     assert view.chapters[0].created_at != view.chapters[0].updated_at
 
 
-async def test_soft_deleted_and_chapterless_matches_are_excluded_from_rows_and_total(
+async def test_deleted_and_chapterless_matches_are_excluded_from_rows_and_total(
     query: HighlightSearchQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:
     chapter = await add_chapter(test_book, "Only", chapter_number=1)
@@ -213,7 +213,7 @@ async def test_tags_flashcards_and_the_resolved_label_ride_along(
     assert [flashcard.question for flashcard in match.flashcards] == ["Q?"]
     assert [flashcard.note_id for flashcard in match.flashcards] == [note.id]
     assert match.label is not None
-    assert (match.label.color, match.label.text, match.label.display_color) == (
+    assert (match.label.color, match.label.text, match.label.color_code) == (
         "red",
         "Key idea",
         "#EF4444",

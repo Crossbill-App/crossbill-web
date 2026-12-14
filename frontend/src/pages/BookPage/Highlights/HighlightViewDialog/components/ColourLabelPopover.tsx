@@ -8,13 +8,18 @@ import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
-import { colorName, isLabelableColor, LABEL_COLORS, type ColorOption } from '@/utils/colorUtils.ts';
+import {
+  COLOR_OPTIONS,
+  colorName,
+  isLabelableColor,
+  type ColorOption,
+} from '@/utils/colorUtils.ts';
 import { Box, Divider, Popover, Typography } from '@mui/material';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The nine colours KOReader draws with, the ones a highlight can be marked in. */
-const LABELABLE_COLOR_OPTIONS: readonly ColorOption[] = LABEL_COLORS.filter(
+const LABELABLE_COLOR_OPTIONS: readonly ColorOption[] = COLOR_OPTIONS.filter(
   (option) => option.color
 );
 

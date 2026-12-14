@@ -56,7 +56,7 @@ async def get_book_highlight_labels(
         items=[
             HighlightLabelInBook(
                 color=view.color,
-                display_color=view.display_color,
+                color_code=view.color_code,
                 label=view.label,
                 global_label=view.global_label,
                 highlight_count=view.highlight_count,
@@ -135,9 +135,7 @@ async def get_global_highlight_labels(
     views = await use_case.execute(user_id=current_user.id.value)
     return CollectionResponse[GlobalHighlightLabel](
         items=[
-            GlobalHighlightLabel(
-                color=view.color, display_color=view.display_color, label=view.label
-            )
+            GlobalHighlightLabel(color=view.color, color_code=view.color_code, label=view.label)
             for view in views
         ]
     )

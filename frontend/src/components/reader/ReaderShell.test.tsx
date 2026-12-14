@@ -16,7 +16,7 @@ import { READER_PREFERENCES_KEY } from '@/components/reader/preferences/readerPr
 import { ReaderShell, type ReaderShellProps } from '@/components/reader/ReaderShell.tsx';
 import { SnackbarProvider } from '@/context/SnackbarContext.tsx';
 import { theme } from '@/theme/theme.ts';
-import { DEFAULT_LABEL_COLOR } from '@/utils/colorUtils.ts';
+import { DEFAULT_COLOR_CODE } from '@/utils/colorUtils.ts';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -1456,7 +1456,7 @@ test('the page-turn buttons stand aside on a phone and come back on a wider scre
  * colour of their labels.
  */
 const aYellowHighlight = () =>
-  aHighlight({ id: 300, label: { color: 'yellow', display_color: '#F59E0B' } });
+  aHighlight({ id: 300, label: { color: 'yellow', color_code: '#F59E0B' } });
 
 /** The book's details with these highlights in its one chapter. */
 const aBookHolding = (highlights: Highlight[]) =>
@@ -1481,7 +1481,7 @@ const lastSubmitted = (): EbookDecoration[] | undefined => {
   return decorations[decorations.length - 1];
 };
 
-const drawnTints = () => lastSubmitted()?.map((decoration) => decoration.tint);
+const drawnColorCodes = () => lastSubmitted()?.map((decoration) => decoration.colorCode);
 
 const drawnIds = () => lastSubmitted()?.map((decoration) => decoration.id);
 
@@ -1497,7 +1497,7 @@ test("a highlight is drawn at its place, in its label's colour", async () => {
         locations: { progression: 0, cssSelector: 'p' },
         text: { highlight: 'rarest and purest' },
       },
-      tint: '#F59E0B',
+      colorCode: '#F59E0B',
       opacity: 0.35,
     },
   ]);
@@ -1506,7 +1506,7 @@ test("a highlight is drawn at its place, in its label's colour", async () => {
 test('a highlight with no label is drawn in the default colour', async () => {
   await aBookWithHighlights([aHighlight({ id: 300 })]);
 
-  await expect.poll(drawnTints).toEqual([DEFAULT_LABEL_COLOR]);
+  await expect.poll(drawnColorCodes).toEqual([DEFAULT_COLOR_CODE]);
 });
 
 test('a highlight with no Locator is not drawn, and the one beside it is', async () => {
@@ -1543,7 +1543,7 @@ test('a highlight whose label changes is redrawn by the same reader', async () =
   worker.use(...highlightLocatorsApi([aHighlightLocator(300)]));
   worker.use(...aBookHolding([aYellowHighlight()]).handlers);
   const screen = await anOpenBook();
-  await expect.poll(drawnTints).toEqual(['#F59E0B']);
+  await expect.poll(drawnColorCodes).toEqual(['#F59E0B']);
 
   // A relabelling done elsewhere in the app ends with the book's details
   // refetched into the cache, and the cache is what reaches the open reader.
@@ -1552,13 +1552,13 @@ test('a highlight whose label changes is redrawn by the same reader', async () =
     aBookDetails({
       chapters: [
         aChapter({
-          highlights: [aHighlight({ id: 300, label: { color: 'blue', display_color: '#3B82F6' } })],
+          highlights: [aHighlight({ id: 300, label: { color: 'blue', color_code: '#3B82F6' } })],
         }),
       ],
     })
   );
 
-  await expect.poll(drawnTints).toEqual(['#3B82F6']);
+  await expect.poll(drawnColorCodes).toEqual(['#3B82F6']);
   expect(readers).toHaveLength(1);
 });
 
@@ -1681,7 +1681,7 @@ test('pressing Highlight lets go of the selection and draws it at once', async (
     {
       id: 'selection-1',
       location: A_SELECTION.location,
-      tint: '#F59E0B',
+      colorCode: '#F59E0B',
       opacity: 0.35,
     },
   ]);
@@ -1739,7 +1739,7 @@ const bookLabels = (...items: Partial<HighlightLabelInBook>[]) =>
     HttpResponse.json({
       items: items.map((item) => ({
         color: 'yellow',
-        display_color: '#F59E0B',
+        color_code: '#F59E0B',
         highlight_count: 3,
         ...item,
       })),
@@ -1817,9 +1817,9 @@ test('choosing a colour leaves focus where it was and the selection where it is'
   expect(readers[0].clearSelectionCalls).toBe(0);
 });
 
-const standInTints = () => standIns().map((decoration) => decoration.tint);
+const standInColorCodes = () => standIns().map((decoration) => decoration.colorCode);
 
-test('Highlight stores the passage in the chosen colour and draws it in that hue', async () => {
+test('Highlight stores the passage in the chosen colour and draws it in its colour code', async () => {
   const { handlers, bodies } = highlightCreationApi([{ status: 500, delayMs: 300 }]);
   worker.use(...handlers);
   await aBookWithASelection();
@@ -1828,7 +1828,7 @@ test('Highlight stores the passage in the chosen colour and draws it in that hue
   await pressHighlight();
 
   expect(readers[0].clearSelectionCalls).toBe(1);
-  await expect.poll(standInTints).toEqual(['#10B981']);
+  await expect.poll(standInColorCodes).toEqual(['#10B981']);
   await expect.poll(() => bodies.length).toBe(1);
   expect(bodies[0].color).toBe('green');
 });
@@ -1879,13 +1879,13 @@ test('a colour the book has labelled wears the label', async () => {
   await page.getByRole('option', { name: 'Important' }).click();
   await pressHighlight();
 
-  await expect.poll(standInTints).toEqual(['#F59E0B']);
+  await expect.poll(standInColorCodes).toEqual(['#F59E0B']);
   await expect.poll(() => bodies.length).toBe(1);
   expect(bodies[0].color).toBe('yellow');
 });
 
 test('a colour the book has not named wears its global label', async () => {
-  worker.use(bookLabels({ color: 'blue', display_color: '#3B82F6', global_label: 'Later' }));
+  worker.use(bookLabels({ color: 'blue', color_code: '#3B82F6', global_label: 'Later' }));
   await aBookWithASelection();
 
   await theColorChoice().click();

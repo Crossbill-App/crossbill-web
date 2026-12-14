@@ -313,7 +313,7 @@ class ContentSource:
         ]
 
     async def _orphans(self, user_id: int, book_id: int | None) -> list[PendingUnit]:
-        """Embeddings left behind by a soft-deleted highlight.
+        """Embeddings left behind by a deleted highlight.
 
         Only a highlight can strand one. Notes and digests are hard-deleted
         only, and their content keys cascade the embedding away in either
@@ -324,7 +324,7 @@ class ContentSource:
         anti-join across all of the user's notes and digests, per backfill,
         hunting rows that cannot exist.
 
-        A soft delete is an UPDATE, which no foreign key can see, so this
+        Deleting a highlight is an UPDATE, which no foreign key can see, so this
         remains the backstop for a highlight: for the window where a job in
         flight across ``embed()`` re-inserts a row for content just deleted, and
         for a cleanup that failed outright.

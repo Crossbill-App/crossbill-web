@@ -1,11 +1,11 @@
 /**
- * Recolouring one highlight, and naming the colour it wears.
+ * Changing the Colour of one highlight, and naming the colour it wears.
  *
  * The two sit in the same popover and used to be the same edit: the only colour
  * control a stored highlight had was the label's, which every highlight of that
  * colour in the book shares — so making one passage red turned the rest of the
  * yellow ones red with it. The colour section now moves the highlight, the name
- * below it says whose name it is writing, and the label's own display colour is
+ * below it says whose name it is writing, and the label's own colour code is
  * not offered here at all (see `HighlightLabelsDialog`).
  */
 import {
@@ -13,21 +13,21 @@ import {
   aChapter,
   aHighlight,
   aHighlightLabel,
-  KOREADER_HUE,
+  KOREADER_COLOR_CODE,
 } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { highlightLabelApi } from '@tests/msw/highlightLabelApi';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-/** As the book reports a yellow highlight: unnamed, in yellow's own hue. */
+/** As the book reports a yellow highlight: unnamed, in yellow's own colour code. */
 const asYellow = () => ({
   color: 'yellow',
   text: null,
-  display_color: KOREADER_HUE.yellow,
+  color_code: KOREADER_COLOR_CODE.yellow,
 });
 
-/** Two passages marked with the same highlighter; the reader opens the second. */
+/** Two passages marked in the same Colour; the reader opens the second. */
 const aBookOfTwoYellowHighlights = () =>
   aBookDetails({
     chapters: [
@@ -50,7 +50,7 @@ const aReaderOfTwoYellowHighlights = () =>
       // -- the element the popover hangs off, replaced under it.
       aHighlightLabel({
         color: 'red',
-        display_color: KOREADER_HUE.red,
+        color_code: KOREADER_COLOR_CODE.red,
         label: 'Disagree',
         highlight_count: 1,
       }),
@@ -96,27 +96,27 @@ const openTheColourLabelPopover = async () => {
 const colourSection = () => page.getByRole('group', { name: 'Highlight colour' });
 
 test('choosing another colour moves only the highlight it was opened on', async () => {
-  const { recolours, relabels } = aReaderOfTwoYellowHighlights();
+  const { colourChanges, relabels } = aReaderOfTwoYellowHighlights();
 
   await openTheColourLabelPopover();
   await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
 
-  await expect.poll(() => recolours).toHaveLength(1);
+  await expect.poll(() => colourChanges).toHaveLength(1);
   // The one highlight, by id -- not the label the other one shares with it.
-  expect(recolours[0].url).toBe('/api/v1/books/1/highlights/301/color');
+  expect(colourChanges[0].url).toBe('/api/v1/books/1/highlights/301/color');
   // The colour alone: the server keeps the drawing style the highlight has.
-  expect(recolours[0].body).toEqual({ color: 'red' });
+  expect(colourChanges[0].body).toEqual({ color: 'red' });
   expect(relabels).toHaveLength(0);
 });
 
 test('the colour a highlight already wears is not sent again', async () => {
-  const { recolours } = aReaderOfTwoYellowHighlights();
+  const { colourChanges } = aReaderOfTwoYellowHighlights();
 
   await openTheColourLabelPopover();
   await userEvent.click(colourSection().getByRole('button', { name: 'Yellow' }));
 
   await expect.element(page.getByPlaceholder('Label name...')).toBeVisible();
-  expect(recolours).toHaveLength(0);
+  expect(colourChanges).toHaveLength(0);
 });
 
 test('the label section names the colour it writes to', async () => {
@@ -128,7 +128,7 @@ test('the label section names the colour it writes to', async () => {
 });
 
 test("naming the colour still writes the book's label for it, not the highlight", async () => {
-  const { relabels, recolours } = aReaderOfTwoYellowHighlights();
+  const { relabels, colourChanges } = aReaderOfTwoYellowHighlights();
 
   const screen = await openTheColourLabelPopover();
   await userEvent.fill(screen.getByPlaceholder('Label name...'), 'Disagree');
@@ -137,7 +137,7 @@ test("naming the colour still writes the book's label for it, not the highlight"
   await expect.poll(() => relabels).toHaveLength(1);
   expect(relabels[0].url).toBe('/api/v1/books/1/highlight-labels/yellow');
   expect(relabels[0].body).toEqual({ label: 'Disagree' });
-  expect(recolours).toHaveLength(0);
+  expect(colourChanges).toHaveLength(0);
 });
 
 test('a colour the book has not named shows its global label without editing it', async () => {
@@ -160,7 +160,7 @@ test('a colour the book has not named shows its global label without editing it'
 });
 
 test("a highlight in a colour outside KOReader's nine takes no label, and says why", async () => {
-  const magenta = { color: 'magenta', text: null, display_color: '#6B7280' };
+  const magenta = { color: 'magenta', text: null, color_code: '#6B7280' };
   highlightLabelApi(
     [aHighlightLabel({ ...magenta, highlight_count: 1 })],
     aBookDetails({
@@ -187,7 +187,7 @@ test("the only swatches here are the highlight's own colour", async () => {
 
   await openTheColourLabelPopover();
 
-  // One grid, not two: the second one was the label's display colour, and it
+  // One grid, not two: the second one was the label's colour code, and it
   // repainted the book's yellow highlights whenever it was taken for this one.
   await expect.element(colourSection()).toBeVisible();
   expect(page.getByRole('group', { name: 'Label colour' }).elements()).toHaveLength(0);

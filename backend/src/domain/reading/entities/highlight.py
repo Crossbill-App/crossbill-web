@@ -40,7 +40,7 @@ class Highlight(AggregateRoot[HighlightId]):
     Business Rules:
     - Cannot have empty text
     - Content hash is computed from text (for deduplication)
-    - Soft deletion is supported (deleted_at timestamp)
+    - Deleting sets deleted_at and keeps the row
     - Withholding is separate: the highlight stays on the web
     - Tags can be added/removed
     """
@@ -67,7 +67,7 @@ class Highlight(AggregateRoot[HighlightId]):
     # Reader-local wall clock with no offset: the e-reader does not send one, so
     # none is invented here. Ordering across timezones is approximate.
     datetime: dt_module.datetime = field(kw_only=True)
-    koreader_updated_at: dt_module.datetime | None = None  # Last edit on the e-reader
+    ereader_updated_at: dt_module.datetime | None = None  # Last edit on the e-reader
     highlight_note: str | None = None
     origin_device_id: str | None = None  # Device the highlight was made on
     created_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
@@ -92,7 +92,7 @@ class Highlight(AggregateRoot[HighlightId]):
     # Query methods
 
     def is_deleted(self) -> bool:
-        """Check if this highlight has been soft-deleted."""
+        """Check if this highlight has been deleted."""
         return self.deleted_at is not None
 
     def is_withheld(self) -> bool:
@@ -105,9 +105,9 @@ class Highlight(AggregateRoot[HighlightId]):
 
     # Command methods (state changes)
 
-    def soft_delete(self) -> None:
+    def delete(self) -> None:
         """
-        Soft delete this highlight.
+        Delete this highlight.
 
         Raises:
             DomainError: If highlight is already deleted
@@ -142,7 +142,7 @@ class Highlight(AggregateRoot[HighlightId]):
         self.deleted_at = None
         self.withheld_at = None
 
-    def recolor(self, color: LabelableColor, drawing_style: str | None = None) -> None:
+    def change_color(self, color: LabelableColor, drawing_style: str | None = None) -> None:
         """Draw this highlight in another colour, and in another drawing style if one is given.
 
         Its label follows from the colour. The colour it already wears is no
@@ -180,7 +180,7 @@ class Highlight(AggregateRoot[HighlightId]):
         chapter_id: ChapterId | None = None,
         color: str | None = None,
         drawing_style: str | None = None,
-        koreader_updated_at: dt_module.datetime | None = None,
+        ereader_updated_at: dt_module.datetime | None = None,
         highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
@@ -199,7 +199,7 @@ class Highlight(AggregateRoot[HighlightId]):
             chapter_id: Optional chapter reference
             color: The e-reader's name for the colour, stored as sent
             drawing_style: The e-reader's name for the drawing style, stored as sent
-            koreader_updated_at: The e-reader's time of the last edit; None until first edited
+            ereader_updated_at: The e-reader's time of the last edit; None until first edited
             highlight_note: The Highlight Note, if the reader typed one
             origin_device_id: Device the highlight was made on
 
@@ -222,7 +222,7 @@ class Highlight(AggregateRoot[HighlightId]):
             color=color or DEFAULT_COLOR,
             drawing_style=drawing_style or DEFAULT_DRAWING_STYLE,
             datetime=device_datetime,
-            koreader_updated_at=koreader_updated_at,
+            ereader_updated_at=ereader_updated_at,
             highlight_note=highlight_note,
             origin_device_id=origin_device_id,
             created_at=now,
@@ -247,7 +247,7 @@ class Highlight(AggregateRoot[HighlightId]):
         chapter_id: ChapterId | None = None,
         deleted_at: dt_module.datetime | None = None,
         withheld_at: dt_module.datetime | None = None,
-        koreader_updated_at: dt_module.datetime | None = None,
+        ereader_updated_at: dt_module.datetime | None = None,
         highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
@@ -266,7 +266,7 @@ class Highlight(AggregateRoot[HighlightId]):
             color=color,
             drawing_style=drawing_style,
             datetime=device_datetime,
-            koreader_updated_at=koreader_updated_at,
+            ereader_updated_at=ereader_updated_at,
             highlight_note=highlight_note,
             origin_device_id=origin_device_id,
             created_at=created_at,

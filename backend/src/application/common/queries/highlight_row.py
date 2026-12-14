@@ -20,7 +20,7 @@ class HighlightLabelView:
 
     color: str
     text: str | None
-    display_color: str
+    color_code: str
 
 
 @dataclass(frozen=True)

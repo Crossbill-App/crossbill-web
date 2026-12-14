@@ -15,7 +15,7 @@ from src.application.common.queries.refs import FlashcardRef, TagRef
 from src.domain.common.time import as_aware
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
-from src.domain.reading.value_objects.highlight_label import display_color_for
+from src.domain.reading.value_objects.highlight_label import color_code_for
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
@@ -23,9 +23,7 @@ from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 def label_view(color: str, labels: Mapping[str, str]) -> HighlightLabelView:
     """What a highlight drawn in ``color`` shows, given its book's effective labels by colour."""
-    return HighlightLabelView(
-        color=color, text=labels.get(color), display_color=display_color_for(color)
-    )
+    return HighlightLabelView(color=color, text=labels.get(color), color_code=color_code_for(color))
 
 
 def tag_ref(row: TagORM) -> TagRef:

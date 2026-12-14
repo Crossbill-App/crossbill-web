@@ -85,7 +85,7 @@ def register_highlight_tools(server: FastMCP, client: CrossbillClient) -> None:
         are refused outright.
 
         The deletion sticks: a deleted highlight stays deleted, and future
-        KOReader syncs of the book will not bring it back.
+        e-reader Syncs of the book will not bring it back.
 
         Args:
             book_id: The ID of the book the highlights belong to
@@ -99,7 +99,7 @@ def register_highlight_tools(server: FastMCP, client: CrossbillClient) -> None:
         refusal = await block_unconfirmed_deletion(
             ctx,
             f'Delete {len(highlight_ids)} highlight(s) from "{title}"? Deleted '
-            f"highlights stay deleted - future KOReader syncs of this book will "
+            f"highlights stay deleted - future e-reader Syncs of this book will "
             f"not bring them back.",
         )
         if refusal is not None:

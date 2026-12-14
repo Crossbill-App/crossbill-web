@@ -13,7 +13,7 @@ from src.domain.common.value_objects.ids import BookId
 
 
 class LabelableColor(StrEnum):
-    """The nine KOReader colours: the only ones that take a label or an in-app recolouring.
+    """The nine KOReader colours: the only ones that take a label or a change of Colour in the app.
 
     A Push stores whatever colour an e-reader sends; one outside this set shows in
     the neutral colour and stays unlabelled until it joins the set. Listed in the
@@ -31,7 +31,7 @@ class LabelableColor(StrEnum):
     GRAY = "gray"
 
 
-DISPLAY_COLORS: Final[dict[str, str]] = {
+COLOR_CODES: Final[dict[str, str]] = {
     LabelableColor.YELLOW: "#F59E0B",
     LabelableColor.ORANGE: "#F97316",
     LabelableColor.RED: "#EF4444",
@@ -43,12 +43,12 @@ DISPLAY_COLORS: Final[dict[str, str]] = {
     LabelableColor.GRAY: "#6B7280",
 }
 
-NEUTRAL_DISPLAY_COLOR: Final = "#6B7280"
+NEUTRAL_COLOR_CODE: Final = "#6B7280"
 
 
-def display_color_for(color: str) -> str:
+def color_code_for(color: str) -> str:
     """The hex colour the app draws an e-reader colour in, neutral for one it does not know."""
-    return DISPLAY_COLORS.get(color, NEUTRAL_DISPLAY_COLOR)
+    return COLOR_CODES.get(color, NEUTRAL_COLOR_CODE)
 
 
 @dataclass(frozen=True)

@@ -472,7 +472,7 @@ class TestFlashcardCascadeDelete:
 
         flashcard_id = flashcard.id
 
-        # Soft delete the highlight
+        # Delete the highlight
         payload = {"highlight_ids": [test_highlight.id]}
         response = await client.request(
             "DELETE", f"/api/v1/books/{test_book.id}/highlight", json=payload

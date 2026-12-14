@@ -60,7 +60,7 @@ export const HighlightLabelsList = ({
           <LabelChip
             key={label.color}
             name={getLabelDisplayName(label)}
-            color={label.display_color}
+            color={label.color_code}
             count={label.highlight_count}
             isSelected={selectedColor === label.color}
             onClick={() => onLabelClick(selectedColor === label.color ? null : label.color)}

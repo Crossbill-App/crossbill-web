@@ -1,4 +1,4 @@
-"""The two KOReader Pushes place what they store against the book's EPUB, and derive
+"""The two e-reader Pushes place what they store against the book's EPUB, and derive
 no Readium Locator: the Web Reader derives one when it reads.
 
 The fixture book is ``tests/fixtures/minimal.epub``, and the xpoints below are

@@ -124,7 +124,7 @@ class SearchHydrationQueryProtocol(Protocol):
     """Port for hydrating hits into renderable items, one method per content type.
 
     Each method preserves the ranking order of ``hits`` and drops any hit whose
-    source row is gone or soft-deleted -- which is what makes "deleted content never
+    source row is gone or marked deleted -- which is what makes "deleted content never
     surfaces" true (ADR-0002's consistency model, rule 2). ``user_id`` is
     enforced again here rather than trusted from the scan.
     """
@@ -132,7 +132,7 @@ class SearchHydrationQueryProtocol(Protocol):
     async def highlights(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Hydrate highlight hits, dropping any that are gone or soft-deleted."""
+        """Hydrate highlight hits, dropping any that are gone or marked deleted."""
         ...
 
     async def notes(

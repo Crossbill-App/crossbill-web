@@ -137,7 +137,7 @@ async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
 async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     plugin_client: AsyncClient, client: AsyncClient, ereader_book: Book
 ) -> None:
-    """Recolouring on the web saves the whole row, xpoints included, as the device spelt them.
+    """Changing the Colour on the web saves the whole row, xpoints included, as the device spelt them.
 
     KOReader writes ``text()[1]`` and a ``.0`` offset that name the same place as
     ``text()`` and no offset at all. A rewritten spelling reads to the device as a
@@ -162,11 +162,11 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
     pulled = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
     (item,) = pulled.json()["items"]
 
-    recoloured = await client.patch(
+    changed = await client.patch(
         f"/api/v1/books/{ereader_book.id}/highlights/{item['id']}/color",
         json={"color": "red", "drawing_style": "lighten"},
     )
-    assert recoloured.status_code == 200, recoloured.text
+    assert changed.status_code == 200, changed.text
 
     response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
     (item,) = response.json()["items"]

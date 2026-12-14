@@ -98,8 +98,8 @@ export const fromLocation = (location: EbookLocation): Locator => {
 
 // Hand-rolled rather than MUI's `alpha`, which agrees with it on every colour
 // the seam admits: the engine speaks Readium and lodash, not the UI toolkit.
-export const toRgba = (tint: string, opacity: number): string => {
-  const hex = tint.replace('#', '');
+export const toRgba = (colorCode: string, opacity: number): string => {
+  const hex = colorCode.replace('#', '');
   const channels = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
   return `rgba(${channels.join(', ')}, ${opacity})`;
 };
@@ -109,7 +109,7 @@ export const toDecoration = (decoration: EbookDecoration): Decoration => ({
   locator: fromLocation(decoration.location),
   style: {
     type: DecorationStyleType.Highlight,
-    tint: toRgba(decoration.tint, decoration.opacity),
+    tint: toRgba(decoration.colorCode, decoration.opacity),
     // Readium's contrast pass darkens a tint to 3:1 against the page, which for
     // a wash the text sits on drives it towards 1:1 against the words instead.
     enforceContrast: false,

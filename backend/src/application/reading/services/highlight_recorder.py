@@ -39,7 +39,7 @@ class PlacedHighlight:
     revive: bool
     color: str | None = None
     drawing_style: str | None = None
-    koreader_updated_at: datetime | None = None
+    ereader_updated_at: datetime | None = None
     highlight_note: str | None = None
 
     @cached_property
@@ -57,7 +57,7 @@ class RecordedHighlights:
     # Of a stored highlight or of one ahead of it in the same call.
     duplicates: int
     revived: int
-    # Created or revived from a web delete; a Withheld one kept its embedding.
+    # Created or revived after a delete in Crossbill; a Withheld one kept its embedding.
     to_embed: list[HighlightId]
 
 
@@ -66,7 +66,7 @@ class MatchedHighlight:
     """The stored highlight a Duplicate matched, as it is after any revival."""
 
     highlight: Highlight
-    # Holds the highlight when the revival undid a web delete, which took its embedding.
+    # Holds the highlight when the revival undid a delete in Crossbill, which took its embedding.
     to_embed: list[HighlightId]
 
 
@@ -143,7 +143,7 @@ class HighlightRecorder:
     ) -> _Revival:
         """Revive the stored highlights of the wanted hashes that are deleted or withheld.
 
-        What a web delete cascaded away -- flashcards, bookmarks, the embedding -- stays
+        What a delete in Crossbill cascaded away -- flashcards, bookmarks, the embedding -- stays
         gone; the highlight's own place in the book is left as it was stored.
         """
         due = [
@@ -187,7 +187,7 @@ def _new_highlight(
         color=made.color,
         drawing_style=made.drawing_style,
         device_datetime=made.device_datetime,
-        koreader_updated_at=made.koreader_updated_at,
+        ereader_updated_at=made.ereader_updated_at,
         highlight_note=made.highlight_note,
         origin_device_id=made.origin_device_id,
     )

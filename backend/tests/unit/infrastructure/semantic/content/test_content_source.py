@@ -154,7 +154,7 @@ class TestGetEmbeddable:
         assert emb.user_id == USER_ID
         assert emb.book_id == book.id
 
-    async def test_soft_deleted_highlight_returns_none(
+    async def test_deleted_highlight_returns_none(
         self, content_source: ContentSource, db_session: AsyncSession
     ) -> None:
         book = await _add_book(db_session)
@@ -272,7 +272,7 @@ class TestGetEmbeddableMany:
     ) -> None:
         book = await _add_book(db_session)
         alive = await _add_highlight(db_session, book, "still here")
-        gone = await _add_highlight(db_session, book, "soft deleted", deleted=True)
+        gone = await _add_highlight(db_session, book, "deleted", deleted=True)
 
         found = await content_source.get_embeddable_many(
             ContentType.HIGHLIGHT, [alive.id, gone.id, 9999]

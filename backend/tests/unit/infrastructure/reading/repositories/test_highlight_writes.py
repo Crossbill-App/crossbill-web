@@ -111,7 +111,7 @@ async def highlight(
 async def test_a_save_takes_one_statement(
     db_session: AsyncSession, store: HighlightStore, highlight: Highlight
 ) -> None:
-    highlight.soft_delete()
+    highlight.delete()
 
     with recorded_statements(db_session) as statements:
         await store.save_all([highlight])
@@ -127,7 +127,7 @@ async def test_a_save_returns_the_highlight_as_stored(
 ) -> None:
     """Down to the time of the write, which the database sets."""
     last_written = highlight.updated_at
-    highlight.soft_delete()
+    highlight.delete()
 
     [saved] = await store.save_all([highlight])
 
@@ -145,7 +145,7 @@ async def test_a_save_changes_no_highlight_of_another_reader(
     highlight: Highlight,
 ) -> None:
     claimed_by_another = replace(highlight, user_id=UserId(READER.value + 1))
-    claimed_by_another.soft_delete()
+    claimed_by_another.delete()
 
     with pytest.raises(HighlightNotFoundError):
         await store.save_all([claimed_by_another])
@@ -170,13 +170,13 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     third = a_highlight(test_book, 3)
 
     await store.insert([third])
-    second.soft_delete()
+    second.delete()
     await store.save_all([second])
     await store.withhold([first.id], READER, book_id)
     await store.apply_ereader_edits([EreaderEdit(first.id, "Edited", "red", "underscore", MADE_AT)])
     assert await store.add_tag_to_highlight(first.id, tag, READER)
     assert await store.remove_tag_from_highlight(second.id, tag, READER)
-    assert await store.soft_delete_by_ids([first.id], READER, book_id) == [first.id]
+    assert await store.delete_by_ids([first.id], READER, book_id) == [first.id]
     await db_session.rollback()
 
     db_session.expire_all()

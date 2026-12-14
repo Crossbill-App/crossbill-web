@@ -56,10 +56,10 @@ const MENU_LEAVES_FOCUS_ALONE: SelectProps['MenuProps'] = {
   slotProps: { paper: { onMouseDown: keepFocus } },
 };
 
-/** One colour as the dropdown says it: its hue, then the name the book gives it. */
+/** One colour as the dropdown says it: its colour code, then the name the book gives it. */
 const ColorChoice = ({ color }: { color: HighlightColor }) => (
   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-    <ColorDot color={color.tint} />
+    <ColorDot color={color.colorCode} />
     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
       {color.name}
     </Box>

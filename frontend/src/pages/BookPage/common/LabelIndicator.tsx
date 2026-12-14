@@ -25,8 +25,8 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
         label={label.text}
         onClick={onClick}
         sx={{
-          backgroundColor: label.display_color,
-          color: getContrastColor(label.display_color),
+          backgroundColor: label.color_code,
+          color: getContrastColor(label.color_code),
           fontWeight: 500,
           fontSize: size === 'small' ? '0.7rem' : '0.8rem',
           height: size === 'small' ? 22 : 26,
@@ -47,7 +47,7 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
         width: dotSize,
         height: dotSize,
         borderRadius: '50%',
-        backgroundColor: label.display_color,
+        backgroundColor: label.color_code,
         flexShrink: 0,
         border: 'none',
         padding: 0,

@@ -61,7 +61,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Store a Push of one book's highlights from KOReader.
+ * Store a Push of one book's highlights from an e-reader.
  *
  * Adds highlights to the book its E-reader Book ID names, with automatic deduplication.
  * Duplicates are identified by book and highlighted text alone: a highlight's
@@ -492,9 +492,9 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
   return useMutation(getCreateHighlightMutationOptions(options), queryClient);
 };
 /**
- * Soft delete highlights from a book.
+ * Delete highlights from a book.
  *
- * This performs a soft delete by marking the highlights as deleted, and
+ * This marks the highlights as deleted and keeps their rows, and
  * deletes their bookmarks and flashcards. A Push does not recreate a deleted
  * highlight unless the e-reader sends it flagged ``is_new``, which brings the
  * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and

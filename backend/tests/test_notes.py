@@ -284,7 +284,7 @@ class TestGetNote:
         response = await client.get(f"/api/v1/notes/{other_note.id}")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    async def test_get_note_excludes_soft_deleted_highlight(
+    async def test_get_note_excludes_deleted_highlight(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -400,14 +400,14 @@ class TestGetNotesForBook:
         (note,) = response.json()["items"]
         assert [f["question"] for f in note["flashcards"]] == ["Who is Raskolnikov?"]
 
-    async def test_list_excludes_soft_deleted_highlight(
+    async def test_list_excludes_deleted_highlight(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         test_book: models.Book,
         test_highlight: models.Highlight,
     ) -> None:
-        # The mirror of test_get_note_excludes_soft_deleted_highlight: the list
+        # The mirror of test_get_note_excludes_deleted_highlight: the list
         # view must hide a deleted highlight exactly as the detail view does.
         await client.post(
             "/api/v1/notes",

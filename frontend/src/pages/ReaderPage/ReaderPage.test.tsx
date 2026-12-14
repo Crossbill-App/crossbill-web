@@ -1002,7 +1002,7 @@ test('a highlight whose chapter is not in this edition opens at the start, and s
 });
 
 test('a book is opened with its highlights drawn on the page', async () => {
-  const highlight = aHighlight({ id: 300, label: { color: 'yellow', display_color: '#F59E0B' } });
+  const highlight = aHighlight({ id: 300, label: { color: 'yellow', color_code: '#F59E0B' } });
   worker.use(
     ...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights: [highlight] })] }) })
       .handlers
