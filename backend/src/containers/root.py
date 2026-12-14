@@ -115,6 +115,7 @@ class RootContainer(containers.DeclarativeContainer):
         book_locations_service=shared.book_locations_service,
         cover_image_service=shared.cover_image_service,
         book_offsets_store=shared.book_offsets_store,
+        book_lock=shared.book_lock,
         transaction=shared.transaction,
         book_details_query=shared.book_details_query,
         book_list_query=shared.book_list_query,

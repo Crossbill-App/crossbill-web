@@ -40,7 +40,7 @@ from src.infrastructure.learning.repositories.flashcard_repository import Flashc
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.queries.book_details_query import BookDetailsQuery
 from src.infrastructure.library.queries.book_list_query import BookListQuery
-from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository
+from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository, BookRowLock
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.repositories.s3_file_repository import build_s3_file_repository
@@ -87,7 +87,6 @@ from src.infrastructure.web_reader.queries.publication_resource_query import (
     PublicationResourceQuery,
 )
 from src.infrastructure.web_reader.queries.resume_position_query import ResumePositionQuery
-from src.infrastructure.web_reader.repositories.book_row_lock import BookRowLock
 from src.infrastructure.web_reader.repositories.publication_repository import (
     PublicationRepository,
 )

@@ -13,13 +13,13 @@ from src.application.web_reader.services.reading_session_assigner import Reading
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, Placement, UserId, XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
+from src.infrastructure.library.repositories.book_row_lock import BookRowLock
 from src.infrastructure.library.services.crossbill_location_book_locations_service import (
     CrossbillLocationBookLocationsService,
 )
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
-from src.infrastructure.web_reader.repositories.book_row_lock import BookRowLock
 from src.models import Book
 from tests.conftest import MINIMAL_EPUB
 

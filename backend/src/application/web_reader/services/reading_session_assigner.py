@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 
 import structlog
 
+from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
-from src.application.web_reader.protocols.book_lock import BookLockProtocol
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, UserId

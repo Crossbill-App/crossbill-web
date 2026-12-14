@@ -327,8 +327,9 @@ its owner, with `SELECT ... FOR NO KEY UPDATE`, and holds the lock until the
 commit. It takes the lock after the EPUB is parsed and the Page Views are placed,
 so parsing happens outside it. `FOR NO KEY UPDATE` conflicts with another such
 lock but not with the key-share lock an insert that references the book takes,
-so other writes to the book's rows do not wait. SQLite ignores row locks, so the
-test suite cannot show the wait.
+so other writes to the book's rows do not wait. The offsets recompute takes the
+same lock before it writes, so it and this write cannot deadlock on the book's
+Reading Sessions. SQLite ignores row locks, so the test suite cannot show the wait.
 
 Rejected: **a position stored beside the Reading Sessions.** It repeats the
 latest Stop, at the cost of a table, a second clock from the reader, rules for

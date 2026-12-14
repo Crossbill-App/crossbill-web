@@ -10,6 +10,7 @@ from src.application.library.protocols.book_locations_service import (
     BookLocations,
     BookLocationsServiceProtocol,
 )
+from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import (
     BookFile,
     BookOffsetsStoreProtocol,
@@ -108,11 +109,13 @@ class RecomputeBookOffsetsUseCase:
     def __init__(
         self,
         store: BookOffsetsStoreProtocol,
+        book_lock: BookLockProtocol,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
         book_locations_service: BookLocationsServiceProtocol,
     ) -> None:
         self._store = store
+        self._book_lock = book_lock
         self._transaction = transaction
         self._file_repository = file_repository
         self._book_locations_service = book_locations_service
@@ -176,6 +179,9 @@ class RecomputeBookOffsetsUseCase:
                 start_xpoint=xpoints.start.to_string(),
                 end_xpoint=xpoints.end.to_string(),
             )
+        # Before the writes: a Web Reader Page View write takes the same lock before it
+        # updates the book's Reading Sessions, so the two cannot deadlock.
+        await self._book_lock.lock(book_id, book.user_id)
         await self._store.save(book_id, update)
         await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
         await self._transaction.commit()

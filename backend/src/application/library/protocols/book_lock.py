@@ -1,4 +1,4 @@
-"""Protocol for the lock that serializes the Web Reader's writes to one reader's Book."""
+"""Protocol for the lock that serializes the writes that touch one reader's Book and its rows."""
 
 from typing import Protocol
 
