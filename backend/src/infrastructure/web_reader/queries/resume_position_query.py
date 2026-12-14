@@ -24,10 +24,9 @@ class ResumePositionQuery:
         candidate = aliased(ReadingSessionORM)
         latest_reading_session_id = (
             select(candidate.id)
-            .where(candidate.book_id == BookORM.id, candidate.user_id == user_id.value)
+            .where(candidate.book_id == book_id.value, candidate.user_id == user_id.value)
             .order_by(candidate.end_time.desc(), candidate.id.desc())
             .limit(1)
-            .correlate(BookORM)
             .scalar_subquery()
         )
         # The book drives the join so that a book never read still yields a row: no row

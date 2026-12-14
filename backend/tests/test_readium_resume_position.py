@@ -71,11 +71,14 @@ def moment(answer: dict[str, Any]) -> datetime:
     return datetime.fromisoformat(answer["recorded_at"])
 
 
-async def test_a_book_read_nowhere_answers_a_position_of_none_rather_than_404(
-    client: AsyncClient, readable_book: models.Book
+async def test_a_book_read_nowhere_answers_a_position_of_none_without_reading_the_book(
+    client: AsyncClient,
+    readable_book: models.Book,
+    observed_book_locations: ObservedReadiumBookLocations,
 ) -> None:
     """Never opened is an ordinary state of an ordinary book."""
     assert await resume(client, readable_book) == {}
+    assert observed_book_locations.opens == 0
 
 
 async def test_an_ereader_reading_session_is_answered_with_the_caret_locator_of_its_stop(
@@ -162,16 +165,6 @@ async def test_the_answer_reads_the_book_once(
     await resume(client, readable_book)
 
     assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
-
-
-async def test_a_book_read_nowhere_is_answered_without_reading_the_book(
-    client: AsyncClient,
-    readable_book: models.Book,
-    observed_book_locations: ObservedReadiumBookLocations,
-) -> None:
-    await resume(client, readable_book)
-
-    assert observed_book_locations.opens == 0
 
 
 async def test_the_last_written_of_two_reading_sessions_ending_together_is_the_one_answered(
