@@ -22,7 +22,7 @@ class SelectionHighlightCreate(BaseModel):
     locator: WebReaderLocatorSchema = Field(
         ...,
         description=(
-            "What the reader selected. Unlike the reading position's locator this one "
+            "What the reader selected. Like a Page View's ends this locator "
             "must quote its `text.highlight`: that is the selected text, and it is both "
             "what gets placed in the book and what gets stored as the highlight."
         ),
