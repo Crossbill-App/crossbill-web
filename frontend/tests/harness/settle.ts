@@ -26,7 +26,7 @@ export const afterTheAnswersRender = async (client: QueryClient, { held = 0 } = 
 /**
  * Unmounts, then waits until every `fetch` the unmount sent is answered.
  *
- * A reader leaving a book writes where it was with a `keepalive` fetch sent
+ * A reader leaving a book sends its Page Views with a `keepalive` fetch sent
  * from the unmount itself, outside any query client. Waiting on that request
  * is what lands the write on the handlers of the test that made it, and what
  * lets a test prove that no such write went out.

@@ -6,7 +6,7 @@
  */
 
 /**
- * Which reader the position being resumed from came from.
+ * Which reader recorded the Reading Session being resumed from.
  */
 export type ResumeSource = (typeof ResumeSource)[keyof typeof ResumeSource];
 
