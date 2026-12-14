@@ -141,7 +141,7 @@ If an export is ever built, it is derived from the xpoint on request.
 
 Everything the Web Reader alone needs lives in `domain/web_reader/`,
 `application/web_reader/` and `infrastructure/web_reader/`: serving
-publications, resume, the Page View write, the highlight Locator reads and the
+publications, resume, the Page View Push, the highlight Locator reads and the
 selection write. `reading` records what both readers report and does not
 know the Web Reader exists. The `web-reader-is-a-leaf` import contract in
 `backend/pyproject.toml` keeps every other module from importing it.
@@ -219,23 +219,23 @@ that never commits, and each use case commits once. Each reader places its own
 Page Views first; one that cannot be placed is a Refusal, logged as
 `refusing_page_view` with its reason.
 
-The Web Reader sends its Page Views on the Page View write (§14), and the server
+The Web Reader sends its Page Views in a Push (§14), and the server
 assigns each by its own time:
 
 - **It is assigned to the reader's latest Reading Session from the Web Reader**
   of the book when shown no more than `WEB_READING_SESSION_IDLE_GAP_SECONDS` (30
   minutes) after that Reading Session's end, and extends it. Otherwise it begins
-  a new Reading Session. A write whose Page Views span a gap is split at it. A
-  write whose Page Views are all refused records no Reading Session.
+  a new Reading Session. A Push whose Page Views span a gap is split at it. A
+  Push whose Page Views are all refused records no Reading Session.
 - **One shown before the latest Reading Session began is `late`**, and refused.
-  Only two tabs writing out of order produce one.
+  Only two tabs pushing out of order produce one.
 - **Times are the server's.** Each Page View arrives with
   `shown_ms_before_send`, and its `shown_at` is the request's arrival minus
   that.
-- **Two tabs do not race.** The write locks the reader's Book (§14) before it
+- **Two tabs do not race.** The Push locks the reader's Book (§14) before it
   reads the latest Reading Session, until the commit.
 - **A Reading Session's Stop** is where the last Page View shown starts. In the
-  Web Reader it is the last one shown in the write that extended the Reading
+  Web Reader it is the last one shown in the Push that extended the Reading
   Session.
 - **A Reading Session from the Web Reader is kept from its first Page View.** A
   Reading Session that can still be extended has no moment at which it is
@@ -244,11 +244,11 @@ assigns each by its own time:
 
 Rejected:
 
-- **A write that opens or closes a Reading Session**, a pointer to the open
+- **A Push that opens or closes a Reading Session**, a pointer to the open
   Reading Session, or a job that closes idle ones. A Page View's own time says
-  which Reading Session it belongs to, whichever write carried it.
+  which Reading Session it belongs to, whichever Push carried it.
 - **Calling a Page View late against the end of the latest Page View.** Each
-  write's `shown_at` comes from that request's arrival, so network latency
+  Page View's `shown_at` comes from its Push's arrival, so network latency
   moves it, and two pages shown back to back can appear to overlap. Comparing
   with the Reading Session's start leaves that noise inside the Reading Session.
 - **Placing Page Views in the recorder.** The two readers report different
@@ -284,7 +284,7 @@ The Web Reader's durations come from the browser, so the server bounds them:
   likewise leaves out a page left showing past its own gap. A page showing that
   long is not being read.
 - **Every Page View lasts at most a day**, and a Web Reader Page View was shown
-  at most a day before its write.
+  at most a day before its Push.
 
 **Accepted costs.** A Page View that is refused takes its time with it, as does
 one the offsets recompute can no longer place. A tab the system discards while
@@ -308,7 +308,7 @@ only once its page has gone.
 Not by time: `highlights.datetime` is device-local time without a zone, so it
 cannot be placed inside a Reading Session's span.
 
-## §14 The Web Reader stores no position, and a Book lock serializes its writes
+## §14 The Web Reader stores no position, and a Book lock serializes its Pushes
 
 The Web Reader keeps no place of its own. Every screen it shows reaches a
 Reading Session as a Page View, and a Reading Session's Stop is the start of the
@@ -320,27 +320,27 @@ Page Views alone, at least one. It answers 204 with no body, whichever of them a
 refused. The Web Reader sends the Page Views that have ended once the reader has
 stopped turning pages for five seconds, and when the tab is hidden; when the
 reader leaves, it ends the one on screen and sends that too, with `keepalive`. A
-write that fails gives its Page Views back for the next one.
+Push that fails gives its Page Views back for the next one.
 
-Two writes for one reader and Book do not each begin a Reading Session. Before
+Two Pushes for one reader and Book do not each begin a Reading Session. Before
 the assigner reads the latest Reading Session it locks the Book's row, scoped to
 its owner, with `SELECT ... FOR NO KEY UPDATE`, and holds the lock until the
 commit. It takes the lock after the EPUB is parsed and the Page Views are placed,
 so parsing happens outside it. `FOR NO KEY UPDATE` conflicts with another such
 lock but not with the key-share lock an insert that references the book takes,
 so other writes to the book's rows do not wait. The offsets recompute takes the
-same lock before it writes, so it and this write cannot deadlock on the book's
+same lock before it writes, so it and a Push cannot deadlock on the book's
 Reading Sessions. SQLite ignores row locks, so the test suite cannot show the wait.
 
 Rejected: **a position stored beside the Reading Sessions.** It repeats the
 latest Stop, at the cost of a table, a second clock from the reader, rules for
-which of two writes moves it, and its own offsets in the recompute.
+which of two Pushes moves it, and its own offsets in the recompute.
 
 **Accepted costs.** Each costs at most one page.
 
 - A book reopened after a normal close opens at the first words of the page
   shown last, not at the exact place on it.
-- A tab that crashes, or whose closing write is lost, opens one page back: the
+- A tab that crashes, or whose closing Push is lost, opens one page back: the
   screen on show is sent only once it goes away.
 - A last page with no text, such as a cover or an image, cannot be placed, so the
   book opens at the last page with text.

@@ -100,8 +100,8 @@ what the test is waiting for instead:
 - a slow answer: a handler held on `aHold()` and released by the test;
 - an absence, which needs something to have had its chance:
   `tests/harness/settle.ts` — `afterTheAnswersRender(queryClient)` once every
-  request is answered and rendered, `unmountAndAwaitItsWrites()` for the
-  `keepalive` write a reader sends on its way out, `afterFrames(n)` for a
+  request is answered and rendered, `unmountAndAwaitItsPushes()` for the
+  `keepalive` Push a reader sends on its way out, `afterFrames(n)` for a
   scroll or a render that lands a frame late.
 
 The Vitest plugin's rules are on too: every test asserts (a helper named
