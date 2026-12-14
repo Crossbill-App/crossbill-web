@@ -73,7 +73,8 @@ cheap.
 
 **Accepted costs.**
 
-- Each highlight-Locator read, and each resume from a Stop, parses the book. Measured 2026-12-12 on 41 EPUBs, single cold runs: opening a book takes
+- Each highlight-Locator read, and each resume from a Stop, parses the book.
+  Measured 2026-12-12 on 41 EPUBs, single cold runs: opening a book takes
   about 90 ms median and 387 ms at worst (6.9 MB); deriving every highlight's
   Locator about 2 ms median and 15 ms at worst (159 highlights). The fetch from
   storage is not measured. If the cost is felt, the fix is a cache owned by
