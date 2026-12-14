@@ -1,7 +1,7 @@
 """Pointing a path inside the EPUB container at the URL this API serves it from.
 
 A ``ParsedPublication`` names every file by its path *inside the container*
-(``OEBPS/chapter1.xhtml``). A browser only knows the hrefs the manifest gave it,
+(``OEBPS/chapter1.xhtml``). The Web Reader only knows the hrefs the manifest gave it,
 which are this API's resource URLs (``resources/OEBPS/chapter1.xhtml``). The
 translation lives here rather than inline in the manifest renderer because the
 highlight locators and reading positions still to come cross the same boundary,
@@ -16,11 +16,11 @@ from src.infrastructure.web_reader.schemas.locator_schemas import (
     LocatorTextSchema,
 )
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
-    BrowserLocatorSchema,
+    WebReaderLocatorSchema,
 )
 
 # Where the resource endpoint sits under a book's publication routes. Every
-# manifest href, and so every href a browser has ever seen, starts here.
+# manifest href, and so every href the Web Reader has ever seen, starts here.
 RESOURCE_PATH_PREFIX = "resources/"
 
 
@@ -55,7 +55,7 @@ def served_locator_schema(locator: Locator) -> LocatorSchema:
     )
 
 
-def container_locator(locator: BrowserLocatorSchema) -> Locator:
+def container_locator(locator: WebReaderLocatorSchema) -> Locator:
     """Read a navigator's locator into the vocabulary the book-locations port speaks.
 
     The href is the one translation that matters: every href a navigator ever saw came
@@ -63,7 +63,7 @@ def container_locator(locator: BrowserLocatorSchema) -> Locator:
     file rather than the file's path inside the container -- and the container path is
     what placing a Locator in the EPUB looks up.
 
-    Takes the input locator of any write the browser makes, a reading position or a
+    Takes the input locator of any write the Web Reader makes, a reading position or a
     selection, since a selection is that same document with its quote required.
     """
     return Locator(

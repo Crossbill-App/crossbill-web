@@ -1,4 +1,4 @@
-"""Pydantic shapes for a highlight the reader makes in the browser.
+"""Pydantic shapes for a highlight the reader makes in the Web Reader.
 
 The request carries the same Readium Locator Object the reading-position write
 takes, with the one field a selection cannot do without: ``text.highlight`` is the
@@ -13,13 +13,13 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.reading.schemas.highlight_schemas import EreaderName
-from src.infrastructure.web_reader.schemas.reading_position_schemas import BrowserLocatorSchema
+from src.infrastructure.web_reader.schemas.reading_position_schemas import WebReaderLocatorSchema
 
 
 class SelectionHighlightCreate(BaseModel):
     """What the reader sends when they have highlighted a passage."""
 
-    locator: BrowserLocatorSchema = Field(
+    locator: WebReaderLocatorSchema = Field(
         ...,
         description=(
             "What the reader selected. Unlike the reading position's locator this one "
@@ -70,7 +70,7 @@ class SelectionHighlightCreate(BaseModel):
         """Refuse a selection that quotes nothing, or nothing but whitespace.
 
         The one field a selection cannot do without, checked here rather than left
-        to the use case so that a browser sending an empty range is answered by the
+        to the use case so that the Web Reader sending an empty range is answered by the
         same 422 as any other malformed body.
         """
         if not (self.locator.text.highlight or "").strip():

@@ -396,7 +396,7 @@ export function useSearchBookHighlightsSuspense<
 }
 
 /**
- * Store a passage the reader selected in the browser.
+ * Store a passage the reader selected in the Web Reader.
  *
  * The selection is placed as the canonical KOReader xpoints before anything
  * is stored and refused with 422 if the book does not hold the selected text, or

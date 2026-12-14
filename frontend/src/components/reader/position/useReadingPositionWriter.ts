@@ -12,13 +12,13 @@
  * different book is a different component with its own state.
  */
 import type {
-  BrowserLocatorSchema,
   PageViewUpdate,
   ReadingPositionUpdate,
+  WebReaderLocatorSchema,
 } from '@/api/generated/model';
 import { putReadingPosition } from '@/api/generated/readium/readium.ts';
 import { getAccessToken } from '@/api/token-manager.ts';
-import { toBrowserLocator } from '@/components/reader/api/apiLocators.ts';
+import { toWebReaderLocator } from '@/components/reader/api/apiLocators.ts';
 import { readingPositionUrl } from '@/components/reader/api/readiumUrls.ts';
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
 import { pageViewLog, pageViewUpdates } from '@/components/reader/position/pageViews.ts';
@@ -30,7 +30,7 @@ const WRITE_DEBOUNCE_MS = 5_000;
 
 /** A position, and when the reader was seen at it. */
 interface Observation {
-  locator: BrowserLocatorSchema;
+  locator: WebReaderLocatorSchema;
   at: string;
 }
 
@@ -149,7 +149,7 @@ export const useReadingPositionWriter = (bookId: number) => {
 
   /** Where the reader already is: remembered, and written only on the way out. */
   const seed = useCallback((location: EbookLocation) => {
-    const locator = toBrowserLocator(location);
+    const locator = toWebReaderLocator(location);
     writtenRef.current = JSON.stringify(locator);
     latestRef.current = { locator, at: new Date().toISOString() };
   }, []);
@@ -162,7 +162,7 @@ export const useReadingPositionWriter = (bookId: number) => {
         seed(location);
         return;
       }
-      const locator = toBrowserLocator(location);
+      const locator = toWebReaderLocator(location);
       const key = JSON.stringify(locator);
       if (key === writtenRef.current) return;
 

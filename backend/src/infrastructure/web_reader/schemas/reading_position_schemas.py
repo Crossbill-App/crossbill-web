@@ -1,9 +1,9 @@
-"""Pydantic shapes for the reading position a browser stores and gets back.
+"""Pydantic shapes for the reading position the Web Reader stores and gets back.
 
 An *input* locator, unlike the derived one ``locator_schemas`` serves: it arrives
 from the navigator rather than being computed, so every field is optional and the
 JSON keys are Readium's camelCase. The same document goes back out, which is why the
-aliases have to work in both directions -- whatever the browser can be put back by is
+aliases have to work in both directions -- whatever the Web Reader can be put back by is
 what it must be handed.
 """
 
@@ -15,7 +15,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from src.application.web_reader.queries.resume_position import ResumeSource
 
 
-class BrowserLocatorTextSchema(BaseModel):
+class WebReaderLocatorTextSchema(BaseModel):
     """A Locator's ``text``: what is at the position, and what surrounds it."""
 
     before: str | None = None
@@ -23,13 +23,13 @@ class BrowserLocatorTextSchema(BaseModel):
     after: str | None = None
 
 
-class BrowserLocatorLocationsSchema(BaseModel):
+class WebReaderLocatorLocationsSchema(BaseModel):
     """A Locator's ``locations``: the same place said in several ways.
 
     Every field is optional, because a navigator fills in only what its current view
     can supply. The progression is bounded here rather than defended downstream,
     because it is multiplied by a resource's length. Readium's ``position`` is not
-    declared: a browser that sends it is not refused, and the field is dropped.
+    declared: sending it is not refused, and the field is dropped.
     """
 
     model_config = ConfigDict(populate_by_name=True)
@@ -66,7 +66,7 @@ class BrowserLocatorLocationsSchema(BaseModel):
         return None if isinstance(value, float) and not isfinite(value) else value
 
 
-class BrowserLocatorSchema(BaseModel):
+class WebReaderLocatorSchema(BaseModel):
     """A Readium Locator Object as a navigator produces and consumes one."""
 
     model_config = ConfigDict(populate_by_name=True)
@@ -74,8 +74,8 @@ class BrowserLocatorSchema(BaseModel):
     href: str = Field(..., description="The resource, as the manifest names it")
     type: str = Field(..., description="The resource's media type")
     title: str | None = None
-    locations: BrowserLocatorLocationsSchema = BrowserLocatorLocationsSchema()
-    text: BrowserLocatorTextSchema = BrowserLocatorTextSchema()
+    locations: WebReaderLocatorLocationsSchema = WebReaderLocatorLocationsSchema()
+    text: WebReaderLocatorTextSchema = WebReaderLocatorTextSchema()
 
 
 # Far past any real client, and short of where the time it gives overflows a datetime.
@@ -85,10 +85,10 @@ SHOWN_MS_BEFORE_SEND_BOUND = 10 * 365 * 24 * 60 * 60 * 1000
 class PageViewUpdate(BaseModel):
     """One Page View the reader saw since the last accepted write (ADR-0004 §11)."""
 
-    start: BrowserLocatorSchema = Field(
+    start: WebReaderLocatorSchema = Field(
         ..., description="A quote of the first words on screen, with their cssSelector"
     )
-    end: BrowserLocatorSchema = Field(
+    end: WebReaderLocatorSchema = Field(
         ..., description="A quote of the last words on screen, with their cssSelector"
     )
     shown_ms_before_send: int = Field(
@@ -103,7 +103,7 @@ class PageViewUpdate(BaseModel):
 class ReadingPositionUpdate(BaseModel):
     """What the reader sends as they read: where they are, and the Page Views they saw."""
 
-    locator: BrowserLocatorSchema = Field(..., description="Where the reader now is")
+    locator: WebReaderLocatorSchema = Field(..., description="Where the reader now is")
     page_views: list[PageViewUpdate] = Field(
         ...,
         description=(
@@ -124,9 +124,9 @@ class ReadingPositionUpdate(BaseModel):
 
 
 class ReadingPosition(BaseModel):
-    """Where a reader last was in a book, as the browser gets it back."""
+    """Where a reader last was in a book, as the Web Reader gets it back."""
 
-    locator: BrowserLocatorSchema = Field(..., description="The position, ready to navigate to")
+    locator: WebReaderLocatorSchema = Field(..., description="The position, ready to navigate to")
     xpoint: str = Field(..., description="The same position in the format both readers agree on")
     updated_at: dt = Field(..., description="When this position was recorded")
 
@@ -138,7 +138,7 @@ class ResumePositionResponse(BaseModel):
     beginning.
     """
 
-    locator: BrowserLocatorSchema | None = Field(
+    locator: WebReaderLocatorSchema | None = Field(
         None,
         description=(
             "Where to open the book, in the coordinates the manifest publishes, "
@@ -148,8 +148,8 @@ class ResumePositionResponse(BaseModel):
     source: ResumeSource | None = Field(
         None,
         description=(
-            "Which reader the position came from -- 'web' for this browser's own "
-            "stored place, 'koreader' for the Stop of a Reading Session pushed from an "
+            "Which reader the position came from -- 'web' for the Web Reader's own "
+            "stored place, 'ereader' for the Stop of a Reading Session pushed from an "
             "e-reader. Null when the book has been read nowhere."
         ),
     )

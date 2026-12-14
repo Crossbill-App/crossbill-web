@@ -43,7 +43,7 @@ class GetResumePositionUseCase:
         """Return where to open this book, or ``None`` if it has been read nowhere.
 
         An e-reader's stop the book no longer places is logged and passed over for the
-        browser's position: it is the latest place still known.
+        Web Reader's position: it is the latest place still known.
 
         Raises:
             BookNotFoundError: If the user has no such book.
@@ -54,8 +54,8 @@ class GetResumePositionUseCase:
             raise BookNotFoundError(book_id.value)
         browser, ereader = candidates.browser, candidates.ereader
         # Both moments are a reader's own clock saying when they were at a place,
-        # which is the only comparison available: a Reading Session from KOReader arrives here
-        # whenever the e-reader next syncs. A tie goes to the browser, whose locator
+        # which is the only comparison available: an e-reader's Reading Session arrives
+        # here whenever the e-reader next syncs. A tie goes to the Web Reader, whose locator
         # is what a navigator itself produced.
         if ereader is not None and (
             browser is None or as_aware(ereader.ended_at) > as_aware(browser.recorded_at)

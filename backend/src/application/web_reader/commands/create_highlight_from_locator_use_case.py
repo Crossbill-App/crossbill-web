@@ -1,4 +1,4 @@
-"""Store a highlight a reader made by selecting text in the browser."""
+"""Store a highlight a reader made by selecting text in the Web Reader."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -44,7 +44,7 @@ class CreatedHighlight:
 
 
 class CreateHighlightFromLocatorUseCase:
-    """Turn a browser selection into a highlight both readers can see.
+    """Turn a Web Reader selection into a highlight both readers can see.
 
     The locator the navigator produced is placed as the canonical KOReader
     xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a

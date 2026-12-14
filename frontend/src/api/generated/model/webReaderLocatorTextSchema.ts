@@ -8,7 +8,7 @@
 /**
  * A Locator's ``text``: what is at the position, and what surrounds it.
  */
-export interface BrowserLocatorTextSchema {
+export interface WebReaderLocatorTextSchema {
   before?: string | null;
   highlight?: string | null;
   after?: string | null;

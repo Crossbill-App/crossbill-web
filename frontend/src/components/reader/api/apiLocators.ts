@@ -4,11 +4,11 @@
  * The API says `null` where the seam says `undefined`, and this is the one
  * place that translates.
  */
-import type { BrowserLocatorSchema, LocatorSchema } from '@/api/generated/model';
+import type { LocatorSchema, WebReaderLocatorSchema } from '@/api/generated/model';
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
 
 /** The API's locator in the engine's terms, whose absences are `undefined`. */
-export const fromBrowserLocator = (stored: BrowserLocatorSchema): EbookLocation => ({
+export const fromWebReaderLocator = (stored: WebReaderLocatorSchema): EbookLocation => ({
   href: stored.href,
   type: stored.type,
   title: stored.title ?? undefined,
@@ -36,12 +36,12 @@ export const fromLocatorSchema = (locator: LocatorSchema): EbookLocation => ({
 
 // The serialised JSON is also the "has this moved?" key, so an engine that
 // reports no fragments one tick and an empty array the next must not read as a move.
-export const toBrowserLocator = ({
+export const toWebReaderLocator = ({
   href,
   type,
   title,
   locations,
-}: EbookLocation): BrowserLocatorSchema => ({
+}: EbookLocation): WebReaderLocatorSchema => ({
   href,
   type,
   title,

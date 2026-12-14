@@ -12,5 +12,5 @@ export type ResumeSource = (typeof ResumeSource)[keyof typeof ResumeSource];
 
 export const ResumeSource = {
   web: 'web',
-  koreader: 'koreader',
+  ereader: 'ereader',
 } as const;

@@ -142,7 +142,7 @@ async def test_a_device_reading_session_is_answered_with_the_caret_locator_of_it
 
     answer = await resume(client, readable_book)
 
-    assert answer["source"] == "koreader"
+    assert answer["source"] == "ereader"
     locator = answer["locator"]
     assert (locator["href"], locator["type"]) == ("resources/OEBPS/chapter1.xhtml", MEDIA_TYPE)
     assert locator["locations"]["cssSelector"] == CH1_P4_SELECTOR
@@ -166,7 +166,7 @@ async def test_a_device_reading_session_later_than_the_browser_position_wins_fro
 
     answer = await resume(client, readable_book)
 
-    assert answer["source"] == "koreader"
+    assert answer["source"] == "ereader"
     assert answer["locator"]["locations"]["cssSelector"] == CH2_P1_SELECTOR
     assert moment(answer) == NOON + timedelta(minutes=1)
     assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
@@ -290,7 +290,7 @@ async def test_another_users_position_on_this_book_is_not_answered(
 
     answer = await resume(client, readable_book)
 
-    assert answer["source"] == "koreader"
+    assert answer["source"] == "ereader"
     assert moment(answer) == NOON
 
 

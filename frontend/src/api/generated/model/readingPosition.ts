@@ -4,14 +4,14 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
+import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 
 /**
- * Where a reader last was in a book, as the browser gets it back.
+ * Where a reader last was in a book, as the Web Reader gets it back.
  */
 export interface ReadingPosition {
   /** The position, ready to navigate to */
-  locator: BrowserLocatorSchema;
+  locator: WebReaderLocatorSchema;
   /** The same position in the format both readers agree on */
   xpoint: string;
   /** When this position was recorded */

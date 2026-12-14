@@ -820,7 +820,7 @@ test('a place the e-reader recorded opens the same way', async () => {
   // whoever holds one.
   const { screen } = await aBookResumingAt(
     aResumePosition({
-      source: 'koreader',
+      source: 'ereader',
       locator: {
         href: 'resources/OEBPS/chapter2.xhtml',
         type: 'application/xhtml+xml',
