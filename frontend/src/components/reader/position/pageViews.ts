@@ -1,14 +1,14 @@
 import type { PageViewUpdate } from '@/api/generated/model';
-import type { EbookPageView } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookPageText } from '@/components/reader/engine/EbookReader.ts';
 
 /** A Page View that has ended, timed on `performance.now()`. */
-export interface PageView extends EbookPageView {
+export interface PageView extends EbookPageText {
   shownAt: number;
   durationMs: number;
 }
 
 interface OpenPageView {
-  text: EbookPageView;
+  text: EbookPageText;
   shownAt: number;
   countedMs: number;
   /** Null while the tab is hidden. */
@@ -20,13 +20,13 @@ interface OpenPageView {
  * has delivered yet.
  */
 export const pageViewLog = () => {
-  let latestPageView: EbookPageView | null = null;
+  let latestPageView: EbookPageText | null = null;
   let isRecording = false;
   let isHidden = document.visibilityState === 'hidden';
   let current: OpenPageView | null = null;
   let undelivered: PageView[] = [];
 
-  const begin = (pageView: EbookPageView | null) => {
+  const begin = (pageView: EbookPageText | null) => {
     const now = performance.now();
     current = pageView && {
       text: pageView,
@@ -46,7 +46,7 @@ export const pageViewLog = () => {
 
   return {
     /** Remembered before the book is on screen, so recording can start from it. */
-    pageViewShown: (pageView: EbookPageView | null) => {
+    pageViewShown: (pageView: EbookPageText | null) => {
       latestPageView = pageView;
       if (!isRecording) return;
       endCurrent();

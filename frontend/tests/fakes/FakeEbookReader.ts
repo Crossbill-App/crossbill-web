@@ -2,7 +2,7 @@ import type {
   EbookAppearance,
   EbookDecoration,
   EbookLocation,
-  EbookPageView,
+  EbookPageText,
   EbookReader,
   EbookSelection,
   OpenEbookOptions,
@@ -18,7 +18,7 @@ export const aFakeLocation = (position: number): EbookLocation => ({
 });
 
 /** A Page View of the first chapter, told from the others by its number. */
-export const aFakePageView = (page: number): EbookPageView => {
+export const aFakePageView = (page: number): EbookPageText => {
   const quoting = (highlight: string): EbookLocation => ({
     href: 'resources/OEBPS/chapter1.xhtml',
     type: 'application/xhtml+xml',
@@ -56,7 +56,7 @@ export class FakeEbookReader implements EbookReader {
   private readonly decorationListeners = new Set<(id: string) => void>();
   private readonly linkListeners = new Set<() => void>();
   private readonly selectionListeners = new Set<(selection: EbookSelection | null) => void>();
-  private readonly pageViewListeners = new Set<(pageView: EbookPageView | null) => void>();
+  private readonly pageViewListeners = new Set<(pageView: EbookPageText | null) => void>();
   private settle: ((opened: OpenedEbook) => void) | undefined;
   private refuse: ((reason: Error) => void) | undefined;
   private isOpened = false;
@@ -120,7 +120,7 @@ export class FakeEbookReader implements EbookReader {
     this.reportLocation(destination);
   }
 
-  showPageView(pageView: EbookPageView | null): void {
+  showPageView(pageView: EbookPageText | null): void {
     for (const listener of [...this.pageViewListeners]) listener(pageView);
   }
 
@@ -216,7 +216,7 @@ export class FakeEbookReader implements EbookReader {
     return () => this.pagesLeftInChapterListeners.delete(listener);
   }
 
-  onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void {
+  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void {
     this.pageViewListeners.add(listener);
     return () => this.pageViewListeners.delete(listener);
   }

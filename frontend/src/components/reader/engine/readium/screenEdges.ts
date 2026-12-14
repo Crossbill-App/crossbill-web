@@ -1,4 +1,4 @@
-import type { EbookPageView } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookPageText } from '@/components/reader/engine/EbookReader.ts';
 import {
   caretAt,
   isOnScreen,
@@ -117,7 +117,7 @@ const rangeOf = (start: DomCaret, end: DomCaret): Range => {
 };
 
 /** The text the page on screen in this frame starts and ends with, or `null` where it shows none. */
-export const pageViewIn = (frame: Window, resource: EbookResource): EbookPageView | null => {
+export const pageViewIn = (frame: Window, resource: EbookResource): EbookPageText | null => {
   const foundFirst = screenEdge(frame, 1);
   const foundLast = screenEdge(frame, -1);
   const first = foundFirst ?? (foundLast && furthestOnScreen(frame, foundLast, -1));
