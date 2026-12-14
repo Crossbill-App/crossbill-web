@@ -4,15 +4,15 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
 import type { PageViewUpdate } from './pageViewUpdate.ts';
+import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 
 /**
  * What the reader sends as they read: where they are, and the Page Views they saw.
  */
 export interface ReadingPositionUpdate {
   /** Where the reader now is */
-  locator: BrowserLocatorSchema;
+  locator: WebReaderLocatorSchema;
   /** The Page Views seen since the last accepted write, possibly none. Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused. */
   page_views: PageViewUpdate[];
   /** When the reader was there, by their own clock. Never read as later than the moment the request arrives. */

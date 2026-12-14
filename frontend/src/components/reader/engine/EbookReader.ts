@@ -33,7 +33,7 @@ export interface EbookLocation {
 }
 
 /** The text of one Page View: a quote of its first words, and one of its last. */
-export interface EbookPageView {
+export interface EbookPageText {
   start: EbookLocation;
   end: EbookLocation;
 }
@@ -184,6 +184,6 @@ export interface EbookReader {
   /** A page turn or a reflow moved the reader; `OpenedEbook.pagesLeftInChapter` is the first. */
   onPagesLeftInChapterChanged(listener: (pages: number | null) => void): () => void;
   /** Once per Page View, a relayout included; `null` for a page with no text to measure. */
-  onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void;
+  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void;
   destroy(): Promise<void>;
 }

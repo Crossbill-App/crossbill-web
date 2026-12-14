@@ -1,4 +1,4 @@
-"""Making a highlight in the browser (M4.2, #751).
+"""Making a highlight in the Web Reader (M4.2, #751).
 
 Outside the ``/readium`` prefix, like the highlight-locator reads it answers for:
 that prefix is the publication cookie's path scope, and a credential a book's own
@@ -53,7 +53,7 @@ async def create_highlight(
         inject_use_case(container.web_reader.create_highlight_from_locator_use_case)
     ),
 ) -> CreatedHighlightResponse:
-    """Store a passage the reader selected in the browser.
+    """Store a passage the reader selected in the Web Reader.
 
     The selection is placed as the canonical KOReader xpoints before anything
     is stored and refused with 422 if the book does not hold the selected text, or
@@ -94,7 +94,7 @@ async def create_highlight(
 
 
 def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
-    """Render the stored highlight as the browser gets it back."""
+    """Render the stored highlight as the Web Reader gets it back."""
     return CreatedHighlightResponse(
         id=highlight.id.value,
         book_id=highlight.book_id.value,

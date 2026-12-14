@@ -1,8 +1,8 @@
 """Read use case for the paginated library book list."""
 
 from src.application.library.queries.book_list import (
-    BookListPageView,
     BookListQueryProtocol,
+    PaginatedBookList,
 )
 from src.domain.common.value_objects.ids import UserId
 
@@ -20,7 +20,7 @@ class GetBooksWithCountsUseCase:
         limit: int = 100,
         include_only_with_flashcards: bool = False,
         search_text: str | None = None,
-    ) -> BookListPageView:
+    ) -> PaginatedBookList:
         """Return a page of the user's books ordered by title, plus the total."""
         return await self.book_list_query.list_books(
             user_id=UserId(user_id),

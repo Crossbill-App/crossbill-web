@@ -31,7 +31,7 @@ class FlashcardInContextView(FlashcardRef):
 
 
 @dataclass(frozen=True)
-class FlashcardInContextPageView:
+class PaginatedFlashcardsInContext:
     """One page of the queue before previews, plus the length of the whole queue."""
 
     flashcards: tuple[FlashcardInContextView, ...]
@@ -59,7 +59,7 @@ def with_previews(
 
 
 @dataclass(frozen=True)
-class DueFlashcardPageView:
+class PaginatedDueFlashcards:
     """One page of the queue, plus the length of the whole queue."""
 
     flashcards: tuple[DueFlashcardView, ...]
@@ -71,7 +71,7 @@ class DueFlashcardQueryProtocol(Protocol):
 
     async def list_due(
         self, user_id: UserId, now: datetime, book_id: BookId | None, limit: int, offset: int
-    ) -> FlashcardInContextPageView:
+    ) -> PaginatedFlashcardsInContext:
         """Return a page of the active flashcards due by ``now`` or never reviewed.
 
         Due reviews come first, lowest retrievability first; then new flashcards one

@@ -99,7 +99,7 @@ class TestGetBookStatistics:
         assert body["reading_span_days"] == 4
         assert body["progress_percent"] == 75
 
-    async def test_reading_time_is_the_page_views_time_on_screen_not_the_reading_sessions_span(
+    async def test_reading_time_sums_the_page_views_not_the_reading_sessions_span(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
         """The flicked-past page counts too: it was on screen, only too briefly to read."""

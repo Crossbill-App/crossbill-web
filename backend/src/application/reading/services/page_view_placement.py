@@ -34,7 +34,7 @@ class ReceivedPageView(Protocol):
 class PageViewLimits:
     """Bounds a placed Page View must also keep to."""
 
-    longest: timedelta
+    idle_gap: timedelta
     shown_after: datetime
     shown_before: datetime
 
@@ -92,6 +92,6 @@ def _refusal_by_time(
         return None
     if not limits.shown_after <= page_view.shown_at <= limits.shown_before:
         return PageViewRefusal.OUTSIDE_SHOWN_WINDOW
-    if page_view.duration_ms > limits.longest / timedelta(milliseconds=1):
+    if page_view.duration_ms > limits.idle_gap / timedelta(milliseconds=1):
         return PageViewRefusal.LONGER_THAN_LIMIT
     return None

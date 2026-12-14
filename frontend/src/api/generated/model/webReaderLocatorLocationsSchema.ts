@@ -11,9 +11,9 @@
  * Every field is optional, because a navigator fills in only what its current view
  * can supply. The progression is bounded here rather than defended downstream,
  * because it is multiplied by a resource's length. Readium's ``position`` is not
- * declared: a browser that sends it is not refused, and the field is dropped.
+ * declared: sending it is not refused, and the field is dropped.
  */
-export interface BrowserLocatorLocationsSchema {
+export interface WebReaderLocatorLocationsSchema {
   /** How far into this resource the position sits, 0..1 */
   progression?: number | null;
   /** How far into the whole publication the position sits, 0..1 */

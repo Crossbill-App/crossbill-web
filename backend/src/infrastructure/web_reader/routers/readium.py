@@ -51,10 +51,10 @@ from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.dependencies import PublicationReader
 from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
-    BrowserLocatorSchema,
     ReadingPosition,
     ReadingPositionUpdate,
     ResumePositionResponse,
+    WebReaderLocatorSchema,
 )
 from src.infrastructure.web_reader.schemas.readium_schemas import (
     POSITION_LIST_MEDIA_TYPE,
@@ -276,11 +276,11 @@ async def get_reading_position(
         inject_use_case(container.web_reader.get_resume_position_use_case)
     ),
 ) -> ResumePositionResponse:
-    """Get where the browser should open this book, whichever device was there last.
+    """Get where the Web Reader should open this book, whichever device was there last.
 
-    Not merely what the browser itself last stored: a reader who left off on their
+    Not merely what the Web Reader itself last stored: a reader who left off on their
     e-reader is answered with that place instead, if they were there later. The
-    browser's place is answered as it stored it; an e-reader's is derived from the
+    Web Reader's place is answered as it stored it; an e-reader's is derived from the
     book's EPUB.
 
     Always an object, never null: a book nobody has opened is an ordinary state.
@@ -301,24 +301,24 @@ async def get_reading_position(
 def _resume_position(resume: BrowserPosition | EreaderPosition | None) -> ResumePositionResponse:
     """Render where to open a book, in the coordinates a navigator speaks.
 
-    The browser's own locator already speaks them and goes back as
-    ``BrowserLocatorSchema`` models it; a device's Stop has its href pointed at the serving URL.
+    The Web Reader's own locator already speaks them and goes back as
+    ``WebReaderLocatorSchema`` models it; a device's Stop has its href pointed at the serving URL.
     """
     match resume:
         case None:
             return ResumePositionResponse(locator=None, source=None, recorded_at=None)
         case BrowserPosition(locator, recorded_at):
             return ResumePositionResponse(
-                locator=BrowserLocatorSchema.model_validate(locator),
+                locator=WebReaderLocatorSchema.model_validate(locator),
                 source=ResumeSource.WEB,
                 recorded_at=recorded_at,
             )
         case EreaderPosition(locator, ended_at):
             return ResumePositionResponse(
-                locator=BrowserLocatorSchema.model_validate(
+                locator=WebReaderLocatorSchema.model_validate(
                     locator.to_dict() | {"href": served_href(locator.href)}
                 ),
-                source=ResumeSource.KOREADER,
+                source=ResumeSource.EREADER,
                 recorded_at=ended_at,
             )
 
@@ -350,7 +350,7 @@ async def put_reading_position(
     cookie is a read credential and stays one. The position is placed as the
     canonical KOReader xpoint before anything is stored and refused if the
     placement is too weak to say where it is. The Page Views go to real reading
-    sessions, which is how browser reading reaches the progress bar and the reading
+    sessions, which is how Web Reader reading reaches the progress bar and the reading
     statistics.
 
     A write saying nothing newer than what is stored is answered with what is stored
@@ -387,9 +387,9 @@ async def put_reading_position(
 
 
 def _reading_position(stored: WebReadingPosition) -> ReadingPosition:
-    """Render a stored position as the browser gets it back."""
+    """Render a stored position as the Web Reader gets it back."""
     return ReadingPosition(
-        locator=BrowserLocatorSchema.model_validate(stored.locator),
+        locator=WebReaderLocatorSchema.model_validate(stored.locator),
         xpoint=stored.caret.xpoint.to_string(),
         updated_at=stored.updated_at,
     )

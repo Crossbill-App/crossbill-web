@@ -8,11 +8,18 @@ from collections.abc import Callable
 from functools import lru_cache
 from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 import sentry_sdk
 import structlog
-from pydantic import AliasChoices, Field, computed_field, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
@@ -55,6 +62,13 @@ def normalize_database_url(url: str) -> str:
     if url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql://", 1)
     return url
+
+
+# Each retired setting name and the name that replaced it.
+RETIRED_SETTINGS: Final = {
+    "MINIMUM_READING_SESSION_DURATION": "MINIMUM_READING_TIME_SECONDS",
+    "WEB_READING_SESSION_IDLE_SECONDS": "WEB_READING_SESSION_IDLE_GAP_SECONDS",
+}
 
 
 class Settings(BaseSettings):
@@ -172,7 +186,10 @@ class Settings(BaseSettings):
     # A Web Reader Page View shown more than this many seconds after the latest Reading
     # Session ended begins a new one; one longer than this is refused, so a tab left open
     # all night does not stretch its Reading Session.
-    WEB_READING_SESSION_IDLE_SECONDS: int = 1800
+    WEB_READING_SESSION_IDLE_GAP_SECONDS: int = 1800
+    # A retired name of WEB_READING_SESSION_IDLE_GAP_SECONDS. Setting it refuses to start,
+    # so a deployment that sets it is not given the default unnoticed.
+    WEB_READING_SESSION_IDLE_SECONDS: str | None = None
 
     # AI configuration
     AI_PROVIDER: (
@@ -286,11 +303,11 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return normalized
 
-    @field_validator("MINIMUM_READING_SESSION_DURATION", mode="after")
+    @field_validator(*RETIRED_SETTINGS, mode="after")
     @classmethod
-    def refuse_minimum_reading_session_duration(cls, value: str | None) -> None:
-        if value is not None:
-            msg = "MINIMUM_READING_SESSION_DURATION is now MINIMUM_READING_TIME_SECONDS: rename it"
+    def refuse_retired_setting(cls, value: str | None, info: ValidationInfo) -> None:
+        if value is not None and info.field_name is not None:
+            msg = f"{info.field_name} is now {RETIRED_SETTINGS[info.field_name]}: rename it"
             raise ValueError(msg)
 
     @model_validator(mode="after")

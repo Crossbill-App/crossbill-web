@@ -13,7 +13,7 @@ import type {
   ResumePositionResponse,
 } from '@/api/generated/model';
 import { useGetReadingPosition } from '@/api/generated/readium/readium.ts';
-import { fromBrowserLocator, fromLocatorSchema } from '@/components/reader/api/apiLocators.ts';
+import { fromLocatorSchema, fromWebReaderLocator } from '@/components/reader/api/apiLocators.ts';
 import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
 import {
   chapterHintForChapter,
@@ -57,7 +57,7 @@ export interface ReaderLanding {
 // No locator is an ordinary book nobody has read, which is not worth a word. A
 // query that errored arrives here too.
 const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding => ({
-  locator: stored?.locator ? fromBrowserLocator(stored.locator) : null,
+  locator: stored?.locator ? fromWebReaderLocator(stored.locator) : null,
   chapter: null,
 });
 

@@ -8,7 +8,7 @@ import type {
 } from '@/api/generated/model';
 import type {
   EbookDecoration,
-  EbookPageView,
+  EbookPageText,
   EbookTocEntry,
   OpenedEbook,
 } from '@/components/reader/engine/EbookReader.ts';
@@ -848,7 +848,7 @@ test('a book that never came up writes nothing on the way out', async () => {
  */
 
 /** The shell open on the last of `pageViews`, each shown while the book came up. */
-const aBookShowing = async (...pageViews: EbookPageView[]) => {
+const aBookShowing = async (...pageViews: EbookPageText[]) => {
   const { screen, positions } = await aShellRecordingPositions();
   for (const shown of pageViews) readers[0].showPageView(shown);
   readers[0].resolveOpen();

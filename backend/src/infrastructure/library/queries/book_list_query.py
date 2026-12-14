@@ -13,7 +13,7 @@ from sqlalchemy import ColumnElement, Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from src.application.library.queries.book_list import BookListPageView, BookWithCountsView
+from src.application.library.queries.book_list import BookWithCountsView, PaginatedBookList
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import ReadingStage
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
@@ -94,7 +94,7 @@ class BookListQuery:
         limit: int,
         include_only_with_flashcards: bool,
         search_text: str | None,
-    ) -> BookListPageView:
+    ) -> PaginatedBookList:
         """Return a page of the user's books ordered by title, plus the total."""
         filters = _filters(user_id, include_only_with_flashcards, search_text)
 
@@ -102,7 +102,7 @@ class BookListQuery:
         total = (await self.db.execute(total_stmt)).scalar() or 0
 
         stmt = _book_rows().where(*filters).order_by(BookORM.title).offset(offset).limit(limit)
-        return BookListPageView(books=await self._fetch(stmt), total=total)
+        return PaginatedBookList(books=await self._fetch(stmt), total=total)
 
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:
         """Return the books last opened or synced, most recent of the two first."""

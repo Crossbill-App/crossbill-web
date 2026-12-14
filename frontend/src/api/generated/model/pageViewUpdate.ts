@@ -4,16 +4,16 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { BrowserLocatorSchema } from './browserLocatorSchema.ts';
+import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 
 /**
  * One Page View the reader saw since the last accepted write (ADR-0004 §11).
  */
 export interface PageViewUpdate {
   /** A quote of the first words on screen, with their cssSelector */
-  start: BrowserLocatorSchema;
+  start: WebReaderLocatorSchema;
   /** A quote of the last words on screen, with their cssSelector */
-  end: BrowserLocatorSchema;
+  end: WebReaderLocatorSchema;
   /**
    * How long before this request was sent the Page View appeared
    * @minimum -315360000000

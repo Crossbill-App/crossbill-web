@@ -128,7 +128,7 @@ class ReadingSessionPushResponse(BaseModel):
         0,
         description=(
             "Reading Sessions not stored: ending before they start, without a Page View the book "
-            "can place, or whose placed Page Views were on screen for less than the "
-            "minimum. Sending them again changes nothing."
+            "can place, or whose Reading Time is below the minimum. Sending them again changes "
+            "nothing."
         ),
     )

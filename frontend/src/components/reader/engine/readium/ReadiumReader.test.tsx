@@ -3,7 +3,7 @@ import {
   type EbookAppearance,
   type EbookDecoration,
   type EbookLocation,
-  type EbookPageView,
+  type EbookPageText,
   type EbookSelection,
   type PageTurnDirection,
 } from '@/components/reader/engine/EbookReader.ts';
@@ -1168,7 +1168,7 @@ const wordsOnScreen = (): string[] => {
 };
 
 const recordPageViews = () => {
-  const pageViews: (EbookPageView | null)[] = [];
+  const pageViews: (EbookPageText | null)[] = [];
   reader.onPageViewShown((pageView) => pageViews.push(pageView));
   return pageViews;
 };

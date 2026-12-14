@@ -172,7 +172,7 @@ async def test_a_reading_session_sent_twice_in_one_push_is_stored_once_as_first_
     ],
     ids=["below-the-minimum", "the-minimum", "the-minimum-over-two-pages"],
 )
-async def test_a_reading_session_is_kept_by_its_page_views_time_on_screen_however_long_it_ran(
+async def test_a_reading_session_is_kept_by_its_reading_time_however_long_it_ran(
     plugin_client: AsyncClient,
     db_session: AsyncSession,
     uploaded_book_id: int,
@@ -195,7 +195,7 @@ async def test_a_reading_session_is_kept_by_its_page_views_time_on_screen_howeve
     assert len(await stored_page_views(db_session)) == created * len(seconds_on_screen)
 
 
-async def test_a_page_view_the_book_cannot_place_adds_no_time_on_screen(
+async def test_a_page_view_the_book_cannot_place_adds_no_reading_time(
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     session = reading_session(

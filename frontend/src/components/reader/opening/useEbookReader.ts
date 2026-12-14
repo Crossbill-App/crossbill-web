@@ -3,7 +3,7 @@ import {
   type EbookAppearance,
   type EbookDecoration,
   type EbookLocation,
-  type EbookPageView,
+  type EbookPageText,
   type EbookReader,
   type EbookSelection,
   type EbookTocEntry,
@@ -33,7 +33,7 @@ interface EbookReaderListeners {
   /** A place the book reports once it is on screen. */
   movedTo?: (location: EbookLocation) => void;
   /** Every Page View, while the book comes up as well as after; `null` for a page with no text. */
-  pageViewShown?: (pageView: EbookPageView | null) => void;
+  pageViewShown?: (pageView: EbookPageText | null) => void;
   /** The id of a decoration the reader tapped. */
   decorationActivated?: (id: string) => void;
   /** A link inside the book was followed; the move it causes is reported after it. */
@@ -133,7 +133,7 @@ export const useEbookReader = ({
   const reportArrival = useEffectEvent((location: EbookLocation) => on?.arrivedAt?.(location));
   const reportOpened = useEffectEvent(() => on?.opened?.());
   const reportMove = useEffectEvent((location: EbookLocation) => on?.movedTo?.(location));
-  const reportPageView = useEffectEvent((pageView: EbookPageView | null) =>
+  const reportPageView = useEffectEvent((pageView: EbookPageText | null) =>
     on?.pageViewShown?.(pageView)
   );
   const activateDecoration = useEffectEvent((id: string) => on?.decorationActivated?.(id));

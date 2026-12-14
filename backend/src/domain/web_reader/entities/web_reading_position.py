@@ -1,4 +1,4 @@
-"""Where a reader last was in a book they are reading in the browser."""
+"""Where a reader last was in a book they are reading in the Web Reader."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -21,7 +21,7 @@ class WebReadingPosition(AggregateRoot[WebReadingPositionId]):
 
     Not where "how far through the book am I" is answered -- that stays the
     latest reading session's Stop (ADR-0004 §14). What
-    lives here is the locator a browser can be put back from.
+    lives here is the locator the Web Reader can be put back from.
 
     The two clocks are the reason there are two timestamps. ``updated_at`` is
     the *server's* and answers which write was last -- it must be a fact about

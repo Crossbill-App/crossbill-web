@@ -23,8 +23,8 @@ from src.infrastructure.web_reader.orm.web_reading_position_model import (
 
 
 class ResumePositionQuery:
-    """Reads the browser's stored position and the Stop of the latest Reading Session from
-    KOReader."""
+    """Reads the Web Reader's stored position and the Stop of the latest e-reader Reading
+    Session."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db

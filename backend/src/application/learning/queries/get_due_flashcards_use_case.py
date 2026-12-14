@@ -5,8 +5,8 @@ from datetime import datetime
 from src.application.common.ownership import require_book_if_given
 from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
-    DueFlashcardPageView,
     DueFlashcardQueryProtocol,
+    PaginatedDueFlashcards,
     with_previews,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
@@ -28,7 +28,7 @@ class GetDueFlashcardsUseCase:
 
     async def get_due_flashcards(
         self, user_id: int, now: datetime, book_id: int | None, limit: int, offset: int
-    ) -> DueFlashcardPageView:
+    ) -> PaginatedDueFlashcards:
         """Return a page of the queue as it stands at ``now``, with each flashcard's rating previews.
 
         Raises:
@@ -37,7 +37,7 @@ class GetDueFlashcardsUseCase:
         user_id_vo = UserId(user_id)
         book_id_vo = await require_book_if_given(self.book_repository, book_id, user_id_vo)
         page = await self.due_flashcard_query.list_due(user_id_vo, now, book_id_vo, limit, offset)
-        return DueFlashcardPageView(
+        return PaginatedDueFlashcards(
             flashcards=with_previews(page.flashcards, self.review_scheduler, now),
             total=page.total,
         )

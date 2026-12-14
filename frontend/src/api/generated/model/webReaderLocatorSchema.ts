@@ -4,18 +4,18 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { BrowserLocatorLocationsSchema } from './browserLocatorLocationsSchema.ts';
-import type { BrowserLocatorTextSchema } from './browserLocatorTextSchema.ts';
+import type { WebReaderLocatorLocationsSchema } from './webReaderLocatorLocationsSchema.ts';
+import type { WebReaderLocatorTextSchema } from './webReaderLocatorTextSchema.ts';
 
 /**
  * A Readium Locator Object as a navigator produces and consumes one.
  */
-export interface BrowserLocatorSchema {
+export interface WebReaderLocatorSchema {
   /** The resource, as the manifest names it */
   href: string;
   /** The resource's media type */
   type: string;
   title?: string | null;
-  locations?: BrowserLocatorLocationsSchema;
-  text?: BrowserLocatorTextSchema;
+  locations?: WebReaderLocatorLocationsSchema;
+  text?: WebReaderLocatorTextSchema;
 }

@@ -1052,7 +1052,7 @@
           "highlights"
         ],
         "summary": "Create Highlight",
-        "description": "Store a passage the reader selected in the browser.\n\nThe selection is placed as the canonical KOReader xpoints before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``color``, one of the nine KOReader colours, and\nis then drawn in it and wears the label that colour has in the book.",
+        "description": "Store a passage the reader selected in the Web Reader.\n\nThe selection is placed as the canonical KOReader xpoints before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``color``, one of the nine KOReader colours, and\nis then drawn in it and wears the label that colour has in the book.",
         "operationId": "create_highlight",
         "security": [
           {
@@ -4679,7 +4679,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the browser should open this book, whichever device was there last.\n\nNot merely what the browser itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. The\nbrowser's place is answered as it stored it; an e-reader's is derived from the\nbook's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
+        "description": "Get where the Web Reader should open this book, whichever device was there last.\n\nNot merely what the Web Reader itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. The\nWeb Reader's place is answered as it stored it; an e-reader's is derived from the\nbook's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -4728,7 +4728,7 @@
           "readium"
         ],
         "summary": "Put Reading Position",
-        "description": "Record where the reader has got to, and the Page Views they saw on the way.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is placed as the\ncanonical KOReader xpoint before anything is stored and refused if the\nplacement is too weak to say where it is. The Page Views go to real reading\nsessions, which is how browser reading reaches the progress bar and the reading\nstatistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
+        "description": "Record where the reader has got to, and the Page Views they saw on the way.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The position is placed as the\ncanonical KOReader xpoint before anything is stored and refused if the\nplacement is too weak to say where it is. The Page Views go to real reading\nsessions, which is how Web Reader reading reaches the progress bar and the reading\nstatistics.\n\nA write saying nothing newer than what is stored is answered with what is stored\nrather than refused: the write a closing tab sends and the one a page turn sends\nrace by design.",
         "operationId": "put_reading_position",
         "security": [
           {
@@ -6448,145 +6448,6 @@
         ],
         "title": "BookmarkCreateRequest",
         "description": "Schema for creating a new bookmark."
-      },
-      "BrowserLocatorLocationsSchema": {
-        "properties": {
-          "progression": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Progression",
-            "description": "How far into this resource the position sits, 0..1"
-          },
-          "totalProgression": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Totalprogression",
-            "description": "How far into the whole publication the position sits, 0..1"
-          },
-          "fragments": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fragments"
-          },
-          "cssSelector": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cssselector",
-            "description": "A querySelector-resolvable selector for the enclosing element"
-          }
-        },
-        "type": "object",
-        "title": "BrowserLocatorLocationsSchema",
-        "description": "A Locator's ``locations``: the same place said in several ways.\n\nEvery field is optional, because a navigator fills in only what its current view\ncan supply. The progression is bounded here rather than defended downstream,\nbecause it is multiplied by a resource's length. Readium's ``position`` is not\ndeclared: a browser that sends it is not refused, and the field is dropped."
-      },
-      "BrowserLocatorSchema": {
-        "properties": {
-          "href": {
-            "type": "string",
-            "title": "Href",
-            "description": "The resource, as the manifest names it"
-          },
-          "type": {
-            "type": "string",
-            "title": "Type",
-            "description": "The resource's media type"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "locations": {
-            "$ref": "#/components/schemas/BrowserLocatorLocationsSchema",
-            "default": {}
-          },
-          "text": {
-            "$ref": "#/components/schemas/BrowserLocatorTextSchema",
-            "default": {}
-          }
-        },
-        "type": "object",
-        "required": [
-          "href",
-          "type"
-        ],
-        "title": "BrowserLocatorSchema",
-        "description": "A Readium Locator Object as a navigator produces and consumes one."
-      },
-      "BrowserLocatorTextSchema": {
-        "properties": {
-          "before": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Before"
-          },
-          "highlight": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight"
-          },
-          "after": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "After"
-          }
-        },
-        "type": "object",
-        "title": "BrowserLocatorTextSchema",
-        "description": "A Locator's ``text``: what is at the position, and what surrounds it."
       },
       "ChapterContentResponse": {
         "properties": {
@@ -9991,11 +9852,11 @@
       "PageViewUpdate": {
         "properties": {
           "start": {
-            "$ref": "#/components/schemas/BrowserLocatorSchema",
+            "$ref": "#/components/schemas/WebReaderLocatorSchema",
             "description": "A quote of the first words on screen, with their cssSelector"
           },
           "end": {
-            "$ref": "#/components/schemas/BrowserLocatorSchema",
+            "$ref": "#/components/schemas/WebReaderLocatorSchema",
             "description": "A quote of the last words on screen, with their cssSelector"
           },
           "shown_ms_before_send": {
@@ -10205,7 +10066,7 @@
       "ReadingPosition": {
         "properties": {
           "locator": {
-            "$ref": "#/components/schemas/BrowserLocatorSchema",
+            "$ref": "#/components/schemas/WebReaderLocatorSchema",
             "description": "The position, ready to navigate to"
           },
           "xpoint": {
@@ -10227,12 +10088,12 @@
           "updated_at"
         ],
         "title": "ReadingPosition",
-        "description": "Where a reader last was in a book, as the browser gets it back."
+        "description": "Where a reader last was in a book, as the Web Reader gets it back."
       },
       "ReadingPositionUpdate": {
         "properties": {
           "locator": {
-            "$ref": "#/components/schemas/BrowserLocatorSchema",
+            "$ref": "#/components/schemas/WebReaderLocatorSchema",
             "description": "Where the reader now is"
           },
           "page_views": {
@@ -10435,7 +10296,7 @@
           "refused_count": {
             "type": "integer",
             "title": "Refused Count",
-            "description": "Reading Sessions not stored: ending before they start, without a Page View the book can place, or whose placed Page Views were on screen for less than the minimum. Sending them again changes nothing.",
+            "description": "Reading Sessions not stored: ending before they start, without a Page View the book can place, or whose Reading Time is below the minimum. Sending them again changes nothing.",
             "default": 0
           }
         },
@@ -10787,7 +10648,7 @@
           "locator": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BrowserLocatorSchema"
+                "$ref": "#/components/schemas/WebReaderLocatorSchema"
               },
               {
                 "type": "null"
@@ -10804,7 +10665,7 @@
                 "type": "null"
               }
             ],
-            "description": "Which reader the position came from -- 'web' for this browser's own stored place, 'koreader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
+            "description": "Which reader the position came from -- 'web' for the Web Reader's own stored place, 'ereader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
           },
           "recorded_at": {
             "anyOf": [
@@ -10828,7 +10689,7 @@
         "type": "string",
         "enum": [
           "web",
-          "koreader"
+          "ereader"
         ],
         "title": "ResumeSource",
         "description": "Which reader the position being resumed from came from."
@@ -10879,7 +10740,7 @@
       "SelectionHighlightCreate": {
         "properties": {
           "locator": {
-            "$ref": "#/components/schemas/BrowserLocatorSchema",
+            "$ref": "#/components/schemas/WebReaderLocatorSchema",
             "description": "What the reader selected. Unlike the reading position's locator this one must quote its `text.highlight`: that is the selected text, and it is both what gets placed in the book and what gets stored as the highlight."
           },
           "datetime": {
@@ -11482,6 +11343,145 @@
         ],
         "title": "WebPublicationManifest",
         "description": "A complete Readium Web Publication Manifest."
+      },
+      "WebReaderLocatorLocationsSchema": {
+        "properties": {
+          "progression": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progression",
+            "description": "How far into this resource the position sits, 0..1"
+          },
+          "totalProgression": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalprogression",
+            "description": "How far into the whole publication the position sits, 0..1"
+          },
+          "fragments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fragments"
+          },
+          "cssSelector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cssselector",
+            "description": "A querySelector-resolvable selector for the enclosing element"
+          }
+        },
+        "type": "object",
+        "title": "WebReaderLocatorLocationsSchema",
+        "description": "A Locator's ``locations``: the same place said in several ways.\n\nEvery field is optional, because a navigator fills in only what its current view\ncan supply. The progression is bounded here rather than defended downstream,\nbecause it is multiplied by a resource's length. Readium's ``position`` is not\ndeclared: sending it is not refused, and the field is dropped."
+      },
+      "WebReaderLocatorSchema": {
+        "properties": {
+          "href": {
+            "type": "string",
+            "title": "Href",
+            "description": "The resource, as the manifest names it"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "The resource's media type"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "locations": {
+            "$ref": "#/components/schemas/WebReaderLocatorLocationsSchema",
+            "default": {}
+          },
+          "text": {
+            "$ref": "#/components/schemas/WebReaderLocatorTextSchema",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "href",
+          "type"
+        ],
+        "title": "WebReaderLocatorSchema",
+        "description": "A Readium Locator Object as a navigator produces and consumes one."
+      },
+      "WebReaderLocatorTextSchema": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "title": "WebReaderLocatorTextSchema",
+        "description": "A Locator's ``text``: what is at the position, and what surrounds it."
       }
     },
     "securitySchemes": {

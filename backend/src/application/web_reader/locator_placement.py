@@ -1,4 +1,4 @@
-"""Placing what the browser sends in a book's EPUB."""
+"""Placing what the Web Reader sends in a book's EPUB."""
 
 import asyncio
 from dataclasses import dataclass
@@ -47,7 +47,7 @@ async def place_or_refuse(
     accepted: frozenset[PlacementConfidence],
     book_id: BookId,
 ) -> Placement:
-    """Place a Locator the browser sent, off the event loop, or refuse it.
+    """Place a Locator the Web Reader sent, off the event loop, or refuse it.
 
     Raises:
         UnplaceableLocatorError: If the book does not hold the place the Locator

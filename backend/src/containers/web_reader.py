@@ -52,7 +52,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     embedding_enqueuer = providers.Dependency()
 
     idle_gap = providers.Factory(
-        timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_SECONDS
+        timedelta, seconds=settings.provided.WEB_READING_SESSION_IDLE_GAP_SECONDS
     )
     reading_session_assigner = providers.Factory(
         ReadingSessionAssigner, recorder=reading_session_recorder, idle_gap=idle_gap

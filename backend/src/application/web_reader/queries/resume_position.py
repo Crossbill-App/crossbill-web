@@ -1,10 +1,10 @@
 """Read model for "where should the web reader open this book?".
 
-Not the same question as "what did the browser last store". Somebody who read
-three chapters on their e-reader last night has no browser position for those
+Not the same question as "what did the Web Reader last store". Somebody who read
+three chapters on their e-reader last night has no Web Reader position for those
 chapters at all, so both stored places are weighed and the later one wins.
 
-The browser's place is stored as a Locator. A reading session stores only the
+The Web Reader's place is stored as a Locator. A reading session stores only the
 xpoint where it stopped, so its Locator is derived when it is the one answered.
 """
 
@@ -23,12 +23,12 @@ class ResumeSource(StrEnum):
     """Which reader the position being resumed from came from."""
 
     WEB = "web"
-    KOREADER = "koreader"
+    EREADER = "ereader"
 
 
 @dataclass(frozen=True)
 class BrowserPosition:
-    """Where the browser last stored this reader, as it sent it.
+    """Where the Web Reader last stored this reader, as it sent it.
 
     Its locator is the navigator's own document, whose href names this API's
     resource URL; an ``EreaderPosition``'s is in the EPUB's container paths.

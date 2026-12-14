@@ -13,8 +13,8 @@ from sqlalchemy import ColumnElement, Row, Select, and_, case, func, literal, or
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.learning.queries.due_flashcards import (
-    FlashcardInContextPageView,
     FlashcardInContextView,
+    PaginatedFlashcardsInContext,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
@@ -39,7 +39,7 @@ class DueFlashcardQuery:
 
     async def list_due(
         self, user_id: UserId, now: datetime, book_id: BookId | None, limit: int, offset: int
-    ) -> FlashcardInContextPageView:
+    ) -> PaginatedFlashcardsInContext:
         """Return a page of the queue as it stands at ``now``."""
         filters = [FlashcardORM.user_id == user_id.value, *_is_due(now)]
         if book_id is not None:
@@ -49,7 +49,7 @@ class DueFlashcardQuery:
         )
         rows = (await self.db.execute(page)).all()
         total = await self.db.scalar(select(func.count(FlashcardORM.id)).where(*filters))
-        return FlashcardInContextPageView(
+        return PaginatedFlashcardsInContext(
             flashcards=tuple(_flashcard_in_context_view(row) for row in rows), total=total or 0
         )
 

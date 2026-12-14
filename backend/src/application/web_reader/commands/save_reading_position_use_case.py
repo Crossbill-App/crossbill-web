@@ -1,4 +1,4 @@
-"""Record where a reader has got to in a book they are reading in the browser."""
+"""Record where a reader has got to in a book they are reading in the Web Reader."""
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta
@@ -43,13 +43,13 @@ PAGE_VIEW_RESEND_WINDOW = timedelta(days=1)
 
 
 class SaveReadingPositionUseCase:
-    """Store a browser reading position, and give its Page Views to Reading Sessions.
+    """Store a Web Reader reading position, and give its Page Views to Reading Sessions.
 
     The locator the navigator produced is placed as the canonical KOReader
     xpoint (ADR-0004 §1, §5), graded against :data:`ACCEPTED_FOR_POSITION`, and kept beside
-    it so the browser can be put back exactly where it was.
+    it so the Web Reader can be put back exactly where it was.
 
-    The Page Views go to real ``reading_sessions`` rows, which is what lets browser
+    The Page Views go to real ``reading_sessions`` rows, which is what lets Web Reader
     reading reach the progress bar and the reading statistics without either knowing
     the web reader exists. Which Reading Session each is assigned to is the
     :class:`ReadingSessionAssigner`'s to decide, by the Page View's own time.
@@ -95,7 +95,7 @@ class SaveReadingPositionUseCase:
             user_id: Whose reading this is.
             locator: The position, with hrefs already read back into the paths the
                 publication uses internally.
-            stored_locator: The same position as the browser sent it, kept verbatim so
+            stored_locator: The same position as the Web Reader sent it, kept verbatim so
                 that handing it back needs no second translation.
             recorded_at: When the reader was at this position, by their own clock.
                 Decides whether the write *moves* the stored position and nothing
@@ -129,7 +129,7 @@ class SaveReadingPositionUseCase:
             page_views,
             partial(place_locator_page_view, book_locations),
             PageViewLimits(
-                longest=self.idle_gap,
+                idle_gap=self.idle_gap,
                 shown_after=now - PAGE_VIEW_RESEND_WINDOW,
                 shown_before=now,
             ),

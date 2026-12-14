@@ -13,7 +13,7 @@ from src.infrastructure.common.json_type import jsonb_type
 
 
 class WebReadingPosition(Base):
-    """Where a reader last was in a book they are reading in the browser, one row per book."""
+    """Where a reader last was in a book they are reading in the Web Reader, one row per book."""
 
     __tablename__ = "web_reading_positions"
 

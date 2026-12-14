@@ -139,7 +139,7 @@ active batch" as a `JobBatchResponse` — give them one DTO and one
 shape.
 
 A paginated view needs both the page and the unpaginated total, which is two
-values, not one DTO. Wrap them: `BookListPageView` holds
+values, not one DTO. Wrap them: `PaginatedBookList` holds
 `books: tuple[BookWithCountsView, ...]` plus `total: int`, and the router reads
 `page.books` / `page.total`. Returning a bare tuple from the port would put the
 view's shape back in the caller, which is the thing the port exists to stop.

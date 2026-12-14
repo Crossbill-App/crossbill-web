@@ -3,7 +3,7 @@ import {
   type EbookAppearance,
   type EbookDecoration,
   type EbookLocation,
-  type EbookPageView,
+  type EbookPageText,
   type EbookReader,
   type EbookSelection,
   type EbookTocEntry,
@@ -131,7 +131,7 @@ export class ReadiumReader implements EbookReader {
   private readonly pagesLeftInChapterListeners = listenerSet<number | null>();
   private readonly decorationListeners = listenerSet<string>();
   private readonly linkListeners = listenerSet<void>();
-  private readonly pageViewListeners = listenerSet<EbookPageView | null>();
+  private readonly pageViewListeners = listenerSet<EbookPageText | null>();
   private readonly destruction = new AbortController();
   /** Tells a tap on the page from the swipe that turns it, for whoever acts on one. */
   private readonly gestures = new GestureWatch();
@@ -331,7 +331,7 @@ export class ReadiumReader implements EbookReader {
     return this.pagesLeftInChapterListeners.add(listener);
   }
 
-  onPageViewShown(listener: (pageView: EbookPageView | null) => void): () => void {
+  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void {
     return this.pageViewListeners.add(listener);
   }
 
@@ -548,7 +548,7 @@ export class ReadiumReader implements EbookReader {
   }
 
   // Fixed layout scales a frame per page and is not measured: it reports nothing on screen.
-  private pageViewAt(locator: Locator): { pageView: EbookPageView; layout: string } | null {
+  private pageViewAt(locator: Locator): { pageView: EbookPageText; layout: string } | null {
     if (this.navigator?.layout === Layout.fixed) return null;
     const frame = this.frames.get(locator.href);
     const resource = frame && this.resources.get(frame.document.baseURI);

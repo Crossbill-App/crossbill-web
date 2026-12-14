@@ -575,11 +575,11 @@ export function useGetReadiumPositionsSuspense<
 }
 
 /**
- * Get where the browser should open this book, whichever device was there last.
+ * Get where the Web Reader should open this book, whichever device was there last.
  *
- * Not merely what the browser itself last stored: a reader who left off on their
+ * Not merely what the Web Reader itself last stored: a reader who left off on their
  * e-reader is answered with that place instead, if they were there later. The
- * browser's place is answered as it stored it; an e-reader's is derived from the
+ * Web Reader's place is answered as it stored it; an e-reader's is derived from the
  * book's EPUB.
  *
  * Always an object, never null: a book nobody has opened is an ordinary state.
@@ -806,7 +806,7 @@ export function useGetReadingPositionSuspense<
  * cookie is a read credential and stays one. The position is placed as the
  * canonical KOReader xpoint before anything is stored and refused if the
  * placement is too weak to say where it is. The Page Views go to real reading
- * sessions, which is how browser reading reaches the progress bar and the reading
+ * sessions, which is how Web Reader reading reaches the progress bar and the reading
  * statistics.
  *
  * A write saying nothing newer than what is stored is answered with what is stored

@@ -177,3 +177,9 @@ class TestMinimumReadingTime:
     def test_retired_name_refuses_to_start_and_names_its_replacement(self) -> None:
         with pytest.raises(ValueError, match="MINIMUM_READING_TIME_SECONDS"):
             _build_settings(MINIMUM_READING_SESSION_DURATION="45")
+
+
+class TestWebReadingSessionIdleGap:
+    def test_retired_name_refuses_to_start_and_names_its_replacement(self) -> None:
+        with pytest.raises(ValueError, match="WEB_READING_SESSION_IDLE_GAP_SECONDS"):
+            _build_settings(WEB_READING_SESSION_IDLE_SECONDS="900")
