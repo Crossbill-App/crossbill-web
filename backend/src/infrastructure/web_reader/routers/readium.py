@@ -32,11 +32,7 @@ from src.application.web_reader.queries.get_resume_position_use_case import (
     GetResumePositionUseCase,
 )
 from src.application.web_reader.queries.publication_positions import PublicationPosition
-from src.application.web_reader.queries.resume_position import (
-    BrowserPosition,
-    EreaderPosition,
-    ResumeSource,
-)
+from src.application.web_reader.queries.resume_position import ResumePosition
 from src.config import get_settings
 from src.core import container
 from src.domain.common.exceptions import AuthenticationError
@@ -278,10 +274,8 @@ async def get_reading_position(
 ) -> ResumePositionResponse:
     """Get where the Web Reader should open this book, whichever device was there last.
 
-    Not merely what the Web Reader itself last stored: a reader who left off on their
-    e-reader is answered with that place instead, if they were there later. The
-    Web Reader's place is answered as it stored it; an e-reader's is derived from the
-    book's EPUB.
+    The answer is where the reader's latest Reading Session of the book stopped,
+    from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
 
     Always an object, never null: a book nobody has opened is an ordinary state.
     A book that does not exist, or belongs to another user, answers 404.
@@ -298,29 +292,17 @@ async def get_reading_position(
     return _resume_position(resume)
 
 
-def _resume_position(resume: BrowserPosition | EreaderPosition | None) -> ResumePositionResponse:
-    """Render where to open a book, in the coordinates a navigator speaks.
-
-    The Web Reader's own locator already speaks them and goes back as
-    ``WebReaderLocatorSchema`` models it; a device's Stop has its href pointed at the serving URL.
-    """
-    match resume:
-        case None:
-            return ResumePositionResponse(locator=None, source=None, recorded_at=None)
-        case BrowserPosition(locator, recorded_at):
-            return ResumePositionResponse(
-                locator=WebReaderLocatorSchema.model_validate(locator),
-                source=ResumeSource.WEB,
-                recorded_at=recorded_at,
-            )
-        case EreaderPosition(locator, ended_at):
-            return ResumePositionResponse(
-                locator=WebReaderLocatorSchema.model_validate(
-                    locator.to_dict() | {"href": served_href(locator.href)}
-                ),
-                source=ResumeSource.EREADER,
-                recorded_at=ended_at,
-            )
+def _resume_position(resume: ResumePosition | None) -> ResumePositionResponse:
+    """Render where to open a book, with its href pointed at the serving URL."""
+    if resume is None:
+        return ResumePositionResponse(locator=None, source=None, recorded_at=None)
+    return ResumePositionResponse(
+        locator=WebReaderLocatorSchema.model_validate(
+            resume.locator.to_dict() | {"href": served_href(resume.locator.href)}
+        ),
+        source=resume.source,
+        recorded_at=resume.recorded_at,
+    )
 
 
 @router.put(

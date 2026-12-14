@@ -148,11 +148,8 @@ class ResumePositionResponse(BaseModel):
     source: ResumeSource | None = Field(
         None,
         description=(
-            "Which reader the position came from -- 'web' for the Web Reader's own "
-            "stored place, 'ereader' for the Stop of a Reading Session pushed from an "
-            "e-reader. Null when the book has been read nowhere."
+            "Which reader recorded the Reading Session resumed from -- 'web' for the Web "
+            "Reader, 'ereader' for an e-reader. Null when the book has been read nowhere."
         ),
     )
-    recorded_at: dt | None = Field(
-        None, description="When the reader was at this position, by their own device's clock"
-    )
+    recorded_at: dt | None = Field(None, description="When that Reading Session ended")

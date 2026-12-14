@@ -4679,7 +4679,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the Web Reader should open this book, whichever device was there last.\n\nNot merely what the Web Reader itself last stored: a reader who left off on their\ne-reader is answered with that place instead, if they were there later. The\nWeb Reader's place is answered as it stored it; an e-reader's is derived from the\nbook's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
+        "description": "Get where the Web Reader should open this book, whichever device was there last.\n\nThe answer is where the reader's latest Reading Session of the book stopped,\nfrom the Web Reader or an e-reader, as a Locator derived from the book's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -10665,7 +10665,7 @@
                 "type": "null"
               }
             ],
-            "description": "Which reader the position came from -- 'web' for the Web Reader's own stored place, 'ereader' for the Stop of a Reading Session pushed from an e-reader. Null when the book has been read nowhere."
+            "description": "Which reader recorded the Reading Session resumed from -- 'web' for the Web Reader, 'ereader' for an e-reader. Null when the book has been read nowhere."
           },
           "recorded_at": {
             "anyOf": [
@@ -10678,7 +10678,7 @@
               }
             ],
             "title": "Recorded At",
-            "description": "When the reader was at this position, by their own device's clock"
+            "description": "When that Reading Session ended"
           }
         },
         "type": "object",
@@ -10692,7 +10692,7 @@
           "ereader"
         ],
         "title": "ResumeSource",
-        "description": "Which reader the position being resumed from came from."
+        "description": "Which reader recorded the Reading Session being resumed from."
       },
       "SearchBookRef": {
         "properties": {
