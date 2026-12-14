@@ -40,7 +40,7 @@ class BookWithCountsView:
 
 
 @dataclass(frozen=True)
-class BookListPageView:
+class PaginatedBookList:
     """One page of the library list, with the unpaginated total beside it."""
 
     books: tuple[BookWithCountsView, ...]
@@ -57,7 +57,7 @@ class BookListQueryProtocol(Protocol):
         limit: int,
         include_only_with_flashcards: bool,
         search_text: str | None,
-    ) -> BookListPageView:
+    ) -> PaginatedBookList:
         """Return a page of the user's books ordered by title, plus the total."""
         ...
 
