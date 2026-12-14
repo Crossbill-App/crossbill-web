@@ -34,7 +34,7 @@ from src.infrastructure.reading.schemas.library_reading_activity_schemas import 
     LibraryActivity,
     LibraryActivityDay,
     LibraryReadingActivityResponse,
-    LibraryStats,
+    LibraryStatistics,
 )
 from src.infrastructure.reading.schemas.reading_session_schemas import (
     ReadingSession,
@@ -73,7 +73,7 @@ __all__ = [
     "LibraryActivity",
     "LibraryActivityDay",
     "LibraryReadingActivityResponse",
-    "LibraryStats",
+    "LibraryStatistics",
     "ReadingSession",
     "ReadingSessionPushItem",
     "ReadingSessionPushRequest",

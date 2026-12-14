@@ -70,12 +70,12 @@ class TestGetLibraryReadingActivity:
             body = await get_activity(client)
 
         activity = body["activity"]
-        assert activity["range_start"] == "2023-06-03"
-        assert activity["range_end"] == "2024-06-01"
+        assert activity["window_start"] == "2023-06-03"
+        assert activity["window_end"] == "2024-06-01"
         assert activity["days"] == [
             {
                 "date": "2024-03-01",
-                "value": 40,
+                "pages": 40,
                 "level": 2,
                 "book_ids": [other_book.id, test_book.id],
             }
@@ -89,7 +89,7 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body == {"activity": None, "stats": None}
+        assert body == {"activity": None, "statistics": None}
 
     async def test_another_readers_books_are_not_on_the_grid(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -111,13 +111,13 @@ class TestGetLibraryReadingActivity:
 
         assert titles_by_day(body) == {"2024-03-02": ["Test Book"]}
         assert [book["id"] for book in body["activity"]["books"]] == [test_book.id]
-        assert body["stats"]["books_read"] == 1
-        assert body["stats"]["total_seconds"] == 20 * 60
+        assert body["statistics"]["books_read"] == 1
+        assert body["statistics"]["total_reading_seconds"] == 20 * 60
 
     async def test_the_numbers_sum_the_year_the_grid_draws(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        """The stats beside the grid cover the window it spans."""
+        """The statistics beside the grid cover the window it spans."""
         other_book = await emma(db_session)
         # Yesterday and the day before, so that a streak the reader has not yet
         # added to today is still a streak.
@@ -129,10 +129,10 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body["stats"] == {
+        assert body["statistics"] == {
             "last_read": "2024-05-31",
-            "seconds_today": 0,
-            "total_seconds": 2 * 20 * 60,
+            "reading_seconds_today": 0,
+            "total_reading_seconds": 2 * 20 * 60,
             "streak_days": 2,
             "days_read": 2,
             "books_read": 2,
@@ -149,14 +149,14 @@ class TestGetLibraryReadingActivity:
             body = await get_activity(client)
 
         assert titles_by_day(body) == {"2024-05-31": ["Test Book"], "2024-06-01": ["Emma"]}
-        assert [(day["value"], day["level"]) for day in body["activity"]["days"]] == [
+        assert [(day["pages"], day["level"]) for day in body["activity"]["days"]] == [
             (10, 2),
             (0, 1),
         ]
-        assert body["stats"] == {
+        assert body["statistics"] == {
             "last_read": "2024-06-01",
-            "seconds_today": 20 * 60,
-            "total_seconds": 2 * 20 * 60,
+            "reading_seconds_today": 20 * 60,
+            "total_reading_seconds": 2 * 20 * 60,
             "streak_days": 2,
             "days_read": 2,
             "books_read": 2,
@@ -179,8 +179,8 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body["stats"]["seconds_today"] == 10 * 60 + 5
-        assert body["stats"]["total_seconds"] == 95 + 10 * 60 + 5
+        assert body["statistics"]["reading_seconds_today"] == 10 * 60 + 5
+        assert body["statistics"]["total_reading_seconds"] == 95 + 10 * 60 + 5
 
     async def test_a_reader_who_stopped_years_ago_still_gets_that_year(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -191,10 +191,10 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body["activity"]["range_end"] == "2021-03-01"
+        assert body["activity"]["window_end"] == "2021-03-01"
         assert titles_by_day(body) == {"2021-03-01": ["Test Book"]}
-        assert body["stats"]["last_read"] == "2021-03-01"
-        assert body["stats"]["seconds_today"] == 0
+        assert body["statistics"]["last_read"] == "2021-03-01"
+        assert body["statistics"]["reading_seconds_today"] == 0
 
     async def test_todays_reading_is_counted_in_the_readers_own_timezone(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -206,8 +206,8 @@ class TestGetLibraryReadingActivity:
             in_utc = await get_activity(client)
             in_helsinki = await get_activity(client, {"tz": "Europe/Helsinki"})
 
-        assert in_utc["stats"]["seconds_today"] == 0
-        assert in_helsinki["stats"]["seconds_today"] == 20 * 60
+        assert in_utc["statistics"]["reading_seconds_today"] == 0
+        assert in_helsinki["statistics"]["reading_seconds_today"] == 20 * 60
 
     async def test_the_days_are_counted_in_the_requested_timezone(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -234,7 +234,7 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert body["activity"]["days"][0]["value"] == 10
+        assert body["activity"]["days"][0]["pages"] == 10
         assert titles_by_day(body) == {"2024-03-01": ["Emma", "Test Book"]}
 
     async def test_a_year_that_read_no_pages_still_draws_its_days(
@@ -246,9 +246,9 @@ class TestGetLibraryReadingActivity:
         with readers_today(RECENTLY):
             body = await get_activity(client)
 
-        assert [(day["date"], day["value"], day["level"]) for day in body["activity"]["days"]] == [
+        assert [(day["date"], day["pages"], day["level"]) for day in body["activity"]["days"]] == [
             ("2024-05-30", 0, 1),
             ("2024-05-31", 0, 1),
         ]
-        assert body["stats"]["streak_days"] == 2
-        assert body["stats"]["days_read"] == 2
+        assert body["statistics"]["streak_days"] == 2
+        assert body["statistics"]["days_read"] == 2

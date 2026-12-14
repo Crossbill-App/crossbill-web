@@ -92,9 +92,9 @@ test('leaving the search field runs the search without pressing Enter', async ()
  * "Deep Topic" sits two levels under "Part One" (10 > 11 > 12), so a search
  * that matches only it must still expand both ancestors to reveal it.
  */
-const aBookWithReadingOffset = () =>
+const aBookWithLatestReadingOffset = () =>
   aBookDetails({
-    reading_offset: 5000,
+    latest_reading_offset: 5000,
     chapters: [
       aChapter({
         id: 10,
@@ -153,7 +153,7 @@ test('a search reveals a deeply-nested match and leaves the current-chapter indi
         ],
       },
     }),
-    ...bookApi({ book: aBookWithReadingOffset() }).handlers
+    ...bookApi({ book: aBookWithLatestReadingOffset() }).handlers
   );
 
   const screen = await renderApp({ path: '/book/1/structure' });
@@ -183,7 +183,7 @@ test('read marks come from the server, and the current chapter outranks them', a
   worker.use(
     ...bookApi({
       book: aBookDetails({
-        reading_offset: 5400,
+        latest_reading_offset: 5400,
         chapters: [
           aChapter({ id: 1, name: 'Opening', start_offset: 0, read_state: 'read' }),
           aChapter({ id: 2, name: 'Jumped over', start_offset: 1000, read_state: 'not_read' }),

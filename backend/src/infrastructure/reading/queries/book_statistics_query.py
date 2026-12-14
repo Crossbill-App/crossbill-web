@@ -1,6 +1,6 @@
 """Query adapter for a book's aggregated reading statistics.
 
-The adapter gathers what the numbers are computed from -- the book's length,
+The adapter gathers what the statistics are computed from -- the book's length,
 the timespan of every Reading Session and what its Page Views add up to -- and hands them to
 ``ReadingStatisticsCalculator``, which owns what they mean. Nothing here decides
 how far through a book an offset is, or how a span of days is counted.
@@ -15,17 +15,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
+from src.domain.reading.services.reading_session_contribution import ReadingSessionContribution
 from src.domain.reading.services.reading_statistics_calculator import (
     ReadingStatistics,
     ReadingStatisticsCalculator,
 )
-from src.domain.reading.services.reading_stretch import ReadingStretch
 from src.infrastructure.library.orm.book_model import Book as BookORM
+from src.infrastructure.reading.latest_reading_offset import latest_reading_offset_of
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.queries.page_view_spans import (
     fetch_page_view_totals_by_reading_session,
 )
-from src.infrastructure.reading.reading_offset import latest_reading_offset
 
 ReadingSessionRow = tuple[int, dt, dt]
 BookRow = tuple[CharacterOffset, CharacterOffset | None]
@@ -47,7 +47,7 @@ class BookStatisticsQuery:
         book = await self._fetch_book(book_id, user_id)
         if book is None:
             return None
-        total_characters, reading_offset = book
+        total_characters, latest_reading_offset = book
 
         reading_session_filters = (
             ReadingSessionORM.book_id == book_id.value,
@@ -55,8 +55,8 @@ class BookStatisticsQuery:
         )
         reading_sessions = await self._fetch_reading_sessions(reading_session_filters)
         totals = await fetch_page_view_totals_by_reading_session(self.db, *reading_session_filters)
-        stretches = [
-            ReadingStretch(
+        contributions = [
+            ReadingSessionContribution(
                 start_time=start_time,
                 end_time=end_time,
                 reading_time=totals[reading_session_id].reading_time,
@@ -66,8 +66,8 @@ class BookStatisticsQuery:
         ]
 
         return self.statistics_calculator.calculate(
-            stretches=stretches,
-            reading_offset=reading_offset,
+            contributions=contributions,
+            latest_reading_offset=latest_reading_offset,
             total_characters=total_characters,
             today=today,
             zone=zone,
@@ -77,7 +77,7 @@ class BookStatisticsQuery:
         """Load the book's length, and with it the proof that the user has the book."""
         stmt = select(
             BookORM.total_characters,
-            latest_reading_offset(book_id.value, user_id.value),
+            latest_reading_offset_of(book_id.value, user_id.value),
         ).where(
             BookORM.id == book_id.value,
             BookORM.user_id == user_id.value,

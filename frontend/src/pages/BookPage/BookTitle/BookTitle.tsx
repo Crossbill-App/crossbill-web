@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookBlurb } from './BookBlurb.tsx';
 import { BookEditDialog } from './BookEditDialog.tsx';
-import { BookStatsStrip } from './BookStatsStrip.tsx';
+import { BookStatisticsStrip } from './BookStatisticsStrip.tsx';
 
 export interface BookTitleProps {
   book: BookDetails;
@@ -124,7 +124,7 @@ export const BookTitle = ({ book }: BookTitleProps) => {
 
           <Box sx={{ width: '100%' }}>
             <Divider sx={{ width: '100%', mb: 1 }} />
-            <BookStatsStrip book={book} />
+            <BookStatisticsStrip book={book} />
           </Box>
         </Box>
       </Box>

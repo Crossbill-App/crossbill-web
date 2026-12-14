@@ -12,7 +12,7 @@
   "chapterReadIndicator": {
     "read": "{{chapterName}}: Read chapter",
     "current": "{{chapterName}}: Current chapter",
-    "unread": "{{chapterName}}: Unread chapter"
+    "not_read": "{{chapterName}}: Unread chapter"
   },
   "digestContent": {
     "generating": "Generating digest...",

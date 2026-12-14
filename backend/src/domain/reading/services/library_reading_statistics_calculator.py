@@ -1,4 +1,4 @@
-"""Domain service turning a library's year of reading into the numbers beside its grid.
+"""Domain service turning a library's year of reading into the statistics beside its grid.
 
 Counted over the window the grid spans. The days read are the grid's own days,
 so the streak and the squares always agree.
@@ -12,11 +12,15 @@ from src.domain.common.value_objects.ids import BookId
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivity,
 )
-from src.domain.reading.services.reading_stretch import ReadingStretch, day_in, reading_seconds
+from src.domain.reading.services.reading_session_contribution import (
+    ReadingSessionContribution,
+    day_in,
+    reading_seconds,
+)
 
 
 @dataclass(frozen=True)
-class LibraryReadingStats:
+class LibraryReadingStatistics:
     """What the year on the grid adds up to.
 
     Never ``None``: computed only for a reader who has a grid, which takes a
@@ -24,37 +28,39 @@ class LibraryReadingStats:
     """
 
     last_read_day: date
-    seconds_today: int
-    total_seconds: int
+    reading_seconds_today: int
+    total_reading_seconds: int
     streak_days: int
     days_read: int
     books_read: int
 
 
-class LibraryReadingStatsCalculator:
-    """Computes the numbers shown beside a library's activity grid."""
+class LibraryReadingStatisticsCalculator:
+    """Computes the statistics shown beside a library's activity grid."""
 
     def calculate(
         self,
-        stretches_by_book: Mapping[BookId, Sequence[ReadingStretch]],
+        contributions_by_book: Mapping[BookId, Sequence[ReadingSessionContribution]],
         activity: LibraryReadingActivity,
         today: date,
         zone: tzinfo,
-    ) -> LibraryReadingStats:
+    ) -> LibraryReadingStatistics:
         """Sum up the year ``activity`` spans, as a reader in ``zone`` counts it.
 
         Takes every Reading Session the reader has, window or not, and narrows to the
-        window here so the numbers cover the year the grid was drawn over.
+        window here so the statistics cover the year the grid was drawn over.
         """
-        read = self._within_window(stretches_by_book, activity, zone)
+        read = self._within_window(contributions_by_book, activity, zone)
         read_on = {day.day for day in activity.days}
 
-        return LibraryReadingStats(
+        return LibraryReadingStatistics(
             last_read_day=max(read_on),
-            seconds_today=reading_seconds(
-                stretch for stretch in self._all(read) if day_in(stretch.start_time, zone) == today
+            reading_seconds_today=reading_seconds(
+                contribution
+                for contribution in self._all(read)
+                if day_in(contribution.start_time, zone) == today
             ),
-            total_seconds=reading_seconds(self._all(read)),
+            total_reading_seconds=reading_seconds(self._all(read)),
             streak_days=self._streak(read_on, today),
             days_read=len(read_on),
             books_read=len({book_id for day in activity.days for book_id in day.book_ids}),
@@ -62,22 +68,28 @@ class LibraryReadingStatsCalculator:
 
     def _within_window(
         self,
-        stretches_by_book: Mapping[BookId, Sequence[ReadingStretch]],
+        contributions_by_book: Mapping[BookId, Sequence[ReadingSessionContribution]],
         activity: LibraryReadingActivity,
         zone: tzinfo,
-    ) -> dict[BookId, list[ReadingStretch]]:
+    ) -> dict[BookId, list[ReadingSessionContribution]]:
         within = {
             book_id: [
-                stretch
-                for stretch in stretches
-                if activity.range_start <= day_in(stretch.start_time, zone) <= activity.range_end
+                contribution
+                for contribution in contributions
+                if activity.window_start
+                <= day_in(contribution.start_time, zone)
+                <= activity.window_end
             ]
-            for book_id, stretches in stretches_by_book.items()
+            for book_id, contributions in contributions_by_book.items()
         }
-        return {book_id: stretches for book_id, stretches in within.items() if stretches}
+        return {
+            book_id: contributions for book_id, contributions in within.items() if contributions
+        }
 
-    def _all(self, read: Mapping[BookId, Sequence[ReadingStretch]]) -> list[ReadingStretch]:
-        return [stretch for stretches in read.values() for stretch in stretches]
+    def _all(
+        self, read: Mapping[BookId, Sequence[ReadingSessionContribution]]
+    ) -> list[ReadingSessionContribution]:
+        return [contribution for contributions in read.values() for contribution in contributions]
 
     def _streak(self, read_on: set[date], today: date) -> int:
         """Days read in a row, counting back from today.

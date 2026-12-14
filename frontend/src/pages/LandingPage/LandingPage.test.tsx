@@ -1,4 +1,4 @@
-import type { DueFlashcard, LibraryStats, RecentCapture } from '@/api/generated/model';
+import type { DueFlashcard, LibraryStatistics, RecentCapture } from '@/api/generated/model';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
 import { aBookCard } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
@@ -38,16 +38,16 @@ const aFeedOf = (captures: RecentCapture[]) =>
 const aDayOfReading = (
   book_ids: number[],
   books: { id: number; title: string }[],
-  stats: LibraryStats | null = null
+  statistics: LibraryStatistics | null = null
 ) =>
   libraryApi(
     [],
     [aBookCard({ title: 'Emma' })],
     aReadingActivity({
-      days: [{ date: '2026-03-01', value: 40, level: 3, book_ids }],
+      days: [{ date: '2026-03-01', pages: 40, level: 3, book_ids }],
       books,
     }),
-    stats
+    statistics
   );
 
 test('a day says how much was read and which books it was spent on', async () => {
@@ -78,13 +78,13 @@ test('the numbers beside the grid say what the year adds up to', async () => {
       [],
       [aBookCard({ title: 'Emma' })],
       aReadingActivity({
-        days: [{ date: '2026-03-01', value: 40, level: 3, book_ids: [EMMA.id] }],
+        days: [{ date: '2026-03-01', pages: 40, level: 3, book_ids: [EMMA.id] }],
       }),
       aReadingSummary({
         // Named against the browser's clock, because that is the clock the
         // reader's "today" is decided on.
         last_read: DateTime.now().toFormat('yyyy-MM-dd'),
-        seconds_today: 25 * 60,
+        reading_seconds_today: 25 * 60,
         streak_days: 4,
         days_read: 137,
         books_read: 42,

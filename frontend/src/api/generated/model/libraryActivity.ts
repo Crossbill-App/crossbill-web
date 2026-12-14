@@ -15,9 +15,9 @@ import type { LibraryActivityDay } from './libraryActivityDay.ts';
  */
 export interface LibraryActivity {
   /** First day of the window the grid spans */
-  range_start: string;
+  window_start: string;
   /** Last day of the window the grid spans */
-  range_end: string;
+  window_end: string;
   /** Days with a Reading Session, oldest first */
   days: LibraryActivityDay[];
   /** Every book the days name, alphabetically by title */

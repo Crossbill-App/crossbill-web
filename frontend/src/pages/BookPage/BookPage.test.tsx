@@ -57,7 +57,7 @@ test('a book can be marked as not finished, and the chip keeps saying so', async
   expect(state.book.reading_stage).toBe('did_not_finish');
 });
 
-test('the stats strip counts highlights, notes, flashcards, bookmarks and sessions', async () => {
+test('the statistics strip counts highlights, notes, flashcards, bookmarks and sessions', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
       chapters: [aChapter({ highlights: [aHighlight({ id: 300 }), aHighlight({ id: 301 })] })],

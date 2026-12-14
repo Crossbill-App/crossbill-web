@@ -120,7 +120,7 @@ export * from './labelableColor.ts';
 export * from './libraryActivity.ts';
 export * from './libraryActivityDay.ts';
 export * from './libraryReadingActivityResponse.ts';
-export * from './libraryStats.ts';
+export * from './libraryStatistics.ts';
 export * from './locatorLocationsSchema.ts';
 export * from './locatorSchema.ts';
 export * from './locatorTextSchema.ts';

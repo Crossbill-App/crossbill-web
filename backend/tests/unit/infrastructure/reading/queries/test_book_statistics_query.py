@@ -83,7 +83,7 @@ async def test_reading_sessions_are_summed_across_the_book(
     assert statistics.reading_session_count == 2
     assert statistics.total_reading_seconds == 40 * 60
     assert statistics.average_reading_session_seconds == 20 * 60
-    assert statistics.span_days == 5
+    assert statistics.reading_span_days == 5
 
 
 async def test_reading_sessions_of_another_book_or_another_user_are_excluded(

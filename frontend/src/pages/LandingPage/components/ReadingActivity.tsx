@@ -1,4 +1,4 @@
-import type { LibraryActivity, LibraryStats } from '@/api/generated/model';
+import type { LibraryActivity, LibraryStatistics } from '@/api/generated/model';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { ReadingActivityGrid } from '@/components/reading/ReadingActivityGrid.tsx';
 import { Stat, type StatProps } from '@/components/reading/Stat.tsx';
@@ -18,9 +18,9 @@ const NAMED_PER_DAY = 3;
  * The narrowest the numbers may be squeezed to. Any wider and the floor, the
  * gap and a year of default squares outgrow the content column at `lg`.
  */
-const STATS_COLUMN = 260;
+const STATISTICS_COLUMN = 260;
 
-const STATS_GAP = 32;
+const STATISTICS_GAP = 32;
 
 const ROOMY_BLOCK_SIZE = 15;
 
@@ -30,25 +30,26 @@ const ROOMY_SLACK = 40;
 /**
  * The narrowest viewport that fits a whole year of `ROOMY_BLOCK_SIZE` squares
  * beside the numbers: 53 columns of a square plus its third of a gap, then the
- * stats column, the gap and the page's own 48px of gutter.
+ * statistics column, the gap and the page's own 48px of gutter.
  */
-const ROOMY_VIEWPORT = 53 * (ROOMY_BLOCK_SIZE + 5) + STATS_COLUMN + STATS_GAP + 48 + ROOMY_SLACK;
+const ROOMY_VIEWPORT =
+  53 * (ROOMY_BLOCK_SIZE + 5) + STATISTICS_COLUMN + STATISTICS_GAP + 48 + ROOMY_SLACK;
 
 /** From `lg` up: the numbers beside the grid, or in one row under it to leave room beside. */
 const WIDE_LAYOUT = {
   full: {
-    areas: '"stats grid"',
+    areas: '"statistics grid"',
     // The grid takes the width a year needs and the numbers take what is left:
     // it is the grid's right edge that has to meet the covers.
-    columns: `minmax(${STATS_COLUMN}px, 1fr) auto`,
-    statsColumns: 'repeat(2, 1fr)',
-    statsJustify: 'normal',
+    columns: `minmax(${STATISTICS_COLUMN}px, 1fr) auto`,
+    statisticsColumns: 'repeat(2, 1fr)',
+    statisticsJustify: 'normal',
   },
   compact: {
-    areas: '"grid" "stats"',
+    areas: '"grid" "statistics"',
     columns: 'minmax(0, 1fr)',
-    statsColumns: 'repeat(6, auto)',
-    statsJustify: 'space-between',
+    statisticsColumns: 'repeat(6, auto)',
+    statisticsJustify: 'space-between',
   },
 };
 
@@ -86,21 +87,24 @@ const booksByDay = (
 };
 
 /** The year said in numbers, in the order a reader would ask for them. */
-const summary = (t: TFunction, stats: LibraryStats): StatProps[] => [
+const statisticsSummary = (t: TFunction, statistics: LibraryStatistics): StatProps[] => [
   {
-    value: formatSeconds(stats.seconds_today),
-    label: t('landing.readingActivity.stats.timeReadToday'),
+    value: formatSeconds(statistics.reading_seconds_today),
+    label: t('landing.readingActivity.statistics.timeReadToday'),
   },
-  { value: formatDay(stats.last_read), label: t('common.labels.lastRead') },
+  { value: formatDay(statistics.last_read), label: t('common.labels.lastRead') },
   {
-    value: t('common.counts.days', { count: stats.streak_days }),
-    label: t('landing.readingActivity.stats.currentStreak'),
+    value: t('common.counts.days', { count: statistics.streak_days }),
+    label: t('landing.readingActivity.statistics.currentStreak'),
   },
-  { value: String(stats.days_read), label: t('landing.readingActivity.stats.daysRead') },
-  { value: String(stats.books_read), label: t('landing.readingActivity.stats.booksRead') },
+  { value: String(statistics.days_read), label: t('landing.readingActivity.statistics.daysRead') },
   {
-    value: formatSeconds(stats.total_seconds),
-    label: t('landing.readingActivity.stats.totalTimeRead'),
+    value: String(statistics.books_read),
+    label: t('landing.readingActivity.statistics.booksRead'),
+  },
+  {
+    value: formatSeconds(statistics.total_reading_seconds),
+    label: t('landing.readingActivity.statistics.totalTimeRead'),
   },
 ];
 
@@ -118,7 +122,7 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const { t } = useTranslation();
   const { data, isError } = useReadingActivity();
   const activity = data?.activity;
-  const stats = data?.stats;
+  const statistics = data?.statistics;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
   const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
@@ -150,10 +154,10 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
             display: 'grid',
             // The numbers read first on a phone, where the grid has to be
             // scrolled to be read at all.
-            gridTemplateAreas: { xs: '"stats" "grid"', lg: wide.areas },
+            gridTemplateAreas: { xs: '"statistics" "grid"', lg: wide.areas },
             gridTemplateColumns: { xs: '1fr', lg: wide.columns },
             maxWidth: { lg: `${RECENT_ROW_WIDTH}px` },
-            columnGap: `${STATS_GAP}px`,
+            columnGap: `${STATISTICS_GAP}px`,
             rowGap: 3,
           }}
         >
@@ -165,23 +169,23 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
             />
           </Box>
 
-          {stats && (
+          {statistics && (
             <Box
               sx={{
-                gridArea: 'stats',
+                gridArea: 'statistics',
                 display: 'grid',
                 gridTemplateColumns: {
                   xs: 'repeat(2, 1fr)',
                   sm: 'repeat(3, 1fr)',
-                  lg: wide.statsColumns,
+                  lg: wide.statisticsColumns,
                 },
-                justifyContent: wide.statsJustify,
+                justifyContent: wide.statisticsJustify,
                 gap: 2,
                 // So the two columns read as one band.
                 alignContent: 'center',
               }}
             >
-              {summary(t, stats).map((stat) => (
+              {statisticsSummary(t, statistics).map((stat) => (
                 <Stat key={stat.label} value={stat.value} label={stat.label} />
               ))}
             </Box>

@@ -51,8 +51,9 @@ def _build_reading_session_schema(view: ReadingSessionView) -> ReadingSession:
         end_time=view.end_time,
         reading_seconds=round(view.reading_time.total_seconds()),
         pages_read=view.pages_read,
-        read_ranges=[
-            StandardPageRange(first=pages.first, last=pages.last) for pages in view.read_ranges
+        standard_page_ranges=[
+            StandardPageRange(first=pages.first, last=pages.last)
+            for pages in view.standard_page_ranges
         ],
         created_at=view.created_at,
         highlights=[

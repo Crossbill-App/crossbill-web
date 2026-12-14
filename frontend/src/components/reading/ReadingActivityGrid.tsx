@@ -10,9 +10,9 @@ import 'react-activity-calendar/tooltips.css';
 
 /** What the grid needs of an activity response, and no more. */
 interface ActivityGridData {
-  range_start: string;
-  range_end: string;
-  days: { date: string; value: number; level: number }[];
+  window_start: string;
+  window_end: string;
+  days: { date: string; pages: number; level: number }[];
 }
 
 interface ReadingActivityGridProps {
@@ -27,12 +27,12 @@ interface ReadingActivityGridProps {
 }
 
 /** The window a grid spans, and the days in it with a session. */
-type ActivityWindow = Pick<ActivityGridData, 'range_start' | 'range_end' | 'days'>;
+type ActivityWindow = Pick<ActivityGridData, 'window_start' | 'window_end' | 'days'>;
 
 const DEFAULT_BLOCK_SIZE = 12;
 
 /** Days a grid spans, the last one included -- the window the backend draws. */
-const WINDOW_DAYS = 365;
+const ACTIVITY_WINDOW_DAYS = 365;
 
 /** The gap between two squares, as a share of the square itself. */
 const MARGIN_RATIO = 1 / 3;
@@ -48,10 +48,10 @@ const FOOTER_CAPTION = 'react-activity-calendar__count';
  */
 const withWindowBounds = (activity: ActivityWindow): Activity[] => {
   const byDate = new Map<string, Activity>(
-    activity.days.map((day) => [day.date, { date: day.date, count: day.value, level: day.level }])
+    activity.days.map((day) => [day.date, { date: day.date, count: day.pages, level: day.level }])
   );
 
-  for (const date of [activity.range_start, activity.range_end]) {
+  for (const date of [activity.window_start, activity.window_end]) {
     if (!byDate.has(date)) {
       byDate.set(date, { date, count: 0, level: 0 });
     }
@@ -61,11 +61,11 @@ const withWindowBounds = (activity: ActivityWindow): Activity[] => {
 };
 
 /** The year ending today, with no day coloured on it. */
-const emptyYear = (): ActivityWindow => ({
-  range_start: DateTime.now()
-    .minus({ days: WINDOW_DAYS - 1 })
+const emptyWindow = (): ActivityWindow => ({
+  window_start: DateTime.now()
+    .minus({ days: ACTIVITY_WINDOW_DAYS - 1 })
     .toFormat('yyyy-MM-dd'),
-  range_end: DateTime.now().toFormat('yyyy-MM-dd'),
+  window_end: DateTime.now().toFormat('yyyy-MM-dd'),
   days: [],
 });
 
@@ -115,8 +115,8 @@ export const ReadingActivityGrid = ({
   const theme = useTheme();
   const { locale, months, weekStart } = useCalendarLocale();
   // A reader with nothing read still gets a year of squares, all uncoloured.
-  const span = useMemo(() => activity ?? emptyYear(), [activity]);
-  const data = useMemo(() => withWindowBounds(span), [span]);
+  const activityWindow = useMemo(() => activity ?? emptyWindow(), [activity]);
+  const data = useMemo(() => withWindowBounds(activityWindow), [activityWindow]);
   const section = useRef<HTMLDivElement>(null);
 
   // Opened on the most recent weeks. Reached by class because the component
@@ -135,9 +135,9 @@ export const ReadingActivityGrid = ({
   const asMonth = (date: string) =>
     DateTime.fromISO(date).setLocale(locale).toLocaleString({ month: 'short', year: 'numeric' });
 
-  const period = t('components.readingActivityGrid.period', {
-    start: asMonth(span.range_start),
-    end: asMonth(span.range_end),
+  const windowLabel = t('components.readingActivityGrid.window', {
+    start: asMonth(activityWindow.window_start),
+    end: asMonth(activityWindow.window_end),
   });
 
   return (
@@ -172,8 +172,8 @@ export const ReadingActivityGrid = ({
             more: t('components.readingActivityGrid.legend.more'),
           },
           totalCount: activity
-            ? t('components.readingActivityGrid.totalCount.pages', { period })
-            : t('components.readingActivityGrid.totalCount.empty', { period }),
+            ? t('components.readingActivityGrid.totalCount.pages', { window: windowLabel })
+            : t('components.readingActivityGrid.totalCount.empty', { window: windowLabel }),
         }}
         renderBlock={(block, day) =>
           cloneElement(block, {

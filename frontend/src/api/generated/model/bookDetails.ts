@@ -47,7 +47,7 @@ export interface BookDetails {
    */
   highlight_count?: number;
   /** Character Offset of the latest Reading Session's Stop, or null with none */
-  reading_offset?: number | null;
+  latest_reading_offset?: number | null;
   /** How far through the book's text the reader has got, 0-100 */
   progress_percent?: number | null;
   created_at: string;

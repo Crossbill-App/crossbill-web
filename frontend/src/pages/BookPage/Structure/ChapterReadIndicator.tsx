@@ -2,7 +2,7 @@ import { useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 /** `unmeasurable` leaves the slot empty, so names stay aligned with their siblings. */
-export type ReadMark = 'read' | 'current' | 'unread' | 'unmeasurable';
+export type ReadMark = 'read' | 'current' | 'not_read' | 'unmeasurable';
 
 interface ChapterReadIndicatorProps {
   status: ReadMark;
@@ -51,7 +51,7 @@ export const ChapterReadIndicator = ({ status, chapterName }: ChapterReadIndicat
           <circle cx={10} cy={10} r={3.5} fill={brown} />
         </>
       )}
-      {status === 'unread' && (
+      {status === 'not_read' && (
         <circle cx={10} cy={10} r={7.5} fill="none" stroke={gray} strokeWidth={1.5} />
       )}
     </svg>

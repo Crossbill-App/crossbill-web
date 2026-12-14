@@ -20,11 +20,14 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
-from src.domain.reading.services.library_reading_stats_calculator import (
-    LibraryReadingStatsCalculator,
+from src.domain.reading.services.library_reading_statistics_calculator import (
+    LibraryReadingStatisticsCalculator,
 )
-from src.domain.reading.services.reading_activity_calculator import WINDOW_DAYS
-from src.domain.reading.services.reading_stretch import ReadingStretch, day_in
+from src.domain.reading.services.reading_activity_calculator import ACTIVITY_WINDOW_DAYS
+from src.domain.reading.services.reading_session_contribution import (
+    ReadingSessionContribution,
+    day_in,
+)
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
 from src.infrastructure.reading.queries.page_view_spans import (
@@ -44,11 +47,11 @@ class LibraryReadingActivityQuery:
         self,
         db: AsyncSession,
         activity_calculator: LibraryReadingActivityCalculator,
-        stats_calculator: LibraryReadingStatsCalculator,
+        statistics_calculator: LibraryReadingStatisticsCalculator,
     ) -> None:
         self.db = db
         self.activity_calculator = activity_calculator
-        self.stats_calculator = stats_calculator
+        self.statistics_calculator = statistics_calculator
 
     async def get_activity(
         self, user_id: UserId, today: date, zone: tzinfo
@@ -64,11 +67,11 @@ class LibraryReadingActivityQuery:
             ReadingSessionORM.start_time >= dt.combine(since, dt.min.time()),
         )
         totals = await fetch_page_view_totals_by_reading_session(self.db, *reading_session_filters)
-        stretches_by_book: dict[BookId, list[ReadingStretch]] = {}
+        contributions_by_book: dict[BookId, list[ReadingSessionContribution]] = {}
         rows = await self._fetch_reading_sessions(reading_session_filters)
         for reading_session_id, book_id, start_time, end_time in rows:
-            stretches_by_book.setdefault(BookId(book_id), []).append(
-                ReadingStretch(
+            contributions_by_book.setdefault(BookId(book_id), []).append(
+                ReadingSessionContribution(
                     start_time=start_time,
                     end_time=end_time,
                     reading_time=totals[reading_session_id].reading_time,
@@ -76,15 +79,17 @@ class LibraryReadingActivityQuery:
                 )
             )
 
-        activity = self.activity_calculator.calculate(stretches_by_book, today, zone)
+        activity = self.activity_calculator.calculate(contributions_by_book, today, zone)
         if activity is None:
             return None
 
-        stats = self.stats_calculator.calculate(stretches_by_book, activity, today, zone)
+        statistics = self.statistics_calculator.calculate(
+            contributions_by_book, activity, today, zone
+        )
         books = await self._fetch_books(
             user_id, {book_id for day in activity.days for book_id in day.book_ids}
         )
-        return LibraryReadingActivityView(activity=activity, stats=stats, books=books)
+        return LibraryReadingActivityView(activity=activity, statistics=statistics, books=books)
 
     def _earliest_of_interest(self, last_read: date, today: date) -> date:
         """The first day a Reading Session could still land on the grid.
@@ -92,7 +97,7 @@ class LibraryReadingActivityQuery:
         A bound, not the window: which day the grid ends on stays the
         calculator's to decide, from the Reading Sessions this lets through.
         """
-        return min(last_read, today) - timedelta(days=WINDOW_DAYS - 1) - DATE_LINE_SLACK
+        return min(last_read, today) - timedelta(days=ACTIVITY_WINDOW_DAYS - 1) - DATE_LINE_SLACK
 
     async def _fetch_last_reading_session_start(self, user_id: UserId) -> dt | None:
         """When the reader last sat down, or ``None`` if they never have.

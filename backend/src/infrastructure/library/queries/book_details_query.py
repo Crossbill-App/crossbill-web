@@ -38,9 +38,9 @@ from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_tags
 from src.infrastructure.reading.book_bookmarks import bookmarks_in_book
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
+from src.infrastructure.reading.latest_reading_offset import latest_reading_offset_of
 from src.infrastructure.reading.orm.associations import highlight_tags
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
-from src.infrastructure.reading.reading_offset import latest_reading_offset
 from src.infrastructure.tagging.orm.tag_group_model import TagGroup as TagGroupORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
@@ -63,7 +63,7 @@ class BookDetailsQuery:
         book_row = await self._fetch_book(book_id, user_id)
         if book_row is None:
             return None
-        book, reading_offset = book_row
+        book, latest_reading_offset = book_row
 
         labels = await self.label_resolution_service.resolve_for_book(user_id, book_id)
         highlights = await self._fetch_highlight_rows(book_id, user_id)
@@ -87,8 +87,8 @@ class BookDetailsQuery:
             book_flashcards=await self._fetch_book_flashcards(book_id, user_id),
             chapters=await self._fetch_chapters(book_id, user_id, highlights, labels),
             highlight_count=len(highlights),
-            reading_offset=reading_offset,
-            progress_percent=progress_percent(reading_offset, book.total_characters),
+            latest_reading_offset=latest_reading_offset,
+            progress_percent=progress_percent(latest_reading_offset, book.total_characters),
             created_at=book.created_at,
             updated_at=book.updated_at,
             last_viewed=book.last_viewed,
@@ -99,7 +99,7 @@ class BookDetailsQuery:
     ) -> tuple[BookORM, CharacterOffset | None] | None:
         """Load the book row plus the Stop offset of its latest reading session."""
         stmt = (
-            select(BookORM, latest_reading_offset(book_id.value, user_id.value))
+            select(BookORM, latest_reading_offset_of(book_id.value, user_id.value))
             # Book.tag_groups is lazy="selectin"; the view loads groups itself.
             .options(noload(BookORM.tag_groups))
             .where(

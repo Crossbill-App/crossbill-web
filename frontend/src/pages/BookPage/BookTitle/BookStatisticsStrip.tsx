@@ -6,11 +6,11 @@ import { DEFAULT_NOTE_KINDS, noteKindOf } from '@/pages/BookPage/Notes/noteKinds
 import { formatDate } from '@/utils/date';
 import { useTranslation } from 'react-i18next';
 
-interface BookStatsStripProps {
+interface BookStatisticsStripProps {
   book: BookDetails;
 }
 
-export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
+export const BookStatisticsStrip = ({ book }: BookStatisticsStripProps) => {
   const { t } = useTranslation();
   const { data: sessionsData } = useGetBookReadingSessions(book.id, { limit: 1 });
   const { data: notesData } = useGetNotesForBook(book.id);
@@ -32,8 +32,8 @@ export const BookStatsStrip = ({ book }: BookStatsStripProps) => {
     t('common.counts.flashcards', { count: flashcardCount }),
     t('common.counts.bookmarks', { count: book.bookmarks.length }),
     t('common.counts.readingSessions', { count: sessionsData?.total ?? 0 }),
-    t('book.statsStrip.added', { date: formatDate(book.created_at) }),
-    lastReadDate ? t('book.statsStrip.lastRead', { date: lastReadDate }) : null,
+    t('book.statisticsStrip.added', { date: formatDate(book.created_at) }),
+    lastReadDate ? t('book.statisticsStrip.lastRead', { date: lastReadDate }) : null,
   ].filter(Boolean);
 
   return (

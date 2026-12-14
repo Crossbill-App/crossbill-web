@@ -22,7 +22,7 @@ def test_a_page_shown_too_briefly_reads_nothing() -> None:
 
     assert read.ranges == ()
     assert read.pages == 0
-    assert read.page_ranges == ()
+    assert read.standard_page_ranges == ()
 
 
 def test_a_page_shown_twice_counts_once() -> None:
@@ -42,21 +42,21 @@ def test_paging_back_and_forward_gives_one_range_and_a_jump_gives_a_second() -> 
         ]
     )
 
-    assert read.page_ranges == (StandardPageRange(105, 107), StandardPageRange(141, 141))
+    assert read.standard_page_ranges == (StandardPageRange(105, 107), StandardPageRange(141, 141))
     assert read.pages == 4
 
 
 def test_a_range_ending_inside_a_page_reaches_that_page() -> None:
     read = ReadText.of([shown(1400, 1600, 10)])
 
-    assert read.page_ranges == (StandardPageRange(1, 2),)
+    assert read.standard_page_ranges == (StandardPageRange(1, 2),)
 
 
 def test_ranges_on_the_same_or_next_page_show_as_one_page_range() -> None:
     read = ReadText.of([shown(0, 600, 10), shown(900, 1200, 10), shown(1600, 2000, 10)])
 
     assert len(read.ranges) == 3
-    assert read.page_ranges == (StandardPageRange(1, 2),)
+    assert read.standard_page_ranges == (StandardPageRange(1, 2),)
 
 
 def test_less_than_half_a_page_rounds_to_no_pages() -> None:

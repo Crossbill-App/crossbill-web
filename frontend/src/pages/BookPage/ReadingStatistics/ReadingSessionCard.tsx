@@ -13,10 +13,10 @@ const pagesLine = (t: TFunction, readingSession: ReadingSession) => {
   const pagesRead = t('book.statistics.readingSessionCard.pagesRead', {
     pages: countLabel(readingSession.pages_read, 'pages'),
   });
-  if (readingSession.read_ranges.length === 0) {
+  if (readingSession.standard_page_ranges.length === 0) {
     return pagesRead;
   }
-  const ranges = readingSession.read_ranges.map((pages) => pageRange(t, pages)).join(', ');
+  const ranges = readingSession.standard_page_ranges.map((pages) => pageRange(t, pages)).join(', ');
   return t('book.statistics.readingSessionCard.pagesReadIn', { pagesRead, ranges });
 };
 

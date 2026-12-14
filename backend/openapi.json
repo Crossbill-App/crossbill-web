@@ -5560,16 +5560,16 @@
       },
       "BookActivity": {
         "properties": {
-          "range_start": {
+          "window_start": {
             "type": "string",
             "format": "date",
-            "title": "Range Start",
+            "title": "Window Start",
             "description": "First day of the window the grid spans"
           },
-          "range_end": {
+          "window_end": {
             "type": "string",
             "format": "date",
-            "title": "Range End",
+            "title": "Window End",
             "description": "Last day of the window the grid spans"
           },
           "days": {
@@ -5583,12 +5583,12 @@
         },
         "type": "object",
         "required": [
-          "range_start",
-          "range_end",
+          "window_start",
+          "window_end",
           "days"
         ],
         "title": "BookActivity",
-        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a Reading Session,\noldest first, and the window the grid spans is ``range_start`` to\n``range_end`` regardless. The client fills the gaps."
+        "description": "A book's reading laid out day by day, for the activity grid.\n\nSparse on purpose: ``days`` carries only the days with a Reading Session,\noldest first, and the window the grid spans is ``window_start`` to\n``window_end`` regardless. The client fills the gaps."
       },
       "BookActivityDay": {
         "properties": {
@@ -5598,9 +5598,9 @@
             "title": "Date",
             "description": "The calendar day, in the requested timezone"
           },
-          "value": {
+          "pages": {
             "type": "integer",
-            "title": "Value",
+            "title": "Pages",
             "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
@@ -5612,7 +5612,7 @@
         "type": "object",
         "required": [
           "date",
-          "value",
+          "pages",
           "level"
         ],
         "title": "BookActivityDay",
@@ -5790,7 +5790,7 @@
             "description": "Live highlights on the book, including any that sit in no chapter",
             "default": 0
           },
-          "reading_offset": {
+          "latest_reading_offset": {
             "anyOf": [
               {
                 "type": "integer"
@@ -5799,7 +5799,7 @@
                 "type": "null"
               }
             ],
-            "title": "Reading Offset",
+            "title": "Latest Reading Offset",
             "description": "Character Offset of the latest Reading Session's Stop, or null with none"
           },
           "progress_percent": {
@@ -5956,7 +5956,7 @@
             "title": "Last Reading Session End",
             "description": "When the last Reading Session ended"
           },
-          "span_days": {
+          "reading_span_days": {
             "anyOf": [
               {
                 "type": "integer"
@@ -5965,7 +5965,7 @@
                 "type": "null"
               }
             ],
-            "title": "Span Days",
+            "title": "Reading Span Days",
             "description": "Calendar days from the first Reading Session to the last, counted inclusively in the requested timezone"
           },
           "progress_percent": {
@@ -9174,16 +9174,16 @@
       },
       "LibraryActivity": {
         "properties": {
-          "range_start": {
+          "window_start": {
             "type": "string",
             "format": "date",
-            "title": "Range Start",
+            "title": "Window Start",
             "description": "First day of the window the grid spans"
           },
-          "range_end": {
+          "window_end": {
             "type": "string",
             "format": "date",
-            "title": "Range End",
+            "title": "Window End",
             "description": "Last day of the window the grid spans"
           },
           "days": {
@@ -9205,8 +9205,8 @@
         },
         "type": "object",
         "required": [
-          "range_start",
-          "range_end",
+          "window_start",
+          "window_end",
           "days",
           "books"
         ],
@@ -9221,9 +9221,9 @@
             "title": "Date",
             "description": "The calendar day, in the requested timezone"
           },
-          "value": {
+          "pages": {
             "type": "integer",
-            "title": "Value",
+            "title": "Pages",
             "description": "Standard pages of 1,500 characters read that day"
           },
           "level": {
@@ -9243,7 +9243,7 @@
         "type": "object",
         "required": [
           "date",
-          "value",
+          "pages",
           "level",
           "book_ids"
         ],
@@ -9263,10 +9263,10 @@
             ],
             "description": "The reader's daily activity, or null when no Reading Session falls inside the window"
           },
-          "stats": {
+          "statistics": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/LibraryStats"
+                "$ref": "#/components/schemas/LibraryStatistics"
               },
               {
                 "type": "null"
@@ -9279,7 +9279,7 @@
         "title": "LibraryReadingActivityResponse",
         "description": "Schema for what every book of a reader's adds up to, day by day."
       },
-      "LibraryStats": {
+      "LibraryStatistics": {
         "properties": {
           "last_read": {
             "type": "string",
@@ -9287,14 +9287,14 @@
             "title": "Last Read",
             "description": "Most recent day with reading on the grid"
           },
-          "seconds_today": {
+          "reading_seconds_today": {
             "type": "integer",
-            "title": "Seconds Today",
+            "title": "Reading Seconds Today",
             "description": "Seconds read today, zero on a day nothing has been opened yet"
           },
-          "total_seconds": {
+          "total_reading_seconds": {
             "type": "integer",
-            "title": "Total Seconds",
+            "title": "Total Reading Seconds",
             "description": "Seconds read over the whole window"
           },
           "streak_days": {
@@ -9316,13 +9316,13 @@
         "type": "object",
         "required": [
           "last_read",
-          "seconds_today",
-          "total_seconds",
+          "reading_seconds_today",
+          "total_reading_seconds",
           "streak_days",
           "days_read",
           "books_read"
         ],
-        "title": "LibraryStats",
+        "title": "LibraryStatistics",
         "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, and over the same days."
       },
       "LocatorLocationsSchema": {
@@ -10301,12 +10301,12 @@
             "title": "Pages Read",
             "description": "Standard pages of 1,500 characters the Reading Session had on screen long enough to read, each counted once"
           },
-          "read_ranges": {
+          "standard_page_ranges": {
             "items": {
               "$ref": "#/components/schemas/StandardPageRange"
             },
             "type": "array",
-            "title": "Read Ranges",
+            "title": "Standard Page Ranges",
             "description": "The standard pages read, as ranges in book order"
           },
           "created_at": {
@@ -10333,7 +10333,7 @@
           "id",
           "reading_seconds",
           "pages_read",
-          "read_ranges",
+          "standard_page_ranges",
           "created_at",
           "highlights"
         ],

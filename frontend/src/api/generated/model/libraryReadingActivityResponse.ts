@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { LibraryActivity } from './libraryActivity.ts';
-import type { LibraryStats } from './libraryStats.ts';
+import type { LibraryStatistics } from './libraryStatistics.ts';
 
 /**
  * Schema for what every book of a reader's adds up to, day by day.
@@ -14,5 +14,5 @@ export interface LibraryReadingActivityResponse {
   /** The reader's daily activity, or null when no Reading Session falls inside the window */
   activity?: LibraryActivity | null;
   /** What that activity adds up to, or null whenever there is no activity */
-  stats?: LibraryStats | null;
+  statistics?: LibraryStatistics | null;
 }

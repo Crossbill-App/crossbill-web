@@ -22,7 +22,7 @@ from src.infrastructure.reading.schemas import (
     LibraryActivity,
     LibraryActivityDay,
     LibraryReadingActivityResponse,
-    LibraryStats,
+    LibraryStatistics,
 )
 
 router = APIRouter(prefix="/statistics", tags=["statistics"])
@@ -35,12 +35,12 @@ def _activity_schema(view: LibraryReadingActivityView | None) -> LibraryActivity
 
     activity = view.activity
     return LibraryActivity(
-        range_start=activity.range_start,
-        range_end=activity.range_end,
+        window_start=activity.window_start,
+        window_end=activity.window_end,
         days=[
             LibraryActivityDay(
                 date=day.day,
-                value=day.value,
+                pages=day.pages,
                 level=day.level,
                 book_ids=[book_id.value for book_id in day.book_ids],
             )
@@ -50,19 +50,19 @@ def _activity_schema(view: LibraryReadingActivityView | None) -> LibraryActivity
     )
 
 
-def _stats_schema(view: LibraryReadingActivityView | None) -> LibraryStats | None:
-    """Convert the read model's numbers into their response shape."""
+def _statistics_schema(view: LibraryReadingActivityView | None) -> LibraryStatistics | None:
+    """Convert the read model's statistics into their response shape."""
     if view is None:
         return None
 
-    stats = view.stats
-    return LibraryStats(
-        last_read=stats.last_read_day,
-        seconds_today=stats.seconds_today,
-        total_seconds=stats.total_seconds,
-        streak_days=stats.streak_days,
-        days_read=stats.days_read,
-        books_read=stats.books_read,
+    statistics = view.statistics
+    return LibraryStatistics(
+        last_read=statistics.last_read_day,
+        reading_seconds_today=statistics.reading_seconds_today,
+        total_reading_seconds=statistics.total_reading_seconds,
+        streak_days=statistics.streak_days,
+        days_read=statistics.days_read,
+        books_read=statistics.books_read,
     )
 
 
@@ -100,5 +100,5 @@ async def get_library_reading_activity(
     )
 
     return LibraryReadingActivityResponse(
-        activity=_activity_schema(view), stats=_stats_schema(view)
+        activity=_activity_schema(view), statistics=_statistics_schema(view)
     )

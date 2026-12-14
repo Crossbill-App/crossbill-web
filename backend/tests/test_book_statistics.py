@@ -30,9 +30,9 @@ async def add_three_days_of_paged_reading(db_session: AsyncSession, book: Book) 
 
 
 THREE_DAYS_OF_PAGES = [
-    {"date": "2024-03-01", "value": 10, "level": 1},
-    {"date": "2024-03-02", "value": 30, "level": 2},
-    {"date": "2024-03-03", "value": 60, "level": 4},
+    {"date": "2024-03-01", "pages": 10, "level": 1},
+    {"date": "2024-03-02", "pages": 30, "level": 2},
+    {"date": "2024-03-03", "pages": 60, "level": 4},
 ]
 """The grid ``add_three_days_of_paged_reading`` draws."""
 
@@ -96,7 +96,7 @@ class TestGetBookStatistics:
         assert body["average_reading_session_seconds"] == 40 * 60
         assert body["first_reading_session_start"].startswith("2024-03-01T20:00:00")
         assert body["last_reading_session_end"].startswith("2024-03-04T20:50:00")
-        assert body["span_days"] == 4
+        assert body["reading_span_days"] == 4
         assert body["progress_percent"] == 75
 
     async def test_reading_time_is_the_page_views_time_on_screen_not_the_reading_sessions_span(
@@ -128,7 +128,7 @@ class TestGetBookStatistics:
         assert body["average_reading_session_seconds"] is None
         assert body["first_reading_session_start"] is None
         assert body["last_reading_session_end"] is None
-        assert body["span_days"] is None
+        assert body["reading_span_days"] is None
         assert body["progress_percent"] is None
 
     async def test_another_users_book_is_not_found(
@@ -153,9 +153,9 @@ class TestGetBookStatistics:
     ) -> None:
         await add_sessions_either_side_of_utc_midnight(db_session, test_book)
 
-        assert (await get_statistics(client, test_book.id))["span_days"] == 2
+        assert (await get_statistics(client, test_book.id))["reading_span_days"] == 2
         helsinki = await get_statistics(client, test_book.id, {"tz": "Europe/Helsinki"})
-        assert helsinki["span_days"] == 1
+        assert helsinki["reading_span_days"] == 1
 
     async def test_an_unknown_timezone_falls_back_to_utc_rather_than_failing(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -164,7 +164,7 @@ class TestGetBookStatistics:
 
         body = await get_statistics(client, test_book.id, {"tz": "Mars/Olympus_Mons"})
 
-        assert body["span_days"] == 2
+        assert body["reading_span_days"] == 2
 
     async def test_a_timezone_no_filesystem_could_hold_falls_back_to_utc_too(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -174,7 +174,7 @@ class TestGetBookStatistics:
 
         body = await get_statistics(client, test_book.id, {"tz": "a" * 10_000})
 
-        assert body["span_days"] == 2
+        assert body["reading_span_days"] == 2
 
 
 class TestBookActivityGrid:
@@ -197,8 +197,8 @@ class TestBookActivityGrid:
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["range_end"] == "2024-03-03"
-        assert activity["range_start"] == "2023-03-05"
+        assert activity["window_end"] == "2024-03-03"
+        assert activity["window_start"] == "2023-03-05"
 
     async def test_the_grid_ends_on_the_readers_today_for_a_book_still_being_read(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -209,8 +209,8 @@ class TestBookActivityGrid:
         with readers_today(date(2024, 3, 17)):
             activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["range_end"] == "2024-03-17"
-        assert activity["range_start"] == "2023-03-19"
+        assert activity["window_end"] == "2024-03-17"
+        assert activity["window_start"] == "2023-03-19"
         assert [day["date"] for day in activity["days"]] == [
             "2024-03-01",
             "2024-03-02",
@@ -228,7 +228,7 @@ class TestBookActivityGrid:
 
         activity = (await get_statistics(client, test_book.id))["activity"]
 
-        assert activity["days"] == [{"date": "2024-03-01", "value": 20, "level": 2}]
+        assert activity["days"] == [{"date": "2024-03-01", "pages": 20, "level": 2}]
 
     async def test_a_day_that_only_flicked_past_a_page_gets_the_lightest_square(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book
@@ -243,7 +243,7 @@ class TestBookActivityGrid:
 
         assert activity["days"] == [
             *THREE_DAYS_OF_PAGES,
-            {"date": "2024-03-04", "value": 0, "level": 1},
+            {"date": "2024-03-04", "pages": 0, "level": 1},
         ]
 
     async def test_days_are_bucketed_in_the_requested_timezone(
@@ -257,7 +257,7 @@ class TestBookActivityGrid:
         ]
 
         assert [day["date"] for day in in_utc["days"]] == ["2024-03-15", "2024-03-16"]
-        assert in_helsinki["days"] == [{"date": "2024-03-16", "value": 40, "level": 2}]
+        assert in_helsinki["days"] == [{"date": "2024-03-16", "pages": 40, "level": 2}]
 
     async def test_a_book_nobody_has_opened_has_no_grid(
         self, client: AsyncClient, test_book: Book

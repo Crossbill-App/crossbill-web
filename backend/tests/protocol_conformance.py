@@ -73,8 +73,8 @@ from src.application.web_reader.protocols.web_reading_position_store import (
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
-from src.domain.reading.services.library_reading_stats_calculator import (
-    LibraryReadingStatsCalculator,
+from src.domain.reading.services.library_reading_statistics_calculator import (
+    LibraryReadingStatisticsCalculator,
 )
 from src.domain.reading.services.reading_activity_calculator import ReadingActivityCalculator
 from src.domain.reading.services.reading_statistics_calculator import ReadingStatisticsCalculator
@@ -198,7 +198,7 @@ def repositories_satisfy_their_protocols(
     _library_activity_view: LibraryReadingActivityQueryProtocol = LibraryReadingActivityQuery(
         db,
         LibraryReadingActivityCalculator(activity_calculator=ReadingActivityCalculator()),
-        LibraryReadingStatsCalculator(),
+        LibraryReadingStatisticsCalculator(),
     )
     _web_reading_position: WebReadingPositionStoreProtocol = WebReadingPositionStore(db)
 
