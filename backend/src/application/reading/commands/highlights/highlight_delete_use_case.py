@@ -26,9 +26,9 @@ class HighlightDeleteUseCase:
 
     async def delete_highlights(self, book_id: int, highlight_ids: list[int], user_id: int) -> int:
         """
-        Soft delete highlights from a book.
+        Delete highlights from a book.
 
-        This performs a soft delete by marking the highlights as deleted.
+        This marks the highlights as deleted and keeps their rows.
         A Push does not recreate a deleted highlight unless it flags it new, so
         the user's deletion persists across Syncs.
 
@@ -51,9 +51,9 @@ class HighlightDeleteUseCase:
         user_id_vo = UserId(user_id)
         highlight_ids_vo = [HighlightId(hid) for hid in highlight_ids]
 
-        # Soft delete highlights (cascades to bookmarks and flashcards). A user's highlight
+        # Delete highlights (cascades to bookmarks and flashcards). A user's highlight
         # is only ever in one of their books, so a hit needs no book check.
-        deleted_ids = await self.highlight_store.soft_delete_by_ids(
+        deleted_ids = await self.highlight_store.delete_by_ids(
             highlight_ids=highlight_ids_vo,
             user_id=user_id_vo,
             book_id=book_id_vo,
@@ -62,21 +62,21 @@ class HighlightDeleteUseCase:
             await require_book(self.book_repository, book_id_vo, user_id_vo)
             return 0
         await self.transaction.commit()
-        logger.info("highlights_soft_deleted", book_id=book_id, count=len(deleted_ids))
+        logger.info("highlights_deleted", book_id=book_id, count=len(deleted_ids))
 
         await self._delete_embeddings_for(deleted_ids)
 
         return len(deleted_ids)
 
     async def _delete_embeddings_for(self, deleted_ids: list[HighlightId]) -> None:
-        """Remove the embeddings of highlights this call actually soft deleted.
+        """Remove the embeddings of highlights this call actually deleted.
 
-        A soft delete is an UPDATE, so no foreign key cascades the embeddings
+        Deleting a highlight is an UPDATE, so no foreign key cascades the embeddings
         away; they have to be removed here. Only the IDs the store
         confirmed -- the requested IDs are unverified and could name another
         user's highlight, whose embedding must not be touched.
 
-        The soft delete has already committed by now, and the two are not one
+        The delete has already committed by now, and the two are not one
         transaction, so a failure here must not fail the user's delete. Log it
         and let the backfill sweep reconcile, as the enqueue seam does.
         """

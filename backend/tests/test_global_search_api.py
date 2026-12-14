@@ -649,7 +649,7 @@ class TestResultPaging:
     ) -> None:
         """The guarantee that deleted content never surfaces, not a safety net.
 
-        Soft-deleting a highlight leaves the row in place, so no foreign key can
+        Deleting a highlight leaves the row in place, so no foreign key can
         prune its embedding and nothing does so at the delete site: it stays
         indexed until the next backfill sweep. Here it ranks first and must
         still not be shown.

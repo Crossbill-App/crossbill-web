@@ -1,6 +1,6 @@
 """Unit tests for the Highlight aggregate's Withheld and revival state.
 
-Withholding is a second, non-destructive lifecycle alongside soft deletion:
+Withholding is a second, non-destructive lifecycle alongside deletion:
 the highlight stays on the web and only disappears from e-readers.
 """
 
@@ -48,7 +48,7 @@ def test_withholding_stamps_the_time() -> None:
     assert highlight.withheld_at is not None
 
 
-def test_withholding_does_not_soft_delete() -> None:
+def test_withholding_does_not_delete() -> None:
     highlight = _create()
 
     highlight.withhold()
@@ -65,10 +65,10 @@ def test_withholding_twice_raises() -> None:
         highlight.withhold()
 
 
-def test_soft_delete_does_not_withhold() -> None:
+def test_deleting_does_not_withhold() -> None:
     highlight = _create()
 
-    highlight.soft_delete()
+    highlight.delete()
 
     assert highlight.is_deleted() is True
     assert highlight.is_withheld() is False
@@ -82,7 +82,7 @@ def test_revive_brings_a_highlight_back_to_the_web_and_to_e_readers(
 ) -> None:
     highlight = _create()
     if deleted:
-        highlight.soft_delete()
+        highlight.delete()
     if withheld:
         highlight.withhold()
 

@@ -1,11 +1,11 @@
-"""Recolouring one highlight without repainting its neighbours.
+"""Changing the Colour of one highlight without repainting its neighbours.
 
 The colour a passage is drawn in is the highlight's own, so
 ``PATCH .../highlights/{id}/color`` changes that one highlight, and its label
 follows from the colour.
 """
 
-from typing import Any, TypedDict, Unpack
+from typing import TypedDict, Unpack
 
 from fastapi import status
 from httpx import AsyncClient, Response
@@ -17,6 +17,7 @@ from tests.conftest import (
     create_test_chapter,
     create_test_highlight,
     create_test_highlight_label,
+    labels_on_the_book_page,
 )
 from tests.readium_helpers import another_users_book
 
@@ -35,7 +36,7 @@ class Colour(TypedDict, total=False):
     drawing_style: str
 
 
-async def recolour(
+async def change_color(
     client: AsyncClient,
     book: models.Book,
     highlight: models.Highlight,
@@ -47,7 +48,7 @@ async def recolour(
 async def a_book_of_two_yellow_highlights(
     db_session: AsyncSession,
 ) -> tuple[models.Book, models.Highlight, models.Highlight]:
-    """Two passages marked with the same highlighter."""
+    """Two passages marked in the same Colour."""
     book = await create_test_book(
         db_session=db_session, user_id=DEFAULT_USER_ID, title="Two Yellows", author="A"
     )
@@ -68,52 +69,41 @@ async def a_book_of_two_yellow_highlights(
     return book, first, second
 
 
-async def drawn_highlights(client: AsyncClient, book: models.Book) -> dict[int, dict[str, Any]]:
-    """The label of every highlight of the book as the reader draws it, by id."""
-    response = await client.get(f"/api/v1/books/{book.id}")
-    assert response.status_code == status.HTTP_200_OK, response.text
-    return {
-        highlight["id"]: highlight["label"]
-        for chapter in response.json()["chapters"]
-        for highlight in chapter["highlights"]
-    }
-
-
-async def test_recolouring_one_highlight_leaves_its_neighbour_in_its_own_colour(
+async def test_changing_one_highlights_colour_leaves_its_neighbour_in_its_own_colour(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     book, first, second = await a_book_of_two_yellow_highlights(db_session)
 
-    response = await recolour(client, book, second, color="red")
+    response = await change_color(client, book, second, color="red")
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json() == {"color": "red", "text": None, "display_color": RED}
+    assert response.json() == {"color": "red", "text": None, "color_code": RED}
 
-    drawn = await drawn_highlights(client, book)
-    assert drawn[second.id] == {"color": "red", "text": None, "display_color": RED}
-    assert drawn[first.id] == {"color": "yellow", "text": None, "display_color": YELLOW}
+    drawn = await labels_on_the_book_page(client, book.id)
+    assert drawn[second.id] == {"color": "red", "text": None, "color_code": RED}
+    assert drawn[first.id] == {"color": "yellow", "text": None, "color_code": YELLOW}
 
 
-async def test_a_recolouring_outlasts_the_request(
+async def test_a_colour_change_outlasts_the_request(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     """The app shares the test's session, so a rollback discards what it left uncommitted."""
     book, first, _ = await a_book_of_two_yellow_highlights(db_session)
 
-    await recolour(client, book, first, color="red")
+    await change_color(client, book, first, color="red")
     await db_session.rollback()
 
     await db_session.refresh(first)
     assert first.color == "red"
 
 
-async def test_a_recoloured_highlight_keeps_its_drawing_style_unless_one_is_sent(
+async def test_a_highlight_whose_colour_changed_keeps_its_drawing_style_unless_one_is_sent(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     book, first, second = await a_book_of_two_yellow_highlights(db_session)
 
-    await recolour(client, book, first, color="red")
-    await recolour(client, book, second, color="red", drawing_style="strikeout")
+    await change_color(client, book, first, color="red")
+    await change_color(client, book, second, color="red", drawing_style="strikeout")
 
     await db_session.refresh(first)
     await db_session.refresh(second)
@@ -128,10 +118,10 @@ async def test_a_highlight_moved_to_a_labelled_colour_wears_that_label(
     await create_test_highlight_label(db_session, DEFAULT_USER_ID, book.id, "yellow", "Key idea")
     await create_test_highlight_label(db_session, DEFAULT_USER_ID, book.id, "red", "Disagree")
 
-    body = (await recolour(client, book, second, color="red")).json()
+    body = (await change_color(client, book, second, color="red")).json()
 
     assert body["text"] == "Disagree"
-    drawn = await drawn_highlights(client, book)
+    drawn = await labels_on_the_book_page(client, book.id)
     assert (drawn[first.id]["text"], drawn[second.id]["text"]) == ("Key idea", "Disagree")
 
 
@@ -140,7 +130,7 @@ async def test_the_colour_a_highlight_already_wears_is_no_error(
 ) -> None:
     book, _, second = await a_book_of_two_yellow_highlights(db_session)
 
-    response = await recolour(client, book, second, color="yellow")
+    response = await change_color(client, book, second, color="yellow")
 
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json()["color"] == "yellow"
@@ -152,13 +142,13 @@ async def test_a_colour_outside_the_nine_is_refused(
     book, _, second = await a_book_of_two_yellow_highlights(db_session)
 
     for colour in ("  ", "magenta"):
-        response = await recolour(client, book, second, color=colour)
+        response = await change_color(client, book, second, color=colour)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
 
-    assert (await drawn_highlights(client, book))[second.id]["color"] == "yellow"
+    assert (await labels_on_the_book_page(client, book.id))[second.id]["color"] == "yellow"
 
 
-async def test_a_highlight_of_another_book_is_not_this_books_to_recolour(
+async def test_a_highlight_of_another_book_is_not_this_books_to_change_the_colour_of(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     book, _, second = await a_book_of_two_yellow_highlights(db_session)
@@ -166,13 +156,13 @@ async def test_a_highlight_of_another_book_is_not_this_books_to_recolour(
         db_session=db_session, user_id=DEFAULT_USER_ID, title="Elsewhere", author="A"
     )
 
-    response = await recolour(client, elsewhere, second, color="red")
+    response = await change_color(client, elsewhere, second, color="red")
 
     assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert (await drawn_highlights(client, book))[second.id]["color"] == "yellow"
+    assert (await labels_on_the_book_page(client, book.id))[second.id]["color"] == "yellow"
 
 
-async def test_another_readers_highlight_is_not_ours_to_recolour(
+async def test_another_readers_highlight_is_not_ours_to_change_the_colour_of(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     theirs = await another_users_book(db_session)
@@ -180,12 +170,12 @@ async def test_another_readers_highlight_is_not_ours_to_recolour(
         db_session=db_session,
         book=theirs,
         user_id=theirs.user_id,
-        text="Not yours to recolour",
+        text="Not yours to colour",
         datetime_str="2024-01-15 14:00:00",
         color="yellow",
     )
 
-    response = await recolour(client, theirs, their_highlight, color="red")
+    response = await change_color(client, theirs, their_highlight, color="red")
 
     assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
     await db_session.refresh(their_highlight)

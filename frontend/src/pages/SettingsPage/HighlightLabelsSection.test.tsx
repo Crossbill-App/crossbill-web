@@ -4,7 +4,7 @@
  * A global label is the fallback a book shows for a colour it has not named
  * itself, so a change here has to reach the books already on screen earlier.
  */
-import { aHighlightLabel, KOREADER_HUE } from '@tests/fixtures/book';
+import { aHighlightLabel, KOREADER_COLOR_CODE } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { bookApi } from '@tests/msw/bookApi';
 import { globalHighlightLabelApi } from '@tests/msw/globalHighlightLabelApi';
@@ -82,7 +82,7 @@ test('a book already visited shows the new global label for a colour it has not 
         items: [
           aHighlightLabel({
             color: 'red',
-            display_color: KOREADER_HUE.red,
+            color_code: KOREADER_COLOR_CODE.red,
             global_label: state.labels.red ?? null,
           }),
         ],

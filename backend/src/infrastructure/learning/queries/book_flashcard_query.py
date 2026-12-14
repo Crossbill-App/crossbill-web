@@ -76,7 +76,7 @@ class BookFlashcardQuery:
         user_id: UserId,
         labels: dict[str, str],
     ) -> dict[int, FlashcardHighlightView]:
-        """Load the linked highlights the user owns that are not soft-deleted."""
+        """Load the linked highlights the user owns that are not deleted."""
         stmt = (
             select(HighlightORM)
             .options(

@@ -42,11 +42,11 @@ class ChangeHighlightColorUseCase:
         color: LabelableColor,
         drawing_style: str | None = None,
     ) -> tuple[Highlight, str | None]:
-        """Recolour one highlight, and say which label it now wears.
+        """Change the Colour of one highlight, and say which label it now wears.
 
         Args:
             book_id: The book the highlight is in.
-            highlight_id: The highlight to recolour.
+            highlight_id: The highlight whose Colour changes.
             user_id: Whose highlight it is.
             color: The colour to draw it in.
             drawing_style: The drawing style to draw it with; the highlight keeps its
@@ -69,12 +69,12 @@ class ChangeHighlightColorUseCase:
         if highlight is None or highlight.book_id != book or highlight.is_deleted():
             raise HighlightNotFoundError(highlight_id)
 
-        highlight.recolor(color, drawing_style)
+        highlight.change_color(color, drawing_style)
         [saved] = await self.highlight_store.save_all([highlight])
         await self.transaction.commit()
 
         logger.info(
-            "highlight_recoloured", book_id=book_id, highlight_id=highlight_id, color=color.value
+            "highlight_color_changed", book_id=book_id, highlight_id=highlight_id, color=color.value
         )
 
         labels = await self.label_resolution_service.resolve_for_book(user, book)

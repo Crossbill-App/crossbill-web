@@ -68,7 +68,7 @@ test('the contents keep their nesting, and say nothing rather than undefined', (
   expect(entries[0].children).toEqual([]);
 });
 
-test('a hex tint and an opacity become the rgba Readium paints with', () => {
+test('a colour code and an opacity become the rgba Readium paints with', () => {
   expect(toRgba('#f59e0b', 0.35)).toBe('rgba(245, 158, 11, 0.35)');
 });
 

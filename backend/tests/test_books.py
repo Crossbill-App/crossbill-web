@@ -124,7 +124,7 @@ async def book_with_chapter_and_highlight(db_session: AsyncSession) -> BookWithC
 
 
 @pytest.fixture
-async def book_with_soft_deleted_highlight(db_session: AsyncSession) -> BookWithHighlights:
+async def book_with_deleted_highlight(db_session: AsyncSession) -> BookWithHighlights:
     book = await create_test_book(
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
@@ -228,13 +228,13 @@ class TestDeleteBook:
 class TestDeleteHighlights:
     """Test suite for DELETE /books/:id/highlight endpoint."""
 
-    async def test_soft_deleting_highlights_removes_their_embeddings(
+    async def test_deleting_highlights_removes_their_embeddings(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
         book_with_highlights: BookWithHighlights,
     ) -> None:
-        """No FK can reach this: a soft delete is an UPDATE, so nothing cascades.
+        """No FK can reach this: deleting a highlight is an UPDATE, so nothing cascades.
 
         The use case has to remove them explicitly, or they linger in the index
         until the next backfill.
@@ -305,7 +305,7 @@ class TestDeleteHighlights:
         book_with_highlights: BookWithHighlights,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """The soft delete commits first, and the two are not one transaction.
+        """The delete commits first, and the two are not one transaction.
 
         Embedding bookkeeping must never fail a user write; the backfill sweep
         reconciles what this leaves behind. The app shares the test's session, so
@@ -337,7 +337,7 @@ class TestDeleteHighlights:
         db_session: AsyncSession,
         book_with_highlights: BookWithHighlights,
     ) -> None:
-        """Test successful soft deletion of highlights."""
+        """Test successful deletion of highlights."""
         book = book_with_highlights.book
         highlight1, highlight2 = book_with_highlights.highlights
 
@@ -352,7 +352,7 @@ class TestDeleteHighlights:
         assert data["deleted_count"] == 2
         assert "Successfully deleted 2 highlight(s)" in data["message"]
 
-        # Verify highlights were soft-deleted
+        # Verify highlights were deleted
         await db_session.refresh(highlight1)
         await db_session.refresh(highlight2)
         assert highlight1.deleted_at is not None
@@ -377,7 +377,7 @@ class TestDeleteHighlights:
         data = response.json()
         assert data["deleted_count"] == 1
 
-        # Verify only first highlight was soft-deleted
+        # Verify only first highlight was deleted
         await db_session.refresh(highlight1)
         await db_session.refresh(highlight2)
         assert highlight1.deleted_at is not None
@@ -386,11 +386,11 @@ class TestDeleteHighlights:
     async def test_delete_highlights_already_deleted(
         self,
         client: AsyncClient,
-        book_with_soft_deleted_highlight: BookWithHighlights,
+        book_with_deleted_highlight: BookWithHighlights,
     ) -> None:
-        """Test deletion of already soft-deleted highlights."""
-        book = book_with_soft_deleted_highlight.book
-        highlight = book_with_soft_deleted_highlight.highlights[0]
+        """Test deletion of already deleted highlights."""
+        book = book_with_deleted_highlight.book
+        highlight = book_with_deleted_highlight.highlights[0]
 
         payload = {"highlight_ids": [highlight.id]}
         response = await client.request(
@@ -504,14 +504,14 @@ class TestDeleteHighlights:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-class TestHighlightPushWithSoftDelete:
-    """Test suite for a highlight Push with soft-deleted highlights."""
+class TestHighlightPushWithDeletedHighlights:
+    """Test suite for a highlight Push with deleted highlights."""
 
-    async def test_a_duplicate_of_a_soft_deleted_highlight_is_not_recreated(
+    async def test_a_duplicate_of_a_deleted_highlight_is_not_recreated(
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
-        """Test that a Push does not recreate soft-deleted highlights."""
-        # Create book with soft-deleted highlight and matching ereader_book_id
+        """Test that a Push does not recreate deleted highlights."""
+        # Create book with deleted highlight and matching ereader_book_id
         book = await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
@@ -548,9 +548,9 @@ class TestHighlightPushWithSoftDelete:
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data["highlights_created"] == 0
-        assert data["highlights_skipped"] == 1  # A Duplicate of the soft-deleted highlight
+        assert data["highlights_skipped"] == 1  # A Duplicate of the deleted highlight
 
-        # Verify no new highlight was created (still only one, the soft-deleted one)
+        # Verify no new highlight was created (still only one, the deleted one)
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
         highlights = result.scalars().all()
         assert len(highlights) == 1
@@ -620,7 +620,7 @@ class TestHighlightPushWithSoftDelete:
 
 
 class TestGetBookDetails:
-    """Test suite for GET /books/:id endpoint to verify soft-delete filtering."""
+    """Test suite for GET /books/:id endpoint: deleted highlights are filtered out."""
 
     async def test_get_book_details_excludes_deleted_highlights(
         self,
@@ -628,7 +628,7 @@ class TestGetBookDetails:
         db_session: AsyncSession,
         book_with_chapter: BookWithChapter,
     ) -> None:
-        """Test that book details endpoint excludes soft-deleted highlights."""
+        """Test that book details endpoint excludes deleted highlights."""
         book, chapter = book_with_chapter
 
         # Add active and deleted highlights to the chapter

@@ -197,7 +197,7 @@ class NoteQuery:
     async def _fetch_highlights(
         self, highlight_ids: set[int], user_id: UserId
     ) -> dict[int, LinkedHighlightView]:
-        """Load the linked highlights the user owns that are not soft-deleted."""
+        """Load the linked highlights the user owns that are not deleted."""
         if not highlight_ids:
             return {}
         stmt = select(HighlightORM.id, HighlightORM.text).where(

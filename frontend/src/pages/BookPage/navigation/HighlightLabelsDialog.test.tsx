@@ -4,7 +4,7 @@
  * A name reaches every highlight of that colour in the book, which is why it
  * lives here rather than in the dialog of one highlight.
  */
-import { aHighlightLabel, KOREADER_HUE } from '@tests/fixtures/book';
+import { aHighlightLabel, KOREADER_COLOR_CODE } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { highlightLabelApi } from '@tests/msw/highlightLabelApi';
 import { expect, test } from 'vitest';
@@ -22,7 +22,7 @@ const openTheLabelsEditor = async () => {
 const aRedLabel = (overrides: Parameters<typeof aHighlightLabel>[0] = {}) =>
   aHighlightLabel({
     color: 'red',
-    display_color: KOREADER_HUE.red,
+    color_code: KOREADER_COLOR_CODE.red,
     highlight_count: 1,
     ...overrides,
   });
@@ -101,7 +101,7 @@ test('a colour whose name was cleared goes back to the global label it inherits'
 });
 
 test("a colour outside KOReader's nine takes no name, and says why", async () => {
-  highlightLabelApi([aHighlightLabel({ color: 'magenta', display_color: '#6B7280' })]);
+  highlightLabelApi([aHighlightLabel({ color: 'magenta', color_code: '#6B7280' })]);
 
   await openTheLabelsEditor();
 

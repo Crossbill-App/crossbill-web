@@ -19,7 +19,7 @@ class BookHighlightLabelView:
     """
 
     color: str
-    display_color: str
+    color_code: str
     label: str | None
     global_label: str | None
     highlight_count: int
@@ -30,7 +30,7 @@ class GlobalHighlightLabelView:
     """One labelable colour with the reader's global label for it, if they gave one."""
 
     color: str
-    display_color: str
+    color_code: str
     label: str | None
 
 

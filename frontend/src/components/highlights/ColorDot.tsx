@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 
-/** A label's or a palette colour's hue, as the small circle that stands for it. */
+/** A label's or a palette colour's colour code, as the small circle that stands for it. */
 export const ColorDot = ({ color }: { color: string }) => (
   <Box
     sx={{

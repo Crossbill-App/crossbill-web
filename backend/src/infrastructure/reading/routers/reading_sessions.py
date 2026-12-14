@@ -68,7 +68,7 @@ def _build_reading_session_schema(view: ReadingSessionView) -> ReadingSession:
                 label=HighlightLabel(
                     color=highlight.label.color,
                     text=highlight.label.text,
-                    display_color=highlight.label.display_color,
+                    color_code=highlight.label.color_code,
                 )
                 if highlight.label
                 else None,

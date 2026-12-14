@@ -160,30 +160,30 @@ class HighlightStore:
                     "highlight_note": edit.highlight_note,
                     "color": edit.color,
                     "drawing_style": edit.drawing_style,
-                    "koreader_updated_at": edit.koreader_updated_at,
+                    "ereader_updated_at": edit.ereader_updated_at,
                 }
                 for edit in edits
             ],
         )
 
-    async def soft_delete_by_ids(
+    async def delete_by_ids(
         self,
         highlight_ids: list[HighlightId],
         user_id: UserId,
         book_id: BookId,
     ) -> list[HighlightId]:
         """
-        Soft delete highlights by IDs with value objects.
+        Delete highlights by IDs with value objects.
 
         Cascades to delete bookmarks and flashcards.
 
         Args:
-            highlight_ids: List of highlight IDs to soft delete
+            highlight_ids: List of highlight IDs to delete
             user_id: User ID for authorization check
             book_id: Book ID for validation
 
         Returns:
-            The IDs actually soft deleted -- those of the requested IDs that
+            The IDs actually deleted -- those of the requested IDs that
             belong to this user's book and were still live. Callers cleaning up
             data derived from a highlight must use these, never the requested
             IDs, which are unverified and may name another user's highlight.
@@ -210,13 +210,13 @@ class HighlightStore:
         # Bulk delete all flashcards for valid highlights
         await self.db.execute(delete(FlashcardORM).where(FlashcardORM.highlight_id.in_(valid_ids)))
 
-        # Bulk soft delete all valid highlights in a single query
-        stmt_soft_delete = (
+        # Mark all valid highlights deleted in a single query
+        stmt_delete = (
             update(HighlightORM)
             .where(HighlightORM.id.in_(valid_ids))
             .values(deleted_at=datetime.now(UTC))
         )
-        await self.db.execute(stmt_soft_delete)
+        await self.db.execute(stmt_delete)
         return [HighlightId(hid) for hid in valid_ids]
 
     async def add_tag_to_highlight(

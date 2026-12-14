@@ -1,11 +1,11 @@
 import type { Highlight, HighlightLocatorResponse } from '@/api/generated/model';
 import { fromLocatorSchema } from '@/components/reader/api/apiLocators.ts';
 import type { EbookDecoration, EbookLocation } from '@/components/reader/engine/EbookReader.ts';
-import { DEFAULT_LABEL_COLOR } from '@/utils/colorUtils.ts';
+import { DEFAULT_COLOR_CODE } from '@/utils/colorUtils.ts';
 
 // The label palette is saturated enough to carry a chip, and at full strength
 // over a paragraph it is a wall rather than a highlight.
-const TINT_OPACITY = 0.35;
+const HIGHLIGHT_OPACITY = 0.35;
 
 const decorationId = (highlightId: number) => `highlight-${highlightId}`;
 
@@ -21,24 +21,24 @@ export const highlightIdFrom = (decorationId: string): number | null => {
 export const standInDecoration = (
   sequence: number,
   location: EbookLocation,
-  tint: string
+  colorCode: string
 ): EbookDecoration => ({
   id: `selection-${sequence}`,
   location,
-  tint,
-  opacity: TINT_OPACITY,
+  colorCode,
+  opacity: HIGHLIGHT_OPACITY,
 });
 
 /** A passage the engine holds on to, drawn because the browser has stopped showing it selected. */
 export const heldPassageDecoration = (location: EbookLocation): EbookDecoration => ({
   id: 'held-passage',
   location,
-  tint: DEFAULT_LABEL_COLOR,
-  opacity: TINT_OPACITY,
+  colorCode: DEFAULT_COLOR_CODE,
+  opacity: HIGHLIGHT_OPACITY,
 });
 
-const tintFor = (highlight: Highlight): string =>
-  highlight.label?.display_color ?? DEFAULT_LABEL_COLOR;
+const colorCodeFor = (highlight: Highlight): string =>
+  highlight.label?.color_code ?? DEFAULT_COLOR_CODE;
 
 /** One book's highlights as the reader draws them: those with a Locator, in their labels' colours. */
 export const highlightDecorations = (
@@ -55,8 +55,8 @@ export const highlightDecorations = (
       {
         id: decorationId(highlight_id),
         location: fromLocatorSchema(locator),
-        tint: tintFor(highlight),
-        opacity: TINT_OPACITY,
+        colorCode: colorCodeFor(highlight),
+        opacity: HIGHLIGHT_OPACITY,
       },
     ];
   });

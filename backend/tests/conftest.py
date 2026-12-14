@@ -388,7 +388,7 @@ async def plant_highlight(
     deleted: bool = False,
     chapter_id: int | None = None,
 ) -> Highlight:
-    """A highlight owned by the book's owner, soft-deleted if asked."""
+    """A highlight owned by the book's owner, deleted if asked."""
     return await create_test_highlight(
         db_session,
         book,
@@ -941,3 +941,14 @@ def at(value: object) -> dt:
     """Read a timestamp from a response."""
     assert isinstance(value, str)
     return dt.fromisoformat(value)
+
+
+async def labels_on_the_book_page(client: AsyncClient, book_id: int) -> dict[int, dict[str, Any]]:
+    """The label each of the book's highlights wears on the book page, by highlight id."""
+    response = await client.get(f"/api/v1/books/{book_id}")
+    assert response.status_code == HTTP_200_OK, response.text
+    return {
+        highlight["id"]: highlight["label"]
+        for chapter in response.json()["chapters"]
+        for highlight in chapter["highlights"]
+    }

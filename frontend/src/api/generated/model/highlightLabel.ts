@@ -14,5 +14,5 @@ export interface HighlightLabel {
   /** Resolved label text */
   text?: string | null;
   /** Hex colour the app draws the highlight in */
-  display_color: string;
+  color_code: string;
 }

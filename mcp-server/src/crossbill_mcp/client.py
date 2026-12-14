@@ -146,7 +146,7 @@ class CrossbillClient:
         return response.json()
 
     async def delete_highlights(self, book_id: int, highlight_ids: list[int]) -> dict:
-        """Soft-delete highlights so later syncs do not bring them back."""
+        """Delete highlights so later syncs do not bring them back."""
         response = await self._request(
             "DELETE",
             f"/api/v1/books/{book_id}/highlight",

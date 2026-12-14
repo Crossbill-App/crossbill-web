@@ -53,7 +53,7 @@ Your existing highlights are drawn on the page in
 
 To make a new one, select some text. A bar appears under the selection:
 
-- **Colour** picks the highlighter colour. The choices are KOReader's colours,
+- **Colour** picks the highlight colour. The choices are KOReader's colours,
   named with your labels. You can use them without KOReader.
 - **Highlight** saves the passage in that colour.
 - **Extend** lets a highlight run past the current page. Turn to where the

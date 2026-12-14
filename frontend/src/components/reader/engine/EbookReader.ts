@@ -43,7 +43,7 @@ export interface EbookDecoration {
   id: string;
   location: EbookLocation;
   /** Six-digit hex, with the hash. */
-  tint: string;
+  colorCode: string;
   opacity: number;
 }
 

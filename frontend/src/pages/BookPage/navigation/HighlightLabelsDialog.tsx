@@ -34,7 +34,7 @@ const LabelRow = ({ bookId, label }: LabelRowProps) => {
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-        <ColorDot color={label.display_color} />
+        <ColorDot color={label.color_code} />
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           {colour}
         </Typography>

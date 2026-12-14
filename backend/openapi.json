@@ -633,7 +633,7 @@
           "ereader"
         ],
         "summary": "Get Ereader Book Highlights",
-        "description": "Get every highlight of a book by its E-reader Book ID.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the e-reader has already seen.\nDeleted highlights are omitted, so an e-reader that removes what it cannot find\nhere converges on the server's set.",
+        "description": "Get every highlight of a book by its E-reader Book ID.\n\nThe server is the master copy: this returns all live highlights of the book,\nincluding ones made on other devices and ones the e-reader has already seen.\nDeleted and Withheld highlights are left out, so an e-reader that removes what it\ncannot find here converges on the server's set.",
         "operationId": "get_ereader_book_highlights",
         "security": [
           {
@@ -910,7 +910,7 @@
           "highlights"
         ],
         "summary": "Push Highlights",
-        "description": "Store a Push of one book's highlights from KOReader.\n\nAdds highlights to the book its E-reader Book ID names, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "description": "Store a Push of one book's highlights from an e-reader.\n\nAdds highlights to the book its E-reader Book ID names, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "push_highlights",
         "security": [
           {
@@ -1116,7 +1116,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Soft delete highlights from a book.\n\nThis performs a soft delete by marking the highlights as deleted, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
+        "description": "Delete highlights from a book.\n\nThis marks the highlights as deleted and keeps their rows, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -8164,9 +8164,9 @@
             "title": "Color",
             "description": "One of the nine KOReader colours, such as `yellow`"
           },
-          "display_color": {
+          "color_code": {
             "type": "string",
-            "title": "Display Color",
+            "title": "Color Code",
             "description": "Hex colour the app draws this colour in"
           },
           "label": {
@@ -8185,7 +8185,7 @@
         "type": "object",
         "required": [
           "color",
-          "display_color"
+          "color_code"
         ],
         "title": "GlobalHighlightLabel",
         "description": "One labelable colour with its global label."
@@ -8416,7 +8416,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Highlight Ids",
-            "description": "List of highlight IDs to soft delete"
+            "description": "List of highlight IDs to delete"
           }
         },
         "type": "object",
@@ -8424,7 +8424,7 @@
           "highlight_ids"
         ],
         "title": "HighlightDeleteRequest",
-        "description": "Schema for soft deleting highlights."
+        "description": "Schema for deleting highlights."
       },
       "HighlightDeleteResponse": {
         "properties": {
@@ -8473,16 +8473,16 @@
             "title": "Text",
             "description": "Resolved label text"
           },
-          "display_color": {
+          "color_code": {
             "type": "string",
-            "title": "Display Color",
+            "title": "Color Code",
             "description": "Hex colour the app draws the highlight in"
           }
         },
         "type": "object",
         "required": [
           "color",
-          "display_color"
+          "color_code"
         ],
         "title": "HighlightLabel",
         "description": "Resolved label info for a highlight."
@@ -8494,9 +8494,9 @@
             "title": "Color",
             "description": "The e-reader's name for the colour, such as `yellow`"
           },
-          "display_color": {
+          "color_code": {
             "type": "string",
-            "title": "Display Color",
+            "title": "Color Code",
             "description": "Hex colour the app draws this colour in"
           },
           "label": {
@@ -8532,7 +8532,7 @@
         "type": "object",
         "required": [
           "color",
-          "display_color",
+          "color_code",
           "highlight_count"
         ],
         "title": "HighlightLabelInBook",
@@ -8616,7 +8616,7 @@
               }
             ],
             "title": "Color",
-            "description": "Highlight color from KOReader (e.g. 'gray', 'yellow')"
+            "description": "The Colour, under KOReader's name for it (e.g. 'gray', 'yellow')"
           },
           "drawer": {
             "anyOf": [
@@ -8640,7 +8640,7 @@
               }
             ],
             "title": "Note",
-            "description": "The Highlight Note typed in KOReader"
+            "description": "The Highlight Note typed on the e-reader"
           },
           "datetime_updated": {
             "anyOf": [
@@ -8658,7 +8658,7 @@
           "is_new": {
             "type": "boolean",
             "title": "Is New",
-            "description": "True when the e-reader created this highlight after its last pull, so the server can tell a deliberate re-highlight from a stale echo. A flagged Duplicate of a Withheld highlight, or of one deleted on the web, brings that highlight back; an unflagged one leaves it gone.",
+            "description": "True when the e-reader created this highlight after its last pull, so the server can tell a revival from a stale echo. A Duplicate of a Withheld highlight, or of one deleted in Crossbill, brings that highlight back when it is set; one sent without it leaves it gone.",
             "default": false
           }
         },
@@ -8718,7 +8718,7 @@
           "highlights"
         ],
         "title": "HighlightPushRequest",
-        "description": "Schema for a Push of one book's highlights from KOReader."
+        "description": "Schema for a Push of one book's highlights from an e-reader."
       },
       "HighlightPushResponse": {
         "properties": {
@@ -9033,7 +9033,7 @@
           "gray"
         ],
         "title": "LabelableColor",
-        "description": "The nine KOReader colours: the only ones that take a label or an in-app recolouring.\n\nA Push stores whatever colour an e-reader sends; one outside this set shows in\nthe neutral colour and stays unlabelled until it joins the set. Listed in the\norder the app offers them."
+        "description": "The nine KOReader colours: the only ones that take a label or a change of Colour in the app.\n\nA Push stores whatever colour an e-reader sends; one outside this set shows in\nthe neutral colour and stays unlabelled until it joins the set. Listed in the\norder the app offers them."
       },
       "LibraryActivity": {
         "properties": {

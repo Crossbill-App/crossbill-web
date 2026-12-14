@@ -37,7 +37,7 @@ const GlobalLabelRow = ({ label }: { label: GlobalHighlightLabel }) => {
       }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <ColorDot color={label.display_color} />
+        <ColorDot color={label.color_code} />
         <Typography variant="body2">{colour}</Typography>
       </Stack>
       <LabelNameField

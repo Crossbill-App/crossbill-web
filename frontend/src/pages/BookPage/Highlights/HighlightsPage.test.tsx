@@ -160,7 +160,7 @@ test('composes date, search, tag, and label filters and shows the generic empty 
     text: 'All filters match',
     datetime: '2026-07-05T12:00:00',
     tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-    label: { color: 'yellow', text: 'Important', display_color: '#F59E0B' },
+    label: { color: 'yellow', text: 'Important', color_code: '#F59E0B' },
   });
   const searchChapters = [
     aChapter({
@@ -172,21 +172,21 @@ test('composes date, search, tag, and label filters and shows the generic empty 
           text: 'Wrong tag',
           datetime: '2026-07-05T12:00:00',
           tags: [{ id: 2, name: 'Other', tag_group_id: null }],
-          label: { color: 'yellow', display_color: '#F59E0B' },
+          label: { color: 'yellow', color_code: '#F59E0B' },
         }),
         aHighlight({
           id: 403,
           text: 'Wrong label',
           datetime: '2026-07-05T12:00:00',
           tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-          label: { color: 'red', display_color: '#EF4444' },
+          label: { color: 'red', color_code: '#EF4444' },
         }),
         aHighlight({
           id: 404,
           text: 'Wrong date',
           datetime: '2026-07-06T12:00:00',
           tags: [{ id: 1, name: 'Keep', tag_group_id: null }],
-          label: { color: 'yellow', display_color: '#F59E0B' },
+          label: { color: 'yellow', color_code: '#F59E0B' },
         }),
       ],
     }),
@@ -331,7 +331,7 @@ test('the labels section appears with a single label', async () => {
         items: [
           {
             color: 'yellow',
-            display_color: '#F59E0B',
+            color_code: '#F59E0B',
             label: 'Important',
             global_label: null,
             highlight_count: 3,
@@ -344,7 +344,7 @@ test('the labels section appears with a single label', async () => {
 
   const screen = await renderApp({ path: '/book/1/highlights' });
 
-  // One label is enough: without the section, naming or recolouring it is
+  // One label is enough: without the section, naming it or changing its Colour is
   // unreachable. Exactly, because the section's own Edit labels button matches
   // a loose "Labels" too.
   await expect.element(screen.getByText('Labels', { exact: true })).toBeVisible();

@@ -4,9 +4,9 @@ import pytest
 
 from src.domain.common.value_objects import BookId
 from src.domain.reading.value_objects.highlight_label import (
-    NEUTRAL_DISPLAY_COLOR,
+    NEUTRAL_COLOR_CODE,
     HighlightLabel,
-    display_color_for,
+    color_code_for,
     effective_labels,
 )
 
@@ -29,11 +29,11 @@ def test_a_books_label_wins_over_the_global_one_for_the_same_colour() -> None:
     [
         ("yellow", "#F59E0B"),
         ("gray", "#6B7280"),
-        ("magenta", NEUTRAL_DISPLAY_COLOR),
-        ("", NEUTRAL_DISPLAY_COLOR),
+        ("magenta", NEUTRAL_COLOR_CODE),
+        ("", NEUTRAL_COLOR_CODE),
     ],
 )
 def test_the_display_colour_comes_from_the_fixed_map_and_is_neutral_otherwise(
     color: str, shown: str
 ) -> None:
-    assert display_color_for(color) == shown
+    assert color_code_for(color) == shown

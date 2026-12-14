@@ -195,8 +195,8 @@ async def get_ereader_book_highlights(
 
     The server is the master copy: this returns all live highlights of the book,
     including ones made on other devices and ones the e-reader has already seen.
-    Deleted highlights are omitted, so an e-reader that removes what it cannot find
-    here converges on the server's set.
+    Deleted and Withheld highlights are left out, so an e-reader that removes what it
+    cannot find here converges on the server's set.
 
     \f
     Args:

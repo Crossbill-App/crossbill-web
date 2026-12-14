@@ -120,7 +120,7 @@ async def test_reading_sessions_of_another_book_are_excluded(
     assert page.total == 1
 
 
-async def test_soft_deleted_and_other_users_highlights_are_excluded(
+async def test_deleted_and_other_users_highlights_are_excluded(
     query: ReadingSessionQuery, db_session: AsyncSession, test_book: Book, other_user: User
 ) -> None:
     session = await add_session(

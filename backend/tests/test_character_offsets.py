@@ -1,4 +1,4 @@
-"""The Character Offsets the KOReader Pushes store beside the xpoints they receive.
+"""The Character Offsets the e-reader Pushes store beside the xpoints they receive.
 
 The book is ``minimal.epub``. Chapter one's text runs "Chapter One" (0-11), then
 four paragraphs of 33, 59, 33 and 46 characters starting at 11, 44, 103 and 136;
@@ -48,7 +48,7 @@ async def test_a_pushed_highlight_stores_the_characters_it_spans(
     assert offsets(await stored(db_session, PLACEABLE_TEXT)) == at(103, 135)
 
 
-async def test_recolouring_a_highlight_on_the_web_keeps_its_offsets(
+async def test_changing_a_highlights_colour_on_the_web_keeps_its_offsets(
     client: AsyncClient, plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int
 ) -> None:
     await push_ereader_highlights(

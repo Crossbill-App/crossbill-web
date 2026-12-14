@@ -109,7 +109,7 @@ class TestRecentCaptures:
         assert capture["label"] == {
             "color": "red",
             "text": "Worth returning to",
-            "display_color": "#EF4444",
+            "color_code": "#EF4444",
         }
 
     async def test_a_note_carries_its_kind_and_body(
@@ -242,7 +242,7 @@ class TestRecentCaptures:
         edited = await create_test_highlight(
             db_session, test_book, test_user.id, "marked in June", "2026-06-01 09:00:00"
         )
-        edited.koreader_updated_at = datetime(2026, 8, 31, 9, 0)  # noqa: DTZ001 - a device clock
+        edited.ereader_updated_at = datetime(2026, 8, 31, 9, 0)  # noqa: DTZ001 - a device clock
         await db_session.commit()
         await note(db_session, test_book, "A later note", datetime(2026, 7, 1, 9, 0, tzinfo=UTC))
 

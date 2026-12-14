@@ -61,7 +61,7 @@ class EmbeddingRepositoryProtocol(Protocol):
         Callers must pass ids they have already established the user owns: this
         filters on ``content_type`` and id alone.
 
-        Used by soft-delete paths, which no foreign key can reach -- a soft
+        Used where a highlight is deleted, which no foreign key can reach -- the
         delete is an ``UPDATE`` of ``deleted_at``, so the source row never leaves
         the table and the database has nothing to cascade from -- and by the job
         when a unit's source has gone entirely.

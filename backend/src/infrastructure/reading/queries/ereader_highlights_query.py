@@ -26,9 +26,9 @@ class EreaderHighlightsQuery:
     ) -> tuple[EreaderHighlightView, ...]:
         """Return the book's e-reader-visible highlights, in the order they sit in the book.
 
-        Two states withhold a highlight here. Soft deletion takes it off the web
-        as well; withholding keeps it on the web, with its flashcards
-        and bookmarks, and only stops it reaching e-readers.
+        Two states leave a highlight out here. A deleted one is gone from the web as
+        well; a Withheld one stays on the web, with its flashcards and bookmarks,
+        and only stops reaching e-readers.
 
         The statement is built here rather than at module scope: adapters are
         imported early enough that resolving relationships at import time would
@@ -41,7 +41,7 @@ class EreaderHighlightsQuery:
                 HighlightORM.start_xpoint,
                 HighlightORM.end_xpoint,
                 HighlightORM.datetime,
-                HighlightORM.koreader_updated_at,
+                HighlightORM.ereader_updated_at,
                 HighlightORM.highlight_note,
                 HighlightORM.origin_device_id,
                 ChapterORM.chapter_number,
@@ -66,7 +66,7 @@ class EreaderHighlightsQuery:
                 start_xpoint=row.start_xpoint,
                 end_xpoint=row.end_xpoint,
                 datetime=row.datetime,
-                datetime_updated=row.koreader_updated_at,
+                datetime_updated=row.ereader_updated_at,
                 chapter_number=row.chapter_number,
                 chapter_name=row.chapter_name,
                 color=row.color,

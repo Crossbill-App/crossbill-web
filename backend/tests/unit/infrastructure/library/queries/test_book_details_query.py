@@ -76,7 +76,7 @@ async def test_highlight_group_for_a_chapter_outside_the_book_is_appended(
     assert [h.text for h in view.chapters[1].highlights] == ["Stray highlight"]
 
 
-async def test_soft_deleted_highlights_are_excluded(
+async def test_deleted_highlights_are_excluded(
     query: BookDetailsQuery, db_session: AsyncSession, test_book: Book, add_chapter: AddChapter
 ) -> None:
     chapter = await add_chapter(test_book, "Chapter", chapter_number=1)
@@ -246,7 +246,7 @@ async def test_labels_come_from_the_label_resolution_service(
     assert view is not None
     label = view.chapters[0].highlights[0].label
     assert label is not None
-    assert (label.color, label.text, label.display_color) == (
+    assert (label.color, label.text, label.color_code) == (
         labelled_colour.color,
         labelled_colour.label,
         "#F59E0B",

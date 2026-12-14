@@ -11,7 +11,7 @@ from src.domain.reading import Highlight
 class EreaderEdit:
     """An edit made to a highlight on the e-reader, ready to be written.
 
-    ``koreader_updated_at`` is the e-reader's own timestamp for the edit, kept so a later
+    ``ereader_updated_at`` is the e-reader's own timestamp for the edit, kept so a later
     Push from another e-reader can be compared against it and the newer edit kept.
     """
 
@@ -19,7 +19,7 @@ class EreaderEdit:
     highlight_note: str | None
     color: str
     drawing_style: str
-    koreader_updated_at: datetime
+    ereader_updated_at: datetime
 
 
 class HighlightStoreProtocol(Protocol):
@@ -71,13 +71,13 @@ class HighlightStoreProtocol(Protocol):
         """
         ...
 
-    async def soft_delete_by_ids(
+    async def delete_by_ids(
         self,
         highlight_ids: list[HighlightId],
         user_id: UserId,
         book_id: BookId,
     ) -> list[HighlightId]:
-        """Soft delete the given highlights, returning the IDs actually deleted.
+        """Delete the given highlights, returning the IDs actually deleted.
 
         The requested IDs are unverified caller input; only the returned ones
         passed the user and book check, so only those may drive cleanup of data

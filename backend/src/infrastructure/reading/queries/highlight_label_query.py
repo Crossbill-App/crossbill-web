@@ -8,7 +8,7 @@ from src.application.reading.queries.highlight_labels import (
     GlobalHighlightLabelView,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.reading.value_objects.highlight_label import LabelableColor, display_color_for
+from src.domain.reading.value_objects.highlight_label import LabelableColor, color_code_for
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.reading.orm.highlight_label_model import HighlightLabel as HighlightLabelORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -42,7 +42,7 @@ class HighlightLabelQuery:
         return tuple(
             BookHighlightLabelView(
                 color=color,
-                display_color=display_color_for(color),
+                color_code=color_code_for(color),
                 label=book_labels.get(color),
                 global_label=global_labels.get(color),
                 highlight_count=counts[color],
@@ -56,7 +56,7 @@ class HighlightLabelQuery:
         return tuple(
             GlobalHighlightLabelView(
                 color=color.value,
-                display_color=display_color_for(color),
+                color_code=color_code_for(color),
                 label=labels.get(color),
             )
             for color in LabelableColor

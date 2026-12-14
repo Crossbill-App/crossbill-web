@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 
 class Highlight(SpanColumns, Base):
-    """Highlight model for storing KOReader highlights."""
+    """A highlight row."""
 
     __tablename__ = "highlights"
 
@@ -54,7 +54,7 @@ class Highlight(SpanColumns, Base):
     )
     # The e-reader's own wall clock, with no offset to attach it to an instant.
     datetime: Mapped[dt] = mapped_column(DateTime(timezone=False), nullable=False)
-    koreader_updated_at: Mapped[dt | None] = mapped_column(
+    ereader_updated_at: Mapped[dt | None] = mapped_column(
         DateTime(timezone=False), nullable=True
     )  # The e-reader's time of the last edit
     highlight_note: Mapped[str | None] = mapped_column(Text, nullable=True)

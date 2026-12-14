@@ -21,8 +21,8 @@ export interface ColorOption {
   color?: LabelableColor;
 }
 
-/** The colour of a highlight the server gave no display colour for. */
-export const DEFAULT_LABEL_COLOR = '#6B7280';
+/** The colour of a highlight the server gave no colour code for. */
+export const DEFAULT_COLOR_CODE = '#6B7280';
 
 type ColorName = keyof typeof en.components.colors;
 
@@ -36,7 +36,7 @@ const colorOption = (value: string, nameKey: ColorName, color?: LabelableColor):
   ...(color && { color }),
 });
 
-export const LABEL_COLORS: readonly ColorOption[] = [
+export const COLOR_OPTIONS: readonly ColorOption[] = [
   colorOption('#F59E0B', 'yellow', 'yellow'),
   colorOption('#F97316', 'orange', 'orange'),
   colorOption('#EF4444', 'red', 'red'),
@@ -49,18 +49,18 @@ export const LABEL_COLORS: readonly ColorOption[] = [
   colorOption('#10B981', 'green', 'green'),
   colorOption('#84CC16', 'olive', 'olive'),
   colorOption('#059669', 'emerald'),
-  colorOption(DEFAULT_LABEL_COLOR, 'gray', 'gray'),
+  colorOption(DEFAULT_COLOR_CODE, 'gray', 'gray'),
   colorOption('#475569', 'slate'),
 ];
 
 /** The names KOReader stores for the nine colours it offers. */
-export const LABELABLE_COLORS: readonly LabelableColor[] = LABEL_COLORS.flatMap(
+export const LABELABLE_COLORS: readonly LabelableColor[] = COLOR_OPTIONS.flatMap(
   (option) => option.color ?? []
 );
 
 /** What a KOReader colour is called before the reader names it; its own name when it is not one of the nine. */
 export const colorName = (color: string): string =>
-  LABEL_COLORS.find((option) => option.color === color)?.name ?? color;
+  COLOR_OPTIONS.find((option) => option.color === color)?.name ?? color;
 
 /** Whether a colour is one of KOReader's nine, the only ones that take a label. */
 export const isLabelableColor = (color: string): color is LabelableColor =>

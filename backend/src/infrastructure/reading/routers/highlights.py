@@ -22,7 +22,7 @@ from src.application.reading.queries.highlight_search_use_case import (
 )
 from src.core import container
 from src.domain.identity.entities.user import User
-from src.domain.reading.value_objects.highlight_label import display_color_for
+from src.domain.reading.value_objects.highlight_label import color_code_for
 from src.infrastructure.common.client_version import (
     UPGRADE_REQUIRED_RESPONSES,
     require_koreader_plugin,
@@ -77,7 +77,7 @@ async def push_highlights(
     ),
 ) -> HighlightPushResponse:
     """
-    Store a Push of one book's highlights from KOReader.
+    Store a Push of one book's highlights from an e-reader.
 
     Adds highlights to the book its E-reader Book ID names, with automatic deduplication.
     Duplicates are identified by book and highlighted text alone: a highlight's
@@ -191,9 +191,9 @@ async def delete_highlights(
     ),
 ) -> HighlightDeleteResponse:
     """
-    Soft delete highlights from a book.
+    Delete highlights from a book.
 
-    This performs a soft delete by marking the highlights as deleted, and
+    This marks the highlights as deleted and keeps their rows, and
     deletes their bookmarks and flashcards. A Push does not recreate a deleted
     highlight unless the e-reader sends it flagged ``is_new``, which brings the
     highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
@@ -243,7 +243,7 @@ async def change_highlight_color(
     \f
     Args:
         book_id: ID of the book
-        highlight_id: ID of the highlight to recolour
+        highlight_id: ID of the highlight whose Colour changes
         request: The colour, and optionally the drawing style, to draw the highlight with
         use_case: ChangeHighlightColorUseCase injected via dependency container
 
@@ -262,5 +262,5 @@ async def change_highlight_color(
         drawing_style=request.drawing_style,
     )
     return HighlightLabel(
-        color=highlight.color, text=label, display_color=display_color_for(highlight.color)
+        color=highlight.color, text=label, color_code=color_code_for(highlight.color)
     )

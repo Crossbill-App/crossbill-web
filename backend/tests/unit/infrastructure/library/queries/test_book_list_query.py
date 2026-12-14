@@ -42,7 +42,7 @@ async def stamp(
 
 
 async def add_one_of_each_countable(db_session: AsyncSession, book: Book) -> None:
-    """A live highlight, a soft-deleted one that must not be counted, and a flashcard."""
+    """A live highlight, a deleted one that must not be counted, and a flashcard."""
     await create_test_highlight(
         db_session=db_session,
         book=book,
@@ -82,7 +82,7 @@ async def test_books_are_ordered_by_title_with_zero_counts(
     assert page.total == 2
 
 
-async def test_counts_exclude_soft_deleted_highlights(
+async def test_counts_exclude_deleted_highlights(
     query: BookListQuery, db_session: AsyncSession, test_book: Book
 ) -> None:
     await add_one_of_each_countable(db_session, test_book)

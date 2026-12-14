@@ -38,8 +38,8 @@ class GenerateContentEmbeddingsUseCase:
 
         embeddable = await self._content_source.get_embeddable_many(content_type, content_ids)
 
-        # Ids missing from the result have lost their source row or had it
-        # soft-deleted, so the embedding left behind is exactly what the
+        # Ids missing from the result have a source row that is gone or
+        # marked deleted, so the embedding left behind is exactly what the
         # backfill's orphan sweep handed this slice to prune.
         missing = [content_id for content_id in content_ids if content_id not in embeddable]
         await self._repo.delete_for(content_type, missing)

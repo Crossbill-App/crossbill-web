@@ -12,7 +12,7 @@ export interface GlobalHighlightLabel {
   /** One of the nine KOReader colours, such as `yellow` */
   color: string;
   /** Hex colour the app draws this colour in */
-  display_color: string;
+  color_code: string;
   /** The global label for this colour */
   label?: string | null;
 }

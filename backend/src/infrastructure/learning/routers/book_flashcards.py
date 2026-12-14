@@ -131,7 +131,7 @@ def _highlight_schema(view: FlashcardHighlightView) -> HighlightResponseBase:
         label=HighlightLabel(
             color=view.label.color,
             text=view.label.text,
-            display_color=view.label.display_color,
+            color_code=view.label.color_code,
         )
         if view.label
         else None,

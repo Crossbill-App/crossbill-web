@@ -5,10 +5,10 @@ across module boundaries (ADR-0002), but for display fields rather than for the
 text to embed. One select per content type, plus one for the note-to-book links,
 so a page costs a fixed number of statements regardless of the limit.
 
-Each method drops hits whose source row is gone or soft-deleted. That is not a
+Each method drops hits whose source row is gone or marked deleted. That is not a
 safety net over the cascading content keys -- it is what makes "deleted content
 never surfaces" true (ADR-0002's consistency model, rule 2), and it carries real
-weight for a soft-deleted highlight, whose embedding survives until the next
+weight for a deleted highlight, whose embedding survives until the next
 backfill sweep because no foreign key can see an UPDATE of ``deleted_at``.
 """
 
@@ -63,7 +63,7 @@ class SearchHydrationQuery:
     async def highlights(
         self, hits: Sequence[SemanticSearchHit], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Hydrate highlight hits, dropping any that are gone or soft-deleted."""
+        """Hydrate highlight hits, dropping any that are gone or marked deleted."""
         matched = await self._matched(
             hits,
             lambda ids: (

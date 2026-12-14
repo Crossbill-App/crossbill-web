@@ -74,14 +74,14 @@ class HighlightPushItem(HighlightBase):
     )
     end_xpoint: str = Field(..., min_length=1, description="KOReader xpoint where it ends")
     color: str | None = Field(
-        None, description="Highlight color from KOReader (e.g. 'gray', 'yellow')"
+        None, description="The Colour, under KOReader's name for it (e.g. 'gray', 'yellow')"
     )
     drawer: str | None = Field(
         None,
         description="The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')",
     )
     highlight_note: str | None = Field(
-        None, validation_alias="note", description="The Highlight Note typed in KOReader"
+        None, validation_alias="note", description="The Highlight Note typed on the e-reader"
     )
     datetime_updated: EreaderDatetime | None = Field(
         None,
@@ -95,9 +95,9 @@ class HighlightPushItem(HighlightBase):
         False,
         description=(
             "True when the e-reader created this highlight after its last pull, so the "
-            "server can tell a deliberate re-highlight from a stale echo. A flagged "
-            "Duplicate of a Withheld highlight, or of one deleted on the web, brings that "
-            "highlight back; an unflagged one leaves it gone."
+            "server can tell a revival from a stale echo. A "
+            "Duplicate of a Withheld highlight, or of one deleted in Crossbill, brings that "
+            "highlight back when it is set; one sent without it leaves it gone."
         ),
     )
 
@@ -107,7 +107,7 @@ class HighlightLabel(BaseModel):
 
     color: str = Field(..., description="The e-reader's name for the highlight's colour")
     text: str | None = Field(None, description="Resolved label text")
-    display_color: str = Field(..., description="Hex colour the app draws the highlight in")
+    color_code: str = Field(..., description="Hex colour the app draws the highlight in")
 
 
 class HighlightResponseBase(HighlightBase):
@@ -193,7 +193,7 @@ class Highlight(HighlightResponseBase):
 
 
 class HighlightPushRequest(BaseModel):
-    """Schema for a Push of one book's highlights from KOReader."""
+    """Schema for a Push of one book's highlights from an e-reader."""
 
     ereader_book_id: EreaderBookIdField
     device_id: PushDeviceId | None = Field(
@@ -316,7 +316,7 @@ class HighlightLabelInBook(BaseModel):
     """One colour a book's highlights are drawn in, with what it is called there."""
 
     color: str = Field(..., description="The e-reader's name for the colour, such as `yellow`")
-    display_color: str = Field(..., description="Hex colour the app draws this colour in")
+    color_code: str = Field(..., description="Hex colour the app draws this colour in")
     label: str | None = Field(None, description="The book's own label for this colour")
     global_label: str | None = Field(
         None, description="The global label this colour wears while the book has none"
@@ -328,7 +328,7 @@ class GlobalHighlightLabel(BaseModel):
     """One labelable colour with its global label."""
 
     color: str = Field(..., description="One of the nine KOReader colours, such as `yellow`")
-    display_color: str = Field(..., description="Hex colour the app draws this colour in")
+    color_code: str = Field(..., description="Hex colour the app draws this colour in")
     label: str | None = Field(None, description="The global label for this colour")
 
 
@@ -356,10 +356,10 @@ class HighlightColorChange(BaseModel):
 
 
 class HighlightDeleteRequest(BaseModel):
-    """Schema for soft deleting highlights."""
+    """Schema for deleting highlights."""
 
     highlight_ids: list[int] = Field(
-        ..., min_length=1, description="List of highlight IDs to soft delete"
+        ..., min_length=1, description="List of highlight IDs to delete"
     )
 
 

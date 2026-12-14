@@ -86,7 +86,7 @@ class HighlightPushUseCase:
         ids_to_withhold: list[int] | None = None,
     ) -> HighlightPushResult:
         """
-        Store a KOReader Push of one book's highlights and withhold what it deleted.
+        Store an e-reader Push of one book's highlights and withhold what it deleted.
 
         Args:
             ereader_book_id: The book's E-reader Book ID
@@ -123,8 +123,8 @@ class HighlightPushUseCase:
             book, self.file_repository, self.book_locations_service
         )
 
-        # Before recording, so this Push's edits skip what it withholds and a flagged
-        # re-mark of it wins.
+        # Before recording, so this Push's edits skip what it withholds and a revival
+        # of it wins.
         withheld_count = await self._withhold_deleted(ids_to_withhold or [], user_id_vo, book_id)
 
         placed: list[PlacedHighlight] = []
@@ -229,7 +229,7 @@ class HighlightPushUseCase:
         """
         Carry the e-reader's Highlight Note, colour and drawing style edits onto Duplicates.
 
-        A Highlight Note or highlighter changed on the e-reader after its highlight
+        A Highlight Note, Colour or Drawing Style changed on the e-reader after its highlight
         was first pushed arrives inside a Duplicate, of which nothing else is
         stored. Two e-readers can edit the same highlight, so the newest edit wins,
         as it does in KOReader itself: the e-reader's ``datetime_updated`` (its
@@ -245,7 +245,7 @@ class HighlightPushUseCase:
 
         An applied edit takes the incoming Highlight Note, an empty one clearing
         the stored Highlight Note, and the colour and drawing style the e-reader
-        sent; where it sent none, the stored one stays. A soft-deleted highlight,
+        sent; where it sent none, the stored one stays. A deleted highlight,
         or a Withheld one, takes no edits: what the reader deleted stays as it was.
 
         Args:
@@ -263,10 +263,10 @@ class HighlightPushUseCase:
                 continue
             sent = sent_by_hash[highlight.content_hash]
 
-            incoming_edited_at = sent.koreader_updated_at or sent.device_datetime
+            incoming_ereader_updated_at = sent.ereader_updated_at or sent.device_datetime
             if self._has_recorded_device_edit(highlight):
-                stored_edited_at = highlight.koreader_updated_at or highlight.datetime
-                if incoming_edited_at <= stored_edited_at:
+                stored_ereader_updated_at = highlight.ereader_updated_at or highlight.datetime
+                if incoming_ereader_updated_at <= stored_ereader_updated_at:
                     continue
 
             edits.append(
@@ -275,7 +275,7 @@ class HighlightPushUseCase:
                     highlight_note=sent.highlight_note or None,
                     color=sent.color or highlight.color,
                     drawing_style=sent.drawing_style or highlight.drawing_style,
-                    koreader_updated_at=incoming_edited_at,
+                    ereader_updated_at=incoming_ereader_updated_at,
                 )
             )
 
@@ -286,7 +286,7 @@ class HighlightPushUseCase:
 
     @staticmethod
     def _has_recorded_device_edit(highlight: Highlight) -> bool:
-        return highlight.koreader_updated_at is not None or highlight.highlight_note is not None
+        return highlight.ereader_updated_at is not None or highlight.highlight_note is not None
 
 
 def _placed(
@@ -300,6 +300,6 @@ def _placed(
         revive=pushed.is_new,
         color=pushed.color,
         drawing_style=pushed.drawing_style,
-        koreader_updated_at=pushed.datetime_updated,
+        ereader_updated_at=pushed.datetime_updated,
         highlight_note=pushed.highlight_note,
     )

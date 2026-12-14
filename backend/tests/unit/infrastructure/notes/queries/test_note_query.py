@@ -161,7 +161,7 @@ class TestGetNote:
     async def test_missing_note_returns_none(self, query: NoteQuery) -> None:
         assert await query.get_note(NoteId(9999), UserId(DEFAULT_USER_ID)) is None
 
-    async def test_soft_deleted_highlight_keeps_its_id_but_is_not_rendered(
+    async def test_deleted_highlight_keeps_its_id_but_is_not_rendered(
         self,
         query: NoteQuery,
         db_session: AsyncSession,

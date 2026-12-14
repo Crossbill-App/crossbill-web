@@ -56,7 +56,7 @@ class GetNoteFlashcardSuggestionsUseCase:
             content_parts.append(note.body)
         for highlight_id in note.highlight_ids:
             highlight = await self.highlight_store.find_by_id(HighlightId(highlight_id), user_id_vo)
-            # Soft-deleted highlights keep their link rows but are hidden from display
+            # Deleted highlights keep their link rows but are hidden from display
             if highlight and highlight.deleted_at is None:
                 content_parts.append(highlight.text)
         content = "\n\n".join(content_parts)

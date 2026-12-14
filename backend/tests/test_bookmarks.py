@@ -421,14 +421,14 @@ class TestBookmarkCascadeDelete:
         """Test that bookmarks are deleted when highlight is deleted."""
         bookmark_id = test_bookmark.id
 
-        # Soft delete the highlight
+        # Delete the highlight
         payload = {"highlight_ids": [test_highlight.id]}
         response = await client.request(
             "DELETE", f"/api/v1/books/{test_book.id}/highlight", json=payload
         )
         assert response.status_code == status.HTTP_200_OK
 
-        # Verify bookmark was deleted when highlight was soft deleted
+        # Verify bookmark was deleted when highlight was deleted
         result = await db_session.execute(select(models.Bookmark).filter_by(id=bookmark_id))
         deleted_bookmark = result.scalar_one_or_none()
         assert deleted_bookmark is None
