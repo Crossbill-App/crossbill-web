@@ -443,7 +443,7 @@ class TestGetBookReadingSessions:
         assert session["pages_read"] == 0
         assert session["standard_page_ranges"] == []
 
-    async def test_a_reading_session_carries_its_page_views_time_on_screen_not_its_span(
+    async def test_a_reading_session_carries_its_reading_time_not_its_span(
         self,
         client: AsyncClient,
         db_session: AsyncSession,

@@ -23,9 +23,10 @@ book's EPUB therefore stays true for as long as the book exists.
 
 Every place Crossbill stores is an xpoint, with the Character Offsets derived
 from it: a Highlight's range, a Chapter's bounds, a Page View's ends, a Reading
-Session's Stop. Whatever the browser sends is placed, converted to xpoints,
-before anything is written. The one exception is the browser's stored position
-(§14), which keeps the Locator the browser sent beside the xpoint it placed at.
+Session's Stop. Whatever the Web Reader sends is placed, converted to xpoints,
+before anything is written. The one exception is the Web Reader's stored
+position (§14), which keeps the Locator the Web Reader sent beside the xpoint it
+placed at.
 
 The xpoint is the string KOReader sends back to recognise its own highlights,
 so it must survive any round trip. A Locator depends on the EPUB file it was
@@ -58,9 +59,9 @@ was.
 No table stores a Locator derived from an xpoint. The highlight Locator reads
 (`GET /books/{book_id}/highlight-locators` and
 `GET /highlights/{highlight_id}/locator`) open the book's EPUB once and derive
-each highlight's Locator from its xpoints. Resume derives the Caret Locator of a
-KOReader Stop when that Stop wins (§15). A Web Reader highlight's Locator is
-derived like any other: the one the browser sent places the selection and is
+each highlight's Locator from its xpoints. Resume derives the Caret Locator of an
+e-reader Stop when that Stop wins (§15). A Web Reader highlight's Locator is
+derived like any other: the one the Web Reader sent places the selection and is
 then discarded.
 
 A missing Locator has one meaning: the range has no single Locator. Either its
@@ -75,7 +76,7 @@ cheap.
 
 **Accepted costs.**
 
-- Each highlight-Locator read, and each resume from a KOReader Stop, parses the
+- Each highlight-Locator read, and each resume from an e-reader Stop, parses the
   book. Measured 2026-12-12 on 41 EPUBs, single cold runs: opening a book takes
   about 90 ms median and 387 ms at worst (6.9 MB); deriving every highlight's
   Locator about 2 ms median and 15 ms at worst (159 highlights). The fetch from
@@ -101,24 +102,24 @@ only the places inside it.
 - **A Locator is placed by its quote**, or by its `progression` when it has no
   text. `cssSelector` and `fragments` are ignored. Placing grades the match
   `EXACT`, `AMBIGUOUS` or `APPROXIMATE` (§5).
-- **Matching ignores whitespace.** The browser sends its selection's text as
+- **Matching ignores whitespace.** The Web Reader sends its selection's text as
   `Range.toString()` gives it, with runs of whitespace collapsed and U+FEFF
   dropped, and does not imitate the library's newline between blocks.
 - **A derived Locator** carries the rendered text with whitespace collapsed and
   one `"\n"` between blocks, a `progression` counted in characters, an `href`
   that is the container path, and a CSS selector in a narrow dialect: an id or
-  `body` at the root, `tag:nth-child(n)` below it. The browser writes its
+  `body` at the root, `tag:nth-child(n)` below it. The Web Reader writes its
   selection's selector in the same dialect, so a Locator names elements one way
   whichever side made it.
 - **New xpoints use crengine's spelling** (`div`, not `div[1]`). Compare stored
   places by their offsets, never by their strings.
 
-## §5 A browser Locator must place well enough for what it claims
+## §5 A Web Reader Locator must place well enough for what it claims
 
 Placing a Locator is not trusted because it returned. Each caller accepts only
 the grades its claim can bear:
 
-| What the browser sends | Accepted | Below that |
+| What the Web Reader sends | Accepted | Below that |
 | --- | --- | --- |
 | A new highlight | `EXACT` | Refused, 422 |
 | A Page View's ends | `EXACT` | Refused as `not_exact`, logged |
@@ -131,7 +132,7 @@ a highlight with no xpoint exists on the web and on no e-reader, and a
 low-confidence xpoint puts a guess in the canonical column that every reader of
 it would have to know about.
 
-The browser's position takes an approximate place, because a page turn's
+The Web Reader's position takes an approximate place, because a page turn's
 Locator has no text, only a `progression`. Refusing approximate places would
 refuse to record where the reader is at all, and a position slightly off costs a
 moment finding one's place. `AMBIGUOUS`, a quote found in several places, is
@@ -146,7 +147,7 @@ If an export is ever built, it is derived from the xpoint on request.
 
 Everything the Web Reader alone needs lives in `domain/web_reader/`,
 `application/web_reader/` and `infrastructure/web_reader/`: serving
-publications, the browser's stored position, the highlight Locator reads and
+publications, the Web Reader's stored position, the highlight Locator reads and
 the selection write. `reading` records what both readers report and does not
 know the Web Reader exists. The `web-reader-is-a-leaf` import contract in
 `backend/pyproject.toml` keeps every other module from importing it.
@@ -217,33 +218,34 @@ KOReader, with `device_id` `crossbill-web-reader` (`WEB_READER_DEVICE_ID`).
 Statistics, progress and the Reading Session list therefore need no case for it.
 The Reading Session sync requires a `device_id`, and both KOReader syncs refuse
 that one: on `/reading_sessions/sync`, and as a highlight's origin device.
-Nothing synced can pass for the browser.
+Nothing synced can pass for the Web Reader.
 
 `ReadingSessionRecorder` records both readers' Reading Sessions through a Store
 that never commits, and each use case commits once. Each reader places its own
 Page Views first; one that cannot be placed is a Refusal, logged as
 `refusing_page_view` with its reason.
 
-The browser sends its Page Views on the position write, and the server assigns
-each by its own time:
+The Web Reader sends its Page Views on the position write, and the server
+assigns each by its own time:
 
-- **It joins the reader's latest Reading Session from the Web Reader** of the
-  book when shown no more than `WEB_READING_SESSION_IDLE_SECONDS` (30 minutes)
-  after that Reading Session's end, and moves the end forward. Otherwise it
-  begins a new Reading Session. A write whose Page Views span a gap is split at
-  it. A write without Page Views records no Reading Session.
+- **It is assigned to the reader's latest Reading Session from the Web Reader**
+  of the book when shown no more than `WEB_READING_SESSION_IDLE_GAP_SECONDS` (30
+  minutes) after that Reading Session's end, and extends it. Otherwise it begins
+  a new Reading Session. A write whose Page Views span a gap is split at it. A
+  write without Page Views records no Reading Session.
 - **One shown before the latest Reading Session began is `late`**, and refused.
   Only two tabs writing out of order produce one.
-- **Times are the server's.** Each Page View arrives with `shown_ms_before_send`,
-  and its `shown_at` is the request's arrival minus that.
+- **Times are the server's.** Each Page View arrives with
+  `shown_ms_before_send`, and its `shown_at` is the request's arrival minus
+  that.
 - **Two tabs do not race.** The position upsert locks the reader's row for the
   book until the commit, even when it does not apply the write.
 - **A Reading Session's Stop** is where the last Page View shown starts. In the
-  Web Reader it is the last one shown in the write that grew the Reading
+  Web Reader it is the last one shown in the write that extended the Reading
   Session.
 - **A Reading Session from the Web Reader is kept from its first Page View.** A
-  Reading Session that can still grow has no moment at which it is finished. One
-  from KOReader is refused when its Page Views add up to less than
+  Reading Session that can still be extended has no moment at which it is
+  finished. One from KOReader is refused when its Page Views add up to less than
   `MINIMUM_READING_TIME_SECONDS`.
 
 Rejected:
@@ -264,15 +266,15 @@ opened and closed at once keeps its one Page View as a Reading Session.
 
 ## §11 Page Views are measured in the frame
 
-The browser measures each settled page in the frame: the first and last text on
-it, found by caret hit-testing (`caretPositionFromPoint`, or
+The Web Reader measures each settled page in the frame: the first and last text
+on it, found by caret hit-testing (`caretPositionFromPoint`, or
 `caretRangeFromPoint` where that is what the browser has), sent as two Locators
 with quotes. They are placed at `EXACT` only (§5).
 
 Readium's `progression` would be wrong exactly where it matters: it divides by
 `scrollWidth − innerWidth`, so the last page of a resource always reports 1.0,
 and the error is largest at a chapter's end, where a Chapter would cross the
-Read Chapter threshold. The browser's position keeps `progression` (§5),
+Read Chapter threshold. The Web Reader's position keeps `progression` (§5),
 because a position slightly off costs little.
 
 ## §12 Reading Time is the sum of a Reading Session's Page View durations
@@ -281,20 +283,20 @@ A Reading Session's Reading Time is the sum of its Page Views' `duration_ms`,
 derived on read. Every Page View counts, a page flicked past included; whether
 it stayed long enough to read decides only Pages Read and Chapter Coverage.
 `start_time` and `end_time` decide the day a Reading Session falls on, the order
-of Reading Sessions, resume, `content_hash` and the idle gap.
+of Reading Sessions, resume, `content_hash` and the Idle Gap.
 
 The Web Reader's durations come from the browser, so the server bounds them:
 
-- **A Web Reader Page View longer than the idle gap is refused.** KOReader likewise
-  leaves out a page left showing past its own gap. A page showing that long is
-  not being read.
+- **A Web Reader Page View longer than the Idle Gap is refused.** KOReader
+  likewise leaves out a page left showing past its own gap. A page showing that
+  long is not being read.
 - **Every Page View lasts at most a day**, and a Web Reader Page View was shown
   at most a day before its write.
 
 **Accepted costs.** A Page View that is refused takes its time with it, as does
 one the offsets recompute can no longer place. A tab the system discards while
 hidden never sends the Page View that was showing. A reader who stays on one
-visible page longer than the idle gap loses that page's time.
+visible page longer than the Idle Gap loses that page's time.
 
 ## §13 A Reading Session links the highlights made on its Page Views
 
@@ -307,20 +309,20 @@ highlight is linked too and hidden on read, so one that is Revived shows again.
 Links are made where Page Views are stored, in the same commit, so both readers
 share the rule. A highlight that reaches the server after its Reading Session's
 Page Views is not linked to that Reading Session; the plugin syncs a book's
-highlights before its Reading Sessions, and the browser sends a Page View only
-once its page has gone.
+highlights before its Reading Sessions, and the Web Reader sends a Page View
+only once its page has gone.
 
 Not by time: `highlights.datetime` is device-local time without a zone, so it
 cannot be placed inside a Reading Session's span.
 
-## §14 The browser stores its own position on two clocks
+## §14 The Web Reader stores its own position on two clocks
 
-`web_reading_positions` holds one row per reader and book: the Locator the
-browser sent, the xpoint and Character Offset it placed at, and when the reader
-was there. It is where the browser is put back to. It is not where progress is
-answered; that is the latest Reading Session's Stop (§2).
+`web_reading_positions` holds one row per reader and book: the Locator the Web
+Reader sent, the xpoint and Character Offset it placed at, and when the reader
+was there. It is where the Web Reader is put back to. It is not where progress
+is answered; that is the latest Reading Session's Stop (§2).
 
-The browser writes when it settles on a new place, when it is hidden with a
+The Web Reader writes when it settles on a new place, when it is hidden with a
 move still waiting, and when the reader leaves, with the place the book opened
 at if they never moved. Nothing the book reports while it is still opening is a
 move.
@@ -342,16 +344,17 @@ design.
 ## §15 Resume answers the Reading Position: the later of two
 
 `GET .../reading-position` answers the Reading Position, where the book should
-open, not what the browser last stored. It weighs the browser's stored position
-at its `recorded_at` against the Stop of the latest Reading Session another
-device wrote, at its `end_time`. A tie goes to the browser's position.
+open, not what the Web Reader last stored. It weighs the Web Reader's stored
+position at its `recorded_at` against the Stop of the latest Reading Session
+another device wrote, at its `end_time`. A tie goes to the Web Reader's
+position.
 
 - **Reading Sessions from the Web Reader are left out.** Nearly every position
-  write grows one, and it would often win on the server's clock against the
+  write extends one, and it would often win on the server's clock against the
   reader's own `recorded_at`, throwing over the exact position for a Reading
   Session about the same page.
 - **A synced Reading Session's times are normalised to UTC at the schema**,
   because they are compared with a browser's clock. A time sent without a UTC
   offset is read as UTC.
 - **A Stop the book no longer holds gives way.** Resume logs
-  `resume_stop_not_placed` and answers the browser's position, or none.
+  `resume_stop_not_placed` and answers the Web Reader's position, or none.

@@ -82,15 +82,17 @@ class TestCreating:
 
 
 class TestRefusal:
-    """A session is kept when its Page Views were on screen for the minimum, however long
-    it ran; otherwise the refusal says why not."""
+    """A session is kept when its Reading Time reaches the minimum, however long it
+    ran; otherwise the refusal says why not."""
 
     def test_a_reading_session_whose_page_views_lasted_exactly_the_minimum_is_kept(self) -> None:
         session = created_from(shown(3, seconds=60), shown(4, seconds=60))
 
         assert isinstance(session, ReadingSession)
 
-    def test_a_reading_session_that_ran_long_with_too_little_on_screen_is_too_short(self) -> None:
+    def test_a_reading_session_that_ran_long_with_too_little_reading_time_is_too_short(
+        self,
+    ) -> None:
         session = created_from(shown(3, seconds=119.999), end_time=LATER)
 
         assert session == ReadingSessionRefusal.TOO_SHORT

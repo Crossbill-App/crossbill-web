@@ -96,8 +96,8 @@ when it started and ended, its Page Views, and its Stop. The pages can lie
 anywhere in the book and in any order, so a session has no range from start to
 end. An e-reader sends each session whole, in a Push. The Web Reader's
 sessions are stored while they happen: each Page View it sends is _assigned_
-to a session: it _extends_ the latest session if it was shown within the gap
-that separates two Reading Sessions, and otherwise _begins_ a new one.
+to a session: it _extends_ the latest session if it was shown within the Idle
+Gap of that session's end, and otherwise _begins_ a new one.
 _Avoid_: session (bare — see AI Chat Session), sitting; join, grow, add (say
 assign, extend)
 
@@ -173,9 +173,15 @@ _Avoid_: page turn, page visit, seen page, screen
 **Reading Time**:
 How long a Reading Session's Page Views were on screen, summed, however briefly
 each stayed. Not the span from the session's start to its end, which can include
-time with no page on screen. A page left on screen longer than the gap that
-separates two Reading Sessions adds nothing: nobody was reading it.
+time with no page on screen. A page left on screen longer than the Idle Gap
+adds nothing: nobody was reading it.
 _Avoid_: duration, session length
+
+**Idle Gap**:
+The longest pause after a Web Reader Reading Session's end that still lets a
+Page View extend it; one shown later begins a new session. It is also the
+longest a Web Reader Page View may stay on screen: a longer one is refused.
+_Avoid_: timeout, idle time, session gap
 
 **Chapter Coverage**:
 How much of a Chapter's own text — not its sub-chapters' — the reader has had
@@ -219,8 +225,9 @@ Duplicate Highlight marked again on purpose revives the stored one.
 _Avoid_: skipped, repeat, copy
 
 **Push**:
-One request in which an e-reader sends Crossbill a Book's Highlights, a Book's
-Reading Sessions, or the Flashcard Reviews and suspends made on the e-reader.
+One request in which a Device sends Crossbill what it recorded. An e-reader
+sends a Book's Highlights, a Book's Reading Sessions, or the Flashcard Reviews
+and suspends made on it; the Web Reader sends the Page Views it showed.
 What Crossbill refuses of a Push is logged, and the rest is stored.
 _Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
 
