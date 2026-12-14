@@ -52,7 +52,7 @@ THE_SAME_TWICE = "The lantern went out at midnight"
 
 MINIMAL_EPUB_LENGTH = CharacterOffset(272)
 
-IDLE_SECONDS = 1800
+IDLE_GAP_SECONDS = 1800
 START = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 
 
@@ -549,7 +549,7 @@ async def test_a_reading_session_stops_where_the_last_page_shown_starts_though_t
     assert details["latest_reading_offset"] == 44
 
 
-@pytest.mark.parametrize(("gap", "sessions"), [(IDLE_SECONDS, 1), (IDLE_SECONDS + 1, 2)])
+@pytest.mark.parametrize(("gap", "sessions"), [(IDLE_GAP_SECONDS, 1), (IDLE_GAP_SECONDS + 1, 2)])
 async def test_page_views_extend_the_latest_reading_session_up_to_the_idle_gap_after_it_ended(
     client: AsyncClient,
     db_session: AsyncSession,
@@ -710,7 +710,7 @@ async def test_a_page_view_shown_at_no_possible_time_refuses_the_write(
 async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the_idle_gap(
     client: AsyncClient, db_session: AsyncSession, a_minute_in: models.Book, clock: Clock
 ) -> None:
-    gap_ms = IDLE_SECONDS * 1000
+    gap_ms = IDLE_GAP_SECONDS * 1000
     await send(
         client,
         a_minute_in,
@@ -721,7 +721,7 @@ async def test_a_page_view_counts_only_if_it_stayed_on_screen_no_longer_than_the
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [gap_ms, 40_000]
     response = await client.get(f"/api/v1/books/{a_minute_in.id}/reading_sessions")
     (session,) = response.json()["items"]
-    assert session["reading_seconds"] == IDLE_SECONDS + 40
+    assert session["reading_seconds"] == IDLE_GAP_SECONDS + 40
 
 
 # The default Page View shows chapter one's characters [44, 182).
