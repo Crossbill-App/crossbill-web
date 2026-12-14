@@ -1,7 +1,7 @@
 import type {
   HighlightLocatorResponse,
   PositionList,
-  ResumePositionResponse,
+  ReadingPositionResponse,
   WebPublicationManifest,
 } from '@/api/generated/model';
 
@@ -70,7 +70,7 @@ export const aPositionList = (overrides: Partial<PositionList> = {}): PositionLi
 });
 
 /** The answer for a book nobody has opened anywhere. */
-export const nowhereToResume = (): ResumePositionResponse => ({
+export const noReadingPosition = (): ReadingPositionResponse => ({
   locator: null,
   source: null,
   recorded_at: null,
@@ -83,9 +83,9 @@ export const nowhereToResume = (): ResumePositionResponse => ({
  * Deliberately not where the book would open on its own, so that a test seeing
  * chapter two is seeing the Reading Position rather than a default.
  */
-export const aResumePosition = (
-  overrides: Partial<ResumePositionResponse> = {}
-): ResumePositionResponse => ({
+export const aReadingPosition = (
+  overrides: Partial<ReadingPositionResponse> = {}
+): ReadingPositionResponse => ({
   locator: {
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',

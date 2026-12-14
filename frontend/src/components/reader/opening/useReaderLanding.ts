@@ -10,7 +10,7 @@ import { useGetHighlightLocator } from '@/api/generated/highlights/highlights.ts
 import type {
   ChapterWithHighlights,
   HighlightLocatorResponse,
-  ResumePositionResponse,
+  ReadingPositionResponse,
 } from '@/api/generated/model';
 import { useGetReadingPosition } from '@/api/generated/readium/readium.ts';
 import { fromLocatorSchema, fromWebReaderLocator } from '@/components/reader/api/apiLocators.ts';
@@ -56,8 +56,8 @@ export interface ReaderLanding {
 
 // No locator is an ordinary book nobody has read, which is not worth a word. A
 // query that errored arrives here too.
-const landingFrom = (stored: ResumePositionResponse | undefined): ReaderLanding => ({
-  locator: stored?.locator ? fromWebReaderLocator(stored.locator) : null,
+const landingFrom = (readingPosition: ReadingPositionResponse | undefined): ReaderLanding => ({
+  locator: readingPosition?.locator ? fromWebReaderLocator(readingPosition.locator) : null,
   chapter: null,
 });
 
@@ -85,7 +85,7 @@ export const useReaderLanding = (
   target: ReaderTarget | null,
   chapters: ChapterWithHighlights[] | undefined
 ): ReaderLanding | undefined => {
-  const resume = useGetReadingPosition(bookId, {
+  const readingPosition = useGetReadingPosition(bookId, {
     query: { ...LANDING_QUERY, enabled: target === null },
   });
   const jump = useGetHighlightLocator(target?.kind === 'highlight' ? target.id : 0, {
@@ -93,9 +93,9 @@ export const useReaderLanding = (
   });
   const answer =
     target === null
-      ? resume.isPending
+      ? readingPosition.isPending
         ? undefined
-        : landingFrom(resume.data)
+        : landingFrom(readingPosition.data)
       : // Either kind of jump wants the book's chapters: they are what it falls
         // back to, and for a chapter they are the jump itself.
         chapters === undefined || (target.kind === 'highlight' && jump.isPending)

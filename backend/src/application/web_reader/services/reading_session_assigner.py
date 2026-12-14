@@ -74,7 +74,7 @@ class ReadingSessionAssigner:
     ) -> None:
         if not page_views:
             return
-        # Held until the commit, so that two writes cannot both find no Reading Session
+        # Held until the commit, so that two Pushes cannot both find no Reading Session
         # to extend and each begin one.
         await self.book_lock.lock(book_id, user_id)
         latest = await self.recorder.find_latest(book_id, user_id, WEB_READER_DEVICE_ID)

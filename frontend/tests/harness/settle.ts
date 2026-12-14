@@ -28,10 +28,10 @@ export const afterTheAnswersRender = async (client: QueryClient, { held = 0 } = 
  *
  * A reader leaving a book sends its Page Views with a `keepalive` fetch sent
  * from the unmount itself, outside any query client. Waiting on that request
- * is what lands the write on the handlers of the test that made it, and what
- * lets a test prove that no such write went out.
+ * is what lands the Push on the handlers of the test that made it, and what
+ * lets a test prove that no such Push went out.
  */
-export const unmountAndAwaitItsWrites = async (unmount: () => void = cleanup) => {
+export const unmountAndAwaitItsPushes = async (unmount: () => void = cleanup) => {
   const sent: Promise<Response>[] = [];
   const realFetch = window.fetch;
   window.fetch = (...args) => {

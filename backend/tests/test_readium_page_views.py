@@ -1,11 +1,11 @@
-"""The Web Reader's Page View write, and the Reading Sessions its Page Views are assigned to.
+"""The Web Reader's Page View Push, and the Reading Sessions its Page Views are assigned to.
 
 ``minimal.epub`` is the book throughout. Its chapter one holds the same sentence
 twice, which is what makes an ambiguous quote observable, and each chapter holds one
 sentence that occurs nowhere else.
 
-Every write is driven through an overridden ``reader_now``: a Page View's time is
-counted back from the moment its write arrives.
+Every Push is driven through an overridden ``reader_now``: a Page View's time is
+counted back from the moment its Push arrives.
 """
 
 from collections.abc import Iterator
@@ -122,14 +122,14 @@ def clock(client: AsyncClient) -> Iterator[Clock]:
     del app.dependency_overrides[reader_now]
 
 
-async def write(
+async def push(
     client: AsyncClient, book: models.Book, page_views: list[dict[str, Any]]
 ) -> Response:
     return await client.post(url(book.id), json={"page_views": page_views})
 
 
 async def send(client: AsyncClient, book: models.Book, page_views: list[dict[str, Any]]) -> None:
-    response = await write(client, book, page_views)
+    response = await push(client, book, page_views)
     assert response.status_code == status.HTTP_204_NO_CONTENT, response.text
     assert response.content == b""
 
@@ -205,7 +205,7 @@ async def test_a_reading_session_stops_where_the_last_page_shown_starts_though_t
     assert details["latest_reading_offset"] == 44
 
 
-async def test_the_book_resumes_at_the_stop_of_the_page_views_last_written(
+async def test_the_book_resumes_at_the_stop_of_the_page_views_last_pushed(
     client: AsyncClient, readable_book: models.Book, clock: Clock
 ) -> None:
     await send(client, readable_book, [page_view(30_000, 10_000), in_chapter_two(10_000, 10_000)])
@@ -239,7 +239,7 @@ async def test_page_views_extend_the_latest_reading_session_up_to_the_idle_gap_a
 async def test_a_page_view_shown_before_the_latest_reading_session_began_is_refused(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book, clock: Clock
 ) -> None:
-    """Another tab's write began a session since: the late Page View is assigned to none."""
+    """Another tab's Push began a session since: the late Page View is assigned to none."""
     await send(client, readable_book, [page_view(10_000, 10_000)])
     clock.advance(1)
 
@@ -252,8 +252,8 @@ async def test_a_page_view_shown_before_the_latest_reading_session_began_is_refu
     assert refusals_of_page_views(logs) == ["late"]
 
 
-class WriterAheadOnTheBook:
-    """The book lock, held by another write that commits the Reading Session it began
+class PushAheadOnTheBook:
+    """The book lock, held by another Push that commits the Reading Session it began
     while this one waits."""
 
     def __init__(self, db_session: AsyncSession, book: models.Book) -> None:
@@ -274,31 +274,31 @@ class WriterAheadOnTheBook:
 
 
 @pytest.fixture
-def writer_ahead(
+def push_ahead(
     db_session: AsyncSession, readable_book: models.Book
-) -> Iterator[WriterAheadOnTheBook]:
+) -> Iterator[PushAheadOnTheBook]:
     from src.core import container  # noqa: PLC0415
 
-    writer = WriterAheadOnTheBook(db_session, readable_book)
-    container.shared.book_lock.override(writer)
+    push_ahead_lock = PushAheadOnTheBook(db_session, readable_book)
+    container.shared.book_lock.override(push_ahead_lock)
     try:
-        yield writer
+        yield push_ahead_lock
     finally:
         container.shared.book_lock.reset_override()
 
 
-async def test_a_write_waiting_on_the_book_extends_the_reading_session_the_write_ahead_began(
+async def test_a_push_waiting_on_the_book_extends_the_reading_session_the_push_ahead_began(
     client: AsyncClient,
     db_session: AsyncSession,
     readable_book: models.Book,
     clock: Clock,
-    writer_ahead: WriterAheadOnTheBook,
+    push_ahead: PushAheadOnTheBook,
 ) -> None:
-    """Two writes that both read no Reading Session before either commits would begin
+    """Two Pushes that both read no Reading Session before either commits would begin
     two; the lock is taken before the latest one is read."""
     await send(client, readable_book, [page_view(30_000, 20_000)])
 
-    assert writer_ahead.locked == [(BookId(readable_book.id), UserId(readable_book.user_id))]
+    assert push_ahead.locked == [(BookId(readable_book.id), UserId(readable_book.user_id))]
     [session] = await stored_sessions(db_session, readable_book)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [20_000]
     assert as_aware(session.start_time) == START - timedelta(minutes=1)
@@ -326,7 +326,7 @@ async def test_a_page_view_without_an_exact_placement_at_both_ends_is_refused(
 
 
 @pytest.mark.parametrize("body", [{"page_views": []}, {}])
-async def test_a_write_without_page_views_is_refused(
+async def test_a_push_without_page_views_is_refused(
     client: AsyncClient,
     db_session: AsyncSession,
     readable_book: models.Book,
@@ -387,14 +387,14 @@ async def test_a_page_view_whose_last_words_come_before_its_first_is_refused(
 
 
 @pytest.mark.parametrize("shown_ms_before_send", [10**18, -(10**18)])
-async def test_a_page_view_shown_at_no_possible_time_refuses_the_write(
+async def test_a_page_view_shown_at_no_possible_time_refuses_the_push(
     client: AsyncClient,
     db_session: AsyncSession,
     readable_book: models.Book,
     clock: Clock,
     shown_ms_before_send: int,
 ) -> None:
-    response = await write(client, readable_book, [page_view(shown_ms_before_send, 500)])
+    response = await push(client, readable_book, [page_view(shown_ms_before_send, 500)])
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
     assert await stored_sessions(db_session, readable_book) == []
@@ -442,7 +442,7 @@ async def test_a_page_shown_again_links_its_highlights_once(
     assert await session_highlights(client, readable_book) == {session.id: ["Starts at 60"]}
 
 
-async def test_a_write_reads_the_book_once(
+async def test_a_push_reads_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
     clock: Clock,
@@ -465,7 +465,7 @@ async def test_a_book_whose_file_cannot_be_read_stores_nothing(
     book = await create_test_book(db_session=db_session, user_id=test_user.id, title="Broken")
     await store_epub(db_session, book, storage_dir, epub, "broken.epub")
 
-    response = await write(client, book, [page_view(50_000, 40_000)])
+    response = await push(client, book, [page_view(50_000, 40_000)])
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, response.text
     assert await stored_sessions(db_session, book) == []
@@ -476,7 +476,7 @@ async def test_another_users_book_is_not_found(
 ) -> None:
     theirs = await another_users_book(db_session)
 
-    response = await write(client, theirs, [page_view(50_000, 40_000)])
+    response = await push(client, theirs, [page_view(50_000, 40_000)])
 
     assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
     assert response.json()["error"] == "not_found"
@@ -492,6 +492,6 @@ async def test_the_publication_cookie_alone_is_refused(
     )
     present(browser_client, token.value)
 
-    response = await write(browser_client, book, [page_view(50_000, 40_000)])
+    response = await push(browser_client, book, [page_view(50_000, 40_000)])
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text

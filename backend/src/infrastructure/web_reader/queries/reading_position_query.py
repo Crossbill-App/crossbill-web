@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from src.application.web_reader.queries.resume_position import LatestStop, ResumableBook
+from src.application.web_reader.queries.reading_position import BookWithLatestStop, LatestStop
 from src.domain.common.value_objects import XPoint
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -13,13 +13,15 @@ from src.infrastructure.reading.orm.reading_session_model import (
 )
 
 
-class ResumePositionQuery:
+class ReadingPositionQuery:
     """Reads the Stop of the reader's latest Reading Session of a book, from any device."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def resumable_book(self, book_id: BookId, user_id: UserId) -> ResumableBook | None:
+    async def book_with_latest_stop(
+        self, book_id: BookId, user_id: UserId
+    ) -> BookWithLatestStop | None:
         """Return the book and its latest Stop, or ``None`` if the user has no such book."""
         candidate = aliased(ReadingSessionORM)
         latest_reading_session_id = (
@@ -55,4 +57,4 @@ class ResumePositionQuery:
                 device_id=row.device_id,
             )
         )
-        return ResumableBook(ebook_file=row.ebook_file, latest_stop=latest_stop)
+        return BookWithLatestStop(ebook_file=row.ebook_file, latest_stop=latest_stop)

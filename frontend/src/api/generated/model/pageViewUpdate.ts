@@ -7,7 +7,7 @@
 import type { WebReaderLocatorSchema } from './webReaderLocatorSchema.ts';
 
 /**
- * One Page View the reader saw since the last accepted write (ADR-0004 §11).
+ * One Page View the reader saw since the last accepted Push (ADR-0004 §11).
  */
 export interface PageViewUpdate {
   /** A quote of the first words on screen, with their cssSelector */

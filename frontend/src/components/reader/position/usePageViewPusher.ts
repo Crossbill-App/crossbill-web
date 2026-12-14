@@ -2,14 +2,14 @@
  * Sends the Page Views of one book while the reader is open.
  *
  * Hand `opened` once the book is on screen and `pageViewShown` every Page View,
- * and it decides when to send. A failed write is swallowed: the reader is
- * reading, and the Page Views it carried go with the next write.
+ * and it decides when to send. A failed Push is swallowed: the reader is
+ * reading, and the Page Views it carried go with the next Push.
  *
  * Nothing here resets when `bookId` changes: the shell is keyed by book, so a
  * different book is a different component with its own state.
  */
 import type { PageViewPush } from '@/api/generated/model';
-import { postPageViews } from '@/api/generated/readium/readium.ts';
+import { pushPageViews } from '@/api/generated/readium/readium.ts';
 import { getAccessToken } from '@/api/token-manager.ts';
 import { pageViewsUrl } from '@/components/reader/api/readiumUrls.ts';
 import type { EbookPageText } from '@/components/reader/engine/EbookReader.ts';
@@ -17,11 +17,11 @@ import { pageViewLog, pageViewUpdates } from '@/components/reader/position/pageV
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // A page turn is not a decision to stop reading, and someone flicking through a
-// chapter would otherwise send a write per page.
-const WRITE_DEBOUNCE_MS = 5_000;
+// chapter would otherwise send a Push per page.
+const PUSH_DEBOUNCE_MS = 5_000;
 
 /** The Page Views of one book, sent as the reader goes. */
-export const usePageViewWriter = (bookId: number) => {
+export const usePageViewPusher = (bookId: number) => {
   // Whether the book is open and being read, so that a book that never came
   // up, or one already closed, is not closed again.
   const readingRef = useRef(false);
@@ -31,13 +31,13 @@ export const usePageViewWriter = (bookId: number) => {
   const send = useCallback(
     (departing: boolean) => {
       clearTimeout(timerRef.current);
-      const batch = pageViews.take();
-      if (batch.length === 0) return;
-      const body: PageViewPush = { page_views: pageViewUpdates(batch, performance.now()) };
-      // Only a write that landed has delivered its Page Views.
-      const giveBack = () => pageViews.giveBack(batch);
+      const taken = pageViews.take();
+      if (taken.length === 0) return;
+      const body: PageViewPush = { page_views: pageViewUpdates(taken, performance.now()) };
+      // Only a Push that landed has delivered its Page Views.
+      const giveBack = () => pageViews.giveBack(taken);
       if (!departing) {
-        void postPageViews(bookId, body).catch(giveBack);
+        void pushPageViews(bookId, body).catch(giveBack);
         return;
       }
       // `keepalive` is the only kind of request a page is allowed to leave
@@ -84,7 +84,7 @@ export const usePageViewWriter = (bookId: number) => {
       send(true);
     };
     document.addEventListener('visibilitychange', flushIfHidden);
-    // Closing the tab or reloading unmounts nothing, so the last write is sent here.
+    // Closing the tab or reloading unmounts nothing, so the last Push is sent here.
     window.addEventListener('pagehide', close);
     // A page brought back from the back-forward cache was closed by its pagehide.
     const reopen = (event: PageTransitionEvent) => {
@@ -105,7 +105,7 @@ export const usePageViewWriter = (bookId: number) => {
       pageViews.pageViewShown(pageView);
       if (!readingRef.current) return;
       clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => send(false), WRITE_DEBOUNCE_MS);
+      timerRef.current = setTimeout(() => send(false), PUSH_DEBOUNCE_MS);
     },
     [pageViews, send]
   );

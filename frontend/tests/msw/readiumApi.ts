@@ -3,12 +3,12 @@ import type {
   HighlightLocatorResponse,
   PageViewPush,
   PositionList,
-  ResumePositionResponse,
+  ReadingPositionResponse,
   SelectionHighlightCreate,
   WebPublicationManifest,
 } from '@/api/generated/model';
 import { delay, http, HttpResponse } from 'msw';
-import { aManifest, aPositionList, nowhereToResume } from '../fixtures/publication';
+import { aManifest, aPositionList, noReadingPosition } from '../fixtures/publication';
 import { aHold } from './hold';
 
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
@@ -122,22 +122,24 @@ const RESOURCES: Record<string, { body: string; type: string } | undefined> = {
 };
 
 /**
- * Where the reader resumes from, and every Page View write.
+ * Where the reader resumes from, and every Page View Push.
  *
- * The reader writes debounced and again on the way out, so a test asserts on
- * `writes` rather than on a spy: what matters is what reached the server.
+ * The reader pushes debounced and again on the way out, so a test asserts on
+ * `pushes` rather than on a spy: what matters is what reached the server.
  * Register these after `readiumApi()`, which MSW resolves newest first.
  */
-export const resumeAndPageViewsApi = (stored: ResumePositionResponse = nowhereToResume()) => {
-  const writes: PageViewPush[] = [];
+export const readingPositionAndPageViewsApi = (
+  readingPosition: ReadingPositionResponse = noReadingPosition()
+) => {
+  const pushes: PageViewPush[] = [];
   const handlers = [
-    http.get(POSITION_PATH, () => HttpResponse.json(stored)),
+    http.get(POSITION_PATH, () => HttpResponse.json(readingPosition)),
     http.post(PAGE_VIEWS_PATH, async ({ request }) => {
-      writes.push((await request.json()) as PageViewPush);
+      pushes.push((await request.json()) as PageViewPush);
       return new HttpResponse(null, { status: 204 });
     }),
   ];
-  return { handlers, writes };
+  return { handlers, pushes };
 };
 
 /**
@@ -263,9 +265,9 @@ export const readiumApi = ({
   }),
   // An open reader asks where to resume and sends the Page Views it shows, so
   // every test that opens one meets these whether or not it is about them.
-  // `resumeAndPageViewsApi` is the version with a place to resume from and a
-  // memory of what was written.
-  ...resumeAndPageViewsApi().handlers,
+  // `readingPositionAndPageViewsApi` is the version with a place to resume from and a
+  // memory of what was pushed.
+  ...readingPositionAndPageViewsApi().handlers,
   // And it asks where the book's highlights are, whether or not the test is about
   // them; `highlightLocatorsApi` with items is the version that has some.
   ...highlightLocatorsApi(),

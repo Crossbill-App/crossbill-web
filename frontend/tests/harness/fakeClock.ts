@@ -18,11 +18,11 @@ export const fakeTheClock = () => {
   });
 };
 
-/** The clock moved on until one write has landed. */
-export const expectAWriteOnceTheDebounceRunsOut = (writes: unknown[]) =>
+/** The clock moved on until one Push has landed. */
+export const expectAPushOnceTheDebounceRunsOut = (pushes: unknown[]) =>
   expect
     .poll(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
-      return writes.length;
+      return pushes.length;
     })
     .toBe(1);

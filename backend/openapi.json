@@ -4679,7 +4679,7 @@
           "readium"
         ],
         "summary": "Get Reading Position",
-        "description": "Get where the Web Reader should open this book, whichever device was there last.\n\nThe answer is where the reader's latest Reading Session of the book stopped,\nfrom the Web Reader or an e-reader, as a Locator derived from the book's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the write: the publication cookie is a credential for a\nbook's files and stays one.",
+        "description": "Get where the Web Reader should open this book, whichever device was there last.\n\nThe answer is where the reader's latest Reading Session of the book stopped,\nfrom the Web Reader or an e-reader, as a Locator derived from the book's EPUB.\n\nAlways an object, never null: a book nobody has opened is an ordinary state.\nA book that does not exist, or belongs to another user, answers 404.\n\nBearer-only, like the Push: the publication cookie is a credential for a\nbook's files and stays one.",
         "operationId": "get_reading_position",
         "security": [
           {
@@ -4703,7 +4703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResumePositionResponse"
+                  "$ref": "#/components/schemas/ReadingPositionResponse"
                 }
               }
             }
@@ -4729,9 +4729,9 @@
         "tags": [
           "readium"
         ],
-        "summary": "Post Page Views",
+        "summary": "Push Page Views",
         "description": "Record the Page Views the reader saw, in the Reading Sessions their times put them in.\n\nBearer-only, though the publication cookie's path scope contains this route: the\ncookie is a read credential and stays one. The Page Views go to real Reading\nSessions, which is how Web Reader reading reaches the progress bar, the reading\nstatistics and the reading-position read. A Page View that is refused leaves the\nrest stored and the answer a 204.",
-        "operationId": "post_page_views",
+        "operationId": "push_page_views",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -9826,7 +9826,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Page Views",
-            "description": "Each extends the reader's latest Reading Session when shown within the idle gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the idle gap, or that was shown before the latest Reading Session began, is refused."
+            "description": "Each extends the reader's latest Reading Session when shown within the Idle Gap after it ended, and otherwise begins one. One that cannot be placed, that stayed on screen longer than the Idle Gap, or that was shown before the latest Reading Session began, is refused."
           }
         },
         "type": "object",
@@ -9834,7 +9834,7 @@
           "page_views"
         ],
         "title": "PageViewPush",
-        "description": "The Page Views the Web Reader showed since its last accepted write."
+        "description": "The Page Views the Web Reader showed since its last accepted Push."
       },
       "PageViewPushItem": {
         "properties": {
@@ -9901,7 +9901,7 @@
           "duration_ms"
         ],
         "title": "PageViewUpdate",
-        "description": "One Page View the reader saw since the last accepted write (ADR-0004 \u00a711)."
+        "description": "One Page View the reader saw since the last accepted Push (ADR-0004 \u00a711)."
       },
       "PaginatedResponse_BookWithHighlightCount_": {
         "properties": {
@@ -10083,6 +10083,57 @@
         ],
         "title": "RatingPreviews",
         "description": "When the flashcard would next be due after each rating given now."
+      },
+      "ReadingPositionResponse": {
+        "properties": {
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebReaderLocatorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingPositionSource"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which reader recorded the Reading Session resumed from -- 'web' for the Web Reader, 'ereader' for an e-reader. Null when the book has been read nowhere."
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At",
+            "description": "When that Reading Session ended"
+          }
+        },
+        "type": "object",
+        "title": "ReadingPositionResponse",
+        "description": "Where the Web Reader should open a book, whichever device was there last.\n\nRead it as: navigate to ``locator`` if there is one; otherwise start at the\nbeginning."
+      },
+      "ReadingPositionSource": {
+        "type": "string",
+        "enum": [
+          "web",
+          "ereader"
+        ],
+        "title": "ReadingPositionSource",
+        "description": "Which reader recorded the Reading Session being resumed from."
       },
       "ReadingSession": {
         "properties": {
@@ -10606,57 +10657,6 @@
         "type": "object",
         "title": "RefreshTokenRequest",
         "description": "Request body for refresh token (used by plugins)."
-      },
-      "ResumePositionResponse": {
-        "properties": {
-          "locator": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WebReaderLocatorSchema"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Where to open the book, in the coordinates the manifest publishes, or null when there is nowhere to resume to"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ResumeSource"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Which reader recorded the Reading Session resumed from -- 'web' for the Web Reader, 'ereader' for an e-reader. Null when the book has been read nowhere."
-          },
-          "recorded_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recorded At",
-            "description": "When that Reading Session ended"
-          }
-        },
-        "type": "object",
-        "title": "ResumePositionResponse",
-        "description": "Where the web reader should open a book, whichever device was there last.\n\nRead it as: navigate to ``locator`` if there is one; otherwise start at the\nbeginning."
-      },
-      "ResumeSource": {
-        "type": "string",
-        "enum": [
-          "web",
-          "ereader"
-        ],
-        "title": "ResumeSource",
-        "description": "Which reader recorded the Reading Session being resumed from."
       },
       "SearchBookRef": {
         "properties": {

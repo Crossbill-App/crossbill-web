@@ -31,8 +31,8 @@ import type {
   HTTPValidationError,
   PageViewPush,
   PositionList,
+  ReadingPositionResponse,
   ReadiumSession,
-  ResumePositionResponse,
   WebPublicationManifest,
 } from '../model';
 
@@ -582,12 +582,12 @@ export function useGetReadiumPositionsSuspense<
  * Always an object, never null: a book nobody has opened is an ordinary state.
  * A book that does not exist, or belongs to another user, answers 404.
  *
- * Bearer-only, like the write: the publication cookie is a credential for a
+ * Bearer-only, like the Push: the publication cookie is a credential for a
  * book's files and stays one.
  * @summary Get Reading Position
  */
 export const getReadingPosition = (bookId: number, signal?: AbortSignal) => {
-  return axiosInstance<ResumePositionResponse>({
+  return axiosInstance<ReadingPositionResponse>({
     url: `/api/v1/readium/books/${bookId}/reading-position`,
     method: 'GET',
     signal,
@@ -804,9 +804,9 @@ export function useGetReadingPositionSuspense<
  * Sessions, which is how Web Reader reading reaches the progress bar, the reading
  * statistics and the reading-position read. A Page View that is refused leaves the
  * rest stored and the answer a 204.
- * @summary Post Page Views
+ * @summary Push Page Views
  */
-export const postPageViews = (bookId: number, pageViewPush: PageViewPush, signal?: AbortSignal) => {
+export const pushPageViews = (bookId: number, pageViewPush: PageViewPush, signal?: AbortSignal) => {
   return axiosInstance<void>({
     url: `/api/v1/readium/books/${bookId}/page-views`,
     method: 'POST',
@@ -816,25 +816,25 @@ export const postPageViews = (bookId: number, pageViewPush: PageViewPush, signal
   });
 };
 
-export const getPostPageViewsMutationKey = () => ['postPageViews'] as const;
+export const getPushPageViewsMutationKey = () => ['pushPageViews'] as const;
 
-export const getPostPageViewsMutationOptions = <
+export const getPushPageViewsMutationOptions = <
   TError = HTTPValidationError | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof postPageViews>>,
+    Awaited<ReturnType<typeof pushPageViews>>,
     TError,
-    PostPageViewsMutationVariables,
+    PushPageViewsMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof postPageViews>>,
+  Awaited<ReturnType<typeof pushPageViews>>,
   TError,
-  PostPageViewsMutationVariables,
+  PushPageViewsMutationVariables,
   TContext
 > => {
-  const mutationKey = getPostPageViewsMutationKey();
+  const mutationKey = getPushPageViewsMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -842,42 +842,42 @@ export const getPostPageViewsMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof postPageViews>>,
-    PostPageViewsMutationVariables
+    Awaited<ReturnType<typeof pushPageViews>>,
+    PushPageViewsMutationVariables
   > = (props) => {
     const { bookId, data } = props ?? {};
 
-    return postPageViews(bookId, data);
+    return pushPageViews(bookId, data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type PostPageViewsMutationResult = NonNullable<Awaited<ReturnType<typeof postPageViews>>>;
-export type PostPageViewsMutationBody = PageViewPush;
-export type PostPageViewsMutationError = HTTPValidationError | void;
-export type PostPageViewsMutationVariables = { bookId: number; data: PageViewPush };
+export type PushPageViewsMutationResult = NonNullable<Awaited<ReturnType<typeof pushPageViews>>>;
+export type PushPageViewsMutationBody = PageViewPush;
+export type PushPageViewsMutationError = HTTPValidationError | void;
+export type PushPageViewsMutationVariables = { bookId: number; data: PageViewPush };
 
 /**
- * @summary Post Page Views
+ * @summary Push Page Views
  */
-export const usePostPageViews = <TError = HTTPValidationError | void, TContext = unknown>(
+export const usePushPageViews = <TError = HTTPValidationError | void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof postPageViews>>,
+      Awaited<ReturnType<typeof pushPageViews>>,
       TError,
-      PostPageViewsMutationVariables,
+      PushPageViewsMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof postPageViews>>,
+  Awaited<ReturnType<typeof pushPageViews>>,
   TError,
-  PostPageViewsMutationVariables,
+  PushPageViewsMutationVariables,
   TContext
 > => {
-  return useMutation(getPostPageViewsMutationOptions(options), queryClient);
+  return useMutation(getPushPageViewsMutationOptions(options), queryClient);
 };
 /**
  * Get one file of a book's publication, unchanged.

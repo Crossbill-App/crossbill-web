@@ -1,7 +1,7 @@
 import type {
   PageViewPush,
   PositionList,
-  ResumePositionResponse,
+  ReadingPositionResponse,
   WebPublicationManifest,
 } from '@/api/generated/model';
 import { ReadiumReader } from '@/components/reader/engine/readium/ReadiumReader.ts';
@@ -14,14 +14,14 @@ import {
   aHighlightWithNoLocator,
   aManifest,
   aPassage,
-  aResumePosition,
-  nowhereToResume,
+  aReadingPosition,
+  noReadingPosition,
   PASSAGE_SELECTOR,
 } from '@tests/fixtures/publication';
-import { expectAWriteOnceTheDebounceRunsOut, fakeTheClock } from '@tests/harness/fakeClock';
+import { expectAPushOnceTheDebounceRunsOut, fakeTheClock } from '@tests/harness/fakeClock';
 import { drawnOn, drawnRanges } from '@tests/harness/paintedHighlights';
 import { renderApp } from '@tests/harness/renderApp';
-import { afterTheAnswersRender, unmountAndAwaitItsWrites } from '@tests/harness/settle';
+import { afterTheAnswersRender, unmountAndAwaitItsPushes } from '@tests/harness/settle';
 import {
   endOf,
   paragraphsOnThePage,
@@ -40,8 +40,8 @@ import {
   highlightLocatorApi,
   highlightLocatorsApi,
   LINK_INTO_THE_BOOK,
+  readingPositionAndPageViewsApi,
   readiumApi,
-  resumeAndPageViewsApi,
 } from '@tests/msw/readiumApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -102,9 +102,9 @@ const watchTheEngine = () => {
 
 afterEach(async () => {
   // Unmounted here rather than by the global teardown: the reader sends its
-  // Page Views on its way out, and that write has to land on this test's
+  // Page Views on its way out, and that Push has to land on this test's
   // handlers rather than on the next test's.
-  await unmountAndAwaitItsWrites();
+  await unmountAndAwaitItsPushes();
 });
 
 test('the book navigation offers to read the book', async () => {
@@ -720,20 +720,20 @@ test('an appearance of values we do not offer opens the book on the defaults', a
 const aBookRecordingPageViews = async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi());
-  const api = resumeAndPageViewsApi();
+  const api = readingPositionAndPageViewsApi();
   worker.use(...api.handlers);
   const requests: Request[] = [];
-  // Answering nothing passes the write on to the handler that stores it.
+  // Answering nothing passes the Push on to the handler that stores it.
   worker.use(
     http.post(PAGE_VIEWS_PATH, ({ request }) => {
       requests.push(request);
     })
   );
   const screen = await openTheBook();
-  return { screen, writes: api.writes, requests };
+  return { screen, pushes: api.pushes, requests };
 };
 
-/** A page read and the reader closed again, well inside the write debounce. */
+/** A page read and the reader closed again, well inside the Push debounce. */
 const readAPageAndLeave = async (screen: Screen) => {
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
@@ -746,31 +746,31 @@ const hrefsOf = (push: PageViewPush) => push.page_views.map((view) => view.start
 
 test('turning a page in the reader sends the Page View it ended', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookRecordingPageViews();
+  const { screen, pushes } = await aBookRecordingPageViews();
   // The page on screen is still being read, so opening the book sends nothing.
   await vi.advanceTimersByTimeAsync(10_000);
-  expect(writes).toHaveLength(0);
+  expect(pushes).toHaveLength(0);
 
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
 
-  await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(hrefsOf(writes[0])).toEqual(['resources/OEBPS/chapter1.xhtml']);
+  await expectAPushOnceTheDebounceRunsOut(pushes);
+  expect(hrefsOf(pushes[0])).toEqual(['resources/OEBPS/chapter1.xhtml']);
 });
 
 test('closing the reader sends the Page Views read', async () => {
-  const { screen, writes } = await aBookRecordingPageViews();
+  const { screen, pushes } = await aBookRecordingPageViews();
 
   await readAPageAndLeave(screen);
 
-  await expect.poll(() => writes.length).toBe(1);
-  expect(hrefsOf(writes[0])).toEqual([
+  await expect.poll(() => pushes.length).toBe(1);
+  expect(hrefsOf(pushes[0])).toEqual([
     'resources/OEBPS/chapter1.xhtml',
     'resources/OEBPS/chapter2.xhtml',
   ]);
 });
 
-test('the departing write carries the access token', async () => {
+test('the departing Push carries the access token', async () => {
   const { screen, requests } = await aBookRecordingPageViews();
 
   await readAPageAndLeave(screen);
@@ -789,13 +789,16 @@ test('the departing write carries the access token', async () => {
 const LOST_THE_READING_POSITION =
   "Couldn't open the book where you left off, so it opened at the start.";
 
-const aBookResumingAt = async (stored: ResumePositionResponse, positions?: PositionList) => {
+const aBookResumingAt = async (
+  readingPosition: ReadingPositionResponse,
+  positions?: PositionList
+) => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi(positions ? { positions } : {}));
-  const resume = resumeAndPageViewsApi(stored);
-  worker.use(...resume.handlers);
+  const api = readingPositionAndPageViewsApi(readingPosition);
+  worker.use(...api.handlers);
   const screen = await renderApp({ path: '/book/1/read' });
-  return { screen, writes: resume.writes };
+  return { screen, pushes: api.pushes };
 };
 
 /**
@@ -817,27 +820,27 @@ const expectTheApology = (screen: Screen) =>
     .toBeVisible();
 
 test('a book opens where the reader left off', async () => {
-  const { screen } = await aBookResumingAt(aResumePosition(), aDetailedPositionList());
+  const { screen } = await aBookResumingAt(aReadingPosition(), aDetailedPositionList());
 
   await expectHalfwayThroughChapterTwo(screen);
 });
 
 test('the page the book opened at is sent as a Page View once the reader reads on', async () => {
   fakeTheClock();
-  const { screen, writes } = await aBookResumingAt(aResumePosition());
+  const { screen, pushes } = await aBookResumingAt(aReadingPosition());
   await expectChapterTwo(screen);
   await vi.advanceTimersByTimeAsync(10_000);
-  expect(writes).toHaveLength(0);
+  expect(pushes).toHaveLength(0);
 
   await screen.getByRole('button', { name: 'Next page' }).click();
 
-  await expectAWriteOnceTheDebounceRunsOut(writes);
-  expect(hrefsOf(writes[0])).toEqual(['resources/OEBPS/chapter2.xhtml']);
+  await expectAPushOnceTheDebounceRunsOut(pushes);
+  expect(hrefsOf(pushes[0])).toEqual(['resources/OEBPS/chapter2.xhtml']);
 });
 
 test('a place in a chapter the book no longer has costs the Reading Position, not the book', async () => {
   const { screen } = await aBookResumingAt(
-    aResumePosition({
+    aReadingPosition({
       locator: {
         href: 'resources/OEBPS/chapter9.xhtml',
         type: 'application/xhtml+xml',
@@ -853,8 +856,8 @@ test('a place in a chapter the book no longer has costs the Reading Position, no
 test('a book reopened in the same tab honours where another device left off', async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
-  let stored: ResumePositionResponse = nowhereToResume();
-  worker.use(http.get(POSITION_PATH, () => HttpResponse.json(stored)));
+  let readingPosition: ReadingPositionResponse = noReadingPosition();
+  worker.use(http.get(POSITION_PATH, () => HttpResponse.json(readingPosition)));
 
   const screen = await renderApp({ path: '/book/1/read' });
   await expectProgress(screen, '0%');
@@ -862,7 +865,7 @@ test('a book reopened in the same tab honours where another device left off', as
   await expect.element(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();
 
   // The reader carries on elsewhere while the book is shut here.
-  stored = aResumePosition();
+  readingPosition = aReadingPosition();
   await screen.getByRole('link', { name: 'Read', exact: true }).click();
 
   // The answer this tab already has is the stale one, and it comes back as
@@ -874,7 +877,7 @@ test('a book reopened in the same tab honours where another device left off', as
 test('a book that would not load keeps the reader their place for the retry', async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
-  worker.use(...resumeAndPageViewsApi(aResumePosition()).handlers);
+  worker.use(...readingPositionAndPageViewsApi(aReadingPosition()).handlers);
   worker.use(
     http.get(MANIFEST_PATH, () => new HttpResponse(null, { status: 503 }), { once: true })
   );
@@ -891,7 +894,7 @@ test('a book that would not load keeps the reader their place for the retry', as
 });
 
 test('a book nobody has read opens at the start and says nothing', async () => {
-  const { screen } = await aBookResumingAt(nowhereToResume());
+  const { screen } = await aBookResumingAt(noReadingPosition());
 
   await expectProgress(screen, '0%');
   await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
@@ -900,13 +903,13 @@ test('a book nobody has read opens at the start and says nothing', async () => {
 test('coming back to the tab leaves the reader where they were reading', async () => {
   worker.use(...aReadableBook());
   worker.use(...readiumApi());
-  let stored: ResumePositionResponse = nowhereToResume();
-  worker.use(http.get(POSITION_PATH, () => HttpResponse.json(stored)));
+  let readingPosition: ReadingPositionResponse = noReadingPosition();
+  worker.use(http.get(POSITION_PATH, () => HttpResponse.json(readingPosition)));
   const screen = await openTheBook();
   await screen.getByRole('button', { name: 'Next page' }).click();
   await expectProgress(screen, '50%');
   // Somewhere else by now, so a second answer would have somewhere to move the book.
-  stored = aResumePosition();
+  readingPosition = aReadingPosition();
   const asked = watchTheEngine();
 
   window.dispatchEvent(new Event('focus'));
@@ -926,17 +929,17 @@ const aBookMarkedAtThePassage = () => {
   const highlights = [aHighlight({ id: 302, text: DRAWN_TEXT })];
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
-  const resume = resumeAndPageViewsApi(aResumePosition());
-  worker.use(...resume.handlers);
+  const api = readingPositionAndPageViewsApi(aReadingPosition());
+  worker.use(...api.handlers);
   worker.use(...highlightLocatorsApi([aPassage(302)]));
   worker.use(...highlightLocatorApi([aPassage(302)]));
-  return resume.writes;
+  return api.pushes;
 };
 
 const aJumpToAPassage = async () => {
-  const writes = aBookMarkedAtThePassage();
+  const pushes = aBookMarkedAtThePassage();
   const screen = await renderApp({ path: '/book/1/read?highlightId=302' });
-  return { screen, writes };
+  return { screen, pushes };
 };
 
 // The page readout cannot tell: opening at the progression alone lands a page short

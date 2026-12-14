@@ -1,8 +1,8 @@
-"""Pydantic shapes for the Page Views the Web Reader sends and the place it resumes at.
+"""Pydantic shapes for the Page Views the Web Reader sends and its Reading Position.
 
 The Locator here is the navigator's own document rather than the derived one
 ``locator_schemas`` serves, so every field is optional and the JSON keys are Readium's
-camelCase. The resume answer goes out in the same shape, which is why the aliases work
+camelCase. The Reading Position goes out in the same shape, which is why the aliases work
 in both directions.
 """
 
@@ -11,7 +11,7 @@ from math import isfinite
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
-from src.application.web_reader.queries.resume_position import ResumeSource
+from src.application.web_reader.queries.reading_position import ReadingPositionSource
 
 
 class WebReaderLocatorTextSchema(BaseModel):
@@ -82,7 +82,7 @@ SHOWN_MS_BEFORE_SEND_BOUND = 10 * 365 * 24 * 60 * 60 * 1000
 
 
 class PageViewUpdate(BaseModel):
-    """One Page View the reader saw since the last accepted write (ADR-0004 §11)."""
+    """One Page View the reader saw since the last accepted Push (ADR-0004 §11)."""
 
     start: WebReaderLocatorSchema = Field(
         ..., description="A quote of the first words on screen, with their cssSelector"
@@ -100,22 +100,22 @@ class PageViewUpdate(BaseModel):
 
 
 class PageViewPush(BaseModel):
-    """The Page Views the Web Reader showed since its last accepted write."""
+    """The Page Views the Web Reader showed since its last accepted Push."""
 
     page_views: list[PageViewUpdate] = Field(
         ...,
         min_length=1,
         description=(
-            "Each extends the reader's latest Reading Session when shown within the idle "
-            "gap after it ended, and otherwise begins one. One that cannot be placed, that "
-            "stayed on screen longer than the idle gap, or that was shown before the latest "
+            "Each extends the reader's latest Reading Session when shown within the Idle "
+            "Gap after it ended, and otherwise begins one. One that cannot be placed, that "
+            "stayed on screen longer than the Idle Gap, or that was shown before the latest "
             "Reading Session began, is refused."
         ),
     )
 
 
-class ResumePositionResponse(BaseModel):
-    """Where the web reader should open a book, whichever device was there last.
+class ReadingPositionResponse(BaseModel):
+    """Where the Web Reader should open a book, whichever device was there last.
 
     Read it as: navigate to ``locator`` if there is one; otherwise start at the
     beginning.
@@ -128,7 +128,7 @@ class ResumePositionResponse(BaseModel):
             "or null when there is nowhere to resume to"
         ),
     )
-    source: ResumeSource | None = Field(
+    source: ReadingPositionSource | None = Field(
         None,
         description=(
             "Which reader recorded the Reading Session resumed from -- 'web' for the Web "
