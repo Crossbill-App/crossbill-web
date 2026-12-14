@@ -7,7 +7,7 @@ import { DialogToolbar } from '@/components/dialogs/DialogToolbar.tsx';
 import { AIFeature } from '@/components/features/AIFeature.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
-import { AIIcon, ChatIcon, LinkIcon, QuizIcon, RegenerateIcon } from '@/theme/Icons.tsx';
+import { AIIcon, DiscussionIcon, LinkIcon, QuizIcon, RegenerateIcon } from '@/theme/Icons.tsx';
 import { copyUrlWithSearchParam } from '@/utils/clipboard.ts';
 import { CircularProgress } from '@mui/material';
 import { useState } from 'react';
@@ -91,10 +91,10 @@ export const ChapterToolbar = ({
             icon={<QuizIcon />}
           />
           <AIActionButton
-            text={t('structure.chapterDetail.toolbar.chatAboutChapter')}
+            text={t('structure.chapterDetail.toolbar.discussChapter')}
             onClick={onStartDiscussion}
             iconOnly
-            icon={<ChatIcon />}
+            icon={<DiscussionIcon />}
           />
           {isPending ? (
             <CircularProgress size={24} sx={{ m: '4px' }} />

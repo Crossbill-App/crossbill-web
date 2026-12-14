@@ -2,7 +2,7 @@ import { SendIcon } from '@/theme/Icons.tsx';
 import { Box, IconButton, InputAdornment, TextField } from '@mui/material';
 import { useCallback } from 'react';
 
-interface ChatInputProps {
+interface AIChatMessageInputProps {
   value: string;
   placeholder: string;
   onChange: (value: string) => void;
@@ -11,14 +11,14 @@ interface ChatInputProps {
   sendDisabled: boolean;
 }
 
-export const ChatInput = ({
+export const AIChatMessageInput = ({
   value,
   placeholder,
   onChange,
   onSend,
   disabled,
   sendDisabled,
-}: ChatInputProps) => {
+}: AIChatMessageInputProps) => {
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' && !e.shiftKey) {

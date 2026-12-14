@@ -7,24 +7,24 @@ import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithToolti
 import { NoteAddIcon } from '@/theme/Icons.tsx';
 import { markdownStyles } from '@/theme/theme';
 
-export interface ChatMessage {
+export interface AIChatMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
-interface ChatMessageListProps {
-  messages: ChatMessage[];
+interface AIChatMessageListProps {
+  messages: AIChatMessage[];
   isLoading: boolean;
   error: string | null;
   onSaveNote?: (content: string) => void;
 }
 
-export const ChatMessageList = ({
+export const AIChatMessageList = ({
   messages,
   isLoading,
   error,
   onSaveNote,
-}: ChatMessageListProps) => {
+}: AIChatMessageListProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export const ChatMessageList = ({
               {onSaveNote && (
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
                   <IconButtonWithTooltip
-                    label={t('structure.chapterDetail.chat.saveAsNote')}
+                    label={t('structure.chapterDetail.aiChatSession.saveAsNote')}
                     onClick={() => onSaveNote(msg.content)}
                     icon={<NoteAddIcon fontSize="small" />}
                   />

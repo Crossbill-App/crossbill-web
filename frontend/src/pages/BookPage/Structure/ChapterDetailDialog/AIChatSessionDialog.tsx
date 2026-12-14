@@ -4,47 +4,49 @@ import { useTranslation } from 'react-i18next';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 
-import { AIChatSessionError } from './chat/AIChatSessionError.tsx';
-import { ChatInput } from './chat/ChatInput.tsx';
-import { type ChatMessage, ChatMessageList } from './chat/ChatMessageList.tsx';
-import type { ChatVariant } from './chatVariants.ts';
+import { AIChatMessageInput } from './aiChatSession/AIChatMessageInput.tsx';
+import { type AIChatMessage, AIChatMessageList } from './aiChatSession/AIChatMessageList.tsx';
+import { AIChatSessionError } from './aiChatSession/AIChatSessionError.tsx';
+import type { AIChatSessionVariant } from './aiChatSessionVariants.ts';
 
-interface ChatDialogProps {
+interface AIChatSessionDialogProps {
   open: boolean;
   onClose: () => void;
   chapterId: number;
   chapterName: string;
-  variant: ChatVariant;
+  variant: AIChatSessionVariant;
   onSaveNote?: (content: string) => void;
 }
 
 /** Wrapper that remounts inner content each time the dialog opens, giving fresh state. */
-export const ChatDialog = ({
+export const AIChatSessionDialog = ({
   open,
   onClose,
   chapterId,
   chapterName,
   variant,
   onSaveNote,
-}: ChatDialogProps) => {
+}: AIChatSessionDialogProps) => {
   const title = <CommonDialogTitle>{variant.title(chapterName)}</CommonDialogTitle>;
 
   return (
     <CommonDialog open={open} onClose={onClose} maxWidth="md" title={title}>
-      {open && <ChatContent chapterId={chapterId} variant={variant} onSaveNote={onSaveNote} />}
+      {open && (
+        <AIChatSessionContent chapterId={chapterId} variant={variant} onSaveNote={onSaveNote} />
+      )}
     </CommonDialog>
   );
 };
 
-interface ChatContentProps {
+interface AIChatSessionContentProps {
   chapterId: number;
-  variant: ChatVariant;
+  variant: AIChatSessionVariant;
   onSaveNote?: (content: string) => void;
 }
 
-const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
+const AIChatSessionContent = ({ chapterId, variant, onSaveNote }: AIChatSessionContentProps) => {
   const { t } = useTranslation();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [aiChatSessionId, setAIChatSessionId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
         setMessages([{ role: 'assistant', content: data.message }]);
       },
       onError: () => {
-        setError(t('structure.chapterDetail.chat.error'));
+        setError(t('structure.chapterDetail.aiChatSession.error'));
       },
     },
   });
@@ -78,7 +80,7 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
           }
           return prev;
         });
-        setError(t('structure.chapterDetail.chat.error'));
+        setError(t('structure.chapterDetail.aiChatSession.error'));
       },
     },
   });
@@ -113,13 +115,13 @@ const ChatContent = ({ chapterId, variant, onSaveNote }: ChatContentProps) => {
         isCreating={isCreating}
         onRetry={handleRetryCreate}
       />
-      <ChatMessageList
+      <AIChatMessageList
         messages={messages}
         isLoading={isSending}
         error={error}
         onSaveNote={onSaveNote}
       />
-      <ChatInput
+      <AIChatMessageInput
         value={input}
         placeholder={variant.inputPlaceholder()}
         onChange={setInput}
