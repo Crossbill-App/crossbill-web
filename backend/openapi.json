@@ -9285,7 +9285,7 @@
             "type": "string",
             "format": "date",
             "title": "Last Read",
-            "description": "Most recent day with reading on the grid"
+            "description": "The day the latest Reading Session in the window ended"
           },
           "reading_seconds_today": {
             "type": "integer",

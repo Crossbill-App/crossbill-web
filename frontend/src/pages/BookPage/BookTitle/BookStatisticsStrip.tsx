@@ -23,7 +23,7 @@ export const BookStatisticsStrip = ({ book }: BookStatisticsStripProps) => {
   ).length;
 
   const latestSession = sessionsData?.items[0];
-  const lastReadDate = latestSession ? formatDate(latestSession.start_time) : null;
+  const lastReadDate = latestSession ? formatDate(latestSession.end_time) : null;
 
   const items = [
     book.page_count ? t('common.counts.pages', { count: book.page_count }) : null,

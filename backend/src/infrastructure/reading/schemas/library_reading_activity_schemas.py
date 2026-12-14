@@ -49,7 +49,9 @@ class LibraryStatistics(BaseModel):
     Counted over the same window as ``LibraryActivity``, and over the same days.
     """
 
-    last_read: calendar_date = Field(..., description="Most recent day with reading on the grid")
+    last_read: calendar_date = Field(
+        ..., description="The day the latest Reading Session in the window ended"
+    )
     reading_seconds_today: int = Field(
         ..., description="Seconds read today, zero on a day nothing has been opened yet"
     )

@@ -1,4 +1,4 @@
-"""Tests for the numbers shown beside the library-wide activity grid."""
+"""Tests for the statistics shown beside the library-wide activity grid."""
 
 from datetime import UTC, date, datetime, timedelta, tzinfo
 
@@ -54,7 +54,7 @@ def grid(
     return activity
 
 
-def stats_for(
+def statistics_for(
     calculator: LibraryReadingStatisticsCalculator,
     contributions_by_book: dict[BookId, list[ReadingSessionContribution]],
     today: date = TODAY,
@@ -66,7 +66,7 @@ def stats_for(
 
 
 def test_a_streak_runs_back_from_today(calculator: LibraryReadingStatisticsCalculator) -> None:
-    statistics = stats_for(
+    statistics = statistics_for(
         calculator,
         {DUNE: [session(TODAY - timedelta(days=days)) for days in (0, 1, 2, 4)]},
     )
@@ -75,7 +75,7 @@ def test_a_streak_runs_back_from_today(calculator: LibraryReadingStatisticsCalcu
 
 
 def test_a_gap_of_two_days_ends_the_streak(calculator: LibraryReadingStatisticsCalculator) -> None:
-    statistics = stats_for(
+    statistics = statistics_for(
         calculator,
         {DUNE: [session(TODAY - timedelta(days=days)) for days in (2, 3, 4)]},
     )
@@ -86,7 +86,7 @@ def test_a_gap_of_two_days_ends_the_streak(calculator: LibraryReadingStatisticsC
 def test_days_and_books_count_what_the_grid_drew(
     calculator: LibraryReadingStatisticsCalculator,
 ) -> None:
-    statistics = stats_for(
+    statistics = statistics_for(
         calculator,
         {
             DUNE: [session(date(2024, 5, 30)), session(date(2024, 5, 31))],
@@ -96,3 +96,13 @@ def test_days_and_books_count_what_the_grid_drew(
 
     assert statistics.days_read == 2
     assert statistics.books_read == 2
+
+
+def test_the_last_read_day_is_the_day_the_latest_session_ended(
+    calculator: LibraryReadingStatisticsCalculator,
+) -> None:
+    past_midnight = session(date(2024, 5, 30), minutes=90, hour=23)
+
+    statistics = statistics_for(calculator, {DUNE: [session(date(2024, 5, 29)), past_midnight]})
+
+    assert statistics.last_read_day == date(2024, 5, 31)

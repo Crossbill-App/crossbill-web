@@ -1,6 +1,8 @@
 import { getGetBookDetailsQueryKey } from '@/api/generated/books/books.ts';
+import { formatDate } from '@/utils/date';
 import { aBookCard, aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
+import { aReadingSession } from '@tests/fixtures/sessions';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames } from '@tests/harness/settle';
 import { atCompactViewport } from '@tests/harness/viewport';
@@ -75,6 +77,22 @@ test('the statistics strip counts highlights, notes, flashcards, bookmarks and s
   await expect.element(screen.getByText('0 flashcards')).toBeVisible();
   await expect.element(screen.getByText('1 bookmark')).toBeVisible();
   await expect.element(screen.getByText('8 sessions')).toBeVisible();
+});
+
+test('the statistics strip dates the last reading by when the latest session ended', async () => {
+  const { handlers } = bookApi({
+    book: aBookDetails(),
+    sessions: [
+      aReadingSession({ start_time: '2026-10-12T12:00:00Z', end_time: '2026-10-13T12:00:00Z' }),
+    ],
+  });
+  worker.use(...handlers);
+
+  const screen = await renderApp({ path: '/book/1' });
+
+  await expect
+    .element(screen.getByText(`Last read ${formatDate('2026-10-13T12:00:00Z')}`))
+    .toBeVisible();
 });
 
 // Gists are auto-generated per chapter and the Notes tab hides them by

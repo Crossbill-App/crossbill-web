@@ -54,7 +54,9 @@ class LibraryReadingStatisticsCalculator:
         read_on = {day.day for day in activity.days}
 
         return LibraryReadingStatistics(
-            last_read_day=max(read_on),
+            last_read_day=max(
+                day_in(contribution.end_time, zone) for contribution in self._all(read)
+            ),
             reading_seconds_today=reading_seconds(
                 contribution
                 for contribution in self._all(read)
