@@ -32,27 +32,27 @@ def _create(**overrides: Any) -> ChapterDigest:  # noqa: ANN401
 
 
 def test_create_digest() -> None:
-    content = _create()
-    assert content.chapter_id == ChapterId(1)
-    assert "basics of testing" in content.summary
-    assert len(content.keypoints) == 3
-    assert content.ai_model == "gpt-4"
+    digest = _create()
+    assert digest.chapter_id == ChapterId(1)
+    assert "basics of testing" in digest.summary
+    assert len(digest.keypoints) == 3
+    assert digest.ai_model == "gpt-4"
 
 
 def test_create_strips_whitespace() -> None:
-    content = _create(
+    digest = _create(
         summary="  Summary with spaces  ",
         keypoints=["  Point 1  ", "Point 2"],
         ai_model="  gpt-4  ",
     )
-    assert content.summary == "Summary with spaces"
-    assert content.keypoints == ["Point 1", "Point 2"]
-    assert content.ai_model == "gpt-4"
+    assert digest.summary == "Summary with spaces"
+    assert digest.keypoints == ["Point 1", "Point 2"]
+    assert digest.ai_model == "gpt-4"
 
 
 def test_create_with_id() -> None:
     now = datetime.now(UTC)
-    content = ChapterDigest.create_with_id(
+    digest = ChapterDigest.create_with_id(
         id=ChapterDigestId(42),
         chapter_id=ChapterId(1),
         summary="Summary",
@@ -61,8 +61,8 @@ def test_create_with_id() -> None:
         generated_at=now,
         ai_model="gpt-4",
     )
-    assert content.id == ChapterDigestId(42)
-    assert content.generated_at == now
+    assert digest.id == ChapterDigestId(42)
+    assert digest.generated_at == now
 
 
 def test_empty_summary_raises_error() -> None:
@@ -101,21 +101,21 @@ def test_digest_question_with_user_answer() -> None:
 
 
 def test_update_user_answers() -> None:
-    content = _create(
+    digest = _create(
         questions=[
             DigestQuestion(question="Q1?", answer="A1"),
             DigestQuestion(question="Q2?", answer="A2"),
             DigestQuestion(question="Q3?", answer="A3"),
         ]
     )
-    content.update_user_answers({0: "User A1", 2: "User A3"})
-    assert content.questions[0].user_answer == "User A1"
-    assert content.questions[1].user_answer == ""
-    assert content.questions[2].user_answer == "User A3"
+    digest.update_user_answers({0: "User A1", 2: "User A3"})
+    assert digest.questions[0].user_answer == "User A1"
+    assert digest.questions[1].user_answer == ""
+    assert digest.questions[2].user_answer == "User A3"
 
 
 def test_update_user_answers_ignores_out_of_range() -> None:
-    content = _create(questions=[DigestQuestion(question="Q1?", answer="A1")])
-    content.update_user_answers({0: "Valid", 5: "Invalid", -1: "Also invalid"})
-    assert content.questions[0].user_answer == "Valid"
-    assert len(content.questions) == 1
+    digest = _create(questions=[DigestQuestion(question="Q1?", answer="A1")])
+    digest.update_user_answers({0: "Valid", 5: "Invalid", -1: "Also invalid"})
+    assert digest.questions[0].user_answer == "Valid"
+    assert len(digest.questions) == 1

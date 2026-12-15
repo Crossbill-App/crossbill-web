@@ -1,4 +1,4 @@
-import { useGetBookDigest } from '@/api/generated/digest/digest';
+import { useGetBookDigests } from '@/api/generated/digest/digest';
 import type { ChapterDigestResponse, ChapterInBook } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
@@ -14,7 +14,7 @@ import { Alert } from '@mui/material';
 import { keyBy } from 'lodash';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BatchDigestToolbar } from './BatchDigestToolbar';
+import { BookDigestBatchToolbar } from './BookDigestBatchToolbar';
 import { ChapterAccordion } from './ChapterAccordion';
 import { ChapterDetailDialog } from './ChapterDetailDialog/ChapterDetailDialog.tsx';
 import { chapterMatchesFromDigests } from './chapterMatches.ts';
@@ -57,19 +57,19 @@ export const StructurePage = () => {
   const { t } = useTranslation();
   const { book } = useBookPage();
 
-  const { data: bookDigest } = useGetBookDigest(book.id);
+  const { data: bookDigests } = useGetBookDigests(book.id);
 
   const digestByChapterId = useMemo(() => {
     const map: Record<number, ChapterDigestResponse> = {};
-    if (bookDigest?.items) {
-      for (const item of bookDigest.items) {
+    if (bookDigests?.items) {
+      for (const item of bookDigests.items) {
         map[item.chapter_id] = item;
       }
     }
     return map;
-  }, [bookDigest]);
+  }, [bookDigests]);
 
-  const existingDigestCount = bookDigest?.items.length;
+  const existingDigestCount = bookDigests?.items.length;
 
   const { data: gistNotes } = useGetNotesForBook(book.id, {
     kind: 'gist',
@@ -194,7 +194,7 @@ export const StructurePage = () => {
           </EmbeddingFeature>
         }
         action={
-          <BatchDigestToolbar
+          <BookDigestBatchToolbar
             bookId={book.id}
             eligibleChapterCount={book.chapters.length}
             existingDigestCount={existingDigestCount}

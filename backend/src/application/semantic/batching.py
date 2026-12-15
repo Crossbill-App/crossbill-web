@@ -24,7 +24,7 @@ logger = structlog.get_logger(__name__)
 #: payload for a local Ollama GPU, and 32 already removes 31 of every 32 calls.
 EMBEDDING_SLICE_SIZE = 32
 
-_TASK = "generate_content_embeddings"
+_JOB_FUNCTION = "generate_content_embeddings"
 _RETRIES = 3
 _TIMEOUT_SECONDS = 300
 
@@ -63,7 +63,7 @@ async def enqueue_embedding_batch(
     for content_type, content_ids in slices:
         try:
             job_key = await queue_service.enqueue(
-                _TASK,
+                _JOB_FUNCTION,
                 retries=_RETRIES,
                 timeout_seconds=_TIMEOUT_SECONDS,
                 batch_id=batch.id.value,
@@ -97,11 +97,11 @@ async def enqueue_embedding_job(
 ) -> None:
     """Enqueue one slice as a bare job, outside any batch.
 
-    Same task and kwargs as the batched path minus ``batch_id``, which the task
+    Same job function and kwargs as the batched path minus ``batch_id``, which it
     takes as optional so a single edit needs no batch row.
     """
     await queue_service.enqueue(
-        _TASK,
+        _JOB_FUNCTION,
         retries=_RETRIES,
         timeout_seconds=_TIMEOUT_SECONDS,
         content_type=content_type.value,

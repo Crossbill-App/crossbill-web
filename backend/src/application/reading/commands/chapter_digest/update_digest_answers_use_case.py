@@ -37,10 +37,10 @@ class UpdateDigestAnswersUseCase:
             raise ChapterNotFoundError(chapter_id.value)
 
         # Load the existing digest
-        content = await self.digest_repo.find_by_chapter_id(chapter_id)
-        if not content:
+        digest = await self.digest_repo.find_by_chapter_id(chapter_id)
+        if not digest:
             raise ChapterDigestNotFoundError(chapter_id.value)
 
         # Update answers and save
-        content.update_user_answers(answers)
-        return await self.digest_repo.save(content)
+        digest.update_user_answers(answers)
+        return await self.digest_repo.save(digest)

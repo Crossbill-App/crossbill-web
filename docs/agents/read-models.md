@@ -67,7 +67,7 @@ with a command removes nothing, so stay minimal there.
 
 That question breaks ties; it does not overrule the bullets above. A view that
 already trips one of them qualifies however widely its finders are shared —
-the ereader prereading list calls nothing but finders that commands also use,
+the e-reader digest list calls nothing but finders that commands also use,
 and porting it still deleted a Book aggregate load, every Chapter aggregate of
 the book, and a hand-rolled DTO that was a view DTO in all but location. Ask
 what the port removes only when nothing on the list applies.

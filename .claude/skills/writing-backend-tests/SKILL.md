@@ -47,14 +47,14 @@ API tests stub external boundaries with the hand-written fakes in `tests/fakes.p
 pytest's `monkeypatch`:
 
 - `FakeJobQueue` (the `job_queue` fixture) records `enqueued` jobs and `aborted` keys,
-  checks each enqueue against the real SAQ task signature, and fails on demand via
+  checks each enqueue against the real job function signature, and fails on demand via
   `fail_after`.
 - `FakeEmbeddingClient` returns fixed vectors and records `calls`.
-- `FakeChapterText` + `StubFileRepository` (the `chapter_text` fixture): set `.text`.
+- `FakeChapterContent` + `StubFileRepository` (the `chapter_content` fixture): set `.text`.
 - `FakeAgent` (`tests/ai_helpers.py`) stands in for the pydantic-ai agents via the
   `digest_agent`/`quiz_agent`/`chat_agent`/`flashcard_agent` fixtures.
 
-A use case no endpoint reaches (a worker task's) is driven directly with its real
+A use case no endpoint reaches (a job's) is driven directly with its real
 adapters and only the external client faked — see `test_content_embedding_generation.py`.
 
 What remains in `tests/unit/application/`, and why:

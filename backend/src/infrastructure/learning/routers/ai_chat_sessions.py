@@ -56,10 +56,8 @@ async def create_quiz_session(
         BookNotFoundError: If the user has no such book (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    ai_chat_session_id, first_question = await use_case.start(chapter_id, current_user.id.value)
-    return CreateAIChatSessionResponse(
-        ai_chat_session_id=ai_chat_session_id, message=first_question
-    )
+    ai_chat_session_id, first_message = await use_case.start(chapter_id, current_user.id.value)
+    return CreateAIChatSessionResponse(ai_chat_session_id=ai_chat_session_id, message=first_message)
 
 
 @router.post(
@@ -103,10 +101,8 @@ async def create_discussion_session(
         BookNotFoundError: If the user has no such book (answers 404)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
     """
-    ai_chat_session_id, first_question = await use_case.start(chapter_id, current_user.id.value)
-    return CreateAIChatSessionResponse(
-        ai_chat_session_id=ai_chat_session_id, message=first_question
-    )
+    ai_chat_session_id, first_message = await use_case.start(chapter_id, current_user.id.value)
+    return CreateAIChatSessionResponse(ai_chat_session_id=ai_chat_session_id, message=first_message)
 
 
 @router.post(

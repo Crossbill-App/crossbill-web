@@ -1,4 +1,4 @@
-"""Use case for embedding a slice of content units (the task core)."""
+"""Use case for embedding a slice of content units (the job core)."""
 
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.idempotency import current_model_name, is_current
@@ -66,7 +66,7 @@ class GenerateContentEmbeddingsUseCase:
         # on every later backfill. The fix is to fall back to embedding one unit
         # at a time on the error path, so only the genuine offender fails.
         # Deliberately not done yet: truncation removed the trigger we expected
-        # (over-long text), and the task handler logs the slice's ids on failure,
+        # (over-long text), and the job handler logs the slice's ids on failure,
         # so identifying an offender costs a log search rather than a code
         # change. Sequencing matters if this is picked up -- #536 wants a failure
         # marker on the row, and without this fallback a failure is attributed to

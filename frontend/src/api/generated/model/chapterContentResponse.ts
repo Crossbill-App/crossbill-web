@@ -6,7 +6,7 @@
  */
 
 /**
- * Response schema for chapter text content.
+ * Response schema for chapter content.
  */
 export interface ChapterContentResponse {
   /** ID of the chapter */

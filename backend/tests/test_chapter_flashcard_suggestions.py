@@ -16,7 +16,7 @@ from tests.conftest import (
     plant_highlight,
     plant_note,
 )
-from tests.fakes import FakeChapterText
+from tests.fakes import FakeChapterContent
 
 
 async def suggest(client: AsyncClient, chapter: Chapter) -> list[dict[str, str]]:
@@ -67,14 +67,14 @@ async def add_digest(db: AsyncSession, chapter: Chapter, questions: list[dict[st
     await db.commit()
 
 
-async def test_suggests_from_the_chapter_text_alone_when_it_has_no_digest(
+async def test_suggests_from_the_chapter_content_alone_when_it_has_no_digest(
     client: AsyncClient,
     epub_chapter: Chapter,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     ai_enabled: None,
     chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
-    chapter_text.text = "Stock starts with bones."
+    chapter_content.text = "Stock starts with bones."
 
     items = await suggest(client, epub_chapter)
 
@@ -84,7 +84,7 @@ async def test_suggests_from_the_chapter_text_alone_when_it_has_no_digest(
         {"question": "Q3", "answer": "A3"},
     ]
     assert chapter_flashcard_suggestion_agent.received_prompts == [
-        "--- CHAPTER TEXT ---\nStock starts with bones."
+        "--- CHAPTER CONTENT ---\nStock starts with bones."
     ]
 
 
@@ -94,11 +94,11 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     test_book: Book,
     test_chapter: Chapter,
     epub_chapter: Chapter,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     ai_enabled: None,
     chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
-    chapter_text.text = "Stock starts with bones."
+    chapter_content.text = "Stock starts with bones."
     other_chapter = await create_test_chapter(db_session, test_book, "Another chapter")
     later = await highlight_at(db_session, test_book, epub_chapter, "Simmer, never boil.", 9)
     await highlight_at(db_session, test_book, epub_chapter, "Roast the bones first.", 2)
@@ -143,7 +143,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     await suggest(client, epub_chapter)
 
     assert chapter_flashcard_suggestion_agent.received_prompts == [
-        "--- CHAPTER TEXT ---\nStock starts with bones.\n\n"
+        "--- CHAPTER CONTENT ---\nStock starts with bones.\n\n"
         "--- PASSAGES THE READER HIGHLIGHTED ---\n"
         "- Roast the bones first.\n- Simmer, never boil.\n- Skim as it rises.\n\n"
         "--- THE READER'S GIST OF THE CHAPTER ---\nGood stock is slow.\n\n"
@@ -158,7 +158,7 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
     db_session: AsyncSession,
     test_book: Book,
     epub_chapter: Chapter,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     ai_enabled: None,
     chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
@@ -173,26 +173,26 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
     assert prompt.index("- Passage 0.") < prompt.index("- Passage 1.")
 
 
-async def test_the_chapter_text_is_cut_at_120000_characters(
+async def test_the_chapter_content_is_cut_at_120000_characters(
     client: AsyncClient,
     epub_chapter: Chapter,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     ai_enabled: None,
     chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
-    chapter_text.text = "a" * 120_000 + "b"
+    chapter_content.text = "a" * 120_000 + "b"
 
     await suggest(client, epub_chapter)
 
     [prompt] = chapter_flashcard_suggestion_agent.received_prompts
-    assert prompt == "--- CHAPTER TEXT ---\n" + "a" * 120_000
+    assert prompt == "--- CHAPTER CONTENT ---\n" + "a" * 120_000
 
 
 async def test_another_users_chapter_is_not_found(
     client: AsyncClient,
     db_session: AsyncSession,
     other_user: User,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     ai_enabled: None,
     chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:

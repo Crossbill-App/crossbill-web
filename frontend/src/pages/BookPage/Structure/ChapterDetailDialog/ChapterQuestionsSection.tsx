@@ -1,4 +1,4 @@
-import { getGetBookDigestQueryKey, useUpdateDigestAnswers } from '@/api/generated/digest/digest';
+import { getGetBookDigestsQueryKey, useUpdateDigestAnswers } from '@/api/generated/digest/digest';
 import type {
   ChapterDigestResponse,
   CollectionResponseChapterDigestResponse,
@@ -79,7 +79,7 @@ export const ChapterQuestionsSection = ({
     return Object.fromEntries(digestSummary.questions.map((q, index) => [index, q.user_answer]));
   }, [digestSummary]);
 
-  const queryKey = getGetBookDigestQueryKey(bookId);
+  const queryKey = getGetBookDigestsQueryKey(bookId);
 
   const { mutate: saveAnswers } = useUpdateDigestAnswers({
     mutation: {

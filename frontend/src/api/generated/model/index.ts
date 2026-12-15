@@ -58,7 +58,7 @@ export * from './digestSearchItem.ts';
 export * from './dueFlashcard.ts';
 export * from './dueFlashcardOrigin.ts';
 export * from './dueFlashcardStatus.ts';
-export * from './enqueueBookDigestParams.ts';
+export * from './enqueueBookDigestsParams.ts';
 export * from './ereaderBookMetadata.ts';
 export * from './ereaderChapterDigestItem.ts';
 export * from './ereaderFlashcard.ts';

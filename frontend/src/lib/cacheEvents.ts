@@ -3,7 +3,7 @@ import {
   getGetBooksQueryKey,
   getGetRecentBooksQueryKey,
 } from '@/api/generated/books/books.ts';
-import { getGetBookDigestQueryKey } from '@/api/generated/digest/digest.ts';
+import { getGetBookDigestsQueryKey } from '@/api/generated/digest/digest.ts';
 import { getGetDueFlashcardsQueryKey } from '@/api/generated/flashcards/flashcards.ts';
 import { getGetBookHighlightLabelsQueryKey } from '@/api/generated/highlight-labels/highlight-labels.ts';
 import { getGetActiveBookDigestBatchQueryKey } from '@/api/generated/jobs/jobs.ts';
@@ -108,22 +108,22 @@ export const useCacheEvents = () => {
       /** Due flashcards were rated, which changes every due count. */
       dueFlashcardsReviewed: () => invalidate(getGetDueFlashcardsQueryKey()),
 
-      /** Digest content was generated or answered for a chapter. */
+      /** A digest was generated or answered for a chapter. */
       digestChanged: (bookId: number) =>
-        invalidate(getGetBookDigestQueryKey(bookId), getRelatedContentQueryKey()),
+        invalidate(getGetBookDigestsQueryKey(bookId), getRelatedContentQueryKey()),
 
-      /** A batch digest job reached a terminal state, so its output is ready. */
-      digestBatchFinished: (bookId: number) =>
-        invalidate(getGetBookDigestQueryKey(bookId), getGetActiveBookDigestBatchQueryKey(bookId)),
+      /** A book digest batch reached a terminal state, so its output is ready. */
+      bookDigestBatchFinished: (bookId: number) =>
+        invalidate(getGetBookDigestsQueryKey(bookId), getGetActiveBookDigestBatchQueryKey(bookId)),
 
-      /** A batch digest job was cancelled; no new digest content exists. */
-      digestBatchCancelled: (bookId: number) =>
+      /** A book digest batch was cancelled; no new digests exist. */
+      bookDigestBatchCancelled: (bookId: number) =>
         invalidate(getGetActiveBookDigestBatchQueryKey(bookId)),
 
       /**
        * The embedding backfill started, ended or was cancelled.
        *
-       * One event rather than the digest batch's pair: nothing caches embedded
+       * One event rather than the book digest batch's pair: nothing caches embedded
        * content — search is fetched on demand — so only the "is one running"
        * query is ever affected.
        */

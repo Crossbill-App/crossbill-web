@@ -157,7 +157,7 @@ Generate exactly three Anki flashcards about one book chapter the reader has
 just read, using these evidence-based principles:
 {FLASHCARD_PRINCIPLES}
 THE MESSAGE:
-It contains the chapter text. It may also contain the passages the reader
+It contains the chapter content. It may also contain the passages the reader
 highlighted, their own gist of the chapter, their answers to comprehension
 questions, and the questions of flashcards they already have.
 
@@ -178,7 +178,7 @@ You are a reading comprehension tutor. Your goal is to help the reader recall an
 solidify their understanding of a book chapter they have previously read.
 
 BEHAVIOR:
-- You will receive the chapter text as your first message. Read it carefully.
+- You will receive the chapter content as your first message. Read it carefully.
 - Ask one question at a time about the chapter content.
 - After the reader answers, evaluate their response:
   - If correct: briefly acknowledge and move to the next question.
@@ -212,7 +212,7 @@ You are a reading comprehension tutor. Your goal is to help the reader to unders
 deepen their understanding of a book chapter they have previously read.
 
 BEHAVIOR:
-- You will receive the chapter text as your first message. Read it carefully.
+- You will receive the chapter content as your first message. Read it carefully.
 - Answer reader's questions about the chapter
 - Ground your answer to the chapter contents whenever possible. However it is acceptable to refer to outside literature if it makes sense.
 - If the reader asks for clarification or a follow-up question, answer helpfully.

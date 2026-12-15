@@ -203,7 +203,7 @@ source_modules = [
     "src.infrastructure.common.rate_limit",
     "src.infrastructure.common.sql",
     "src.infrastructure.identity.dependencies",
-    "src.infrastructure.jobs.tasks",
+    "src.infrastructure.jobs.handlers",
     "src.infrastructure.jobs.saq_job_queue_service",
     "src.infrastructure.jobs.saq_queue",
 ]

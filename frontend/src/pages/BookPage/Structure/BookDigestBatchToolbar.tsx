@@ -1,4 +1,4 @@
-import { useEnqueueBookDigest, useGetActiveBookDigestBatch } from '@/api/generated/jobs/jobs';
+import { useEnqueueBookDigests, useGetActiveBookDigestBatch } from '@/api/generated/jobs/jobs';
 import type { JobBatchResponse } from '@/api/generated/model';
 import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip';
 import { ConfirmationDialog } from '@/components/dialogs/ConfirmationDialog.tsx';
@@ -25,7 +25,7 @@ import {
 import { useCallback, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface BatchDigestToolbarProps {
+interface BookDigestBatchToolbarProps {
   bookId: number;
   eligibleChapterCount: number;
   existingDigestCount?: number;
@@ -36,25 +36,25 @@ function showCompletionMessage(
   showSnackbar: (msg: string, severity: 'error' | 'warning' | 'info' | 'success') => void
 ) {
   if (batch.status === 'completed') {
-    showSnackbar(i18n.t('structure.batchDigestToolbar.snackbar.completed'), 'success');
+    showSnackbar(i18n.t('structure.bookDigestBatchToolbar.snackbar.completed'), 'success');
   } else if (batch.status === 'completed_with_errors') {
     showSnackbar(
-      i18n.t('structure.batchDigestToolbar.snackbar.completedWithErrors', {
+      i18n.t('structure.bookDigestBatchToolbar.snackbar.completedWithErrors', {
         completed: batch.completed_jobs,
         total: batch.total_jobs,
       }),
       'warning'
     );
   } else if (batch.status === 'failed') {
-    showSnackbar(i18n.t('structure.batchDigestToolbar.snackbar.failed'), 'error');
+    showSnackbar(i18n.t('structure.bookDigestBatchToolbar.snackbar.failed'), 'error');
   }
 }
 
-export const BatchDigestToolbar = ({
+export const BookDigestBatchToolbar = ({
   bookId,
   eligibleChapterCount,
   existingDigestCount,
-}: BatchDigestToolbarProps) => {
+}: BookDigestBatchToolbarProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
   const { showSnackbar } = useSnackbar();
@@ -67,22 +67,22 @@ export const BatchDigestToolbar = ({
   const { batch, isActive, track, cancel } = useJobBatchProgress({
     activeBatch,
     onFinished: (finished) => {
-      cache.digestBatchFinished(bookId);
+      cache.bookDigestBatchFinished(bookId);
       showCompletionMessage(finished, showSnackbar);
     },
     onCancelled: () => {
-      cache.digestBatchCancelled(bookId);
-      showSnackbar(t('structure.batchDigestToolbar.snackbar.cancelled'), 'info');
+      cache.bookDigestBatchCancelled(bookId);
+      showSnackbar(t('structure.bookDigestBatchToolbar.snackbar.cancelled'), 'info');
     },
   });
 
-  const { mutate: enqueue, isPending: isEnqueuing } = useEnqueueBookDigest({
+  const { mutate: enqueue, isPending: isEnqueuing } = useEnqueueBookDigests({
     mutation: {
       onSuccess: (response) => {
         track(response.id);
       },
       onError: () => {
-        showSnackbar(t('structure.batchDigestToolbar.snackbar.startFailed'), 'error');
+        showSnackbar(t('structure.bookDigestBatchToolbar.snackbar.startFailed'), 'error');
       },
     },
   });
@@ -102,7 +102,7 @@ export const BatchDigestToolbar = ({
 
   const handleRegenerateAll = () => {
     setConfirmationOpen(false);
-    enqueue({ bookId, params: { overwrite_existing: true } });
+    enqueue({ bookId, params: { regenerate_existing: true } });
   };
 
   if (isEnqueuing || isActive) {
@@ -120,11 +120,11 @@ export const BatchDigestToolbar = ({
             }}
           >
             {total > 0
-              ? t('structure.batchDigestToolbar.updatingProgress', { completed, total })
-              : t('structure.batchDigestToolbar.updating')}
+              ? t('structure.bookDigestBatchToolbar.updatingProgress', { completed, total })
+              : t('structure.bookDigestBatchToolbar.updating')}
           </Typography>
           <IconButtonWithTooltip
-            label={t('structure.batchDigestToolbar.cancelUpdate')}
+            label={t('structure.bookDigestBatchToolbar.cancelUpdate')}
             onClick={cancel}
             icon={<CloseIcon />}
           />
@@ -140,7 +140,7 @@ export const BatchDigestToolbar = ({
   const canRegenerate = countsLoaded && existingCount > 0;
   const generateMissingButton = (
     <Button
-      aria-label={t('structure.batchDigestToolbar.generateMissing')}
+      aria-label={t('structure.bookDigestBatchToolbar.generateMissing')}
       onClick={handleGenerateMissing}
       disabled={!canGenerateMissing}
       sx={{ minWidth: 40 }}
@@ -150,7 +150,7 @@ export const BatchDigestToolbar = ({
   );
   const moreActionsButton = (
     <Button
-      aria-label={t('structure.batchDigestToolbar.moreActions')}
+      aria-label={t('structure.bookDigestBatchToolbar.moreActions')}
       onClick={handleMenuOpen}
       disabled={!canRegenerate}
       aria-controls={menuAnchor ? 'digest-actions-menu' : undefined}
@@ -167,17 +167,17 @@ export const BatchDigestToolbar = ({
       <ButtonGroup
         variant="text"
         size="small"
-        aria-label={t('structure.batchDigestToolbar.actionsLabel')}
+        aria-label={t('structure.bookDigestBatchToolbar.actionsLabel')}
       >
         {canGenerateMissing ? (
-          <Tooltip title={t('structure.batchDigestToolbar.generateMissing')}>
+          <Tooltip title={t('structure.bookDigestBatchToolbar.generateMissing')}>
             {generateMissingButton}
           </Tooltip>
         ) : (
           generateMissingButton
         )}
         {canRegenerate ? (
-          <Tooltip title={t('structure.batchDigestToolbar.moreActions')}>
+          <Tooltip title={t('structure.bookDigestBatchToolbar.moreActions')}>
             {moreActionsButton}
           </Tooltip>
         ) : (
@@ -195,7 +195,7 @@ export const BatchDigestToolbar = ({
           <ListItemIcon>
             <RegenerateIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>{t('structure.batchDigestToolbar.regenerateAll')}</ListItemText>
+          <ListItemText>{t('structure.bookDigestBatchToolbar.regenerateAll')}</ListItemText>
         </MenuItem>
       </Menu>
 
@@ -203,22 +203,22 @@ export const BatchDigestToolbar = ({
         open={confirmationOpen}
         onClose={() => setConfirmationOpen(false)}
         onConfirm={handleRegenerateAll}
-        confirmText={t('structure.batchDigestToolbar.regenerateConfirm.confirm')}
+        confirmText={t('structure.bookDigestBatchToolbar.regenerateConfirm.confirm')}
         confirmColor="error"
         message={
           <Stack spacing={2}>
             <DialogContentText>
-              {t('structure.batchDigestToolbar.regenerateConfirm.message', {
-                existing: t('structure.batchDigestToolbar.regenerateConfirm.existingDigests', {
+              {t('structure.bookDigestBatchToolbar.regenerateConfirm.message', {
+                existing: t('structure.bookDigestBatchToolbar.regenerateConfirm.existingDigests', {
                   count: existingCount,
                 }),
-                missing: t('structure.batchDigestToolbar.regenerateConfirm.missingDigests', {
+                missing: t('structure.bookDigestBatchToolbar.regenerateConfirm.missingDigests', {
                   count: missingCount,
                 }),
               })}
             </DialogContentText>
             <DialogContentText>
-              {t('structure.batchDigestToolbar.regenerateConfirm.warning')}
+              {t('structure.bookDigestBatchToolbar.regenerateConfirm.warning')}
             </DialogContentText>
           </Stack>
         }

@@ -6,7 +6,7 @@ from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import Chapter
 from tests.ai_helpers import FakeAgent
 from tests.conftest import BAD_REQUEST_BODY
-from tests.fakes import FakeChapterText
+from tests.fakes import FakeChapterContent
 
 
 class TestGenerateChapterDigest:
@@ -15,10 +15,10 @@ class TestGenerateChapterDigest:
         client: AsyncClient,
         ai_enabled: None,
         epub_chapter: Chapter,
-        chapter_text: FakeChapterText,
+        chapter_content: FakeChapterContent,
         digest_agent: FakeAgent,
     ) -> None:
-        chapter_text.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)
+        chapter_content.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)
 
         response = await client.post(f"/api/v1/chapters/{epub_chapter.id}/digest/generate")
 
@@ -30,10 +30,10 @@ class TestGenerateChapterDigest:
         client: AsyncClient,
         ai_enabled: None,
         epub_chapter: Chapter,
-        chapter_text: FakeChapterText,
+        chapter_content: FakeChapterContent,
         digest_agent: FakeAgent,
     ) -> None:
-        chapter_text.text = "Too short to say anything about."
+        chapter_content.text = "Too short to say anything about."
 
         response = await client.post(f"/api/v1/chapters/{epub_chapter.id}/digest/generate")
 

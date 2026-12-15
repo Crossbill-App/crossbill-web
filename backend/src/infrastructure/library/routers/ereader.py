@@ -132,7 +132,7 @@ async def get_book_metadata(
     response_model=CollectionResponse[EreaderChapterDigestItem],
     status_code=status.HTTP_200_OK,
 )
-async def get_ereader_book_digest(
+async def get_ereader_book_digests(
     ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookDigestsUseCase = Depends(
@@ -144,7 +144,7 @@ async def get_ereader_book_digest(
 
     Returns one item per chapter that has a generated digest, ordered
     by the server-side chapter number. Questions are exposed as plain strings
-    only (no AI or user answers). A book with no digest yields an empty list.
+    only (no AI or user answers). A book with no digests yields an empty list.
 
     \f
     Args:

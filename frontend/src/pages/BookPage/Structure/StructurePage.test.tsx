@@ -442,14 +442,14 @@ test('a book with no chapters keeps the structure header', async () => {
   await expect.element(screen.getByRole('heading', { name: 'Structure' })).toBeVisible();
 });
 
-test('the structure toolbar confirms and requests replacing every digest', async () => {
+test('the structure toolbar confirms and requests regenerating every digest', async () => {
   const book = aBookDetails({
     chapters: [
       aChapter({ id: 10, name: 'Existing', start_offset: 0 }),
       aChapter({ id: 20, name: 'Missing', start_offset: 1000 }),
     ],
   });
-  let overwriteExisting: string | null | undefined;
+  let regenerateExisting: string | null | undefined;
 
   worker.use(
     settingsWithAi(true),
@@ -462,8 +462,8 @@ test('the structure toolbar confirms and requests replacing every digest', async
         }),
       ],
     }).handlers,
-    http.post('/api/v1/jobs/books/:bookId/digest', ({ request }) => {
-      overwriteExisting = new URL(request.url).searchParams.get('overwrite_existing');
+    http.post('/api/v1/jobs/books/:bookId/digests', ({ request }) => {
+      regenerateExisting = new URL(request.url).searchParams.get('regenerate_existing');
       return HttpResponse.json(
         {
           id: 70,
@@ -508,10 +508,10 @@ test('the structure toolbar confirms and requests replacing every digest', async
     .element(confirmation.getByText(/replace 1 existing.*generate 1 missing/i))
     .toBeVisible();
   await expect.element(confirmation.getByText(/saved answers.*deleted/i)).toBeVisible();
-  expect(overwriteExisting).toBeUndefined();
+  expect(regenerateExisting).toBeUndefined();
 
   await userEvent.click(confirmation.getByRole('button', { name: 'Regenerate all' }));
-  await expect.poll(() => overwriteExisting).toBe('true');
+  await expect.poll(() => regenerateExisting).toBe('true');
 });
 
 test('digest actions are disabled when they have nothing to do', async () => {

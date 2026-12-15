@@ -11,7 +11,7 @@ from src.application.reading.protocols.ai_digest_service import (
 from src.application.reading.protocols.chapter_digest_repository import (
     ChapterDigestRepositoryProtocol,
 )
-from src.application.reading.services.chapter_text_reader import ChapterTextReader
+from src.application.reading.services.chapter_content_reader import ChapterContentReader
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.domain.common.exceptions import DomainError
@@ -30,22 +30,22 @@ class GenerateChapterDigestUseCase:
     def __init__(
         self,
         digest_repo: ChapterDigestRepositoryProtocol,
-        chapter_text_reader: ChapterTextReader,
+        chapter_content_reader: ChapterContentReader,
         ai_digest_service: AIDigestServiceProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.digest_repo = digest_repo
-        self.chapter_text_reader = chapter_text_reader
+        self.chapter_content_reader = chapter_content_reader
         self.ai_digest_service = ai_digest_service
         self._embedding_enqueuer = embedding_enqueuer
 
     async def generate_digest(self, chapter_id: ChapterId, user_id: UserId) -> ChapterDigest:
         """Generate a new digest for a chapter."""
-        # 1. Extract chapter text
-        chapter_text = (await self.chapter_text_reader.read(chapter_id, user_id)).text
+        # 1. Extract chapter content
+        chapter_content = (await self.chapter_content_reader.read(chapter_id, user_id)).text
 
         min_chapter_length = 50
-        if not chapter_text or len(chapter_text.strip()) < min_chapter_length:
+        if not chapter_content or len(chapter_content.strip()) < min_chapter_length:
             raise ChapterTooShortToDigestError(chapter_id.value)
 
         # 5. Call AI service
@@ -56,7 +56,7 @@ class GenerateChapterDigestUseCase:
                 entity_type="chapter",
                 entity_id=chapter_id.value,
             )
-            ai_result = await self.ai_digest_service.generate_digest(chapter_text, usage_context)
+            ai_result = await self.ai_digest_service.generate_digest(chapter_content, usage_context)
         except Exception as e:
             logger.error("ai_service_failed", error=str(e))
             raise DomainError(f"Failed to generate digest: {e}") from e

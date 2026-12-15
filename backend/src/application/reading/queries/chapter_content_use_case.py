@@ -2,7 +2,7 @@
 
 import structlog
 
-from src.application.reading.services.chapter_text_reader import ChapterTextReader
+from src.application.reading.services.chapter_content_reader import ChapterContentReader
 from src.domain.common.value_objects.ids import ChapterId, UserId
 
 logger = structlog.get_logger(__name__)
@@ -13,9 +13,9 @@ class ChapterContentUseCase:
 
     def __init__(
         self,
-        chapter_text_reader: ChapterTextReader,
+        chapter_content_reader: ChapterContentReader,
     ) -> None:
-        self.chapter_text_reader = chapter_text_reader
+        self.chapter_content_reader = chapter_content_reader
 
     async def get_chapter_content(self, chapter_id: int, user_id: int) -> tuple[str, str, int]:
         """The text of a chapter.
@@ -28,13 +28,13 @@ class ChapterContentUseCase:
             Tuple of (content, chapter_name, book_id)
 
         Raises:
-            What ``ChapterTextReader.read`` raises.
+            What ``ChapterContentReader.read`` raises.
         """
         chapter_id_vo = ChapterId(chapter_id)
         user_id_vo = UserId(user_id)
 
-        chapter_text = await self.chapter_text_reader.read(chapter_id_vo, user_id_vo)
-        chapter, content = chapter_text.chapter, chapter_text.text
+        chapter_content = await self.chapter_content_reader.read(chapter_id_vo, user_id_vo)
+        chapter, content = chapter_content.chapter, chapter_content.text
 
         logger.info(
             "chapter_content_extracted",

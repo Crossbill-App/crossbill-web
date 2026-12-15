@@ -129,7 +129,7 @@ from src.infrastructure.web_reader.services.crossbill_location_readium_book_open
     CrossbillLocationReadiumBookOpener,
 )
 from tests.fakes import (
-    FakeChapterText,
+    FakeChapterContent,
     FakeEmbeddingClient,
     FakeJobQueue,
     ObservedBookOpener,
@@ -209,7 +209,7 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
 def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
-    _chapter_text: VersionedBookOpener = FakeChapterText()
+    _chapter_content: VersionedBookOpener = FakeChapterContent()
     _observed: VersionedBookOpener = ObservedBookOpener()
     _observed_readium: ReadiumBookOpener = ObservedReadiumBookOpener()
     _files: FileRepositoryProtocol = StubFileRepository()

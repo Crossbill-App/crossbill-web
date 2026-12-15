@@ -21,9 +21,9 @@ from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.models import Book, Chapter, Note
 from tests.ai_helpers import FakeAgent, digest_output
 from tests.conftest import CreateBookFunc, create_test_chapter
-from tests.fakes import FakeChapterText, FakeJobQueue
+from tests.fakes import FakeChapterContent, FakeJobQueue
 from tests.semantic_helpers import (
-    EMBEDDING_TASK,
+    EMBEDDING_JOB_FUNCTION,
     embeddings_disabled,
     embeddings_enabled,
     push_highlights,
@@ -38,10 +38,10 @@ REVIVED_TEXT = "first idea"
 
 
 def embedding_calls(job_queue: FakeJobQueue) -> list[dict[str, Any]]:
-    """The arguments of every embedding enqueue, ignoring any other task."""
+    """The arguments of every embedding enqueue, ignoring any other job."""
     return [
         {"retries": job.retries, "timeout_seconds": job.timeout_seconds, **job.kwargs}
-        for job in job_queue.jobs(EMBEDDING_TASK)
+        for job in job_queue.jobs(EMBEDDING_JOB_FUNCTION)
     ]
 
 
@@ -318,7 +318,7 @@ async def digest_chapter(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    chapter_text: FakeChapterText,
+    chapter_content: FakeChapterContent,
     digest_agent: FakeAgent,
 ) -> Chapter:
     """A chapter that ``POST /chapters/{id}/digest/generate`` can actually digest.
@@ -335,7 +335,7 @@ async def digest_chapter(
     )
 
     # Comfortably past the use case's 50-character floor for "worth digesting".
-    chapter_text.text = (
+    chapter_content.text = (
         "Raskolnikov paces his garret and talks himself into the theory that "
         "some men are permitted to step over the line."
     )

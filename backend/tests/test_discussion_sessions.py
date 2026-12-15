@@ -7,9 +7,9 @@ from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
 from src.models import AIChatSession as AIChatSessionModel
 from src.models import Chapter
 from tests.ai_helpers import FakeAgent, seeded_history, stored_kind
-from tests.fakes import FakeChapterText
+from tests.fakes import FakeChapterContent
 
-DISCUSSION_OPENER = "What do you want to chat about this chapter?"
+DISCUSSION_OPENER = "What do you want to discuss about this chapter?"
 
 
 class TestCreateDiscussionSession:
@@ -19,10 +19,10 @@ class TestCreateDiscussionSession:
         ai_enabled: None,
         db_session: AsyncSession,
         epub_chapter: Chapter,
-        chapter_text: FakeChapterText,
+        chapter_content: FakeChapterContent,
         discussion_agent: FakeAgent,
     ) -> None:
-        chapter_text.text = "The chapter is about testing."
+        chapter_content.text = "The chapter is about testing."
 
         response = await client.post(f"/api/v1/chapters/{epub_chapter.id}/discussion-sessions")
 
@@ -34,8 +34,8 @@ class TestCreateDiscussionSession:
         # The opener is fixed, not model-generated: no AI round-trip when the discussion starts.
         assert discussion_agent.received_prompts == []
 
-        # The chapter content is seeded into the message history so the model can
-        # refer to it on the first real message.
+        # The chapter content is seeded into the message history so the assistant
+        # can refer to it on the first real message.
         assert "The chapter is about testing." in await seeded_history(
             db_session, data["ai_chat_session_id"]
         )
@@ -46,11 +46,11 @@ class TestCreateDiscussionSession:
         ai_enabled: None,
         db_session: AsyncSession,
         epub_chapter: Chapter,
-        chapter_text: FakeChapterText,
+        chapter_content: FakeChapterContent,
     ) -> None:
-        """The seed is persisted and replayed on every turn, so an uncapped one
+        """The seed is persisted and replayed with every message, so an uncapped one
         re-sends the whole book with each message the reader writes."""
-        chapter_text.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)
+        chapter_content.text = "x" * (MAX_CHAPTER_CONTEXT_CHARS * 2)
 
         response = await client.post(f"/api/v1/chapters/{epub_chapter.id}/discussion-sessions")
 

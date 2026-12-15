@@ -14,7 +14,7 @@ from src.models import Book, Highlight, User
 from tests.conftest import CreateBookFunc, create_test_book, plant_highlight, plant_note
 from tests.fakes import FakeJobQueue
 from tests.semantic_helpers import (
-    EMBEDDING_TASK,
+    EMBEDDING_JOB_FUNCTION,
     backfill_enqueued_ids,
     embedded_ids,
     embeddings_disabled,
@@ -57,7 +57,7 @@ class TestBackfillEndpoint:
         assert data["batch"]["batch_type"] == "content_embedding_backfill"
         assert data["batch"]["status"] == "pending"
         assert data["batch"]["reference_id"] == f"user:{test_book.user_id}"
-        [job] = job_queue.jobs(EMBEDDING_TASK)
+        [job] = job_queue.jobs(EMBEDDING_JOB_FUNCTION)
         assert job.kwargs["content_type"] == "highlight"
         assert job.kwargs["content_ids"] == [test_highlight.id]
         assert job.kwargs["batch_id"] == data["batch"]["id"]
@@ -146,7 +146,7 @@ class TestBackfillEndpoint:
 
         by_type = {
             job.kwargs["content_type"]: job_content_ids(job)
-            for job in job_queue.jobs(EMBEDDING_TASK)
+            for job in job_queue.jobs(EMBEDDING_JOB_FUNCTION)
         }
         assert by_type == {"note": [first_note.id, second_note.id], "highlight": [highlight.id]}
 

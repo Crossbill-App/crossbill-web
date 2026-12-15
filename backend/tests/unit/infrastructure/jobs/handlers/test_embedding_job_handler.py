@@ -1,4 +1,4 @@
-"""Tests for EmbeddingTaskHandler."""
+"""Tests for EmbeddingJobHandler."""
 
 from collections.abc import Generator
 from unittest.mock import AsyncMock
@@ -8,7 +8,7 @@ import structlog
 from structlog.typing import EventDict
 
 from src.application.semantic.content_type import ContentType
-from src.infrastructure.jobs.tasks.embedding_task_handler import EmbeddingTaskHandler
+from src.infrastructure.jobs.handlers.embedding_job_handler import EmbeddingJobHandler
 
 CTX: dict[str, object] = {}
 
@@ -19,8 +19,8 @@ def generate_use_case() -> AsyncMock:
 
 
 @pytest.fixture
-def handler(generate_use_case: AsyncMock) -> EmbeddingTaskHandler:
-    return EmbeddingTaskHandler(generate_embeddings_use_case=generate_use_case)
+def handler(generate_use_case: AsyncMock) -> EmbeddingJobHandler:
+    return EmbeddingJobHandler(generate_embeddings_use_case=generate_use_case)
 
 
 @pytest.fixture
@@ -30,9 +30,9 @@ def captured_logs() -> Generator[list[EventDict], None, None]:
         yield entries
 
 
-class TestEmbeddingTaskHandler:
+class TestEmbeddingJobHandler:
     async def test_passes_the_whole_slice_to_the_use_case(
-        self, handler: EmbeddingTaskHandler, generate_use_case: AsyncMock
+        self, handler: EmbeddingJobHandler, generate_use_case: AsyncMock
     ) -> None:
         await handler.generate(
             CTX,  # pyright: ignore[reportArgumentType]  # dict stands in for the Context TypedDict
@@ -49,7 +49,7 @@ class TestEmbeddingTaskHandler:
 class TestFailureIsObservable:
     async def test_logs_the_slice_ids_when_the_slice_fails(
         self,
-        handler: EmbeddingTaskHandler,
+        handler: EmbeddingJobHandler,
         generate_use_case: AsyncMock,
         captured_logs: list[EventDict],
     ) -> None:
@@ -68,7 +68,7 @@ class TestFailureIsObservable:
                 content_ids=[11, 12],
             )
 
-        failures = [entry for entry in captured_logs if entry["event"] == "embedding_task_failed"]
+        failures = [entry for entry in captured_logs if entry["event"] == "embedding_job_failed"]
         assert len(failures) == 1
         assert failures[0]["content_ids"] == [11, 12]
         assert failures[0]["content_type"] == "highlight"
@@ -77,7 +77,7 @@ class TestFailureIsObservable:
 
     async def test_reraises_so_the_job_retries_and_the_batch_counts_it(
         self,
-        handler: EmbeddingTaskHandler,
+        handler: EmbeddingJobHandler,
         generate_use_case: AsyncMock,
         captured_logs: list[EventDict],
     ) -> None:
@@ -92,6 +92,4 @@ class TestFailureIsObservable:
                 content_ids=[1],
             )
 
-        assert not [
-            entry for entry in captured_logs if entry["event"] == "embedding_task_completed"
-        ]
+        assert not [entry for entry in captured_logs if entry["event"] == "embedding_job_completed"]

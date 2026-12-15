@@ -1,4 +1,4 @@
-"""Tests for the ereader book digest endpoint."""
+"""Tests for the e-reader book digests endpoint."""
 
 from datetime import UTC, datetime
 

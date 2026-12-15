@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class ChapterContentResponse(BaseModel):
-    """Response schema for chapter text content."""
+    """Response schema for chapter content."""
 
     chapter_id: int = Field(..., description="ID of the chapter")
     chapter_name: str = Field(..., description="Name of the chapter")

@@ -32,7 +32,7 @@ ENABLED_TARGETS = (
     "src.application.semantic.queries.global_search_use_case.is_embeddings_enabled",
 )
 
-EMBEDDING_TASK = "generate_content_embeddings"
+EMBEDDING_JOB_FUNCTION = "generate_content_embeddings"
 
 #: The model an "indexed" fixture is indexed under, and the one the gate below
 #: configures. One constant rather than whatever the ambient config happens to
@@ -321,7 +321,7 @@ async def backfill_enqueued_ids(client: AsyncClient, queue: FakeJobQueue) -> set
         response = await client.post("/api/v1/semantic/backfill")
 
     assert response.status_code == status.HTTP_202_ACCEPTED, response.text
-    jobs = queue.jobs(EMBEDDING_TASK)
+    jobs = queue.jobs(EMBEDDING_JOB_FUNCTION)
     assert response.json()["total_jobs"] == len(jobs)
     return embedded_ids(jobs)
 

@@ -93,7 +93,7 @@ from src.models import (
 from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
 from tests.fakes import (
     Breaks,
-    FakeChapterText,
+    FakeChapterContent,
     FakeJobQueue,
     ObservedReadiumBookOpener,
     StubFileRepository,
@@ -857,11 +857,11 @@ def broken_locators() -> Iterator[ObservedReadiumBookOpener]:
 
 
 @pytest.fixture
-def chapter_text(client: AsyncClient) -> Iterator[FakeChapterText]:
+def chapter_content(client: AsyncClient) -> Iterator[FakeChapterContent]:
     """The text of the chapter under test: set ``.text``."""
     from src.core import container  # noqa: PLC0415
 
-    text = FakeChapterText()
+    text = FakeChapterContent()
     container.shared.file_repository.override(StubFileRepository())
     container.shared.book_opener.override(text)
     yield text

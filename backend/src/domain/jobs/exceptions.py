@@ -31,7 +31,7 @@ class ActiveJobBatchExistsError(ConflictError):
 
 
 class NoChaptersToDigestError(BusinessRuleViolationError):
-    """Raised when a book has no chapter a digest batch would generate a digest for."""
+    """Raised when a book has no chapter a book digest batch would generate a digest for."""
 
     def __init__(self, book_id: int) -> None:
         super().__init__(

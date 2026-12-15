@@ -4,8 +4,8 @@ import { Box, CircularProgress, Typography, styled } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
-interface DigestContentProps {
-  content?: ChapterDigestResponse | null;
+interface DigestBodyProps {
+  digest?: ChapterDigestResponse | null;
   isGenerating?: boolean;
 }
 
@@ -18,7 +18,7 @@ const MarkdownList = styled('ul')(({ theme }) => ({
   },
 }));
 
-export const DigestContent = ({ content, isGenerating }: DigestContentProps) => {
+export const DigestBody = ({ digest, isGenerating }: DigestBodyProps) => {
   const { t } = useTranslation();
 
   if (isGenerating) {
@@ -34,27 +34,27 @@ export const DigestContent = ({ content, isGenerating }: DigestContentProps) => 
             (theme) => ({ mt: theme.spacing(1) }),
           ]}
         >
-          {t('structure.digestContent.generating')}
+          {t('structure.digestBody.generating')}
         </Typography>
       </Box>
     );
   }
 
-  if (!content) {
+  if (!digest) {
     return null;
   }
 
   return (
     <Box>
       <Typography variant="body1" sx={(theme) => ({ mb: theme.spacing(2.5) })}>
-        {content.summary}
+        {digest.summary}
       </Typography>
 
       <Typography variant="body1" sx={(theme) => ({ mb: theme.spacing(1.5), fontWeight: 600 })}>
-        {t('structure.digestContent.keyPoints')}
+        {t('structure.digestBody.keyPoints')}
       </Typography>
       <MarkdownList>
-        {content.keypoints.map((point, idx) => (
+        {digest.keypoints.map((point, idx) => (
           <li key={idx}>
             <ReactMarkdown>{point}</ReactMarkdown>
           </li>

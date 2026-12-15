@@ -61,13 +61,15 @@ def chapter_flashcard_prompt(generation_input: ChapterGenerationInput, *, chapte
     text = truncate_chapter_content(
         generation_input.text, chapter_id=chapter_id, limit=MAX_CHAPTER_GENERATION_CHARS
     )
-    sections = [f"--- CHAPTER TEXT ---\n{text}"]
+    sections = [f"--- CHAPTER CONTENT ---\n{text}"]
     if context.highlights:
         sections.append(_bulleted("PASSAGES THE READER HIGHLIGHTED", context.highlights))
     if context.gist:
         sections.append(f"--- THE READER'S GIST OF THE CHAPTER ---\n{context.gist}")
     if context.digest_answers:
-        answers = "\n\n".join(f"Q: {a.question}\nA: {a.answer}" for a in context.digest_answers)
+        answers = "\n\n".join(
+            f"Q: {a.question}\nA: {a.user_answer}" for a in context.digest_answers
+        )
         sections.append(f"--- THE READER'S ANSWERS TO COMPREHENSION QUESTIONS ---\n{answers}")
     if context.flashcard_questions:
         sections.append(
@@ -199,8 +201,8 @@ class AIService:
         self, chapter_content: str, assistant_opener: str, *, chapter_id: int
     ) -> SerializedMessageHistory:
         """Build an initial message history seeded with the chapter content, without
-        calling the model. The content is stored as the opening user turn (paired
-        with the fixed opener as the assistant turn) so that later continue_discussion
+        calling the model. The content is stored as the opening user message (paired
+        with the fixed opener as the assistant message) so that later continue_discussion
         calls have the chapter in context."""
         chapter_content = truncate_chapter_content(chapter_content, chapter_id=chapter_id)
         prompt = f"The reader wants to chat about the contents of this chapter.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"

@@ -144,15 +144,15 @@ async def update_digest_answers(
     )
 
 
-book_digest_router = APIRouter(prefix="/books", tags=["digest"])
+book_digests_router = APIRouter(prefix="/books", tags=["digest"])
 
 
-@book_digest_router.get(
-    "/{book_id}/digest",
+@book_digests_router.get(
+    "/{book_id}/digests",
     response_model=CollectionResponse[ChapterDigestResponse],
     status_code=status.HTTP_200_OK,
 )
-async def get_book_digest(
+async def get_book_digests(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookDigestsUseCase = Depends(

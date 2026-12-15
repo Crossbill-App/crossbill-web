@@ -126,7 +126,7 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
     http.get('/api/v1/books/:bookId', () => HttpResponse.json(state.book)),
     nothingDue,
     http.get('/api/v1/books/:bookId/notes', () => HttpResponse.json({ items: state.notes })),
-    http.get('/api/v1/books/:bookId/digest', () => HttpResponse.json({ items: state.digests })),
+    http.get('/api/v1/books/:bookId/digests', () => HttpResponse.json({ items: state.digests })),
 
     http.put('/api/v1/chapters/:chapterId/digest/answers', async ({ params, request }) => {
       const digest = state.digests.find(
@@ -164,7 +164,7 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
       });
     }),
     http.get('/api/v1/books/:bookId/statistics', () => HttpResponse.json(state.statistics)),
-    http.get('/api/v1/jobs/books/:bookId/digest', () => HttpResponse.json(null)),
+    http.get('/api/v1/jobs/books/:bookId/digests', () => HttpResponse.json(null)),
     http.get('/api/v1/books/:bookId/tags', () => HttpResponse.json({ items: [] })),
     http.get('/api/v1/books/:bookId/highlight-labels', () => HttpResponse.json({ items: [] })),
 

@@ -34,7 +34,7 @@ shows the chapters whose digest matches your search.
 - The **key points** are a short bullet list.
 - Each **comprehension question** has an answer box. Your answer saves when you
   click outside the box.
-- You can **quiz yourself** on the chapter or **chat about it** with the AI.
+- You can **quiz yourself** on the chapter or **discuss it** with the assistant.
 - You can make a [note](../notes/) or a [flashcard](../flashcards/) from the
   same chapter view.
 

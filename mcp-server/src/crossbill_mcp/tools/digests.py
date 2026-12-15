@@ -14,7 +14,7 @@ NO_DIGEST_MESSAGE = (
 )
 
 NO_ACTIVE_BATCH_MESSAGE = (
-    "No active digest batch for this book. Use generate_book_digests to start "
+    "No active book digest batch for this book. Use generate_book_digests to start "
     "one."
 )
 
@@ -42,9 +42,9 @@ def register_digest_tools(server: FastMCP, client: CrossbillClient) -> None:
     async def generate_chapter_digest(chapter_id: int) -> str:
         """Generate the digest for one chapter and return it.
 
-        This runs synchronously - it makes an AI call over the chapter text and
-        can take tens of seconds. Overwrites any digest the chapter already
-        has. To cover a whole book, use generate_book_digests instead, which
+        This runs synchronously - it makes an AI call over the chapter content and
+        can take tens of seconds. Regenerates the digest if the chapter already
+        has one. To cover a whole book, use generate_book_digests instead, which
         runs in the background.
 
         Args:
@@ -97,7 +97,7 @@ def register_digest_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     async def get_digest_generation_status(book_id: int) -> str:
-        """Get the active digest generation batch for a book, if any.
+        """Get the active book digest batch for a book, if any.
 
         Returns the batch with its status and its total and completed job
         counts. Once the batch finishes it is no longer active, so use
