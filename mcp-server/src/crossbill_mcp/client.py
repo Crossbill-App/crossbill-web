@@ -551,7 +551,7 @@ class CrossbillClient:
         return response.json()
 
     async def delete_tag(self, book_id: int, tag_id: int) -> None:
-        """Delete a tag from a book and from every highlight carrying it."""
+        """Delete a tag from a book and from every highlight it was added to."""
         await self._request("DELETE", f"/api/v1/books/{book_id}/tag/{tag_id}")
 
     async def create_or_rename_tag_group(

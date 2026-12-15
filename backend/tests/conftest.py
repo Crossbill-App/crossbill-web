@@ -777,7 +777,7 @@ async def test_tag_group(db_session: AsyncSession, test_book: Book) -> TagGroup:
 
 @pytest.fixture
 async def test_tag(db_session: AsyncSession, test_book: Book, test_user: User) -> Tag:
-    """Create a standard test highlight tag attached to test_book."""
+    """Create a standard test tag in test_book."""
     tag = Tag(
         book_id=test_book.id,
         user_id=test_user.id,

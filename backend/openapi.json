@@ -1435,7 +1435,7 @@
           "tags"
         ],
         "summary": "Delete Tag",
-        "description": "Delete a tag from a book.\n\nThis will also remove the tag from all highlights it was associated with.",
+        "description": "Delete a tag from a book.\n\nThis will also remove the tag from all highlights it was added to.",
         "operationId": "delete_tag",
         "security": [
           {
@@ -1582,7 +1582,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TagAssociationRequest"
+                "$ref": "#/components/schemas/AddTagRequest"
               }
             }
           }
@@ -5287,6 +5287,39 @@
         ],
         "title": "ActivityBook",
         "description": "A book the grid names, as the client needs it: a label and a link."
+      },
+      "AddTagRequest": {
+        "properties": {
+          "tag_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Id",
+            "description": "ID of existing tag to add"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Name of the tag to add; created if the book has none of that name"
+          }
+        },
+        "type": "object",
+        "title": "AddTagRequest",
+        "description": "Schema for adding a tag to a highlight."
       },
       "AppSettingsResponse": {
         "properties": {
@@ -10865,39 +10898,6 @@
         ],
         "title": "Tag",
         "description": "Schema for Tag response."
-      },
-      "TagAssociationRequest": {
-        "properties": {
-          "tag_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tag Id",
-            "description": "ID of existing tag to associate"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name",
-            "description": "Name of tag to create/associate"
-          }
-        },
-        "type": "object",
-        "title": "TagAssociationRequest",
-        "description": "Schema for associating a tag with a highlight."
       },
       "TagCreateRequest": {
         "properties": {

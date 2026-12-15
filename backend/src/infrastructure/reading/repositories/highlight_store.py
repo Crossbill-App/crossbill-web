@@ -222,7 +222,7 @@ class HighlightStore:
     async def add_tag_to_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
-        """Link the tag to the highlight; False if either is not the user's or they are linked."""
+        """Add the tag to the highlight; False if either is not the user's or the highlight has it."""
         owned_pair = (
             select(HighlightORM.id, TagORM.id)
             .join(
@@ -242,7 +242,7 @@ class HighlightStore:
     async def remove_tag_from_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId
     ) -> bool:
-        """Unlink the tag from the highlight; False if the highlight is not the user's or they are not linked."""
+        """Remove the tag from the highlight; False if the highlight is not the user's or lacks the tag."""
         owned_highlight = (
             select(HighlightORM.id)
             .where(HighlightORM.id == highlight_id.value, HighlightORM.user_id == user_id.value)

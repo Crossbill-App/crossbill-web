@@ -6,6 +6,7 @@
  */
 
 export * from './activityBook.ts';
+export * from './addTagRequest.ts';
 export * from './apiRoot200.ts';
 export * from './appSettingsResponse.ts';
 export * from './backfillEmbeddingsParams.ts';
@@ -169,7 +170,6 @@ export * from './sendChatMessageResponse.ts';
 export * from './standardPageRange.ts';
 export * from './successResponse.ts';
 export * from './tag.ts';
-export * from './tagAssociationRequest.ts';
 export * from './tagCreateRequest.ts';
 export * from './tagGroup.ts';
 export * from './tagGroupAssignment.ts';
