@@ -18,8 +18,8 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.locator_placement import ACCEPTED_FOR_HIGHLIGHT, place_or_refuse
 from src.application.web_reader.locators import Locator
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocationsServiceProtocol,
+from src.application.web_reader.protocols.readium_book_opener import (
+    ReadiumBookOpener,
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.exceptions import ValidationError
@@ -46,10 +46,10 @@ class CreatedHighlight:
 class CreateHighlightFromLocatorUseCase:
     """Turn a Web Reader selection into a highlight both readers can see.
 
-    The locator the navigator produced is placed as the canonical KOReader
-    xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
-    selection that cannot be placed in the book is refused rather than stored
-    somewhere approximate. What is stored is an ordinary highlight -- the same row
+    The Locator the Web Reader sent is placed as the canonical KOReader xpoints
+    (ADR-0004 §1, §5), and the placement's confidence is checked against
+    :data:`ACCEPTED_FOR_HIGHLIGHT`, so a selection that cannot be placed in the
+    book is refused rather than stored somewhere approximate. What is stored is an ordinary highlight -- the same row
     an e-reader Push writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
@@ -63,14 +63,14 @@ class CreateHighlightFromLocatorUseCase:
         highlight_recorder: HighlightRecorder,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: ReadiumBookLocationsServiceProtocol,
+        book_opener: ReadiumBookOpener,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
         self.book_repository = book_repository
         self.highlight_recorder = highlight_recorder
         self.transaction = transaction
         self.file_repository = file_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
         self.embedding_enqueuer = embedding_enqueuer
 
     async def create_highlight(
@@ -129,12 +129,8 @@ class CreateHighlightFromLocatorUseCase:
             await self._commit_and_embed(matched.to_embed, user_id)
             return CreatedHighlight(matched.highlight, created=False)
 
-        book_locations = await read_stored_epub(
-            book, self.file_repository, self.book_locations_service
-        )
-        placement = await place_or_refuse(
-            book_locations, locator, ACCEPTED_FOR_HIGHLIGHT, book_id_vo
-        )
+        opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
+        placement = await place_or_refuse(opened_book, locator, ACCEPTED_FOR_HIGHLIGHT, book_id_vo)
         if placement.offsets.start == placement.offsets.end:
             # A quote of only invisible characters places as a caret, by its context.
             raise UnplaceableLocatorError("The selection covers no text of the book")

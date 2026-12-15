@@ -1,4 +1,4 @@
-"""Port for the position questions asked of a book's EPUB: xpoints and Character Offsets."""
+"""Port for opening a book's EPUB and asking it about places: xpoints and Character Offsets."""
 
 from typing import Protocol
 
@@ -11,7 +11,7 @@ from src.domain.common.value_objects import (
 )
 
 
-class BookLocations(Protocol):
+class OpenedBook(Protocol):
     """One opened book. Each method answers for one item and is synchronous CPU work."""
 
     @property
@@ -41,16 +41,16 @@ class BookLocations(Protocol):
         ...
 
 
-class BookLocationsOpener[B: BookLocations](Protocol):
-    """Opens a book's EPUB as the locations it answers with."""
+class BookOpener[B: OpenedBook](Protocol):
+    """Opens a book's EPUB."""
 
     def open(self, epub_content: bytes) -> B:
         """Raises UnreadableEpubError when the EPUB cannot be read."""
         ...
 
 
-class BookLocationsServiceProtocol(BookLocationsOpener[BookLocations], Protocol):
+class VersionedBookOpener(BookOpener[OpenedBook], Protocol):
     @property
-    def rule_version(self) -> int:
-        """The counting rule this service counts by. A new version can move any offset."""
+    def offsets_version(self) -> int:
+        """The counting rule this opener counts by. A new version can move any offset."""
         ...

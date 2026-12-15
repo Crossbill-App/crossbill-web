@@ -14,7 +14,7 @@ import type {
 } from '@/api/generated/model';
 import { useGetReadingPosition } from '@/api/generated/readium/readium.ts';
 import { fromLocatorSchema, fromWebReaderLocator } from '@/components/reader/api/apiLocators.ts';
-import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 import {
   chapterHintForChapter,
   chapterHintForHighlight,
@@ -49,7 +49,7 @@ const LANDING_QUERY = {
 
 export interface ReaderLanding {
   /** Where to open the book, or `null` to start at the beginning. */
-  locator: EbookLocation | null;
+  locator: EbookLocator | null;
   /** For a jump, the chapter to fall back to where the passage cannot be reached. */
   chapter: ChapterHint | null;
 }

@@ -1,7 +1,7 @@
 """Character Offsets of a book's EPUB, from the crossbill-location library.
 
 The library's types stop here: the application layer sees only the port's
-``BookLocations``. The module-level functions are this module's public surface for
+``OpenedBook``. The module-level functions are this module's public surface for
 other adapters that read the same parsed ``Book``.
 """
 
@@ -80,8 +80,8 @@ def characters_of(span: Span) -> CharacterRange:
     return CharacterRange(CharacterOffset(span.start.offset), CharacterOffset(span.end.offset))
 
 
-class CrossbillLocationBookLocations:
-    """One parsed book."""
+class CrossbillLocationOpenedBook:
+    """One opened book."""
 
     def __init__(self, book: Book) -> None:
         self._book = book
@@ -121,11 +121,11 @@ class CrossbillLocationBookLocations:
         return None
 
 
-class CrossbillLocationBookLocationsService:
+class CrossbillLocationBookOpener:
     # The crossbill-location major version: only a major release can move an offset.
     # Bumping it makes the app recompute every book's offsets after it starts.
-    rule_version = 1
+    offsets_version = 1
 
     @trims_memory
-    def open(self, epub_content: bytes) -> CrossbillLocationBookLocations:
-        return CrossbillLocationBookLocations(parse_book(epub_content))
+    def open(self, epub_content: bytes) -> CrossbillLocationOpenedBook:
+        return CrossbillLocationOpenedBook(parse_book(epub_content))

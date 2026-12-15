@@ -1,4 +1,4 @@
-"""How Character Offsets are stored: one INTEGER each, a pair of them as two columns."""
+"""How Character Offsets are stored: one INTEGER each, a range of them as two columns."""
 
 from typing import Protocol
 
@@ -19,7 +19,7 @@ class CharacterOffsetType(TypeDecorator[CharacterOffset]):
         return CharacterOffset(value) if value is not None else None
 
 
-class OffsetPair(Protocol):
+class OffsetRange(Protocol):
     @property
     def start(self) -> CharacterOffset: ...
 

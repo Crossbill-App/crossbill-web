@@ -25,7 +25,7 @@ from tests.conftest import (
     create_test_highlight_label,
     store_epub,
 )
-from tests.fakes import ObservedReadiumBookLocations
+from tests.fakes import ObservedReadiumBookOpener
 from tests.readium_helpers import another_users_book, fixture_bytes
 from tests.test_locator_ingest import CH1_P4_SELECTOR
 
@@ -192,12 +192,12 @@ async def test_a_selection_made_without_a_colour_is_drawn_in_the_defaults(
 async def test_a_selection_reads_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
-    observed_book_locations: ObservedReadiumBookLocations,
+    observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
     """The xpoints and the Character Offsets come from one placement."""
     await created(client, readable_book)
 
-    assert observed_book_locations.opens == 1
+    assert observed_book_opener.opens == 1
 
 
 async def test_a_selection_stores_the_characters_it_spans(
@@ -409,7 +409,7 @@ async def test_a_highlight_brought_back_keeps_the_place_it_was_stored_at(
     assert (row.start_xpoint, row.end_xpoint, row.start_offset, row.end_offset) == stored_place
 
 
-async def test_a_quote_the_book_holds_twice_is_too_weak_to_store(
+async def test_a_quote_the_book_holds_twice_is_too_ambiguous_to_store(
     client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
 ) -> None:
     response = await post(client, readable_book, selection(CH1_HREF, THE_SAME_TWICE))

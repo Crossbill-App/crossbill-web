@@ -8,7 +8,7 @@ import type {
   CollectionResponseHighlightLocatorResponse,
   HighlightLocatorResponse,
 } from '@/api/generated/model';
-import type { EbookDecoration, EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookDecoration, EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 import { standInDecoration } from '@/components/reader/highlights/decorations.ts';
 import { LOCATORS_QUERY } from '@/components/reader/highlights/highlightLocatorsQuery.ts';
 import type { HighlightColor } from '@/components/reader/highlights/highlightPalette.ts';
@@ -33,7 +33,7 @@ const withLocator = (
 export interface HighlightCreation {
   /** Passages drawn at once for highlights the server has not yet stored. */
   standIns: EbookDecoration[];
-  create: (location: EbookLocation, color: HighlightColor) => void;
+  create: (locator: EbookLocator, color: HighlightColor) => void;
 }
 
 /** Highlights made from selections in one book, each drawn before the server has answered. */
@@ -60,16 +60,16 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
     }
   };
 
-  const create = (location: EbookLocation, option: HighlightColor) => {
+  const create = (locator: EbookLocator, option: HighlightColor) => {
     sequence.current += 1;
     const madeAt = DateTime.now().toISO();
-    const standIn = standInDecoration(sequence.current, location, option.colorCode);
+    const standIn = standInDecoration(sequence.current, locator, option.colorCode);
     setStandIns((current) => [...current, standIn]);
 
     void (async () => {
       try {
         const created = await createHighlight(bookId, {
-          locator: location,
+          locator,
           datetime: madeAt,
           color: option.color,
         });

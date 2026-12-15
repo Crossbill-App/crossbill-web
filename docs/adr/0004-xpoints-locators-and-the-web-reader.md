@@ -87,9 +87,9 @@ The `crossbill-location` library, pinned to a release tag, counts Character
 Offsets and converts between xpoints and Locators. Two ports reach it, so that
 only `web_reader` knows about Locators (§7):
 
-- **`BookLocationsServiceProtocol`** (`library`) opens an EPUB once, and the
+- **`VersionedBookOpener`** (`library`) opens an EPUB once, and the
   opened book answers `offset_of`, `range_of`, `text_of` and `target_of`.
-- **`ReadiumBookLocationsServiceProtocol`** (`web_reader`) opens a book that
+- **`ReadiumBookOpener`** (`web_reader`) opens a book that
   also answers `locator_of`, `caret_locator_of` and `place`.
 
 A bulk caller runs off the event loop. A whole book is read at once: a spine

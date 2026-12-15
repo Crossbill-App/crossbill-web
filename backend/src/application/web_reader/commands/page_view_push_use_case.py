@@ -15,8 +15,8 @@ from src.application.web_reader.locator_placement import (
     LocatorPageView,
     place_locator_page_view,
 )
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocationsServiceProtocol,
+from src.application.web_reader.protocols.readium_book_opener import (
+    ReadiumBookOpener,
 )
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.value_objects import BookId, UserId
@@ -42,14 +42,14 @@ class PageViewPushUseCase:
         reading_session_assigner: ReadingSessionAssigner,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: ReadiumBookLocationsServiceProtocol,
+        book_opener: ReadiumBookOpener,
         idle_gap: timedelta,
     ) -> None:
         self.book_repository = book_repository
         self.reading_session_assigner = reading_session_assigner
         self.transaction = transaction
         self.file_repository = file_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
         self.idle_gap = idle_gap
 
     async def push_page_views(
@@ -81,13 +81,11 @@ class PageViewPushUseCase:
         book = await self.book_repository.find_by_id(BookId(book_id), user)
         if book is None:
             raise BookNotFoundError(book_id)
-        book_locations = await read_stored_epub(
-            book, self.file_repository, self.book_locations_service
-        )
+        opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
         placed = await place_received_page_views(
             book.id,
             page_views,
-            partial(place_locator_page_view, book_locations),
+            partial(place_locator_page_view, opened_book),
             PageViewLimits(
                 idle_gap=self.idle_gap,
                 shown_after=now - PAGE_VIEW_RESEND_WINDOW,

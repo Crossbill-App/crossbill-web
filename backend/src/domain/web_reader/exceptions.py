@@ -14,8 +14,8 @@ class UnplaceableLocatorError(DomainError):
     """Raised when the book's EPUB does not hold the place the Web Reader's Locator names.
 
     The writer's own problem rather than the book's: a Locator from a different
-    edition, one matched too weakly for what it is stored as, or a selection that
-    covers no text.
+    edition, one placed with too little confidence for what it is stored as, or a
+    selection that covers no text.
     """
 
 

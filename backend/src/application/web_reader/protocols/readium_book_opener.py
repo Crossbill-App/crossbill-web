@@ -3,15 +3,15 @@ the book, and deriving Locators from xpoints."""
 
 from typing import Protocol
 
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsOpener,
+from src.application.library.protocols.book_opener import (
+    BookOpener,
+    OpenedBook,
 )
 from src.application.web_reader.locators import Locator, LocatorPlacement
 from src.domain.common.value_objects import XPoint, XPointRange
 
 
-class ReadiumBookLocations(BookLocations, Protocol):
+class ReadiumOpenedBook(OpenedBook, Protocol):
     """One opened book that also speaks Readium Locators."""
 
     def locator_of(self, xpoints: XPointRange) -> Locator | None:
@@ -29,7 +29,7 @@ class ReadiumBookLocations(BookLocations, Protocol):
         """Where a Locator lands: found by its quote, or by its progression when it has
         no text. ``cssSelector`` and ``fragments`` are ignored.
 
-        Graded, not filtered: a caller checks ``confidence`` against a floor of its own.
+        Nothing is filtered: a caller checks ``confidence`` against what it accepts.
 
         Raises:
             LocatorNotFoundError: If this book does not hold the place the Locator
@@ -38,5 +38,5 @@ class ReadiumBookLocations(BookLocations, Protocol):
         ...
 
 
-class ReadiumBookLocationsServiceProtocol(BookLocationsOpener[ReadiumBookLocations], Protocol):
+class ReadiumBookOpener(BookOpener[ReadiumOpenedBook], Protocol):
     """Opens a book's EPUB for the Web Reader."""

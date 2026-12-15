@@ -2,7 +2,7 @@ import {
   PublicationUnavailableError,
   type EbookAppearance,
   type EbookDecoration,
-  type EbookLocation,
+  type EbookLocator,
   type EbookPageText,
   type EbookSelection,
   type PageTurnDirection,
@@ -61,7 +61,7 @@ const recordEvents = () => {
   const tocHrefs: (string | null)[] = [];
   const selections: (EbookSelection | null)[] = [];
   const pagesLeft: (number | null)[] = [];
-  reader.onLocationChanged((location) => positions.push(location.locations.position));
+  reader.onLocatorChanged((locator) => positions.push(locator.locations.position));
   reader.onPageTurnRequested((direction) => turns.push(direction));
   reader.onTocEntryChanged((href) => tocHrefs.push(href));
   reader.onSelectionChanged((selection) => selections.push(selection));
@@ -87,11 +87,11 @@ const openTheBook = (signal?: AbortSignal) =>
   reader.open(MANIFEST_URL, { appearance: AN_APPEARANCE, signal });
 
 /** The book opened at a place, the way a resume hands one over. */
-const openTheBookAt = (initialLocation: EbookLocation) =>
-  reader.open(MANIFEST_URL, { appearance: AN_APPEARANCE, initialLocation });
+const openTheBookAt = (initialLocator: EbookLocator) =>
+  reader.open(MANIFEST_URL, { appearance: AN_APPEARANCE, initialLocator });
 
 /** A place in the book's second chapter, which `aDetailedPositionList` splits in three. */
-const inChapterTwo = (locations: EbookLocation['locations']): EbookLocation => ({
+const inChapterTwo = (locations: EbookLocator['locations']): EbookLocator => ({
   href: 'resources/OEBPS/chapter2.xhtml',
   type: 'application/xhtml+xml',
   locations,
@@ -102,7 +102,7 @@ const CHAPTER_TWO = 'resources/OEBPS/chapter2.xhtml';
 /** A highlight over a word the first chapter uses twice: in its heading, and in its text. */
 const A_HIGHLIGHT: EbookDecoration = {
   id: 'highlight-7',
-  location: {
+  locator: {
     href: 'resources/OEBPS/chapter1.xhtml',
     type: 'application/xhtml+xml',
     locations: { cssSelector: 'p' },
@@ -165,7 +165,7 @@ test('opens the book at its first page and names its chapters', async () => {
   const opened = await openTheBook();
 
   expect(opened.pageCount).toBe(2);
-  expect(opened.location.locations.position).toBe(1);
+  expect(opened.locator.locations.position).toBe(1);
   expect(opened.landedAt).toBe('start');
   expect(opened.toc.map((entry) => entry.title)).toEqual(['On Attention', 'Part two']);
   expect(opened.toc[1].children.map((entry) => entry.title)).toEqual(['On Memory']);
@@ -178,7 +178,7 @@ test('a book opened at a requested place opens there', async () => {
   const opened = await openTheBookAt(aPositionList().positions[1]);
 
   expect(opened.landedAt).toBe('requested');
-  expect(opened.location.locations.position).toBe(2);
+  expect(opened.locator.locations.position).toBe(2);
   await expect.poll(visibleFrameText).toContain('On Memory');
 });
 
@@ -190,7 +190,7 @@ test('a position number this publication does not have still opens at the right 
   );
 
   expect(opened.landedAt).toBe('requested');
-  expect(opened.location.locations.position).toBe(3);
+  expect(opened.locator.locations.position).toBe(3);
   await expect.poll(visibleFrameText).toContain('On Memory');
 });
 
@@ -201,7 +201,7 @@ test('a Locator carrying no position at all opens at its resource', async () => 
 
   expect(opened.landedAt).toBe('requested');
   // The head of the resource: nothing in the locator says where inside it to go.
-  expect(opened.location.locations.position).toBe(2);
+  expect(opened.locator.locations.position).toBe(2);
   await expect.poll(visibleFrameText).toContain('On Memory');
 });
 
@@ -212,10 +212,10 @@ test('a progression inside a split resource opens at the position covering it', 
 
   expect(opened.landedAt).toBe('requested');
   // Not 2, which is where the resource begins.
-  expect(opened.location.locations.position).toBe(3);
+  expect(opened.locator.locations.position).toBe(3);
   // A position is a third of this chapter, so only the progression tells landing
   // part-way through it from landing at the top of the third that covers it.
-  expect(opened.location.locations.progression).toBeGreaterThan(1 / 3);
+  expect(opened.locator.locations.progression).toBeGreaterThan(1 / 3);
 });
 
 test('a place in a resource this publication has not got opens the book at the start', async () => {
@@ -228,7 +228,7 @@ test('a place in a resource this publication has not got opens the book at the s
   });
 
   expect(opened.landedAt).toBe('start');
-  expect(opened.location.locations.position).toBe(1);
+  expect(opened.locator.locations.position).toBe(1);
   await expect.poll(visibleFrameText).toContain('On Attention');
 });
 
@@ -373,7 +373,7 @@ test('a contents entry that declares no media type can be navigated to', async (
   await expect.poll(() => recorded.positions).toContain(2);
 });
 
-test('goTo lands on the location it is given', async () => {
+test('goTo lands on the locator it is given', async () => {
   worker.use(...readiumApi());
   await openTheBook();
   const recorded = recordEvents();
@@ -393,7 +393,7 @@ test('a link into the book is reported as followed before the move it causes', a
   await openTheBook();
   const events: string[] = [];
   reader.onLinkFollowed(() => events.push('followed'));
-  reader.onLocationChanged((location) => events.push(location.href));
+  reader.onLocatorChanged((locator) => events.push(locator.href));
 
   await clickTheLink(LINK_INTO_THE_BOOK);
 
@@ -430,7 +430,7 @@ test('goTo with a quote lands on its words inside the element the selector names
   worker.use(...readiumApi());
   await openTheBook();
   const progressions: (number | undefined)[] = [];
-  reader.onLocationChanged((location) => progressions.push(location.locations.progression));
+  reader.onLocatorChanged((locator) => progressions.push(locator.locations.progression));
 
   await reader.goTo({
     ...inChapterTwo({ cssSelector: 'body > p:nth-of-type(200)' }),
@@ -441,7 +441,7 @@ test('goTo with a quote lands on its words inside the element the selector names
   await expect.poll(() => progressions[progressions.length - 1]).toBeGreaterThan(0.5);
 });
 
-test('goTo rejects a location the book does not contain', async () => {
+test('goTo rejects a locator the book does not contain', async () => {
   worker.use(...readiumApi());
   await openTheBook();
 
@@ -458,7 +458,7 @@ test('a decoration in a chapter the reader has not reached is drawn when they ge
   worker.use(...readiumApi());
 
   reader.applyDecorations([
-    { ...A_HIGHLIGHT, location: { ...A_HIGHLIGHT.location, href: CHAPTER_TWO } },
+    { ...A_HIGHLIGHT, locator: { ...A_HIGHLIGHT.locator, href: CHAPTER_TWO } },
   ]);
   await openTheBook();
   await expect.poll(() => drawnOn(host)).toEqual([]);
@@ -540,11 +540,11 @@ test('selecting words in the book reports where in the book they are', async () 
 
   await expect.poll(() => recorded.selections).toHaveLength(1);
   const selected = recorded.selections[0];
-  expect(selected?.location.href).toBe('resources/OEBPS/chapter1.xhtml');
-  expect(selected?.location.text?.highlight).toBe('rarest and purest');
-  expect(selected?.location.text?.before).toContain('Attention is the ');
+  expect(selected?.locator.href).toBe('resources/OEBPS/chapter1.xhtml');
+  expect(selected?.locator.text?.highlight).toBe('rarest and purest');
+  expect(selected?.locator.text?.before).toContain('Attention is the ');
   // The words are in the chapter's only paragraph, and the selector reaches it.
-  const selector = selected?.location.locations.cssSelector;
+  const selector = selected?.locator.locations.cssSelector;
   expect(selector).toBe('body > p:nth-child(2)');
   expect(visibleFrame()!.contentDocument!.querySelector(selector ?? '')?.tagName).toBe('p');
   // Somewhere on the page, so a popover has something to sit beside.
@@ -562,7 +562,7 @@ test('a selection is reported against the chapter it was made in, not the one th
   selectInBook('rarest and purest');
 
   await expect.poll(() => recorded.selections).toHaveLength(1);
-  expect(recorded.selections[0]?.location.href).toBe(CHAPTER_TWO);
+  expect(recorded.selections[0]?.locator.href).toBe(CHAPTER_TWO);
 });
 
 /** The book at its first chapter with `phrase` selected, and that selection already heard. */
@@ -583,7 +583,7 @@ test('a selection dragged out after the pointer went up is reported at its new e
   adjustSelectionInBook('rarest and purest');
 
   await expect.poll(() => recorded.selections).toHaveLength(2);
-  expect(recorded.selections[1]?.location.text?.highlight).toBe('rarest and purest');
+  expect(recorded.selections[1]?.locator.text?.highlight).toBe('rarest and purest');
 });
 
 test('the pointer going up and the selection settling report one passage between them', async () => {
@@ -741,7 +741,7 @@ const aPassageExtended = async (upTo = 'generosity') => {
 test('a selection extended to a word further down the page runs from one to the other', async () => {
   const recorded = await aPassageExtended();
 
-  expect(recorded.selections[2]?.location.text?.highlight).toBe(
+  expect(recorded.selections[2]?.locator.text?.highlight).toBe(
     'rarest and purest form of generosity'
   );
 });
@@ -749,8 +749,8 @@ test('a selection extended to a word further down the page runs from one to the 
 test('a selection extended after a page turn reaches the words tapped on the new page', async () => {
   const selected = await aPassageAcrossTwoPages();
 
-  expect(selected?.location.href).toBe(CHAPTER_TWO);
-  const quote = selected?.location.text?.highlight ?? '';
+  expect(selected?.locator.href).toBe(CHAPTER_TWO);
+  const quote = selected?.locator.text?.highlight ?? '';
   expect(quote.startsWith('rarest and purest')).toBe(true);
   expect(quote.endsWith('generosity')).toBe(true);
 });
@@ -784,7 +784,7 @@ test('a tap before where the selection starts is reported as a quote reading for
   tapAt(chapter, startOf(rangeOver(chapter, 'Attention', 2)));
 
   await expect.poll(() => recorded.selections).toHaveLength(3);
-  expect(recorded.selections[2]?.location.text?.highlight).toBe('Attention is the rarest and');
+  expect(recorded.selections[2]?.locator.text?.highlight).toBe('Attention is the rarest and');
 });
 
 test('a tap in another chapter is refused, and the words are still there to extend', async () => {
@@ -807,7 +807,7 @@ test('a tap in another chapter is refused, and the words are still there to exte
   tapAt(chapter, endOf(rangeOver(chapter, 'form')));
 
   await expect.poll(() => recorded.selections).toHaveLength(3);
-  expect(recorded.selections[2]?.location.text?.highlight).toBe('rarest and purest form');
+  expect(recorded.selections[2]?.locator.text?.highlight).toBe('rarest and purest form');
 });
 
 test('a cancelled extension leaves a tap reporting nothing', async () => {
@@ -884,7 +884,7 @@ test('a passage the browser takes back on its own is reported again, no longer s
   await theBrowserDropsTheSelection();
 
   expect(recorded.selections).toHaveLength(4);
-  expect(recorded.selections[3]?.location.text?.highlight).toBe(
+  expect(recorded.selections[3]?.locator.text?.highlight).toBe(
     'rarest and purest form of generosity'
   );
   expect(recorded.selections[3]?.shownAsSelected).toBe(false);
@@ -917,7 +917,7 @@ test('a new selection replaces the passage being held', async () => {
   selectInBook('generosity');
 
   await expect.poll(() => recorded.selections).toHaveLength(5);
-  expect(recorded.selections[4]?.location.text?.highlight).toBe('generosity');
+  expect(recorded.selections[4]?.locator.text?.highlight).toBe('generosity');
   expect(recorded.selections[4]?.shownAsSelected).toBe(true);
 });
 
@@ -959,7 +959,7 @@ test('a passage the browser took back is extended on from where it started', asy
 
   await extendOntoGenerosity();
 
-  expect(lastReported(recorded.selections)?.location.text?.highlight).toBe(
+  expect(lastReported(recorded.selections)?.locator.text?.highlight).toBe(
     'rarest and purest form of generosity'
   );
 });
@@ -994,7 +994,7 @@ test('words dragged while a passage is held are what the next extension runs fro
   adjustSelectionInBook('purest');
   await extendOntoGenerosity();
 
-  expect(lastReported(recorded.selections)?.location.text?.highlight).toBe(
+  expect(lastReported(recorded.selections)?.locator.text?.highlight).toBe(
     'purest form of generosity'
   );
 });
@@ -1184,11 +1184,10 @@ const thePageViewsOfAnOpenBook = async (
   return pageViews;
 };
 
-const firstWordOf = (location: EbookLocation | undefined) =>
-  location?.text?.highlight?.split(' ')[0];
+const firstWordOf = (locator: EbookLocator | undefined) => locator?.text?.highlight?.split(' ')[0];
 
-const lastWordOf = (location: EbookLocation | undefined) =>
-  location?.text?.highlight?.split(' ').pop();
+const lastWordOf = (locator: EbookLocator | undefined) =>
+  locator?.text?.highlight?.split(' ').pop();
 
 test('a Page View is reported by the first and the last words on it', async () => {
   const pageViews = await thePageViewsOfAnOpenBook();

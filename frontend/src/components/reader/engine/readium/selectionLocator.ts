@@ -14,7 +14,7 @@
  * sides of its comparison, so it places a quote whether or not a break between
  * blocks reads as a space (ADR-0004 §4).
  */
-import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 
 /**
  * How much text either side of the quote is kept.
@@ -77,7 +77,7 @@ const containerOf = (range: Range): Element | null => {
 };
 
 /** Everything in the resource before the selection, and everything after it. */
-const surroundings = (range: Range, body: HTMLElement): [string, string] => {
+const context = (range: Range, body: HTMLElement): [string, string] => {
   const before = range.cloneRange();
   before.selectNodeContents(body);
   before.setEnd(range.startContainer, range.startOffset);
@@ -95,7 +95,7 @@ const surroundings = (range: Range, body: HTMLElement): [string, string] => {
  * still meet the quote: text abutting it on both sides is what tells the
  * backend it found the passage rather than something that reads like it.
  */
-export const selectionLocation = (range: Range, resource: EbookResource): EbookLocation | null => {
+export const selectionLocator = (range: Range, resource: EbookResource): EbookLocator | null => {
   const body = range.startContainer.ownerDocument?.body;
   const container = containerOf(range);
   if (!body || !container) return null;
@@ -106,7 +106,7 @@ export const selectionLocation = (range: Range, resource: EbookResource): EbookL
   if (!quote) return null;
   const leading = selected.slice(0, selected.length - selected.trimStart().length);
   const trailing = selected.slice(selected.trimEnd().length);
-  const [before, after] = surroundings(range, body);
+  const [before, after] = context(range, body);
 
   return {
     href: resource.href,

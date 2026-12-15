@@ -32,8 +32,8 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.infrastructure.common.memory import trims_memory
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocations,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationOpenedBook,
     characters_of,
     parse_book,
     point_of,
@@ -85,12 +85,12 @@ def _to_library_locator(locator: Locator) -> readium.Locator:
     )
 
 
-class CrossbillLocationReadiumBookLocations:
-    """One parsed book, answering in Locators as well as offsets."""
+class CrossbillLocationReadiumOpenedBook:
+    """One opened book, answering in Locators as well as offsets."""
 
     def __init__(self, book: Book) -> None:
         self._book = book
-        self._offsets = CrossbillLocationBookLocations(book)
+        self._offsets = CrossbillLocationOpenedBook(book)
 
     @property
     def total_characters(self) -> CharacterOffset:
@@ -144,9 +144,9 @@ class CrossbillLocationReadiumBookLocations:
         )
 
 
-class CrossbillLocationReadiumBookLocationsService:
+class CrossbillLocationReadiumBookOpener:
     """Opens a book's EPUB with crossbill-location, for offsets and Locators alike."""
 
     @trims_memory
-    def open(self, epub_content: bytes) -> CrossbillLocationReadiumBookLocations:
-        return CrossbillLocationReadiumBookLocations(parse_book(epub_content))
+    def open(self, epub_content: bytes) -> CrossbillLocationReadiumOpenedBook:
+        return CrossbillLocationReadiumOpenedBook(parse_book(epub_content))

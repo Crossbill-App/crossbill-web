@@ -1,8 +1,8 @@
-import type { EbookAppearance, EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookAppearance, EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 import {
-  fromLocation,
+  fromEbookLocator,
+  toEbookLocator,
   toEpubPreferences,
-  toLocation,
   toRgba,
   tocEntriesFrom,
 } from '@/components/reader/engine/readium/conversions.ts';
@@ -12,7 +12,7 @@ import { aTableOfContents } from '@tests/fixtures/publication';
 import { expect, test } from 'vitest';
 
 /** A highlight's place in a chapter, as the seam spells one. */
-const A_HIGHLIGHT: EbookLocation = {
+const A_HIGHLIGHT: EbookLocator = {
   href: 'resources/OEBPS/chapter1.xhtml',
   type: 'application/xhtml+xml',
   title: 'On Attention',
@@ -39,16 +39,16 @@ const AN_APPEARANCE: EbookAppearance = {
   pageTextColor: '#1a1a1a',
 };
 
-test('a location survives the round trip through Readium and back', () => {
-  const location = toLocation(fromLocation(A_HIGHLIGHT));
+test('a locator survives the round trip through Readium and back', () => {
+  const locator = toEbookLocator(fromEbookLocator(A_HIGHLIGHT));
 
-  expect(location.href).toBe('resources/OEBPS/chapter1.xhtml');
-  expect(location.type).toBe('application/xhtml+xml');
-  expect(location.title).toBe('On Attention');
-  expect(location.locations.position).toBe(4);
-  expect(location.locations.progression).toBe(0.25);
-  expect(location.locations.totalProgression).toBe(0.125);
-  expect(location.locations.fragments).toEqual(['#first']);
+  expect(locator.href).toBe('resources/OEBPS/chapter1.xhtml');
+  expect(locator.type).toBe('application/xhtml+xml');
+  expect(locator.title).toBe('On Attention');
+  expect(locator.locations.position).toBe(4);
+  expect(locator.locations.progression).toBe(0.25);
+  expect(locator.locations.totalProgression).toBe(0.125);
+  expect(locator.locations.fragments).toEqual(['#first']);
 });
 
 test('the contents keep their nesting, and say nothing rather than undefined', () => {

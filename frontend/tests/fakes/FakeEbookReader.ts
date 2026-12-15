@@ -1,7 +1,7 @@
 import type {
   EbookAppearance,
   EbookDecoration,
-  EbookLocation,
+  EbookLocator,
   EbookPageText,
   EbookReader,
   EbookSelection,
@@ -11,7 +11,7 @@ import type {
 } from '@/components/reader/engine/EbookReader.ts';
 
 /** A place in the two-chapter book the other fixtures describe: 0% into it on page 1, 50% on page 2. */
-export const aFakeLocation = (position: number): EbookLocation => ({
+export const aFakeLocator = (position: number): EbookLocator => ({
   href: `resources/OEBPS/chapter${position}.xhtml`,
   type: 'application/xhtml+xml',
   locations: { position, totalProgression: (position - 1) / 2 },
@@ -19,7 +19,7 @@ export const aFakeLocation = (position: number): EbookLocation => ({
 
 /** A Page View of the first chapter, told from the others by its number. */
 export const aFakePageView = (page: number): EbookPageText => {
-  const quoting = (highlight: string): EbookLocation => ({
+  const quoting = (highlight: string): EbookLocator => ({
     href: 'resources/OEBPS/chapter1.xhtml',
     type: 'application/xhtml+xml',
     locations: { cssSelector: `body > p:nth-child(${page})` },
@@ -33,10 +33,10 @@ export class FakeEbookReader implements EbookReader {
   readonly openedWith: {
     manifestUrl: string;
     appearance: EbookAppearance;
-    initialLocation?: EbookLocation;
+    initialLocator?: EbookLocator;
   }[] = [];
   readonly appearances: EbookAppearance[] = [];
-  readonly goToCalls: EbookLocation[] = [];
+  readonly goToCalls: EbookLocator[] = [];
   /** One entry per call, so a test can assert on the set and on how often it was submitted. */
   readonly decorations: EbookDecoration[][] = [];
   /** What every `goTo` returns, so a test can hold one pending. */
@@ -49,7 +49,7 @@ export class FakeEbookReader implements EbookReader {
   destroyed = false;
 
   private readonly extensionRefusedListeners = new Set<() => void>();
-  private readonly locationListeners = new Set<(location: EbookLocation) => void>();
+  private readonly locatorListeners = new Set<(locator: EbookLocator) => void>();
   private readonly pageTurnListeners = new Set<(direction: PageTurnDirection) => void>();
   private readonly tocEntryListeners = new Set<(href: string | null) => void>();
   private readonly pagesLeftInChapterListeners = new Set<(pages: number | null) => void>();
@@ -63,12 +63,12 @@ export class FakeEbookReader implements EbookReader {
 
   async open(
     manifestUrl: string,
-    { appearance, initialLocation, signal }: OpenEbookOptions
+    { appearance, initialLocator, signal }: OpenEbookOptions
   ): Promise<OpenedEbook> {
     signal?.throwIfAborted();
     if (this.isOpened) throw new Error('A reader opens one book; build another one.');
     this.isOpened = true;
-    this.openedWith.push({ manifestUrl, appearance, initialLocation });
+    this.openedWith.push({ manifestUrl, appearance, initialLocator });
     return await new Promise<OpenedEbook>((resolve, reject) => {
       this.settle = resolve;
       this.refuse = reject;
@@ -83,7 +83,7 @@ export class FakeEbookReader implements EbookReader {
       pageCount: 2,
       toc: [],
       tocHref: null,
-      location: aFakeLocation(1),
+      locator: aFakeLocator(1),
       pagesLeftInChapter: null,
       landedAt: 'start',
       // Deliberately not the engine's own [0.7, 4], so a test about the
@@ -102,8 +102,8 @@ export class FakeEbookReader implements EbookReader {
     for (const listener of [...this.pageTurnListeners]) listener(direction);
   }
 
-  reportLocation(location: EbookLocation): void {
-    for (const listener of [...this.locationListeners]) listener(location);
+  reportLocator(locator: EbookLocator): void {
+    for (const listener of [...this.locatorListeners]) listener(locator);
   }
 
   reportTocEntry(href: string | null): void {
@@ -115,9 +115,9 @@ export class FakeEbookReader implements EbookReader {
   }
 
   /** A link in the book followed to wherever it points, as the engine reports it: first the link, then the move. */
-  followLink(destination: EbookLocation): void {
+  followLink(destination: EbookLocator): void {
     for (const listener of [...this.linkListeners]) listener();
-    this.reportLocation(destination);
+    this.reportLocator(destination);
   }
 
   showPageView(pageView: EbookPageText | null): void {
@@ -147,8 +147,8 @@ export class FakeEbookReader implements EbookReader {
     return Promise.resolve();
   }
 
-  goTo(location: EbookLocation): Promise<void> {
-    this.goToCalls.push(location);
+  goTo(locator: EbookLocator): Promise<void> {
+    this.goToCalls.push(locator);
     return this.goToOutcome;
   }
 
@@ -191,9 +191,9 @@ export class FakeEbookReader implements EbookReader {
     for (const listener of [...this.extensionRefusedListeners]) listener();
   }
 
-  onLocationChanged(listener: (location: EbookLocation) => void): () => void {
-    this.locationListeners.add(listener);
-    return () => this.locationListeners.delete(listener);
+  onLocatorChanged(listener: (locator: EbookLocator) => void): () => void {
+    this.locatorListeners.add(listener);
+    return () => this.locatorListeners.delete(listener);
   }
 
   onLinkFollowed(listener: () => void): () => void {

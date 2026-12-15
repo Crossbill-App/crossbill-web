@@ -19,7 +19,7 @@ class LocatorTextSchema(BaseModel):
 
 
 class LocatorLocationsSchema(BaseModel):
-    """A Locator's ``locations``: the ways a derivation can express the position."""
+    """A Locator's ``locations``: the ways a derivation can express the place."""
 
     progression: float | None = None
     css_selector: str | None = Field(default=None, serialization_alias="cssSelector")

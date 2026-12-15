@@ -63,7 +63,7 @@ class RootContainer(containers.DeclarativeContainer):
         highlight_label_repository=shared.highlight_label_repository,
         file_repository=shared.file_repository,
         label_resolution_service=shared.label_resolution_service,
-        book_locations_service=shared.book_locations_service,
+        book_opener=shared.book_opener,
         chapter_text_reader=shared.chapter_text_reader,
         ai_service=shared.ai_service,
         book_statistics_query=shared.book_statistics_query,
@@ -102,7 +102,7 @@ class RootContainer(containers.DeclarativeContainer):
         transaction=shared.transaction,
         book_lock=shared.book_lock,
         settings=settings,
-        book_locations_service=shared.readium_book_locations_service,
+        book_opener=shared.readium_book_opener,
         embedding_enqueuer=embedding_enqueuer,
     )
 
@@ -112,7 +112,7 @@ class RootContainer(containers.DeclarativeContainer):
         chapter_repository=shared.chapter_repository,
         file_repository=shared.file_repository,
         epub_parser=shared.epub_parser,
-        book_locations_service=shared.book_locations_service,
+        book_opener=shared.book_opener,
         cover_image_service=shared.cover_image_service,
         book_offsets_store=shared.book_offsets_store,
         book_lock=shared.book_lock,

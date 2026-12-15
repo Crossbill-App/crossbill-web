@@ -12,7 +12,7 @@ from src.infrastructure.semantic.content.content_source import (
     ContentSource,
 )
 from src.models import Book, ChapterDigest, Embedding, Highlight, Note
-from tests.conftest import FIRST_TEN_CHARACTERS_SPAN, book_row, chapter_row, device_datetime
+from tests.conftest import FIRST_TEN_CHARACTERS_RANGE, book_row, chapter_row, device_datetime
 
 USER_ID = 1
 
@@ -49,7 +49,7 @@ async def _add_highlight(
         text=text,
         datetime=device_datetime("2024-01-15 14:30:22"),
         content_hash=_expected_hash(text)[:64],
-        **FIRST_TEN_CHARACTERS_SPAN,
+        **FIRST_TEN_CHARACTERS_RANGE,
         deleted_at=datetime.now(UTC) if deleted else None,
     )
     db.add(highlight)

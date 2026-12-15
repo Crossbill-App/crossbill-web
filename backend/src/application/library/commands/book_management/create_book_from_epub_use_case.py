@@ -6,9 +6,9 @@ from dataclasses import dataclass
 import structlog
 
 from src.application.library.parsed_epub import ParsedEpub
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsServiceProtocol,
+from src.application.library.protocols.book_opener import (
+    OpenedBook,
+    VersionedBookOpener,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
@@ -41,7 +41,7 @@ class _Cover:
 @dataclass(frozen=True)
 class _DerivedEpub:
     cover: _Cover | None
-    locations: BookLocations
+    opened_book: OpenedBook
     toc_chapters: list[TocChapter]
 
 
@@ -55,14 +55,14 @@ class CreateBookFromEpubUseCase:
         epub_parser: EpubParserProtocol,
         file_repository: FileRepositoryProtocol,
         cover_image_service: CoverImageServiceProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_opener: VersionedBookOpener,
     ) -> None:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
         self.epub_parser = epub_parser
         self.file_repository = file_repository
         self.cover_image_service = cover_image_service
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
 
     async def create_book_from_epub(
         self,
@@ -94,8 +94,8 @@ class CreateBookFromEpubUseCase:
         book = Book.create(
             user_id=user_id,
             title=title,
-            total_characters=derived.locations.total_characters,
-            offsets_version=self.book_locations_service.rule_version,
+            total_characters=derived.opened_book.total_characters,
+            offsets_version=self.book_opener.offsets_version,
             ereader_book_id=ereader_book_id,
             authors="\n".join(metadata.authors) or None,
             language=language if language and len(language) <= _MAX_LANGUAGE_LENGTH else None,
@@ -121,7 +121,7 @@ class CreateBookFromEpubUseCase:
 
     def _derive(self, content: bytes, parsed: ParsedEpub) -> _DerivedEpub:
         try:
-            book_locations = self.book_locations_service.open(content)
+            opened_book = self.book_opener.open(content)
         except UnreadableEpubError as exc:
             raise InvalidEpubError(exc.reason) from exc
 
@@ -134,10 +134,10 @@ class CreateBookFromEpubUseCase:
             except Exception:
                 logger.exception("cover_derivation_failed")
 
-        toc_chapters = chapters_from_toc(parsed.toc, book_locations)
+        toc_chapters = chapters_from_toc(parsed.toc, opened_book)
         if not toc_chapters:
             raise InvalidEpubError("its table of contents names no chapter in the book")
-        return _DerivedEpub(cover, book_locations, toc_chapters)
+        return _DerivedEpub(cover, opened_book, toc_chapters)
 
     async def _store_files(self, book: Book, content: bytes, derived: _DerivedEpub) -> None:
         await self.file_repository.save_epub(book.epub_file, content)

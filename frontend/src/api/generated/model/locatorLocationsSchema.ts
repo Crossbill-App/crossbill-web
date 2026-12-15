@@ -6,7 +6,7 @@
  */
 
 /**
- * A Locator's ``locations``: the ways a derivation can express the position.
+ * A Locator's ``locations``: the ways a derivation can express the place.
  */
 export interface LocatorLocationsSchema {
   progression?: number | null;

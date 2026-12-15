@@ -21,7 +21,7 @@ from src.infrastructure.library.routers import epub_upload
 from src.infrastructure.library.services import epub_parser
 from src.main import app
 from tests.conftest import (
-    RULE_VERSION,
+    OFFSETS_VERSION,
     build_test_epub,
     create_test_book,
     stored_files,
@@ -135,7 +135,10 @@ class TestCreateBookFromEpub:
         assert await stored_epub(db_session, storage_dir, book["id"]) == epub_bytes
         row = await db_session.get(models.Book, book["id"])
         assert row is not None
-        assert (row.total_characters, row.offsets_version) == (UPLOADED_BOOK_LENGTH, RULE_VERSION)
+        assert (row.total_characters, row.offsets_version) == (
+            UPLOADED_BOOK_LENGTH,
+            OFFSETS_VERSION,
+        )
 
     async def test_an_uploaded_book_serves_its_manifest_from_the_first_read(
         self,

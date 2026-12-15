@@ -3,8 +3,8 @@
 import asyncio
 from dataclasses import dataclass
 
-from src.application.library.protocols.book_locations_service import (
-    BookLocationsServiceProtocol,
+from src.application.library.protocols.book_opener import (
+    VersionedBookOpener,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
@@ -27,12 +27,12 @@ class ChapterTextReader:
         chapter_repo: ChapterRepositoryProtocol,
         book_repo: BookRepositoryProtocol,
         file_repo: FileRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_opener: VersionedBookOpener,
     ) -> None:
         self.chapter_repo = chapter_repo
         self.book_repo = book_repo
         self.file_repo = file_repo
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
 
     async def read(self, chapter_id: ChapterId, user_id: UserId) -> ChapterText:
         """The chapter and the text between its Character Offsets.
@@ -51,5 +51,5 @@ class ChapterTextReader:
         book = await self.book_repo.find_by_id(chapter.book_id, user_id)
         if not book:
             raise BookNotFoundError(chapter.book_id.value)
-        book_locations = await read_stored_epub(book, self.file_repo, self.book_locations_service)
-        return await asyncio.to_thread(book_locations.text_of, chapter.offsets)
+        opened_book = await read_stored_epub(book, self.file_repo, self.book_opener)
+        return await asyncio.to_thread(opened_book.text_of, chapter.offsets)

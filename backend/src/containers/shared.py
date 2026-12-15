@@ -46,8 +46,8 @@ from src.infrastructure.library.repositories.file_repository import FileReposito
 from src.infrastructure.library.repositories.s3_file_repository import build_s3_file_repository
 from src.infrastructure.library.services import epub_parser as library_epub_parser
 from src.infrastructure.library.services.cover_image_service import CoverImageService
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
 from src.infrastructure.notes.queries.note_query import NoteQuery
 from src.infrastructure.notes.repositories.note_repository import NoteRepository
@@ -91,8 +91,8 @@ from src.infrastructure.web_reader.repositories.publication_repository import (
     PublicationRepository,
 )
 from src.infrastructure.web_reader.services import epub_publication_parser
-from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
-    CrossbillLocationReadiumBookLocationsService,
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_opener import (
+    CrossbillLocationReadiumBookOpener,
 )
 from src.infrastructure.web_reader.services.publication_token_service_adapter import (
     PublicationTokenServiceAdapter,
@@ -140,8 +140,8 @@ class SharedContainer(containers.DeclarativeContainer):
     # Infrastructure services (no db dependency)
     epub_parser = providers.Object(library_epub_parser)
     publication_parser = providers.Object(epub_publication_parser)
-    book_locations_service = providers.Factory(CrossbillLocationBookLocationsService)
-    readium_book_locations_service = providers.Factory(CrossbillLocationReadiumBookLocationsService)
+    book_opener = providers.Factory(CrossbillLocationBookOpener)
+    readium_book_opener = providers.Factory(CrossbillLocationReadiumBookOpener)
     cover_image_service = providers.Factory(CoverImageService)
     review_scheduler = providers.Singleton(FsrsReviewScheduler)
 
@@ -202,7 +202,7 @@ class SharedContainer(containers.DeclarativeContainer):
         chapter_repo=chapter_repository,
         book_repo=book_repository,
         file_repo=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
     )
     book_statistics_query = providers.Factory(
         BookStatisticsQuery,
