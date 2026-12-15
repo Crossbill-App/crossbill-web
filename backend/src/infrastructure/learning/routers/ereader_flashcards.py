@@ -43,7 +43,7 @@ router = APIRouter(
 
 
 @router.get(
-    "/books/{client_book_id}/flashcards",
+    "/books/{ereader_book_id}/flashcards",
     response_model=EreaderFlashcards,
     status_code=status.HTTP_200_OK,
 )

@@ -38,17 +38,17 @@ async def repush_edited_highlight(
     await create_book({"ereader_book_id": ereader_book_id, "title": ereader_book_id})
 
     created = await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={"client_book_id": ereader_book_id, "highlights": [first]},
+        "/api/v1/highlights/push",
+        json={"ereader_book_id": ereader_book_id, "highlights": [first]},
     )
     assert created.json()["highlights_created"] == 1
 
     repushed = await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={"client_book_id": ereader_book_id, "highlights": [edited]},
+        "/api/v1/highlights/push",
+        json={"ereader_book_id": ereader_book_id, "highlights": [edited]},
     )
     assert repushed.json()["highlights_created"] == 0
-    assert repushed.json()["highlights_skipped"] == 1
+    assert repushed.json()["highlights_duplicate"] == 1
 
     result = await db_session.execute(select(models.Highlight).filter_by(text=first["text"]))
     return result.scalar_one()
@@ -63,8 +63,8 @@ async def push_then_delete_highlight(
 ) -> None:
     """Push one highlight and delete it again, as a reader would."""
     pushed = await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={"client_book_id": ereader_book_id, "highlights": [highlight]},
+        "/api/v1/highlights/push",
+        json={"ereader_book_id": ereader_book_id, "highlights": [highlight]},
     )
     assert pushed.json()["highlights_created"] == 1
 
@@ -98,7 +98,7 @@ class TestHighlightsPush:
 
         # Push highlights
         payload = {
-            "client_book_id": "test-client-book-id",
+            "ereader_book_id": "test-client-book-id",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -115,13 +115,13 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {
             "highlights_created": 2,
-            "highlights_skipped": 0,
-            "highlights_removed": 0,
+            "highlights_duplicate": 0,
+            "highlights_withheld": 0,
             "highlights_refused": 0,
         }
 
@@ -156,7 +156,7 @@ class TestHighlightsPush:
 
         # Push highlights
         payload = {
-            "client_book_id": "test-client-book-xpoints",
+            "ereader_book_id": "test-client-book-xpoints",
             "highlights": [
                 {
                     "text": "Highlight with xpoints",
@@ -167,7 +167,7 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.json()["highlights_created"] == 1
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
@@ -192,9 +192,9 @@ class TestHighlightsPush:
         book = await create_book({"ereader_book_id": "client-with-page", "title": "With Page"})
 
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "client-with-page",
+                "ereader_book_id": "client-with-page",
                 "highlights": [
                     {
                         "text": "Highlight with a page",
@@ -241,9 +241,9 @@ class TestHighlightsPush:
         unplaced = {"text": "Unplaced", "datetime": "2024-01-15 15:00:00", **xpoints}
 
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-no-xpoints",
+                "ereader_book_id": "test-client-book-no-xpoints",
                 "highlights": [placed, unplaced],
             },
         )
@@ -268,7 +268,7 @@ class TestHighlightsPush:
         )
 
         payload = {
-            "client_book_id": "test-client-book-device-fields",
+            "ereader_book_id": "test-client-book-device-fields",
             "device_id": "Kobo Clara",
             "highlights": [
                 {
@@ -276,7 +276,7 @@ class TestHighlightsPush:
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": "Annotated on the device",
                     "datetime": "2019-06-01 08:15:30",
-                    "note": "Read this again before chapter 3",
+                    "highlight_note": "Read this again before chapter 3",
                 },
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -287,7 +287,7 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["highlights_created"] == 2
 
@@ -336,9 +336,9 @@ class TestHighlightsPush:
         )
 
         pushed = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": ereader_book_id,
+                "ereader_book_id": ereader_book_id,
                 "highlights": [
                     {
                         "text": "Read on a device that knows no offset",
@@ -377,9 +377,9 @@ class TestHighlightsPush:
         )
 
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-no-device",
+                "ereader_book_id": "test-client-book-no-device",
                 "highlights": [
                     {
                         "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -408,9 +408,9 @@ class TestHighlightsPush:
         await create_book({"ereader_book_id": "test-client-book-web-device", "title": "Web Device"})
 
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-web-device",
+                "ereader_book_id": "test-client-book-web-device",
                 "device_id": WEB_READER_DEVICE_ID,
                 "highlights": [
                     {
@@ -446,8 +446,12 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-note-rewrite",
-            {**highlight, "note": "first note"},
-            {**highlight, "note": "edited note", "datetime_updated": "2019-06-02 09:00:00"},
+            {**highlight, "highlight_note": "first note"},
+            {
+                **highlight,
+                "highlight_note": "edited note",
+                "ereader_updated_at": "2019-06-02 09:00:00",
+            },
         )
 
         assert stored.highlight_note == "edited note"
@@ -472,8 +476,16 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-note-stale",
-            {**highlight, "note": "newer note", "datetime_updated": "2019-06-05 10:00:00"},
-            {**highlight, "note": "stale note", "datetime_updated": "2019-06-02 09:00:00"},
+            {
+                **highlight,
+                "highlight_note": "newer note",
+                "ereader_updated_at": "2019-06-05 10:00:00",
+            },
+            {
+                **highlight,
+                "highlight_note": "stale note",
+                "ereader_updated_at": "2019-06-02 09:00:00",
+            },
         )
 
         assert stored.highlight_note == "newer note"
@@ -506,8 +518,8 @@ class TestHighlightsPush:
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted before first push",
                 "datetime": "2025-11-17 20:21:54",
-                "note": "written in June",
-                "datetime_updated": "2025-06-01 09:00:00",
+                "highlight_note": "written in June",
+                "ereader_updated_at": "2025-06-01 09:00:00",
             },
         )
 
@@ -526,7 +538,7 @@ class TestHighlightsPush:
             "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
             "text": "Passage edited at the same second",
             "datetime": "2019-06-01 08:15:30",
-            "datetime_updated": "2019-06-05 10:00:00",
+            "ereader_updated_at": "2019-06-05 10:00:00",
         }
 
         stored = await repush_edited_highlight(
@@ -534,8 +546,8 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-note-tie",
-            {**highlight, "note": "note on the server"},
-            {**highlight, "note": "note from the device"},
+            {**highlight, "highlight_note": "note on the server"},
+            {**highlight, "highlight_note": "note from the device"},
         )
 
         assert stored.highlight_note == "note on the server"
@@ -557,14 +569,14 @@ class TestHighlightsPush:
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-01 08:15:30",
-                "note": "first note",
+                "highlight_note": "first note",
             },
             {
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Passage from an older sidecar",
                 "datetime": "2019-06-02 08:15:30",
-                "note": "note from the newer copy",
+                "highlight_note": "note from the newer copy",
             },
         )
 
@@ -590,12 +602,12 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-style-change",
-            {**highlight, "color": "yellow", "drawer": "lighten"},
+            {**highlight, "color": "yellow", "drawing_style": "lighten"},
             {
                 **highlight,
                 "color": "red",
-                "drawer": "underscore",
-                "datetime_updated": "2019-06-02 09:00:00",
+                "drawing_style": "underscore",
+                "ereader_updated_at": "2019-06-02 09:00:00",
             },
         )
 
@@ -620,8 +632,12 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-colourless-edit",
-            {**highlight, "color": "yellow", "drawer": "underscore"},
-            {**highlight, "note": "added later", "datetime_updated": "2019-06-02 09:00:00"},
+            {**highlight, "color": "yellow", "drawing_style": "underscore"},
+            {
+                **highlight,
+                "highlight_note": "added later",
+                "ereader_updated_at": "2019-06-02 09:00:00",
+            },
         )
 
         assert stored.highlight_note == "added later"
@@ -646,8 +662,8 @@ class TestHighlightsPush:
             db_session,
             create_book,
             "test-client-book-note-clearing",
-            {**highlight, "note": "note to be removed"},
-            {**highlight, "datetime_updated": "2019-06-02 09:00:00"},
+            {**highlight, "highlight_note": "note to be removed"},
+            {**highlight, "ereader_updated_at": "2019-06-02 09:00:00"},
         )
 
         assert stored.highlight_note is None
@@ -678,24 +694,24 @@ class TestHighlightsPush:
             db_session,
             "test-client-book-note-deleted",
             book.id,
-            {**highlight, "note": "note on a deleted highlight"},
+            {**highlight, "highlight_note": "note on a deleted highlight"},
         )
 
         second = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-note-deleted",
+                "ereader_book_id": "test-client-book-note-deleted",
                 "highlights": [
                     {
                         **highlight,
-                        "note": "edited on the device",
-                        "datetime_updated": "2019-06-02 09:00:00",
+                        "highlight_note": "edited on the device",
+                        "ereader_updated_at": "2019-06-02 09:00:00",
                     }
                 ],
             },
         )
         assert second.json()["highlights_created"] == 0
-        assert second.json()["highlights_skipped"] == 1
+        assert second.json()["highlights_duplicate"] == 1
 
         result = await db_session.execute(
             select(models.Highlight).filter_by(text="Deleted passage")
@@ -726,9 +742,9 @@ class TestHighlightsPush:
         }
 
         first = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-xpoint-keeping",
+                "ereader_book_id": "test-client-book-xpoint-keeping",
                 "highlights": [
                     {
                         **highlight,
@@ -741,9 +757,9 @@ class TestHighlightsPush:
         assert first.json()["highlights_created"] == 1
 
         second = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "test-client-book-xpoint-keeping",
+                "ereader_book_id": "test-client-book-xpoint-keeping",
                 "highlights": [
                     {
                         **highlight,
@@ -753,7 +769,7 @@ class TestHighlightsPush:
                 ],
             },
         )
-        assert second.json()["highlights_skipped"] == 1
+        assert second.json()["highlights_duplicate"] == 1
 
         result = await db_session.execute(
             select(models.Highlight).filter_by(text="Passage stored once")
@@ -779,7 +795,7 @@ class TestHighlightsPush:
         )
 
         payload = {
-            "client_book_id": "test-client-duplicate-book",
+            "ereader_book_id": "test-client-duplicate-book",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -791,18 +807,18 @@ class TestHighlightsPush:
         }
 
         # First push
-        response1 = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response1 = await plugin_client.post("/api/v1/highlights/push", json=payload)
         assert response1.status_code == status.HTTP_200_OK
         data1 = response1.json()
         assert data1["highlights_created"] == 1
-        assert data1["highlights_skipped"] == 0
+        assert data1["highlights_duplicate"] == 0
 
         # Second push (a Duplicate)
-        response2 = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response2 = await plugin_client.post("/api/v1/highlights/push", json=payload)
         assert response2.status_code == status.HTTP_200_OK
         data2 = response2.json()
         assert data2["highlights_created"] == 0
-        assert data2["highlights_skipped"] == 1
+        assert data2["highlights_duplicate"] == 1
 
         # Verify only one highlight exists in database
         result = await db_session.execute(
@@ -829,7 +845,7 @@ class TestHighlightsPush:
 
         # First push
         payload1 = {
-            "client_book_id": "test-client-partial-dup",
+            "ereader_book_id": "test-client-partial-dup",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -846,13 +862,13 @@ class TestHighlightsPush:
             ],
         }
 
-        response1 = await plugin_client.post("/api/v1/highlights/sync", json=payload1)
+        response1 = await plugin_client.post("/api/v1/highlights/push", json=payload1)
         assert response1.status_code == status.HTTP_200_OK
         assert response1.json()["highlights_created"] == 2
 
         # Second push with a mix of new and duplicate
         payload2 = {
-            "client_book_id": "test-client-partial-dup",
+            "ereader_book_id": "test-client-partial-dup",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -869,11 +885,11 @@ class TestHighlightsPush:
             ],
         }
 
-        response2 = await plugin_client.post("/api/v1/highlights/sync", json=payload2)
+        response2 = await plugin_client.post("/api/v1/highlights/push", json=payload2)
         assert response2.status_code == status.HTTP_200_OK
         data2 = response2.json()
         assert data2["highlights_created"] == 1
-        assert data2["highlights_skipped"] == 1
+        assert data2["highlights_duplicate"] == 1
 
     async def test_push_empty_highlights_list(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
@@ -889,17 +905,17 @@ class TestHighlightsPush:
         )
 
         payload = {
-            "client_book_id": "test-client-empty",
+            "ereader_book_id": "test-client-empty",
             "highlights": [],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {
             "highlights_created": 0,
-            "highlights_skipped": 0,
-            "highlights_removed": 0,
+            "highlights_duplicate": 0,
+            "highlights_withheld": 0,
             "highlights_refused": 0,
         }
 
@@ -921,7 +937,7 @@ class TestHighlightsPush:
         )
 
         payload = {
-            "client_book_id": "test-client-same-text",
+            "ereader_book_id": "test-client-same-text",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -938,13 +954,13 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         # With hash-based dedup, only 1 is created (same text = same hash)
         assert data["highlights_created"] == 1
-        assert data["highlights_skipped"] == 1
+        assert data["highlights_duplicate"] == 1
 
     async def test_push_same_text_different_book_not_duplicate(
         self, plugin_client: AsyncClient, create_book: CreateBookFunc
@@ -966,7 +982,7 @@ class TestHighlightsPush:
 
         # First book
         payload1 = {
-            "client_book_id": "test-client-first-book",
+            "ereader_book_id": "test-client-first-book",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -977,7 +993,7 @@ class TestHighlightsPush:
             ],
         }
 
-        response1 = await plugin_client.post("/api/v1/highlights/sync", json=payload1)
+        response1 = await plugin_client.post("/api/v1/highlights/push", json=payload1)
         assert response1.status_code == status.HTTP_200_OK
         assert response1.json()["highlights_created"] == 1
 
@@ -992,7 +1008,7 @@ class TestHighlightsPush:
 
         # Second book with same text
         payload2 = {
-            "client_book_id": "test-client-second-book",
+            "ereader_book_id": "test-client-second-book",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -1003,12 +1019,12 @@ class TestHighlightsPush:
             ],
         }
 
-        response2 = await plugin_client.post("/api/v1/highlights/sync", json=payload2)
+        response2 = await plugin_client.post("/api/v1/highlights/push", json=payload2)
         assert response2.status_code == status.HTTP_200_OK
         # Same text in different book = NOT a duplicate (scoped by book)
         # Allows highlighting the same passage in multiple books
         assert response2.json()["highlights_created"] == 1
-        assert response2.json()["highlights_skipped"] == 0
+        assert response2.json()["highlights_duplicate"] == 0
 
     async def test_push_invalid_payload_missing_book(self, plugin_client: AsyncClient) -> None:
         """Test a Push with missing book data."""
@@ -1023,7 +1039,7 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -1032,7 +1048,7 @@ class TestHighlightsPush:
     ) -> None:
         """Test a Push with missing required fields."""
         payload = {
-            "client_book_id": "test-client-minimal",
+            "ereader_book_id": "test-client-minimal",
             "highlights": [
                 {
                     "text": "Test highlight",
@@ -1041,7 +1057,7 @@ class TestHighlightsPush:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -1169,13 +1185,13 @@ async def push(
 ) -> dict[str, Any]:
     """Push the device's highlights, carrying its deletions in the same request."""
     payload: dict[str, Any] = {
-        "client_book_id": EREADER_BOOK_ID,
+        "ereader_book_id": EREADER_BOOK_ID,
         "highlights": PUSHED_HIGHLIGHTS if highlights is None else highlights,
     }
     if ids_to_withhold is not None:
-        payload["removed_ids"] = ids_to_withhold
+        payload["withheld_ids"] = ids_to_withhold
 
-    response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+    response = await plugin_client.post("/api/v1/highlights/push", json=payload)
     assert response.status_code == status.HTTP_200_OK, response.text
     return response.json()
 
@@ -1197,7 +1213,7 @@ async def pulled_texts(plugin_client: AsyncClient) -> list[str]:
 def pushed_as_new(text: str, **overrides: str) -> dict[str, Any]:
     """A highlight as the device pushes it after creating it since its last pull."""
     original = next(h for h in PUSHED_HIGHLIGHTS if h["text"] == text)
-    return {**original, "is_new": True, **overrides}
+    return {**original, "revive": True, **overrides}
 
 
 async def another_readers_copy(
@@ -1269,9 +1285,9 @@ class TestHighlightPushWithholding:
         # a Duplicate of a Withheld highlight not flagged new and leaves it Withheld.
         result = await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
 
-        assert result["highlights_removed"] == 1
+        assert result["highlights_withheld"] == 1
         assert result["highlights_created"] == 0
-        assert result["highlights_skipped"] == 2
+        assert result["highlights_duplicate"] == 2
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
         details = await plugin_client.get(f"/api/v1/books/{book.id}")
@@ -1286,19 +1302,19 @@ class TestHighlightPushWithholding:
         _, ids = pushed_book
 
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": EREADER_BOOK_ID,
+                "ereader_book_id": EREADER_BOOK_ID,
                 "highlights": [],
-                "removed_ids": [ids["Deleted on the device"]],
+                "withheld_ids": [ids["Deleted on the device"]],
             },
         )
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {
             "highlights_created": 0,
-            "highlights_skipped": 0,
-            "highlights_removed": 1,
+            "highlights_duplicate": 0,
+            "highlights_withheld": 1,
             "highlights_refused": 0,
         }
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
@@ -1320,7 +1336,9 @@ class TestHighlightPushWithholding:
         )
         assert bookmark.status_code == status.HTTP_201_CREATED
 
-        assert (await push(plugin_client, ids_to_withhold=[withheld_id]))["highlights_removed"] == 1
+        assert (await push(plugin_client, ids_to_withhold=[withheld_id]))[
+            "highlights_withheld"
+        ] == 1
 
         details = await plugin_client.get(f"/api/v1/books/{book.id}")
         highlights = {h["id"]: h for c in details.json()["chapters"] for h in c["highlights"]}
@@ -1336,12 +1354,12 @@ class TestHighlightPushWithholding:
         _, ids = pushed_book
         ids_to_withhold = [ids["Deleted on the device"]]
         assert (await push(plugin_client, ids_to_withhold=ids_to_withhold))[
-            "highlights_removed"
+            "highlights_withheld"
         ] == 1
 
         repeat = await push(plugin_client, ids_to_withhold=ids_to_withhold)
 
-        assert repeat["highlights_removed"] == 0
+        assert repeat["highlights_withheld"] == 0
         assert repeat["highlights_created"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
@@ -1359,7 +1377,7 @@ class TestHighlightPushWithholding:
 
         result = await push(plugin_client, ids_to_withhold=[deleted_id, 999999])
 
-        assert result["highlights_removed"] == 0
+        assert result["highlights_withheld"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
     async def test_another_users_highlight_is_left_alone(
@@ -1375,7 +1393,7 @@ class TestHighlightPushWithholding:
 
         result = await push(plugin_client, ids_to_withhold=[theirs.id])
 
-        assert result["highlights_removed"] == 0
+        assert result["highlights_withheld"] == 0
         await db_session.refresh(theirs)
         assert theirs.withheld_at is None
 
@@ -1385,7 +1403,7 @@ class TestHighlightPushWithholding:
         """A legacy plugin omits the field and gets today's behaviour."""
         result = await push(plugin_client)
 
-        assert result["highlights_removed"] == 0
+        assert result["highlights_withheld"] == 0
         assert await pulled_texts(plugin_client) == ["Kept on the device", "Deleted on the device"]
 
     async def test_a_withheld_highlight_ignores_later_device_edits(
@@ -1409,13 +1427,13 @@ class TestHighlightPushWithholding:
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "text": "Noted then deleted",
                 "datetime": "2025-01-01 00:00:00",
-                "datetime_updated": "2025-01-01 00:00:00",
-                "note": "keep this",
+                "ereader_updated_at": "2025-01-01 00:00:00",
+                "highlight_note": "keep this",
             }
         ]
         first = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={"client_book_id": "client-edited", "highlights": noted},
+            "/api/v1/highlights/push",
+            json={"ereader_book_id": "client-edited", "highlights": noted},
         )
         assert first.json()["highlights_created"] == 1
         stored = (
@@ -1424,16 +1442,16 @@ class TestHighlightPushWithholding:
 
         # The same Push withholds the highlight and carries a newer, note-less edit
         # of it. Were it not Withheld, the edit would win and clear the note.
-        edited = [{**noted[0], "datetime_updated": "2026-01-01 00:00:00", "note": ""}]
+        edited = [{**noted[0], "ereader_updated_at": "2026-01-01 00:00:00", "highlight_note": ""}]
         second = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "client-edited",
-                "removed_ids": [stored.id],
+                "ereader_book_id": "client-edited",
+                "withheld_ids": [stored.id],
                 "highlights": edited,
             },
         )
-        assert second.json()["highlights_removed"] == 1
+        assert second.json()["highlights_withheld"] == 1
 
         await db_session.refresh(stored)
         assert stored.highlight_note == "keep this"
@@ -1444,8 +1462,8 @@ class TestHighlightPushWithholding:
     ) -> None:
         """A malformed ID is a client error, not an unhandled domain exception."""
         response = await plugin_client.post(
-            "/api/v1/highlights/sync",
-            json={"client_book_id": EREADER_BOOK_ID, "highlights": [], "removed_ids": [-1]},
+            "/api/v1/highlights/push",
+            json={"ereader_book_id": EREADER_BOOK_ID, "highlights": [], "withheld_ids": [-1]},
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -1457,7 +1475,7 @@ class TestHighlightPushRevives:
 
     async def _withhold(self, plugin_client: AsyncClient, highlight_id: int) -> None:
         assert (await push(plugin_client, ids_to_withhold=[highlight_id]))[
-            "highlights_removed"
+            "highlights_withheld"
         ] == 1
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
@@ -1482,7 +1500,7 @@ class TestHighlightPushRevives:
         )
 
         assert result["highlights_created"] == 0
-        assert result["highlights_skipped"] == 2
+        assert result["highlights_duplicate"] == 2
         # The same row is back, not a second one beside it.
         assert await pulled_ids(plugin_client) == ids
 
@@ -1524,8 +1542,8 @@ class TestHighlightPushRevives:
             highlights=[
                 pushed_as_new(
                     "Deleted on the device",
-                    note="Marked it again",
-                    datetime_updated="2026-01-01 00:00:00",
+                    highlight_note="Marked it again",
+                    ereader_updated_at="2026-01-01 00:00:00",
                 )
             ],
         )
@@ -1578,14 +1596,16 @@ class TestHighlightPushRevives:
             plugin_client,
             highlights=[
                 pushed_as_new(
-                    "Kept on the device", note="Still here", datetime_updated="2026-01-01 00:00:00"
+                    "Kept on the device",
+                    highlight_note="Still here",
+                    ereader_updated_at="2026-01-01 00:00:00",
                 ),
                 pushed_as_new("Deleted on the device"),
             ],
         )
 
         assert result["highlights_created"] == 0
-        assert result["highlights_skipped"] == 2
+        assert result["highlights_duplicate"] == 2
         assert await pulled_ids(plugin_client) == ids
 
         stored = (
@@ -1608,7 +1628,7 @@ class TestHighlightPushRevives:
             highlights=[PUSHED_HIGHLIGHTS[0], pushed_as_new("Deleted on the device")],
         )
 
-        assert result["highlights_removed"] == 1
+        assert result["highlights_withheld"] == 1
         assert await pulled_ids(plugin_client) == ids
 
     async def test_another_users_withheld_highlight_is_not_revived(

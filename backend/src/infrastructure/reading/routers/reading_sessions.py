@@ -85,7 +85,7 @@ def _build_reading_session_schema(view: ReadingSessionView) -> ReadingSession:
 
 # Gated per route: only the KOReader plugin pushes, the rest serves the web app.
 @router.post(
-    "/reading_sessions/sync",
+    "/reading_sessions/push",
     response_model=ReadingSessionPushResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_koreader_plugin)],
@@ -129,7 +129,7 @@ async def push_reading_sessions(
                 for p in s.page_views
             ],
         )
-        for s in request.sessions
+        for s in request.reading_sessions
     ]
 
     result = await use_case.push_reading_sessions(
@@ -144,7 +144,9 @@ async def push_reading_sessions(
             f"Created {result.created} session{'s' if result.created != 1 else ''}"
         )
     if result.duplicates > 0:
-        message_parts.append(f"{result.duplicates} skipped (duplicate)")
+        message_parts.append(
+            f"{result.duplicates} duplicate{'s' if result.duplicates != 1 else ''}"
+        )
     if result.refused > 0:
         message_parts.append(f"{result.refused} refused")
 
@@ -154,7 +156,7 @@ async def push_reading_sessions(
         message=message,
         book_id=result.book_id.value,
         created_count=result.created,
-        skipped_duplicate_count=result.duplicates,
+        duplicate_count=result.duplicates,
         refused_count=result.refused,
     )
 

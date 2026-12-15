@@ -191,7 +191,7 @@ class TestCreateBookFromEpub:
         synced = await plugin_client.post(
             "/api/v1/ereader/books",
             files={"epub": ("book.epub", epub_bytes, "application/epub+zip")},
-            data={"client_book_id": UPLOADED_BOOK_ID},
+            data={"ereader_book_id": UPLOADED_BOOK_ID},
         )
 
         assert synced.json()["book_id"] == uploaded["id"]
@@ -207,10 +207,10 @@ class TestCreateBookFromEpub:
         synced = await plugin_client.post(
             "/api/v1/ereader/books",
             files={"epub": ("book.epub", content, "application/epub+zip")},
-            data={"client_book_id": UPLOADED_BOOK_ID},
+            data={"ereader_book_id": UPLOADED_BOOK_ID},
         )
 
-        assert synced.json()["author"] == "Author One\nAuthor Two"
+        assert synced.json()["authors"] == "Author One\nAuthor Two"
 
     async def test_creators_are_hashed_the_way_the_plugin_hashes_them(
         self, client: AsyncClient, storage_dir: Path

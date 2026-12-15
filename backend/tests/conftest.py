@@ -246,7 +246,7 @@ async def upload_epub(plugin_client: AsyncClient, content: bytes = MINIMAL_EPUB)
     response = await plugin_client.post(
         "/api/v1/ereader/books",
         files={"epub": ("book.epub", content, "application/epub+zip")},
-        data={"client_book_id": EREADER_BOOK_ID},
+        data={"ereader_book_id": EREADER_BOOK_ID},
     )
     assert response.status_code == HTTP_200_OK, response.text
     return response.json()["book_id"]

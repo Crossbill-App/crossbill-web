@@ -11,6 +11,6 @@ export interface BodyUploadEreaderBook {
    * @minLength 1
    * @maxLength 255
    */
-  client_book_id: string;
+  ereader_book_id: string;
   page_count?: number | null;
 }

@@ -9,5 +9,5 @@ export interface EreaderFlashcardReviewsResponse {
   /** Items recorded, re-sent duplicates included */
   applied: number;
   /** Items for a flashcard that is gone or suspended */
-  ignored: number;
+  refused: number;
 }

@@ -75,8 +75,8 @@ async def pushed(
 ) -> dict[str, int | None]:
     """Push the highlights and answer the chapter each was stored under, by its text."""
     response = await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={"client_book_id": EREADER_BOOK_ID, "highlights": list(highlights)},
+        "/api/v1/highlights/push",
+        json={"ereader_book_id": EREADER_BOOK_ID, "highlights": list(highlights)},
     )
     assert response.status_code == 200, response.text
     assert response.json()["highlights_created"] == len(highlights)

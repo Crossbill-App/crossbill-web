@@ -532,7 +532,7 @@ class TestHighlightPushWithDeletedHighlights:
 
         # Try to push the same highlight again
         payload = {
-            "client_book_id": "test-client-book-id",
+            "ereader_book_id": "test-client-book-id",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -543,12 +543,12 @@ class TestHighlightPushWithDeletedHighlights:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data["highlights_created"] == 0
-        assert data["highlights_skipped"] == 1  # A Duplicate of the deleted highlight
+        assert data["highlights_duplicate"] == 1  # A Duplicate of the deleted highlight
 
         # Verify no new highlight was created (still only one, the deleted one)
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
@@ -581,7 +581,7 @@ class TestHighlightPushWithDeletedHighlights:
 
         # Push the deleted highlight and a new one
         payload = {
-            "client_book_id": "test-client-book-id-2",
+            "ereader_book_id": "test-client-book-id-2",
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -598,12 +598,12 @@ class TestHighlightPushWithDeletedHighlights:
             ],
         }
 
-        response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+        response = await plugin_client.post("/api/v1/highlights/push", json=payload)
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data["highlights_created"] == 1
-        assert data["highlights_skipped"] == 1
+        assert data["highlights_duplicate"] == 1
 
         # Verify we have 2 highlights: 1 deleted, 1 active
         result = await db_session.execute(select(models.Highlight).filter_by(book_id=book.id))
@@ -1171,9 +1171,9 @@ class TestBookLastSynced:
         await create_book({"ereader_book_id": "synced-book", "title": "Synced Book"})
 
         pushed = await plugin_client.post(
-            "/api/v1/highlights/sync",
+            "/api/v1/highlights/push",
             json={
-                "client_book_id": "synced-book",
+                "ereader_book_id": "synced-book",
                 "highlights": [
                     {
                         "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -1202,10 +1202,10 @@ class TestBookLastSynced:
         await create_book({"ereader_book_id": "session-book", "title": "Session Book"})
 
         pushed = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
+            "/api/v1/reading_sessions/push",
             json={
-                "client_book_id": "session-book",
-                "sessions": [
+                "ereader_book_id": "session-book",
+                "reading_sessions": [
                     {
                         "start_time": "2024-01-15T10:00:00Z",
                         "end_time": "2024-01-15T11:00:00Z",
@@ -1231,10 +1231,10 @@ class TestBookLastSynced:
         await create_book({"ereader_book_id": "clock-skew", "title": "Clock Skew"})
 
         pushed = await plugin_client.post(
-            "/api/v1/reading_sessions/sync",
+            "/api/v1/reading_sessions/push",
             json={
-                "client_book_id": "clock-skew",
-                "sessions": [
+                "ereader_book_id": "clock-skew",
+                "reading_sessions": [
                     {
                         "start_time": "2011-03-01T10:00:00Z",
                         "end_time": "2011-03-01T11:00:00Z",

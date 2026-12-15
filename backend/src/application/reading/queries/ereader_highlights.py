@@ -15,7 +15,7 @@ from src.domain.common.value_objects.ids import BookId, UserId
 class EreaderHighlightView:
     """A single highlight, as the e-reader receives it back.
 
-    ``datetime_updated`` is when the highlight was last edited on an e-reader,
+    ``ereader_updated_at`` is when the highlight was last edited on an e-reader,
     which the e-reader compares against its own copy.
     """
 
@@ -24,7 +24,7 @@ class EreaderHighlightView:
     start_xpoint: str
     end_xpoint: str
     datetime: dt
-    datetime_updated: dt | None
+    ereader_updated_at: dt | None
     chapter_number: int | None
     chapter_name: str | None
     color: str

@@ -107,7 +107,7 @@ class ReadingSessionPushRequest(BaseModel):
     """Schema for a Push of one book's Reading Sessions from KOReader."""
 
     ereader_book_id: EreaderBookIdField
-    sessions: list[ReadingSessionPushItem] = Field(
+    reading_sessions: list[ReadingSessionPushItem] = Field(
         ..., min_length=1, description="List of Reading Sessions for this book"
     )
 
@@ -121,7 +121,7 @@ class ReadingSessionPushResponse(BaseModel):
     message: str = Field(..., description="Response message")
     book_id: int = Field(..., description="ID of the book for these Reading Sessions")
     created_count: int = Field(0, description="Number of Reading Sessions created")
-    skipped_duplicate_count: int = Field(
+    duplicate_count: int = Field(
         0, description="Number of Duplicates: Reading Sessions already stored"
     )
     refused_count: int = Field(

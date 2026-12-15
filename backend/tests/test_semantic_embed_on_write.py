@@ -69,17 +69,17 @@ async def revive(
 ) -> dict[str, Any]:
     """Push REVIVED_TEXT as a highlight the device made after its last pull."""
     response = await plugin_client.post(
-        "/api/v1/highlights/sync",
+        "/api/v1/highlights/push",
         json={
-            "client_book_id": "book-1",
-            "removed_ids": ids_to_withhold or [],
+            "ereader_book_id": "book-1",
+            "withheld_ids": ids_to_withhold or [],
             "highlights": [
                 {
                     "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                     "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                     "text": REVIVED_TEXT,
                     "datetime": "2024-01-15 14:30:00",
-                    "is_new": True,
+                    "revive": True,
                 }
             ],
         },
@@ -212,7 +212,7 @@ class TestHighlightPush:
             job_queue.enqueued.clear()
             second = await push_highlights(plugin_client, "book-1", "first idea", "second idea")
 
-        assert (second["highlights_created"], second["highlights_skipped"]) == (1, 1)
+        assert (second["highlights_created"], second["highlights_duplicate"]) == (1, 1)
         assert len(embedding_calls(job_queue)) == 1
         assert len(embedding_calls(job_queue)[0]["content_ids"]) == 1
 
@@ -296,7 +296,7 @@ class TestHighlightPush:
             stored = await push_one_highlight(plugin_client, db_session, job_queue)
             result = await revive(plugin_client, ids_to_withhold=[stored.id])
 
-        assert result["highlights_removed"] == 1
+        assert result["highlights_withheld"] == 1
         assert embedding_calls(job_queue) == []
 
     async def test_a_push_that_creates_nothing_enqueues_nothing(

@@ -1,4 +1,4 @@
-"""Page Views pushed from KOReader inside each session of ``/reading_sessions/sync``.
+"""Page Views pushed from KOReader inside each session of ``/reading_sessions/push``.
 
 The fixture book is ``minimal.epub``. ``reading_session`` spans 10:00 to 11:00
 on 2024-01-15.
@@ -150,7 +150,7 @@ async def test_a_reading_session_sent_twice_in_one_push_is_stored_once_as_first_
     )
 
     assert response.status_code == 200, response.text
-    assert (response.json()["created_count"], response.json()["skipped_duplicate_count"]) == (1, 1)
+    assert (response.json()["created_count"], response.json()["duplicate_count"]) == (1, 1)
     assert [p.duration_ms for p in await stored_page_views(db_session)] == [420_000]
     stored = await stored_session(db_session, "kobo-1")
     assert stored.stop_xpoint == CH1_P1
@@ -226,7 +226,7 @@ async def test_a_repushed_reading_session_adds_no_page_views(
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["skipped_duplicate_count"] == 1
+    assert response.json()["duplicate_count"] == 1
     assert [(p.reading_session_id, p.duration_ms) for p in await stored_page_views(db_session)] == [
         (await session_id_of(db_session, "kobo-1"), 420_000),
         (await session_id_of(db_session, "kobo-2"), 250_000),

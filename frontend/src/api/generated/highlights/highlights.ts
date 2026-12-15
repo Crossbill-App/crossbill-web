@@ -68,10 +68,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * timestamps say when the e-reader made and edited it, and take no part in
  * deciding whether it is the same highlight.
  *
- * ``removed_ids`` carries the highlights the reader deleted on the e-reader:
+ * ``withheld_ids`` carries the highlights the reader deleted on the e-reader:
  * they are withheld from every e-reader's pull and stay whole on the web.
  *
- * A highlight flagged ``is_new`` was created on the e-reader after its last
+ * A highlight flagged ``revive`` was created on the e-reader after its last
  * pull, so a duplicate of a Withheld or deleted highlight is a deliberate
  * re-highlight and brings that highlight back.
  * @summary Push Highlights
@@ -81,7 +81,7 @@ export const pushHighlights = (
   signal?: AbortSignal
 ) => {
   return axiosInstance<HighlightPushResponse>({
-    url: `/api/v1/highlights/sync`,
+    url: `/api/v1/highlights/push`,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     data: highlightPushRequest,
@@ -496,7 +496,7 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
  *
  * This marks the highlights as deleted and keeps their rows, and
  * deletes their bookmarks and flashcards. A Push does not recreate a deleted
- * highlight unless the e-reader sends it flagged ``is_new``, which brings the
+ * highlight unless the e-reader sends it flagged ``revive``, which brings the
  * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
  * left out of the count.
  * @summary Delete Highlights

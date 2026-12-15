@@ -15,10 +15,10 @@ export interface ReadingSessionPushRequest {
    * @minLength 1
    * @maxLength 255
    */
-  client_book_id: string;
+  ereader_book_id: string;
   /**
    * List of Reading Sessions for this book
    * @minItems 1
    */
-  sessions: ReadingSessionPushItem[];
+  reading_sessions: ReadingSessionPushItem[];
 }

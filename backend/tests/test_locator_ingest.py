@@ -81,8 +81,8 @@ async def push_ereader_highlights(
     plugin_client: AsyncClient, highlights: list[dict[str, Any]]
 ) -> Response:
     return await plugin_client.post(
-        "/api/v1/highlights/sync",
-        json={"client_book_id": EREADER_BOOK_ID, "highlights": highlights},
+        "/api/v1/highlights/push",
+        json={"ereader_book_id": EREADER_BOOK_ID, "highlights": highlights},
     )
 
 
@@ -136,8 +136,8 @@ async def push_ereader_sessions(
     plugin_client: AsyncClient, sessions: list[dict[str, Any]]
 ) -> Response:
     return await plugin_client.post(
-        "/api/v1/reading_sessions/sync",
-        json={"client_book_id": EREADER_BOOK_ID, "sessions": sessions},
+        "/api/v1/reading_sessions/push",
+        json={"ereader_book_id": EREADER_BOOK_ID, "reading_sessions": sessions},
     )
 
 

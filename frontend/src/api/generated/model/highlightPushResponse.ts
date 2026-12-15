@@ -18,12 +18,12 @@ export interface HighlightPushResponse {
    * Number of Duplicates: highlights of text the book already has a highlight of
    * @minimum 0
    */
-  highlights_skipped: number;
+  highlights_duplicate: number;
   /**
    * Number of highlights this request withheld from e-readers
    * @minimum 0
    */
-  highlights_removed: number;
+  highlights_withheld: number;
   /**
    * Number of highlights not stored because their xpoints name no place in the book's EPUB
    * @minimum 0

@@ -68,7 +68,7 @@ export const uploadEreaderBook = (
 ) => {
   const formData = new FormData();
   formData.append(`epub`, bodyUploadEreaderBook.epub);
-  formData.append(`client_book_id`, bodyUploadEreaderBook.client_book_id);
+  formData.append(`ereader_book_id`, bodyUploadEreaderBook.ereader_book_id);
   if (bodyUploadEreaderBook.page_count !== undefined && bodyUploadEreaderBook.page_count !== null) {
     formData.append(`page_count`, bodyUploadEreaderBook.page_count.toString());
   }
@@ -151,38 +151,38 @@ export const useUploadEreaderBook = <TError = HTTPValidationError, TContext = un
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
  */
-export const getBookMetadata = (clientBookId: string, signal?: AbortSignal) => {
+export const getBookMetadata = (ereaderBookId: string, signal?: AbortSignal) => {
   return axiosInstance<EreaderBookMetadata>({
-    url: `/api/v1/ereader/books/${clientBookId}`,
+    url: `/api/v1/ereader/books/${ereaderBookId}`,
     method: 'GET',
     signal,
   });
 };
 
-export const getGetBookMetadataQueryKey = (clientBookId: string) => {
-  return [`/api/v1/ereader/books/${clientBookId}`] as const;
+export const getGetBookMetadataQueryKey = (ereaderBookId: string) => {
+  return [`/api/v1/ereader/books/${ereaderBookId}`] as const;
 };
 
 export const getGetBookMetadataQueryOptions = <
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>>;
   }
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetBookMetadataQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetBookMetadataQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookMetadata>>> = ({ signal }) =>
-    getBookMetadata(clientBookId, signal);
+    getBookMetadata(ereaderBookId, signal);
 
   return {
     queryKey,
     queryFn,
-    enabled: clientBookId !== null && clientBookId !== undefined,
+    enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -196,7 +196,7 @@ export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>> &
       Pick<
@@ -214,7 +214,7 @@ export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>> &
       Pick<
@@ -232,7 +232,7 @@ export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>>;
   },
@@ -246,13 +246,13 @@ export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetBookMetadataQueryOptions(clientBookId, options);
+  const queryOptions = getGetBookMetadataQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -265,7 +265,7 @@ export const getGetBookMetadataSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
@@ -274,10 +274,10 @@ export const getGetBookMetadataSuspenseQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetBookMetadataQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetBookMetadataQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookMetadata>>> = ({ signal }) =>
-    getBookMetadata(clientBookId, signal);
+    getBookMetadata(ereaderBookId, signal);
 
   return queryOptionsBuilder({
     queryKey,
@@ -299,7 +299,7 @@ export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
@@ -311,7 +311,7 @@ export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
@@ -323,7 +323,7 @@ export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
@@ -339,7 +339,7 @@ export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
@@ -347,7 +347,7 @@ export function useGetBookMetadataSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetBookMetadataSuspenseQueryOptions(clientBookId, options);
+  const queryOptions = getGetBookMetadataSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
@@ -365,23 +365,23 @@ export function useGetBookMetadataSuspense<
  * only (no AI or user answers). A book with no digests yields an empty list.
  * @summary Get Ereader Book Digests
  */
-export const getEreaderBookDigests = (clientBookId: string, signal?: AbortSignal) => {
+export const getEreaderBookDigests = (ereaderBookId: string, signal?: AbortSignal) => {
   return axiosInstance<CollectionResponseEreaderChapterDigestItem>({
-    url: `/api/v1/ereader/books/${clientBookId}/digest`,
+    url: `/api/v1/ereader/books/${ereaderBookId}/digests`,
     method: 'GET',
     signal,
   });
 };
 
-export const getGetEreaderBookDigestsQueryKey = (clientBookId: string) => {
-  return [`/api/v1/ereader/books/${clientBookId}/digest`] as const;
+export const getGetEreaderBookDigestsQueryKey = (ereaderBookId: string) => {
+  return [`/api/v1/ereader/books/${ereaderBookId}/digests`] as const;
 };
 
 export const getGetEreaderBookDigestsQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -390,15 +390,15 @@ export const getGetEreaderBookDigestsQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookDigestsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookDigestsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookDigests>>> = ({ signal }) =>
-    getEreaderBookDigests(clientBookId, signal);
+    getEreaderBookDigests(ereaderBookId, signal);
 
   return {
     queryKey,
     queryFn,
-    enabled: clientBookId !== null && clientBookId !== undefined,
+    enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -414,7 +414,7 @@ export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -434,7 +434,7 @@ export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -454,7 +454,7 @@ export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -470,7 +470,7 @@ export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -478,7 +478,7 @@ export function useGetEreaderBookDigests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookDigestsQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookDigestsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -491,7 +491,7 @@ export const getGetEreaderBookDigestsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -500,10 +500,10 @@ export const getGetEreaderBookDigestsSuspenseQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookDigestsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookDigestsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookDigests>>> = ({ signal }) =>
-    getEreaderBookDigests(clientBookId, signal);
+    getEreaderBookDigests(ereaderBookId, signal);
 
   return queryOptionsBuilder({
     queryKey,
@@ -527,7 +527,7 @@ export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -539,7 +539,7 @@ export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -551,7 +551,7 @@ export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -567,7 +567,7 @@ export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
@@ -575,7 +575,7 @@ export function useGetEreaderBookDigestsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookDigestsSuspenseQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookDigestsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
@@ -594,23 +594,23 @@ export function useGetEreaderBookDigestsSuspense<
  * cannot find here converges on the server's set.
  * @summary Get Ereader Book Highlights
  */
-export const getEreaderBookHighlights = (clientBookId: string, signal?: AbortSignal) => {
+export const getEreaderBookHighlights = (ereaderBookId: string, signal?: AbortSignal) => {
   return axiosInstance<CollectionResponseEreaderHighlightItem>({
-    url: `/api/v1/ereader/books/${clientBookId}/highlights`,
+    url: `/api/v1/ereader/books/${ereaderBookId}/highlights`,
     method: 'GET',
     signal,
   });
 };
 
-export const getGetEreaderBookHighlightsQueryKey = (clientBookId: string) => {
-  return [`/api/v1/ereader/books/${clientBookId}/highlights`] as const;
+export const getGetEreaderBookHighlightsQueryKey = (ereaderBookId: string) => {
+  return [`/api/v1/ereader/books/${ereaderBookId}/highlights`] as const;
 };
 
 export const getGetEreaderBookHighlightsQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -619,16 +619,16 @@ export const getGetEreaderBookHighlightsQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookHighlightsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookHighlightsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookHighlights>>> = ({
     signal,
-  }) => getEreaderBookHighlights(clientBookId, signal);
+  }) => getEreaderBookHighlights(ereaderBookId, signal);
 
   return {
     queryKey,
     queryFn,
-    enabled: clientBookId !== null && clientBookId !== undefined,
+    enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -644,7 +644,7 @@ export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -664,7 +664,7 @@ export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -684,7 +684,7 @@ export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -700,7 +700,7 @@ export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -708,7 +708,7 @@ export function useGetEreaderBookHighlights<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookHighlightsQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookHighlightsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -721,7 +721,7 @@ export const getGetEreaderBookHighlightsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -730,11 +730,11 @@ export const getGetEreaderBookHighlightsSuspenseQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookHighlightsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookHighlightsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookHighlights>>> = ({
     signal,
-  }) => getEreaderBookHighlights(clientBookId, signal);
+  }) => getEreaderBookHighlights(ereaderBookId, signal);
 
   return queryOptionsBuilder({
     queryKey,
@@ -758,7 +758,7 @@ export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -770,7 +770,7 @@ export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -782,7 +782,7 @@ export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -798,7 +798,7 @@ export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
@@ -806,7 +806,7 @@ export function useGetEreaderBookHighlightsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookHighlightsSuspenseQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookHighlightsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
@@ -823,23 +823,23 @@ export function useGetEreaderBookHighlightsSuspense<
  * Raises 404 if no book has this E-reader Book ID.
  * @summary Get Ereader Book Flashcards
  */
-export const getEreaderBookFlashcards = (clientBookId: string, signal?: AbortSignal) => {
+export const getEreaderBookFlashcards = (ereaderBookId: string, signal?: AbortSignal) => {
   return axiosInstance<EreaderFlashcards>({
-    url: `/api/v1/ereader/books/${clientBookId}/flashcards`,
+    url: `/api/v1/ereader/books/${ereaderBookId}/flashcards`,
     method: 'GET',
     signal,
   });
 };
 
-export const getGetEreaderBookFlashcardsQueryKey = (clientBookId: string) => {
-  return [`/api/v1/ereader/books/${clientBookId}/flashcards`] as const;
+export const getGetEreaderBookFlashcardsQueryKey = (ereaderBookId: string) => {
+  return [`/api/v1/ereader/books/${ereaderBookId}/flashcards`] as const;
 };
 
 export const getGetEreaderBookFlashcardsQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -848,16 +848,16 @@ export const getGetEreaderBookFlashcardsQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookFlashcards>>> = ({
     signal,
-  }) => getEreaderBookFlashcards(clientBookId, signal);
+  }) => getEreaderBookFlashcards(ereaderBookId, signal);
 
   return {
     queryKey,
     queryFn,
-    enabled: clientBookId !== null && clientBookId !== undefined,
+    enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -873,7 +873,7 @@ export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -893,7 +893,7 @@ export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -913,7 +913,7 @@ export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -929,7 +929,7 @@ export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -937,7 +937,7 @@ export function useGetEreaderBookFlashcards<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookFlashcardsQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookFlashcardsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -950,7 +950,7 @@ export const getGetEreaderBookFlashcardsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -959,11 +959,11 @@ export const getGetEreaderBookFlashcardsSuspenseQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(clientBookId);
+  const queryKey = queryOptions?.queryKey ?? getGetEreaderBookFlashcardsQueryKey(ereaderBookId);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getEreaderBookFlashcards>>> = ({
     signal,
-  }) => getEreaderBookFlashcards(clientBookId, signal);
+  }) => getEreaderBookFlashcards(ereaderBookId, signal);
 
   return queryOptionsBuilder({
     queryKey,
@@ -987,7 +987,7 @@ export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options: {
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -999,7 +999,7 @@ export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -1011,7 +1011,7 @@ export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -1027,7 +1027,7 @@ export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
 >(
-  clientBookId: string,
+  ereaderBookId: string,
   options?: {
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
@@ -1035,7 +1035,7 @@ export function useGetEreaderBookFlashcardsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetEreaderBookFlashcardsSuspenseQueryOptions(clientBookId, options);
+  const queryOptions = getGetEreaderBookFlashcardsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
