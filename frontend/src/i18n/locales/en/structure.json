@@ -14,12 +14,12 @@
     "current": "{{chapterName}}: Current chapter",
     "not_read": "{{chapterName}}: Unread chapter"
   },
-  "digestContent": {
+  "digestBody": {
     "generating": "Generating digest...",
     "keyPoints": "Key Points:",
     "generatedOn": "Generated on {{date}}"
   },
-  "batchDigestToolbar": {
+  "bookDigestBatchToolbar": {
     "actionsLabel": "Digest generation actions",
     "generateMissing": "Generate missing digests",
     "moreActions": "More digest actions",
@@ -66,7 +66,7 @@
     "toolbar": {
       "copyLink": "Copy link to chapter",
       "quizMe": "Quiz me",
-      "discussChapter": "Chat about the chapter",
+      "discussChapter": "Discuss the chapter",
       "generateDigest": "Generate digest",
       "regenerateDigest": "Regenerate digest",
       "regenerateConfirm": {
@@ -87,7 +87,7 @@
       "empty": "No highlights in this chapter yet."
     },
     "aiChatSession": {
-      "discussionTitle": "Chat: {{chapterName}}",
+      "discussionTitle": "Discussion: {{chapterName}}",
       "discussionPlaceholder": "Ask about this chapter...",
       "quizTitle": "Quiz: {{chapterName}}",
       "quizPlaceholder": "Type your answer...",

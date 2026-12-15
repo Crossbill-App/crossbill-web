@@ -552,9 +552,9 @@
         "tags": [
           "ereader"
         ],
-        "summary": "Get Ereader Book Digest",
-        "description": "Get every chapter digest for a book by its E-reader Book ID.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digest yields an empty list.",
-        "operationId": "get_ereader_book_digest",
+        "summary": "Get Ereader Book Digests",
+        "description": "Get every chapter digest for a book by its E-reader Book ID.\n\nReturns one item per chapter that has a generated digest, ordered\nby the server-side chapter number. Questions are exposed as plain strings\nonly (no AI or user answers). A book with no digests yields an empty list.",
+        "operationId": "get_ereader_book_digests",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -2336,14 +2336,14 @@
         }
       }
     },
-    "/api/v1/books/{book_id}/digest": {
+    "/api/v1/books/{book_id}/digests": {
       "get": {
         "tags": [
           "digest"
         ],
-        "summary": "Get Book Digest",
+        "summary": "Get Book Digests",
         "description": "Get the digest of every chapter in a book.",
-        "operationId": "get_book_digest",
+        "operationId": "get_book_digests",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -3881,14 +3881,14 @@
         ]
       }
     },
-    "/api/v1/jobs/books/{book_id}/digest": {
+    "/api/v1/jobs/books/{book_id}/digests": {
       "post": {
         "tags": [
           "jobs"
         ],
-        "summary": "Enqueue Book Digest",
-        "description": "Enqueue digest generation for a book, optionally replacing existing digests.",
-        "operationId": "enqueue_book_digest",
+        "summary": "Enqueue Book Digests",
+        "description": "Enqueue digest generation for a book, optionally regenerating existing digests.",
+        "operationId": "enqueue_book_digests",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -3905,13 +3905,13 @@
             }
           },
           {
-            "name": "overwrite_existing",
+            "name": "regenerate_existing",
             "in": "query",
             "required": false,
             "schema": {
               "type": "boolean",
               "default": false,
-              "title": "Overwrite Existing"
+              "title": "Regenerate Existing"
             }
           }
         ],
@@ -3943,7 +3943,7 @@
           "jobs"
         ],
         "summary": "Get Active Book Digest Batch",
-        "description": "Get the active digest batch for a book, if any.",
+        "description": "Get the active book digest batch for a book, if any.",
         "operationId": "get_active_book_digest_batch",
         "security": [
           {
@@ -6515,7 +6515,7 @@
           "content"
         ],
         "title": "ChapterContentResponse",
-        "description": "Response schema for chapter text content."
+        "description": "Response schema for chapter content."
       },
       "ChapterDigestResponse": {
         "properties": {

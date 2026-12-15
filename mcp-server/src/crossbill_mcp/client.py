@@ -381,19 +381,19 @@ class CrossbillClient:
 
     async def get_book_digests(self, book_id: int) -> dict:
         """Get the digest of every chapter in a book that has one."""
-        response = await self._request("GET", f"/api/v1/books/{book_id}/digest")
+        response = await self._request("GET", f"/api/v1/books/{book_id}/digests")
         return response.json()
 
     # --- Job batch endpoints ---
 
     async def enqueue_book_digests(self, book_id: int) -> dict:
         """Enqueue digest generation for all chapters of a book."""
-        response = await self._request("POST", f"/api/v1/jobs/books/{book_id}/digest")
+        response = await self._request("POST", f"/api/v1/jobs/books/{book_id}/digests")
         return response.json()
 
     async def get_active_book_digest_batch(self, book_id: int) -> dict | None:
-        """Get the active digest batch for a book, or None when there is none."""
-        response = await self._request("GET", f"/api/v1/jobs/books/{book_id}/digest")
+        """Get the active book digest batch for a book, or None when there is none."""
+        response = await self._request("GET", f"/api/v1/jobs/books/{book_id}/digests")
         return response.json()
 
     async def get_job_batch(self, batch_id: int) -> dict:

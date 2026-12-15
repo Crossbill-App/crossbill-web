@@ -92,8 +92,8 @@ def enqueued_chapter_ids(job_queue: FakeJobQueue) -> list[object]:
     return [job.kwargs["chapter_id"] for job in job_queue.jobs("generate_chapter_digest")]
 
 
-class TestEnqueueBookDigest:
-    """POST /jobs/books/{book_id}/digest chooses which chapters to enqueue."""
+class TestEnqueueBookDigests:
+    """POST /jobs/books/{book_id}/digests chooses which chapters to enqueue."""
 
     async def test_default_still_skips_existing_digests(
         self,
@@ -105,13 +105,13 @@ class TestEnqueueBookDigest:
     ) -> None:
         _, missing = await _seed_book_with_existing_and_missing(db_session, test_book)
 
-        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_202_ACCEPTED
         assert response.json()["total_jobs"] == 1
         assert enqueued_chapter_ids(job_queue) == [missing.id]
 
-    async def test_overwrite_enqueues_existing_and_missing_digests(
+    async def test_regenerate_existing_enqueues_existing_and_missing_digests(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -122,8 +122,8 @@ class TestEnqueueBookDigest:
         existing, missing = await _seed_book_with_existing_and_missing(db_session, test_book)
 
         response = await client.post(
-            f"/api/v1/jobs/books/{test_book.id}/digest",
-            params={"overwrite_existing": "true"},
+            f"/api/v1/jobs/books/{test_book.id}/digests",
+            params={"regenerate_existing": "true"},
         )
 
         assert response.status_code == status.HTTP_202_ACCEPTED
@@ -131,12 +131,12 @@ class TestEnqueueBookDigest:
         assert batch["total_jobs"] == 2
         assert set(enqueued_chapter_ids(job_queue)) == {existing.id, missing.id}
 
-        active = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
+        active = await client.get(f"/api/v1/jobs/books/{test_book.id}/digests")
         assert active.status_code == status.HTTP_200_OK
         assert active.json()["id"] == batch["id"]
         assert active.json()["total_jobs"] == 2
 
-    async def test_overwrite_does_not_enqueue_another_users_book(
+    async def test_regenerate_existing_does_not_enqueue_another_users_book(
         self,
         client: AsyncClient,
         db_session: AsyncSession,
@@ -152,8 +152,8 @@ class TestEnqueueBookDigest:
         await _add_digestible_chapter(db_session, other_book, "Private Chapter", 1)
 
         response = await client.post(
-            f"/api/v1/jobs/books/{other_book.id}/digest",
-            params={"overwrite_existing": "true"},
+            f"/api/v1/jobs/books/{other_book.id}/digests",
+            params={"regenerate_existing": "true"},
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -170,12 +170,12 @@ class TestEnqueueBookDigest:
         digested = await _add_digestible_chapter(db_session, test_book, "Digested", 1)
         await _add_digest(db_session, digested)
 
-        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.json() == BAD_REQUEST_BODY
         assert job_queue.enqueued == []
-        active = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
+        active = await client.get(f"/api/v1/jobs/books/{test_book.id}/digests")
         assert active.json() is None
 
     async def test_a_queue_failing_partway_sizes_the_batch_to_what_it_took(
@@ -190,7 +190,7 @@ class TestEnqueueBookDigest:
         await _add_digestible_chapter(db_session, test_book, "Second", 2)
         job_queue.fail_after = 1
 
-        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.post(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_202_ACCEPTED
         assert response.json()["total_jobs"] == 1
@@ -290,12 +290,12 @@ class TestGetJobBatch:
 
 
 class TestGetActiveBookDigestBatch:
-    """Test suite for GET /jobs/books/{book_id}/digest endpoint."""
+    """Test suite for GET /jobs/books/{book_id}/digests endpoint."""
 
     async def test_returns_null_when_no_batch_exists(
         self, client: AsyncClient, test_book: Book
     ) -> None:
-        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() is None
@@ -323,7 +323,7 @@ class TestGetActiveBookDigestBatch:
             created_at=now - timedelta(hours=1),
         )
 
-        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["id"] == newest_active.id
@@ -337,7 +337,7 @@ class TestGetActiveBookDigestBatch:
             batch_status=JobBatchStatus.CANCELLED,
         )
 
-        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digest")
+        response = await client.get(f"/api/v1/jobs/books/{test_book.id}/digests")
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() is None

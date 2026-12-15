@@ -3,7 +3,7 @@ from datetime import timedelta
 from dependency_injector import containers, providers
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.reading.services.chapter_text_reader import ChapterTextReader
+from src.application.reading.services.chapter_content_reader import ChapterContentReader
 from src.application.reading.services.highlight_recorder import HighlightRecorder
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
@@ -197,8 +197,8 @@ class SharedContainer(containers.DeclarativeContainer):
     )
     due_flashcard_query = providers.Factory(DueFlashcardQuery, db=db)
     chapter_generation_context = providers.Factory(SqlChapterGenerationContext, db=db)
-    chapter_text_reader = providers.Factory(
-        ChapterTextReader,
+    chapter_content_reader = providers.Factory(
+        ChapterContentReader,
         chapter_repo=chapter_repository,
         book_repo=book_repository,
         file_repo=file_repository,

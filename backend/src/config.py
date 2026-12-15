@@ -467,7 +467,7 @@ def configure_sentry(settings: Settings) -> None:
     without the guard, every deliberately-failing test case would file an issue.
 
     Error events reach Sentry through the ``SentryProcessor`` in the structlog
-    chain, which groups by event name (``embedding_task_failed``). The stdlib
+    chain, which groups by event name (``embedding_job_failed``). The stdlib
     integration is told ``event_level=None`` so it does not file a second,
     per-rendered-line issue for the same record; it still forwards breadcrumbs
     and, via ``enable_logs``, the log stream itself.

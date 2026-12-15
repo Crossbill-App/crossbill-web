@@ -25,7 +25,7 @@ interface PageHeaderProps {
   /**
    * This page's primary action. Width is deliberately unconstrained: the
    * structure tab swaps an icon button for a running-progress row while a
-   * batch digest is in flight.
+   * book digest batch is in flight.
    */
   action?: ReactNode;
 }

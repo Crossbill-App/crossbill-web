@@ -162,7 +162,7 @@ A digest is an AI-written study aid for one chapter: a summary, a list of keypoi
 - **answer_digest_question** - Record the user's answer to one question, by its zero-based index into the digest's questions
 - **get_book_digests** - Get every chapter digest a book has
 - **generate_book_digests** - Enqueue digest generation for all of a book's chapters as a background job batch
-- **get_digest_generation_status** - Get the active digest batch for a book, for polling progress
+- **get_digest_generation_status** - Get the active book digest batch for a book, for polling progress
 - **get_job_batch** - Get any job batch by ID, with its status and progress counts
 - **cancel_job_batch** - Cancel a job batch and abort the jobs in it that have not run yet
 

@@ -5,6 +5,6 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export type EnqueueBookDigestParams = {
-  overwrite_existing?: boolean;
+export type EnqueueBookDigestsParams = {
+  regenerate_existing?: boolean;
 };

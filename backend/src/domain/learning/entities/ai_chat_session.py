@@ -16,7 +16,7 @@ class AIChatSessionKind(StrEnum):
 
 @dataclass
 class AIChatSession(Entity[AIChatSessionId]):
-    """A conversation between the user and the AI about a chapter."""
+    """A conversation between the user and the assistant about a chapter."""
 
     id: AIChatSessionId
     user_id: UserId

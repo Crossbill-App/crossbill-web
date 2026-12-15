@@ -28,7 +28,7 @@ from tests.conftest import (
     device_datetime,
 )
 from tests.fakes import FakeJobQueue
-from tests.semantic_helpers import EMBEDDING_TASK, embeddings_enabled
+from tests.semantic_helpers import EMBEDDING_JOB_FUNCTION, embeddings_enabled
 
 PASSAGE = "A passage marked twice"
 GONE_AT = datetime(2026, 2, 1, tzinfo=UTC)
@@ -283,5 +283,5 @@ async def test_a_passage_remade_in_either_reader_comes_back_the_same_way(
 
     row = await reread(db_session, gone)
     assert (row.deleted_at, row.withheld_at) == (None, None)
-    embedded = [job.kwargs["content_ids"] for job in job_queue.jobs(EMBEDDING_TASK)]
+    embedded = [job.kwargs["content_ids"] for job in job_queue.jobs(EMBEDDING_JOB_FUNCTION)]
     assert embedded == ([[gone.id]] if deleted else [])

@@ -9,7 +9,7 @@ from structlog.typing import EventDict
 
 from src.domain.common.value_objects.ids import JobBatchId, UserId
 from src.domain.jobs.entities.job_batch import JobBatch, JobBatchStatus, JobBatchType
-from src.infrastructure.jobs.tasks.job_lifecycle_handler import JobLifecycleHandler
+from src.infrastructure.jobs.handlers.job_lifecycle_handler import JobLifecycleHandler
 
 
 def _make_batch(

@@ -1,7 +1,7 @@
 import type { ChapterDigestResponse } from '@/api/generated/model';
 import { DialogMetadataRow } from '@/components/dialogs/DialogMetadataRow.tsx';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
-import { DigestContent } from '@/pages/BookPage/Structure/DigestContent.tsx';
+import { DigestBody } from '@/pages/BookPage/Structure/DigestBody.tsx';
 import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,11 +18,11 @@ export const DigestSummarySection = ({ digestSummary, toolbar }: DigestSummarySe
   return (
     <Box sx={{ py: 1.5 }}>
       <SectionTitle component="h3">{t('structure.chapterDetail.digest.title')}</SectionTitle>
-      {digestSummary && <DigestContent content={digestSummary} />}
+      {digestSummary && <DigestBody digest={digestSummary} />}
       <DialogMetadataRow actions={toolbar} sx={{ mt: digestSummary ? 2 : 0, mb: 3 }}>
         {digestSummary ? (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {t('structure.digestContent.generatedOn', {
+            {t('structure.digestBody.generatedOn', {
               date: new Date(digestSummary.generated_at).toLocaleDateString(),
             })}
           </Typography>

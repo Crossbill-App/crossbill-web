@@ -321,7 +321,7 @@ reader. Switched on per book.
 _Avoid_: warm-up, recap
 
 **AI Chat Session**:
-A conversation between the user and the AI about a chapter — a quiz, or an open
+A conversation between the user and the assistant about a chapter — a quiz, or an open
 discussion.
 _Avoid_: session (bare — see Reading Session), chat, thread
 

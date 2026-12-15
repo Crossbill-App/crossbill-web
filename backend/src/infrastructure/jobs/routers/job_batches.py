@@ -30,30 +30,30 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
 @router.post(
-    "/books/{book_id}/digest",
+    "/books/{book_id}/digests",
     response_model=JobBatchResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
 @require_ai_enabled
-async def enqueue_book_digest(
+async def enqueue_book_digests(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    overwrite_existing: bool = False,
+    regenerate_existing: bool = False,
     use_case: EnqueueBookDigestsUseCase = Depends(
         inject_use_case(container.jobs.enqueue_book_digests_use_case)
     ),
 ) -> JobBatchResponse:
-    """Enqueue digest generation for a book, optionally replacing existing digests."""
+    """Enqueue digest generation for a book, optionally regenerating existing digests."""
     batch = await use_case.execute(
         BookId(book_id),
         UserId(current_user.id.value),
-        overwrite_existing=overwrite_existing,
+        regenerate_existing=regenerate_existing,
     )
     return batch_to_response(batch)
 
 
 @router.get(
-    "/books/{book_id}/digest",
+    "/books/{book_id}/digests",
     response_model=JobBatchResponse | None,
     status_code=status.HTTP_200_OK,
 )
@@ -64,7 +64,7 @@ async def get_active_book_digest_batch(
         inject_use_case(container.jobs.get_active_book_batch_use_case)
     ),
 ) -> JobBatchResponse | None:
-    """Get the active digest batch for a book, if any."""
+    """Get the active book digest batch for a book, if any."""
     view = await use_case.execute(
         BookId(book_id),
         UserId(current_user.id.value),

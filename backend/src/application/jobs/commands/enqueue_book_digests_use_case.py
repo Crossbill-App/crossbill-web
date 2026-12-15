@@ -1,4 +1,4 @@
-"""Use case for enqueuing batch digest generation for a book."""
+"""Use case for enqueuing a book digest batch."""
 
 import structlog
 
@@ -38,14 +38,14 @@ class EnqueueBookDigestsUseCase:
         book_id: BookId,
         user_id: UserId,
         *,
-        overwrite_existing: bool = False,
+        regenerate_existing: bool = False,
     ) -> JobBatch:
         await require_book(self._book_repo, book_id, user_id)
 
         chapters = await self._chapter_repo.find_all_by_book(book_id, user_id)
 
         already_generated: set[ChapterId] = set()
-        if not overwrite_existing:
+        if not regenerate_existing:
             existing = await self._digest_repo.find_all_by_book_id(book_id)
             already_generated = {digest.chapter_id for digest in existing}
 
@@ -96,6 +96,6 @@ class EnqueueBookDigestsUseCase:
             batch_id=batch.id.value,
             book_id=book_id.value,
             total_jobs=batch.total_jobs,
-            overwrite_existing=overwrite_existing,
+            regenerate_existing=regenerate_existing,
         )
         return batch

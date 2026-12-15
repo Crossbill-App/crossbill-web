@@ -461,7 +461,7 @@ app.include_router(library_reading_activity.router, prefix=settings.API_V1_PREFI
 app.include_router(recent_captures.router, prefix=settings.API_V1_PREFIX)
 app.include_router(bookmarks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chapter_digest.router, prefix=settings.API_V1_PREFIX)
-app.include_router(chapter_digest.book_digest_router, prefix=settings.API_V1_PREFIX)
+app.include_router(chapter_digest.book_digests_router, prefix=settings.API_V1_PREFIX)
 app.include_router(chapter_content.router, prefix=settings.API_V1_PREFIX)
 app.include_router(highlight_labels.router, prefix=settings.API_V1_PREFIX)
 

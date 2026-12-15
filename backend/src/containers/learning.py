@@ -77,7 +77,7 @@ class LearningContainer(containers.DeclarativeContainer):
     book_flashcard_query = providers.Dependency()
     due_flashcard_query = providers.Dependency()
     chapter_generation_context = providers.Dependency()
-    chapter_text_reader = providers.Dependency()
+    chapter_content_reader = providers.Dependency()
 
     # Flashcards
     create_flashcard_for_highlight_use_case = providers.Factory(
@@ -144,7 +144,7 @@ class LearningContainer(containers.DeclarativeContainer):
     )
     chapter_generation_input_builder = providers.Factory(
         ChapterGenerationInputBuilder,
-        chapter_text_reader=chapter_text_reader,
+        chapter_content_reader=chapter_content_reader,
         generation_context=chapter_generation_context,
     )
     get_chapter_flashcard_suggestions_use_case = providers.Factory(
@@ -163,7 +163,7 @@ class LearningContainer(containers.DeclarativeContainer):
     start_quiz_session_use_case = providers.Factory(
         StartQuizSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        chapter_text_reader=chapter_text_reader,
+        chapter_content_reader=chapter_content_reader,
         ai_quiz_service=ai_service,
     )
     send_quiz_message_use_case = providers.Factory(
@@ -176,7 +176,7 @@ class LearningContainer(containers.DeclarativeContainer):
     start_discussion_session_use_case = providers.Factory(
         StartDiscussionSessionUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        chapter_text_reader=chapter_text_reader,
+        chapter_content_reader=chapter_content_reader,
         ai_discussion_service=ai_service,
     )
     send_discussion_message_use_case = providers.Factory(

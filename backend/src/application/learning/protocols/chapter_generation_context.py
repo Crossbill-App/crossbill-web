@@ -11,7 +11,7 @@ class DigestAnswer:
     """A digest question with the reader's own answer to it."""
 
     question: str
-    answer: str
+    user_answer: str
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""API router for chapter text content extraction."""
+"""API router for chapter content extraction."""
 
 from typing import Annotated
 

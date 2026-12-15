@@ -65,7 +65,7 @@ class SqlChapterGenerationContext:
             .where(ChapterDigestORM.chapter_id == chapter_id, BookORM.user_id == user_id)
         )
         return tuple(
-            DigestAnswer(question=q["question"], answer=q["user_answer"])
+            DigestAnswer(question=q["question"], user_answer=q["user_answer"])
             for q in questions or []
             if q.get("user_answer", "").strip()
         )

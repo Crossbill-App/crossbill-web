@@ -426,110 +426,110 @@ export const useUpdateDigestAnswers = <TError = HTTPValidationError, TContext = 
 };
 /**
  * Get the digest of every chapter in a book.
- * @summary Get Book Digest
+ * @summary Get Book Digests
  */
-export const getBookDigest = (bookId: number, signal?: AbortSignal) => {
+export const getBookDigests = (bookId: number, signal?: AbortSignal) => {
   return axiosInstance<CollectionResponseChapterDigestResponse>({
-    url: `/api/v1/books/${bookId}/digest`,
+    url: `/api/v1/books/${bookId}/digests`,
     method: 'GET',
     signal,
   });
 };
 
-export const getGetBookDigestQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/digest`] as const;
+export const getGetBookDigestsQueryKey = (bookId: number) => {
+  return [`/api/v1/books/${bookId}/digests`] as const;
 };
 
-export const getGetBookDigestQueryOptions = <
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export const getGetBookDigestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>>;
   }
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetBookDigestQueryKey(bookId);
+  const queryKey = queryOptions?.queryKey ?? getGetBookDigestsQueryKey(bookId);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookDigest>>> = ({ signal }) =>
-    getBookDigest(bookId, signal);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookDigests>>> = ({ signal }) =>
+    getBookDigests(bookId, signal);
 
   return {
     queryKey,
     queryFn,
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData> & {
+  } as UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
 };
 
-export type GetBookDigestQueryResult = NonNullable<Awaited<ReturnType<typeof getBookDigest>>>;
-export type GetBookDigestQueryError = HTTPValidationError;
+export type GetBookDigestsQueryResult = NonNullable<Awaited<ReturnType<typeof getBookDigests>>>;
+export type GetBookDigestsQueryError = HTTPValidationError;
 
-export function useGetBookDigest<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigests<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>> &
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>> &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getBookDigest>>,
+          Awaited<ReturnType<typeof getBookDigests>>,
           TError,
-          Awaited<ReturnType<typeof getBookDigest>>
+          Awaited<ReturnType<typeof getBookDigests>>
         >,
         'initialData'
       >;
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDigest<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigests<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>> &
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>> &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getBookDigest>>,
+          Awaited<ReturnType<typeof getBookDigests>>,
           TError,
-          Awaited<ReturnType<typeof getBookDigest>>
+          Awaited<ReturnType<typeof getBookDigests>>
         >,
         'initialData'
       >;
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDigest<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigests<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Get Book Digest
+ * @summary Get Book Digests
  */
 
-export function useGetBookDigest<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigests<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetBookDigestQueryOptions(bookId, options);
+  const queryOptions = getGetBookDigestsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -538,93 +538,93 @@ export function useGetBookDigest<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getGetBookDigestSuspenseQueryOptions = <
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export const getGetBookDigestsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
     query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
     >;
   }
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetBookDigestQueryKey(bookId);
+  const queryKey = queryOptions?.queryKey ?? getGetBookDigestsQueryKey(bookId);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookDigest>>> = ({ signal }) =>
-    getBookDigest(bookId, signal);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookDigests>>> = ({ signal }) =>
+    getBookDigests(bookId, signal);
 
   return queryOptionsBuilder({
     queryKey,
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
-  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData> & {
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
 
-export type GetBookDigestSuspenseQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getBookDigest>>
+export type GetBookDigestsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBookDigests>>
 >;
-export type GetBookDigestSuspenseQueryError = HTTPValidationError;
+export type GetBookDigestsSuspenseQueryError = HTTPValidationError;
 
-export function useGetBookDigestSuspense<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options: {
     query: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
     >;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDigestSuspense<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
     query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
     >;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDigestSuspense<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
     query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
     >;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Get Book Digest
+ * @summary Get Book Digests
  */
 
-export function useGetBookDigestSuspense<
-  TData = Awaited<ReturnType<typeof getBookDigest>>,
+export function useGetBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
 >(
   bookId: number,
   options?: {
     query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigest>>, TError, TData>
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
     >;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetBookDigestSuspenseQueryOptions(bookId, options);
+  const queryOptions = getGetBookDigestsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,

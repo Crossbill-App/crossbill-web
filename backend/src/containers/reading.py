@@ -91,7 +91,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     file_repository = providers.Dependency()
     label_resolution_service = providers.Dependency()
     book_opener = providers.Dependency()
-    chapter_text_reader = providers.Dependency()
+    chapter_content_reader = providers.Dependency()
     ai_service = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
     embedding_repository = providers.Dependency()
@@ -242,7 +242,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     generate_chapter_digest_use_case = providers.Factory(
         GenerateChapterDigestUseCase,
         digest_repo=chapter_digest_repository,
-        chapter_text_reader=chapter_text_reader,
+        chapter_content_reader=chapter_content_reader,
         ai_digest_service=ai_service,
         embedding_enqueuer=embedding_enqueuer,
     )
@@ -255,5 +255,5 @@ class ReadingContainer(containers.DeclarativeContainer):
     # Chapter content
     chapter_content_use_case = providers.Factory(
         ChapterContentUseCase,
-        chapter_text_reader=chapter_text_reader,
+        chapter_content_reader=chapter_content_reader,
     )

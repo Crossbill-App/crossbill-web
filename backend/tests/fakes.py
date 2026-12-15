@@ -40,7 +40,7 @@ class EnqueuedJob:
 
 
 class FakeJobQueue:
-    """Records jobs, checking each enqueue against the real SAQ task's signature.
+    """Records jobs, checking each enqueue against the real job function's signature.
 
     It reports a mismatch through ``pytest.fail`` rather than raising ``TypeError``
     on purpose: the enqueue seams catch ``Exception`` and log, so a plain error
@@ -61,7 +61,7 @@ class FakeJobQueue:
         timeout_seconds: int = 300,
         **kwargs: object,
     ) -> str:
-        _check_task_signature(function_name, kwargs)
+        _check_job_signature(function_name, kwargs)
         if self.fail_after is not None and len(self.enqueued) >= self.fail_after:
             raise RuntimeError("queue is down")
         self.enqueued.append(EnqueuedJob(function_name, retries, timeout_seconds, kwargs))
@@ -70,7 +70,7 @@ class FakeJobQueue:
     async def enqueue_unique(
         self, function_name: str, key: str, timeout_seconds: int = 300
     ) -> None:
-        _check_task_signature(function_name, {})
+        _check_job_signature(function_name, {})
         if key not in self.unique_keys:
             self.unique_keys.add(key)
             self.enqueued.append(EnqueuedJob(function_name, 1, timeout_seconds, {}))
@@ -82,17 +82,17 @@ class FakeJobQueue:
         return [job for job in self.enqueued if job.function_name == function_name]
 
 
-def _check_task_signature(function_name: str, kwargs: dict[str, object]) -> None:
+def _check_job_signature(function_name: str, kwargs: dict[str, object]) -> None:
     from src import worker  # noqa: PLC0415
 
-    task = getattr(worker, function_name, None)
-    if task is None:
+    job_function = getattr(worker, function_name, None)
+    if job_function is None:
         return
     try:
         # SimpleNamespace stands in for the ctx SAQ passes positionally.
-        inspect.signature(task).bind(SimpleNamespace(), **kwargs)
+        inspect.signature(job_function).bind(SimpleNamespace(), **kwargs)
     except TypeError as exc:
-        pytest.fail(f"enqueue({function_name!r}) does not match the task: {exc}")
+        pytest.fail(f"enqueue({function_name!r}) does not match the job function: {exc}")
 
 
 @dataclass
@@ -133,7 +133,7 @@ class TextOnlyBook:
 
 
 @dataclass
-class FakeChapterText:
+class FakeChapterContent:
     """Opens any EPUB as a book whose every range reads ``text``."""
 
     text: str = "The chapter is about testing."

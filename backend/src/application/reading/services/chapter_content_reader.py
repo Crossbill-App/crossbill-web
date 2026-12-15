@@ -16,12 +16,12 @@ from src.domain.reading.exceptions import BookNotFoundError, ChapterNotFoundErro
 
 
 @dataclass(frozen=True)
-class ChapterText:
+class ChapterContent:
     chapter: Chapter
     text: str
 
 
-class ChapterTextReader:
+class ChapterContentReader:
     def __init__(
         self,
         chapter_repo: ChapterRepositoryProtocol,
@@ -34,7 +34,7 @@ class ChapterTextReader:
         self.file_repo = file_repo
         self.book_opener = book_opener
 
-    async def read(self, chapter_id: ChapterId, user_id: UserId) -> ChapterText:
+    async def read(self, chapter_id: ChapterId, user_id: UserId) -> ChapterContent:
         """The chapter and the text between its Character Offsets.
 
         Raises:
@@ -45,7 +45,7 @@ class ChapterTextReader:
         chapter = await self.chapter_repo.find_by_id(chapter_id, user_id)
         if not chapter:
             raise ChapterNotFoundError(chapter_id.value)
-        return ChapterText(chapter=chapter, text=await self._text(chapter, user_id))
+        return ChapterContent(chapter=chapter, text=await self._text(chapter, user_id))
 
     async def _text(self, chapter: Chapter, user_id: UserId) -> str:
         book = await self.book_repo.find_by_id(chapter.book_id, user_id)

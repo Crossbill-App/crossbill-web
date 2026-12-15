@@ -1,4 +1,4 @@
-"""SAQ worker that runs the background tasks inside the app process."""
+"""SAQ worker that runs the background jobs inside the app process."""
 
 import signal
 from typing import ClassVar
@@ -14,28 +14,28 @@ from src.application.semantic.content_type import ContentType
 from src.config import get_settings
 from src.core import container
 from src.database import bind_db_session, get_session_factory
+from src.infrastructure.jobs.handlers.digest_job_handler import DigestJobHandler
+from src.infrastructure.jobs.handlers.embedding_job_handler import EmbeddingJobHandler
+from src.infrastructure.jobs.handlers.job_lifecycle_handler import JobLifecycleHandler
 from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRepository
-from src.infrastructure.jobs.tasks.digest_task_handler import DigestTaskHandler
-from src.infrastructure.jobs.tasks.embedding_task_handler import EmbeddingTaskHandler
-from src.infrastructure.jobs.tasks.job_lifecycle_handler import JobLifecycleHandler
 from src.infrastructure.semantic.clients.openai_embedding_client import build_embedding_client
 from src.infrastructure.semantic.content.content_source import ContentSource
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
 
 
 def _new_session() -> AsyncSession:
-    # One session per task: concurrent tasks must not share a session.
+    # One session per job: concurrent jobs must not share a session.
     return get_session_factory()()
 
 
 async def generate_chapter_digest(
     ctx: Context, *, batch_id: int, book_id: int, chapter_id: int, user_id: int
 ) -> None:
-    """SAQ task: generate digest for a single chapter."""
+    """SAQ job: generate digest for a single chapter."""
     async with _new_session() as db:
         with bind_db_session(db):
             use_case = container.reading.generate_chapter_digest_use_case()
-        await DigestTaskHandler(generate_digest_use_case=use_case).generate(
+        await DigestJobHandler(generate_digest_use_case=use_case).generate(
             ctx, batch_id=batch_id, book_id=book_id, chapter_id=chapter_id, user_id=user_id
         )
 
@@ -48,9 +48,9 @@ async def generate_content_embeddings(
     user_id: int,
     batch_id: int | None = None,
 ) -> None:
-    """SAQ task: embed a slice of content units of one type.
+    """SAQ job: embed a slice of content units of one type.
 
-    ``user_id`` is carried for symmetry with the other batch tasks and the
+    ``user_id`` is carried for symmetry with the other batch jobs and the
     ``after_process`` progress hook even though the use case does not need it.
 
     ``batch_id`` is optional: a live enqueue on a single edit is one job, with
@@ -66,7 +66,7 @@ async def generate_content_embeddings(
             repo=EmbeddingRepository(db=db),
             settings=settings,
         )
-        await EmbeddingTaskHandler(generate_embeddings_use_case=use_case).generate(
+        await EmbeddingJobHandler(generate_embeddings_use_case=use_case).generate(
             ctx,
             batch_id=batch_id,
             content_type=ContentType(content_type),
@@ -75,7 +75,7 @@ async def generate_content_embeddings(
 
 
 async def recompute_book_offsets(ctx: Context) -> None:
-    """SAQ task: recompute the offsets of every book an older counting rule left behind.
+    """SAQ job: recompute the offsets of every book an older counting rule left behind.
 
     Enqueued once each time the app starts; a book already counted by the current rule
     is skipped, so a run after the first does nothing.
@@ -100,7 +100,7 @@ class EmbeddedWorker(Worker[Context]):
 
 
 def create_embedded_worker(queue: Queue, concurrency: int) -> EmbeddedWorker:
-    """Create the worker that runs the background tasks on the app's connected queue."""
+    """Create the worker that runs the background jobs on the app's connected queue."""
     return EmbeddedWorker(
         queue=queue,
         functions=[generate_chapter_digest, generate_content_embeddings, recompute_book_offsets],

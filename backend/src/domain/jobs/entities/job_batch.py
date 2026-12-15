@@ -11,7 +11,7 @@ from src.domain.jobs.exceptions import JobBatchFinishedError
 
 
 class JobBatchType(StrEnum):
-    """Supported batch job types.
+    """Supported Job Batch types.
 
     Embedding work carries two: ``CONTENT_EMBEDDING`` for batches a write raises
     (a highlight Push), ``CONTENT_EMBEDDING_BACKFILL`` for the user-triggered

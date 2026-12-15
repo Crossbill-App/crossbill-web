@@ -48,26 +48,26 @@ class ChapterDigestRepository:
         orm = result.scalar_one_or_none()
         return self.mapper.to_domain(orm) if orm else None
 
-    async def save(self, content: ChapterDigest) -> ChapterDigest:
+    async def save(self, digest: ChapterDigest) -> ChapterDigest:
         """Save or update a digest."""
         existing = None
-        if content.id.value != 0:
-            existing = await self.db.get(ChapterDigestORM, content.id.value)
+        if digest.id.value != 0:
+            existing = await self.db.get(ChapterDigestORM, digest.id.value)
 
         if not existing:
             # Also check by chapter_id for upsert behavior
             stmt = select(ChapterDigestORM).where(
-                ChapterDigestORM.chapter_id == content.chapter_id.value
+                ChapterDigestORM.chapter_id == digest.chapter_id.value
             )
             result = await self.db.execute(stmt)
             existing = result.scalar_one_or_none()
 
         if existing:
-            orm = self.mapper.to_orm(content, existing)
+            orm = self.mapper.to_orm(digest, existing)
             await self.db.commit()
             await self.db.refresh(orm)
             return self.mapper.to_domain(orm)
-        orm = self.mapper.to_orm(content)
+        orm = self.mapper.to_orm(digest)
         self.db.add(orm)
         await self.db.commit()
         await self.db.refresh(orm)

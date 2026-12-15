@@ -27,7 +27,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 
-import type { EnqueueBookDigestParams, HTTPValidationError, JobBatchResponse } from '../model';
+import type { EnqueueBookDigestsParams, HTTPValidationError, JobBatchResponse } from '../model';
 
 import { axiosInstance } from '../../axios-instance.ts';
 
@@ -47,41 +47,41 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Enqueue digest generation for a book, optionally replacing existing digests.
- * @summary Enqueue Book Digest
+ * Enqueue digest generation for a book, optionally regenerating existing digests.
+ * @summary Enqueue Book Digests
  */
-export const enqueueBookDigest = (
+export const enqueueBookDigests = (
   bookId: number,
-  params?: EnqueueBookDigestParams,
+  params?: EnqueueBookDigestsParams,
   signal?: AbortSignal
 ) => {
   return axiosInstance<JobBatchResponse>({
-    url: `/api/v1/jobs/books/${bookId}/digest`,
+    url: `/api/v1/jobs/books/${bookId}/digests`,
     method: 'POST',
     params,
     signal,
   });
 };
 
-export const getEnqueueBookDigestMutationKey = () => ['enqueueBookDigest'] as const;
+export const getEnqueueBookDigestsMutationKey = () => ['enqueueBookDigests'] as const;
 
-export const getEnqueueBookDigestMutationOptions = <
+export const getEnqueueBookDigestsMutationOptions = <
   TError = HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof enqueueBookDigest>>,
+    Awaited<ReturnType<typeof enqueueBookDigests>>,
     TError,
-    EnqueueBookDigestMutationVariables,
+    EnqueueBookDigestsMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof enqueueBookDigest>>,
+  Awaited<ReturnType<typeof enqueueBookDigests>>,
   TError,
-  EnqueueBookDigestMutationVariables,
+  EnqueueBookDigestsMutationVariables,
   TContext
 > => {
-  const mutationKey = getEnqueueBookDigestMutationKey();
+  const mutationKey = getEnqueueBookDigestsMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -89,62 +89,62 @@ export const getEnqueueBookDigestMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof enqueueBookDigest>>,
-    EnqueueBookDigestMutationVariables
+    Awaited<ReturnType<typeof enqueueBookDigests>>,
+    EnqueueBookDigestsMutationVariables
   > = (props) => {
     const { bookId, params } = props ?? {};
 
-    return enqueueBookDigest(bookId, params);
+    return enqueueBookDigests(bookId, params);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type EnqueueBookDigestMutationResult = NonNullable<
-  Awaited<ReturnType<typeof enqueueBookDigest>>
+export type EnqueueBookDigestsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof enqueueBookDigests>>
 >;
 
-export type EnqueueBookDigestMutationError = HTTPValidationError;
-export type EnqueueBookDigestMutationVariables = {
+export type EnqueueBookDigestsMutationError = HTTPValidationError;
+export type EnqueueBookDigestsMutationVariables = {
   bookId: number;
-  params?: EnqueueBookDigestParams;
+  params?: EnqueueBookDigestsParams;
 };
 
 /**
- * @summary Enqueue Book Digest
+ * @summary Enqueue Book Digests
  */
-export const useEnqueueBookDigest = <TError = HTTPValidationError, TContext = unknown>(
+export const useEnqueueBookDigests = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof enqueueBookDigest>>,
+      Awaited<ReturnType<typeof enqueueBookDigests>>,
       TError,
-      EnqueueBookDigestMutationVariables,
+      EnqueueBookDigestsMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof enqueueBookDigest>>,
+  Awaited<ReturnType<typeof enqueueBookDigests>>,
   TError,
-  EnqueueBookDigestMutationVariables,
+  EnqueueBookDigestsMutationVariables,
   TContext
 > => {
-  return useMutation(getEnqueueBookDigestMutationOptions(options), queryClient);
+  return useMutation(getEnqueueBookDigestsMutationOptions(options), queryClient);
 };
 /**
- * Get the active digest batch for a book, if any.
+ * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
  */
 export const getActiveBookDigestBatch = (bookId: number, signal?: AbortSignal) => {
   return axiosInstance<JobBatchResponse | null>({
-    url: `/api/v1/jobs/books/${bookId}/digest`,
+    url: `/api/v1/jobs/books/${bookId}/digests`,
     method: 'GET',
     signal,
   });
 };
 
 export const getGetActiveBookDigestBatchQueryKey = (bookId: number) => {
-  return [`/api/v1/jobs/books/${bookId}/digest`] as const;
+  return [`/api/v1/jobs/books/${bookId}/digests`] as const;
 };
 
 export const getGetActiveBookDigestBatchQueryOptions = <
