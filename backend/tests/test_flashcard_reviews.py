@@ -203,7 +203,7 @@ async def due_ids(client: AsyncClient, **params: int) -> list[int]:
 
 
 class TestDueFlashcards:
-    async def test_due_reviews_come_lowest_retrievability_first_then_new_flashcards_in_book_order(
+    async def test_reviewed_flashcards_come_lowest_retrievability_first_then_new_flashcards_in_book_order(
         self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
     ) -> None:
         chapter_two = await create_test_chapter(db_session, test_book, "Two", chapter_number=2)
@@ -288,14 +288,14 @@ class TestDueFlashcards:
         loaded = [await load_flashcard(db_session, flashcard) for flashcard in flashcards]
 
         due = [flashcard for flashcard in loaded if is_due(flashcard, NOW)]
-        due_reviews = sorted(
+        reviewed = sorted(
             (flashcard for flashcard in due if flashcard.schedule),
             key=lambda flashcard: retrievability_key(flashcard, NOW),
             reverse=True,
         )
         new_flashcards = [flashcard for flashcard in due if flashcard.schedule is None]
         assert await due_ids(client) == [
-            flashcard.id.value for flashcard in due_reviews + new_flashcards
+            flashcard.id.value for flashcard in reviewed + new_flashcards
         ]
         assert len(due) == 4
 

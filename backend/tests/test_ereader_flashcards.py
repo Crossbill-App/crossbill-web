@@ -263,7 +263,7 @@ class TestPushFlashcardReviews:
             {},
         ],
     )
-    async def test_an_item_with_both_or_neither_of_rating_and_action_is_refused(
+    async def test_an_item_with_both_or_neither_of_rating_and_action_fails_validation(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,

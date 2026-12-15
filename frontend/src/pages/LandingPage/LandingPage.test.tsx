@@ -246,7 +246,7 @@ const aDashboardDue = async (flashcards: DueFlashcard[]) => {
 
 const dueSection = (screen: Screen) => screen.getByRole('region', { name: 'Due for review' });
 
-const gradeGood = async (screen: Screen) => {
+const rateGood = async (screen: Screen) => {
   await showAnswer(screen);
   await userEvent.click(ratingButton(screen, 'Good'));
 };
@@ -282,7 +282,7 @@ test('Start review reviews the due flashcards of every book', async () => {
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
 
   await expect.element(reviewDialog(screen).getByText(EMMA_FLASHCARD.question)).toBeVisible();
-  await gradeGood(screen);
+  await rateGood(screen);
   await expect.element(reviewDialog(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
   expect(state.dueListRequests.every((request) => request.bookId === null)).toBe(true);
 });
@@ -298,7 +298,7 @@ test('the next flashcard starts the review too', async () => {
 test('closing the review updates the due count', async () => {
   const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
-  await gradeGood(screen);
+  await rateGood(screen);
   await expect.element(reviewDialog(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
 
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
@@ -310,7 +310,7 @@ test('closing the review updates the due count', async () => {
 test('reviewing every due flashcard takes the section away', async () => {
   const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
   await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
-  await gradeGood(screen);
+  await rateGood(screen);
 
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
 

@@ -793,7 +793,7 @@
           "ereader"
         ],
         "summary": "Record Ereader Flashcard Reviews",
-        "description": "Record the Flashcard Reviews and suspends made on the e-reader; a re-sent item changes nothing.",
+        "description": "Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing.",
         "operationId": "record_ereader_flashcard_reviews",
         "security": [
           {

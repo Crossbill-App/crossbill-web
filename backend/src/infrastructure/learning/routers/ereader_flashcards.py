@@ -83,7 +83,7 @@ async def record_ereader_flashcard_reviews(
         inject_use_case(container.learning.record_ereader_flashcard_reviews_use_case)
     ),
 ) -> EreaderFlashcardReviewsResponse:
-    """Record the Flashcard Reviews and suspends made on the e-reader; a re-sent item changes nothing."""
+    """Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing."""
     applied = await use_case.record(
         current_user.id.value, [_ereader_item(item) for item in request.reviews]
     )

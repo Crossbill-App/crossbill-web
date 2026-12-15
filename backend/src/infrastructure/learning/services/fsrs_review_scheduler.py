@@ -40,7 +40,7 @@ class FsrsReviewScheduler:
     def review(
         self, schedule: FlashcardSchedule | None, review: FlashcardReview
     ) -> FlashcardSchedule:
-        """The schedule a flashcard on ``schedule`` (``None`` when new) moves to after one more review."""
+        """The schedule after one more review of a flashcard on ``schedule`` (``None`` when new)."""
         reviewed, _ = self._scheduler.review_card(
             _card(schedule), _RATINGS[review.rating], review_datetime=review.reviewed_at
         )

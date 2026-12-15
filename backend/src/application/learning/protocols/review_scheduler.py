@@ -12,7 +12,7 @@ class ReviewScheduler(Protocol):
     def review(
         self, schedule: FlashcardSchedule | None, review: FlashcardReview
     ) -> FlashcardSchedule:
-        """The schedule a flashcard on ``schedule`` (``None`` when new) moves to after one more review."""
+        """The schedule after one more review of a flashcard on ``schedule`` (``None`` when new)."""
         ...
 
     def replay(self, reviews: Sequence[FlashcardReview]) -> FlashcardSchedule:
