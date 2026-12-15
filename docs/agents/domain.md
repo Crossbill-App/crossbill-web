@@ -6,7 +6,7 @@ This repo is **single-context**: one `GLOSSARY.md` and one `docs/adr/` at the ro
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root — the ubiquitous language.
+- **`GLOSSARY.md`** at the repo root — the ubiquitous language. The root `CLAUDE.md` imports it, so it is already loaded.
 - **`docs/adr/`** — the ADRs that touch the area you're about to work in.
 
 The architectural rules live in `backend/CLAUDE.md`, the cross-cutting ones in the root `CLAUDE.md`; treat both as authoritative where they overlap with anything here.
