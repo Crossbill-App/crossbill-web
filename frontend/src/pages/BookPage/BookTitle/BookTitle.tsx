@@ -6,7 +6,7 @@ import { ManageIcon } from '@/theme/Icons.tsx';
 import { Box, Divider, LinearProgress, Tooltip, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookBlurb } from './BookBlurb.tsx';
+import { BookDescription } from './BookDescription.tsx';
 import { BookEditDialog } from './BookEditDialog.tsx';
 import { BookStatisticsStrip } from './BookStatisticsStrip.tsx';
 
@@ -119,7 +119,7 @@ export const BookTitle = ({ book }: BookTitleProps) => {
               {book.authors || t('common.fallbacks.unknownAuthor')}
             </Typography>
 
-            <BookBlurb description={book.description ?? null} />
+            <BookDescription description={book.description ?? null} />
           </Box>
 
           <Box sx={{ width: '100%' }}>

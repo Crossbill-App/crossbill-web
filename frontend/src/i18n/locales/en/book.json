@@ -14,8 +14,8 @@
   },
   "editDialog": {
     "isbn": "ISBN: {{isbn}}",
-    "blurb": {
-      "label": "Blurb",
+    "description": {
+      "label": "Description",
       "helper": "Markdown is supported. Shown under the book's title.",
       "helperShortened": "Shortened to the {{limit}}-character limit. Markdown is supported."
     },
@@ -24,7 +24,7 @@
     },
     "errors": {
       "deleteBook": "Failed to delete book. Please try again.",
-      "saveBlurb": "Failed to save blurb. Please try again."
+      "saveDescription": "Failed to save description. Please try again."
     }
   },
   "common": {

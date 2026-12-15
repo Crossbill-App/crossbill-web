@@ -988,7 +988,7 @@ class TestUpdateBook:
     async def test_blank_description_stored_as_null(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
-        """An emptied text field means "no blurb", not a book with a blank one."""
+        """An emptied text field means "no description", not a book with a blank one."""
         await client.patch(f"/api/v1/books/{test_book.id}", json={"description": "Something"})
 
         await client.patch(f"/api/v1/books/{test_book.id}", json={"description": "   \n  "})
@@ -1040,12 +1040,12 @@ class TestUpdateBook:
         self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
         """A stranger's book is invisible, so editing it is a 404, not a 403."""
-        stranger = models.User(email="stranger-blurb@test.com")
+        stranger = models.User(email="stranger-description@test.com")
         db_session.add(stranger)
         await db_session.commit()
         await db_session.refresh(stranger)
         theirs = await create_test_book(
-            db_session, user_id=stranger.id, title="Theirs", description="Their blurb"
+            db_session, user_id=stranger.id, title="Theirs", description="Their description"
         )
 
         response = await client.patch(
@@ -1054,7 +1054,7 @@ class TestUpdateBook:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         await db_session.refresh(theirs)
-        assert theirs.description == "Their blurb"
+        assert theirs.description == "Their description"
 
 
 SWITCH = "review_at_session_start"

@@ -12,10 +12,10 @@ import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
 
-const SHORT_BLURB = 'Short and complete.';
-const SAFE_BLURB = 'Safe blurb.';
-const ORIGINAL_BLURB = 'The original blurb.';
-const DOOMED_BLURB = 'A blurb worth deleting.';
+const SHORT_DESCRIPTION = 'Short and complete.';
+const SAFE_DESCRIPTION = 'Safe description.';
+const ORIGINAL_DESCRIPTION = 'The original description.';
+const DOOMED_DESCRIPTION = 'A description worth deleting.';
 
 test('renders the book and its chapters', async () => {
   const { handlers } = bookApi({
@@ -108,7 +108,7 @@ test('the note count leaves out gists', async () => {
   await expect.element(screen.getByText('1 note')).toBeVisible();
 });
 
-test('a blurb renders as markdown and starts collapsed', async () => {
+test('a description renders as markdown and starts collapsed', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
       description: '**Winner** of nothing.\n\n' + 'A long sentence about attention. '.repeat(40),
@@ -126,17 +126,17 @@ test('a blurb renders as markdown and starts collapsed', async () => {
   await expect.element(screen.getByRole('button', { name: 'Show less' })).toBeVisible();
 });
 
-test('a blurb that already fits shows no expand toggle', async () => {
-  const { handlers } = bookApi({ book: aBookDetails({ description: SHORT_BLURB }) });
+test('a description that already fits shows no expand toggle', async () => {
+  const { handlers } = bookApi({ book: aBookDetails({ description: SHORT_DESCRIPTION }) });
   worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1' });
 
-  await expect.element(screen.getByText(SHORT_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(SHORT_DESCRIPTION)).toBeVisible();
   await expect(screen.getByRole('button', { name: 'Show more' }).query()).toBeNull();
 });
 
-test('a book with no blurb shows no blurb controls', async () => {
+test('a book with no description shows no description controls', async () => {
   const { handlers } = bookApi({ book: aBookDetails({ description: null }) });
   worker.use(...handlers);
 
@@ -146,7 +146,7 @@ test('a book with no blurb shows no blurb controls', async () => {
   await expect(screen.getByRole('button', { name: 'Show more' }).query()).toBeNull();
 });
 
-test('html in a publisher blurb renders as markup, not as visible tags', async () => {
+test('html in a publisher description renders as markup, not as visible tags', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({ description: '<p>From the <em>publisher</em>.</p>' }),
   });
@@ -158,77 +158,79 @@ test('html in a publisher blurb renders as markup, not as visible tags', async (
   await expect(screen.getByText('<p>', { exact: false }).query()).toBeNull();
 });
 
-test('a dangerous payload in a blurb is stripped by the sanitiser, not just hidden by rehypeRaw', async () => {
+test('a dangerous payload in a description is stripped by the sanitiser, not just hidden by rehypeRaw', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
-      description: `${SAFE_BLURB}\n\n<img src="x" onerror="alert(1)"><script>alert(1)</script>`,
+      description: `${SAFE_DESCRIPTION}\n\n<img src="x" onerror="alert(1)"><script>alert(1)</script>`,
     }),
   });
   worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1' });
 
-  await expect.element(screen.getByText(SAFE_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(SAFE_DESCRIPTION)).toBeVisible();
   expect(screen.container.querySelector('script')).toBeNull();
   expect(screen.container.querySelector('img[onerror]')).toBeNull();
 });
 
-test('a blurb can be written in the manage dialog and appears in the header', async () => {
+test('a description can be written in the manage dialog and appears in the header', async () => {
   const { handlers, state } = bookApi({ book: aBookDetails({ description: null }) });
   worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1' });
 
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await screen.getByRole('textbox', { name: 'Blurb' }).fill('A book about **attention**.');
+  await screen.getByRole('textbox', { name: 'Description' }).fill('A book about **attention**.');
   await screen.getByRole('button', { name: 'Save' }).click();
 
   // The dialog's own textarea contains the raw typed text while the save is
   // in flight, so 'attention' can substring-match it even before the header
   // re-renders. Wait for the dialog to close first, so the assertion below
-  // is only provable once the header itself carries the saved blurb.
+  // is only provable once the header itself carries the saved description.
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   await expect.element(screen.getByText('attention')).toBeVisible();
   expect(state.book.description).toBe('A book about **attention**.');
 });
 
-test('a failed blurb save reports the error and keeps the typed edit and the original blurb', async () => {
+test('a failed description save reports the error and keeps the typed edit and the original description', async () => {
   const { handlers } = bookApi({
-    book: aBookDetails({ description: ORIGINAL_BLURB }),
+    book: aBookDetails({ description: ORIGINAL_DESCRIPTION }),
   });
   worker.use(...handlers);
   // Registered last, so it takes precedence over the happy-path PATCH above.
   worker.use(http.patch('/api/v1/books/:bookId', () => new HttpResponse(null, { status: 500 })));
 
   const screen = await renderApp({ path: '/book/1' });
-  await expect.element(screen.getByText(ORIGINAL_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(ORIGINAL_DESCRIPTION)).toBeVisible();
 
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await screen.getByRole('textbox', { name: 'Blurb' }).fill('A doomed edit about attention.');
+  await screen.getByRole('textbox', { name: 'Description' }).fill('A doomed edit about attention.');
   await screen.getByRole('button', { name: 'Save' }).click();
 
   await expect
-    .element(screen.getByRole('alert').filter({ hasText: 'Failed to save blurb' }))
+    .element(screen.getByRole('alert').filter({ hasText: 'Failed to save description' }))
     .toBeVisible();
 
   // The dialog stayed open with the reader's typed text still in the field...
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog).toBeInTheDocument();
   await expect
-    .element(dialog.getByRole('textbox', { name: 'Blurb' }))
+    .element(dialog.getByRole('textbox', { name: 'Description' }))
     .toHaveValue('A doomed edit about attention.');
 
-  // ...and closing without retrying leaves the original blurb on screen.
+  // ...and closing without retrying leaves the original description on screen.
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect.element(screen.getByText(ORIGINAL_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(ORIGINAL_DESCRIPTION)).toBeVisible();
 
   // Reopening must not resurrect the abandoned draft: the field should show
-  // the real blurb, not the text left over from the failed save.
+  // the real description, not the text left over from the failed save.
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await expect.element(screen.getByRole('textbox', { name: 'Blurb' })).toHaveValue(ORIGINAL_BLURB);
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Description' }))
+    .toHaveValue(ORIGINAL_DESCRIPTION);
 });
 
-test('shortening an expanded blurb collapses it again', async () => {
+test('shortening an expanded description collapses it again', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({ description: 'A long sentence about attention. '.repeat(40) }),
   });
@@ -239,23 +241,23 @@ test('shortening an expanded blurb collapses it again', async () => {
   await expect.element(screen.getByRole('button', { name: 'Show less' })).toBeVisible();
 
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await screen.getByRole('textbox', { name: 'Blurb' }).fill(SHORT_BLURB);
+  await screen.getByRole('textbox', { name: 'Description' }).fill(SHORT_DESCRIPTION);
   await screen.getByRole('button', { name: 'Save' }).click();
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  await expect.element(screen.getByText(SHORT_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(SHORT_DESCRIPTION)).toBeVisible();
   await expect(screen.getByRole('button', { name: 'Show less' }).query()).toBeNull();
   await expect(screen.getByRole('button', { name: 'Show more' }).query()).toBeNull();
 });
 
-test('a blurb arriving while the dialog is open does not overwrite the draft', async () => {
-  const { handlers } = bookApi({ book: aBookDetails({ description: ORIGINAL_BLURB }) });
+test('a description arriving while the dialog is open does not overwrite the draft', async () => {
+  const { handlers } = bookApi({ book: aBookDetails({ description: ORIGINAL_DESCRIPTION }) });
   worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1' });
 
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await screen.getByRole('textbox', { name: 'Blurb' }).fill('A draft about attention.');
+  await screen.getByRole('textbox', { name: 'Description' }).fill('A draft about attention.');
 
   // The same book edited on another device, landing as a refetch would: the
   // reader is mid-sentence and must not lose what they typed.
@@ -264,30 +266,30 @@ test('a blurb arriving while the dialog is open does not overwrite the draft', a
   });
 
   // The header behind the dialog is inert while the modal is open, so a
-  // locator cannot see it. Asserting on the DOM proves the newer blurb really
+  // locator cannot see it. Asserting on the DOM proves the newer description really
   // reached the page, which is what makes the draft assertion below meaningful
   // rather than a race the fix happens to win.
   await expect.poll(() => document.body.textContent).toContain('Written somewhere else.');
   await expect
-    .element(screen.getByRole('textbox', { name: 'Blurb' }))
+    .element(screen.getByRole('textbox', { name: 'Description' }))
     .toHaveValue('A draft about attention.');
 });
 
-test('clearing the blurb removes it from the header', async () => {
+test('clearing the description removes it from the header', async () => {
   const { handlers, state } = bookApi({
-    book: aBookDetails({ description: DOOMED_BLURB }),
+    book: aBookDetails({ description: DOOMED_DESCRIPTION }),
   });
   worker.use(...handlers);
 
   const screen = await renderApp({ path: '/book/1' });
-  await expect.element(screen.getByText(DOOMED_BLURB)).toBeVisible();
+  await expect.element(screen.getByText(DOOMED_DESCRIPTION)).toBeVisible();
 
   await screen.getByRole('button', { name: 'Manage book' }).click();
-  await screen.getByRole('textbox', { name: 'Blurb' }).fill('');
+  await screen.getByRole('textbox', { name: 'Description' }).fill('');
   await screen.getByRole('button', { name: 'Save' }).click();
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  await expect.element(screen.getByText(DOOMED_BLURB)).not.toBeInTheDocument();
+  await expect.element(screen.getByText(DOOMED_DESCRIPTION)).not.toBeInTheDocument();
   expect(state.book.description).toBeNull();
 });
 

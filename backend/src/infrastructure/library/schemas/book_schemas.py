@@ -38,7 +38,7 @@ class BookUpdateRequest(BaseModel):
     description: str | None = Field(
         None,
         max_length=MAX_DESCRIPTION_LENGTH,
-        description="Book blurb in Markdown, or null to clear it",
+        description="Book description in Markdown, or null to clear it",
     )
     review_at_session_start: bool | SkipJsonSchema[None] = Field(
         None, description="Review due flashcards when a reading session starts"

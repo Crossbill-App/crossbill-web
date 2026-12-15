@@ -13,10 +13,10 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-const BLURB_MAX_LENGTH = 5000;
+const DESCRIPTION_MAX_LENGTH = 5000;
 
-const seedBlurb = (description: string | null | undefined) =>
-  (description ?? '').slice(0, BLURB_MAX_LENGTH);
+const seedDescription = (description: string | null | undefined) =>
+  (description ?? '').slice(0, DESCRIPTION_MAX_LENGTH);
 
 interface BookEditDialogProps {
   book: BookDetails;
@@ -59,11 +59,11 @@ export const BookEditDialog = ({ book, open, onClose }: BookEditDialogProps) => 
     reset,
     formState: { isDirty },
   } = useForm<{ description: string }>({
-    defaultValues: { description: seedBlurb(book.description) },
+    defaultValues: { description: seedDescription(book.description) },
   });
 
   useEffect(() => {
-    if (open) reset({ description: seedBlurb(book.description) });
+    if (open) reset({ description: seedDescription(book.description) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -73,7 +73,7 @@ export const BookEditDialog = ({ book, open, onClose }: BookEditDialogProps) => 
         cache.bookChanged(book.id);
         onClose();
       },
-      onError: mutationErrorHandler(t('book.editDialog.errors.saveBlurb')),
+      onError: mutationErrorHandler(t('book.editDialog.errors.saveDescription')),
     },
   });
 
@@ -179,17 +179,17 @@ export const BookEditDialog = ({ book, open, onClose }: BookEditDialogProps) => 
         <RHFTextField
           name="description"
           control={control}
-          label={t('book.editDialog.blurb.label')}
+          label={t('book.editDialog.description.label')}
           multiline
           minRows={4}
           maxRows={5}
           fullWidth
           disabled={isSaving}
-          slotProps={{ htmlInput: { maxLength: BLURB_MAX_LENGTH } }}
+          slotProps={{ htmlInput: { maxLength: DESCRIPTION_MAX_LENGTH } }}
           helperText={
-            (book.description?.length ?? 0) > BLURB_MAX_LENGTH
-              ? t('book.editDialog.blurb.helperShortened', { limit: BLURB_MAX_LENGTH })
-              : t('book.editDialog.blurb.helper')
+            (book.description?.length ?? 0) > DESCRIPTION_MAX_LENGTH
+              ? t('book.editDialog.description.helperShortened', { limit: DESCRIPTION_MAX_LENGTH })
+              : t('book.editDialog.description.helper')
           }
         />
       </Box>
