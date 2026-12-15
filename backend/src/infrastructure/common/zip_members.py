@@ -3,7 +3,7 @@
 import zipfile
 import zlib
 
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 
 
 def read_member(archive: zipfile.ZipFile, entry: zipfile.ZipInfo) -> bytes:
@@ -13,9 +13,9 @@ def read_member(archive: zipfile.ZipFile, entry: zipfile.ZipInfo) -> bytes:
     either is a broken file rather than a server fault, so it is re-raised as one.
 
     Raises:
-        InvalidEbookError: If the member is not readable.
+        InvalidEpubError: If the member is not readable.
     """
     try:
         return archive.read(entry)
     except (OSError, zipfile.BadZipFile, EOFError, zlib.error) as e:
-        raise InvalidEbookError(f"resource {entry.filename!r} cannot be read: {e!s}", "epub") from e
+        raise InvalidEpubError(f"resource {entry.filename!r} cannot be read: {e!s}") from e

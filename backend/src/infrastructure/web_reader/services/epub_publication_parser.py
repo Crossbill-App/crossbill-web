@@ -19,7 +19,7 @@ from src.application.web_reader.publications import (
     PublicationResource,
     epub_content_hash,
 )
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.library.services.epub_package import (
     OPF_NS,
@@ -57,7 +57,7 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
     """Resolve an EPUB into its reading order, resources, table of contents and metadata.
 
     Raises:
-        InvalidEbookError: If the bytes are not a readable EPUB, its package
+        InvalidEpubError: If the bytes are not a readable EPUB, its package
             document is missing or unparseable, or its spine names nothing the
             publication contains.
     """
@@ -77,7 +77,7 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
         layouts=_spine_layouts(package.spine, _default_layout(package.element)),
     )
     if not reading_order:
-        raise InvalidEbookError("has no readable spine items", "epub")
+        raise InvalidEpubError("has no readable spine items")
 
     in_spine = set(in_manifest)
     # Layout is a property of a reading-order item, so what is merely served

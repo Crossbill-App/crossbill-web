@@ -35,7 +35,7 @@ class ReadingPositionQuery:
         # is the only answer for "no such book".
         result = await self.db.execute(
             select(
-                BookORM.ebook_file,
+                BookORM.epub_file,
                 ReadingSessionORM.stop_xpoint,
                 ReadingSessionORM.end_time,
                 ReadingSessionORM.device_id,
@@ -57,4 +57,4 @@ class ReadingPositionQuery:
                 device_id=row.device_id,
             )
         )
-        return BookWithLatestStop(ebook_file=row.ebook_file, latest_stop=latest_stop)
+        return BookWithLatestStop(epub_file=row.epub_file, latest_stop=latest_stop)

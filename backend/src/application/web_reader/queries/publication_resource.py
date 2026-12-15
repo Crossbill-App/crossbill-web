@@ -40,7 +40,7 @@ class PublicationResourceQueryProtocol(Protocol):
         caller is what separates them.
 
         Raises:
-            InvalidEbookError: If the archive or the member cannot be read.
+            InvalidEpubError: If the archive or the member cannot be read.
             PublicationResourceNotFoundError: If the index lists no such file,
                 or the archive holds no such member.
 

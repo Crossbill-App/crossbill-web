@@ -43,7 +43,7 @@ class Book(Entity[BookId]):
 
     # Essential metadata
     title: str
-    ebook_file: str
+    epub_file: str
     total_characters: CharacterOffset
 
     # Timestamps
@@ -138,7 +138,7 @@ class Book(Entity[BookId]):
             description=description[:MAX_DESCRIPTION_LENGTH] if description else None,
             language=language,
             page_count=page_count,
-            ebook_file=f"{uuid.uuid4()}.epub",
+            epub_file=f"{uuid.uuid4()}.epub",
             cover_file=f"{uuid.uuid4()}.jpg" if cover_blurhash else None,
             cover_blurhash=cover_blurhash,
             created_at=now,
@@ -158,7 +158,7 @@ class Book(Entity[BookId]):
         title: str,
         created_at: datetime,
         updated_at: datetime,
-        ebook_file: str,
+        epub_file: str,
         total_characters: CharacterOffset,
         ereader_book_id: str | None = None,
         author: str | None = None,
@@ -185,7 +185,7 @@ class Book(Entity[BookId]):
             description=description,
             language=language,
             page_count=page_count,
-            ebook_file=ebook_file,
+            epub_file=epub_file,
             cover_file=cover_file,
             cover_blurhash=cover_blurhash,
             created_at=created_at,

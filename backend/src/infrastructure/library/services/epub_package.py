@@ -14,7 +14,7 @@ from urllib.parse import quote, unquote
 from lxml import etree
 
 from src.application.library.parsed_epub import TocEntry
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.zip_members import read_member
 
 logger = logging.getLogger(__name__)
@@ -73,27 +73,27 @@ class _NavigationSource(NamedTuple):
 
 @contextmanager
 def open_epub(epub_content: bytes) -> Iterator[zipfile.ZipFile]:
-    """Open the EPUB's archive, any failure to read it raising ``InvalidEbookError``."""
+    """Open the EPUB's archive, any failure to read it raising ``InvalidEpubError``."""
     try:
         with zipfile.ZipFile(BytesIO(epub_content)) as archive:
             yield archive
-    except InvalidEbookError:
+    except InvalidEpubError:
         raise
     except Exception as e:
-        raise InvalidEbookError(f"unreadable package document: {e!s}", "epub") from e
+        raise InvalidEpubError(f"unreadable package document: {e!s}") from e
 
 
 def read_package(archive: zipfile.ZipFile) -> EpubPackage:
     """The package document ``container.xml`` names, with its manifest items.
 
     Raises:
-        InvalidEbookError: If the container or the package document is missing.
+        InvalidEpubError: If the container or the package document is missing.
     """
     container = etree.fromstring(_read_structural_document(archive, _CONTAINER_PATH))
     rootfile = container.find(f".//{{{_CONTAINER_NS}}}rootfile")
     opf_path = rootfile.get("full-path") if rootfile is not None else None
     if not opf_path:
-        raise InvalidEbookError("container.xml names no package document", "epub")
+        raise InvalidEpubError("container.xml names no package document")
     package = etree.fromstring(_read_structural_document(archive, opf_path))
     spine = package.find(f"{{{OPF_NS}}}spine")
     return EpubPackage(
@@ -143,7 +143,7 @@ def read_toc(archive: zipfile.ZipFile, package: EpubPackage) -> tuple[TocEntry, 
     """The table of contents, from the navigation document or else the NCX.
 
     Raises:
-        InvalidEbookError: If the archive holds the navigation but will not yield it.
+        InvalidEpubError: If the archive holds the navigation but will not yield it.
     """
     source = _navigation_source(package)
     if source is None:
@@ -162,7 +162,7 @@ def read_toc(archive: zipfile.ZipFile, package: EpubPackage) -> tuple[TocEntry, 
     # archive will not yield -- corrupt, cut short -- costs the book.
     try:
         return source.parse(_read_structural_document(archive, member), posixpath.dirname(member))
-    except InvalidEbookError:
+    except InvalidEpubError:
         raise
     except Exception as e:
         logger.warning(f"EPUB navigation {member!r} could not be read: {e!s}")
@@ -173,7 +173,7 @@ def _read_structural_document(archive: zipfile.ZipFile, name: str) -> bytes:
     try:
         entry = archive.getinfo(posixpath.normpath(name))
     except KeyError as e:
-        raise InvalidEbookError(f"is missing {name!r}", "epub") from e
+        raise InvalidEpubError(f"is missing {name!r}") from e
     return read_member(archive, entry)
 
 

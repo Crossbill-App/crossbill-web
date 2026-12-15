@@ -32,7 +32,7 @@ class PageViewId(EntityId):
 class BookFile:
     id: BookId
     user_id: UserId
-    ebook_file: str
+    epub_file: str
 
 
 @dataclass(frozen=True)

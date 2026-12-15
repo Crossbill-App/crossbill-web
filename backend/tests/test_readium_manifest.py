@@ -365,7 +365,7 @@ class TestLazyDerivation:
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert await stored_publication(db_session, their_book) is None
 
-    async def test_an_unparseable_ebook_is_rejected(
+    async def test_an_unparseable_epub_is_rejected(
         self,
         client: AsyncClient,
         db_session: AsyncSession,

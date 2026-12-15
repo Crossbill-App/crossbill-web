@@ -67,8 +67,8 @@ def hand_built_epub(title: str | None = "Hand Built", extra_metadata: str = "") 
 async def stored_epub(db_session: AsyncSession, storage_dir: Path, book_id: int) -> bytes:
     row = await db_session.get(models.Book, book_id)
     assert row is not None
-    assert row.ebook_file is not None
-    return (storage_dir / row.ebook_file).read_bytes()
+    assert row.epub_file is not None
+    return (storage_dir / row.epub_file).read_bytes()
 
 
 async def has_stored_publication(db_session: AsyncSession, book_id: int) -> bool:
@@ -278,7 +278,7 @@ class TestExistingBooks:
             user_id=stranger.id,
             title="Theirs",
             ereader_book_id=UPLOADED_BOOK_ID,
-            ebook_file="theirs.epub",
+            epub_file="theirs.epub",
         )
         theirs_id = theirs.id
 
@@ -290,7 +290,7 @@ class TestExistingBooks:
         # The details route only finds the caller's own books.
         assert (await client.get(f"/api/v1/books/{mine['id']}")).status_code == 200
         await db_session.refresh(theirs)
-        assert theirs.ebook_file == "theirs.epub"
+        assert theirs.epub_file == "theirs.epub"
 
 
 class TestUploadReadsTheBook:
@@ -331,6 +331,7 @@ class TestRejectedUploads:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.json()["error"] == "bad_request"
+        assert response.json()["message"].startswith("Invalid EPUB: ")
         assert await library_total(client) == 0
         assert stored_files(storage_dir) == []
 
@@ -379,7 +380,7 @@ class TestRejectedUploads:
         storage_dir: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        monkeypatch.setattr(epub_upload, "MAX_EBOOK_SIZE", len(epub_bytes) - 1)
+        monkeypatch.setattr(epub_upload, "MAX_EPUB_SIZE", len(epub_bytes) - 1)
 
         response = await upload(client, epub_bytes)
 

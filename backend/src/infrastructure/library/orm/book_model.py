@@ -42,7 +42,7 @@ class Book(Base):
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     author: Mapped[str | None] = mapped_column(String(500), nullable=True)
     isbn: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    ebook_file: Mapped[str] = mapped_column(String(500), nullable=False)
+    epub_file: Mapped[str] = mapped_column(String(500), nullable=False)
     cover_file: Mapped[str | None] = mapped_column(String(500), nullable=True)
     cover_blurhash: Mapped[str | None] = mapped_column(String(40), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

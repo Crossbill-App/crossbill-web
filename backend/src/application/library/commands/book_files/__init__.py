@@ -1,1 +1,1 @@
-"""Book file use cases (covers, ebook upload/deletion)."""
+"""Book file use cases (covers, EPUB upload and deletion)."""

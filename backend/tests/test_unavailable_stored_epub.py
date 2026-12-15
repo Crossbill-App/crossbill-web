@@ -108,14 +108,14 @@ async def pushed_book(
     )
     book = await db_session.get_one(models.Book, uploaded_book_id)
     assert chapter_id is not None
-    assert book.ebook_file is not None
+    assert book.epub_file is not None
     return PushedBook(
         client,
         plugin_client,
         uploaded_book_id,
         highlight_id,
         chapter_id,
-        storage_dir / book.ebook_file,
+        storage_dir / book.epub_file,
     )
 
 

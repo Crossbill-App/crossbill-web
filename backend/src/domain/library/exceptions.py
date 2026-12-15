@@ -15,16 +15,12 @@ class CoverNotFoundError(EntityNotFoundError):
         super().__init__("Cover", filename)
 
 
-class InvalidEbookError(ValidationError):
-    """Invalid ebook file."""
+class InvalidEpubError(ValidationError):
+    """Invalid EPUB file."""
 
-    def __init__(self, reason: str, ebook_type: str = "ebook") -> None:
-        super().__init__(
-            f"Invalid {ebook_type}: {reason}",
-            field="ebook",
-        )
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Invalid EPUB: {reason}", field="epub")
         self.reason = reason
-        self.ebook_type = ebook_type
 
 
 class BookAlreadyExistsError(ConflictError):

@@ -58,11 +58,13 @@ class BookBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=MAX_TITLE_LENGTH, description="Book title")
     author: str | None = Field(None, max_length=MAX_AUTHOR_LENGTH, description="Book author")
     isbn: str | None = Field(None, max_length=20, description="Book ISBN")
-    description: str | None = Field(None, description="Book description from ebook metadata")
+    description: str | None = Field(None, description="Book description from the EPUB's metadata")
     language: str | None = Field(
-        None, max_length=10, description="Language code from ebook metadata"
+        None, max_length=10, description="Language code from the EPUB's metadata"
     )
-    page_count: int | None = Field(None, ge=1, description="Total page count from ebook metadata")
+    page_count: int | None = Field(
+        None, ge=1, description="Total page count from the EPUB's metadata"
+    )
 
 
 class Book(BookBase):

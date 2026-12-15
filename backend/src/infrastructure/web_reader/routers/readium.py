@@ -205,7 +205,7 @@ async def get_readium_manifest(
     Raises:
         BookNotFoundError: If the user has no such book (answers 404)
         StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
-        InvalidEbookError: If the EPUB cannot be parsed (answers 400)
+        InvalidEpubError: If the EPUB cannot be parsed (answers 400)
     """
     publication = await use_case.get_publication(
         book_id=book_id,
@@ -241,7 +241,7 @@ async def get_readium_positions(
     Raises:
         BookNotFoundError: If the user has no such book (answers 404)
         StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
-        InvalidEbookError: If the EPUB cannot be parsed, or declares more positions than a
+        InvalidEpubError: If the EPUB cannot be parsed, or declares more positions than a
             publication may hold (answers 400)
     """
     positions = await use_case.get_publication_positions(
@@ -381,7 +381,7 @@ async def get_readium_resource(
         BookNotFoundError: If the user has no such book (answers 404)
         PublicationResourceNotFoundError: If the publication lists no such file (answers 404)
         StoredEpubMissingError: If the book's stored EPUB is missing (answers 503)
-        InvalidEbookError: If the EPUB or the file cannot be read (answers 400)
+        InvalidEpubError: If the EPUB or the file cannot be read (answers 400)
         PublicationIndexUnavailableError: If the book's index could not be stored (answers 500)
     """
     resource = await use_case.get_publication_resource(

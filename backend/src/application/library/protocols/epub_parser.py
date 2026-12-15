@@ -8,7 +8,7 @@ class EpubParserProtocol(Protocol):
         """Read what an upload takes from an EPUB: its metadata, cover and table of contents.
 
         Raises:
-            InvalidEbookError: If the bytes are not a readable EPUB, or its package
+            InvalidEpubError: If the bytes are not a readable EPUB, or its package
                 document is missing or unparseable.
         """
         ...

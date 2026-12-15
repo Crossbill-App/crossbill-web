@@ -21,7 +21,7 @@ class BookMapper:
             description=orm_model.description,
             language=orm_model.language,
             page_count=orm_model.page_count,
-            ebook_file=orm_model.ebook_file,
+            epub_file=orm_model.epub_file,
             cover_file=orm_model.cover_file,
             cover_blurhash=orm_model.cover_blurhash,
             last_viewed=orm_model.last_viewed,
@@ -49,7 +49,7 @@ class BookMapper:
         orm_model.description = domain_entity.description
         orm_model.language = domain_entity.language
         orm_model.page_count = domain_entity.page_count
-        orm_model.ebook_file = domain_entity.ebook_file
+        orm_model.epub_file = domain_entity.epub_file
         orm_model.cover_file = domain_entity.cover_file
         orm_model.cover_blurhash = domain_entity.cover_blurhash
         orm_model.last_viewed = domain_entity.last_viewed

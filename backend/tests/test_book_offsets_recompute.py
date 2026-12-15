@@ -92,11 +92,11 @@ async def recompute_outdated(
     ).recompute_outdated()
 
 
-async def book(db_session: AsyncSession, user_id: int, ebook_file: str) -> models.Book:
+async def book(db_session: AsyncSession, user_id: int, epub_file: str) -> models.Book:
     return await plant(
         db_session,
         await create_test_book(
-            db_session=db_session, user_id=user_id, title="Book", ebook_file=ebook_file
+            db_session=db_session, user_id=user_id, title="Book", epub_file=epub_file
         ),
         total_characters=CharacterOffset(9999),
     )
@@ -334,13 +334,13 @@ async def test_the_books_of_every_user_are_recomputed(
 
 
 @pytest.mark.parametrize(
-    "ebook_file", [BROKEN_FILE, LOST_FILE], ids=["unreadable", "lost-from-storage"]
+    "epub_file", [BROKEN_FILE, LOST_FILE], ids=["unreadable", "lost-from-storage"]
 )
 async def test_a_book_whose_epub_is_unreadable_or_lost_is_left_for_the_next_run(
-    db_session: AsyncSession, test_user: models.User, ebook_file: str
+    db_session: AsyncSession, test_user: models.User, epub_file: str
 ) -> None:
     """The skipped book comes first, so a run that stopped at it would skip the other."""
-    skipped = await book(db_session, test_user.id, ebook_file)
+    skipped = await book(db_session, test_user.id, epub_file)
     stale = await highlight(db_session, skipped, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END)
     readable = await book(db_session, test_user.id, EPUB_FILE)
 

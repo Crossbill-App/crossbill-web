@@ -38,7 +38,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.application.web_reader.publications import PublicationLayout, PublicationResource
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 
 # Bytes of a reflowable document per position, which is the length every Readium
 # toolkit uses (readium/architecture#123). The number is arbitrary and the
@@ -82,15 +82,14 @@ def position_list(reading_order: Sequence[PublicationResource]) -> tuple[Publica
     """Cut a reading order into positions, the way the Readium toolkits cut one.
 
     Raises:
-        InvalidEbookError: If the reading order declares more than
+        InvalidEpubError: If the reading order declares more than
             :data:`MAX_PUBLICATION_POSITIONS` positions.
     """
     counts = [_position_count(resource) for resource in reading_order]
     total = sum(counts)
     if total > MAX_PUBLICATION_POSITIONS:
-        raise InvalidEbookError(
-            f"declares {total} positions, over the {MAX_PUBLICATION_POSITIONS} limit",
-            "epub",
+        raise InvalidEpubError(
+            f"declares {total} positions, over the {MAX_PUBLICATION_POSITIONS} limit"
         )
 
     positions: list[PublicationPosition] = []

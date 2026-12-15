@@ -10,7 +10,7 @@ import pytest
 
 from src.application.library.parsed_epub import TocEntry
 from src.domain.library.entities.epub_metadata import EpubMetadata
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.library.services.epub_parser import parse_epub
 from tests.epub_builders import (
     CHAPTER_ITEM,
@@ -74,7 +74,7 @@ class TestTheMetadataReadsAsKOReaderReadsIt:
         assert parse_epub(self.epub(title=None)).metadata.title is None
 
     def test_bytes_that_are_not_an_archive_are_not_a_readable_epub(self) -> None:
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             parse_epub(b"not a zip")
 
 

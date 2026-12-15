@@ -16,7 +16,7 @@ import pytest
 from src.application.library.parsed_epub import TocEntry
 from src.application.web_reader.protocols.publication_parser import PublicationParserProtocol
 from src.application.web_reader.publications import PublicationLayout, PublicationResource
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.web_reader.services import epub_publication_parser
 from src.infrastructure.web_reader.services.epub_publication_parser import parse_publication
 from tests.epub_builders import (
@@ -86,19 +86,19 @@ class TestAnEpubBecomesAPublicationIndex:
         )
 
     def test_bytes_that_are_not_an_archive_at_all_are_not_a_readable_epub(self) -> None:
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             parse_publication(b"not a zip")
 
     def test_an_archive_with_no_trailer_at_all_is_refused_by_the_archive_reader(self) -> None:
         content = archive_of_empty_members(3)
 
-        with pytest.raises(InvalidEbookError, match="File is not a zip file"):
+        with pytest.raises(InvalidEpubError, match="File is not a zip file"):
             parse_publication(content[: content.rfind(EOCD_SIGNATURE)])
 
     def test_a_trailer_cut_off_mid_record_is_refused_rather_than_crashing(self) -> None:
         content = archive_of_empty_members(3)
 
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             parse_publication(content[: content.rfind(EOCD_SIGNATURE) + 8])
 
     def test_an_archive_without_a_container_is_refused_by_the_member_it_lacks(self) -> None:
@@ -106,7 +106,7 @@ class TestAnEpubBecomesAPublicationIndex:
         with zipfile.ZipFile(out, "w") as archive:
             archive.writestr("content.opf", "<package/>")
 
-        with pytest.raises(InvalidEbookError, match=r"META-INF/container\.xml"):
+        with pytest.raises(InvalidEpubError, match=r"META-INF/container\.xml"):
             parse_publication(out.getvalue())
 
     def test_a_container_naming_no_package_document_is_refused(self) -> None:
@@ -117,7 +117,7 @@ class TestAnEpubBecomesAPublicationIndex:
             container=container_xml('<rootfile media-type="application/oebps-package+xml"/>'),
         )
 
-        with pytest.raises(InvalidEbookError, match="names no package document"):
+        with pytest.raises(InvalidEpubError, match="names no package document"):
             parse_publication(content)
 
 
@@ -252,7 +252,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
             '<itemref idref="ghost"/>',
         )
 
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             parse_publication(content)
 
 
@@ -312,7 +312,7 @@ class TestNoHrefLeavesTheContainer:
             opf_name="//content.opf",
         )
 
-        with pytest.raises(InvalidEbookError, match="no readable spine items"):
+        with pytest.raises(InvalidEpubError, match="no readable spine items"):
             parse_publication(protocol_relative)
 
 

@@ -21,7 +21,7 @@ from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.exceptions import (
     BookAlreadyExistsError,
-    InvalidEbookError,
+    InvalidEpubError,
     UnreadableEpubError,
 )
 from src.domain.library.services.book_identity import book_title_for, ereader_book_id_for
@@ -123,7 +123,7 @@ class CreateBookFromEpubUseCase:
         try:
             book_locations = self.book_locations_service.open(content)
         except UnreadableEpubError as exc:
-            raise InvalidEbookError(exc.reason, ebook_type="EPUB") from exc
+            raise InvalidEpubError(exc.reason) from exc
 
         cover = None
         if parsed.cover:
@@ -136,18 +136,16 @@ class CreateBookFromEpubUseCase:
 
         toc_chapters = chapters_from_toc(parsed.toc, book_locations)
         if not toc_chapters:
-            raise InvalidEbookError(
-                "its table of contents names no chapter in the book", ebook_type="EPUB"
-            )
+            raise InvalidEpubError("its table of contents names no chapter in the book")
         return _DerivedEpub(cover, book_locations, toc_chapters)
 
     async def _store_files(self, book: Book, content: bytes, derived: _DerivedEpub) -> None:
-        await self.file_repository.save_epub(book.ebook_file, content)
+        await self.file_repository.save_epub(book.epub_file, content)
         if book.cover_file is not None and derived.cover is not None:
             await self.file_repository.save_cover(book.cover_file, derived.cover.image)
 
     async def _delete_files(self, book: Book) -> None:
-        await self.file_repository.delete_epub(book.ebook_file)
+        await self.file_repository.delete_epub(book.epub_file)
         await self.file_repository.delete_cover(book.cover_file)
 
     @staticmethod

@@ -3,7 +3,7 @@
 import hashlib
 from collections.abc import Sequence
 
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 
 
 def ereader_book_id_for(title: str, authors: Sequence[str]) -> str:
@@ -22,13 +22,13 @@ def book_title_for(metadata_title: str | None, file_name: str | None) -> str:
     """The title a book goes by: its metadata's, else its file's name, else ``Untitled``.
 
     Raises:
-        InvalidEbookError: If that title is blank.
+        InvalidEpubError: If that title is blank.
     """
     title = _title_for(metadata_title, file_name)
     # Refused rather than replaced: whether KOReader trims a blank title, and so
     # which E-reader Book ID the plugin hashes for it, is unconfirmed.
     if not title.strip():
-        raise InvalidEbookError("its title is blank", ebook_type="EPUB")
+        raise InvalidEpubError("its title is blank")
     return title
 
 
