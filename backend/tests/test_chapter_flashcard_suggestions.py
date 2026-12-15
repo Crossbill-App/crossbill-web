@@ -72,7 +72,7 @@ async def test_suggests_from_the_chapter_text_alone_when_it_has_no_digest(
     epub_chapter: Chapter,
     chapter_text: FakeChapterText,
     ai_enabled: None,
-    chapter_flashcard_agent: FakeAgent,
+    chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     chapter_text.text = "Stock starts with bones."
 
@@ -83,7 +83,7 @@ async def test_suggests_from_the_chapter_text_alone_when_it_has_no_digest(
         {"question": "Q2", "answer": "A2"},
         {"question": "Q3", "answer": "A3"},
     ]
-    assert chapter_flashcard_agent.received_prompts == [
+    assert chapter_flashcard_suggestion_agent.received_prompts == [
         "--- CHAPTER TEXT ---\nStock starts with bones."
     ]
 
@@ -96,7 +96,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
     epub_chapter: Chapter,
     chapter_text: FakeChapterText,
     ai_enabled: None,
-    chapter_flashcard_agent: FakeAgent,
+    chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     chapter_text.text = "Stock starts with bones."
     other_chapter = await create_test_chapter(db_session, test_book, "Another chapter")
@@ -142,7 +142,7 @@ async def test_the_prompt_carries_what_the_reader_made_of_the_chapter(
 
     await suggest(client, epub_chapter)
 
-    assert chapter_flashcard_agent.received_prompts == [
+    assert chapter_flashcard_suggestion_agent.received_prompts == [
         "--- CHAPTER TEXT ---\nStock starts with bones.\n\n"
         "--- PASSAGES THE READER HIGHLIGHTED ---\n"
         "- Roast the bones first.\n- Simmer, never boil.\n- Skim as it rises.\n\n"
@@ -160,14 +160,14 @@ async def test_only_the_first_thirty_highlights_in_reading_order_are_sent(
     epub_chapter: Chapter,
     chapter_text: FakeChapterText,
     ai_enabled: None,
-    chapter_flashcard_agent: FakeAgent,
+    chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     for offset in reversed(range(31)):
         await highlight_at(db_session, test_book, epub_chapter, f"Passage {offset}.", offset)
 
     await suggest(client, epub_chapter)
 
-    [prompt] = chapter_flashcard_agent.received_prompts
+    [prompt] = chapter_flashcard_suggestion_agent.received_prompts
     assert "- Passage 29." in prompt
     assert "- Passage 30." not in prompt
     assert prompt.index("- Passage 0.") < prompt.index("- Passage 1.")
@@ -178,13 +178,13 @@ async def test_the_chapter_text_is_cut_at_120000_characters(
     epub_chapter: Chapter,
     chapter_text: FakeChapterText,
     ai_enabled: None,
-    chapter_flashcard_agent: FakeAgent,
+    chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     chapter_text.text = "a" * 120_000 + "b"
 
     await suggest(client, epub_chapter)
 
-    [prompt] = chapter_flashcard_agent.received_prompts
+    [prompt] = chapter_flashcard_suggestion_agent.received_prompts
     assert prompt == "--- CHAPTER TEXT ---\n" + "a" * 120_000
 
 
@@ -194,7 +194,7 @@ async def test_another_users_chapter_is_not_found(
     other_user: User,
     chapter_text: FakeChapterText,
     ai_enabled: None,
-    chapter_flashcard_agent: FakeAgent,
+    chapter_flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     other_book = await create_test_book(db_session, other_user.id, title="Private Book")
     chapter = await create_test_chapter(db_session, other_book, "Private chapter")
@@ -202,4 +202,4 @@ async def test_another_users_chapter_is_not_found(
     response = await client.get(f"/api/v1/chapters/{chapter.id}/flashcard_suggestions")
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
-    assert chapter_flashcard_agent.received_prompts == []
+    assert chapter_flashcard_suggestion_agent.received_prompts == []

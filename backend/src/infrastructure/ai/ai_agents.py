@@ -227,11 +227,11 @@ def get_digest_agent() -> Agent[None, GeneratedDigest]:
     return _build_agent(GeneratedDigest, DIGEST_INSTRUCTIONS)
 
 
-def get_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
+def get_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]]:
     return _build_agent(list[QuestionAnswer], FLASHCARD_INSTRUCTIONS)
 
 
-def get_chapter_flashcard_agent() -> Agent[None, list[QuestionAnswer]]:
+def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]]:
     return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 

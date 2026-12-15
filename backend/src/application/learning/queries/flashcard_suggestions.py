@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class FlashcardSuggestion:
-    """One question/answer pair the AI proposed for a highlight, chapter or note."""
+    """One question/answer pair the AI suggested for a highlight, chapter or note."""
 
     question: str
     answer: str

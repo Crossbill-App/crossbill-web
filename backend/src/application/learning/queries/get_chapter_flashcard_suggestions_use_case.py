@@ -34,7 +34,7 @@ class GetChapterFlashcardSuggestionsUseCase:
             entity_type="chapter",
             entity_id=chapter_id,
         )
-        ai_suggestions = await self.ai_flashcard_service.generate_chapter_flashcards(
+        ai_suggestions = await self.ai_flashcard_service.generate_chapter_flashcard_suggestions(
             generation_input, usage_context
         )
 

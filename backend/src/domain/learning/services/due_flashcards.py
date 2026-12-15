@@ -10,4 +10,4 @@ def is_due(flashcard: Flashcard, now: datetime) -> bool:
     """Whether the flashcard wants reviewing at ``now``: active, and never reviewed or past due."""
     if flashcard.status is not FlashcardStatus.ACTIVE:
         return False
-    return flashcard.review_state is None or flashcard.review_state.due <= now
+    return flashcard.schedule is None or flashcard.schedule.due <= now

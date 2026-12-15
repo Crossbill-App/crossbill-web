@@ -41,10 +41,10 @@ class RecordFlashcardReviewUseCase:
             return flashcard
 
         if arrival is ReviewArrival.IN_ORDER:
-            state = self.review_scheduler.review(flashcard.review_state, review)
+            schedule = self.review_scheduler.review(flashcard.schedule, review)
         else:
-            state = self.review_scheduler.replay(flashcard.reviews)
-        flashcard.apply_review_state(state)
+            schedule = self.review_scheduler.replay(flashcard.reviews)
+        flashcard.apply_schedule(schedule)
 
         flashcard = await self.flashcard_repository.save(flashcard)
         logger.info("recorded_flashcard_review", flashcard_id=flashcard_id, arrival=arrival.value)

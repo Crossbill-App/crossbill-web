@@ -9,7 +9,7 @@ from src.database import Base
 
 
 class FlashcardReview(Base):
-    """One rating of a flashcard; the log its review state is derived from."""
+    """One rating of a flashcard; the log its schedule is derived from."""
 
     __tablename__ = "flashcard_reviews"
 

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from fsrs import Card, Rating, ReviewLog, Scheduler, State
 
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
-from src.domain.learning.value_objects.review_state import ReviewPhase, ReviewState
+from src.domain.learning.value_objects.flashcard_schedule import FlashcardSchedule, ReviewPhase
 
 # One step each, so a flashcard missed in the morning shows again in the evening.
 LEARNING_STEPS = (timedelta(hours=8),)
@@ -37,26 +37,28 @@ class FsrsReviewScheduler:
         self._scheduler = _scheduler(enable_fuzzing)
         self._unfuzzed_scheduler = _scheduler(enable_fuzzing=False)
 
-    def review(self, state: ReviewState | None, review: FlashcardReview) -> ReviewState:
-        """The state a flashcard in ``state`` (``None`` when new) moves to after one more review."""
+    def review(
+        self, schedule: FlashcardSchedule | None, review: FlashcardReview
+    ) -> FlashcardSchedule:
+        """The schedule a flashcard on ``schedule`` (``None`` when new) moves to after one more review."""
         reviewed, _ = self._scheduler.review_card(
-            _card(state), _RATINGS[review.rating], review_datetime=review.reviewed_at
+            _card(schedule), _RATINGS[review.rating], review_datetime=review.reviewed_at
         )
-        return _review_state(reviewed)
+        return _schedule(reviewed)
 
     def preview(
-        self, state: ReviewState | None, now: datetime
+        self, schedule: FlashcardSchedule | None, now: datetime
     ) -> Mapping[FlashcardRating, datetime]:
         """The due date each rating given at ``now`` would set, without fuzz."""
-        card = _card(state)
+        card = _card(schedule)
         return {rating: self._unfuzzed_due(card, fsrs, now) for rating, fsrs in _RATINGS.items()}
 
     def _unfuzzed_due(self, card: Card, rating: Rating, now: datetime) -> datetime:
         reviewed, _ = self._unfuzzed_scheduler.review_card(card, rating, review_datetime=now)
         return reviewed.due
 
-    def replay(self, reviews: Sequence[FlashcardReview]) -> ReviewState:
-        """The state a new flashcard reaches after all of ``reviews``, taken in time order."""
+    def replay(self, reviews: Sequence[FlashcardReview]) -> FlashcardSchedule:
+        """The schedule a new flashcard reaches after all of ``reviews``, taken in time order."""
         logs = [
             ReviewLog(
                 card_id=_CARD_ID,
@@ -66,7 +68,7 @@ class FsrsReviewScheduler:
             )
             for review in reviews
         ]
-        return _review_state(self._scheduler.reschedule_card(Card(_CARD_ID), logs))
+        return _schedule(self._scheduler.reschedule_card(Card(_CARD_ID), logs))
 
 
 def _scheduler(enable_fuzzing: bool) -> Scheduler:
@@ -78,24 +80,24 @@ def _scheduler(enable_fuzzing: bool) -> Scheduler:
     )
 
 
-def _card(state: ReviewState | None) -> Card:
-    if state is None:
+def _card(schedule: FlashcardSchedule | None) -> Card:
+    if schedule is None:
         return Card(_CARD_ID)
     return Card(
         card_id=_CARD_ID,
-        state=_STATES[state.phase],
-        step=state.step,
-        stability=state.stability,
-        difficulty=state.difficulty,
-        due=state.due,
-        last_review=state.last_review,
+        state=_STATES[schedule.phase],
+        step=schedule.step,
+        stability=schedule.stability,
+        difficulty=schedule.difficulty,
+        due=schedule.due,
+        last_review=schedule.last_review,
     )
 
 
-def _review_state(card: Card) -> ReviewState:
+def _schedule(card: Card) -> FlashcardSchedule:
     if card.stability is None or card.difficulty is None or card.last_review is None:
         raise ValueError("FSRS returned a reviewed card without its memory state")
-    return ReviewState(
+    return FlashcardSchedule(
         phase=_PHASES[card.state],
         step=card.step,
         stability=card.stability,

@@ -1,4 +1,4 @@
-"""ReviewState value object."""
+"""FlashcardSchedule value object."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,7 +14,7 @@ class ReviewPhase(StrEnum):
 
 
 @dataclass(frozen=True)
-class ReviewState:
+class FlashcardSchedule:
     """The schedule a flashcard's reviews add up to; a flashcard with no reviews has none."""
 
     phase: ReviewPhase

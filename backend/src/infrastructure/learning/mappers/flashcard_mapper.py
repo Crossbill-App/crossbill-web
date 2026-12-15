@@ -14,8 +14,8 @@ from src.domain.common.value_objects import (
 from src.domain.learning.entities.flashcard import Flashcard
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
+from src.domain.learning.value_objects.flashcard_schedule import FlashcardSchedule, ReviewPhase
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
-from src.domain.learning.value_objects.review_state import ReviewPhase, ReviewState
 from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.learning.orm.flashcard_review_model import (
@@ -43,7 +43,7 @@ class FlashcardMapper:
             updated_at=orm_model.updated_at,
             origin=FlashcardOrigin(orm_model.origin),
             status=FlashcardStatus(orm_model.status),
-            review_state=review_state_from_row(orm_model),
+            schedule=schedule_from_row(orm_model),
             reviews=tuple(reviews),
         )
 
@@ -66,7 +66,7 @@ class FlashcardMapper:
         orm_model.note_id = domain_entity.note_id.value if domain_entity.note_id else None
         orm_model.origin = domain_entity.origin.value
         orm_model.status = domain_entity.status.value
-        _write_review_state(orm_model, domain_entity.review_state)
+        _write_schedule(orm_model, domain_entity.schedule)
         return orm_model
 
     def review_to_domain(self, orm_model: FlashcardReviewORM) -> FlashcardReview:
@@ -85,7 +85,7 @@ class FlashcardMapper:
         )
 
 
-def review_state_from_row(orm_model: FlashcardORM) -> ReviewState | None:
+def schedule_from_row(orm_model: FlashcardORM) -> FlashcardSchedule | None:
     """Read a flashcard row's schedule; ``None`` until its first review."""
     if (
         orm_model.fsrs_state is None
@@ -95,7 +95,7 @@ def review_state_from_row(orm_model: FlashcardORM) -> ReviewState | None:
         or orm_model.last_review is None
     ):
         return None
-    return ReviewState(
+    return FlashcardSchedule(
         phase=ReviewPhase(orm_model.fsrs_state),
         step=orm_model.step,
         stability=orm_model.stability,
@@ -105,14 +105,14 @@ def review_state_from_row(orm_model: FlashcardORM) -> ReviewState | None:
     )
 
 
-def _write_review_state(orm_model: FlashcardORM, state: ReviewState | None) -> None:
-    if state is None:
+def _write_schedule(orm_model: FlashcardORM, schedule: FlashcardSchedule | None) -> None:
+    if schedule is None:
         orm_model.fsrs_state = orm_model.step = orm_model.stability = None
         orm_model.difficulty = orm_model.due = orm_model.last_review = None
         return
-    orm_model.fsrs_state = state.phase.value
-    orm_model.step = state.step
-    orm_model.stability = state.stability
-    orm_model.difficulty = state.difficulty
-    orm_model.due = state.due
-    orm_model.last_review = state.last_review
+    orm_model.fsrs_state = schedule.phase.value
+    orm_model.step = schedule.step
+    orm_model.stability = schedule.stability
+    orm_model.difficulty = schedule.difficulty
+    orm_model.due = schedule.due
+    orm_model.last_review = schedule.last_review

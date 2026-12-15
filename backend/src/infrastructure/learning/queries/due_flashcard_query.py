@@ -2,7 +2,7 @@
 
 The filter and the order restate two domain definitions in SQL, under the same
 names: ``is_due`` (``src/domain/learning/services/due_flashcards.py``) and
-``ReviewState.retrievability_key``. A test pins the queue to both.
+``FlashcardSchedule.retrievability_key``. A test pins the queue to both.
 """
 
 from dataclasses import asdict
@@ -20,7 +20,7 @@ from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
 from src.infrastructure.common.queries.row_mappers import flashcard_ref
 from src.infrastructure.common.sql import is_postgres
-from src.infrastructure.learning.mappers.flashcard_mapper import review_state_from_row
+from src.infrastructure.learning.mappers.flashcard_mapper import schedule_from_row
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
@@ -126,5 +126,5 @@ def _flashcard_in_context_view(row: Row[Any]) -> FlashcardInContextView:
         chapter_name=chapter_name,
         highlight_text=highlight_text,
         note_title=note_title,
-        review_state=review_state_from_row(flashcard),
+        schedule=schedule_from_row(flashcard),
     )

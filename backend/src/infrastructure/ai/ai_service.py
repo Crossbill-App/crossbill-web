@@ -18,10 +18,10 @@ from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.infrastructure.ai.ai_agents import (
     QuestionAnswer,
-    get_chapter_flashcard_agent,
+    get_chapter_flashcard_suggestion_agent,
     get_digest_agent,
     get_discussion_agent,
-    get_flashcard_agent,
+    get_flashcard_suggestion_agent,
     get_quiz_agent,
 )
 
@@ -135,13 +135,15 @@ class AIService:
     async def generate_flashcard_suggestions(
         self, content: str, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]:
-        return await self._flashcards(get_flashcard_agent(), content, usage_context)
+        return await self._flashcards(get_flashcard_suggestion_agent(), content, usage_context)
 
-    async def generate_chapter_flashcards(
+    async def generate_chapter_flashcard_suggestions(
         self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]:
         prompt = chapter_flashcard_prompt(generation_input, chapter_id=chapter_id_of(usage_context))
-        return await self._flashcards(get_chapter_flashcard_agent(), prompt, usage_context)
+        return await self._flashcards(
+            get_chapter_flashcard_suggestion_agent(), prompt, usage_context
+        )
 
     async def _flashcards(
         self,

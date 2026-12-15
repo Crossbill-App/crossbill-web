@@ -47,28 +47,32 @@ class EreaderFlashcardSuspendItem(BaseModel):
     action: Literal["suspend"]
 
 
-def _entry_kind(entry: Any) -> str | None:  # noqa: ANN401
-    keys = entry.keys() if isinstance(entry, dict) else vars(entry).keys()
+def _item_kind(item: Any) -> str | None:  # noqa: ANN401
+    keys = item.keys() if isinstance(item, dict) else vars(item).keys()
     if "rating" in keys and "action" not in keys:
-        return "rating"
+        return "review"
     if "action" in keys and "rating" not in keys:
         return "suspend"
     return None
 
 
-EreaderFlashcardEntry = Annotated[
-    Annotated[EreaderFlashcardReviewItem, Tag("rating")]
+EreaderFlashcardPushItem = Annotated[
+    Annotated[EreaderFlashcardReviewItem, Tag("review")]
     | Annotated[EreaderFlashcardSuspendItem, Tag("suspend")],
-    Discriminator(_entry_kind),
+    Discriminator(_item_kind),
 ]
 
 
 class EreaderFlashcardReviewsRequest(BaseModel):
-    """Ratings and suspends made on the e-reader, oldest first."""
+    """Flashcard Reviews and suspends made on the e-reader, oldest first."""
 
-    reviews: list[EreaderFlashcardEntry] = Field(..., max_length=MAX_EREADER_REVIEWS)
+    reviews: list[EreaderFlashcardPushItem] = Field(..., max_length=MAX_EREADER_REVIEWS)
 
 
 class EreaderFlashcardReviewsResponse(BaseModel):
-    applied: int = Field(..., description="Entries recorded, re-sent duplicates included")
-    ignored: int = Field(..., description="Entries for a flashcard that is gone or suspended")
+    applied: int = Field(..., description="Items recorded, re-sent duplicates included")
+    refused: int = Field(
+        ...,
+        serialization_alias="ignored",
+        description="Items for a flashcard that is gone or suspended",
+    )

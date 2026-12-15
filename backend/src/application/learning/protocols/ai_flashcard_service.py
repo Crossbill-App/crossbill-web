@@ -16,6 +16,6 @@ class AIFlashcardServiceProtocol(Protocol):
         self, content: str, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]: ...
 
-    async def generate_chapter_flashcards(
+    async def generate_chapter_flashcard_suggestions(
         self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]: ...

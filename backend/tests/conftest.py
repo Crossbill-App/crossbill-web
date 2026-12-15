@@ -889,10 +889,10 @@ def discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 
 
 @pytest.fixture
-def flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+def flashcard_suggestion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
     """The agent ``generate_flashcard_suggestions`` runs."""
     agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2")]))
-    return install_agent(monkeypatch, "get_flashcard_agent", agent)
+    return install_agent(monkeypatch, "get_flashcard_suggestion_agent", agent)
 
 
 def install_agent(monkeypatch: pytest.MonkeyPatch, factory: str, agent: FakeAgent) -> FakeAgent:
@@ -901,10 +901,10 @@ def install_agent(monkeypatch: pytest.MonkeyPatch, factory: str, agent: FakeAgen
 
 
 @pytest.fixture
-def chapter_flashcard_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
-    """The agent ``generate_chapter_flashcards`` runs."""
+def chapter_flashcard_suggestion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``generate_chapter_flashcard_suggestions`` runs."""
     agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2"), ("Q3", "A3")]))
-    return install_agent(monkeypatch, "get_chapter_flashcard_agent", agent)
+    return install_agent(monkeypatch, "get_chapter_flashcard_suggestion_agent", agent)
 
 
 @pytest.fixture

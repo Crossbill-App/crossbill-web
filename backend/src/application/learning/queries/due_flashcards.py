@@ -13,7 +13,7 @@ from src.application.common.queries.refs import FlashcardRef
 from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating
-from src.domain.learning.value_objects.review_state import ReviewState
+from src.domain.learning.value_objects.flashcard_schedule import FlashcardSchedule
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class FlashcardInContextView(FlashcardRef):
     chapter_name: str | None
     highlight_text: str | None
     note_title: str | None
-    review_state: ReviewState | None
+    schedule: FlashcardSchedule | None
 
 
 @dataclass(frozen=True)
@@ -39,8 +39,8 @@ class PaginatedFlashcardsInContext:
 
 
 @dataclass(frozen=True)
-class DueFlashcardView:
-    """A Due Flashcard and the due date each rating given now would set."""
+class QueuedFlashcardView:
+    """A flashcard in a review queue and the due date each rating given now would set."""
 
     flashcard: FlashcardInContextView
     previews: Mapping[FlashcardRating, datetime]
@@ -48,11 +48,11 @@ class DueFlashcardView:
 
 def with_previews(
     flashcards: Iterable[FlashcardInContextView], scheduler: ReviewScheduler, now: datetime
-) -> tuple[DueFlashcardView, ...]:
+) -> tuple[QueuedFlashcardView, ...]:
     """Pair each flashcard with the due date each rating given at ``now`` would set."""
     return tuple(
-        DueFlashcardView(
-            flashcard=flashcard, previews=scheduler.preview(flashcard.review_state, now)
+        QueuedFlashcardView(
+            flashcard=flashcard, previews=scheduler.preview(flashcard.schedule, now)
         )
         for flashcard in flashcards
     )
@@ -62,7 +62,7 @@ def with_previews(
 class PaginatedDueFlashcards:
     """One page of the queue, plus the length of the whole queue."""
 
-    flashcards: tuple[DueFlashcardView, ...]
+    flashcards: tuple[QueuedFlashcardView, ...]
     total: int
 
 
@@ -74,8 +74,9 @@ class DueFlashcardQueryProtocol(Protocol):
     ) -> PaginatedFlashcardsInContext:
         """Return a page of the active flashcards due by ``now`` or never reviewed.
 
-        Due reviews come first, lowest retrievability first; then new flashcards one
-        book at a time, in book order with chapterless ones last.
+        Flashcards whose review time has passed come first, lowest retrievability
+        first; then new flashcards one book at a time, in book order with chapterless
+        ones last.
         """
         ...
 

@@ -187,8 +187,8 @@ async def load_flashcard(db_session: AsyncSession, flashcard: models.Flashcard) 
 
 
 def retrievability_key(flashcard: Flashcard, now: datetime) -> float:
-    assert flashcard.review_state is not None
-    return flashcard.review_state.retrievability_key(now)
+    assert flashcard.schedule is not None
+    return flashcard.schedule.retrievability_key(now)
 
 
 async def get_due(client: AsyncClient, **params: int) -> Response:
@@ -289,11 +289,11 @@ class TestDueFlashcards:
 
         due = [flashcard for flashcard in loaded if is_due(flashcard, NOW)]
         due_reviews = sorted(
-            (flashcard for flashcard in due if flashcard.review_state),
+            (flashcard for flashcard in due if flashcard.schedule),
             key=lambda flashcard: retrievability_key(flashcard, NOW),
             reverse=True,
         )
-        new_flashcards = [flashcard for flashcard in due if flashcard.review_state is None]
+        new_flashcards = [flashcard for flashcard in due if flashcard.schedule is None]
         assert await due_ids(client) == [
             flashcard.id.value for flashcard in due_reviews + new_flashcards
         ]

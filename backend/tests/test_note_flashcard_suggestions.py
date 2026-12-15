@@ -26,7 +26,7 @@ async def test_returns_the_models_suggestions(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     note = await plant_note(db_session, test_book, "Raskolnikov")
 
@@ -40,7 +40,7 @@ async def test_prompts_with_title_body_and_live_linked_highlights(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     note = await plant_note(db_session, test_book, "Raskolnikov", "The novel's protagonist.")
     first = await plant_highlight(db_session, test_book, "First highlight text")
@@ -50,7 +50,7 @@ async def test_prompts_with_title_body_and_live_linked_highlights(
 
     await suggest(client, note)
 
-    assert flashcard_agent.received_prompts == [
+    assert flashcard_suggestion_agent.received_prompts == [
         "Raskolnikov\n\nThe novel's protagonist.\n\nFirst highlight text\n\nSecond highlight text"
     ]
 
@@ -60,7 +60,7 @@ async def test_skips_a_linked_highlight_the_user_cannot_see(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
     other_user: User,
 ) -> None:
     other_book = await create_test_book(db_session, other_user.id, title="Private Book")
@@ -70,7 +70,7 @@ async def test_skips_a_linked_highlight_the_user_cannot_see(
 
     await suggest(client, note)
 
-    assert flashcard_agent.received_prompts == ["Raskolnikov"]
+    assert flashcard_suggestion_agent.received_prompts == ["Raskolnikov"]
 
 
 async def test_a_blank_body_is_left_out_of_the_prompt(
@@ -78,13 +78,13 @@ async def test_a_blank_body_is_left_out_of_the_prompt(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     note = await plant_note(db_session, test_book, "Raskolnikov", "   ")
 
     await suggest(client, note)
 
-    assert flashcard_agent.received_prompts == ["Raskolnikov"]
+    assert flashcard_suggestion_agent.received_prompts == ["Raskolnikov"]
 
 
 async def test_records_usage_against_the_note(
@@ -92,7 +92,7 @@ async def test_records_usage_against_the_note(
     db_session: AsyncSession,
     test_book: Book,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
 ) -> None:
     note = await plant_note(db_session, test_book, "Raskolnikov")
 
@@ -111,7 +111,7 @@ async def test_returns_404_for_another_users_note(
     client: AsyncClient,
     db_session: AsyncSession,
     ai_enabled: None,
-    flashcard_agent: FakeAgent,
+    flashcard_suggestion_agent: FakeAgent,
     other_user: User,
 ) -> None:
     other_book = await create_test_book(db_session, other_user.id, title="Private Book")
@@ -120,4 +120,4 @@ async def test_returns_404_for_another_users_note(
     response = await client.get(f"/api/v1/notes/{note.id}/flashcard_suggestions")
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
-    assert flashcard_agent.received_prompts == []
+    assert flashcard_suggestion_agent.received_prompts == []

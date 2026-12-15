@@ -45,15 +45,15 @@ async def fetched(plugin_client: AsyncClient) -> dict[str, Any]:
     return response.json()
 
 
-async def push(plugin_client: AsyncClient, *entries: dict[str, object]) -> dict[str, int]:
+async def push(plugin_client: AsyncClient, *items: dict[str, object]) -> dict[str, int]:
     response = await plugin_client.post(
-        "/api/v1/ereader/flashcard_reviews", json={"reviews": list(entries)}
+        "/api/v1/ereader/flashcard_reviews", json={"reviews": list(items)}
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     return response.json()
 
 
-def rating(flashcard: models.Flashcard, value: str, at: datetime) -> dict[str, object]:
+def review(flashcard: models.Flashcard, value: str, at: datetime) -> dict[str, object]:
     return {"flashcard_id": flashcard.id, "rating": value, "reviewed_at": at.isoformat()}
 
 
@@ -170,12 +170,12 @@ class TestFetchFlashcards:
 
 
 class TestPushFlashcardReviews:
-    async def test_a_device_rating_reschedules_the_card(
+    async def test_an_ereader_review_reschedules_the_flashcard(
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
         flashcard = await create_test_flashcard(db_session, device_book)
 
-        outcome = await push(plugin_client, rating(flashcard, "easy", T))
+        outcome = await push(plugin_client, review(flashcard, "easy", T))
 
         assert outcome == {"applied": 1, "ignored": 0}
         row = await stored(db_session, flashcard)
@@ -187,10 +187,10 @@ class TestPushFlashcardReviews:
         self, plugin_client: AsyncClient, db_session: AsyncSession, device_book: models.Book
     ) -> None:
         flashcard = await create_test_flashcard(db_session, device_book)
-        await push(plugin_client, rating(flashcard, "good", T))
+        await push(plugin_client, review(flashcard, "good", T))
         first_due = await due_of(db_session, flashcard)
 
-        resent = await push(plugin_client, rating(flashcard, "good", T))
+        resent = await push(plugin_client, review(flashcard, "good", T))
 
         assert resent == {"applied": 1, "ignored": 0}
         assert await due_of(db_session, flashcard) == first_due
@@ -209,7 +209,7 @@ class TestPushFlashcardReviews:
         await record_review(client, in_order.id, "again", T)
         await record_review(client, in_order.id, "good", T + timedelta(days=5))
 
-        await push(plugin_client, rating(late, "again", T))
+        await push(plugin_client, review(late, "again", T))
 
         assert await due_of(db_session, late) == await due_of(db_session, in_order)
         assert await review_count(db_session, late) == 2
@@ -225,7 +225,7 @@ class TestPushFlashcardReviews:
         assert (await stored(db_session, flashcard)).status == "suspended"
         assert (await fetched(plugin_client))["flashcards"] == []
 
-    async def test_entries_for_missing_foreign_or_suspended_flashcards_are_ignored(
+    async def test_items_for_missing_foreign_or_suspended_flashcards_are_refused(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
@@ -242,11 +242,11 @@ class TestPushFlashcardReviews:
 
         outcome = await push(
             plugin_client,
-            rating(deleted, "good", T),
-            rating(theirs, "good", T),
+            review(deleted, "good", T),
+            review(theirs, "good", T),
             suspend(theirs),
-            rating(suspended, "good", T),
-            rating(mine, "good", T),
+            review(suspended, "good", T),
+            review(mine, "good", T),
         )
 
         assert outcome == {"applied": 1, "ignored": 4}
@@ -263,7 +263,7 @@ class TestPushFlashcardReviews:
             {},
         ],
     )
-    async def test_an_entry_with_both_or_neither_of_rating_and_action_is_refused(
+    async def test_an_item_with_both_or_neither_of_rating_and_action_is_refused(
         self,
         plugin_client: AsyncClient,
         db_session: AsyncSession,
