@@ -1,14 +1,14 @@
 /**
- * Between the API's locator schemas and the engine's `EbookLocation`.
+ * Between the API's locator schemas and the engine's `EbookLocator`.
  *
  * The API says `null` where the seam says `undefined`, and this is the one
  * place that translates.
  */
 import type { LocatorSchema, WebReaderLocatorSchema } from '@/api/generated/model';
-import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 
 /** The API's locator in the engine's terms, whose absences are `undefined`. */
-export const fromWebReaderLocator = (stored: WebReaderLocatorSchema): EbookLocation => ({
+export const fromWebReaderLocator = (stored: WebReaderLocatorSchema): EbookLocator => ({
   href: stored.href,
   type: stored.type,
   title: stored.title ?? undefined,
@@ -20,7 +20,7 @@ export const fromWebReaderLocator = (stored: WebReaderLocatorSchema): EbookLocat
 });
 
 /** A highlight's locator in the engine's terms. */
-export const fromLocatorSchema = (locator: LocatorSchema): EbookLocation => ({
+export const fromLocatorSchema = (locator: LocatorSchema): EbookLocator => ({
   href: locator.href,
   type: locator.type,
   locations: {

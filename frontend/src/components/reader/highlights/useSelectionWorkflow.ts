@@ -5,7 +5,7 @@
  * awaited, and the bar saying so is the reader's only way out of it. Everything
  * else is read off the selection the book reports.
  */
-import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 import type { HighlightColor } from '@/components/reader/highlights/highlightPalette.ts';
 import type { HighlightCreation } from '@/components/reader/highlights/useHighlightCreation.ts';
 import type { EbookReaderState } from '@/components/reader/opening/useEbookReader.ts';
@@ -17,7 +17,7 @@ export interface SelectionWorkflow {
   isExtending: boolean;
   /** Drawn by the reader itself: a passage the browser has stopped showing as selected
    * would otherwise sit under the popover with nothing marking its words. */
-  heldPassage: EbookLocation | null;
+  heldPassage: EbookLocator | null;
   /** Lets go of the selection and stores the passage it covered, in this colour. */
   highlight: (color: HighlightColor) => void;
   /** Asks the engine to carry the passage over to a tap yet to come. */
@@ -41,9 +41,9 @@ export const useSelectionWorkflow = (
   });
 
   const highlight = (color: HighlightColor) => {
-    const location = book.selection?.location;
+    const locator = book.selection?.locator;
     book.clearSelection();
-    if (location) creation.create(location, color);
+    if (locator) creation.create(locator, color);
   };
 
   const extend = () => {
@@ -58,7 +58,7 @@ export const useSelectionWorkflow = (
 
   return {
     isExtending,
-    heldPassage: book.selection?.shownAsSelected === false ? book.selection.location : null,
+    heldPassage: book.selection?.shownAsSelected === false ? book.selection.locator : null,
     highlight,
     extend,
     stopExtending,

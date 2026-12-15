@@ -1,17 +1,17 @@
-import type { EbookLocation } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback, useRef } from 'react';
 
 interface ReaderPlace {
   bookId: number;
-  location: EbookLocation;
+  locator: EbookLocator;
 }
 
 const placeIn = (state: unknown): ReaderPlace | undefined =>
   (state as { readerPlace?: ReaderPlace } | null)?.readerPlace;
 
-const isSamePlace = (location: EbookLocation, other: EbookLocation | null) =>
-  JSON.stringify(location) === JSON.stringify(other);
+const isSamePlace = (locator: EbookLocator, other: EbookLocator | null) =>
+  JSON.stringify(locator) === JSON.stringify(other);
 
 /**
  * Gives each link followed in the book a history entry, so Back returns to where it was followed from.
@@ -19,16 +19,16 @@ const isSamePlace = (location: EbookLocation, other: EbookLocation | null) =>
  */
 export const useLinkHistory = (bookId: number) => {
   const { history } = useRouter();
-  const hereRef = useRef<EbookLocation | null>(null);
+  const hereRef = useRef<EbookLocator | null>(null);
 
   const record = useCallback(
-    (location: EbookLocation) => {
-      hereRef.current = location;
+    (locator: EbookLocator) => {
+      hereRef.current = locator;
       // The unpatched method, beside the router's own keys: the router wraps
       // `window.history`'s copy to re-match the route, and a page turn changes no route.
       History.prototype.replaceState.call(
         window.history,
-        { ...window.history.state, readerPlace: { bookId, location } },
+        { ...window.history.state, readerPlace: { bookId, locator } },
         ''
       );
     },
@@ -45,11 +45,11 @@ export const useLinkHistory = (bookId: number) => {
 
   /** A Back or Forward onto an entry that remembers another place than the book is at. */
   const onReturn = useCallback(
-    (listener: (location: EbookLocation) => void) => {
+    (listener: (locator: EbookLocator) => void) => {
       const returnOnPop = () => {
         const place = placeIn(window.history.state);
-        if (place?.bookId !== bookId || isSamePlace(place.location, hereRef.current)) return;
-        listener(place.location);
+        if (place?.bookId !== bookId || isSamePlace(place.locator, hereRef.current)) return;
+        listener(place.locator);
       };
       window.addEventListener('popstate', returnOnPop);
       return () => window.removeEventListener('popstate', returnOnPop);

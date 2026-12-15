@@ -2,7 +2,7 @@ import {
   PublicationUnavailableError,
   type EbookAppearance,
   type EbookDecoration,
-  type EbookLocation,
+  type EbookLocator,
   type EbookPageText,
   type EbookReader,
   type EbookSelection,
@@ -15,10 +15,10 @@ import { listenerSet } from '@/components/reader/engine/listeners.ts';
 import { bundledFontInjectables } from '@/components/reader/engine/readium/bundledFonts.ts';
 import {
   PAGE_TURN_KEYS,
-  fromLocation,
+  fromEbookLocator,
   toDecoration,
+  toEbookLocator,
   toEpubPreferences,
-  toLocation,
   tocEntriesFrom,
 } from '@/components/reader/engine/readium/conversions.ts';
 import { GestureWatch } from '@/components/reader/engine/readium/GestureWatch.ts';
@@ -54,7 +54,7 @@ const BUSY_RETRY_MS = 50;
 
 const RELAYOUT_SETTLE_MS = 150;
 
-const NOT_A_PLACE = 'That location does not name a place in this book.';
+const NOT_A_PLACE = 'That locator does not name a place in this book.';
 
 const CONTAINER_MARKER = 'data-ebook-reader';
 
@@ -125,7 +125,7 @@ const layoutOf = (frame: Window): string => {
 
 /** The reader engine on `@readium/navigator`'s `EpubNavigator`. Single-use. */
 export class ReadiumReader implements EbookReader {
-  private readonly locationListeners = listenerSet<EbookLocation>();
+  private readonly locatorListeners = listenerSet<EbookLocator>();
   private readonly pageTurnListeners = listenerSet<PageTurnDirection>();
   private readonly tocEntryListeners = listenerSet<string | null>();
   private readonly pagesLeftInChapterListeners = listenerSet<number | null>();
@@ -165,7 +165,7 @@ export class ReadiumReader implements EbookReader {
 
   async open(
     manifestUrl: string,
-    { appearance, initialLocation, signal }: OpenEbookOptions
+    { appearance, initialLocator, signal }: OpenEbookOptions
   ): Promise<OpenedEbook> {
     signal?.throwIfAborted();
     if (this.isOpened) throw new Error('A reader opens one book; build another one.');
@@ -189,7 +189,7 @@ export class ReadiumReader implements EbookReader {
     await whenSized(this.host, this.until(signal));
     await this.checkpoint(signal);
 
-    const landing = initialLocation ? landingFor(fromLocation(initialLocation), positions) : null;
+    const landing = initialLocator ? landingFor(fromEbookLocator(initialLocator), positions) : null;
 
     const navigator = new EpubNavigator(
       this.mountContainer(),
@@ -231,7 +231,7 @@ export class ReadiumReader implements EbookReader {
       pageCount: positions.length,
       toc,
       tocHref: this.tocEntryHrefFor(navigator.timeline.locate(navigator.currentLocator)),
-      location: toLocation(navigator.currentLocator),
+      locator: toEbookLocator(navigator.currentLocator),
       pagesLeftInChapter: this.pagesLeftInChapter,
       landedAt: landing ? 'requested' : 'start',
       // Asked of the navigator's own editor rather than copied from the library's
@@ -246,7 +246,7 @@ export class ReadiumReader implements EbookReader {
 
   async next(): Promise<void> {
     // At the last page Readium reports the same `false` it reports for a
-    // location it cannot find, and running out of book is not a failure.
+    // locator it cannot find, and running out of book is not a failure.
     await this.move((navigator, done) => navigator.goForward(true, done));
   }
 
@@ -254,8 +254,8 @@ export class ReadiumReader implements EbookReader {
     await this.move((navigator, done) => navigator.goBackward(true, done));
   }
 
-  async goTo(location: EbookLocation): Promise<void> {
-    const locator = fromLocation(location);
+  async goTo(target: EbookLocator): Promise<void> {
+    const locator = fromEbookLocator(target);
     const href = locator.href.split('#')[0];
     if (this.navigator && !this.navigator.publication.readingOrder.findWithHref(href)) {
       throw new Error(NOT_A_PLACE);
@@ -311,8 +311,8 @@ export class ReadiumReader implements EbookReader {
     return this.selection.onExtensionRefused(listener);
   }
 
-  onLocationChanged(listener: (location: EbookLocation) => void): () => void {
-    return this.locationListeners.add(listener);
+  onLocatorChanged(listener: (locator: EbookLocator) => void): () => void {
+    return this.locatorListeners.add(listener);
   }
 
   onLinkFollowed(listener: () => void): () => void {
@@ -363,7 +363,7 @@ export class ReadiumReader implements EbookReader {
     this.selection.destroy();
     clearTimeout(this.relayoutTimer);
     this.frames.clear();
-    this.locationListeners.clear();
+    this.locatorListeners.clear();
     this.pageTurnListeners.clear();
     this.tocEntryListeners.clear();
     this.pagesLeftInChapterListeners.clear();
@@ -463,7 +463,7 @@ export class ReadiumReader implements EbookReader {
         this.watchLayout(frame, resource.href);
       },
       positionChanged: (locator) => {
-        this.locationListeners.notify(toLocation(locator));
+        this.locatorListeners.notify(toEbookLocator(locator));
         this.reportPagesLeftInChapter(locator);
         // A position reported mid-relayout is measured with the rest of it.
         if (this.relayoutTimer === undefined) this.reportPageView(locator);

@@ -26,7 +26,7 @@ import {
   createRouter,
   type AnyRouter,
 } from '@tanstack/react-router';
-import { aFakeLocation, aFakePageView, type FakeEbookReader } from '@tests/fakes/FakeEbookReader';
+import { aFakeLocator, aFakePageView, type FakeEbookReader } from '@tests/fakes/FakeEbookReader';
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import {
   aHighlightLocator,
@@ -289,7 +289,7 @@ test('a book that never appears times out and can be retried', async () => {
   // must not be read as the second attempt having failed.
   await expect.element(screen.getByLabelText('Loading the book')).toBeVisible();
 
-  readers[1].resolveOpen({ location: aFakeLocation(2) });
+  readers[1].resolveOpen({ locator: aFakeLocator(2) });
   await expect.element(screen.getByText('50%', { exact: true })).toBeVisible();
 });
 
@@ -678,30 +678,30 @@ test('Back after following a link returns the book to where it was followed from
   worker.use(...readiumApi());
   await anOpenBook();
 
-  readers[0].followLink(aFakeLocation(2));
+  readers[0].followLink(aFakeLocator(2));
   await goThroughHistory('back');
 
-  expect(readers[0].goToCalls).toEqual([aFakeLocation(1)]);
+  expect(readers[0].goToCalls).toEqual([aFakeLocator(1)]);
 });
 
 test('Forward after going back returns the book to where the reader read on to from the link', async () => {
   worker.use(...readiumApi());
   await anOpenBook();
-  const readOnFromTheLink = aFakeLocation(3);
-  readers[0].followLink(aFakeLocation(2));
-  readers[0].reportLocation(readOnFromTheLink);
+  const readOnFromTheLink = aFakeLocator(3);
+  readers[0].followLink(aFakeLocator(2));
+  readers[0].reportLocator(readOnFromTheLink);
   await goThroughHistory('back');
-  readers[0].reportLocation(aFakeLocation(1));
+  readers[0].reportLocator(aFakeLocator(1));
 
   await goThroughHistory('forward');
 
-  expect(readers[0].goToCalls).toEqual([aFakeLocation(1), readOnFromTheLink]);
+  expect(readers[0].goToCalls).toEqual([aFakeLocator(1), readOnFromTheLink]);
 });
 
 test('Back from an entry something else pushed, as a dialog does, leaves the book where it is', async () => {
   worker.use(...readiumApi());
   const screen = await anOpenBook();
-  readers[0].followLink(aFakeLocation(2));
+  readers[0].followLink(aFakeLocator(2));
   const { history } = screen.router;
   history.push(history.location.href);
   history.flush();
@@ -710,7 +710,7 @@ test('Back from an entry something else pushed, as a dialog does, leaves the boo
   expect(readers[0].goToCalls).toEqual([]);
 
   await goThroughHistory('back');
-  expect(readers[0].goToCalls).toEqual([aFakeLocation(1)]);
+  expect(readers[0].goToCalls).toEqual([aFakeLocator(1)]);
 });
 
 /**
@@ -1046,7 +1046,7 @@ test('the book is not opened until the Reading Position is in', async () => {
 test('the book is opened at the place the reader left off', async () => {
   await aResumedBook();
 
-  expect(readers[0].openedWith[0].initialLocation).toEqual({
+  expect(readers[0].openedWith[0].initialLocator).toEqual({
     href: 'resources/OEBPS/chapter2.xhtml',
     type: 'application/xhtml+xml',
     locations: { progression: 0.5 },
@@ -1057,7 +1057,7 @@ test('the book is opened at the place the reader left off', async () => {
 const refuseTheLanding = async (retried: Partial<OpenedEbook> = {}) => {
   readers[0].rejectOpen();
   await expect.poll(() => readers.length).toBe(2);
-  expect(readers[1].openedWith[0].initialLocation).toBeUndefined();
+  expect(readers[1].openedWith[0].initialLocator).toBeUndefined();
   readers[1].resolveOpen(retried);
 };
 
@@ -1159,7 +1159,7 @@ const expectTheChapterFallback = async (screen: Screen) => {
 test('a jump opens the book at the highlight, not at the place the reader left off', async () => {
   const { readingPositionRequests } = await aJump();
 
-  expect(readers[0].openedWith[0].initialLocation).toEqual(THE_PASSAGE);
+  expect(readers[0].openedWith[0].initialLocator).toEqual(THE_PASSAGE);
   expect(readingPositionRequests()).toBe(0);
 });
 
@@ -1170,7 +1170,7 @@ test('the book is not shown until the move to the highlight has finished', async
 
   readers[0].resolveOpen({ landedAt: 'requested' });
   await expect.poll(() => readers[0].goToCalls).toEqual([THE_PASSAGE]);
-  readers[0].reportLocation(aFakeLocation(2));
+  readers[0].reportLocator(aFakeLocator(2));
   await afterFrames();
   await expect.element(screen.getByRole('button', { name: 'Contents' })).toBeDisabled();
 
@@ -1214,7 +1214,7 @@ test('a highlight id that changes while the book is on its way does not move it'
   await expectOnScreen(screen);
 
   expect(readers).toHaveLength(1);
-  expect(readers[0].openedWith[0].initialLocation).toEqual(THE_PASSAGE);
+  expect(readers[0].openedWith[0].initialLocator).toEqual(THE_PASSAGE);
   expect(readers[0].goToCalls).toEqual([THE_PASSAGE]);
 });
 
@@ -1232,7 +1232,7 @@ test.each([
 ])('%s opens its chapter, and says so', async (_, locators) => {
   const { screen } = await aJump(locators);
 
-  expect(readers[0].openedWith[0].initialLocation).toBeUndefined();
+  expect(readers[0].openedWith[0].initialLocator).toBeUndefined();
   readers[0].resolveOpen({ toc: A_TOC });
 
   await expectTheChapterFallback(screen);
@@ -1394,7 +1394,7 @@ const aChapterJump = async (chapter: ChapterInBook) => {
 test("a chapter jump opens the book at that chapter's place in the contents", async () => {
   const screen = await aChapterJump(aChapter({ id: 11, name: 'On Memory' }));
 
-  expect(readers[0].openedWith[0].initialLocation).toBeUndefined();
+  expect(readers[0].openedWith[0].initialLocator).toBeUndefined();
   readers[0].resolveOpen({ toc: A_TOC });
 
   await expectOnScreen(screen);
@@ -1491,7 +1491,7 @@ test("a highlight is drawn at its place, in its label's colour", async () => {
   await expect.poll(lastSubmitted).toEqual([
     {
       id: 'highlight-300',
-      location: {
+      locator: {
         href: 'resources/OEBPS/chapter1.xhtml',
         type: 'application/xhtml+xml',
         locations: { progression: 0, cssSelector: 'p' },
@@ -1567,7 +1567,7 @@ test('turning a page leaves the drawn highlights alone', async () => {
   await expect.poll(drawnIds).toEqual(['highlight-300']);
   const submissions = readers[0].decorations.length;
 
-  readers[0].reportLocation(aFakeLocation(2));
+  readers[0].reportLocator(aFakeLocator(2));
 
   await expect.element(screen.getByText('50%', { exact: true })).toBeVisible();
   expect(readers[0].decorations).toHaveLength(submissions);
@@ -1590,7 +1590,7 @@ test('activating a decoration asks to open its highlight', async () => {
 
 /** Words well inside the viewport, so the popover has room below them. */
 const A_SELECTION = {
-  location: { ...aFakeLocation(1), text: { highlight: 'rarest and purest' } },
+  locator: { ...aFakeLocator(1), text: { highlight: 'rarest and purest' } },
   rect: { x: 400, y: 300, width: 200, height: 20 },
   shownAsSelected: true,
 };
@@ -1654,7 +1654,7 @@ test('a selection let go in the book closes the popover', async () => {
 test('a page turn while something is selected lets it go', async () => {
   await aBookWithASelection();
 
-  readers[0].reportLocation(aFakeLocation(2));
+  readers[0].reportLocator(aFakeLocator(2));
 
   expect(readers[0].clearSelectionCalls).toBe(1);
   await expect.element(theSelectionToolbar()).not.toBeInTheDocument();
@@ -1666,7 +1666,7 @@ const pressHighlight = () =>
 const standIns = () =>
   (lastSubmitted() ?? []).filter((decoration) => decoration.id.startsWith('selection-'));
 
-const standInWords = () => standIns().map((decoration) => decoration.location.text?.highlight);
+const standInWords = () => standIns().map((decoration) => decoration.locator.text?.highlight);
 
 test('pressing Highlight lets go of the selection and draws it at once', async () => {
   const { handlers, bodies } = highlightCreationApi([{ status: 500, delayMs: 300 }]);
@@ -1680,7 +1680,7 @@ test('pressing Highlight lets go of the selection and draws it at once', async (
   await expect.poll(standIns).toEqual([
     {
       id: 'selection-1',
-      location: A_SELECTION.location,
+      locator: A_SELECTION.locator,
       colorCode: '#F59E0B',
       opacity: 0.35,
     },
@@ -1956,7 +1956,7 @@ test('two highlights made before either is answered are each settled on their ow
   await pressHighlight();
   readers[0].select({
     ...A_SELECTION,
-    location: { ...aFakeLocation(1), text: { highlight: 'form of generosity' } },
+    locator: { ...aFakeLocator(1), text: { highlight: 'form of generosity' } },
   });
   await pressHighlight();
   await expect.poll(standInWords).toEqual(['rarest and purest', 'form of generosity']);
@@ -2018,7 +2018,7 @@ test('the passage an extension ends on comes back under the popover', async () =
 
   readers[0].select({
     ...A_SELECTION,
-    location: { ...aFakeLocation(1), text: { highlight: 'rarest and purest form of generosity' } },
+    locator: { ...aFakeLocator(1), text: { highlight: 'rarest and purest form of generosity' } },
   });
 
   await expect.element(theExtensionBar()).not.toBeInTheDocument();

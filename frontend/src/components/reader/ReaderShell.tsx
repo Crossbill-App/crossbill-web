@@ -35,7 +35,7 @@ import {
 } from '@/components/reader/preferences/readerPreferences.ts';
 import { ReaderSettings } from '@/components/reader/preferences/ReaderSettings.tsx';
 import { useReaderPreferences } from '@/components/reader/preferences/useReaderPreferences.ts';
-import { tocEntryLocation } from '@/components/reader/toc.ts';
+import { tocEntryLocator } from '@/components/reader/toc.ts';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.ts';
 import { Box, useTheme } from '@mui/material';
@@ -113,9 +113,9 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
     // dialog can drop focus to its own container, which it does not count.
     canTurnPage: () => !isRenewing && !isAnyDialogOpen(),
     appearance,
-    initialLocation: landing?.locator ?? null,
+    initialLocator: landing?.locator ?? null,
     on: {
-      locationReported: linkHistory.record,
+      locatorReported: linkHistory.record,
       opened,
       pageViewShown,
       linkFollowed: linkHistory.linkFollowed,
@@ -192,7 +192,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
 
   const goToTocEntry = (entry: EbookTocEntry) => {
     setIsTocOpen(false);
-    book.goTo(tocEntryLocation(entry));
+    book.goTo(tocEntryLocator(entry));
   };
 
   return (
@@ -228,7 +228,7 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
       />
 
       <ReaderFooter
-        progression={book.location?.locations.totalProgression}
+        progression={book.locator?.locations.totalProgression}
         pagesLeftInChapter={book.pagesLeftInChapter}
         colors={pageColors}
       />

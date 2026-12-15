@@ -1,7 +1,7 @@
 /**
  * The book's contents as both the drawer and the jump fallback read them.
  */
-import type { EbookLocation, EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
+import type { EbookLocator, EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
 
 /** The href a manifest gives an entry that groups chapters and links nowhere — a part title, say. */
 const UNLINKED_HREF = '#';
@@ -14,7 +14,7 @@ export const flattenToc = (entries: EbookTocEntry[]): EbookTocEntry[] =>
   entries.flatMap((entry) => [entry, ...flattenToc(entry.children)]);
 
 /** The contents entry as a place to go to, fragment and all. */
-export const tocEntryLocation = (entry: EbookTocEntry): EbookLocation => ({
+export const tocEntryLocator = (entry: EbookTocEntry): EbookLocator => ({
   href: entry.href,
   type: entry.type,
   locations: {},

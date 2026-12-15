@@ -1,7 +1,7 @@
 import type {
   EbookAppearance,
   EbookDecoration,
-  EbookLocation,
+  EbookLocator,
   EbookTocEntry,
   EbookTypeface,
 } from '@/components/reader/engine/EbookReader.ts';
@@ -63,7 +63,7 @@ export const toEpubPreferences = (appearance: EbookAppearance): EpubPreferences 
     textColor: appearance.pageTextColor,
   });
 
-export const toLocation = (locator: Locator): EbookLocation => ({
+export const toEbookLocator = (locator: Locator): EbookLocator => ({
   href: locator.href,
   type: locator.type,
   title: locator.title,
@@ -75,14 +75,14 @@ export const toLocation = (locator: Locator): EbookLocation => ({
   },
 });
 
-// Built rather than deserialized: `Locator.deserialize` refuses a location
+// Built rather than deserialized: `Locator.deserialize` refuses a locator
 // whose media type is empty, which is what a contents entry usually carries.
-export const fromLocation = (location: EbookLocation): Locator => {
-  const { cssSelector, ...locations } = location.locations;
+export const fromEbookLocator = (locator: EbookLocator): Locator => {
+  const { cssSelector, ...locations } = locator.locations;
   return new Locator({
-    href: location.href,
-    type: location.type,
-    title: location.title,
+    href: locator.href,
+    type: locator.type,
+    title: locator.title,
     // Spelled twice: a jump reads the `otherLocations` map, but a decoration reaches its
     // frame as a structured clone, whose Map fails the library's `instanceof` check.
     locations: Object.assign(
@@ -92,7 +92,7 @@ export const fromLocation = (location: EbookLocation): Locator => {
       }),
       cssSelector ? { cssSelector } : {}
     ),
-    text: location.text && new LocatorText(location.text),
+    text: locator.text && new LocatorText(locator.text),
   });
 };
 
@@ -106,7 +106,7 @@ export const toRgba = (colorCode: string, opacity: number): string => {
 
 export const toDecoration = (decoration: EbookDecoration): Decoration => ({
   id: decoration.id,
-  locator: fromLocation(decoration.location),
+  locator: fromEbookLocator(decoration.locator),
   style: {
     type: DecorationStyleType.Highlight,
     tint: toRgba(decoration.colorCode, decoration.opacity),

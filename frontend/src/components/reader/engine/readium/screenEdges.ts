@@ -6,7 +6,7 @@ import {
   type DomCaret,
 } from '@/components/reader/engine/readium/caretRange.ts';
 import {
-  selectionLocation,
+  selectionLocator,
   type EbookResource,
 } from '@/components/reader/engine/readium/selectionLocator.ts';
 
@@ -126,11 +126,11 @@ export const pageViewIn = (frame: Window, resource: EbookResource): EbookPageTex
 
   const startCaret = { node: first.node, offset: first.index };
   const endCaret = { node: last.node, offset: last.index + 1 };
-  const start = selectionLocation(
+  const start = selectionLocator(
     rangeOf(startCaret, quoteEnd(first.node, first.index, 1)),
     resource
   );
-  const end = selectionLocation(
+  const end = selectionLocator(
     rangeOf(quoteEnd(last.node, last.index + 1, -1), endCaret),
     resource
   );

@@ -16,7 +16,7 @@
  */
 
 /** Where the reader is in the book, as JSON that can cross a postMessage boundary. */
-export interface EbookLocation {
+export interface EbookLocator {
   href: string;
   type: string;
   title?: string;
@@ -28,20 +28,20 @@ export interface EbookLocation {
     /** A querySelector-resolvable selector for the enclosing element. */
     cssSelector?: string;
   };
-  /** The quoted words and their surroundings, which is what places a range rather than a page. */
+  /** The quoted words and their context, which is what places a range rather than a page. */
   text?: { before?: string; highlight?: string; after?: string };
 }
 
 /** The text of one Page View: a quote of its first words, and one of its last. */
 export interface EbookPageText {
-  start: EbookLocation;
-  end: EbookLocation;
+  start: EbookLocator;
+  end: EbookLocator;
 }
 
 /** A range of the book drawn in a colour of its own. */
 export interface EbookDecoration {
   id: string;
-  location: EbookLocation;
+  locator: EbookLocator;
   /** Six-digit hex, with the hash. */
   colorCode: string;
   opacity: number;
@@ -58,14 +58,14 @@ export interface EbookRect {
 /**
  * A passage the reader has selected in the book.
  *
- * The location carries enough for another reader to find the same words -- a
+ * The locator carries enough for another reader to find the same words -- a
  * selector for the element holding them, the quote, and the text on either
  * side -- which is what makes a selection into a highlight another client can
  * place. The rectangle is where those words are on screen, so
  * something can be put beside them.
  */
 export interface EbookSelection {
-  location: EbookLocation;
+  locator: EbookLocator;
   rect: EbookRect;
   /** Whether the browser is still showing these words as selected; false for a passage
    * the engine is holding on to after the browser let go of it on its own. */
@@ -87,7 +87,7 @@ export interface OpenedEbook {
   toc: EbookTocEntry[];
   /** The contents entry the book opened at, or null where none covers it. */
   tocHref: string | null;
-  location: EbookLocation;
+  locator: EbookLocator;
   /**
    * Page turns to the chapter's last page, in screen pages at the current size
    * and font; 0 on it. Null for a book with no position list.
@@ -146,7 +146,7 @@ export interface OpenEbookOptions {
    * rather than reflowing a tick after it appears. */
   appearance: EbookAppearance;
   /** Where the book should open; absent opens it at the beginning. */
-  initialLocation?: EbookLocation;
+  initialLocator?: EbookLocator;
   /** The caller's cancellation — an unmount, a remount, a boot watchdog — which
    * every await inside observes, composed with the reader's own destruction. */
   signal?: AbortSignal;
@@ -160,7 +160,7 @@ export interface EbookReader {
   setAppearance(appearance: EbookAppearance): Promise<void>;
   next(): Promise<void>;
   previous(): Promise<void>;
-  goTo(location: EbookLocation): Promise<void>;
+  goTo(locator: EbookLocator): Promise<void>;
   /** Replaces every decoration this reader draws. Safe before the book is on screen. */
   applyDecorations(decorations: EbookDecoration[]): void;
   /** A reader tapped one of the decorations, by its id. */
@@ -175,7 +175,7 @@ export interface EbookReader {
   cancelSelectionExtension(): void;
   /** A tap that could not extend the selection, which today means one in another chapter. */
   onSelectionExtensionRefused(listener: () => void): () => void;
-  onLocationChanged(listener: (location: EbookLocation) => void): () => void;
+  onLocatorChanged(listener: (locator: EbookLocator) => void): () => void;
   /** The reader followed a link inside the book, before the move it causes is reported. */
   onLinkFollowed(listener: () => void): () => void;
   onPageTurnRequested(listener: (direction: PageTurnDirection) => void): () => void;

@@ -2,7 +2,7 @@ import {
   PublicationUnavailableError,
   type EbookAppearance,
   type EbookDecoration,
-  type EbookLocation,
+  type EbookLocator,
   type EbookPageText,
   type EbookReader,
   type EbookSelection,
@@ -27,7 +27,7 @@ type EbookReaderStatus = 'idle' | 'opening' | EbookReaderOutcome;
 /** What a book on screen reports, as one group of listeners. */
 interface EbookReaderListeners {
   /** Every place the book reports, while it comes up and after; where it opened included. */
-  locationReported?: (location: EbookLocation) => void;
+  locatorReported?: (locator: EbookLocator) => void;
   /** The book is on screen, at the last place it arrived at. */
   opened?: () => void;
   /** Every Page View, while the book comes up as well as after; `null` for a page with no text. */
@@ -51,17 +51,17 @@ export interface UseEbookReaderOptions {
   /** How the page should look; the book opens on it. */
   appearance: EbookAppearance;
   /** Where the book should open; `null` opens it at the beginning. */
-  initialLocation?: EbookLocation | null;
+  initialLocator?: EbookLocator | null;
   /** Who to tell about what the reader does with the book. */
   on?: EbookReaderListeners;
   /** Where to move the book once it has opened, before it is shown; `null` shows it where it opened. */
-  finishLanding?: (opened: OpenedEbook) => EbookLocation | null;
+  finishLanding?: (opened: OpenedEbook) => EbookLocator | null;
 }
 
 export interface EbookReaderState {
   status: EbookReaderStatus;
   pageCount: number;
-  location: EbookLocation | null;
+  locator: EbookLocator | null;
   toc: EbookTocEntry[];
   /** The contents entry covering where the reader is, or null where none does. */
   currentTocHref: string | null;
@@ -74,7 +74,7 @@ export interface EbookReaderState {
   selection: EbookSelection | null;
   next: () => void;
   previous: () => void;
-  goTo: (location: EbookLocation) => void;
+  goTo: (locator: EbookLocator) => void;
   clearSelection: () => void;
   /** Replaces what the reader draws over the book; remembered, so a reader rebuilt
    * by a retry is handed the current set. */
@@ -105,16 +105,16 @@ export const useEbookReader = ({
   enabled,
   canTurnPage,
   appearance,
-  initialLocation,
+  initialLocator,
   on,
   finishLanding,
 }: UseEbookReaderOptions): EbookReaderState => {
   const [outcome, setOutcome] = useState<EbookReaderOutcome | null>(null);
   // Everything the book said as it opened, kept as the one value it arrived as.
-  // Where the reader is moves on from it, so location and the contents entry are
+  // Where the reader is moves on from it, so locator and the contents entry are
   // seeded from it and then live on their own.
   const [opened, setOpened] = useState<OpenedEbook | null>(null);
-  const [location, setLocation] = useState<EbookLocation | null>(null);
+  const [locator, setLocator] = useState<EbookLocator | null>(null);
   const [currentTocHref, setCurrentTocHref] = useState<string | null>(null);
   const [pagesLeftInChapter, setPagesLeftInChapter] = useState<number | null>(null);
   const [selection, setSelection] = useState<EbookSelection | null>(null);
@@ -128,9 +128,7 @@ export const useEbookReader = ({
   // opens, and an answer arriving a second time cannot rebuild the reader around
   // it, while a retry opens on the current pair rather than the one from mount.
   const mayTurnPage = useEffectEvent(() => canTurnPage());
-  const reportLocation = useEffectEvent((location: EbookLocation) =>
-    on?.locationReported?.(location)
-  );
+  const reportLocator = useEffectEvent((locator: EbookLocator) => on?.locatorReported?.(locator));
   const reportOpened = useEffectEvent(() => on?.opened?.());
   const reportPageView = useEffectEvent((pageView: EbookPageText | null) =>
     on?.pageViewShown?.(pageView)
@@ -139,7 +137,7 @@ export const useEbookReader = ({
   const followLink = useEffectEvent(() => on?.linkFollowed?.());
   const refuseExtension = useEffectEvent(() => on?.selectionExtensionRefused?.());
   const finishTheLanding = useEffectEvent((opened: OpenedEbook) => finishLanding?.(opened));
-  const openingOptions = useEffectEvent(() => ({ appearance, initialLocation }));
+  const openingOptions = useEffectEvent(() => ({ appearance, initialLocator }));
   const appliedRef = useRef<EbookAppearance | null>(null);
   // What the reader draws over the book, kept here so that a reader built later has
   // something to be handed: the set belongs to the book, not to one reader of it.
@@ -152,21 +150,21 @@ export const useEbookReader = ({
     const element = host.current;
     if (!enabled || !element) return;
 
-    const { appearance: openingAppearance, initialLocation: openingLocation } = openingOptions();
+    const { appearance: openingAppearance, initialLocator: openingLocator } = openingOptions();
     const reader = new ReadiumReader(element);
     readerRef.current = reader;
     // Whatever was handed over before this reader existed, or to the reader before it.
     reader.applyDecorations(decorationsRef.current);
-    const offered = refusedRef.current ? null : openingLocation;
+    const offered = refusedRef.current ? null : openingLocator;
     const cancel = new AbortController();
     // Read through a call: TypeScript would carry a check's narrowing across an await.
     const isCancelled = () => cancel.signal.aborted;
     const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(BOOT_TIMEOUT_MS)]);
     let isOpen = false;
     const unsubscribes = [
-      reader.onLocationChanged((location) => {
-        setLocation(location);
-        reportLocation(location);
+      reader.onLocatorChanged((locator) => {
+        setLocator(locator);
+        reportLocator(locator);
         // Any report, a reflow included, leaves the selection's rectangle behind.
         reader.clearSelection();
       }),
@@ -189,9 +187,9 @@ export const useEbookReader = ({
     const onOpened = async (opened: OpenedEbook) => {
       if (isCancelled()) return;
       // The place the book settled on may never have been reported as a change.
-      reportLocation(opened.location);
+      reportLocator(opened.locator);
       setOpened(opened);
-      setLocation(opened.location);
+      setLocator(opened.locator);
       setCurrentTocHref(opened.tocHref);
       setPagesLeftInChapter(opened.pagesLeftInChapter);
       const destination = finishTheLanding(opened);
@@ -235,7 +233,7 @@ export const useEbookReader = ({
     appliedRef.current = openingAppearance;
     const opening = reader.open(manifestUrl, {
       appearance: openingAppearance,
-      initialLocation: offered ?? undefined,
+      initialLocator: offered ?? undefined,
       signal,
     });
     Promise.race([opening, abortedFirst]).then(onOpened, onFailed);
@@ -253,7 +251,7 @@ export const useEbookReader = ({
   const next = useCallback(() => void readerRef.current?.next(), []);
   const previous = useCallback(() => void readerRef.current?.previous(), []);
   const goTo = useCallback(
-    (destination: EbookLocation) => void readerRef.current?.goTo(destination),
+    (destination: EbookLocator) => void readerRef.current?.goTo(destination),
     []
   );
   const clearSelection = useCallback(() => readerRef.current?.clearSelection(), []);
@@ -295,7 +293,7 @@ export const useEbookReader = ({
   return {
     status,
     pageCount: opened?.pageCount ?? 0,
-    location,
+    locator,
     toc: opened?.toc ?? NO_TOC,
     currentTocHref,
     pagesLeftInChapter,

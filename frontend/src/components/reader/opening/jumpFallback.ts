@@ -1,10 +1,10 @@
 import type { ChapterWithHighlights } from '@/api/generated/model';
 import type {
-  EbookLocation,
+  EbookLocator,
   EbookTocEntry,
   OpenedEbook,
 } from '@/components/reader/engine/EbookReader.ts';
-import { flattenToc, isNavigable, tocEntryLocation } from '@/components/reader/toc.ts';
+import { flattenToc, isNavigable, tocEntryLocator } from '@/components/reader/toc.ts';
 
 /** Where a jump that could not reach its passage went instead. */
 export type MissedJump = 'chapter' | 'start';
@@ -23,7 +23,7 @@ export interface ChapterHint {
 }
 
 interface JumpLanding {
-  destination: EbookLocation | null;
+  destination: EbookLocator | null;
   missed: MissedJump | null;
 }
 
@@ -36,7 +36,7 @@ const byBookOrder = (a: ChapterWithHighlights, b: ChapterWithHighlights) =>
 
 // A locator with none of these still opens, at the top of its resource, which
 // looks exactly like arriving at the passage.
-const placesWithinResource = ({ locations, text }: EbookLocation) =>
+const placesWithinResource = ({ locations, text }: EbookLocator) =>
   locations.progression !== undefined ||
   locations.cssSelector !== undefined ||
   text?.highlight !== undefined;
@@ -99,7 +99,7 @@ const chapterEntry = (toc: EbookTocEntry[], hint: ChapterHint | null) => {
 
 /** Where a jump should finish once the book is open, and what it missed on the way. */
 export const landingOfAJump = (
-  locator: EbookLocation | null,
+  locator: EbookLocator | null,
   opened: Pick<OpenedEbook, 'landedAt' | 'toc'>,
   chapter: ChapterHint | null
 ): JumpLanding => {
@@ -110,6 +110,6 @@ export const landingOfAJump = (
   }
   const entry = chapterEntry(opened.toc, chapter);
   return entry
-    ? { destination: tocEntryLocation(entry), missed: 'chapter' }
+    ? { destination: tocEntryLocator(entry), missed: 'chapter' }
     : { destination: null, missed: 'start' };
 };

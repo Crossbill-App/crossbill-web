@@ -22,7 +22,7 @@ import {
   type DomCaret,
 } from '@/components/reader/engine/readium/caretRange.ts';
 import {
-  selectionLocation,
+  selectionLocator,
   type EbookResource,
 } from '@/components/reader/engine/readium/selectionLocator.ts';
 import { debounce } from 'lodash';
@@ -265,12 +265,12 @@ export class SelectionTracker {
    *
    * The two events above overlap by design — a mouse drag settles under both —
    * and every tap in the book ends with nothing selected, which is not news to
-   * a reader who had selected nothing. Keyed on the location and on whether the
+   * a reader who had selected nothing. Keyed on the locator and on whether the
    * browser is showing it: a reflow that moves the same words is not a new
    * selection, while the browser dropping them is news the UI has to act on.
    */
   private reportSelection(selection: EbookSelection | null): void {
-    const key = selection && JSON.stringify([selection.location, selection.shownAsSelected]);
+    const key = selection && JSON.stringify([selection.locator, selection.shownAsSelected]);
     if (key === this.reportedSelection) return;
     this.reportedSelection = key;
     this.selectionListeners.notify(selection);
@@ -280,8 +280,8 @@ export class SelectionTracker {
     const selected = frame.getSelection();
     if (!selected || selected.rangeCount === 0) return null;
     const range = selected.getRangeAt(0);
-    const location = selectionLocation(range, resource);
-    return location && { location, rect: this.onScreen(frame, range), shownAsSelected: true };
+    const locator = selectionLocator(range, resource);
+    return locator && { locator, rect: this.onScreen(frame, range), shownAsSelected: true };
   }
 
   /** A range inside a frame, in the coordinates of the page the reader is on. */
