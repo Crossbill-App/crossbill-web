@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { AIChatSessionDialog } from './AIChatSessionDialog.tsx';
 import { DISCUSSION_VARIANT, QUIZ_VARIANT } from './aiChatSessionVariants.ts';
 import { ChapterGistSection } from './ChapterGistSection.tsx';
-import { ChapterReviewSection } from './ChapterReviewSection.tsx';
+import { ChapterQuestionsSection } from './ChapterQuestionsSection.tsx';
 import { ChapterToolbar } from './ChapterToolbar.tsx';
 import { DigestSummarySection } from './DigestSummarySection.tsx';
 import { FlashcardsSection } from './FlashcardsSection.tsx';
@@ -79,10 +79,10 @@ const ChapterDetailContent = ({
 
   const tabs: DialogTabItem[] = [
     {
-      key: 'review',
+      key: 'questions',
       label: t('structure.chapterDetail.tabs.questions'),
       content: (
-        <ChapterReviewSection
+        <ChapterQuestionsSection
           chapterId={chapter.id}
           bookId={bookId}
           digestSummary={digestSummary}

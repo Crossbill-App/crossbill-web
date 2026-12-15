@@ -4,7 +4,7 @@ import { aBookCard } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { renderApp } from '@tests/harness/renderApp';
-import { gradeButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
+import { ratingButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
 import { atCompactViewport } from '@tests/harness/viewport';
 import { libraryApi } from '@tests/msw/libraryApi';
@@ -248,7 +248,7 @@ const dueSection = (screen: Screen) => screen.getByRole('region', { name: 'Due f
 
 const gradeGood = async (screen: Screen) => {
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
 };
 
 const aDaySquare = (screen: Screen) => screen.getByRole('img', { name: /^40 pages on / }).element();

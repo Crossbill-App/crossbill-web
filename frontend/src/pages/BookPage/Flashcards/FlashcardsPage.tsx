@@ -30,9 +30,9 @@ import { SidebarFab } from '../common/SidebarFab.tsx';
 import { SidebarDrawer, type SidebarTab } from '../navigation/SidebarDrawer.tsx';
 import { SidebarSectionHeader } from '../navigation/SidebarSectionHeader.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
-import { FlashcardAutomationSwitches } from './FlashcardAutomationSwitches.tsx';
 import { FlashcardDialog, type FlashcardDialogTarget } from './FlashcardDialog.tsx';
 import { ReviewButton } from './ReviewButton.tsx';
+import { SessionStartReviewSwitch } from './SessionStartReviewSwitch.tsx';
 
 const BOOK_FLASHCARDS_KEY = -1;
 
@@ -243,7 +243,7 @@ export const FlashcardsPage = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <Box>
                 <SidebarSectionHeader icon={SettingsIcon} title={t('flashcards.settings.title')} />
-                <FlashcardAutomationSwitches book={book} />
+                <SessionStartReviewSwitch book={book} />
               </Box>
               <ChapterNav chapters={navData.chapters} onChapterClick={handleChapterClick} />
             </Box>,
@@ -366,7 +366,7 @@ const useFlashcardsSidebarTabs = ({
       },
       {
         label: t('flashcards.settings.title'),
-        content: <FlashcardAutomationSwitches book={book} />,
+        content: <SessionStartReviewSwitch book={book} />,
       },
     ],
     [

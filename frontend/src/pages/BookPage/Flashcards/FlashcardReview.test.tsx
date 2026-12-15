@@ -3,7 +3,7 @@ import { aBookDetails } from '@tests/fixtures/book';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { gradeButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
+import { ratingButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
 import { bookApi } from '@tests/msw/bookApi';
 import { reviewApi } from '@tests/msw/reviewApi';
@@ -66,14 +66,14 @@ test.each<[string, FlashcardReviewRequestRating]>([
   await expect.element(screen.getByText('1 of 2')).toBeVisible();
 
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, label));
+  await userEvent.click(ratingButton(screen, label));
 
   await expectFlashcardShown(screen, SECOND);
   await expect.element(screen.getByText('2 of 2')).toBeVisible();
   await expect.poll(() => state.reviews).toEqual([{ flashcardId: FIRST.id, rating }]);
 });
 
-test('each grade shows when the flashcard would be due again', async () => {
+test('each rating shows when the flashcard would be due again', async () => {
   const { screen } = await startReview([FIRST]);
 
   await showAnswer(screen);
@@ -110,7 +110,7 @@ test.each([
   await expect.element(screen.getByText(FIRST.answer)).toBeVisible();
 });
 
-test('keys 1 to 4 grade a shown answer as again, hard, good and easy', async () => {
+test('keys 1 to 4 rate a shown answer as again, hard, good and easy', async () => {
   const flashcards = flashcardsNumbered(4);
   const { screen, state } = await startReview(flashcards);
 
@@ -127,7 +127,7 @@ test('keys 1 to 4 grade a shown answer as again, hard, good and easy', async () 
     .toEqual(['again', 'hard', 'good', 'easy']);
 });
 
-test('a grade key does nothing before the answer is shown', async () => {
+test('a rating key does nothing before the answer is shown', async () => {
   const { screen, state } = await startReview([FIRST, SECOND]);
   await expectFlashcardShown(screen, FIRST);
 
@@ -138,7 +138,7 @@ test('a grade key does nothing before the answer is shown', async () => {
   expect(state.reviews).toEqual([]);
 });
 
-test('a grade that fails to save keeps the flashcard on screen', async () => {
+test('a rating that fails to save keeps the flashcard on screen', async () => {
   const { screen } = await startReview([FIRST, SECOND]);
   worker.use(
     http.post('/api/v1/flashcards/:flashcardId/reviews', () =>
@@ -148,14 +148,14 @@ test('a grade that fails to save keeps the flashcard on screen', async () => {
   await expectFlashcardShown(screen, FIRST);
 
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
 
   await expectAlertRaised(screen);
   await expectFlashcardShown(screen, FIRST);
   await expect.element(screen.getByText('1 of 2')).toBeVisible();
 });
 
-test('a flashcard that left review elsewhere is skipped when graded', async () => {
+test('a flashcard that left review elsewhere leaves the queue when rated', async () => {
   const { screen } = await startReview([FIRST, SECOND]);
   worker.use(
     http.post('/api/v1/flashcards/:flashcardId/reviews', () =>
@@ -165,7 +165,7 @@ test('a flashcard that left review elsewhere is skipped when graded', async () =
   await expectFlashcardShown(screen, FIRST);
 
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
 
   await expectAlertRaised(screen);
   await expectFlashcardShown(screen, SECOND);
@@ -184,7 +184,7 @@ test('a flashcard suspended elsewhere leaves the queue when the list is fetched 
   await saveFlashcardDialog(screen, 'Edit flashcard', { question: 'What does attention do' });
   await expect.element(screen.getByText('1 of 2')).toBeVisible();
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
 
   await expectFlashcardShown(screen, third);
   await expect.element(screen.getByText('2 of 2')).toBeVisible();
@@ -220,7 +220,7 @@ test('Space after suspending with the mouse shows the next answer', async () => 
     .toEqual(['suspended', 'active']);
 });
 
-test('editing keeps the flashcard on screen, ungraded', async () => {
+test('editing keeps the flashcard on screen, unrated', async () => {
   const { screen, state } = await startReview([FIRST, SECOND]);
   await expectFlashcardShown(screen, FIRST);
   await showAnswer(screen);
@@ -260,7 +260,7 @@ test('closing the review updates the due count on the Review action', async () =
   await expectFlashcardShown(screen, FIRST);
 
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
   await expectFlashcardShown(screen, SECOND);
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
@@ -268,11 +268,11 @@ test('closing the review updates the due count on the Review action', async () =
   await expect.element(screen.getByRole('button', { name: 'Review (1)' })).toBeVisible();
 });
 
-test('grading the last flashcard shows the done state, and Done closes the review', async () => {
+test('rating the last flashcard shows the done state, and Done closes the review', async () => {
   const { screen } = await startReview([FIRST]);
   await expectFlashcardShown(screen, FIRST);
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
   await expectAllCaughtUp(screen);
 
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
@@ -288,7 +288,7 @@ test("a book's Review action reviews only that book", async () => {
   await expect.element(screen.getByText('1 of 1')).toBeVisible();
 
   await showAnswer(screen);
-  await userEvent.click(gradeButton(screen, 'Good'));
+  await userEvent.click(ratingButton(screen, 'Good'));
 
   await expectAllCaughtUp(screen);
   expect(state.dueListRequests.every((request) => request.bookId === 1)).toBe(true);

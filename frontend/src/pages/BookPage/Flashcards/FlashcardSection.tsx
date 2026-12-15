@@ -40,11 +40,11 @@ export const FlashcardSection = ({
   const { t } = useTranslation();
   const [dialogTarget, setDialogTarget] = useState<FlashcardDialogTarget | null>(null);
   const { createFlashcard } = useCreateFlashcard(bookId);
-  const { isLoading, suggestions, fetchSuggestions, removeSuggestion } =
+  const { isLoading, suggestions, fetchSuggestions, rejectSuggestion } =
     useAIFlashcardSuggestions(refetchSuggestions);
 
   const handleAcceptSuggestion = async (suggestion: FlashcardSuggestionItem, index: number) => {
-    if (await createFlashcard(source, suggestion, 'generated')) removeSuggestion(index);
+    if (await createFlashcard(source, suggestion, 'generated')) rejectSuggestion(index);
   };
 
   return (
@@ -94,7 +94,7 @@ export const FlashcardSection = ({
           suggestions={suggestions}
           isLoading={isLoading}
           onAcceptSuggestion={(suggestion, index) => void handleAcceptSuggestion(suggestion, index)}
-          onRejectSuggestion={removeSuggestion}
+          onRejectSuggestion={rejectSuggestion}
         />
       </AIFeature>
 

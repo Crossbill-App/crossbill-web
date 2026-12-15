@@ -6,11 +6,11 @@ import { FormControlLabel, FormGroup, Switch } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-interface FlashcardAutomationSwitchesProps {
+interface SessionStartReviewSwitchProps {
   book: BookDetails;
 }
 
-export const FlashcardAutomationSwitches = ({ book }: FlashcardAutomationSwitchesProps) => {
+export const SessionStartReviewSwitch = ({ book }: SessionStartReviewSwitchProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const cache = useCacheEvents();
@@ -29,7 +29,7 @@ export const FlashcardAutomationSwitches = ({ book }: FlashcardAutomationSwitche
         );
         cache.bookChanged(book.id);
       },
-      onError: mutationErrorHandler(t('flashcards.errors.saveAutomation')),
+      onError: mutationErrorHandler(t('flashcards.errors.saveSessionStartReview')),
     },
   });
 
