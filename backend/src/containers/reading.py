@@ -15,6 +15,15 @@ from src.application.reading.commands.chapter_digest.update_digest_answers_use_c
 from src.application.reading.commands.highlight_labels.edit_highlight_label_use_case import (
     EditHighlightLabelUseCase,
 )
+from src.application.reading.commands.highlight_tags.add_tag_to_highlight_by_id_use_case import (
+    AddTagToHighlightByIdUseCase,
+)
+from src.application.reading.commands.highlight_tags.add_tag_to_highlight_by_name_use_case import (
+    AddTagToHighlightByNameUseCase,
+)
+from src.application.reading.commands.highlight_tags.remove_tag_from_highlight_use_case import (
+    RemoveTagFromHighlightUseCase,
+)
 from src.application.reading.commands.highlights.change_highlight_color_use_case import (
     ChangeHighlightColorUseCase,
 )
@@ -24,15 +33,6 @@ from src.application.reading.commands.highlights.highlight_delete_use_case impor
 from src.application.reading.commands.highlights.highlight_push_use_case import HighlightPushUseCase
 from src.application.reading.commands.reading_sessions.reading_session_push_use_case import (
     ReadingSessionPushUseCase,
-)
-from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_id_use_case import (
-    AddTagToHighlightByIdUseCase,
-)
-from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_name_use_case import (
-    AddTagToHighlightByNameUseCase,
-)
-from src.application.reading.commands.tag_associations.remove_tag_from_highlight_use_case import (
-    RemoveTagFromHighlightUseCase,
 )
 from src.application.reading.queries.chapter_content_use_case import (
     ChapterContentUseCase,
@@ -159,7 +159,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         embedding_enqueuer=embedding_enqueuer,
     )
 
-    # Tag associations
+    # A highlight's tags
     add_tag_to_highlight_by_id_use_case = providers.Factory(
         AddTagToHighlightByIdUseCase,
         highlight_store=highlight_store,

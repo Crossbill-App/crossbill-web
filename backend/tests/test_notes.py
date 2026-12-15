@@ -172,7 +172,7 @@ class TestCreateNote:
         self, client: AsyncClient, test_tag: models.Tag
     ) -> None:
         # The note editor resolves a typed tag name by POSTing to /tag. A tag
-        # may already exist for the book without any highlight association (so
+        # may already exist for the book without being added to any highlight (so
         # it is hidden from the dropdown); re-creating it must return the
         # existing tag rather than a 409 conflict.
         response = await client.post(
@@ -344,10 +344,10 @@ class TestGetNotesForBook:
         notes = response.json()["items"]
         assert len(notes) == 2
 
-    async def test_list_includes_tag_not_attached_to_any_highlight(
+    async def test_list_includes_tag_not_added_to_any_highlight(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
-        # A tag linked to a note but NOT to any highlight must still appear in
+        # A tag added to a note but to no highlight must still appear in
         # the note's tag summary in the list response.
         tag_resp = await client.post(
             f"/api/v1/books/{test_book.id}/tag",
@@ -509,7 +509,7 @@ class TestUpdateNote:
         note_id: int,
         test_book: models.Book,
     ) -> None:
-        # Simulate the note editor: create a brand-new highlight tag, then
+        # Simulate the note editor: create a brand-new tag, then
         # PUT the note referencing that tag's id.
         tag_resp = await client.post(
             f"/api/v1/books/{test_book.id}/tag",

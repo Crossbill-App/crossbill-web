@@ -65,7 +65,7 @@ def add_note(db_session: AsyncSession) -> AddNote:
 
 
 async def add_tag(db_session: AsyncSession, book: Book, name: str, user_id: int) -> Tag:
-    """Attach a tag to a book."""
+    """Create a tag in a book."""
     tag = Tag(book_id=book.id, user_id=user_id, name=name)
     db_session.add(tag)
     await db_session.commit()

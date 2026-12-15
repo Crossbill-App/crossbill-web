@@ -8,7 +8,7 @@ interface NoteKindChipProps {
   sx?: ChipProps['sx'];
 }
 
-/** A note's type, wherever it is shown. Renders nothing for an untyped note. */
+/** A note's kind, wherever it is shown. Renders nothing for a note without a kind. */
 export const NoteKindChip = ({ kind, sx }: NoteKindChipProps) => {
   const { t } = useTranslation();
   return kind ? <Chip label={t(`notes.kinds.${noteKindOf(kind)}`)} sx={sx} /> : null;

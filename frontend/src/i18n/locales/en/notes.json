@@ -6,7 +6,7 @@
     "linkRemoved": "Link removed.",
     "none": "None",
     "title": "Title",
-    "types": "Types"
+    "kinds": "Kinds"
   },
   "kinds": {
     "character": "Character",
@@ -27,7 +27,7 @@
     "title": "New note"
   },
   "noteEditorForm": {
-    "typeLabel": "Type",
+    "kindLabel": "Kind",
     "bodyLabel": "Note (markdown)",
     "gistPrompt": "1–2 sentences: what was this chapter about, in your words?"
   },

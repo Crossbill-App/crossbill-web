@@ -1,8 +1,8 @@
 """Tagging API schemas."""
 
 from src.infrastructure.tagging.schemas.tag_schemas import (
+    AddTagRequest,
     Tag,
-    TagAssociationRequest,
     TagCreateRequest,
     TagGroup,
     TagGroupAssignment,
@@ -13,8 +13,8 @@ from src.infrastructure.tagging.schemas.tag_schemas import (
 )
 
 __all__ = [
+    "AddTagRequest",
     "Tag",
-    "TagAssociationRequest",
     "TagCreateRequest",
     "TagGroup",
     "TagGroupAssignment",

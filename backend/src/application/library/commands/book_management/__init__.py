@@ -1,1 +1,1 @@
-"""Book management use cases (CRUD operations and tag association)."""
+"""Book management use cases (CRUD operations)."""

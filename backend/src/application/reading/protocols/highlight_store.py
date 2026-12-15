@@ -85,7 +85,7 @@ class HighlightStoreProtocol(Protocol):
         """
         ...
 
-    # Tag associations (owned by reading; tags themselves live in the tagging module)
+    # Reading owns which tags a highlight has; the tags themselves live in the tagging module.
 
     async def add_tag_to_highlight(
         self, highlight_id: HighlightId, tag_id: TagId, user_id: UserId

@@ -35,11 +35,13 @@ class TagCreateRequest(BaseModel):
     name: TagName = Field(..., description="Tag name")
 
 
-class TagAssociationRequest(BaseModel):
-    """Schema for associating a tag with a highlight."""
+class AddTagRequest(BaseModel):
+    """Schema for adding a tag to a highlight."""
 
-    tag_id: int | None = Field(None, description="ID of existing tag to associate")
-    name: TagName | None = Field(None, description="Name of tag to create/associate")
+    tag_id: int | None = Field(None, description="ID of existing tag to add")
+    name: TagName | None = Field(
+        None, description="Name of the tag to add; created if the book has none of that name"
+    )
 
 
 class TagGroupAssignment(BaseModel):

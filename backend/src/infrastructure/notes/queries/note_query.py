@@ -211,7 +211,7 @@ class NoteQuery:
     async def _fetch_tags(self, tag_ids: set[int], user_id: UserId) -> dict[int, LinkedTagView]:
         """Load the linked tags the user owns.
 
-        Fetched by id rather than by book: a tag attached to a note but to no
+        Fetched by id rather than by book: a tag added to a note but to no
         highlight is still shown on the note.
         """
         if not tag_ids:

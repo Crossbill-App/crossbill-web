@@ -191,7 +191,7 @@ Notes are markdown documents that belong to a book and can be linked to that boo
 
 ### Tags
 
-Tags belong to one book and can be attached to that book's highlights and notes. A tag group is an optional folder gathering related tags; a tag outside every group has a null `tag_group_id`.
+Tags belong to one book and can be added to that book's highlights and notes. A tag group is an optional folder gathering related tags; a tag outside every group has a null `tag_group_id`.
 
 - **get_book_tags** - Get every tag of a book, with the group each one belongs to
 - **create_tag** - Create a tag in a book (to tag a highlight, use `tag_highlight`, which creates the tag by name when needed)

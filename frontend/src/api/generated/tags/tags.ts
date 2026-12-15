@@ -28,11 +28,11 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  AddTagRequest,
   CollectionResponseTag,
   HTTPValidationError,
   Highlight,
   Tag,
-  TagAssociationRequest,
   TagCreateRequest,
   TagGroup,
   TagGroupCreateRequest,
@@ -495,7 +495,7 @@ export const useCreateTag = <TError = HTTPValidationError, TContext = unknown>(
 /**
  * Delete a tag from a book.
  *
- * This will also remove the tag from all highlights it was associated with.
+ * This will also remove the tag from all highlights it was added to.
  * @summary Delete Tag
  */
 export const deleteTag = (bookId: number, tagId: number, signal?: AbortSignal) => {
@@ -665,14 +665,14 @@ export const useUpdateTag = <TError = HTTPValidationError, TContext = unknown>(
 export const addTagToHighlight = (
   bookId: number,
   highlightId: number,
-  tagAssociationRequest: TagAssociationRequest,
+  addTagRequest: AddTagRequest,
   signal?: AbortSignal
 ) => {
   return axiosInstance<Highlight>({
     url: `/api/v1/books/${bookId}/highlight/${highlightId}/tag`,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    data: tagAssociationRequest,
+    data: addTagRequest,
     signal,
   });
 };
@@ -717,12 +717,12 @@ export const getAddTagToHighlightMutationOptions = <
 export type AddTagToHighlightMutationResult = NonNullable<
   Awaited<ReturnType<typeof addTagToHighlight>>
 >;
-export type AddTagToHighlightMutationBody = TagAssociationRequest;
+export type AddTagToHighlightMutationBody = AddTagRequest;
 export type AddTagToHighlightMutationError = HTTPValidationError;
 export type AddTagToHighlightMutationVariables = {
   bookId: number;
   highlightId: number;
-  data: TagAssociationRequest;
+  data: AddTagRequest;
 };
 
 /**

@@ -68,14 +68,14 @@ The meaning a user gave a Colour: what they meant when they reached for the
 yellow highlighter. A label is set for one book or globally. A highlight's
 label is its book's label for its colour, else the user's global label for that
 colour. So a highlight has at most one label, and recolouring it can change
-its label. Contrast Tag, which the user applies to single highlights and can
-apply many of.
+its label. Contrast Tag, which the user adds to single highlights, as many as they
+like.
 _Avoid_: category, tag, name, highlight style
 
 **Bookmark**:
 A highlight saved into a book's index so the user can jump back to it. A book
 has many. Bookmarks say nothing about reading progress.
-_Avoid_: pin, favourite, star, progress marker
+_Avoid_: favourite, star, progress marker
 
 **Withheld**:
 A Highlight the reader deleted on an e-reader. Crossbill keeps it on the web,
@@ -254,7 +254,7 @@ _Avoid_: prereading content, chapter summary, chapter overview
 ### Organizing
 
 **Tag**:
-A category the user created and applied to highlights and notes. Tags are
+A category the user created and added to highlights and notes. Tags are
 scoped to a single book — the same word used in two books is two tags. Contrast
 Label, which the user gives to a Colour, not to single highlights.
 _Avoid_: label, keyword, category, topic

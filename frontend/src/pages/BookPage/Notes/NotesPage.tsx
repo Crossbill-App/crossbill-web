@@ -83,7 +83,7 @@ export const NotesPage = () => {
 
   const sidebarTabs: SidebarTab[] = [
     {
-      label: t('notes.shared.types'),
+      label: t('notes.shared.kinds'),
       content: <NoteKindFilter selected={selectedKinds} onChange={handleKindsChange} hideTitle />,
     },
     {

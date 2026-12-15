@@ -78,7 +78,7 @@ async def add_highlight(
 async def tag_highlight(
     db_session: AsyncSession, book: Book, highlight: Highlight, name: str
 ) -> Tag:
-    """Attach a new tag to a highlight."""
+    """Add a new tag to a highlight."""
     tag = Tag(book_id=book.id, user_id=highlight.user_id, name=name)
     db_session.add(tag)
     await db_session.commit()

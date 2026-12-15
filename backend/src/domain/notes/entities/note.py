@@ -25,7 +25,7 @@ class NoteKind(StrEnum):
 UNCOUNTED_NOTE_KINDS: frozenset[NoteKind] = frozenset({NoteKind.GIST})
 """Kinds left out when notes are counted, matching the Notes tab's default filter.
 
-A note with no kind counts: untyped notes read as "other".
+A note without a kind counts: it reads as "other".
 """
 
 

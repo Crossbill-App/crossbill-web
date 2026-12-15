@@ -9,8 +9,8 @@ import { useTranslation } from 'react-i18next';
  * the shared tag autocomplete into concrete tags, creating any newly-typed tag
  * immediately (book-wide) so the note can reference it on save.
  *
- * This deliberately differs from the highlight tag field
- * (`useImmediateTagMutation`), which links tags to a highlight immediately via
+ * This deliberately differs from the tag field of a highlight
+ * (`useImmediateTagMutation`), which adds tags to a highlight immediately via
  * dedicated add/remove endpoints. Notes defer linking to the note's own save,
  * so only tag *creation* is immediate here — the two can't share a hook.
  */

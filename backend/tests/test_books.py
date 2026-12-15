@@ -666,7 +666,7 @@ class TestGetBookDetails:
         db_session: AsyncSession,
         book_with_chapter: BookWithChapter,
     ) -> None:
-        """Test that book details endpoint includes highlight tags for each highlight."""
+        """Test that book details endpoint includes the tags of each highlight."""
         book, chapter = book_with_chapter
 
         highlight = await create_test_highlight(
@@ -678,7 +678,7 @@ class TestGetBookDetails:
             datetime_str="2024-01-15 14:30:22",
         )
 
-        # Create highlight tags for the book
+        # Create tags for the book
         tag1 = models.Tag(book_id=book.id, user_id=DEFAULT_USER_ID, name="Important")
         tag2 = models.Tag(book_id=book.id, user_id=DEFAULT_USER_ID, name="Review")
         db_session.add_all([tag1, tag2])
@@ -686,7 +686,7 @@ class TestGetBookDetails:
         await db_session.refresh(tag1)
         await db_session.refresh(tag2)
 
-        # Associate tags with the highlight
+        # Add the tags to the highlight
         highlight.tags.append(tag1)
         highlight.tags.append(tag2)
         await db_session.commit()
@@ -696,7 +696,7 @@ class TestGetBookDetails:
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
 
-        # Verify highlight tags are returned
+        # Verify the tags are returned
         assert len(data["chapters"]) == 1
         assert len(data["chapters"][0]["highlights"]) == 1
 
@@ -1366,11 +1366,11 @@ class TestBookCounts:
         response = await client.post("/api/v1/notes", json=payload)
         assert response.status_code == status.HTTP_201_CREATED
 
-    async def test_note_count_skips_gists_and_keeps_untyped_notes(
+    async def test_note_count_skips_gists_and_keeps_notes_without_a_kind(
         self, client: AsyncClient, test_book: models.Book
     ) -> None:
         await self._add_note(client, test_book.id, "Raskolnikov", kind="character")
-        await self._add_note(client, test_book.id, "Untyped")
+        await self._add_note(client, test_book.id, "No kind")
         await self._add_note(client, test_book.id, "Chapter 1 in brief", kind="gist")
 
         response = await client.get("/api/v1/books/")

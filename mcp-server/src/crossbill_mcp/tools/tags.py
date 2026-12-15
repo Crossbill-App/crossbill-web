@@ -15,7 +15,7 @@ def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
     async def get_book_tags(book_id: int) -> str:
         """Get every tag of a book, with the tag group each one belongs to.
 
-        Tags belong to a single book and can be attached to that book's
+        Tags belong to a single book and can be added to that book's
         highlights and notes. A tag group is an optional named cluster of
         related tags; a tag outside every group has a null tag_group_id.
 
@@ -66,7 +66,7 @@ def register_tag_tools(server: FastMCP, client: CrossbillClient) -> None:
     async def delete_tag(book_id: int, tag_id: int) -> str:
         """Delete a tag from a book.
 
-        This also removes the tag from every highlight it was attached to, so
+        This also removes the tag from every highlight it was added to, so
         the highlights themselves survive but lose that tag.
 
         Args:

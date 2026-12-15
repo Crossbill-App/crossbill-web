@@ -35,7 +35,7 @@ def register_notes_tools(server: FastMCP, client: CrossbillClient) -> None:
                 "reflection" or "other"
             chapter_ids: IDs of chapters to link the note to
             highlight_ids: IDs of highlights to link the note to
-            tag_ids: IDs of tags to attach to the note
+            tag_ids: IDs of tags to add to the note
         """
         result = await client.create_note(
             book_id,
@@ -80,7 +80,7 @@ def register_notes_tools(server: FastMCP, client: CrossbillClient) -> None:
                 "gist", "reflection" or "other"
             chapter_id: Keep only notes linked to this chapter
             highlight_id: Keep only notes linked to this highlight
-            tag_id: Keep only notes carrying this tag
+            tag_id: Keep only notes this tag was added to
         """
         result = await client.get_book_notes(
             book_id,

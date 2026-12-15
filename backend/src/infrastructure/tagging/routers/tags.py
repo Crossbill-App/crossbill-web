@@ -1,16 +1,16 @@
-"""API routes for tags, tag groups and tag-highlight associations."""
+"""API routes for tags, tag groups and the tags of a highlight."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_id_use_case import (
+from src.application.reading.commands.highlight_tags.add_tag_to_highlight_by_id_use_case import (
     AddTagToHighlightByIdUseCase,
 )
-from src.application.reading.commands.tag_associations.add_tag_to_highlight_by_name_use_case import (
+from src.application.reading.commands.highlight_tags.add_tag_to_highlight_by_name_use_case import (
     AddTagToHighlightByNameUseCase,
 )
-from src.application.reading.commands.tag_associations.remove_tag_from_highlight_use_case import (
+from src.application.reading.commands.highlight_tags.remove_tag_from_highlight_use_case import (
     RemoveTagFromHighlightUseCase,
 )
 from src.application.reading.queries.get_highlight_use_case import GetHighlightUseCase
@@ -50,8 +50,8 @@ from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.schemas import Highlight
 from src.infrastructure.reading.schemas.highlight_builders import build_highlight_schema
 from src.infrastructure.tagging.schemas import (
+    AddTagRequest,
     Tag,
-    TagAssociationRequest,
     TagCreateRequest,
     TagGroup,
     TagGroupAssignment,
@@ -242,7 +242,7 @@ async def delete_tag(
     """
     Delete a tag from a book.
 
-    This will also remove the tag from all highlights it was associated with.
+    This will also remove the tag from all highlights it was added to.
 
     \f
     Args:
@@ -328,7 +328,7 @@ async def update_tag(
 async def add_tag_to_highlight(
     book_id: int,
     highlight_id: int,
-    request: TagAssociationRequest,
+    request: AddTagRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     add_by_id_use_case: AddTagToHighlightByIdUseCase = Depends(
         inject_use_case(container.reading.add_tag_to_highlight_by_id_use_case)
