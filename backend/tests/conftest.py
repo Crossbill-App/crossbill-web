@@ -67,7 +67,7 @@ from src.infrastructure.library.repositories import file_repository
 from src.infrastructure.library.services.crossbill_location_book_opener import (
     CrossbillLocationBookOpener,
 )
-from src.infrastructure.reading.orm.span_columns import span_values
+from src.infrastructure.reading.orm.range_columns import range_values
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
 from src.infrastructure.reading.schemas.ereader_highlight_schemas import (
     KOREADER_DATETIME_FORMAT,
@@ -154,7 +154,7 @@ def epub_bytes(tmp_path: Path) -> bytes:
 
 MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
 MINIMAL_EPUB_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(272))
-RULE_VERSION = CrossbillLocationBookOpener.rule_version
+OFFSETS_VERSION = CrossbillLocationBookOpener.offsets_version
 
 
 def stored_files(directory: Path) -> list[Path]:
@@ -309,7 +309,7 @@ FIRST_TEN_CHARACTERS_PLACEMENT = Placement(
     XPointRange.parse(FIRST_TEN_CHARACTERS_START_XPOINT, FIRST_TEN_CHARACTERS_END_XPOINT),
     FIRST_TEN_CHARACTERS,
 )
-FIRST_TEN_CHARACTERS_SPAN = span_values(FIRST_TEN_CHARACTERS_PLACEMENT)
+FIRST_TEN_CHARACTERS_RANGE = range_values(FIRST_TEN_CHARACTERS_PLACEMENT)
 
 
 def device_datetime(value: str) -> dt:

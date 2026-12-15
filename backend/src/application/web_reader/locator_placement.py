@@ -63,12 +63,14 @@ async def place_or_refuse(
         raise UnplaceableLocatorError(str(exc)) from exc
     if placed.confidence not in accepted:
         logger.info(
-            "refusing_weak_placement",
+            "refusing_placement_confidence",
             book_id=book_id.value,
             href=locator.href,
             confidence=placed.confidence.value,
         )
-        raise UnplaceableLocatorError(f"the Locator matched too weakly ({placed.confidence.value})")
+        raise UnplaceableLocatorError(
+            f"the Locator was placed with too little confidence ({placed.confidence.value})"
+        )
     return placed.placement
 
 

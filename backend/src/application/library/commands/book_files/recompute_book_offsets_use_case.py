@@ -126,8 +126,8 @@ class RecomputeBookOffsetsUseCase:
         A book whose EPUB is lost from storage or unreadable is logged and left as it
         is, so the next run tries it again.
         """
-        rule_version = self._book_opener.rule_version
-        for book in await self._store.books_not_counted_by(rule_version):
+        offsets_version = self._book_opener.offsets_version
+        for book in await self._store.books_not_counted_by(offsets_version):
             try:
                 opened_book = await read_stored_epub(book, self._file_repository, self._book_opener)
             except EpubUnavailableError:
@@ -181,7 +181,7 @@ class RecomputeBookOffsetsUseCase:
         # updates the book's Reading Sessions, so the two cannot deadlock.
         await self._book_lock.lock(book_id, book.user_id)
         await self._store.save(book_id, update)
-        await self._store.mark_counted_by(book_id, self._book_opener.rule_version)
+        await self._store.mark_counted_by(book_id, self._book_opener.offsets_version)
         await self._transaction.commit()
         logger.info(
             "book_offsets_recomputed",

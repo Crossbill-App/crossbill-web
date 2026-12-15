@@ -36,7 +36,7 @@ from src.infrastructure.library.services.crossbill_location_book_opener import (
 )
 from tests.conftest import (
     MINIMAL_EPUB,
-    RULE_VERSION,
+    OFFSETS_VERSION,
     chapter_row,
     create_test_book,
     create_test_flashcard,
@@ -199,7 +199,7 @@ async def test_every_offset_of_a_book_is_recomputed_from_its_epub(
 
     recomputed = await stored(db_session, minimal_book)
     assert recomputed.total_characters == CharacterOffset(272)
-    assert recomputed.offsets_version == RULE_VERSION
+    assert recomputed.offsets_version == OFFSETS_VERSION
     assert offsets(await stored(db_session, first_chapter)) == at(0, 182)
     assert offsets(await stored(db_session, second_chapter)) == at(182, 272)
     assert offsets(await stored(db_session, placed)) == at(103, 135)
@@ -256,7 +256,7 @@ async def test_a_reading_session_whose_stop_the_book_cannot_place_keeps_its_offs
         for entry in logs
         if entry["event"] == "reading_session_not_placed"
     ] == [("error", lost_id)]
-    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+    assert (await stored(db_session, minimal_book)).offsets_version == OFFSETS_VERSION
 
 
 @pytest.mark.parametrize("xpoint", [UNPLACEABLE_START, NOT_AN_XPOINT])
@@ -349,7 +349,7 @@ async def test_a_book_whose_epub_is_unreadable_or_lost_is_left_for_the_next_run(
     left = await stored(db_session, skipped)
     assert (left.total_characters, left.offsets_version) == (CharacterOffset(9999), None)
     assert offsets(await stored(db_session, stale)) == STALE
-    assert (await stored(db_session, readable)).offsets_version == RULE_VERSION
+    assert (await stored(db_session, readable)).offsets_version == OFFSETS_VERSION
 
 
 async def test_a_book_the_current_rule_recomputed_is_not_recomputed_again(
@@ -368,7 +368,7 @@ async def test_a_book_the_current_rule_recomputed_is_not_recomputed_again(
 async def test_a_book_an_older_rule_recomputed_gets_new_offsets(
     db_session: AsyncSession, minimal_book: models.Book
 ) -> None:
-    await plant(db_session, minimal_book, offsets_version=RULE_VERSION - 1)
+    await plant(db_session, minimal_book, offsets_version=OFFSETS_VERSION - 1)
     placed = await highlight(
         db_session, minimal_book, PLACEABLE_TEXT, PLACEABLE_START, PLACEABLE_END
     )
@@ -378,7 +378,7 @@ async def test_a_book_an_older_rule_recomputed_gets_new_offsets(
 
     assert offsets(await stored(db_session, placed)) == at(103, 135)
     assert (await stored(db_session, reading_session)).stop_offset == CharacterOffset(193)
-    assert (await stored(db_session, minimal_book)).offsets_version == RULE_VERSION
+    assert (await stored(db_session, minimal_book)).offsets_version == OFFSETS_VERSION
 
 
 async def test_a_recompute_is_not_an_edit_of_the_highlights_it_rewrites(
@@ -421,4 +421,4 @@ async def test_an_uploaded_book_is_counted_by_the_current_rule(
     book_id = await upload_epub(plugin_client)
 
     uploaded = await db_session.get_one(models.Book, book_id)
-    assert uploaded.offsets_version == RULE_VERSION
+    assert uploaded.offsets_version == OFFSETS_VERSION

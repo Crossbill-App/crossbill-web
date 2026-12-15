@@ -6,10 +6,10 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.database import Base
-from src.infrastructure.reading.orm.span_columns import SpanColumns
+from src.infrastructure.reading.orm.range_columns import RangeColumns
 
 
-class PageView(SpanColumns, Base):
+class PageView(RangeColumns, Base):
     """One page on screen during a reading session."""
 
     __tablename__ = "page_views"

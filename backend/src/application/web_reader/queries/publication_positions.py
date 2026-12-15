@@ -61,7 +61,7 @@ class PublicationPosition:
         href: The resource this position falls in, as a path inside the EPUB
             container -- the same form
             :class:`~src.application.web_reader.publications.PublicationResource`
-            uses, not a served URL.
+            uses, not a served href.
         media_type: The media type the publication declares for that resource.
         position: The position's 1-based number, counted across the whole
             publication rather than restarted per resource.

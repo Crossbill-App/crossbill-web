@@ -29,7 +29,7 @@ class ReadiumOpenedBook(OpenedBook, Protocol):
         """Where a Locator lands: found by its quote, or by its progression when it has
         no text. ``cssSelector`` and ``fragments`` are ignored.
 
-        Graded, not filtered: a caller checks ``confidence`` against a floor of its own.
+        Nothing is filtered: a caller checks ``confidence`` against what it accepts.
 
         Raises:
             LocatorNotFoundError: If this book does not hold the place the Locator

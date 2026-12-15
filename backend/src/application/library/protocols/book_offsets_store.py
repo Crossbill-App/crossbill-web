@@ -75,7 +75,7 @@ class BookOffsetsUpdate:
 class BookOffsetsStoreProtocol(Protocol):
     """Writes inside a transaction the calling use case commits; no method commits."""
 
-    async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
+    async def books_not_counted_by(self, offsets_version: int) -> list[BookFile]:
         """Every book whose offsets another rule, or no rule, last recomputed."""
         ...
 
@@ -88,6 +88,6 @@ class BookOffsetsStoreProtocol(Protocol):
         """
         ...
 
-    async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:
+    async def mark_counted_by(self, book_id: BookId, offsets_version: int) -> None:
         """Record that the rule has recomputed everything derived from the book's EPUB."""
         ...

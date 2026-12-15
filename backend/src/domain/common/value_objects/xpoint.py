@@ -1,9 +1,9 @@
 """
-XPoint value objects for EPUB position tracking.
+XPoint value objects: places in an EPUB.
 
-An xpoint is KOReader's string for a position in an EPUB, such as
+An xpoint is KOReader's string for a place in an EPUB, such as
 ``/body/DocFragment[12]/body/div/p[88]/text().223``. The domain keeps the string
-as stored; whether it names a place in a book is for the book's locations to say.
+as stored; whether it names a place in a book is for the opened book to say.
 """
 
 from __future__ import annotations

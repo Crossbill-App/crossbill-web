@@ -151,8 +151,10 @@ _Avoid_: anchor, CFI, position (bare)
 **Placement**:
 Where in a Book something a reader sent lies, as xpoints and Character
 Offsets: a Highlight's passage, a Page View's text. A Locator from the Web
-Reader places exactly by its quote, or only approximately when it carries no
-text; only an exact placement is accepted. What cannot be placed is not stored.
+Reader places with a confidence: exact by its quote, ambiguous when the quote
+occurs several times and its context does not settle which, or approximate when
+it carries no text. Only an exact placement is accepted. What cannot be placed
+is not stored.
 _Avoid_: resolution, anchoring, anchor, location, position (bare)
 
 **Caret**:

@@ -19,7 +19,7 @@ class CharacterOffsetType(TypeDecorator[CharacterOffset]):
         return CharacterOffset(value) if value is not None else None
 
 
-class OffsetPair(Protocol):
+class OffsetRange(Protocol):
     @property
     def start(self) -> CharacterOffset: ...
 

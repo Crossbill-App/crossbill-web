@@ -1,4 +1,4 @@
-"""Port for the position questions asked of a book's EPUB: xpoints and Character Offsets."""
+"""Port for the questions about places asked of a book's EPUB: xpoints and Character Offsets."""
 
 from typing import Protocol
 
@@ -51,6 +51,6 @@ class BookOpener[B: OpenedBook](Protocol):
 
 class VersionedBookOpener(BookOpener[OpenedBook], Protocol):
     @property
-    def rule_version(self) -> int:
+    def offsets_version(self) -> int:
         """The counting rule this service counts by. A new version can move any offset."""
         ...

@@ -2,7 +2,7 @@
 
 A ``ParsedPublication`` names every file by its path *inside the container*
 (``OEBPS/chapter1.xhtml``). The Web Reader only knows the hrefs the manifest gave it,
-which are this API's resource URLs (``resources/OEBPS/chapter1.xhtml``). The
+which are this API's served hrefs (``resources/OEBPS/chapter1.xhtml``). The
 translation lives here rather than inline in the manifest renderer because the
 highlight locators, the Reading Position and the Locators the Web Reader sends cross
 the same boundary, and each of them naming a file differently is the bug that would
@@ -24,12 +24,12 @@ from src.infrastructure.web_reader.schemas.reading_position_schemas import (
 RESOURCE_PATH_PREFIX = "resources/"
 
 
-def served_href(container_href: str) -> str:
+def served_href(container_path: str) -> str:
     """Point a path inside the EPUB container at the URL that will serve it."""
-    return f"{RESOURCE_PATH_PREFIX}{container_href}"
+    return f"{RESOURCE_PATH_PREFIX}{container_path}"
 
 
-def container_href(href: str) -> str:
+def container_path(href: str) -> str:
     """Point a URL this API serves back at the path inside the EPUB container.
 
     :func:`served_href` read backwards. An href carrying no such prefix passes
@@ -56,18 +56,18 @@ def served_locator_schema(locator: Locator) -> LocatorSchema:
 
 
 def container_locator(locator: WebReaderLocatorSchema) -> Locator:
-    """Read a navigator's locator into the vocabulary the opened book speaks.
+    """Read the Locator the Web Reader sent into the vocabulary the opened book speaks.
 
     The href is the one translation that matters: every href a navigator ever saw came
     out of the manifest or the position list, so it names this endpoint's URL for a
     file rather than the file's path inside the container -- and the container path is
     what placing a Locator in the EPUB looks up.
 
-    Takes the input locator of any write the Web Reader makes, a Page View's end or a
+    Takes the Locator of any write the Web Reader makes, a Page View's end or a
     selection, since a selection is that same document with its quote required.
     """
     return Locator(
-        href=container_href(locator.href),
+        href=container_path(locator.href),
         type=locator.type,
         locations=LocatorLocations(
             progression=locator.locations.progression,

@@ -95,7 +95,7 @@ class CreateBookFromEpubUseCase:
             user_id=user_id,
             title=title,
             total_characters=derived.opened_book.total_characters,
-            offsets_version=self.book_opener.rule_version,
+            offsets_version=self.book_opener.offsets_version,
             ereader_book_id=ereader_book_id,
             authors="\n".join(metadata.authors) or None,
             language=language if language and len(language) <= _MAX_LANGUAGE_LENGTH else None,

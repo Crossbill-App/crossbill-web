@@ -22,7 +22,7 @@ from src.infrastructure.reading.orm.associations import (
     highlight_tags,
     reading_session_highlights,
 )
-from src.infrastructure.reading.orm.span_columns import SpanColumns
+from src.infrastructure.reading.orm.range_columns import RangeColumns
 
 if TYPE_CHECKING:
     from src.infrastructure.identity.orm.user_model import User
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from src.infrastructure.tagging.orm.tag_model import Tag
 
 
-class Highlight(SpanColumns, Base):
+class Highlight(RangeColumns, Base):
     """A highlight row."""
 
     __tablename__ = "highlights"

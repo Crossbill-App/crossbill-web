@@ -137,7 +137,7 @@ class FakeChapterText:
     """Opens any EPUB as a book whose every range reads ``text``."""
 
     text: str = "The chapter is about testing."
-    rule_version: int = CrossbillLocationBookOpener.rule_version
+    offsets_version: int = CrossbillLocationBookOpener.offsets_version
 
     def open(self, epub_content: bytes) -> TextOnlyBook:
         return TextOnlyBook(self.text)

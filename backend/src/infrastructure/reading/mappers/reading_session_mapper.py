@@ -12,8 +12,8 @@ from src.domain.common.value_objects import (
 )
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
+from src.infrastructure.reading.orm.range_columns import range_values
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
-from src.infrastructure.reading.orm.span_columns import span_values
 
 
 class ReadingSessionMapper:
@@ -53,7 +53,7 @@ class ReadingSessionMapper:
         """Convert a Page View to the row it is inserted as."""
         return {
             "reading_session_id": reading_session_id,
-            **span_values(page_view.placement),
+            **range_values(page_view.placement),
             "shown_at": page_view.shown_at,
             "duration_ms": page_view.duration_ms,
         }

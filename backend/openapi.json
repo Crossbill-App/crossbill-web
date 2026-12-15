@@ -9215,7 +9215,7 @@
         },
         "type": "object",
         "title": "LocatorLocationsSchema",
-        "description": "A Locator's ``locations``: the ways a derivation can express the position."
+        "description": "A Locator's ``locations``: the ways a derivation can express the place."
       },
       "LocatorSchema": {
         "properties": {

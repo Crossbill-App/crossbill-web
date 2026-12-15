@@ -47,7 +47,7 @@ class CreateHighlightFromLocatorUseCase:
     """Turn a Web Reader selection into a highlight both readers can see.
 
     The locator the navigator produced is placed as the canonical KOReader
-    xpoints (ADR-0004 §1, §5) and graded against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
+    xpoints (ADR-0004 §1, §5) and its confidence checked against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
     selection that cannot be placed in the book is refused rather than stored
     somewhere approximate. What is stored is an ordinary highlight -- the same row
     an e-reader Push writes, wearing the web reader's device id -- which is what

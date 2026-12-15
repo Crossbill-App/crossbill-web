@@ -86,14 +86,14 @@ class LocatorLocations:
 
 @dataclass(frozen=True)
 class Locator:
-    """A place or a stretch of text in one resource of a book, in Readium's form.
+    """A place or a range of text in one resource of a book, in Readium's form.
 
     Attributes:
         href: The resource's path inside the EPUB container, percent-encoded as
             a URI reference -- what a navigator resolves against the publication
             base.
         type: The resource's media type.
-        locations: Alternative expressions of the position.
+        locations: Alternative expressions of the place.
         text: The quoted text and what surrounds it.
     """
 
@@ -117,7 +117,7 @@ class LocatorPlacement:
     """Where a Locator landed, and how surely.
 
     Nothing is filtered on ``confidence`` here; a caller that stores the Placement
-    sets its own floor.
+    says which confidences it accepts.
     """
 
     placement: Placement
