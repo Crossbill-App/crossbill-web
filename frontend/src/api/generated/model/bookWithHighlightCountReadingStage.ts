@@ -6,7 +6,7 @@
  */
 
 /**
- * Where the reader is with this book, or null if unset
+ * The Reading Stage the user set for this book, or null if unset
  */
 export type BookWithHighlightCountReadingStage =
   | (typeof BookWithHighlightCountReadingStage)[keyof typeof BookWithHighlightCountReadingStage]

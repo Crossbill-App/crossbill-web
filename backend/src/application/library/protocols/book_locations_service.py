@@ -15,7 +15,7 @@ class BookLocations(Protocol):
     """One opened book. Each method answers for one item and is synchronous CPU work."""
 
     @property
-    def length(self) -> CharacterOffset: ...
+    def total_characters(self) -> CharacterOffset: ...
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         """The offset the xpoint names, or ``None`` when it names no place in this book."""
@@ -33,11 +33,11 @@ class BookLocations(Protocol):
 
     def target_of(self, href: str) -> Caret | None:
         """Where a link leads, such as a table-of-contents entry: the start of an
-        element. ``href`` is a document's path in the EPUB container,
-        percent-encoded, with an optional fragment. A fragment that the document lacks,
-        or that names an element no xpoint can name, leads to the document's start.
-        ``None`` when the href names no document of the reading order, or the
-        document's start has no xpoint either."""
+        element. ``href`` is a spine document's path in the EPUB container,
+        percent-encoded, with an optional fragment. A fragment that the spine document
+        lacks, or that names an element no xpoint can name, leads to the spine
+        document's start. ``None`` when the href names no spine document, or the
+        spine document's start has no xpoint either."""
         ...
 
 

@@ -6,7 +6,7 @@
  */
 
 /**
- * Schema for the basic information KOReader gets about a book in the library.
+ * Schema for the basic information an e-reader gets about a book in the library.
  */
 export interface EreaderBookMetadata {
   /** Internal book ID */

@@ -168,7 +168,7 @@ class BookOffsetsStore:
         await self.db.execute(
             update(_books)
             .where(_books.c.id == book_id.value)
-            .values(total_characters=offsets.length)
+            .values(total_characters=offsets.total_characters)
         )
 
     async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:

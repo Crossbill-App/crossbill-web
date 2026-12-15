@@ -11,7 +11,7 @@ manifest links to. Both sets read the same fixture EPUBs:
   with a space and with non-ASCII letters, which is what makes percent-encoding
   observable rather than incidental.
 - ``fixed_layout.epub``: ``rendition:layout`` stated for the publication and
-  overridden on one spine item.
+  overridden on one spine document.
 
 ``build_epub`` assembles adversarial publications by hand, for the shapes no
 fixture on disk has.

@@ -63,7 +63,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
     response_model=EreaderBookMetadata,
     status_code=status.HTTP_200_OK,
 )
-async def upload_book(
+async def upload_ereader_book(
     epub: Annotated[UploadFile, File(...)],
     ereader_book_id: EreaderBookIdForm,
     current_user: Annotated[User, Depends(get_current_user)],

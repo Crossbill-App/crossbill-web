@@ -15,7 +15,7 @@ class LocatorNotFoundError(Exception):
     """A readable EPUB does not hold the place a Locator names.
 
     The quote is not in the resource the ``href`` names, the ``href`` names no
-    document of the book, the Locator carries neither text nor a progression, or
+    spine document of the book, the Locator carries neither text nor a progression, or
     the place holds no text an xpoint can name.
     """
 

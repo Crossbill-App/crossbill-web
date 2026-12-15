@@ -232,7 +232,8 @@ _Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
 
 **Sync**:
 An e-reader's exchange with Crossbill for one Book: a Push of what changed on
-the device, then a pull of the server's copy of the book's highlights.
+the device, then a pull of the server's copy of the book's highlights. The
+first Sync of a Book uploads its EPUB and creates the Book.
 _Avoid_: upload, push (one direction of it)
 
 **Skimming**:

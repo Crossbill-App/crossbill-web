@@ -9,7 +9,7 @@ from src.domain.library.exceptions import InvalidEpubError
 def ereader_book_id_for(title: str, authors: Sequence[str]) -> str:
     """The E-reader Book ID the KOReader plugin would send for this book.
 
-    Reproduces the plugin's ``md5("title|author")``, so a book imported on the web
+    Reproduces the plugin's ``md5("title|author")``, so a book uploaded on the web
     is the book the plugin later syncs into.
     """
     # crengine's author is every dc:creator joined by a newline; the title goes in

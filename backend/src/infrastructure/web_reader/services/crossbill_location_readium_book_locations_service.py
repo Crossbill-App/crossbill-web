@@ -93,8 +93,8 @@ class CrossbillLocationReadiumBookLocations:
         self._offsets = CrossbillLocationBookLocations(book)
 
     @property
-    def length(self) -> CharacterOffset:
-        return self._offsets.length
+    def total_characters(self) -> CharacterOffset:
+        return self._offsets.total_characters
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         return self._offsets.offset_of(xpoint)

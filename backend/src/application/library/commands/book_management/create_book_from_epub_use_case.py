@@ -94,7 +94,7 @@ class CreateBookFromEpubUseCase:
         book = Book.create(
             user_id=user_id,
             title=title,
-            total_characters=derived.locations.length,
+            total_characters=derived.locations.total_characters,
             offsets_version=self.book_locations_service.rule_version,
             ereader_book_id=ereader_book_id,
             authors="\n".join(metadata.authors) or None,

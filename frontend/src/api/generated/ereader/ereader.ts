@@ -28,7 +28,7 @@ import {
 } from '@tanstack/react-query';
 
 import type {
-  BodyUploadBook,
+  BodyUploadEreaderBook,
   CollectionResponseEreaderChapterDigestItem,
   CollectionResponseEreaderHighlightItem,
   EreaderBookMetadata,
@@ -60,14 +60,17 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * Title, author and language come from the file. A book already in the library
  * is left as it is, and its metadata is returned all the same.
- * @summary Upload Book
+ * @summary Upload Ereader Book
  */
-export const uploadBook = (bodyUploadBook: BodyUploadBook, signal?: AbortSignal) => {
+export const uploadEreaderBook = (
+  bodyUploadEreaderBook: BodyUploadEreaderBook,
+  signal?: AbortSignal
+) => {
   const formData = new FormData();
-  formData.append(`epub`, bodyUploadBook.epub);
-  formData.append(`client_book_id`, bodyUploadBook.client_book_id);
-  if (bodyUploadBook.page_count !== undefined && bodyUploadBook.page_count !== null) {
-    formData.append(`page_count`, bodyUploadBook.page_count.toString());
+  formData.append(`epub`, bodyUploadEreaderBook.epub);
+  formData.append(`client_book_id`, bodyUploadEreaderBook.client_book_id);
+  if (bodyUploadEreaderBook.page_count !== undefined && bodyUploadEreaderBook.page_count !== null) {
+    formData.append(`page_count`, bodyUploadEreaderBook.page_count.toString());
   }
 
   return axiosInstance<EreaderBookMetadata>({
@@ -79,25 +82,25 @@ export const uploadBook = (bodyUploadBook: BodyUploadBook, signal?: AbortSignal)
   });
 };
 
-export const getUploadBookMutationKey = () => ['uploadBook'] as const;
+export const getUploadEreaderBookMutationKey = () => ['uploadEreaderBook'] as const;
 
-export const getUploadBookMutationOptions = <
+export const getUploadEreaderBookMutationOptions = <
   TError = HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadBook>>,
+    Awaited<ReturnType<typeof uploadEreaderBook>>,
     TError,
-    UploadBookMutationVariables,
+    UploadEreaderBookMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadBook>>,
+  Awaited<ReturnType<typeof uploadEreaderBook>>,
   TError,
-  UploadBookMutationVariables,
+  UploadEreaderBookMutationVariables,
   TContext
 > => {
-  const mutationKey = getUploadBookMutationKey();
+  const mutationKey = getUploadEreaderBookMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -105,42 +108,44 @@ export const getUploadBookMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadBook>>,
-    UploadBookMutationVariables
+    Awaited<ReturnType<typeof uploadEreaderBook>>,
+    UploadEreaderBookMutationVariables
   > = (props) => {
     const { data } = props ?? {};
 
-    return uploadBook(data);
+    return uploadEreaderBook(data);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type UploadBookMutationResult = NonNullable<Awaited<ReturnType<typeof uploadBook>>>;
-export type UploadBookMutationBody = BodyUploadBook;
-export type UploadBookMutationError = HTTPValidationError;
-export type UploadBookMutationVariables = { data: BodyUploadBook };
+export type UploadEreaderBookMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadEreaderBook>>
+>;
+export type UploadEreaderBookMutationBody = BodyUploadEreaderBook;
+export type UploadEreaderBookMutationError = HTTPValidationError;
+export type UploadEreaderBookMutationVariables = { data: BodyUploadEreaderBook };
 
 /**
- * @summary Upload Book
+ * @summary Upload Ereader Book
  */
-export const useUploadBook = <TError = HTTPValidationError, TContext = unknown>(
+export const useUploadEreaderBook = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof uploadBook>>,
+      Awaited<ReturnType<typeof uploadEreaderBook>>,
       TError,
-      UploadBookMutationVariables,
+      UploadEreaderBookMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof uploadBook>>,
+  Awaited<ReturnType<typeof uploadEreaderBook>>,
   TError,
-  UploadBookMutationVariables,
+  UploadEreaderBookMutationVariables,
   TContext
 > => {
-  return useMutation(getUploadBookMutationOptions(options), queryClient);
+  return useMutation(getUploadEreaderBookMutationOptions(options), queryClient);
 };
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.

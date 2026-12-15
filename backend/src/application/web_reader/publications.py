@@ -30,7 +30,7 @@ class PublicationLayout(StrEnum):
     """The Readium ``properties.layout`` of a reading-order item.
 
     EPUB says this with ``rendition:layout``, either once for the whole
-    publication or per spine item; Readium says it per reading-order item. A
+    publication or per spine document; Readium says it per reading-order item. A
     resource whose layout is left unstated carries no ``layout`` at all rather
     than a guessed default, so a reader applies its own.
     """
@@ -63,7 +63,7 @@ class PublicationMetadata:
 
 @dataclass(frozen=True)
 class PublicationResource:
-    """One file of the publication: a reading-order document or a supporting asset.
+    """One file of the publication: a spine document or a supporting asset.
 
     Attributes:
         href: The file's path inside the EPUB container, relative to the
@@ -87,7 +87,7 @@ class ParsedPublication:
 
     Attributes:
         metadata: What the package document says about the book.
-        reading_order: The spine, in order -- the documents a reader pages
+        reading_order: The spine documents, in order -- what a reader pages
             through.
         resources: Every other file the package document lists (styles, images,
             fonts, the navigation document), in package-document order.

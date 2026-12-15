@@ -37,7 +37,7 @@ export interface BookWithHighlightCount {
    * @minimum 0
    */
   note_count?: number;
-  /** Where the reader is with this book, or null if unset */
+  /** The Reading Stage the user set for this book, or null if unset */
   reading_stage?: BookWithHighlightCountReadingStage;
   created_at: string;
   updated_at: string;

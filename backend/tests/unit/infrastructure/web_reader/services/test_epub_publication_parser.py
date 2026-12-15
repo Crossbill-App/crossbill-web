@@ -244,7 +244,7 @@ class TestAManifestOnlyPromisesFilesTheServerCanServe:
             publication = parse_publication(content)
 
         assert hrefs(publication.reading_order) == ["chapter1.xhtml"]
-        assert "Dropped 2 spine items" in caplog.text
+        assert "Dropped 2 spine documents" in caplog.text
 
     def test_a_spine_emptied_by_missing_files_is_an_unopenable_book(self) -> None:
         content = build_epub(
@@ -312,7 +312,7 @@ class TestNoHrefLeavesTheContainer:
             opf_name="//content.opf",
         )
 
-        with pytest.raises(InvalidEpubError, match="no readable spine items"):
+        with pytest.raises(InvalidEpubError, match="no readable spine documents"):
             parse_publication(protocol_relative)
 
 
@@ -342,10 +342,10 @@ class TestAResourceIsPublishedUnderAUsableMediaType:
 
 
 class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
-    """``rendition:layout``, said for the whole publication or per spine item, in Readium's terms.
+    """``rendition:layout``, said for the whole publication or per spine document, in Readium's terms.
 
     A layout nobody states is left unstated rather than defaulted, so a reader
-    applies its own; a spine item's own property beats the publication's.
+    applies its own; a spine document's own property beats the publication's.
     """
 
     SPINE = '<itemref idref="ch1"/><itemref idref="ch2"/>'

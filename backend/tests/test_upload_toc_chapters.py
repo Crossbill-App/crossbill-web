@@ -152,7 +152,7 @@ async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
     assert [chapter["start_offset"] for chapter in chapters] == [0, 10, 0, 21, 21, 21, 32, 41, 41]
 
 
-async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text_ends(
+async def test_a_chapter_starts_where_its_entry_links_and_ends_where_its_text_ends(
     client: AsyncClient, db_session: AsyncSession, storage_dir: Path
 ) -> None:
     book_id = await uploaded_book_id(client, epub_with_toc())
@@ -237,7 +237,7 @@ async def test_a_chapter_ends_where_the_next_entry_starts_though_its_name_repeat
         pytest.param(LOOSE, id="no entry the book can place"),
     ],
 )
-async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_refused(
+async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_rejected(
     client: AsyncClient, storage_dir: Path, toc: str | None
 ) -> None:
     response = await upload(client, epub_with_toc(toc))

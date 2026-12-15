@@ -12,7 +12,7 @@ export * from './backfillEmbeddingsParams.ts';
 export * from './backfillResponse.ts';
 export * from './bodyCreateBookFromEpub.ts';
 export * from './bodyLogin.ts';
-export * from './bodyUploadBook.ts';
+export * from './bodyUploadEreaderBook.ts';
 export * from './book.ts';
 export * from './bookActivity.ts';
 export * from './bookActivityDay.ts';

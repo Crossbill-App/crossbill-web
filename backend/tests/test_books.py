@@ -24,7 +24,7 @@ from tests.conftest import (
     recorded_statements,
 )
 from tests.semantic_helpers import index_highlight, plant_indexed_highlight
-from tests.test_book_import import upload
+from tests.test_book_upload import upload
 from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
 # Default user ID used by services (matches conftest default user)

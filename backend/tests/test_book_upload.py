@@ -404,7 +404,7 @@ class TestRejectedUploads:
         assert await library_total(client) == 0
         assert stored_files(storage_dir) == []
 
-    async def test_a_failed_ingestion_leaves_no_book_behind(
+    async def test_a_failed_upload_leaves_no_book_behind(
         self,
         failing_client: AsyncClient,
         covered_epub_bytes: bytes,

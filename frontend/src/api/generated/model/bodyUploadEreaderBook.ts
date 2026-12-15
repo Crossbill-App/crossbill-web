@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export interface BodyUploadBook {
+export interface BodyUploadEreaderBook {
   epub: Blob | File;
   /**
    * @minLength 1

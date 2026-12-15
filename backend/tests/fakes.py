@@ -116,7 +116,7 @@ class TextOnlyBook:
     text: str
 
     @property
-    def length(self) -> CharacterOffset:
+    def total_characters(self) -> CharacterOffset:
         return CharacterOffset(len(self.text))
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
@@ -192,8 +192,8 @@ class ObservedBook[B: BookLocations]:
         self._breaks = breaks
 
     @property
-    def length(self) -> CharacterOffset:
-        return self._book.length
+    def total_characters(self) -> CharacterOffset:
+        return self._book.total_characters
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         return self._answer(Breaks.OFFSETS, lambda: self._book.offset_of(xpoint))

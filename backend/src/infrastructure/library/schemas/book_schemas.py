@@ -98,7 +98,7 @@ class BookWithHighlightCount(BaseModel):
     flashcard_count: int = Field(0, ge=0, description="Number of flashcards for this book")
     note_count: int = Field(0, ge=0, description="Number of notes for this book, gists aside")
     reading_stage: ReadingStageLiteral | None = Field(
-        None, description="Where the reader is with this book, or null if unset"
+        None, description="The Reading Stage the user set for this book, or null if unset"
     )
     created_at: datetime
     updated_at: datetime
@@ -111,7 +111,7 @@ class BookWithHighlightCount(BaseModel):
 
 
 class EreaderBookMetadata(BaseModel):
-    """Schema for the basic information KOReader gets about a book in the library."""
+    """Schema for the basic information an e-reader gets about a book in the library."""
 
     book_id: int = Field(..., description="Internal book ID")
     bookname: str = Field(..., description="Book title")
