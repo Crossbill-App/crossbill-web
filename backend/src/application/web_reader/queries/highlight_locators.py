@@ -12,8 +12,8 @@ from src.application.common.threads import each_in_thread
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.web_reader.locators import Locator
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocationsServiceProtocol,
+from src.application.web_reader.protocols.readium_opened_book import (
+    ReadiumBookOpener,
 )
 from src.domain.common.value_objects import XPointRange
 from src.domain.common.value_objects.ids import BookId, HighlightId, UserId
@@ -60,10 +60,10 @@ class HighlightLocators:
     def __init__(
         self,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: ReadiumBookLocationsServiceProtocol,
+        book_opener: ReadiumBookOpener,
     ) -> None:
         self.file_repository = file_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
 
     async def derive(self, highlights: HighlightXPoints) -> list[HighlightLocatorView]:
         """One view per highlight, in the order given.
@@ -73,10 +73,8 @@ class HighlightLocators:
         """
         if not highlights.by_highlight:
             return []
-        book_locations = await read_stored_epub(
-            highlights, self.file_repository, self.book_locations_service
-        )
-        locators = await each_in_thread(highlights.by_highlight, book_locations.locator_of)
+        opened_book = await read_stored_epub(highlights, self.file_repository, self.book_opener)
+        locators = await each_in_thread(highlights.by_highlight, opened_book.locator_of)
         return [
             HighlightLocatorView(highlight_id=highlight_id.value, locator=locator)
             for highlight_id, locator in locators.items()

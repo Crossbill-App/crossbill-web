@@ -6,7 +6,7 @@ from datetime import datetime as dt
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
+from src.application.library.protocols.book_opener import VersionedBookOpener
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
@@ -65,7 +65,7 @@ class HighlightPushUseCase:
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
         book_repository: BookRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_opener: VersionedBookOpener,
         file_repository: FileRepositoryProtocol,
         embedding_enqueuer: EmbeddingEnqueuerProtocol,
     ) -> None:
@@ -73,7 +73,7 @@ class HighlightPushUseCase:
         self.highlight_store = highlight_store
         self.transaction = transaction
         self.book_repository = book_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
         self.file_repository = file_repository
         self._embedding_enqueuer = embedding_enqueuer
 
@@ -119,9 +119,7 @@ class HighlightPushUseCase:
             raise BookNotFoundError(ereader_book_id)
 
         book_id = book.id
-        book_locations = await read_stored_epub(
-            book, self.file_repository, self.book_locations_service
-        )
+        opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
 
         # Before recording, so this Push's edits skip what it withholds and a revival
         # of it wins.
@@ -130,7 +128,7 @@ class HighlightPushUseCase:
         placed: list[PlacedHighlight] = []
         for pushed in highlights:
             xpoints = XPointRange.parse(pushed.start_xpoint, pushed.end_xpoint)
-            offsets = book_locations.range_of(xpoints)
+            offsets = opened_book.range_of(xpoints)
             if offsets is None:
                 # Xpoints the book's EPUB has no place for are wrong for this book, so
                 # such a highlight is not stored at all rather than stored unplaced.

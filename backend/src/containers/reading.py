@@ -90,7 +90,7 @@ class ReadingContainer(containers.DeclarativeContainer):
     highlight_label_repository = providers.Dependency()
     file_repository = providers.Dependency()
     label_resolution_service = providers.Dependency()
-    book_locations_service = providers.Dependency()
+    book_opener = providers.Dependency()
     chapter_text_reader = providers.Dependency()
     ai_service = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
@@ -154,7 +154,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         highlight_store=highlight_store,
         transaction=transaction,
         book_repository=book_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
         file_repository=file_repository,
         embedding_enqueuer=embedding_enqueuer,
     )
@@ -199,7 +199,7 @@ class ReadingContainer(containers.DeclarativeContainer):
         recorder=reading_session_recorder,
         transaction=transaction,
         book_repository=book_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
         file_repository=file_repository,
     )
     reading_session_query_use_case = providers.Factory(

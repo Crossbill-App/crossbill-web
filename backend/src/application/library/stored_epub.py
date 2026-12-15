@@ -3,9 +3,9 @@
 import asyncio
 from typing import Protocol
 
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsOpener,
+from src.application.library.protocols.book_opener import (
+    BookOpener,
+    OpenedBook,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 
@@ -15,10 +15,10 @@ class BookWithEpubFile(Protocol):
     def epub_file(self) -> str: ...
 
 
-async def read_stored_epub[B: BookLocations](
+async def read_stored_epub[B: OpenedBook](
     book: BookWithEpubFile,
     file_repository: FileRepositoryProtocol,
-    book_locations_service: BookLocationsOpener[B],
+    book_opener: BookOpener[B],
 ) -> B:
     """Fetch and open the book's EPUB.
 
@@ -27,4 +27,4 @@ async def read_stored_epub[B: BookLocations](
     """
     content = await file_repository.get_epub(book.epub_file)
     # Off the event loop: opening parses every spine document of the book.
-    return await asyncio.to_thread(book_locations_service.open, content)
+    return await asyncio.to_thread(book_opener.open, content)

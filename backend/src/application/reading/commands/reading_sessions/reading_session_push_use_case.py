@@ -8,9 +8,9 @@ from functools import partial
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsServiceProtocol,
+from src.application.library.protocols.book_opener import (
+    OpenedBook,
+    VersionedBookOpener,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
@@ -72,13 +72,13 @@ class ReadingSessionPushUseCase:
         recorder: ReadingSessionRecorder,
         transaction: Transaction,
         book_repository: BookRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_opener: VersionedBookOpener,
         file_repository: FileRepositoryProtocol,
     ) -> None:
         self.recorder = recorder
         self.transaction = transaction
         self.book_repository = book_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
         self.file_repository = file_repository
 
     async def push_reading_sessions(
@@ -124,11 +124,9 @@ class ReadingSessionPushUseCase:
             )
             raise BookNotFoundError(ereader_book_id)
 
-        book_locations = await read_stored_epub(
-            book, self.file_repository, self.book_locations_service
-        )
+        opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
 
-        place = partial(_place_xpoint_page_view, book_locations)
+        place = partial(_place_xpoint_page_view, opened_book)
         placed = [
             PlacedReadingSession(
                 start_time=item.start_time,
@@ -161,10 +159,10 @@ class ReadingSessionPushUseCase:
 
 
 def _place_xpoint_page_view(
-    book_locations: BookLocations, page_view: XPointPageView
+    opened_book: OpenedBook, page_view: XPointPageView
 ) -> Placement | PageViewRefusal:
-    start = book_locations.offset_of(page_view.xpoints.start)
-    end = book_locations.offset_of(page_view.xpoints.end)
+    start = opened_book.offset_of(page_view.xpoints.start)
+    end = opened_book.offset_of(page_view.xpoints.end)
     if start is None or end is None:
         return PageViewRefusal.NOT_IN_BOOK
     return place_between(page_view.xpoints, start, end)

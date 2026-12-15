@@ -64,8 +64,8 @@ from src.infrastructure.identity.dependencies import (
 from src.infrastructure.identity.services.token_service import ACCESS_TOKEN_EXPIRE_MINUTES
 from src.infrastructure.learning.services.fsrs_review_scheduler import FsrsReviewScheduler
 from src.infrastructure.library.repositories import file_repository
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
 from src.infrastructure.reading.orm.span_columns import span_values
 from src.infrastructure.reading.routers.reader_clock import reader_now, reader_today
@@ -95,7 +95,7 @@ from tests.fakes import (
     Breaks,
     FakeChapterText,
     FakeJobQueue,
-    ObservedReadiumBookLocations,
+    ObservedReadiumOpenedBook,
     StubFileRepository,
 )
 
@@ -154,7 +154,7 @@ def epub_bytes(tmp_path: Path) -> bytes:
 
 MINIMAL_EPUB = (Path(__file__).parent / "fixtures" / "minimal.epub").read_bytes()
 MINIMAL_EPUB_TEXT = CharacterRange(CharacterOffset(0), CharacterOffset(272))
-RULE_VERSION = CrossbillLocationBookLocationsService.rule_version
+RULE_VERSION = CrossbillLocationBookOpener.rule_version
 
 
 def stored_files(directory: Path) -> list[Path]:
@@ -827,32 +827,32 @@ async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
 
 
 @contextmanager
-def observing_book_locations(
-    service: ObservedReadiumBookLocations,
-) -> Iterator[ObservedReadiumBookLocations]:
-    """Serve every request's Readium book-locations service from ``service``."""
+def observing_opened_book(
+    service: ObservedReadiumOpenedBook,
+) -> Iterator[ObservedReadiumOpenedBook]:
+    """Serve every request's Readium book opener from ``service``."""
     from src.core import container  # noqa: PLC0415
 
-    container.shared.readium_book_locations_service.override(service)
+    container.shared.readium_book_opener.override(service)
     try:
         yield service
     finally:
-        container.shared.readium_book_locations_service.reset_override()
+        container.shared.readium_book_opener.reset_override()
 
 
 @pytest.fixture
-def observed_book_locations() -> Iterator[ObservedReadiumBookLocations]:
-    """The real Readium book-locations service, counting the EPUBs it opens and the
+def observed_opened_book() -> Iterator[ObservedReadiumOpenedBook]:
+    """The real Readium book opener, counting the EPUBs it opens and the
     Locators asked of them."""
-    with observing_book_locations(ObservedReadiumBookLocations()) as service:
+    with observing_opened_book(ObservedReadiumOpenedBook()) as service:
         yield service
 
 
 @pytest.fixture
-def broken_locators() -> Iterator[ObservedReadiumBookLocations]:
-    """The real Readium book-locations service, but every Locator derivation raises, as
+def broken_locators() -> Iterator[ObservedReadiumOpenedBook]:
+    """The real Readium book opener, but every Locator derivation raises, as
     an unforeseen bug in it would."""
-    with observing_book_locations(ObservedReadiumBookLocations(breaks=Breaks.LOCATORS)) as service:
+    with observing_opened_book(ObservedReadiumOpenedBook(breaks=Breaks.LOCATORS)) as service:
         yield service
 
 
@@ -863,9 +863,9 @@ def chapter_text(client: AsyncClient) -> Iterator[FakeChapterText]:
 
     text = FakeChapterText()
     container.shared.file_repository.override(StubFileRepository())
-    container.shared.book_locations_service.override(text)
+    container.shared.book_opener.override(text)
     yield text
-    container.shared.book_locations_service.reset_last_overriding()
+    container.shared.book_opener.reset_last_overriding()
     container.shared.file_repository.reset_last_overriding()
 
 

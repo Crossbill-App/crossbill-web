@@ -6,10 +6,6 @@ from collections.abc import Mapping, Sequence
 import structlog
 
 from src.application.common.transaction import Transaction
-from src.application.library.protocols.book_locations_service import (
-    BookLocations,
-    BookLocationsServiceProtocol,
-)
 from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import (
     BookFile,
@@ -17,6 +13,10 @@ from src.application.library.protocols.book_offsets_store import (
     BookOffsetsUpdate,
     BookXPoints,
     HighlightOffsets,
+)
+from src.application.library.protocols.book_opener import (
+    OpenedBook,
+    VersionedBookOpener,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
@@ -34,13 +34,13 @@ logger = structlog.get_logger(__name__)
 
 
 def _spans[K](
-    book_locations: BookLocations, rows: Mapping[K, XPointRange]
+    opened_book: OpenedBook, rows: Mapping[K, XPointRange]
 ) -> tuple[dict[K, CharacterRange], list[K]]:
     """The characters each row's xpoints span, and the rows the book cannot place."""
     placed: dict[K, CharacterRange] = {}
     unplaced: list[K] = []
     for key, xpoints in rows.items():
-        span = book_locations.range_of(xpoints)
+        span = opened_book.range_of(xpoints)
         if span is None:
             unplaced.append(key)
         else:
@@ -48,26 +48,26 @@ def _spans[K](
     return placed, unplaced
 
 
-def _offset(book_locations: BookLocations, xpoint: XPoint | None) -> CharacterOffset | None:
-    return book_locations.offset_of(xpoint) if xpoint is not None else None
+def _offset(opened_book: OpenedBook, xpoint: XPoint | None) -> CharacterOffset | None:
+    return opened_book.offset_of(xpoint) if xpoint is not None else None
 
 
-def _carets[K](book_locations: BookLocations, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
+def _carets[K](opened_book: OpenedBook, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
     """The offset of each row's xpoint; a row the book cannot place is left out."""
     return {
         key: offset
         for key, xpoint in rows.items()
-        if (offset := book_locations.offset_of(xpoint)) is not None
+        if (offset := opened_book.offset_of(xpoint)) is not None
     }
 
 
 def _chapter_ranges(
-    book_locations: BookLocations, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
+    opened_book: OpenedBook, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
 ) -> dict[ChapterId, CharacterRange]:
     """The text of each chapter the book can place; one it cannot place is left out."""
     ranges = chapter_offsets(
-        [_offset(book_locations, xpoint) for _, xpoint in chapters_in_toc_order],
-        book_locations.total_characters,
+        [_offset(opened_book, xpoint) for _, xpoint in chapters_in_toc_order],
+        opened_book.total_characters,
     )
     return {
         chapter_id: chapter_range
@@ -76,20 +76,20 @@ def _chapter_ranges(
     }
 
 
-def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsetsUpdate:
+def _recomputed(opened_book: OpenedBook, rows: BookXPoints) -> BookOffsetsUpdate:
     """The offsets the book's EPUB gives each row, the chapter those give each
     highlight, and the rows it cannot place."""
-    chapters = _chapter_ranges(book_locations, rows.chapters_in_toc_order)
-    highlights, unplaced_highlights = _spans(book_locations, rows.highlights)
-    page_views, unplaced_page_views = _spans(book_locations, rows.page_views)
+    chapters = _chapter_ranges(opened_book, rows.chapters_in_toc_order)
+    highlights, unplaced_highlights = _spans(opened_book, rows.highlights)
+    page_views, unplaced_page_views = _spans(opened_book, rows.page_views)
     return BookOffsetsUpdate(
-        total_characters=book_locations.total_characters,
+        total_characters=opened_book.total_characters,
         chapters=chapters,
         highlights={
             highlight_id: HighlightOffsets(span, chapter_at(chapters, span.start))
             for highlight_id, span in highlights.items()
         },
-        reading_sessions=_carets(book_locations, rows.reading_sessions),
+        reading_sessions=_carets(opened_book, rows.reading_sessions),
         page_views=page_views,
         unplaced_highlights=unplaced_highlights,
         unplaced_page_views=unplaced_page_views,
@@ -112,13 +112,13 @@ class RecomputeBookOffsetsUseCase:
         book_lock: BookLockProtocol,
         transaction: Transaction,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: BookLocationsServiceProtocol,
+        book_opener: VersionedBookOpener,
     ) -> None:
         self._store = store
         self._book_lock = book_lock
         self._transaction = transaction
         self._file_repository = file_repository
-        self._book_locations_service = book_locations_service
+        self._book_opener = book_opener
 
     async def recompute_outdated(self) -> None:
         """Recompute every book whose offsets another rule, or no rule, last recomputed.
@@ -126,19 +126,17 @@ class RecomputeBookOffsetsUseCase:
         A book whose EPUB is lost from storage or unreadable is logged and left as it
         is, so the next run tries it again.
         """
-        rule_version = self._book_locations_service.rule_version
+        rule_version = self._book_opener.rule_version
         for book in await self._store.books_not_counted_by(rule_version):
             try:
-                book_locations = await read_stored_epub(
-                    book, self._file_repository, self._book_locations_service
-                )
+                opened_book = await read_stored_epub(book, self._file_repository, self._book_opener)
             except EpubUnavailableError:
                 logger.exception("book_offsets_not_recomputed", book_id=book.id.value)
                 continue
-            await self.recompute(book, book_locations)
+            await self.recompute(book, opened_book)
 
-    async def recompute(self, book: BookFile, book_locations: BookLocations) -> None:
-        """Recompute the book's offsets from its EPUB, already opened as ``book_locations``.
+    async def recompute(self, book: BookFile, opened_book: OpenedBook) -> None:
+        """Recompute the book's offsets from its EPUB, already opened as ``opened_book``.
 
         A highlight or Page View whose xpoints name no place in the EPUB is deleted:
         every one of them has offsets, and xpoints the book cannot place are wrong for
@@ -153,7 +151,7 @@ class RecomputeBookOffsetsUseCase:
         rows = await self._store.xpoints_of(book_id)
         # Off the event loop, which the worker shares with the app: placing
         # every row of a book looks up each of its xpoints in the EPUB.
-        update = await asyncio.to_thread(_recomputed, book_locations, rows)
+        update = await asyncio.to_thread(_recomputed, opened_book, rows)
         for chapter_id, xpoint in rows.chapters_in_toc_order:
             if chapter_id not in update.chapters:
                 logger.error(
@@ -183,7 +181,7 @@ class RecomputeBookOffsetsUseCase:
         # updates the book's Reading Sessions, so the two cannot deadlock.
         await self._book_lock.lock(book_id, book.user_id)
         await self._store.save(book_id, update)
-        await self._store.mark_counted_by(book_id, self._book_locations_service.rule_version)
+        await self._store.mark_counted_by(book_id, self._book_opener.rule_version)
         await self._transaction.commit()
         logger.info(
             "book_offsets_recomputed",

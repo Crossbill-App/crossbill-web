@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.application.library.parsed_epub import TocEntry
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.book_opener import OpenedBook
 from src.domain.common.value_objects import Caret, CharacterOffset
 from src.domain.library.entities.chapter import TocChapter
 from src.domain.library.services.chapter_offsets import chapter_offsets
@@ -19,7 +19,7 @@ class _TargetedEntry:
     children: tuple["_TargetedEntry", ...]
 
 
-def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list[TocChapter]:
+def chapters_from_toc(toc: Sequence[TocEntry], opened_book: OpenedBook) -> list[TocChapter]:
     """One chapter per entry that has a title and a target, in reading order, numbered
     from 1.
 
@@ -33,9 +33,9 @@ def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list
     first chapter in reading order that starts there. A chapter whose text runs to the
     end of the book has none.
     """
-    chapters = _flatten(_with_targets(toc, locations), None, [])
+    chapters = _flatten(_with_targets(toc, opened_book), None, [])
     ranges = chapter_offsets(
-        [entry.target.offset for entry, _ in chapters], locations.total_characters
+        [entry.target.offset for entry, _ in chapters], opened_book.total_characters
     )
     xpoint_at: dict[CharacterOffset, str] = {}
     for entry, _ in chapters:
@@ -53,13 +53,13 @@ def chapters_from_toc(toc: Sequence[TocEntry], locations: BookLocations) -> list
     ]
 
 
-def _with_targets(toc: Sequence[TocEntry], locations: BookLocations) -> tuple[_TargetedEntry, ...]:
+def _with_targets(toc: Sequence[TocEntry], opened_book: OpenedBook) -> tuple[_TargetedEntry, ...]:
     """The chapters of one level: each entry that is one, or else the chapters under it."""
     level: list[_TargetedEntry] = []
     for entry in toc:
-        children = _with_targets(entry.children, locations)
+        children = _with_targets(entry.children, opened_book)
         if entry.href:
-            target = locations.target_of(entry.href)
+            target = opened_book.target_of(entry.href)
         else:
             target = children[0].target if children else None
         if target is not None and entry.title.strip():

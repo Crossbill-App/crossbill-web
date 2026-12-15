@@ -23,16 +23,16 @@ from src import models
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
     RecomputeBookOffsetsUseCase,
 )
-from src.application.library.protocols.book_locations_service import (
-    BookLocationsServiceProtocol,
+from src.application.library.protocols.book_opener import (
+    VersionedBookOpener,
 )
 from src.database import Base
 from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.common.transaction import SqlAlchemyTransaction
 from src.infrastructure.library.repositories.book_offsets_store import BookOffsetsStore
 from src.infrastructure.library.repositories.book_row_lock import BookRowLock
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
 from tests.conftest import (
     MINIMAL_EPUB,
@@ -44,7 +44,7 @@ from tests.conftest import (
     create_test_reading_session,
     upload_epub,
 )
-from tests.fakes import Breaks, EpubsByName, ObservedBookLocations
+from tests.fakes import Breaks, EpubsByName, ObservedOpenedBook
 from tests.test_locator_ingest import (
     CH1_P1,
     CH2_P1,
@@ -81,14 +81,14 @@ async def plant[R](db_session: AsyncSession, row: R, **columns: object) -> R:
 
 
 async def recompute_outdated(
-    db_session: AsyncSession, book_locations_service: BookLocationsServiceProtocol | None = None
+    db_session: AsyncSession, book_opener: VersionedBookOpener | None = None
 ) -> None:
     await RecomputeBookOffsetsUseCase(
         store=BookOffsetsStore(db_session),
         book_lock=BookRowLock(db_session),
         transaction=SqlAlchemyTransaction(db_session),
         file_repository=EPUBS,
-        book_locations_service=book_locations_service or CrossbillLocationBookLocationsService(),
+        book_opener=book_opener or CrossbillLocationBookOpener(),
     ).recompute_outdated()
 
 
@@ -406,7 +406,7 @@ async def test_a_book_whose_recompute_fails_is_left_unmarked_with_nothing_of_it_
     )
 
     with pytest.raises(RuntimeError, match="the offsets broke"):
-        await recompute_outdated(db_session, ObservedBookLocations(breaks=Breaks.OFFSETS))
+        await recompute_outdated(db_session, ObservedOpenedBook(breaks=Breaks.OFFSETS))
     await db_session.rollback()
 
     left = await stored(db_session, minimal_book)

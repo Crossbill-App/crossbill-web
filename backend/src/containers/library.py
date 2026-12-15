@@ -41,7 +41,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     chapter_repository = providers.Dependency()
     file_repository = providers.Dependency()
     epub_parser = providers.Dependency()
-    book_locations_service = providers.Dependency()
+    book_opener = providers.Dependency()
     cover_image_service = providers.Dependency()
     book_offsets_store = providers.Dependency()
     book_lock = providers.Dependency()
@@ -63,7 +63,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         book_lock=book_lock,
         transaction=transaction,
         file_repository=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
     )
 
     # Book management
@@ -74,7 +74,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         epub_parser=epub_parser,
         file_repository=file_repository,
         cover_image_service=cover_image_service,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
     )
     mark_book_viewed_use_case = providers.Factory(
         MarkBookViewedUseCase,

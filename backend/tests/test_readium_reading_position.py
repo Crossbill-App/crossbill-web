@@ -17,7 +17,7 @@ from structlog.testing import capture_logs
 from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from tests.conftest import create_test_reading_session
-from tests.fakes import ObservedReadiumBookLocations
+from tests.fakes import ObservedReadiumOpenedBook
 from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
 from tests.test_locator_ingest import (
     CH1_P4,
@@ -74,11 +74,11 @@ def moment(answer: dict[str, Any]) -> datetime:
 async def test_a_book_read_nowhere_answers_a_position_of_none_without_reading_the_book(
     client: AsyncClient,
     readable_book: models.Book,
-    observed_book_locations: ObservedReadiumBookLocations,
+    observed_opened_book: ObservedReadiumOpenedBook,
 ) -> None:
     """Never opened is an ordinary state of an ordinary book."""
     assert await reading_position(client, readable_book) == {}
-    assert observed_book_locations.opens == 0
+    assert observed_opened_book.opens == 0
 
 
 async def test_an_ereader_reading_session_is_answered_with_the_caret_locator_of_its_stop(
@@ -158,13 +158,13 @@ async def test_the_answer_reads_the_book_once(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    observed_book_locations: ObservedReadiumBookLocations,
+    observed_opened_book: ObservedReadiumOpenedBook,
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
 
     await reading_position(client, readable_book)
 
-    assert (observed_book_locations.opens, observed_book_locations.locator_calls) == (1, 1)
+    assert (observed_opened_book.opens, observed_opened_book.locator_calls) == (1, 1)
 
 
 async def test_the_last_written_of_two_reading_sessions_ending_together_is_the_one_answered(
@@ -232,7 +232,7 @@ async def test_a_derivation_that_raises_fails_the_read(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    broken_locators: ObservedReadiumBookLocations,
+    broken_locators: ObservedReadiumOpenedBook,
 ) -> None:
     await store_session(db_session, readable_book, test_user.id, NOON)
 

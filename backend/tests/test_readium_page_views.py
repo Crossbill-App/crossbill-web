@@ -30,7 +30,7 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 )
 from src.main import app
 from tests.conftest import create_test_book, create_test_reading_session, store_epub
-from tests.fakes import ObservedReadiumBookLocations
+from tests.fakes import ObservedReadiumOpenedBook
 from tests.readium_helpers import another_users_book, present
 from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, refusals_of_page_views
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
@@ -446,11 +446,11 @@ async def test_a_push_reads_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
     clock: Clock,
-    observed_book_locations: ObservedReadiumBookLocations,
+    observed_opened_book: ObservedReadiumOpenedBook,
 ) -> None:
     await send(client, readable_book, [page_view(50_000, 40_000), in_chapter_two(10_000, 5_000)])
 
-    assert observed_book_locations.opens == 1
+    assert observed_opened_book.opens == 1
 
 
 @pytest.mark.parametrize("epub", [b"not an archive at all", NOT_WELL_FORMED_EPUB])

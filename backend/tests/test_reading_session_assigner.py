@@ -7,15 +7,15 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.book_opener import OpenedBook
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, Placement, UserId, XPoint, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 from src.infrastructure.library.repositories.book_row_lock import BookRowLock
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
 from src.infrastructure.reading.orm.page_view_model import PageView as PageViewORM
 from src.infrastructure.reading.orm.reading_session_model import ReadingSession as ReadingSessionORM
@@ -32,8 +32,8 @@ def paragraph(number: int) -> XPoint:
 
 
 @pytest.fixture
-def book_locations() -> BookLocations:
-    return CrossbillLocationBookLocationsService().open(MINIMAL_EPUB)
+def opened_book() -> OpenedBook:
+    return CrossbillLocationBookOpener().open(MINIMAL_EPUB)
 
 
 @pytest.fixture
@@ -44,10 +44,10 @@ def assigner(db_session: AsyncSession) -> ReadingSessionAssigner:
     return ReadingSessionAssigner(recorder, BookRowLock(db_session), IDLE_GAP)
 
 
-def shown(book_locations: BookLocations, page: int, at_minute: float) -> PageView:
+def shown(opened_book: OpenedBook, page: int, at_minute: float) -> PageView:
     """The Page View from paragraph ``page`` to the next, shown for a minute."""
     xpoints = XPointRange(paragraph(page), paragraph(page + 1))
-    offsets = book_locations.range_of(xpoints)
+    offsets = opened_book.range_of(xpoints)
     assert offsets is not None
     return PageView(
         placement=Placement(xpoints, offsets),
@@ -77,7 +77,7 @@ def write(
     db_session: AsyncSession,
     test_book: Book,
     assigner: ReadingSessionAssigner,
-    book_locations: BookLocations,
+    opened_book: OpenedBook,
 ) -> Write:
     """One Web Reader write, committed: each Page View given as ``(page, at_minute)``."""
 
@@ -85,7 +85,7 @@ def write(
         await assigner.assign_page_views(
             BookId(test_book.id),
             UserId(test_book.user_id),
-            [shown(book_locations, page, at_minute) for page, at_minute in page_views],
+            [shown(opened_book, page, at_minute) for page, at_minute in page_views],
         )
         await db_session.commit()
 

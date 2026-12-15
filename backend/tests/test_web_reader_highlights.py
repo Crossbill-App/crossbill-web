@@ -25,7 +25,7 @@ from tests.conftest import (
     create_test_highlight_label,
     store_epub,
 )
-from tests.fakes import ObservedReadiumBookLocations
+from tests.fakes import ObservedReadiumOpenedBook
 from tests.readium_helpers import another_users_book, fixture_bytes
 from tests.test_locator_ingest import CH1_P4_SELECTOR
 
@@ -192,12 +192,12 @@ async def test_a_selection_made_without_a_colour_is_drawn_in_the_defaults(
 async def test_a_selection_reads_the_book_once(
     client: AsyncClient,
     readable_book: models.Book,
-    observed_book_locations: ObservedReadiumBookLocations,
+    observed_opened_book: ObservedReadiumOpenedBook,
 ) -> None:
     """The xpoints and the Character Offsets come from one placement."""
     await created(client, readable_book)
 
-    assert observed_book_locations.opens == 1
+    assert observed_opened_book.opens == 1
 
 
 async def test_a_selection_stores_the_characters_it_spans(

@@ -10,9 +10,9 @@ from typing import Literal
 
 import pytest
 
-from src.application.library.protocols.book_locations_service import BookLocations
+from src.application.library.protocols.book_opener import OpenedBook
 from src.application.web_reader.locators import Locator, LocatorPlacement
-from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
+from src.application.web_reader.protocols.readium_opened_book import ReadiumOpenedBook
 from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
@@ -21,11 +21,11 @@ from src.domain.common.value_objects import (
     XPointRange,
 )
 from src.domain.library.exceptions import StoredEpubMissingError
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
-from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
-    CrossbillLocationReadiumBookLocationsService,
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_opener import (
+    CrossbillLocationReadiumBookOpener,
 )
 
 PLACEHOLDER_EPUB = b"PK\x03\x04 not really an EPUB"
@@ -137,7 +137,7 @@ class FakeChapterText:
     """Opens any EPUB as a book whose every range reads ``text``."""
 
     text: str = "The chapter is about testing."
-    rule_version: int = CrossbillLocationBookLocationsService.rule_version
+    rule_version: int = CrossbillLocationBookOpener.rule_version
 
     def open(self, epub_content: bytes) -> TextOnlyBook:
         return TextOnlyBook(self.text)
@@ -184,7 +184,7 @@ class Breaks(Enum):
     OFFSETS = auto()
 
 
-class ObservedBook[B: BookLocations]:
+class ObservedBook[B: OpenedBook]:
     """An opened book that answers as the real one does, raising where ``breaks`` says."""
 
     def __init__(self, book: B, *, breaks: Breaks | None) -> None:
@@ -213,11 +213,11 @@ class ObservedBook[B: BookLocations]:
         return answer()
 
 
-class ObservedReadiumBook(ObservedBook[ReadiumBookLocations]):
+class ObservedReadiumBook(ObservedBook[ReadiumOpenedBook]):
     """An opened book that answers in Locators as the real one does, counting the
     Locators it is asked for."""
 
-    def __init__(self, book: ReadiumBookLocations, *, breaks: Breaks | None) -> None:
+    def __init__(self, book: ReadiumOpenedBook, *, breaks: Breaks | None) -> None:
         super().__init__(book, breaks=breaks)
         self.locator_calls = 0
 
@@ -233,17 +233,17 @@ class ObservedReadiumBook(ObservedBook[ReadiumBookLocations]):
         return self._book.place(locator)
 
 
-class ObservedBookLocations(CrossbillLocationBookLocationsService):
+class ObservedOpenedBook(CrossbillLocationBookOpener):
     """The real service, its books raising where ``breaks`` says."""
 
     def __init__(self, *, breaks: Literal[Breaks.OFFSETS] | None = None) -> None:
         self._breaks = breaks
 
-    def open(self, epub_content: bytes) -> ObservedBook[BookLocations]:  # pyright: ignore[reportIncompatibleMethodOverride]
+    def open(self, epub_content: bytes) -> ObservedBook[OpenedBook]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ObservedBook(super().open(epub_content), breaks=self._breaks)
 
 
-class ObservedReadiumBookLocations(CrossbillLocationReadiumBookLocationsService):
+class ObservedReadiumOpenedBook(CrossbillLocationReadiumBookOpener):
     """The real Readium service, counting the EPUBs it opens and the Locators asked of
     them."""
 

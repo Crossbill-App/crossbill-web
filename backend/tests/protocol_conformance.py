@@ -27,9 +27,9 @@ from src.application.learning.protocols.ai_flashcard_service import AIFlashcardS
 from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProtocol
 from src.application.learning.protocols.flashcard_repository import FlashcardRepositoryProtocol
 from src.application.learning.queries.book_flashcards import BookFlashcardQueryProtocol
-from src.application.library.protocols.book_locations_service import BookLocationsServiceProtocol
 from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import BookOffsetsStoreProtocol
+from src.application.library.protocols.book_opener import VersionedBookOpener
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.protocols.epub_parser import EpubParserProtocol
@@ -65,8 +65,8 @@ from src.application.reflection.protocols.book_reflection_repository import (
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocationsServiceProtocol,
+from src.application.web_reader.protocols.readium_opened_book import (
+    ReadiumBookOpener,
 )
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
@@ -96,8 +96,8 @@ from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.infrastructure.library.repositories import BookOffsetsStore, BookRepository, BookRowLock
 from src.infrastructure.library.repositories.chapter_repository import ChapterRepository
 from src.infrastructure.library.services import epub_parser
-from src.infrastructure.library.services.crossbill_location_book_locations_service import (
-    CrossbillLocationBookLocationsService,
+from src.infrastructure.library.services.crossbill_location_book_opener import (
+    CrossbillLocationBookOpener,
 )
 from src.infrastructure.notes.queries.note_query import NoteQuery
 from src.infrastructure.notes.repositories.note_repository import NoteRepository
@@ -125,15 +125,15 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
     BookReflectionRepository,
 )
 from src.infrastructure.tagging.repositories import TagStore
-from src.infrastructure.web_reader.services.crossbill_location_readium_book_locations_service import (
-    CrossbillLocationReadiumBookLocationsService,
+from src.infrastructure.web_reader.services.crossbill_location_readium_book_opener import (
+    CrossbillLocationReadiumBookOpener,
 )
 from tests.fakes import (
     FakeChapterText,
     FakeEmbeddingClient,
     FakeJobQueue,
-    ObservedBookLocations,
-    ObservedReadiumBookLocations,
+    ObservedOpenedBook,
+    ObservedReadiumOpenedBook,
     StubFileRepository,
 )
 
@@ -147,10 +147,8 @@ def repositories_satisfy_their_protocols(
     _refresh_token: RefreshTokenRepositoryProtocol = RefreshTokenRepository(db)
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
     _epub_parser: EpubParserProtocol = epub_parser
-    _book_locations: BookLocationsServiceProtocol = CrossbillLocationBookLocationsService()
-    _readium_book_locations: ReadiumBookLocationsServiceProtocol = (
-        CrossbillLocationReadiumBookLocationsService()
-    )
+    _opened_book: VersionedBookOpener = CrossbillLocationBookOpener()
+    _readium_opened_book: ReadiumBookOpener = CrossbillLocationReadiumBookOpener()
     _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
@@ -211,7 +209,7 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
 def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
-    _chapter_text: BookLocationsServiceProtocol = FakeChapterText()
-    _observed: BookLocationsServiceProtocol = ObservedBookLocations()
-    _observed_readium: ReadiumBookLocationsServiceProtocol = ObservedReadiumBookLocations()
+    _chapter_text: VersionedBookOpener = FakeChapterText()
+    _observed: VersionedBookOpener = ObservedOpenedBook()
+    _observed_readium: ReadiumBookOpener = ObservedReadiumOpenedBook()
     _files: FileRepositoryProtocol = StubFileRepository()

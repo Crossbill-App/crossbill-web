@@ -56,7 +56,7 @@ def served_locator_schema(locator: Locator) -> LocatorSchema:
 
 
 def container_locator(locator: WebReaderLocatorSchema) -> Locator:
-    """Read a navigator's locator into the vocabulary the book-locations port speaks.
+    """Read a navigator's locator into the vocabulary the opened book speaks.
 
     The href is the one translation that matters: every href a navigator ever saw came
     out of the manifest or the position list, so it names this endpoint's URL for a

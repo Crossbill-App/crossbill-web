@@ -7,8 +7,8 @@ import structlog
 
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.web_reader.protocols.readium_book_locations import (
-    ReadiumBookLocationsServiceProtocol,
+from src.application.web_reader.protocols.readium_opened_book import (
+    ReadiumBookOpener,
 )
 from src.application.web_reader.queries.reading_position import (
     ReadingPosition,
@@ -30,11 +30,11 @@ class GetReadingPositionUseCase:
         self,
         reading_position_query: ReadingPositionQueryProtocol,
         file_repository: FileRepositoryProtocol,
-        book_locations_service: ReadiumBookLocationsServiceProtocol,
+        book_opener: ReadiumBookOpener,
     ) -> None:
         self.reading_position_query = reading_position_query
         self.file_repository = file_repository
-        self.book_locations_service = book_locations_service
+        self.book_opener = book_opener
 
     async def get_reading_position(
         self, book_id: BookId, user_id: UserId
@@ -53,10 +53,8 @@ class GetReadingPositionUseCase:
         stop = book.latest_stop
         if stop is None:
             return None
-        book_locations = await read_stored_epub(
-            book, self.file_repository, self.book_locations_service
-        )
-        locator = await asyncio.to_thread(book_locations.caret_locator_of, stop.xpoint)
+        opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
+        locator = await asyncio.to_thread(opened_book.caret_locator_of, stop.xpoint)
         if locator is None:
             logger.error(
                 "resume_stop_not_placed", book_id=book_id.value, xpoint=stop.xpoint.to_string()

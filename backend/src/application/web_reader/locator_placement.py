@@ -12,7 +12,7 @@ from src.application.web_reader.locators import (
     LocatorNotFoundError,
     PlacementConfidence,
 )
-from src.application.web_reader.protocols.readium_book_locations import ReadiumBookLocations
+from src.application.web_reader.protocols.readium_opened_book import ReadiumOpenedBook
 from src.domain.common.value_objects import BookId, Placement, XPointRange
 from src.domain.reading.value_objects.page_view import PageViewRefusal
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
@@ -38,7 +38,7 @@ class LocatorPageView:
 
 
 async def place_or_refuse(
-    book_locations: ReadiumBookLocations,
+    opened_book: ReadiumOpenedBook,
     locator: Locator,
     accepted: frozenset[PlacementConfidence],
     book_id: BookId,
@@ -50,7 +50,7 @@ async def place_or_refuse(
             names, or the placement's confidence is not one the caller accepts.
     """
     try:
-        placed = await asyncio.to_thread(book_locations.place, locator)
+        placed = await asyncio.to_thread(opened_book.place, locator)
     except LocatorNotFoundError as exc:
         logger.info(
             "refusing_unplaceable_locator",
@@ -73,13 +73,13 @@ async def place_or_refuse(
 
 
 def place_locator_page_view(
-    book_locations: ReadiumBookLocations, page_view: LocatorPageView
+    opened_book: ReadiumOpenedBook, page_view: LocatorPageView
 ) -> Placement | PageViewRefusal:
     """Where the book holds a Page View's first and last words, placed exactly."""
-    first_words = _placed_for_page_view(book_locations, page_view.start)
+    first_words = _placed_for_page_view(opened_book, page_view.start)
     if isinstance(first_words, PageViewRefusal):
         return first_words
-    last_words = _placed_for_page_view(book_locations, page_view.end)
+    last_words = _placed_for_page_view(opened_book, page_view.end)
     if isinstance(last_words, PageViewRefusal):
         return last_words
     return place_between(
@@ -90,10 +90,10 @@ def place_locator_page_view(
 
 
 def _placed_for_page_view(
-    book_locations: ReadiumBookLocations, locator: Locator
+    opened_book: ReadiumOpenedBook, locator: Locator
 ) -> Placement | PageViewRefusal:
     try:
-        placed = book_locations.place(locator)
+        placed = opened_book.place(locator)
     except LocatorNotFoundError:
         return PageViewRefusal.NOT_IN_BOOK
     if placed.confidence not in ACCEPTED_FOR_PAGE_VIEW:

@@ -48,7 +48,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     transaction = providers.Dependency()
     book_lock = providers.Dependency()
     settings = providers.Dependency()
-    book_locations_service = providers.Dependency()
+    book_opener = providers.Dependency()
     embedding_enqueuer = providers.Dependency()
 
     idle_gap = providers.Factory(
@@ -68,7 +68,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         highlight_recorder=highlight_recorder,
         transaction=transaction,
         file_repository=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
         embedding_enqueuer=embedding_enqueuer,
     )
     page_view_push_use_case = providers.Factory(
@@ -77,7 +77,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         reading_session_assigner=reading_session_assigner,
         transaction=transaction,
         file_repository=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
         idle_gap=idle_gap,
     )
 
@@ -101,7 +101,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
     highlight_locators = providers.Factory(
         HighlightLocators,
         file_repository=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
     )
     get_book_highlight_locators_use_case = providers.Factory(
         GetBookHighlightLocatorsUseCase,
@@ -117,7 +117,7 @@ class WebReaderContainer(containers.DeclarativeContainer):
         GetReadingPositionUseCase,
         reading_position_query=reading_position_query,
         file_repository=file_repository,
-        book_locations_service=book_locations_service,
+        book_opener=book_opener,
     )
     start_readium_session_use_case = providers.Factory(
         StartReadiumSessionUseCase,

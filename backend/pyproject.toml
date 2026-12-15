@@ -293,7 +293,7 @@ timeout_multiplier = 3.0
 # xpointers and Readium Locators (ADR-0004 §4). It is not on PyPI, so it is pinned
 # to a release tag here; bumping it is a deliberate two-repo change, never a
 # range. Any release that can move an offset is a major version, and moving to
-# one bumps rule_version in CrossbillLocationBookLocationsService, which
+# one bumps rule_version in CrossbillLocationBookOpener, which
 # recomputes every book's offsets.
 [tool.uv.sources]
 crossbill-location = { git = "https://github.com/Crossbill-App/crossbill-location.git", tag = "v1.4.0" }
