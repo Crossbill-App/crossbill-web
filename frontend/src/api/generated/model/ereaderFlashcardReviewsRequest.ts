@@ -8,7 +8,7 @@ import type { EreaderFlashcardReviewItem } from './ereaderFlashcardReviewItem.ts
 import type { EreaderFlashcardSuspendItem } from './ereaderFlashcardSuspendItem.ts';
 
 /**
- * Ratings and suspends made on the e-reader, oldest first.
+ * Flashcard Reviews and suspends made on the e-reader, oldest first.
  */
 export interface EreaderFlashcardReviewsRequest {
   /** @maxItems 1000 */
