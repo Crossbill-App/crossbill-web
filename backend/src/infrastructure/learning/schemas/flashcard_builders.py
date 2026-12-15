@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from pydantic import BaseModel
 
-from src.application.learning.queries.due_flashcards import DueFlashcardView
+from src.application.learning.queries.due_flashcards import QueuedFlashcardView
 from src.domain.learning.entities.flashcard import Flashcard
 from src.infrastructure.learning.schemas.flashcard_schemas import Flashcard as FlashcardSchema
 
@@ -22,13 +22,13 @@ def build_flashcard_schema(flashcard: Flashcard) -> FlashcardSchema:
         answer=flashcard.answer,
         status=flashcard.status.value,
         origin=flashcard.origin.value,
-        due=flashcard.review_state.due if flashcard.review_state else None,
-        last_review=flashcard.review_state.last_review if flashcard.review_state else None,
+        due=flashcard.schedule.due if flashcard.schedule else None,
+        last_review=flashcard.schedule.last_review if flashcard.schedule else None,
     )
 
 
 def build_queued_flashcard_schema[SchemaT: BaseModel](
-    view: DueFlashcardView, schema: type[SchemaT]
+    view: QueuedFlashcardView, schema: type[SchemaT]
 ) -> SchemaT:
     """Render a queued flashcard with its rating previews."""
     return schema.model_validate({**asdict(view.flashcard), "previews": view.previews})

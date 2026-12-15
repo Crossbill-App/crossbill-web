@@ -12,7 +12,7 @@
     "showAnswer": "Show answer",
     "suspend": "Suspend"
   },
-  "grades": {
+  "ratings": {
     "again": "Again",
     "hard": "Hard",
     "good": "Good",
@@ -34,7 +34,7 @@
     "undo": "Undo"
   },
   "errors": {
-    "grade": "Failed to save the grade. Please try again.",
+    "rating": "Failed to save the rating. Please try again.",
     "suspend": "Failed to suspend the flashcard. Please try again."
   }
 }

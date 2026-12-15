@@ -62,7 +62,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     mutation: {
       onError: (error, { flashcardId }) => {
         restoreUnlessGone(flashcardId, error);
-        mutationErrorHandler(t('review.errors.grade'))(error);
+        mutationErrorHandler(t('review.errors.rating'))(error);
       },
     },
   });
@@ -91,7 +91,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     },
   });
 
-  const grade = (rating: FlashcardReviewRequestRating) => {
+  const rate = (rating: FlashcardReviewRequestRating) => {
     if (!current) return;
     queue.remove(current.id);
     recordReview.mutate({
@@ -119,7 +119,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     enabled: current !== null && editing === null,
     revealed,
     onReveal: reveal,
-    onGrade: grade,
+    onRate: rate,
   });
 
   const body = () => {
@@ -146,7 +146,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
         flashcard={current}
         revealed={revealed}
         onReveal={reveal}
-        onGrade={grade}
+        onRate={rate}
         onEdit={() => setEditing(current)}
         onSuspend={suspend}
       />

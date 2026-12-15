@@ -1039,7 +1039,7 @@ export function useGetEreaderBookFlashcardsSuspense<
 }
 
 /**
- * Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing.
+ * Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing.
  * @summary Record Ereader Flashcard Reviews
  */
 export const recordEreaderFlashcardReviews = (

@@ -51,7 +51,7 @@ const DigestAnswerField = ({ question, savedAnswer, onSave }: DigestAnswerFieldP
         minRows={2}
         fullWidth
         size="small"
-        placeholder={t('structure.chapterDetail.review.answerPlaceholder')}
+        placeholder={t('structure.chapterDetail.questions.answerPlaceholder')}
         {...field.inputProps}
       />
       <SavedIndicator status={saveStatus.status} sx={{ textAlign: 'right', mt: 0.5 }} />
@@ -59,17 +59,17 @@ const DigestAnswerField = ({ question, savedAnswer, onSave }: DigestAnswerFieldP
   );
 };
 
-interface ChapterReviewSectionProps {
+interface ChapterQuestionsSectionProps {
   chapterId: number;
   bookId: number;
   digestSummary?: ChapterDigestResponse;
 }
 
-export const ChapterReviewSection = ({
+export const ChapterQuestionsSection = ({
   chapterId,
   bookId,
   digestSummary,
-}: ChapterReviewSectionProps) => {
+}: ChapterQuestionsSectionProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const mutationErrorHandler = useMutationErrorHandler();
@@ -83,7 +83,7 @@ export const ChapterReviewSection = ({
 
   const { mutate: saveAnswers } = useUpdateDigestAnswers({
     mutation: {
-      onError: mutationErrorHandler(t('structure.chapterDetail.review.errors.saveAnswer')),
+      onError: mutationErrorHandler(t('structure.chapterDetail.questions.errors.saveAnswer')),
       onSuccess: (updatedChapter) => {
         queryClient.setQueryData<CollectionResponseChapterDigestResponse>(queryKey, (old) => {
           if (!old) return old;
@@ -119,7 +119,7 @@ export const ChapterReviewSection = ({
               color: 'text.secondary',
             }}
           >
-            {t('structure.chapterDetail.review.noQuestions')}
+            {t('structure.chapterDetail.questions.noQuestions')}
           </Typography>
         )}
 

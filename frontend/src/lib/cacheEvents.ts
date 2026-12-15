@@ -105,7 +105,7 @@ export const useCacheEvents = () => {
           ...(noteId === undefined ? [] : [getGetNoteQueryKey(noteId)])
         ),
 
-      /** Due flashcards were graded, which changes every due count. */
+      /** Due flashcards were rated, which changes every due count. */
       dueFlashcardsReviewed: () => invalidate(getGetDueFlashcardsQueryKey()),
 
       /** Digest content was generated or answered for a chapter. */

@@ -9,5 +9,5 @@ export const showAnswer = async (screen: Screen) => {
   await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
 };
 
-export const gradeButton = (screen: Screen, label: string) =>
+export const ratingButton = (screen: Screen, label: string) =>
   screen.getByRole('button', { name: new RegExp(`^${label}`) });

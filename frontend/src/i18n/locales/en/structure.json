@@ -76,7 +76,7 @@
       "generateDigestFailed": "Failed to generate digest. Please try again.",
       "chapterTooShort": "This chapter is too short to summarize."
     },
-    "review": {
+    "questions": {
       "noQuestions": "No questions generated for this chapter.",
       "answerPlaceholder": "Write your answer...",
       "errors": {

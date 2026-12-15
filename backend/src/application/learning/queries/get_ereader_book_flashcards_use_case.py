@@ -7,7 +7,7 @@ from src.application.common.ownership import require_book_by_ereader_book_id
 from src.application.learning.protocols.review_scheduler import ReviewScheduler
 from src.application.learning.queries.due_flashcards import (
     DueFlashcardQueryProtocol,
-    DueFlashcardView,
+    QueuedFlashcardView,
     with_previews,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
@@ -20,7 +20,7 @@ class EreaderFlashcardsView:
     them."""
 
     review_at_session_start: bool
-    flashcards: tuple[DueFlashcardView, ...]
+    flashcards: tuple[QueuedFlashcardView, ...]
 
 
 class GetEreaderBookFlashcardsUseCase:

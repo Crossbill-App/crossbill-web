@@ -83,19 +83,19 @@ async def record_ereader_flashcard_reviews(
         inject_use_case(container.learning.record_ereader_flashcard_reviews_use_case)
     ),
 ) -> EreaderFlashcardReviewsResponse:
-    """Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing."""
+    """Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing."""
     applied = await use_case.record(
-        current_user.id.value, [_ereader_entry(entry) for entry in request.reviews]
+        current_user.id.value, [_ereader_item(item) for item in request.reviews]
     )
-    return EreaderFlashcardReviewsResponse(applied=applied, ignored=len(request.reviews) - applied)
+    return EreaderFlashcardReviewsResponse(applied=applied, refused=len(request.reviews) - applied)
 
 
-def _ereader_entry(
-    entry: EreaderFlashcardReviewItem | EreaderFlashcardSuspendItem,
+def _ereader_item(
+    item: EreaderFlashcardReviewItem | EreaderFlashcardSuspendItem,
 ) -> EreaderFlashcardReview | EreaderFlashcardSuspend:
-    if isinstance(entry, EreaderFlashcardSuspendItem):
-        return EreaderFlashcardSuspend(flashcard_id=entry.flashcard_id)
+    if isinstance(item, EreaderFlashcardSuspendItem):
+        return EreaderFlashcardSuspend(flashcard_id=item.flashcard_id)
     return EreaderFlashcardReview(
-        flashcard_id=entry.flashcard_id,
-        review=FlashcardReview(rating=FlashcardRating(entry.rating), reviewed_at=entry.reviewed_at),
+        flashcard_id=item.flashcard_id,
+        review=FlashcardReview(rating=FlashcardRating(item.rating), reviewed_at=item.reviewed_at),
     )

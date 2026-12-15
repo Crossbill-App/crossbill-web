@@ -18,8 +18,8 @@ from src.domain.common.value_objects import (
 from src.domain.learning.exceptions import FlashcardSuspendedError
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.domain.learning.value_objects.flashcard_review import FlashcardReview, ReviewArrival
+from src.domain.learning.value_objects.flashcard_schedule import FlashcardSchedule
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
-from src.domain.learning.value_objects.review_state import ReviewState
 
 
 @dataclass
@@ -32,7 +32,7 @@ class Flashcard(Entity[FlashcardId]):
     - Flashcard can optionally be linked to a highlight, chapter, or note
     - Flashcard must be associated with a book
     - A suspended flashcard takes no reviews
-    - Its review state is derived from its Flashcard Reviews, at most one per instant
+    - Its schedule is derived from its Flashcard Reviews, at most one per instant
     """
 
     id: FlashcardId
@@ -45,7 +45,7 @@ class Flashcard(Entity[FlashcardId]):
     note_id: NoteId | None = None
     origin: FlashcardOrigin = FlashcardOrigin.MANUAL
     status: FlashcardStatus = FlashcardStatus.ACTIVE
-    review_state: ReviewState | None = None
+    schedule: FlashcardSchedule | None = None
 
     _reviews: list[FlashcardReview] = field(default_factory=list, repr=False)
     _pending_review: FlashcardReview | None = field(default=None, repr=False)
@@ -96,7 +96,7 @@ class Flashcard(Entity[FlashcardId]):
         return self._pending_review
 
     def record_review(self, review: FlashcardReview) -> ReviewArrival:
-        """Add a review to the flashcard's log, saying how its review state must follow.
+        """Add a review to the flashcard's log, saying how its schedule must follow.
 
         A review the flashcard already holds is a duplicate even once the flashcard is suspended.
 
@@ -114,19 +114,19 @@ class Flashcard(Entity[FlashcardId]):
         self._pending_review = review
         return arrival
 
-    def apply_review_state(self, review_state: ReviewState) -> None:
-        """Take the review state the flashcard's reviews were scheduled to."""
-        self.review_state = review_state
+    def apply_schedule(self, schedule: FlashcardSchedule) -> None:
+        """Take the schedule the flashcard's reviews add up to."""
+        self.schedule = schedule
 
     def set_status(self, status: FlashcardStatus) -> None:
-        """Suspend or unsuspend the flashcard, keeping its review state as it is."""
+        """Suspend or unsuspend the flashcard, keeping its schedule as it is."""
         self.status = status
 
     def _has_review_at(self, moment: datetime) -> bool:
         return any(review.reviewed_at == moment for review in self._reviews)
 
     def _follows_last_review(self, review: FlashcardReview) -> bool:
-        return self.review_state is None or review.reviewed_at > self.review_state.last_review
+        return self.schedule is None or review.reviewed_at > self.schedule.last_review
 
     @classmethod
     def create(
@@ -168,7 +168,7 @@ class Flashcard(Entity[FlashcardId]):
         note_id: NoteId | None = None,
         origin: FlashcardOrigin = FlashcardOrigin.MANUAL,
         status: FlashcardStatus = FlashcardStatus.ACTIVE,
-        review_state: ReviewState | None = None,
+        schedule: FlashcardSchedule | None = None,
         reviews: tuple[FlashcardReview, ...] = (),
     ) -> "Flashcard":
         """Reconstitute a flashcard from persistence."""
@@ -183,6 +183,6 @@ class Flashcard(Entity[FlashcardId]):
             note_id=note_id,
             origin=origin,
             status=status,
-            review_state=review_state,
+            schedule=schedule,
             _reviews=list(reviews),
         )

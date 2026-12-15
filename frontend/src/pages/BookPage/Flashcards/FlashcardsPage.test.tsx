@@ -206,7 +206,7 @@ const expectSwitchingOnSaves = async (screen: Screen, api: ReturnType<typeof boo
   expect(api.state.book.review_at_session_start).toBe(true);
 };
 
-test('the automation switch shows what the book has switched on', async () => {
+test('the Session-Start Review switch shows what the book has switched on', async () => {
   worker.use(...bookApi({ book: aBookDetails({ review_at_session_start: true }) }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
@@ -214,7 +214,7 @@ test('the automation switch shows what the book has switched on', async () => {
   await expect.element(reviewSwitch(screen)).toBeChecked();
 });
 
-test('turning on the automation switch saves it', async () => {
+test('turning on the Session-Start Review switch saves it', async () => {
   const api = bookApi();
   worker.use(...api.handlers);
 
@@ -236,7 +236,7 @@ test('a failed switch save reports the error and leaves the switch off', async (
   await expect.element(reviewSwitch(screen)).not.toBeChecked();
 });
 
-test('on a phone the automation switch sits in the drawer settings tab', async () => {
+test('on a phone the Session-Start Review switch sits in the drawer settings tab', async () => {
   await atCompactViewport(async () => {
     const api = bookApi();
     worker.use(...api.handlers);

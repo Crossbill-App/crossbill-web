@@ -793,7 +793,7 @@
           "ereader"
         ],
         "summary": "Record Ereader Flashcard Reviews",
-        "description": "Record the ratings and suspends the e-reader queued; a re-sent entry changes nothing.",
+        "description": "Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing.",
         "operationId": "record_ereader_flashcard_reviews",
         "security": [
           {
@@ -7494,19 +7494,19 @@
           "reviews"
         ],
         "title": "EreaderFlashcardReviewsRequest",
-        "description": "Ratings and suspends made on the e-reader, oldest first."
+        "description": "Flashcard Reviews and suspends made on the e-reader, oldest first."
       },
       "EreaderFlashcardReviewsResponse": {
         "properties": {
           "applied": {
             "type": "integer",
             "title": "Applied",
-            "description": "Entries recorded, re-sent duplicates included"
+            "description": "Items recorded, re-sent duplicates included"
           },
           "ignored": {
             "type": "integer",
             "title": "Ignored",
-            "description": "Entries for a flashcard that is gone or suspended"
+            "description": "Items for a flashcard that is gone or suspended"
           }
         },
         "type": "object",

@@ -42,7 +42,7 @@ You can:
 ## Reviewing flashcards
 
 Crossbill schedules your flashcards with spaced repetition. Each card has a due
-date. When you grade a card, Crossbill sets its next due date: soon if you
+date. When you rate a card, Crossbill sets its next due date: soon if you
 forgot it, and further away each time you remember it. The schedule uses the
 FSRS algorithm and aims for 90% recall.
 
@@ -60,12 +60,12 @@ A new card is due right away.
 Cards you have reviewed before come first, starting with the one you are most
 likely to have forgotten. New cards come after them.
 
-### Grading a card
+### Rating a card
 
 Each card shows its book and chapter, and its question. Click **Show answer**,
-or press Space or Enter. Then grade how well you remembered it:
+or press Space or Enter. Then rate how well you remembered it:
 
-| Grade     | Key | Meaning                              |
+| Rating    | Key | Meaning                              |
 | --------- | --- | ------------------------------------ |
 | **Again** | 1   | You did not remember it.             |
 | **Hard**  | 2   | You remembered it with effort.       |
@@ -73,7 +73,7 @@ or press Space or Enter. Then grade how well you remembered it:
 | **Easy**  | 4   | You remembered it without effort.    |
 
 Each button shows when the card will be due next if you pick it. A card you
-grade **Again** comes back after 8 hours. A grade cannot be undone.
+rate **Again** comes back after 8 hours. A rating cannot be undone.
 
 The review ends with **All caught up** when no cards are left.
 
@@ -88,8 +88,8 @@ To put it back into review, click its **Unsuspend flashcard** button.
 ### Reviewing on KOReader
 
 The [KOReader plugin](../../integrations/koreader/) can show the open book's
-due cards on the e-reader. You grade them with the same four grades and can
-suspend them. The plugin saves your grades on the device and sends them to
+due cards on the e-reader. You rate them with the same four ratings and can
+suspend them. The plugin saves your ratings on the device and sends them to
 Crossbill at the next sync.
 
 To review when you start reading, open the book's **Flashcards** tab and turn
@@ -103,5 +103,5 @@ action.
 ## Studying in Anki
 
 The [Anki add-on](../../integrations/anki/) syncs your flashcards into Anki.
-Grades you give in Anki do not come back to Crossbill. Anki and Crossbill keep
+Ratings you give in Anki do not come back to Crossbill. Anki and Crossbill keep
 separate schedules for the same cards.

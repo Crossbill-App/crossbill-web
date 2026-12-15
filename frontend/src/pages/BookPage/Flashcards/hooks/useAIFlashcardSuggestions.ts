@@ -33,9 +33,15 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
     }
   };
 
-  const removeSuggestion = (index: number) => {
+  const takeOffTheList = (index: number) => {
     setSuggestions((prev) => prev.filter((_, i) => i !== index));
   };
 
-  return { isLoading, suggestions, fetchSuggestions, removeSuggestion };
+  return {
+    isLoading,
+    suggestions,
+    fetchSuggestions,
+    rejectSuggestion: takeOffTheList,
+    suggestionSaved: takeOffTheList,
+  };
 };

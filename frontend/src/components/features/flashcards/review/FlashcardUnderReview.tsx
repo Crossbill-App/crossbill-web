@@ -7,14 +7,14 @@ import { Box, Button, Divider, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { reviewInterval } from './reviewInterval.ts';
-import { GRADES } from './useReviewKeys.ts';
+import { RATINGS } from './useReviewKeys.ts';
 import type { QueuedFlashcard } from './useReviewQueue.ts';
 
 interface FlashcardUnderReviewProps {
   flashcard: QueuedFlashcard;
   revealed: boolean;
   onReveal: () => void;
-  onGrade: (rating: FlashcardReviewRequestRating) => void;
+  onRate: (rating: FlashcardReviewRequestRating) => void;
   onEdit: () => void;
   onSuspend: () => void;
 }
@@ -31,10 +31,10 @@ const FlashcardSource = ({ flashcard }: { flashcard: QueuedFlashcard }) => {
   );
 };
 
-const GradeButtons = ({
+const RatingButtons = ({
   flashcard,
-  onGrade,
-}: Pick<FlashcardUnderReviewProps, 'flashcard' | 'onGrade'>) => {
+  onRate,
+}: Pick<FlashcardUnderReviewProps, 'flashcard' | 'onRate'>) => {
   const { t } = useTranslation();
 
   return (
@@ -45,7 +45,7 @@ const GradeButtons = ({
         gap: 1,
       }}
     >
-      {GRADES.map(({ key, rating }) => {
+      {RATINGS.map(({ key, rating }) => {
         const interval = reviewInterval(
           Date.parse(flashcard.previews[rating]) - flashcard.fetchedAt
         );
@@ -54,10 +54,10 @@ const GradeButtons = ({
             key={rating}
             variant="outlined"
             aria-keyshortcuts={key}
-            onClick={() => onGrade(rating)}
+            onClick={() => onRate(rating)}
             sx={{ flexDirection: 'column', py: 1 }}
           >
-            <span>{t(`review.grades.${rating}`)}</span>
+            <span>{t(`review.ratings.${rating}`)}</span>
             <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
               {t(`review.interval.${interval.unit}`, { count: interval.count })}
             </Typography>
@@ -72,7 +72,7 @@ export const FlashcardUnderReview = ({
   flashcard,
   revealed,
   onReveal,
-  onGrade,
+  onRate,
   onEdit,
   onSuspend,
 }: FlashcardUnderReviewProps) => {
@@ -107,7 +107,7 @@ export const FlashcardUnderReview = ({
               <Typography variant="body1">{flashcard.answer}</Typography>
             </Box>
             <FlashcardSource flashcard={flashcard} />
-            <GradeButtons flashcard={flashcard} onGrade={onGrade} />
+            <RatingButtons flashcard={flashcard} onRate={onRate} />
           </Box>
         </motion.div>
       ) : (

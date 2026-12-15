@@ -39,30 +39,28 @@ class RecordEreaderFlashcardReviewsUseCase:
         self.set_status_use_case = set_status_use_case
 
     async def record(
-        self, user_id: int, entries: Sequence[EreaderFlashcardReview | EreaderFlashcardSuspend]
+        self, user_id: int, items: Sequence[EreaderFlashcardReview | EreaderFlashcardSuspend]
     ) -> int:
-        """Apply each entry in order and count the applied; a gone or suspended flashcard's entries are ignored."""
+        """Apply the items in order and return how many applied; the rest are refused."""
         applied = 0
-        for entry in entries:
+        for item in items:
             try:
-                await self._apply(user_id, entry)
+                await self._apply(user_id, item)
                 applied += 1
             except (FlashcardNotFoundError, FlashcardSuspendedError) as e:
                 logger.info(
-                    "ereader_flashcard_entry_ignored",
-                    flashcard_id=entry.flashcard_id,
+                    "ereader_flashcard_push_item_refused",
+                    flashcard_id=item.flashcard_id,
                     reason=type(e).__name__,
                 )
         return applied
 
     async def _apply(
-        self, user_id: int, entry: EreaderFlashcardReview | EreaderFlashcardSuspend
+        self, user_id: int, item: EreaderFlashcardReview | EreaderFlashcardSuspend
     ) -> None:
-        if isinstance(entry, EreaderFlashcardReview):
-            await self.record_review_use_case.record_review(
-                entry.flashcard_id, user_id, entry.review
-            )
+        if isinstance(item, EreaderFlashcardReview):
+            await self.record_review_use_case.record_review(item.flashcard_id, user_id, item.review)
         else:
             await self.set_status_use_case.set_status(
-                entry.flashcard_id, user_id, FlashcardStatus.SUSPENDED
+                item.flashcard_id, user_id, FlashcardStatus.SUSPENDED
             )
