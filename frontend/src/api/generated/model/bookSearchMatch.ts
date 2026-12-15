@@ -8,7 +8,7 @@
 /**
  * A book matched by its own title or author, so it carries no score.
  */
-export interface BookSearchItem {
+export interface BookSearchMatch {
   id: number;
   title: string;
   authors: string | null;

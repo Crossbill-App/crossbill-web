@@ -1,11 +1,11 @@
 import type {
-  BookSearchItem,
-  DigestSearchItem,
-  HighlightSearchItem,
-  NoteSearchItem,
+  BookSearchMatch,
+  DigestSearchMatch,
+  HighlightSearchMatch,
+  NoteSearchMatch,
 } from '@/api/generated/model';
 
-export const aBookHit = (overrides: Partial<BookSearchItem> = {}): BookSearchItem => ({
+export const aBookMatch = (overrides: Partial<BookSearchMatch> = {}): BookSearchMatch => ({
   id: 1,
   title: 'The Pragmatic Reader',
   authors: 'Ada Lovelace',
@@ -14,7 +14,7 @@ export const aBookHit = (overrides: Partial<BookSearchItem> = {}): BookSearchIte
   ...overrides,
 });
 
-export const aDigestHit = (overrides: Partial<DigestSearchItem> = {}): DigestSearchItem => ({
+export const aDigestMatch = (overrides: Partial<DigestSearchMatch> = {}): DigestSearchMatch => ({
   score: 0.7,
   id: 500,
   book_id: 1,
@@ -29,7 +29,7 @@ export const aDigestHit = (overrides: Partial<DigestSearchItem> = {}): DigestSea
   ...overrides,
 });
 
-export const aNoteHit = (overrides: Partial<NoteSearchItem> = {}): NoteSearchItem => ({
+export const aNoteMatch = (overrides: Partial<NoteSearchMatch> = {}): NoteSearchMatch => ({
   score: 0.7,
   id: 100,
   books: [{ id: 1, title: 'The Pragmatic Reader', cover_file: null, cover_blurhash: null }],
@@ -39,9 +39,9 @@ export const aNoteHit = (overrides: Partial<NoteSearchItem> = {}): NoteSearchIte
   ...overrides,
 });
 
-export const aHighlightHit = (
-  overrides: Partial<HighlightSearchItem> = {}
-): HighlightSearchItem => ({
+export const aHighlightMatch = (
+  overrides: Partial<HighlightSearchMatch> = {}
+): HighlightSearchMatch => ({
   score: 0.7,
   id: 300,
   book_id: 1,

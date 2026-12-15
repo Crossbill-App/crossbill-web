@@ -20,7 +20,7 @@ class BackfillResponse(BaseModel):
 
 
 #: The grouped-search schemas are validated straight off the read model's view
-#: dataclasses (``application/semantic/queries/content_search.py``) rather than
+#: dataclasses (``application/semantic/queries/ranked_content.py``) rather than
 #: copied field by field, so each field name here must match the view's. A
 #: mismatch is a ValidationError on the first request, which the API tests
 #: assert every field of.
@@ -38,7 +38,7 @@ class SearchBookRef(BaseModel):
     cover_blurhash: str | None
 
 
-class BookSearchItem(BaseModel):
+class BookSearchMatch(BaseModel):
     """A book matched by its own title or author, so it carries no score."""
 
     model_config = _FROM_VIEW
@@ -50,7 +50,7 @@ class BookSearchItem(BaseModel):
     cover_blurhash: str | None
 
 
-class HighlightSearchItem(BaseModel):
+class HighlightSearchMatch(BaseModel):
     """A matched highlight, shaped for a highlight list row.
 
     ``id`` opens the highlight view at
@@ -72,7 +72,7 @@ class HighlightSearchItem(BaseModel):
     cover_blurhash: str | None
 
 
-class NoteSearchItem(BaseModel):
+class NoteSearchMatch(BaseModel):
     """A matched note. ``books`` may be empty; a note need not link to any."""
 
     model_config = _FROM_VIEW
@@ -85,10 +85,10 @@ class NoteSearchItem(BaseModel):
     kind: str | None
 
 
-class DigestSearchItem(BaseModel):
+class DigestSearchMatch(BaseModel):
     """A matched chapter digest.
 
-    ``id`` is the digest -- the unit that was embedded, and what ``score``
+    ``id`` is the digest -- the content unit that was embedded, and what ``score``
     belongs to. ``chapter_id`` is what ``/book/{book_id}/structure?chapterId=``
     opens.
     """
@@ -111,7 +111,7 @@ class DigestSearchItem(BaseModel):
 class RankedContentGroups(BaseModel):
     """Matches ranked against the embeddings index, grouped by content type.
 
-    Every group is present even when empty, and every item carries its score on
+    Every group is present even when empty, and every match carries its score on
     one scale, so a client can merge the groups back into a single ranked list.
 
     The whole of what ``GET /semantic/related`` answers, and the ranked half of
@@ -120,9 +120,9 @@ class RankedContentGroups(BaseModel):
 
     model_config = _FROM_VIEW
 
-    highlights: list[HighlightSearchItem]
-    notes: list[NoteSearchItem]
-    digests: list[DigestSearchItem]
+    highlights: list[HighlightSearchMatch]
+    notes: list[NoteSearchMatch]
+    digests: list[DigestSearchMatch]
 
 
 class GlobalSearchResults(RankedContentGroups):
@@ -133,4 +133,4 @@ class GlobalSearchResults(RankedContentGroups):
     one list puts the books above it.
     """
 
-    books: list[BookSearchItem]
+    books: list[BookSearchMatch]

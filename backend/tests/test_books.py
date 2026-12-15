@@ -23,7 +23,7 @@ from tests.conftest import (
     create_test_reading_session,
     recorded_statements,
 )
-from tests.semantic_helpers import index_highlight, plant_indexed_highlight
+from tests.semantic_helpers import index_highlight, plant_embedded_highlight
 from tests.test_book_upload import upload
 from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
@@ -277,12 +277,12 @@ class TestDeleteHighlights:
         their_book = await create_test_book(
             db_session=db_session, user_id=victim.id, title="Someone else's"
         )
-        theirs = await plant_indexed_highlight(db_session, their_book, "theirs")
+        theirs = await plant_embedded_highlight(db_session, their_book, "theirs")
 
         my_other_book = await create_test_book(
             db_session=db_session, user_id=DEFAULT_USER_ID, title="My other book"
         )
-        elsewhere = await plant_indexed_highlight(db_session, my_other_book, "elsewhere")
+        elsewhere = await plant_embedded_highlight(db_session, my_other_book, "elsewhere")
 
         response = await client.request(
             "DELETE",

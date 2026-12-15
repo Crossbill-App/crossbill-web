@@ -1,14 +1,14 @@
 import type {
-  BookSearchItem,
-  DigestSearchItem,
+  BookSearchMatch,
+  DigestSearchMatch,
   GlobalSearchResults,
-  HighlightSearchItem,
-  NoteSearchItem,
+  HighlightSearchMatch,
+  NoteSearchMatch,
   RankedContentGroups,
 } from '@/api/generated/model';
 import { linkOptions } from '@tanstack/react-router';
 
-type GlobalSearchRowType = 'highlight' | 'note' | 'chapter' | 'book';
+type GlobalSearchRowType = 'highlight' | 'note' | 'chapterDigest' | 'book';
 
 export interface GlobalSearchRow {
   key: string;
@@ -34,23 +34,23 @@ export const MAX_GLOBAL_SEARCH_ROWS = 10;
 export const SEARCH_ROW_TYPE_LABEL_KEYS = {
   highlight: 'common.entities.highlight',
   note: 'common.entities.note',
-  chapter: 'search.rowTypes.chapter',
+  chapterDigest: 'search.rowTypes.chapterDigest',
   book: 'search.rowTypes.book',
 } as const satisfies Record<GlobalSearchRowType, string>;
 
-const highlightRows = (hits: HighlightSearchItem[]): RankedSearchRow[] =>
-  hits.map((hit) => ({
-    key: `highlight-${hit.id}`,
+const highlightRows = (matches: HighlightSearchMatch[]): RankedSearchRow[] =>
+  matches.map((match) => ({
+    key: `highlight-${match.id}`,
     type: 'highlight',
-    score: hit.score,
-    id: hit.id,
-    bookId: hit.book_id,
+    score: match.score,
+    id: match.id,
+    bookId: match.book_id,
     title: null,
-    text: hit.text,
-    bookTitle: hit.book_title,
-    chapterLabel: hit.chapter_name,
-    coverFile: hit.cover_file,
-    coverBlurhash: hit.cover_blurhash,
+    text: match.text,
+    bookTitle: match.book_title,
+    chapterLabel: match.chapter_name,
+    coverFile: match.cover_file,
+    coverBlurhash: match.cover_blurhash,
   }));
 
 /**
@@ -58,21 +58,21 @@ const highlightRows = (hits: HighlightSearchItem[]): RankedSearchRow[] =>
  * page to open, since a note view only exists inside a book. They stay
  * invisible until a global note view exists.
  */
-const noteRows = (hits: NoteSearchItem[]): RankedSearchRow[] =>
-  hits.flatMap((hit) => {
+const noteRows = (matches: NoteSearchMatch[]): RankedSearchRow[] =>
+  matches.flatMap((match) => {
     // `books[0]` is untyped as optional (noUncheckedIndexedAccess is off), so
     // the emptiness check is on `.length`, not on `book` itself.
-    if (hit.books.length === 0) return [];
-    const book = hit.books[0];
+    if (match.books.length === 0) return [];
+    const book = match.books[0];
     return [
       {
-        key: `note-${hit.id}`,
+        key: `note-${match.id}`,
         type: 'note' as const,
-        score: hit.score,
-        id: hit.id,
+        score: match.score,
+        id: match.id,
         bookId: book.id,
-        title: hit.title,
-        text: hit.body,
+        title: match.title,
+        text: match.body,
         bookTitle: book.title,
         chapterLabel: null,
         coverFile: book.cover_file,
@@ -82,35 +82,35 @@ const noteRows = (hits: NoteSearchItem[]): RankedSearchRow[] =>
   });
 
 /** A digest's row opens the chapter it summarises, not the digest itself. */
-const digestRows = (hits: DigestSearchItem[]): RankedSearchRow[] =>
-  hits.map((hit) => ({
-    key: `digest-${hit.id}`,
-    type: 'chapter',
-    score: hit.score,
-    id: hit.chapter_id,
-    bookId: hit.book_id,
+const digestRows = (matches: DigestSearchMatch[]): RankedSearchRow[] =>
+  matches.map((match) => ({
+    key: `digest-${match.id}`,
+    type: 'chapterDigest',
+    score: match.score,
+    id: match.chapter_id,
+    bookId: match.book_id,
     title: null,
-    text: hit.summary,
-    bookTitle: hit.book_title,
-    chapterLabel: hit.chapter_name,
-    coverFile: hit.cover_file,
-    coverBlurhash: hit.cover_blurhash,
+    text: match.summary,
+    bookTitle: match.book_title,
+    chapterLabel: match.chapter_name,
+    coverFile: match.cover_file,
+    coverBlurhash: match.cover_blurhash,
   }));
 
 /** The author rides on `chapterLabel`, the field the metadata line renders. */
-const bookRows = (hits: BookSearchItem[]): GlobalSearchRow[] =>
-  hits.map((hit) => ({
-    key: `book-${hit.id}`,
+const bookRows = (matches: BookSearchMatch[]): GlobalSearchRow[] =>
+  matches.map((match) => ({
+    key: `book-${match.id}`,
     type: 'book',
     score: null,
-    id: hit.id,
-    bookId: hit.id,
-    title: hit.title,
+    id: match.id,
+    bookId: match.id,
+    title: match.title,
     text: '',
-    bookTitle: hit.title,
-    chapterLabel: hit.authors,
-    coverFile: hit.cover_file,
-    coverBlurhash: hit.cover_blurhash,
+    bookTitle: match.title,
+    chapterLabel: match.authors,
+    coverFile: match.cover_file,
+    coverBlurhash: match.cover_blurhash,
   }));
 
 /**
@@ -165,7 +165,7 @@ export const rowLinkProps = (row: GlobalSearchRow) => {
       });
     case 'note':
       return linkOptions({ to: '/book/$bookId/notes', params, search: { noteId: row.id } });
-    case 'chapter':
+    case 'chapterDigest':
       return linkOptions({
         to: '/book/$bookId/structure',
         params,

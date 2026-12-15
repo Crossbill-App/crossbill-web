@@ -10,7 +10,7 @@ export type GlobalSearchParams = {
    * @minLength 1
    * @maxLength 1000
    */
-  q: string;
+  query_text: string;
   book_id?: number | null;
   /**
    * @minimum 1

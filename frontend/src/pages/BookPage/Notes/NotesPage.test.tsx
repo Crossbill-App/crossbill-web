@@ -1,6 +1,6 @@
 import { aBookDetails, aFlashcard } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
-import { aNoteHit } from '@tests/fixtures/search';
+import { aNoteMatch } from '@tests/fixtures/search';
 import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
   expectQuestionEditedInTab,
@@ -27,7 +27,7 @@ const openNoteForEditing = async (screen: Screen, title: string) => {
 
 /**
  * Two notes on the page — enough for a search to prove it intersects with
- * the page's own list rather than rendering hits verbatim. Author overridden:
+ * the page's own list rather than rendering matches verbatim. Author overridden:
  * the default 'Ada Lovelace' collides with a note of the same title, and the
  * book title heading persists through filtering.
  */
@@ -95,10 +95,10 @@ test('searching notes lists only the notes on this page that matched', async () 
     ...globalSearchApi({
       engines: {
         notes: [
-          aNoteHit({ id: 101, title: 'Difference Engine', score: 0.71 }),
-          // A hit the page does not hold: notes can link to several books, so
-          // the page must intersect with its own list, not render hits.
-          aNoteHit({ id: 999, title: 'Analytical Engine', score: 0.9 }),
+          aNoteMatch({ id: 101, title: 'Difference Engine', score: 0.71 }),
+          // A match the page does not hold: notes can link to several books, so
+          // the page must intersect with its own list, not render matches.
+          aNoteMatch({ id: 999, title: 'Analytical Engine', score: 0.9 }),
         ],
       },
     }),
@@ -122,7 +122,7 @@ test('with embeddings off, the notes tab neither offers nor applies a search', a
   const { handlers } = aTwoNoteBook();
   worker.use(settingsWithEmbeddings(false), ...handlers);
 
-  const screen = await renderApp({ path: '/book/1/notes?search=engines' });
+  const screen = await renderApp({ path: '/book/1/notes?queryText=engines' });
 
   await expect.element(screen.getByPlaceholder(NOTES_SEARCH_PLACEHOLDER)).not.toBeInTheDocument();
   await expect.element(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeVisible();

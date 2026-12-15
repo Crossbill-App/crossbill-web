@@ -57,7 +57,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * Enqueue an embedding batch for the user's content, optionally scoped to a book.
  *
  * Answers 202 with the batch to poll through ``GET /jobs/batches/{id}``, or 200
- * with ``total_jobs`` 0 when everything is already indexed. The second is a
+ * with ``total_jobs`` 0 when everything is already embedded. The second is a
  * normal outcome of pressing backfill twice, which is why it is not a 4xx: a
  * caller cannot tell a rejected request from a satisfied one.
  *
@@ -335,12 +335,12 @@ export function useGetActiveBackfillSuspense<
 }
 
 /**
- * Rank the user's embedded content by similarity to one already-indexed unit, its subject.
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
  * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
  * applied per group, so one view can render either; only the unranked ``books``
  * of a global search are missing. The subject is never among its own results,
- * and every group is empty when the subject is not indexed.
+ * and every group is empty when the subject is not embedded.
  *
  * Held to a higher similarity floor than global search: nobody asked for this
  * list, so a weak row costs more than a missing one. When the subject's

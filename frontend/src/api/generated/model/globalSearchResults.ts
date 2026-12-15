@@ -4,10 +4,10 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { BookSearchItem } from './bookSearchItem.ts';
-import type { DigestSearchItem } from './digestSearchItem.ts';
-import type { HighlightSearchItem } from './highlightSearchItem.ts';
-import type { NoteSearchItem } from './noteSearchItem.ts';
+import type { BookSearchMatch } from './bookSearchMatch.ts';
+import type { DigestSearchMatch } from './digestSearchMatch.ts';
+import type { HighlightSearchMatch } from './highlightSearchMatch.ts';
+import type { NoteSearchMatch } from './noteSearchMatch.ts';
 
 /**
  * What ``GET /search`` answers: the ranked groups plus books matched by name.
@@ -17,8 +17,8 @@ import type { NoteSearchItem } from './noteSearchItem.ts';
  * one list puts the books above it.
  */
 export interface GlobalSearchResults {
-  highlights: HighlightSearchItem[];
-  notes: NoteSearchItem[];
-  digests: DigestSearchItem[];
-  books: BookSearchItem[];
+  highlights: HighlightSearchMatch[];
+  notes: NoteSearchMatch[];
+  digests: DigestSearchMatch[];
+  books: BookSearchMatch[];
 }

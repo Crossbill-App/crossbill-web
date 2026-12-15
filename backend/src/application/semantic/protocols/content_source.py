@@ -25,7 +25,7 @@ class EmbeddableContent:
 
 
 @dataclass(frozen=True)
-class PendingUnit:
+class PendingContentUnit:
     """A content unit that needs (re-)embedding, keyed by type + id."""
 
     content_type: ContentType
@@ -33,28 +33,28 @@ class PendingUnit:
 
 
 class ContentSourceProtocol(Protocol):
-    """Builds embeddable text and enumerates units needing embedding."""
+    """Builds embeddable text and enumerates content units needing embedding."""
 
     async def get_embeddable(
         self, content_type: ContentType, content_id: int
     ) -> EmbeddableContent | None:
-        """Build one unit's text, or ``None`` if its source row is gone or marked deleted."""
+        """Build one content unit's text, or ``None`` if its source row is gone or marked deleted."""
         ...
 
     async def get_embeddable_many(
         self, content_type: ContentType, content_ids: list[int]
     ) -> dict[int, EmbeddableContent]:
-        """Build the text of many units of one type, keyed by id.
+        """Build the text of many content units of one type, keyed by id.
 
         Ids whose source row is gone or marked deleted are absent from the result
         rather than mapping to ``None``. Search hydration uses this so a page of
-        hits costs one query per content type instead of one per hit.
+        matches costs one query per content type instead of one per match.
         """
         ...
 
-    async def find_units_needing_embedding(
+    async def find_content_units_needing_embedding(
         self, user_id: int, book_id: int | None
-    ) -> list[PendingUnit]:
+    ) -> list[PendingContentUnit]:
         """List the user's content units the backfill has to act on.
 
         Everything whose embedding is missing, model-stale or content-stale,

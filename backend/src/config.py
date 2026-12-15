@@ -220,7 +220,7 @@ class Settings(BaseSettings):
     EMBEDDING_PROVIDER: Literal["ollama"] | Literal["openrouter"] | None = None
     EMBEDDING_MODEL_NAME: str | None = None
     # Stored alongside every embedding; bumping it forces a re-embed on the next
-    # reconciliation pass without a schema change.
+    # backfill without a schema change.
     EMBEDDING_MODEL_VERSION: str = "1"
     # ollama: required, e.g. http://localhost:11434/v1
     # openrouter: optional, defaults to https://openrouter.ai/api/v1

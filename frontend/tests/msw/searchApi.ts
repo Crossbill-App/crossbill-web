@@ -11,8 +11,8 @@ const EMPTY: GlobalSearchResults = { ...EMPTY_GROUPS, books: [] };
  */
 export const globalSearchApi = (byQuery: Record<string, Partial<GlobalSearchResults>>) => [
   http.get('/api/v1/search', ({ request }) => {
-    const q = new URL(request.url).searchParams.get('q') ?? '';
-    return HttpResponse.json({ ...EMPTY, ...(byQuery[q] ?? {}) });
+    const queryText = new URL(request.url).searchParams.get('query_text') ?? '';
+    return HttpResponse.json({ ...EMPTY, ...(byQuery[queryText] ?? {}) });
   }),
 ];
 

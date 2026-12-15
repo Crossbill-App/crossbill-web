@@ -9,7 +9,7 @@ lossily concatenated, and so cannot render a note's title as a title.
 Every view carries its ``score`` -- cosine similarity on one scale for all three
 types -- so a client is free to merge the groups back into one ranked list.
 
-Ids are chosen for navigation. A digest carries both ``id`` (the indexed unit)
+Ids are chosen for navigation. A digest carries both ``id`` (the embedded content unit)
 and ``chapter_id`` (what the chapter view opens on), and a note carries every
 book it links to rather than one ``book_id``, because a note genuinely has no
 single book.
@@ -24,7 +24,7 @@ from datetime import datetime as dt
 from typing import Protocol
 
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.queries.semantic_search import SemanticSearchHit
+from src.application.semantic.queries.semantic_search import SemanticSearchMatch
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,7 @@ class NoteSearchView:
 class DigestSearchView:
     """A matched chapter digest.
 
-    ``id`` is the digest's own id -- the unit that was embedded, and what the
+    ``id`` is the digest's own id -- the content unit that was embedded, and what the
     score belongs to. ``chapter_id`` is what a caller navigates to.
     """
 
@@ -121,35 +121,35 @@ class GlobalSearchResultsView(RankedContentGroupsView):
 
 
 class SearchHydrationQueryProtocol(Protocol):
-    """Port for hydrating hits into renderable items, one method per content type.
+    """Port for hydrating matches into renderable views, one method per content type.
 
-    Each method preserves the ranking order of ``hits`` and drops any hit whose
+    Each method preserves the ranking order of ``matches`` and drops any match whose
     source row is gone or marked deleted -- which is what makes "deleted content never
     surfaces" true (ADR-0002's consistency model, rule 2). ``user_id`` is
     enforced again here rather than trusted from the scan.
     """
 
     async def highlights(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Hydrate highlight hits, dropping any that are gone or marked deleted."""
+        """Hydrate highlight matches, dropping any that are gone or marked deleted."""
         ...
 
     async def notes(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Hydrate note hits together with the books each links to."""
+        """Hydrate note matches together with the books each links to."""
         ...
 
     async def digests(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[DigestSearchView, ...]:
-        """Hydrate digest hits, carrying their chapter and book context."""
+        """Hydrate digest matches, carrying their chapter and book context."""
         ...
 
 
 async def hydrate_by_content_type(
-    page: Mapping[ContentType, Sequence[SemanticSearchHit]],
+    page: Mapping[ContentType, Sequence[SemanticSearchMatch]],
     hydration: SearchHydrationQueryProtocol,
     user_id: int,
 ) -> RankedContentGroupsView:
@@ -167,7 +167,7 @@ async def hydrate_by_content_type(
 
 
 async def group_by_content_type(
-    scan: Callable[[ContentType], Awaitable[Sequence[SemanticSearchHit]]],
+    scan: Callable[[ContentType], Awaitable[Sequence[SemanticSearchMatch]]],
     hydration: SearchHydrationQueryProtocol,
     user_id: int,
 ) -> RankedContentGroupsView:

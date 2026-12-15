@@ -47,7 +47,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  *
  * Highlights, notes and chapter digests are ranked by semantic similarity to
  * the query. ``limit`` applies per group, so no content type can crowd out
- * another. Every item in those groups carries its similarity score on one
+ * another. Every match in those groups carries its similarity score on one
  * scale, and enough identifiers to open the highlight, note or chapter it came
  * from.
  *

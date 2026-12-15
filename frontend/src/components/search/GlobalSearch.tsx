@@ -1,4 +1,4 @@
-import { ContentSearchField } from '@/components/search/ContentSearchField.tsx';
+import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
 import { GLOBAL_SEARCH_INSET_X } from '@/components/search/globalSearchLayout.ts';
 import { GlobalSearchResults } from '@/components/search/GlobalSearchResults.tsx';
 import {
@@ -6,7 +6,7 @@ import {
   rowLinkProps,
   toGlobalSearchRows,
 } from '@/components/search/globalSearchRows.ts';
-import { useContentSearch } from '@/components/search/useContentSearch.ts';
+import { useGlobalSearch } from '@/components/search/useGlobalSearch.ts';
 import { CloseIcon, SearchIcon } from '@/theme/Icons.tsx';
 import {
   Box,
@@ -67,7 +67,7 @@ export const GlobalSearch = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [query, setQuery] = useState('');
-  // Closing keeps the query: the user scans the list, opens one hit, and comes
+  // Closing keeps the query: the user scans the list, opens one match, and comes
   // back for the next without retyping.
   const [isDismissed, setIsDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -90,8 +90,8 @@ export const GlobalSearch = () => {
     setActiveIndex(-1);
   }, []);
 
-  const { results, isFetching, isError, hasQuery } = useContentSearch({
-    query,
+  const { results, isFetching, isError, hasQuery } = useGlobalSearch({
+    queryText: query,
     limit: RESULTS_PER_TYPE,
     requiresEmbeddings: false,
   });
@@ -172,7 +172,7 @@ export const GlobalSearch = () => {
             sx={{ px: GLOBAL_SEARCH_INSET_X, py: 2, display: 'flex', alignItems: 'center', gap: 1 }}
           >
             <Box sx={{ flex: 1 }}>
-              <ContentSearchField
+              <GlobalSearchField
                 value={query}
                 onChange={handleSearch}
                 placeholder={t('common.placeholders.search')}
@@ -240,7 +240,7 @@ export const GlobalSearch = () => {
           mx: 'auto',
         }}
       >
-        <ContentSearchField
+        <GlobalSearchField
           value={query}
           onChange={handleSearch}
           placeholder={t('common.placeholders.search')}

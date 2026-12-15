@@ -61,7 +61,7 @@ export const EmbeddingBackfillSection = () => {
         if (response.batch) {
           track(response.batch.id);
         } else {
-          showSnackbar(t('settings.embeddingBackfill.alreadyIndexed'), 'info');
+          showSnackbar(t('settings.embeddingBackfill.alreadyEmbedded'), 'info');
         }
       },
       onError: (error) => {

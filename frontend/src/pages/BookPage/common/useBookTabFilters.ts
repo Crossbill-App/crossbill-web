@@ -19,7 +19,7 @@ type BookTabFilterRoute =
 
 /** The URL filters read/written by these tabs. */
 interface BookTabSearch {
-  search?: string;
+  queryText?: string;
   tagId?: number;
 }
 
@@ -42,9 +42,9 @@ export const useBookTabFilters = (from: BookTabFilterRoute) => {
     replace?: boolean;
   }) => void;
 
-  const urlSearch = search.search;
+  const urlQueryText = search.queryText;
   const urlTagId = search.tagId;
-  const searchText = urlSearch || '';
+  const queryText = urlQueryText || '';
 
   const [selectedTagId, setSelectedTagId] = useState<number | undefined>(urlTagId);
 
@@ -53,7 +53,7 @@ export const useBookTabFilters = (from: BookTabFilterRoute) => {
   const handleSearch = useCallback(
     (value: string) => {
       navigate({
-        search: (prev) => ({ ...prev, search: value || undefined }),
+        search: (prev) => ({ ...prev, queryText: value || undefined }),
         replace: true,
       });
     },
@@ -81,7 +81,7 @@ export const useBookTabFilters = (from: BookTabFilterRoute) => {
       setSelectedTagId(undefined);
       navigate({
         search: (prev) => {
-          const next: Record<string, unknown> = { ...prev, search: undefined, tagId: undefined };
+          const next: Record<string, unknown> = { ...prev, queryText: undefined, tagId: undefined };
           for (const key of alsoClear) next[key] = undefined;
           return next;
         },
@@ -93,9 +93,9 @@ export const useBookTabFilters = (from: BookTabFilterRoute) => {
 
   const handleChapterClick = useCallback(
     (chapterId: number) => {
-      if (urlSearch) {
+      if (urlQueryText) {
         navigate({
-          search: (prev) => ({ ...prev, search: undefined }),
+          search: (prev) => ({ ...prev, queryText: undefined }),
           replace: true,
         });
       }
@@ -104,11 +104,11 @@ export const useBookTabFilters = (from: BookTabFilterRoute) => {
         block: 'start',
       });
     },
-    [navigate, urlSearch]
+    [navigate, urlQueryText]
   );
 
   return {
-    searchText,
+    queryText,
     selectedTagId,
     setSelectedTagId,
     handleSearch,

@@ -5,8 +5,8 @@ import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
-import { ContentSearchField } from '@/components/search/ContentSearchField.tsx';
-import { useContentSearch } from '@/components/search/useContentSearch.ts';
+import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
+import { useGlobalSearch } from '@/components/search/useGlobalSearch.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { FilteredEmptyState } from '@/pages/BookPage/common/FilteredEmptyState.tsx';
 import { useBookTabFilters } from '@/pages/BookPage/common/useBookTabFilters.ts';
@@ -38,7 +38,7 @@ export const NotesPage = () => {
   const navigate = useNavigate({ from: '/book/$bookId/notes' });
   const { kinds, chapterId } = useSearch({ from: '/book/$bookId/notes' });
 
-  const { searchText, handleSearch, selectedTagId, handleTagClick, clearFilters } =
+  const { queryText, handleSearch, selectedTagId, handleTagClick, clearFilters } =
     useBookTabFilters('/book/$bookId/notes');
   const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
 
@@ -55,8 +55,10 @@ export const NotesPage = () => {
   const notes = data?.items ?? [];
   const visibleNotes = notes.filter((note) => selectedKinds.includes(noteKindOf(note.kind)));
 
-  const search = useContentSearch({ query: searchText, bookId: book.id });
-  const scoreByNoteId = new Map(search.results?.notes.map((hit) => [hit.id, hit.score]) ?? []);
+  const search = useGlobalSearch({ queryText, bookId: book.id });
+  const scoreByNoteId = new Map(
+    search.results?.notes.map((match) => [match.id, match.score]) ?? []
+  );
 
   // The search intersects with the kind and tag filters rather than replacing
   // them: a note must pass all of them. Matches are ordered best first.
@@ -130,8 +132,8 @@ export const NotesPage = () => {
         title={BOOK_PAGE_LABELS.notes}
         search={
           <EmbeddingFeature>
-            <ContentSearchField
-              value={searchText}
+            <GlobalSearchField
+              value={queryText}
               onChange={handleSearch}
               placeholder={t('notes.notesPage.searchPlaceholder')}
             />

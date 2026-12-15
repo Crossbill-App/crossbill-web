@@ -17,7 +17,7 @@ class GenerateContentEmbeddingsUseCase:
     Missing sources → delete the embeddings they left behind. Unchanged hash and
     model → skipped without a model call. Whatever is left is embedded in one
     request and written in one statement, which is the whole point of the slice:
-    a job per unit meant a provider round trip per unit.
+    a job per content unit meant a provider round trip per content unit.
     """
 
     def __init__(
@@ -61,16 +61,16 @@ class GenerateContentEmbeddingsUseCase:
         if not pending:
             return
 
-        # TODO(#536): a slice fails as a unit, so one unit that cannot be
+        # TODO(#536): a slice fails as a unit, so one content unit that cannot be
         # embedded takes the rest of its slice down with it, on every retry and
-        # on every later backfill. The fix is to fall back to embedding one unit
+        # on every later backfill. The fix is to fall back to embedding one content unit
         # at a time on the error path, so only the genuine offender fails.
         # Deliberately not done yet: truncation removed the trigger we expected
         # (over-long text), and the job handler logs the slice's ids on failure,
         # so identifying an offender costs a log search rather than a code
         # change. Sequencing matters if this is picked up -- #536 wants a failure
         # marker on the row, and without this fallback a failure is attributed to
-        # the slice, so it would quarantine 32 units because one is bad.
+        # the slice, so it would quarantine 32 content units because one is bad.
         vectors = await self._client.embed([content.text for content in pending])
         await self._repo.upsert_many(
             [

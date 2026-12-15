@@ -412,7 +412,7 @@ class CrossbillClient:
         self, query: str, book_id: int | None = None, limit: int = 10
     ) -> dict:
         """Search the library: content ranked by similarity, plus books matched by name."""
-        params: dict[str, str | int] = {"q": query, "limit": limit}
+        params: dict[str, str | int] = {"query_text": query, "limit": limit}
         if book_id is not None:
             params["book_id"] = book_id
         response = await self._request("GET", "/api/v1/search", params=params)
@@ -421,7 +421,7 @@ class CrossbillClient:
     async def related_content(
         self, content_type: str, content_id: int, limit: int = 10
     ) -> dict:
-        """Find content semantically similar to one already-indexed item."""
+        """Find content semantically similar to one already-embedded content unit."""
         response = await self._request(
             "GET",
             "/api/v1/semantic/related",

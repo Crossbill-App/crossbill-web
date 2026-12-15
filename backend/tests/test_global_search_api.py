@@ -18,9 +18,9 @@ from tests.semantic_helpers import (
     embeddings_disabled,
     get_related,
     get_search,
-    plant_indexed_digest,
-    plant_indexed_highlight,
-    plant_indexed_note,
+    plant_embedded_digest,
+    plant_embedded_highlight,
+    plant_embedded_note,
     plant_one_of_each_type,
     related_groups,
     search_books,
@@ -48,7 +48,7 @@ class TestContentTypeCoverage:
         ``DIGEST`` rather than iterating ``ContentType`` -- the right call, since
         the response has three named fields -- but that decouples the enum from
         the scan. ``ContentSource`` *does* iterate ``ContentType`` for the
-        backfill, so a fourth member would get indexed while ``/search`` quietly
+        backfill, so a fourth member would get embedded while ``/search`` quietly
         never scanned it. This test is what would fail to say so; adding a
         member means adding both a scan and a field to
         ``GlobalSearchUseCase.execute`` and ``RankedContentGroupsView``.
@@ -70,10 +70,10 @@ class TestSearchEndpoint:
         proves the disabled path never embeds anything -- and that construction
         stays deferred, which is what ``LazyEmbeddingClient`` buys.
         """
-        await plant_indexed_highlight(db_session, test_book, "an indexed idea")
+        await plant_embedded_highlight(db_session, test_book, "an embedded idea")
 
         with embeddings_disabled():
-            response = await client.get("/api/v1/search", params={"q": "Test Book"})
+            response = await client.get("/api/v1/search", params={"query_text": "Test Book"})
 
         assert response.status_code == status.HTTP_200_OK
         body = response.json()
@@ -87,11 +87,11 @@ class TestSearchEndpoint:
         test_book: Book,
     ) -> None:
         """A book scope matches no books by name, and there is no ranked half left."""
-        await plant_indexed_highlight(db_session, test_book, "an indexed idea")
+        await plant_embedded_highlight(db_session, test_book, "an embedded idea")
 
         with embeddings_disabled():
             response = await client.get(
-                "/api/v1/search", params={"q": "idea", "book_id": test_book.id}
+                "/api/v1/search", params={"query_text": "idea", "book_id": test_book.id}
             )
 
         assert response.status_code == status.HTTP_200_OK
@@ -105,8 +105,8 @@ class TestSearchEndpoint:
         test_book: Book,
         test_highlight: Highlight,
     ) -> None:
-        near = await plant_indexed_highlight(db_session, test_book, "near text", vector=[1.0, 0.0])
-        far = await plant_indexed_highlight(db_session, test_book, "far text", vector=[0.8, 0.6])
+        near = await plant_embedded_highlight(db_session, test_book, "near text", vector=[1.0, 0.0])
+        far = await plant_embedded_highlight(db_session, test_book, "far text", vector=[0.8, 0.6])
 
         response = await get_search(client)
 
@@ -115,7 +115,7 @@ class TestSearchEndpoint:
         ids = [item["id"] for item in highlights]
         assert ids[0] == near.id
         assert far.id in ids
-        assert len(ids) == 2  # test_highlight is unindexed and must not surface
+        assert len(ids) == 2  # test_highlight is unembedded and must not surface
         assert highlights[0]["score"] >= highlights[-1]["score"]
         assert highlights[0]["text"] == "near text"
 
@@ -146,10 +146,10 @@ class TestGrouping:
     ) -> None:
         """Three highlights outrank the digest; a flat top-2 would have hidden it."""
         for index in range(3):
-            await plant_indexed_highlight(
+            await plant_embedded_highlight(
                 db_session, test_book, f"highlight {index}", vector=[1.0, 0.0]
             )
-        _, digest = await plant_indexed_digest(
+        _, digest = await plant_embedded_digest(
             db_session, test_book, "Chapter One", vector=[0.8, 0.6]
         )
 
@@ -165,7 +165,7 @@ class TestGrouping:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        await plant_indexed_highlight(db_session, test_book, "only this", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, test_book, "only this", vector=[1.0, 0.0])
 
         groups = await search_groups(client)
 
@@ -180,10 +180,12 @@ class TestGrouping:
         test_book: Book,
     ) -> None:
         """Only the highlight group's ordering is pinned elsewhere; every group shares the code path."""
-        _, near = await plant_indexed_digest(
+        _, near = await plant_embedded_digest(
             db_session, test_book, "Near Chapter", vector=[1.0, 0.0]
         )
-        _, far = await plant_indexed_digest(db_session, test_book, "Far Chapter", vector=[0.8, 0.6])
+        _, far = await plant_embedded_digest(
+            db_session, test_book, "Far Chapter", vector=[0.8, 0.6]
+        )
 
         groups = await search_groups(client)
 
@@ -210,7 +212,7 @@ class TestRenderableFields:
         await create_test_highlight(
             db_session, test_book, test_book.user_id, "spacer", "2024-01-15 14:29:00"
         )
-        highlight = await plant_indexed_highlight(
+        highlight = await plant_embedded_highlight(
             db_session, test_book, "the text", vector=[1.0, 0.0]
         )
         highlight.chapter_id = test_chapter.id
@@ -240,7 +242,7 @@ class TestRenderableFields:
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
-        note = await plant_indexed_note(
+        note = await plant_embedded_note(
             db_session,
             test_book.user_id,
             "A Title",
@@ -274,7 +276,7 @@ class TestRenderableFields:
         db_session.add(chapter_row(book_id=test_book.id, name="Spacer"))
         await db_session.commit()
 
-        chapter, digest = await plant_indexed_digest(
+        chapter, digest = await plant_embedded_digest(
             db_session,
             test_book,
             "Chapter Seven",
@@ -306,7 +308,7 @@ class TestRenderableFields:
         """A result row shows a cover, and the row's own payload has to carry it."""
         test_book.cover_file = "cover-one.jpg"
         test_book.cover_blurhash = "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
-        await plant_indexed_highlight(db_session, test_book, "the text", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, test_book, "the text", vector=[1.0, 0.0])
         await db_session.commit()
 
         item = (await search_groups(client))["highlights"][0]
@@ -328,7 +330,7 @@ class TestRenderableFields:
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
-        await plant_indexed_digest(
+        await plant_embedded_digest(
             db_session,
             test_book,
             "Chapter Seven",
@@ -337,7 +339,7 @@ class TestRenderableFields:
             keypoints=["first"],
             vector=[1.0, 0.0],
         )
-        await plant_indexed_note(
+        await plant_embedded_note(
             db_session,
             test_book.user_id,
             "A Title",
@@ -359,7 +361,7 @@ class TestRenderableFields:
 
 
 class TestBookMatches:
-    """Books matched by name; nothing is indexed, so the match stands on its own."""
+    """Books matched by name; nothing is embedded, so the match stands on its own."""
 
     async def test_matches_a_title_substring_and_carries_what_a_row_renders(
         self,
@@ -372,7 +374,7 @@ class TestBookMatches:
         test_book.cover_blurhash = "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
         await db_session.commit()
 
-        assert await search_books(client, q="est Boo") == [
+        assert await search_books(client, query_text="est Boo") == [
             {
                 "id": test_book.id,
                 "title": "Test Book",
@@ -389,7 +391,7 @@ class TestBookMatches:
         test_book: Book,
     ) -> None:
         """The query appears only in ``Test Author``, so the title predicate cannot serve it."""
-        books = await search_books(client, q="Author")
+        books = await search_books(client, query_text="Author")
 
         assert [book["id"] for book in books] == [test_book.id]
 
@@ -399,7 +401,7 @@ class TestBookMatches:
         override_embedding_client: FakeEmbeddingClient,
         test_book: Book,
     ) -> None:
-        books = await search_books(client, q="test book")
+        books = await search_books(client, query_text="test book")
 
         assert [book["id"] for book in books] == [test_book.id]
 
@@ -409,7 +411,7 @@ class TestBookMatches:
         override_embedding_client: FakeEmbeddingClient,
         test_book: Book,
     ) -> None:
-        groups = await search_groups(client, q="nothing like a title")
+        groups = await search_groups(client, query_text="nothing like a title")
 
         assert groups["books"] == []
 
@@ -420,7 +422,7 @@ class TestBookMatches:
         test_book: Book,
     ) -> None:
         """The reader is already inside that book; offering it back says nothing."""
-        groups = await search_groups(client, q="Test Book", book_id=test_book.id)
+        groups = await search_groups(client, query_text="Test Book", book_id=test_book.id)
 
         assert groups["books"] == []
 
@@ -437,7 +439,7 @@ class TestBookMatches:
         await db_session.refresh(other_user)
         await create_test_book(db_session, other_user.id, title="Test Bible")
 
-        books = await search_books(client, q="Test")
+        books = await search_books(client, query_text="Test")
 
         assert [book["id"] for book in books] == [test_book.id]
 
@@ -452,7 +454,7 @@ class TestBookMatches:
         for suffix in reversed("ABCDEF"):
             await create_test_book(db_session, test_book.user_id, title=f"Matcher {suffix}")
 
-        books = await search_books(client, q="Matcher")
+        books = await search_books(client, query_text="Matcher")
 
         assert [book["title"] for book in books] == [f"Matcher {s}" for s in "ABCDE"]
 
@@ -470,7 +472,7 @@ class TestBookScoping:
         db_session.add(second)
         await db_session.commit()
         await db_session.refresh(second)
-        note = await plant_indexed_note(
+        note = await plant_embedded_note(
             db_session,
             test_book.user_id,
             "Spans two",
@@ -493,7 +495,7 @@ class TestBookScoping:
         db_session.add(other)
         await db_session.commit()
         await db_session.refresh(other)
-        await plant_indexed_note(
+        await plant_embedded_note(
             db_session, test_book.user_id, "Elsewhere", books=(other,), vector=[1.0, 0.0]
         )
 
@@ -508,12 +510,12 @@ class TestBookScoping:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        mine = await plant_indexed_highlight(db_session, test_book, "here", vector=[1.0, 0.0])
+        mine = await plant_embedded_highlight(db_session, test_book, "here", vector=[1.0, 0.0])
         other = book_row(user_id=test_book.user_id, title="Other Book")
         db_session.add(other)
         await db_session.commit()
         await db_session.refresh(other)
-        await plant_indexed_highlight(db_session, other, "elsewhere", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, other, "elsewhere", vector=[1.0, 0.0])
 
         assert await search_highlight_ids(client, book_id=test_book.id) == [mine.id]
 
@@ -538,7 +540,7 @@ class TestBookScoping:
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)
-        note = await plant_indexed_note(
+        note = await plant_embedded_note(
             db_session, test_book.user_id, "Mine", books=(other_book,), vector=[1.0, 0.0]
         )
 
@@ -556,7 +558,7 @@ class TestLimitValidation:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        await plant_indexed_highlight(db_session, test_book, "something", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, test_book, "something", vector=[1.0, 0.0])
 
         response = await get_search(client, limit=MAX_SEARCH_ITEMS_PER_TYPE)
 
@@ -588,8 +590,10 @@ class TestRelatedEndpoint:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        subject = await plant_indexed_highlight(db_session, test_book, "subject", vector=[1.0, 0.0])
-        neighbour = await plant_indexed_highlight(
+        subject = await plant_embedded_highlight(
+            db_session, test_book, "subject", vector=[1.0, 0.0]
+        )
+        neighbour = await plant_embedded_highlight(
             db_session, test_book, "neighbour", vector=[0.9, 0.1]
         )
 
@@ -617,7 +621,7 @@ class TestRelatedEndpoint:
         assert [item["id"] for item in groups["notes"]] == [note.id]
         assert [item["id"] for item in groups["digests"]] == [digest.id]
 
-    async def test_returns_empty_groups_when_unit_not_indexed(
+    async def test_returns_empty_groups_when_content_unit_not_embedded(
         self, client: AsyncClient, test_highlight: Highlight
     ) -> None:
         groups = await related_groups(
@@ -651,11 +655,11 @@ class TestResultPaging:
 
         Deleting a highlight leaves the row in place, so no foreign key can
         prune its embedding and nothing does so at the delete site: it stays
-        indexed until the next backfill sweep. Here it ranks first and must
+        embedded until the next backfill sweep. Here it ranks first and must
         still not be shown.
         """
-        hidden = await plant_indexed_highlight(db_session, test_book, "deleted", vector=[1.0, 0.0])
-        visible = await plant_indexed_highlight(db_session, test_book, "kept", vector=[0.95, 0.05])
+        hidden = await plant_embedded_highlight(db_session, test_book, "deleted", vector=[1.0, 0.0])
+        visible = await plant_embedded_highlight(db_session, test_book, "kept", vector=[0.95, 0.05])
         hidden.deleted_at = datetime.now(UTC)
         await db_session.commit()
 
@@ -669,7 +673,7 @@ class TestResultPaging:
         test_book: Book,
     ) -> None:
         for index in range(5):
-            await plant_indexed_highlight(
+            await plant_embedded_highlight(
                 db_session, test_book, f"text {index}", vector=[1.0 - index / 10, 0.0]
             )
 
@@ -683,7 +687,7 @@ class TestResultPaging:
         test_book: Book,
     ) -> None:
         """A dropped user_id filter is this app's worst realistic bug class."""
-        mine = await plant_indexed_highlight(db_session, test_book, "mine", vector=[1.0, 0.0])
+        mine = await plant_embedded_highlight(db_session, test_book, "mine", vector=[1.0, 0.0])
         other_user = User(email="someone.else@test.com")
         db_session.add(other_user)
         await db_session.commit()
@@ -692,7 +696,7 @@ class TestResultPaging:
         db_session.add(other_book)
         await db_session.commit()
         await db_session.refresh(other_book)
-        theirs = await plant_indexed_highlight(db_session, other_book, "theirs", vector=[1.0, 0.0])
+        theirs = await plant_embedded_highlight(db_session, other_book, "theirs", vector=[1.0, 0.0])
 
         ids = await search_highlight_ids(client)
 
@@ -710,8 +714,10 @@ class TestScoreFloors:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        strong = await plant_indexed_highlight(db_session, test_book, "on topic", vector=[1.0, 0.0])
-        await plant_indexed_highlight(db_session, test_book, "unrelated", vector=[0.2, 1.0])
+        strong = await plant_embedded_highlight(
+            db_session, test_book, "on topic", vector=[1.0, 0.0]
+        )
+        await plant_embedded_highlight(db_session, test_book, "unrelated", vector=[0.2, 1.0])
 
         assert await search_highlight_ids(client) == [strong.id]
 
@@ -723,8 +729,8 @@ class TestScoreFloors:
         test_book: Book,
     ) -> None:
         """What a nonsense query gets: nearest-neighbour search always has an answer."""
-        await plant_indexed_highlight(db_session, test_book, "unrelated", vector=[0.2, 1.0])
-        await plant_indexed_note(
+        await plant_embedded_highlight(db_session, test_book, "unrelated", vector=[0.2, 1.0])
+        await plant_embedded_note(
             db_session, test_book.user_id, "Unrelated", books=(test_book,), vector=[0.1, 1.0]
         )
 
@@ -748,8 +754,10 @@ class TestScoreFloors:
         apart rather than pinning either number -- collapsing them to one value
         would fail here whichever value won.
         """
-        subject = await plant_indexed_highlight(db_session, test_book, "subject", vector=[1.0, 0.0])
-        middling = await plant_indexed_highlight(
+        subject = await plant_embedded_highlight(
+            db_session, test_book, "subject", vector=[1.0, 0.0]
+        )
+        middling = await plant_embedded_highlight(
             db_session, test_book, "middling", vector=[0.5, 0.9]
         )
 
@@ -773,16 +781,16 @@ async def _plant_two_book_neighbourhood(
     follows. That is the arrangement the cap exists to break up, and leaving
     scores out of it keeps the cap the only thing under test.
     """
-    subject = await plant_indexed_highlight(db_session, subject_book, "subject", vector=[1.0, 0.0])
+    subject = await plant_embedded_highlight(db_session, subject_book, "subject", vector=[1.0, 0.0])
     for index in range(same_book):
-        await plant_indexed_highlight(db_session, subject_book, f"same {index}", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, subject_book, f"same {index}", vector=[1.0, 0.0])
 
     other_book = book_row(user_id=subject_book.user_id, title="The Other Book")
     db_session.add(other_book)
     await db_session.commit()
     await db_session.refresh(other_book)
     for index in range(cross_book):
-        await plant_indexed_highlight(db_session, other_book, f"cross {index}", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, other_book, f"cross {index}", vector=[1.0, 0.0])
 
     return subject, other_book
 
@@ -847,7 +855,7 @@ class TestQueryValidation:
         self, client: AsyncClient, override_embedding_client: FakeEmbeddingClient
     ) -> None:
         """Every query costs a model call, so an empty one must not reach it."""
-        response = await get_search(client, q="")
+        response = await get_search(client, query_text="")
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert override_embedding_client.calls == []
@@ -855,7 +863,7 @@ class TestQueryValidation:
     async def test_rejects_overlong_query_without_calling_the_model(
         self, client: AsyncClient, override_embedding_client: FakeEmbeddingClient
     ) -> None:
-        response = await get_search(client, q="x" * (MAX_QUERY_LENGTH + 1))
+        response = await get_search(client, query_text="x" * (MAX_QUERY_LENGTH + 1))
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert override_embedding_client.calls == []
@@ -867,9 +875,9 @@ class TestQueryValidation:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        await plant_indexed_highlight(db_session, test_book, "something", vector=[1.0, 0.0])
+        await plant_embedded_highlight(db_session, test_book, "something", vector=[1.0, 0.0])
 
-        response = await get_search(client, q="x" * MAX_QUERY_LENGTH)
+        response = await get_search(client, query_text="x" * MAX_QUERY_LENGTH)
 
         assert response.status_code == status.HTTP_200_OK
         assert override_embedding_client.calls == [["x" * MAX_QUERY_LENGTH]]

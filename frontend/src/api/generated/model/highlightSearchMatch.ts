@@ -11,7 +11,7 @@
  * ``id`` opens the highlight view at
  * ``/book/{book_id}/highlights?highlightId={id}``.
  */
-export interface HighlightSearchItem {
+export interface HighlightSearchMatch {
   score: number;
   id: number;
   book_id: number;

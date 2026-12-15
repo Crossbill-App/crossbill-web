@@ -1,6 +1,6 @@
 """Tests for embedding jobs enqueued as a side effect of a write.
 
-The subject is the seam, not the embedding: what these pin is *which* units a
+The subject is the seam, not the embedding: what these pin is *which* content units a
 create, an edit or a Push hands to the queue, and -- at least as important --
 that a queue which is off or broken never costs the user their write.
 
@@ -141,7 +141,7 @@ class TestNoteWrites:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """A server with no embedding provider: the note is written, just not indexed."""
+        """A server with no embedding provider: the note is written, just not embedded."""
         with embeddings_disabled():
             note = await create_note(client, test_book)
 
@@ -160,7 +160,7 @@ class TestNoteWrites:
     ) -> None:
         """The whole point of the seam: a missed embedding costs a backfill, not a note.
 
-        Backfill reconciles whatever this drops, so swallowing is the correct
+        Backfill picks up whatever this drops, so swallowing is the correct
         behaviour rather than a shortcut.
         """
         job_queue.fail_after = 0

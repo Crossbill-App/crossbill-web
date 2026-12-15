@@ -188,7 +188,7 @@ class TestFindUnitsNeedingEmbedding:
         highlight = await _add_highlight(db_session, book, "text")
         digest = await _add_digest(db_session, book, "s", ["k"])
 
-        items = await content_source.find_units_needing_embedding(USER_ID, None)
+        items = await content_source.find_content_units_needing_embedding(USER_ID, None)
 
         by_type = {(item.content_type, item.content_id) for item in items}
         assert (ContentType.NOTE, note.id) in by_type
@@ -203,7 +203,7 @@ class TestFindUnitsNeedingEmbedding:
         highlight = await _add_highlight(db_session, book, "in scope")
         out = await _add_highlight(db_session, other, "out of scope")
 
-        items = await content_source.find_units_needing_embedding(USER_ID, book.id)
+        items = await content_source.find_content_units_needing_embedding(USER_ID, book.id)
 
         ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
         assert highlight.id in ids
@@ -220,16 +220,18 @@ class TestFindUnitsNeedingEmbedding:
         # The hash must match the highlight's own text, or the row is content-stale.
         await _add_embedding(db_session, book, embedded.id, _expected_hash("already embedded"))
 
-        items = await source.find_units_needing_embedding(USER_ID, None)
+        items = await source.find_content_units_needing_embedding(USER_ID, None)
 
         ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
         assert pending.id in ids
         assert embedded.id not in ids
 
-    async def test_includes_unit_whose_content_hash_drifted(self, db_session: AsyncSession) -> None:
+    async def test_includes_content_unit_whose_content_hash_is_stale(
+        self, db_session: AsyncSession
+    ) -> None:
         """ADR-0002: stale = content_hash mismatch OR model_version mismatch.
 
-        The drift case — content edited while embeddings were off, or a job that
+        The stale case — content edited while embeddings were off, or a job that
         exhausted its retries — leaves a row whose model matches but whose hash
         is from the previous text. Backfill is the only backstop for it.
         """
@@ -241,7 +243,7 @@ class TestFindUnitsNeedingEmbedding:
         edited = await _add_highlight(db_session, book, "the edited text")
         await _add_embedding(db_session, book, edited.id, _expected_hash("the original text"))
 
-        items = await source.find_units_needing_embedding(USER_ID, None)
+        items = await source.find_content_units_needing_embedding(USER_ID, None)
 
         ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
         assert edited.id in ids
@@ -258,7 +260,7 @@ class TestFindUnitsNeedingEmbedding:
         deleted = await _add_highlight(db_session, book, "since deleted", deleted=True)
         await _add_embedding(db_session, book, deleted.id, _expected_hash("since deleted"))
 
-        items = await source.find_units_needing_embedding(USER_ID, None)
+        items = await source.find_content_units_needing_embedding(USER_ID, None)
 
         ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
         assert deleted.id in ids
@@ -320,10 +322,10 @@ class TestGetEmbeddableMany:
 
 
 class TestTruncation:
-    """Over-long units are cut to the model's budget before they are embedded.
+    """Over-long content units are cut to the model's budget before they are embedded.
 
     Nothing bounded the text before, so a long enough note was whatever the
-    provider decided — and a rejection is permanent, because the unit stays
+    provider decided — and a rejection is permanent, because the content unit stays
     stale and every later backfill pays for it again.
     """
 
@@ -380,7 +382,7 @@ class TestTruncation:
         """The convergence that makes truncation safe, and the trap it avoids.
 
         The scan and the job hash independently. If one hashed the full text and
-        the other the truncated text, an over-long unit would read as stale on
+        the other the truncated text, an over-long content unit would read as stale on
         every pass — embedded, re-enqueued, re-embedded, forever, which is a
         worse version of the failure truncation is here to prevent.
         """
@@ -392,7 +394,8 @@ class TestTruncation:
         huge = await _add_highlight(db_session, book, "q" * (MAX_EMBEDDABLE_CHARS * 3))
 
         assert huge.id in {
-            item.content_id for item in await source.find_units_needing_embedding(USER_ID, None)
+            item.content_id
+            for item in await source.find_content_units_needing_embedding(USER_ID, None)
         }
 
         # Store exactly what the job would: the hash of the text it embedded.
@@ -400,6 +403,6 @@ class TestTruncation:
         assert embedded is not None
         await _add_embedding(db_session, book, huge.id, embedded.content_hash)
 
-        items = await source.find_units_needing_embedding(USER_ID, None)
+        items = await source.find_content_units_needing_embedding(USER_ID, None)
 
         assert huge.id not in {item.content_id for item in items}

@@ -9,7 +9,7 @@ import type { SearchBookRef } from './searchBookRef.ts';
 /**
  * A matched note. ``books`` may be empty; a note need not link to any.
  */
-export interface NoteSearchItem {
+export interface NoteSearchMatch {
   score: number;
   id: number;
   books: SearchBookRef[];

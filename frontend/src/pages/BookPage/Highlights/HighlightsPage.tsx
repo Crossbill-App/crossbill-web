@@ -45,7 +45,7 @@ export const HighlightsPage = () => {
   const { book, isDesktop, leftSidebarEl, rightSidebarEl, fabContainerEl } = useBookPage();
 
   const {
-    search: urlSearch,
+    queryText: urlQueryText,
     labelColor: urlLabelColor,
     from: dateFrom,
     to: dateTo,
@@ -54,7 +54,7 @@ export const HighlightsPage = () => {
   const navigate = useNavigate({ from: '/book/$bookId/highlights' });
 
   const {
-    searchText,
+    queryText,
     selectedTagId,
     handleSearch,
     handleTagClick,
@@ -115,18 +115,18 @@ export const HighlightsPage = () => {
 
   const handleBookmarkClick = useCallback(
     (highlightId: number) => {
-      if (urlSearch) {
+      if (urlQueryText) {
         navigate({
-          search: (prev) => ({ ...prev, search: undefined }),
+          search: (prev) => ({ ...prev, queryText: undefined }),
           replace: true,
         });
       }
       scrollToElementWithHighlight(`highlight-${highlightId}`, { behavior: 'smooth' });
     },
-    [navigate, urlSearch]
+    [navigate, urlQueryText]
   );
 
-  const bookSearch = useBookSearch(book.id, searchText);
+  const bookSearch = useBookSearch(book.id, queryText);
 
   const noteCountByHighlightId = useNoteCountsByHighlight();
 
@@ -245,7 +245,7 @@ export const HighlightsPage = () => {
           <SearchBar
             onSearch={handleSearch}
             placeholder={t('highlights.page.searchPlaceholder')}
-            initialValue={searchText}
+            initialValue={queryText}
           />
         }
         count={{ value: allHighlights.length, unit: 'highlights' }}

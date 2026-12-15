@@ -1,4 +1,4 @@
-import type { ChapterWithHighlights, DigestSearchItem } from '@/api/generated/model';
+import type { ChapterWithHighlights, DigestSearchMatch } from '@/api/generated/model';
 
 interface ChapterMatches {
   /** Chapters to render: every match plus its ancestors, so the tree keeps its spine. */
@@ -15,7 +15,7 @@ interface ChapterMatches {
  * its score up with it.
  */
 export const chapterMatchesFromDigests = (
-  digests: DigestSearchItem[],
+  digests: DigestSearchMatch[],
   chapters: ChapterWithHighlights[]
 ): ChapterMatches => {
   const parentById = new Map(chapters.map((chapter) => [chapter.id, chapter.parent_id ?? null]));

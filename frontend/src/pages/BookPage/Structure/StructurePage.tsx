@@ -5,8 +5,8 @@ import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { useUrlEntityDialog } from '@/components/dialogs/useUrlEntityDialog.ts';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
-import { ContentSearchField } from '@/components/search/ContentSearchField.tsx';
-import { useContentSearch } from '@/components/search/useContentSearch.ts';
+import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
+import { useGlobalSearch } from '@/components/search/useGlobalSearch.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { useBookTabFilters } from '@/pages/BookPage/common/useBookTabFilters.ts';
 import { BOOK_PAGE_LABELS } from '@/pages/BookPage/navigation/bookPageRoutes.ts';
@@ -144,8 +144,8 @@ export const StructurePage = () => {
     [book.bookmarks]
   );
 
-  const { searchText, handleSearch } = useBookTabFilters('/book/$bookId/structure');
-  const search = useContentSearch({ query: searchText, bookId: book.id });
+  const { queryText, handleSearch } = useBookTabFilters('/book/$bookId/structure');
+  const search = useGlobalSearch({ queryText, bookId: book.id });
 
   const matches = useMemo(
     () =>
@@ -186,8 +186,8 @@ export const StructurePage = () => {
         title={BOOK_PAGE_LABELS.structure}
         search={
           <EmbeddingFeature>
-            <ContentSearchField
-              value={searchText}
+            <GlobalSearchField
+              value={queryText}
               onChange={handleSearch}
               placeholder={t('structure.page.searchPlaceholder')}
             />
@@ -212,14 +212,14 @@ export const StructurePage = () => {
         <EmptyStateText variant="page">{t('structure.page.noStructure')}</EmptyStateText>
       ) : search.hasQuery && topLevelChapters.length === 0 ? (
         <EmptyStateText variant="page">
-          {t('structure.page.noMatches', { query: searchText })}
+          {t('structure.page.noMatches', { query: queryText })}
         </EmptyStateText>
       ) : (
         topLevelChapters.map((chapter) => (
           <ChapterAccordion
             // Keyed by the query so a new search remounts the branch and its
             // `expanded` state re-initialises from `preExpanded`.
-            key={`${chapter.id}:${searchText}`}
+            key={`${chapter.id}:${queryText}`}
             chapter={chapter}
             childrenByParentId={visibleChildrenByParentId}
             gistByChapterId={gistByChapterId}

@@ -8,7 +8,10 @@ from src.application.jobs.protocols.job_queue_service import JobQueueServiceProt
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.semantic.batching import enqueue_embedding_batch, slice_ids
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.protocols.content_source import ContentSourceProtocol, PendingUnit
+from src.application.semantic.protocols.content_source import (
+    ContentSourceProtocol,
+    PendingContentUnit,
+)
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.jobs.entities.job_batch import JobBatch, JobBatchType
@@ -16,8 +19,8 @@ from src.domain.jobs.entities.job_batch import JobBatch, JobBatchType
 logger = structlog.get_logger(__name__)
 
 
-def _slices(items: list[PendingUnit]) -> list[tuple[ContentType, list[int]]]:
-    """Group pending units by content type, then cut each group into job-sized slices.
+def _slices(items: list[PendingContentUnit]) -> list[tuple[ContentType, list[int]]]:
+    """Group pending content units by content type, then cut each group into job-sized slices.
 
     One slice never mixes types -- the job reads its ids in a single
     ``get_embeddable_many`` call, which reads one type's table.
@@ -33,7 +36,7 @@ def _slices(items: list[PendingUnit]) -> list[tuple[ContentType, list[int]]]:
 
 
 class EnqueueContentEmbeddingsUseCase:
-    """Reconciles the user's content against the index and enqueues one job per gap."""
+    """Backfills the user's content: enqueues embedding jobs for what is missing or stale."""
 
     def __init__(
         self,
@@ -51,8 +54,10 @@ class EnqueueContentEmbeddingsUseCase:
         if book_id is not None:
             await require_book(self._book_repo, book_id, user_id)
 
-        items_to_generate_embeddings = await self._content_source.find_units_needing_embedding(
-            user_id.value, book_id.value if book_id else None
+        items_to_generate_embeddings = (
+            await self._content_source.find_content_units_needing_embedding(
+                user_id.value, book_id.value if book_id else None
+            )
         )
         if not items_to_generate_embeddings:
             return None

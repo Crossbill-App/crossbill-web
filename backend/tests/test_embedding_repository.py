@@ -56,7 +56,7 @@ def _row(**content_key: int) -> EmbeddingORM:
 async def _referenced_content(db_session: AsyncSession) -> None:  # pyright: ignore[reportUnusedFunction]
     """Every id these writes use is a real foreign key, so the source rows must exist.
 
-    Note 5 shares its id with highlight 5: the same number names two units.
+    Note 5 shares its id with highlight 5: the same number names two content units.
     """
     db_session.add_all(
         [

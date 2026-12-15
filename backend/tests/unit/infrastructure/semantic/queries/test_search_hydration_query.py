@@ -3,7 +3,7 @@
 Field mapping, ranking order, the dropping of deleted rows and book scoping are all
 asserted through ``/search`` in ``tests/test_global_search_api.py``,
 so they are not repeated here. What is left needs shapes the endpoint cannot
-produce: a hit whose source row is gone (the scan's own ``user_id`` filter and
+produce: a match whose source row is gone (the scan's own ``user_id`` filter and
 the embeddings' FK cascade prevent it end to end) and an embedding of mine
 pointing at another user's note or digest.
 """
@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.queries.semantic_search import SemanticSearchHit
+from src.application.semantic.queries.semantic_search import SemanticSearchMatch
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.models import Book, ChapterDigest, Note, User
 from tests.conftest import book_row, chapter_row
@@ -23,8 +23,8 @@ USER_ID = 1
 OTHER_USER_ID = 2
 
 
-def _hit(content_type: ContentType, content_id: int, score: float) -> SemanticSearchHit:
-    return SemanticSearchHit(
+def _match(content_type: ContentType, content_id: int, score: float) -> SemanticSearchMatch:
+    return SemanticSearchMatch(
         content_type=content_type, content_id=content_id, book_id=None, score=score
     )
 
@@ -71,7 +71,7 @@ class TestOwnership:
         await db_session.commit()
         await db_session.refresh(theirs)
 
-        views = await query.notes([_hit(ContentType.NOTE, theirs.id, 0.8)], USER_ID)
+        views = await query.notes([_match(ContentType.NOTE, theirs.id, 0.8)], USER_ID)
 
         assert views == ()
 
@@ -85,13 +85,13 @@ class TestOwnership:
         await db_session.refresh(their_book)
         digest = await _add_digest(db_session, their_book)
 
-        views = await query.digests([_hit(ContentType.DIGEST, digest.id, 0.7)], USER_ID)
+        views = await query.digests([_match(ContentType.DIGEST, digest.id, 0.7)], USER_ID)
 
         assert views == ()
 
 
 class TestMissingSources:
-    async def test_every_type_drops_a_hit_whose_row_is_gone(
+    async def test_every_type_drops_a_match_whose_row_is_gone(
         self, query: SearchHydrationQuery, users: None
     ) -> None:
         """The drop rule, not the FK cascade, is what keeps deleted content out.
@@ -99,6 +99,6 @@ class TestMissingSources:
         A hard-deleted note or digest normally takes its embedding with it, but
         the guarantee cannot rest on that having fired.
         """
-        assert await query.highlights([_hit(ContentType.HIGHLIGHT, 999, 0.9)], USER_ID) == ()
-        assert await query.notes([_hit(ContentType.NOTE, 999, 0.9)], USER_ID) == ()
-        assert await query.digests([_hit(ContentType.DIGEST, 999, 0.9)], USER_ID) == ()
+        assert await query.highlights([_match(ContentType.HIGHLIGHT, 999, 0.9)], USER_ID) == ()
+        assert await query.notes([_match(ContentType.NOTE, 999, 0.9)], USER_ID) == ()
+        assert await query.digests([_match(ContentType.DIGEST, 999, 0.9)], USER_ID) == ()

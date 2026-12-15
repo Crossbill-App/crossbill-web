@@ -3,7 +3,7 @@ import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
 import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
 import { RelatedContentCard } from '@/components/search/RelatedContentCard.tsx';
-import { useRelatedItems } from '@/components/search/useRelatedItems.ts';
+import { useRelatedContent } from '@/components/search/useRelatedContent.ts';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
 import { useSettings } from '@/context/SettingsContext.tsx';
 import { Box } from '@mui/material';
@@ -26,7 +26,7 @@ const RelatedContent = ({
   contentType,
   contentId,
 }: RelatedContentStripProps & { contentId: number }) => {
-  const rows = useRelatedItems({ contentType, contentId });
+  const rows = useRelatedContent({ contentType, contentId });
   if (rows.length === 0) return null;
 
   return (

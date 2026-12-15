@@ -3,7 +3,7 @@ import { useRelatedContentSuspense } from '@/api/generated/semantic/semantic.ts'
 import { mergeSearchRows, type GlobalSearchRow } from '@/components/search/globalSearchRows.ts';
 import { useMemo } from 'react';
 
-interface UseRelatedItemsOptions {
+interface UseRelatedContentOptions {
   contentType: ContentType;
   contentId: number;
   limit?: number;
@@ -29,11 +29,11 @@ const DEFAULT_LIMIT = 10;
  * list means the subject has no strong neighbours, not that filtering ate
  * them. Suspends until the ranking arrives.
  */
-export const useRelatedItems = ({
+export const useRelatedContent = ({
   contentType,
   contentId,
   limit = DEFAULT_LIMIT,
-}: UseRelatedItemsOptions): GlobalSearchRow[] => {
+}: UseRelatedContentOptions): GlobalSearchRow[] => {
   const { data } = useRelatedContentSuspense({
     content_id: contentId,
     content_type: contentType,

@@ -2,7 +2,7 @@
 
 These functions are where the lab's measured constants live, and they branch on
 inputs an API test can only reach indirectly -- a score a hair under a
-threshold, a candidate with no book at all. No mocks: hits are plain frozen
+threshold, a candidate with no book at all. No mocks: matches are plain frozen
 dataclasses.
 """
 
@@ -18,69 +18,69 @@ from src.application.semantic.queries.ranking import (
     is_cross_book,
     related_page,
 )
-from src.application.semantic.queries.semantic_search import SemanticSearchHit
+from src.application.semantic.queries.semantic_search import SemanticSearchMatch
 
 SUBJECT_BOOK = 1
 OTHER_BOOK = 2
 
 
-def hit(
+def match(
     content_id: int,
     *,
     book_id: int | None = SUBJECT_BOOK,
     score: float = 1.0,
     content_type: ContentType = ContentType.HIGHLIGHT,
-) -> SemanticSearchHit:
-    return SemanticSearchHit(
+) -> SemanticSearchMatch:
+    return SemanticSearchMatch(
         content_type=content_type, content_id=content_id, book_id=book_id, score=score
     )
 
 
-def ids(hits: list[SemanticSearchHit]) -> list[int]:
-    return [hit.content_id for hit in hits]
+def ids(matches: list[SemanticSearchMatch]) -> list[int]:
+    return [match.content_id for match in matches]
 
 
 class TestAboveFloor:
-    def test_keeps_a_hit_exactly_at_the_floor(self) -> None:
-        """The floor is a minimum, not a strict one -- a hit at it is a match."""
-        assert ids(above_floor([hit(1, score=0.6)], 0.6)) == [1]
+    def test_keeps_a_match_exactly_at_the_floor(self) -> None:
+        """The floor is a minimum, not a strict one -- a match at it is a match."""
+        assert ids(above_floor([match(1, score=0.6)], 0.6)) == [1]
 
     def test_drops_what_is_below_and_keeps_the_order_of_the_rest(self) -> None:
-        hits = [hit(1, score=0.9), hit(2, score=0.5), hit(3, score=0.7)]
+        matches = [match(1, score=0.9), match(2, score=0.5), match(3, score=0.7)]
 
-        assert ids(above_floor(hits, 0.6)) == [1, 3]
+        assert ids(above_floor(matches, 0.6)) == [1, 3]
 
 
 class TestIsCrossBook:
     def test_the_subjects_own_book_is_not_cross_book(self) -> None:
-        assert not is_cross_book(hit(1, book_id=SUBJECT_BOOK), SUBJECT_BOOK)
+        assert not is_cross_book(match(1, book_id=SUBJECT_BOOK), SUBJECT_BOOK)
 
     def test_another_book_is(self) -> None:
-        assert is_cross_book(hit(1, book_id=OTHER_BOOK), SUBJECT_BOOK)
+        assert is_cross_book(match(1, book_id=OTHER_BOOK), SUBJECT_BOOK)
 
-    def test_a_bookless_hit_is_cross_book_even_against_a_bookless_subject(self) -> None:
+    def test_a_bookless_match_is_cross_book_even_against_a_bookless_subject(self) -> None:
         """Two notes each linked to several books are a connection across the library.
 
         Both rows carry NULL, and comparing the columns would call them the same
         book -- the one case where equality is the wrong question.
         """
-        assert is_cross_book(hit(1, book_id=None), None)
+        assert is_cross_book(match(1, book_id=None), None)
 
     def test_a_bookless_subject_is_not_the_same_book_as_everything(self) -> None:
-        assert is_cross_book(hit(1, book_id=OTHER_BOOK), None)
+        assert is_cross_book(match(1, book_id=OTHER_BOOK), None)
 
 
 class TestHasCrossBookNeighbourhood:
     def test_fires_at_the_gate_count(self) -> None:
         pooled = [
-            hit(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE)
+            match(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE)
         ]
 
         assert has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
     def test_does_not_fire_one_candidate_short(self) -> None:
         pooled = [
-            hit(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE - 1)
+            match(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE) for i in range(CROSS_BOOK_GATE - 1)
         ]
 
         assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
@@ -92,47 +92,47 @@ class TestHasCrossBookNeighbourhood:
         cross-book candidate would fire on a library of loosely similar books.
         """
         pooled = [
-            hit(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE - 0.01)
+            match(i, book_id=OTHER_BOOK, score=CROSS_BOOK_SCORE - 0.01)
             for i in range(CROSS_BOOK_GATE)
         ]
 
         assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
     def test_the_subjects_own_book_cannot_open_the_gate(self) -> None:
-        pooled = [hit(i, score=1.0) for i in range(CROSS_BOOK_GATE * 2)]
+        pooled = [match(i, score=1.0) for i in range(CROSS_BOOK_GATE * 2)]
 
         assert not has_cross_book_neighbourhood(pooled, SUBJECT_BOOK)
 
 
 class TestCapPerBook:
     def test_reaches_past_a_full_book_for_its_later_rows(self) -> None:
-        hits = [hit(1), hit(2), hit(3), hit(4, book_id=OTHER_BOOK)]
+        matches = [match(1), match(2), match(3), match(4, book_id=OTHER_BOOK)]
 
-        assert ids(cap_per_book(hits, limit=3)) == [1, 2, 4]
+        assert ids(cap_per_book(matches, limit=3)) == [1, 2, 4]
 
     def test_stops_at_the_limit(self) -> None:
-        hits = [hit(1), hit(2), hit(3, book_id=OTHER_BOOK), hit(4, book_id=OTHER_BOOK)]
+        matches = [match(1), match(2), match(3, book_id=OTHER_BOOK), match(4, book_id=OTHER_BOOK)]
 
-        assert ids(cap_per_book(hits, limit=3)) == [1, 2, 3]
+        assert ids(cap_per_book(matches, limit=3)) == [1, 2, 3]
 
     def test_returns_a_short_page_rather_than_exceeding_the_cap(self) -> None:
-        assert ids(cap_per_book([hit(1), hit(2), hit(3)], limit=3)) == [1, 2]
+        assert ids(cap_per_book([match(1), match(2), match(3)], limit=3)) == [1, 2]
 
-    def test_never_caps_bookless_hits(self) -> None:
+    def test_never_caps_bookless_matches(self) -> None:
         """A note linked to zero or several books is nobody's crowd.
 
         The cap holds back a book that would fill the page; a bookless row has
         no book to be held back on behalf of, so each is its own bucket.
         """
-        hits = [hit(i, book_id=None) for i in range(1, MAX_PER_BOOK + 3)]
+        matches = [match(i, book_id=None) for i in range(1, MAX_PER_BOOK + 3)]
 
-        assert ids(cap_per_book(hits, limit=10)) == [1, 2, 3, 4]
+        assert ids(cap_per_book(matches, limit=10)) == [1, 2, 3, 4]
 
 
 class TestRelatedPage:
     def test_takes_the_plain_top_of_each_type_when_the_gate_is_shut(self) -> None:
         candidates = {
-            ContentType.HIGHLIGHT: [hit(i) for i in range(1, 6)],
+            ContentType.HIGHLIGHT: [match(i) for i in range(1, 6)],
             ContentType.NOTE: [],
             ContentType.DIGEST: [],
         }
@@ -150,10 +150,10 @@ class TestRelatedPage:
         """
         half = CROSS_BOOK_GATE // 2
         candidates = {
-            ContentType.HIGHLIGHT: [hit(i) for i in range(1, 6)]
-            + [hit(10 + i, book_id=OTHER_BOOK) for i in range(half)],
+            ContentType.HIGHLIGHT: [match(i) for i in range(1, 6)]
+            + [match(10 + i, book_id=OTHER_BOOK) for i in range(half)],
             ContentType.NOTE: [
-                hit(20 + i, book_id=OTHER_BOOK, content_type=ContentType.NOTE)
+                match(20 + i, book_id=OTHER_BOOK, content_type=ContentType.NOTE)
                 for i in range(CROSS_BOOK_GATE - half)
             ],
             ContentType.DIGEST: [],
@@ -171,10 +171,10 @@ class TestRelatedPage:
         """
         candidates = {
             ContentType.HIGHLIGHT: [
-                hit(1, score=0.9),
-                hit(2, score=RELATED_SCORE_FLOOR - 0.01),
-                hit(3, score=0.7),
-                hit(4, score=0.65),
+                match(1, score=0.9),
+                match(2, score=RELATED_SCORE_FLOOR - 0.01),
+                match(3, score=0.7),
+                match(4, score=0.65),
             ],
             ContentType.NOTE: [],
             ContentType.DIGEST: [],

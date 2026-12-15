@@ -1,11 +1,11 @@
-"""Turns search hits into renderable items by reading the source modules' ORM.
+"""Turns search matches into renderable views by reading the source modules' ORM.
 
 This is the read-side twin of ``ContentSource``: the same sanctioned reach
 across module boundaries (ADR-0002), but for display fields rather than for the
 text to embed. One select per content type, plus one for the note-to-book links,
 so a page costs a fixed number of statements regardless of the limit.
 
-Each method drops hits whose source row is gone or marked deleted. That is not a
+Each method drops matches whose source row is gone or marked deleted. That is not a
 safety net over the cascading content keys -- it is what makes "deleted content
 never surfaces" true (ADR-0002's consistency model, rule 2), and it carries real
 weight for a deleted highlight, whose embedding survives until the next
@@ -18,13 +18,13 @@ from typing import Any
 from sqlalchemy import Row, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.semantic.queries.content_search import (
+from src.application.semantic.queries.ranked_content import (
     BookRef,
     DigestSearchView,
     HighlightSearchView,
     NoteSearchView,
 )
-from src.application.semantic.queries.semantic_search import SemanticSearchHit
+from src.application.semantic.queries.semantic_search import SemanticSearchMatch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_books
@@ -34,23 +34,23 @@ from src.infrastructure.reading.orm.highlight_model import Highlight as Highligh
 
 
 class SearchHydrationQuery:
-    """Hydrates search hits into the items each content type's list renders."""
+    """Hydrates search matches into the views each content type's list renders."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
     async def _matched(
-        self, hits: Sequence[SemanticSearchHit], statement: Callable[[list[int]], Select[Any]]
+        self, matches: Sequence[SemanticSearchMatch], statement: Callable[[list[int]], Select[Any]]
     ) -> list[tuple[float, Row[Any]]]:
-        """Score and source row for every hit ``statement`` still selects, in ranking order.
+        """Score and source row for every match ``statement`` still selects, in ranking order.
 
-        ``statement`` receives the hit ids and must select the source rows with
+        ``statement`` receives the match ids and must select the source rows with
         their own ``id``. Rows come back in whatever order the IN clause yields,
-        so the ranking is re-imposed here from the hits themselves. One entry per
+        so the ranking is re-imposed here from the matches themselves. One entry per
         content id, never a collision: every scan is single-type and each
         type's key column on ``embeddings`` is unique.
         """
-        scores = {hit.content_id: hit.score for hit in hits}
+        scores = {match.content_id: match.score for match in matches}
         if not scores:
             return []
         rows = {row.id: row for row in (await self.db.execute(statement(list(scores)))).all()}
@@ -61,11 +61,11 @@ class SearchHydrationQuery:
         ]
 
     async def highlights(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[HighlightSearchView, ...]:
-        """Hydrate highlight hits, dropping any that are gone or marked deleted."""
+        """Hydrate highlight matches, dropping any that are gone or marked deleted."""
         matched = await self._matched(
-            hits,
+            matches,
             lambda ids: (
                 select(
                     HighlightORM.id,
@@ -106,11 +106,11 @@ class SearchHydrationQuery:
         )
 
     async def notes(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Hydrate note hits together with the books each links to."""
+        """Hydrate note matches together with the books each links to."""
         matched = await self._matched(
-            hits,
+            matches,
             lambda ids: select(NoteORM.id, NoteORM.title, NoteORM.body, NoteORM.kind).where(
                 NoteORM.id.in_(ids), NoteORM.user_id == user_id
             ),
@@ -129,15 +129,15 @@ class SearchHydrationQuery:
         )
 
     async def digests(
-        self, hits: Sequence[SemanticSearchHit], user_id: int
+        self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[DigestSearchView, ...]:
-        """Hydrate digest hits, carrying their chapter and book context.
+        """Hydrate digest matches, carrying their chapter and book context.
 
         A digest has no ``user_id`` of its own, so ownership is enforced on the
         book the chapter belongs to -- the same join the scope query uses.
         """
         matched = await self._matched(
-            hits,
+            matches,
             lambda ids: (
                 select(
                     ChapterDigestORM.id,

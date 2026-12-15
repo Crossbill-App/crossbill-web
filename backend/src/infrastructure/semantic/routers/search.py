@@ -29,7 +29,7 @@ MAX_QUERY_LENGTH = 1000
 @router.get("/search", response_model=GlobalSearchResults)
 async def global_search(
     current_user: Annotated[User, Depends(get_current_user)],
-    q: Annotated[str, Query(min_length=1, max_length=MAX_QUERY_LENGTH)],
+    query_text: Annotated[str, Query(min_length=1, max_length=MAX_QUERY_LENGTH)],
     book_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_SEARCH_ITEMS_PER_TYPE)] = 10,
     use_case: GlobalSearchUseCase = Depends(
@@ -40,7 +40,7 @@ async def global_search(
 
     Highlights, notes and chapter digests are ranked by semantic similarity to
     the query. ``limit`` applies per group, so no content type can crowd out
-    another. Every item in those groups carries its similarity score on one
+    another. Every match in those groups carries its similarity score on one
     scale, and enough identifiers to open the highlight, note or chapter it came
     from.
 
@@ -59,7 +59,7 @@ async def global_search(
     empty groups.
     """
     results = await use_case.execute(
-        query_text=q,
+        query_text=query_text,
         user_id=current_user.id.value,
         book_id=book_id,
         limit=limit,

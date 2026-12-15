@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.queries.semantic_search import SemanticSearchHit, SubjectEmbedding
+from src.application.semantic.queries.semantic_search import SemanticSearchMatch, SubjectEmbedding
 from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
@@ -79,7 +79,7 @@ class SemanticSearchQuery:
         limit: int,
         content_type: ContentType | None = None,
         exclude: tuple[ContentType, int] | None = None,
-    ) -> list[SemanticSearchHit]:
+    ) -> list[SemanticSearchMatch]:
         filters = self._filters(user_id, book_id, content_type, exclude)
         if is_postgres(self.db):
             return await self._nearest_postgres(embedding, filters, limit)
@@ -135,7 +135,7 @@ class SemanticSearchQuery:
 
     async def _nearest_postgres(
         self, embedding: list[float], filters: list[ColumnElement[bool]], limit: int
-    ) -> list[SemanticSearchHit]:
+    ) -> list[SemanticSearchMatch]:
         # Transaction-scoped (the third argument), so neither the scan mode nor
         # the widened candidate pool leaks into whatever else runs on this
         # connection. One statement for both: they are always set together.
@@ -161,13 +161,13 @@ class SemanticSearchQuery:
         )
         rows = (await self.db.execute(stmt)).all()
         return [
-            _to_hit(row.content_type, row.content_id, row.book_id, 1.0 - row.distance)
+            _to_match(row.content_type, row.content_id, row.book_id, 1.0 - row.distance)
             for row in rows
         ]
 
     async def _nearest_python(
         self, embedding: list[float], filters: list[ColumnElement[bool]], limit: int
-    ) -> list[SemanticSearchHit]:
+    ) -> list[SemanticSearchMatch]:
         stmt = select(
             EmbeddingORM.id,
             _CONTENT_TYPE,
@@ -179,15 +179,15 @@ class SemanticSearchQuery:
         scored = [(row, _cosine_similarity(embedding, list(row.embedding))) for row in rows]
         scored.sort(key=lambda pair: (-pair[1], pair[0].id))
         return [
-            _to_hit(row.content_type, row.content_id, row.book_id, score)
+            _to_match(row.content_type, row.content_id, row.book_id, score)
             for row, score in scored[:limit]
         ]
 
 
-def _to_hit(
+def _to_match(
     content_type: str, content_id: int, book_id: int | None, score: float
-) -> SemanticSearchHit:
-    return SemanticSearchHit(
+) -> SemanticSearchMatch:
+    return SemanticSearchMatch(
         content_type=ContentType(content_type),
         content_id=content_id,
         book_id=book_id,

@@ -3,7 +3,7 @@
 from src.application.library.queries.book_list import BookListQueryProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
-from src.application.semantic.queries.content_search import (
+from src.application.semantic.queries.ranked_content import (
     BookSearchView,
     GlobalSearchResultsView,
     SearchHydrationQueryProtocol,
@@ -11,7 +11,7 @@ from src.application.semantic.queries.content_search import (
 )
 from src.application.semantic.queries.ranking import SEARCH_SCORE_FLOOR, above_floor
 from src.application.semantic.queries.semantic_search import (
-    SemanticSearchHit,
+    SemanticSearchMatch,
     SemanticSearchQueryProtocol,
 )
 from src.domain.common.value_objects.ids import UserId
@@ -39,7 +39,7 @@ class GlobalSearchUseCase:
     async def execute(
         self, *, query_text: str, user_id: int, book_id: int | None, limit: int
     ) -> GlobalSearchResultsView:
-        """Return the most similar units of each type, most similar first within each group.
+        """Return the most similar content units of each type, most similar first within each group.
 
         ``limit`` applies per content type, and a group can come back shorter:
         weak matches are dropped rather than replaced, so a query with nothing
@@ -55,15 +55,15 @@ class GlobalSearchUseCase:
         vectors = await self.client.embed([query_text])
         embedding = vectors[0]
 
-        async def scan(content_type: ContentType) -> list[SemanticSearchHit]:
-            hits = await self.query.nearest(
+        async def scan(content_type: ContentType) -> list[SemanticSearchMatch]:
+            matches = await self.query.nearest(
                 embedding=embedding,
                 user_id=user_id,
                 book_id=book_id,
                 limit=limit,
                 content_type=content_type,
             )
-            return above_floor(hits, SEARCH_SCORE_FLOOR)
+            return above_floor(matches, SEARCH_SCORE_FLOOR)
 
         ranked = await group_by_content_type(scan, self.hydration, user_id)
         return GlobalSearchResultsView(
