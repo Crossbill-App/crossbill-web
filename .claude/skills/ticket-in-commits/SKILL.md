@@ -43,7 +43,8 @@ judgement. It leaves the work uncommitted.
 **Review** — dispatch a second subagent, report-only, on the finished work.
 Rank simplification above correctness: the first question is what buys
 nothing. List the deliberate decisions so it does not re-litigate them, and
-require it to demonstrate any claimed bug by running it. Ask for a ranked
+require it to demonstrate any claimed bug by running it. Have it review the
+diff's names as `docs/agents/domain.md` describes. Ask for a ranked
 verdict: ready as is, ready with N edits, or rework.
 
 **Verify the headline finding yourself.** Run it before acting on it. This
