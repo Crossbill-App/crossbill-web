@@ -20,7 +20,7 @@ from tests.semantic_helpers import (
     embeddings_disabled,
     embeddings_enabled,
     job_content_ids,
-    plant_indexed_highlight,
+    plant_embedded_highlight,
     push_highlights,
 )
 
@@ -68,7 +68,7 @@ class TestBackfillEndpoint:
         """Pressing backfill twice is normal, so the second press is not an error.
 
         This answered 400 before, carrying the generic "The request could not be
-        processed." — a caller could not tell "already indexed" from a malformed
+        processed." — a caller could not tell "already embedded" from a malformed
         request. The status is pinned exactly, and so is total_jobs: 200 alone
         would not say which outcome it was.
         """
@@ -89,10 +89,10 @@ class TestBackfillEndpoint:
         test_book: Book,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """A backfill of N units costs ceil(N / slice) jobs, not N.
+        """A backfill of N content units costs ceil(N / slice) jobs, not N.
 
-        One job per unit meant one queue round trip per unit in this request and
-        one provider round trip per unit in the worker.
+        One job per content unit meant one queue round trip per content unit in this request and
+        one provider round trip per content unit in the worker.
         """
         for index in range(5):
             await plant_highlight(db_session, test_book, f"highlight {index}")
@@ -205,7 +205,7 @@ class TestOneBackfillAtATime:
         assert second.status_code == status.HTTP_409_CONFLICT
         assert second.json()["error"] == "conflict"
         # The point of the guard: the refused request enqueued nothing, so the
-        # units the first backfill picked up are not paid for twice.
+        # content units the first backfill picked up are not paid for twice.
         assert len(job_queue.enqueued) == 1
 
     async def test_refuses_a_book_backfill_while_a_library_one_is_running(
@@ -263,7 +263,7 @@ class TestOneBackfillAtATime:
 
         A single ``CONTENT_EMBEDDING`` type for both paths would make a running
         backfill reject the batch a Push opens, and the pushed highlights
-        would go unembedded until the next reconcile.
+        would go unembedded until the next backfill.
         """
         await create_book({"ereader_book_id": "book-1", "title": "Crime and Punishment"})
 
@@ -355,21 +355,21 @@ class TestActiveBackfillEndpoint:
         assert response.json() is None
 
 
-class TestBackfillReconciliation:
-    async def test_enqueues_content_whose_hash_drifted_but_not_current_content(
+class TestBackfillSelection:
+    async def test_enqueues_content_whose_embedding_is_stale_but_not_current_content(
         self,
         client: AsyncClient,
         job_queue: FakeJobQueue,
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """ADR-0002's drift case: model matches, content changed underneath."""
-        drifted = await plant_indexed_highlight(
+        """ADR-0002's stale case: model matches, content changed underneath."""
+        stale = await plant_embedded_highlight(
             db_session, test_book, "the edited text", hashed_text="the original text"
         )
-        await plant_indexed_highlight(db_session, test_book, "untouched text")
+        await plant_embedded_highlight(db_session, test_book, "untouched text")
 
-        assert await backfill_enqueued_ids(client, job_queue) == {drifted.id}
+        assert await backfill_enqueued_ids(client, job_queue) == {stale.id}
 
     async def test_enqueues_orphaned_embedding_so_it_gets_pruned(
         self,
@@ -379,6 +379,6 @@ class TestBackfillReconciliation:
         test_book: Book,
     ) -> None:
         """An embedding outliving its source is work: the job deletes it."""
-        gone = await plant_indexed_highlight(db_session, test_book, "since deleted", deleted=True)
+        gone = await plant_embedded_highlight(db_session, test_book, "since deleted", deleted=True)
 
         assert await backfill_enqueued_ids(client, job_queue) == {gone.id}

@@ -3,7 +3,7 @@
 The global-search/related suite and the backfill suite both plant highlights, index
 them, and drive endpoints gated by the embeddings feature flag. Keeping that
 here stops the two files repeating each other -- and stops them drifting on what
-"an indexed highlight" means.
+"an embedded highlight" means.
 """
 
 import hashlib
@@ -34,7 +34,7 @@ ENABLED_TARGETS = (
 
 EMBEDDING_JOB_FUNCTION = "generate_content_embeddings"
 
-#: The model an "indexed" fixture is indexed under, and the one the gate below
+#: The model an "embedded" fixture is embedded under, and the one the gate below
 #: configures. One constant rather than whatever the ambient config happens to
 #: say: an embedding planted under a different model name is model-stale by
 #: definition, so plant and check have to agree or every fixture reads as stale.
@@ -99,7 +99,7 @@ def content_hash(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-async def index_highlight(
+async def embed_highlight(
     db: AsyncSession,
     book: Book,
     highlight: Highlight,
@@ -113,7 +113,7 @@ async def index_highlight(
     planted for content that does not exist.
 
     ``hashed_text`` overrides what the stored hash is taken over, so a caller can
-    simulate content that changed after it was indexed.
+    simulate content that changed after it was embedded.
     """
     settings = get_settings()
     db.add(
@@ -130,7 +130,7 @@ async def index_highlight(
     await db.commit()
 
 
-async def plant_indexed_highlight(
+async def plant_embedded_highlight(
     db: AsyncSession,
     book: Book,
     text: str,
@@ -148,11 +148,11 @@ async def plant_indexed_highlight(
         datetime_str=_HIGHLIGHT_DATETIME,
         deleted_at=datetime.now(UTC) if deleted else None,
     )
-    await index_highlight(db, book, highlight, vector=vector, hashed_text=hashed_text)
+    await embed_highlight(db, book, highlight, vector=vector, hashed_text=hashed_text)
     return highlight
 
 
-async def plant_indexed_note(
+async def plant_embedded_note(
     db: AsyncSession,
     user_id: int,
     title: str,
@@ -191,7 +191,7 @@ async def plant_indexed_note(
     return note
 
 
-async def plant_indexed_digest(
+async def plant_embedded_digest(
     db: AsyncSession,
     book: Book,
     chapter_name: str,
@@ -237,15 +237,15 @@ async def plant_indexed_digest(
 async def plant_one_of_each_type(
     db: AsyncSession, book: Book
 ) -> tuple[Highlight, Note, ChapterDigest]:
-    """Index one unit of every content type, fanned out along one arc of vectors.
+    """Embed one content unit of every content type, fanned out along one arc of vectors.
 
     Ranking is driven by the vectors alone, so the texts are arbitrary; what
     matters is that the three sort in the returned order against ``[1.0, 0.0]``
     and land in three different groups.
     """
-    highlight = await plant_indexed_highlight(db, book, "a highlight", vector=[1.0, 0.0])
-    note = await plant_indexed_note(db, book.user_id, "A Note", books=(book,), vector=[0.9, 0.1])
-    _, digest = await plant_indexed_digest(
+    highlight = await plant_embedded_highlight(db, book, "a highlight", vector=[1.0, 0.0])
+    note = await plant_embedded_note(db, book.user_id, "A Note", books=(book,), vector=[0.9, 0.1])
+    _, digest = await plant_embedded_digest(
         db, book, "Chapter One", chapter_number=1, vector=[0.8, 0.2]
     )
     return highlight, note, digest
@@ -277,7 +277,7 @@ async def push_highlights(
 async def get_search(client: AsyncClient, **params: PrimitiveData) -> Response:
     """GET /search with the feature flag forced on. Status not asserted."""
     with embeddings_enabled():
-        return await client.get("/api/v1/search", params={"q": "idea", **params})
+        return await client.get("/api/v1/search", params={"query_text": "idea", **params})
 
 
 async def search_groups(client: AsyncClient, **params: PrimitiveData) -> dict[str, Any]:
@@ -314,8 +314,8 @@ async def backfill_enqueued_ids(client: AsyncClient, queue: FakeJobQueue) -> set
     """Run a backfill and return the content ids it enqueued, across every slice.
 
     Also pins the invariant that the batch is sized to the number of *jobs*
-    enqueued -- one per slice, not one per unit -- so callers only have to assert
-    *which* units were picked up.
+    enqueued -- one per slice, not one per content unit -- so callers only have to assert
+    *which* content units were picked up.
     """
     with embeddings_enabled():
         response = await client.post("/api/v1/semantic/backfill")

@@ -4,21 +4,21 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
-import type { DigestSearchItem } from './digestSearchItem.ts';
-import type { HighlightSearchItem } from './highlightSearchItem.ts';
-import type { NoteSearchItem } from './noteSearchItem.ts';
+import type { DigestSearchMatch } from './digestSearchMatch.ts';
+import type { HighlightSearchMatch } from './highlightSearchMatch.ts';
+import type { NoteSearchMatch } from './noteSearchMatch.ts';
 
 /**
  * Matches ranked against the embeddings index, grouped by content type.
  *
- * Every group is present even when empty, and every item carries its score on
+ * Every group is present even when empty, and every match carries its score on
  * one scale, so a client can merge the groups back into a single ranked list.
  *
  * The whole of what ``GET /semantic/related`` answers, and the ranked half of
  * global search.
  */
 export interface RankedContentGroups {
-  highlights: HighlightSearchItem[];
-  notes: NoteSearchItem[];
-  digests: DigestSearchItem[];
+  highlights: HighlightSearchMatch[];
+  notes: NoteSearchMatch[];
+  digests: DigestSearchMatch[];
 }

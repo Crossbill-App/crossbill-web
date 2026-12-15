@@ -1,6 +1,6 @@
 """How embedding work is cut into jobs and handed to the queue as a tracked batch.
 
-Shared by the backfill and the live enqueuer so the slice size, the enqueue
+Shared by the backfill and embed on write so the slice size, the enqueue
 kwargs (a contract with ``generate_content_embeddings``) and the batch
 bookkeeping stay in one place. The two differ only in what to do when nothing
 lands, so this returns the batch and lets each caller read ``job_keys``.
@@ -48,7 +48,7 @@ async def enqueue_embedding_batch(
     unlikely to accept the next. Empty ``job_keys`` on the returned batch is the
     caller's signal that nothing landed.
 
-    ``batch_type`` separates the backfill from write-driven batches; see
+    ``batch_type`` separates the backfill from embed-on-write batches; see
     ``JobBatchType``. Saving the batch can raise, which is how the backfill's
     one-active-per-user constraint reaches its caller.
     """

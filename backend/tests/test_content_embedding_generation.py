@@ -18,7 +18,7 @@ from src.infrastructure.semantic.repositories.embedding_repository import Embedd
 from src.models import Book, Embedding, Highlight
 from tests.conftest import plant_highlight
 from tests.fakes import FakeEmbeddingClient
-from tests.semantic_helpers import TEST_MODEL_NAME, content_hash, plant_indexed_highlight
+from tests.semantic_helpers import TEST_MODEL_NAME, content_hash, plant_embedded_highlight
 
 PLANTED_VECTOR = [0.1, 0.2]
 FRESH_VECTOR = [0.3, 0.4]
@@ -77,7 +77,7 @@ class TestIdempotency:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        current = await plant_indexed_highlight(
+        current = await plant_embedded_highlight(
             db_session, test_book, "unchanged", vector=PLANTED_VECTOR
         )
 
@@ -93,11 +93,11 @@ class TestIdempotency:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        fresh = await plant_highlight(db_session, test_book, "never indexed")
+        fresh = await plant_highlight(db_session, test_book, "never embedded")
 
         await embed(use_case, fresh)
 
-        assert model.calls == [["never indexed"]]
+        assert model.calls == [["never embedded"]]
         row = (await db_session.execute(select(Embedding))).scalar_one()
         assert (row.highlight_id, row.book_id, list(row.embedding)) == (
             fresh.id,
@@ -105,7 +105,7 @@ class TestIdempotency:
             FRESH_VECTOR,
         )
         assert (row.content_hash, row.model_name) == (
-            content_hash("never indexed"),
+            content_hash("never embedded"),
             TEST_MODEL_NAME,
         )
 
@@ -116,7 +116,7 @@ class TestIdempotency:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        edited = await plant_indexed_highlight(
+        edited = await plant_embedded_highlight(
             db_session, test_book, "the edited text", hashed_text="the original text"
         )
 
@@ -128,12 +128,12 @@ class TestIdempotency:
     async def test_re_embeds_content_indexed_under_another_model(
         self, model: FakeEmbeddingClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        indexed = await plant_indexed_highlight(db_session, test_book, "same text")
+        embedded = await plant_embedded_highlight(db_session, test_book, "same text")
 
-        await embed(build_use_case(db_session, model, model_name="a-newer-model"), indexed)
+        await embed(build_use_case(db_session, model, model_name="a-newer-model"), embedded)
 
         assert model.calls == [["same text"]]
-        assert await stored_vectors(db_session) == {indexed.id: FRESH_VECTOR}
+        assert await stored_vectors(db_session) == {embedded.id: FRESH_VECTOR}
 
     async def test_deletes_the_embedding_of_deleted_content(
         self,
@@ -142,7 +142,7 @@ class TestIdempotency:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        gone = await plant_indexed_highlight(db_session, test_book, "since deleted", deleted=True)
+        gone = await plant_embedded_highlight(db_session, test_book, "since deleted", deleted=True)
 
         await embed(use_case, gone)
 
@@ -158,7 +158,7 @@ class TestSliceHandling:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """The point of the slice: N units cost one provider request, not N."""
+        """The point of the slice: N content units cost one provider request, not N."""
         vectors = {"text 1": [1.0, 0.0], "text 2": [0.0, 1.0], "text 3": [0.5, 0.5]}
         model.vectors = vectors
         slice_ = [await plant_highlight(db_session, test_book, text) for text in vectors]
@@ -177,10 +177,10 @@ class TestSliceHandling:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        """One stale unit must not pay to re-embed its current neighbours."""
-        first = await plant_indexed_highlight(db_session, test_book, "current one")
+        """One stale content unit must not pay to re-embed its current neighbours."""
+        first = await plant_embedded_highlight(db_session, test_book, "current one")
         stale = await plant_highlight(db_session, test_book, "stale")
-        last = await plant_indexed_highlight(db_session, test_book, "current two")
+        last = await plant_embedded_highlight(db_session, test_book, "current two")
 
         await embed(use_case, first, stale, last)
 
@@ -199,7 +199,7 @@ class TestSliceHandling:
         test_book: Book,
     ) -> None:
         """Orphan sweep and real work can arrive in one slice, and both happen."""
-        dead = await plant_indexed_highlight(db_session, test_book, "gone", deleted=True)
+        dead = await plant_embedded_highlight(db_session, test_book, "gone", deleted=True)
         alive = await plant_highlight(db_session, test_book, "alive")
 
         await embed(use_case, dead, alive)

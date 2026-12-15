@@ -15,7 +15,7 @@ class JobBatchType(StrEnum):
 
     Embedding work carries two: ``CONTENT_EMBEDDING`` for batches a write raises
     (a highlight Push), ``CONTENT_EMBEDDING_BACKFILL`` for the user-triggered
-    reconcile. Only the latter is limited to one active batch per user, so a
+    backfill. Only the latter is limited to one active batch per user, so a
     Push is never refused because a backfill is running.
     """
 

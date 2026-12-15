@@ -55,7 +55,7 @@ class TestFailureIsObservable:
     ) -> None:
         """A slice fails as a unit, so its ids are the only lead to the offender.
 
-        Without this, a slice that dies on one unembeddable unit says which batch
+        Without this, a slice that dies on one unembeddable content unit says which batch
         failed and nothing about which content caused it.
         """
         generate_use_case.execute.side_effect = RuntimeError("provider rejected the input")

@@ -1,7 +1,7 @@
 import { SearchBar } from '@/components/inputs/SearchBar.tsx';
 import { Box, type SxProps, type Theme } from '@mui/material';
 
-interface ContentSearchFieldProps {
+interface GlobalSearchFieldProps {
   value: string;
   /** Called with the submitted query text. Must be a stable callback. */
   onChange: (value: string) => void;
@@ -16,7 +16,7 @@ interface ContentSearchFieldProps {
 }
 
 /**
- * Search box for `useContentSearch`. Commit timing is `SearchBar`'s, shared
+ * Search box for `useGlobalSearch`. Commit timing is `SearchBar`'s, shared
  * with every other search field: Enter or blur, never per keystroke — which
  * also keeps half-typed queries out of the embedding calls.
  *
@@ -24,14 +24,14 @@ interface ContentSearchFieldProps {
  * about which features the server has. A caller whose search needs embeddings
  * wraps it in `EmbeddingFeature` itself.
  */
-export const ContentSearchField = ({
+export const GlobalSearchField = ({
   value,
   onChange,
   placeholder,
   sx,
   autoFocus,
   slotProps,
-}: ContentSearchFieldProps) => (
+}: GlobalSearchFieldProps) => (
   <Box>
     <SearchBar
       onSearch={onChange}

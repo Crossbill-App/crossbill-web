@@ -1,6 +1,6 @@
 {
   "rowTypes": {
-    "chapter": "Chapter",
+    "chapterDigest": "Chapter",
     "book": "Book"
   },
   "globalSearchResults": {

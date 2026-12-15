@@ -6,7 +6,7 @@
  */
 
 /**
- * A kind of natural-language unit that can be embedded.
+ * A type of natural-language content unit that can be embedded.
  */
 export type ContentType = (typeof ContentType)[keyof typeof ContentType];
 

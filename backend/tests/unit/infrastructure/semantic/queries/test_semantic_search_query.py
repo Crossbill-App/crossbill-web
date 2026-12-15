@@ -92,20 +92,20 @@ class TestNearest:
     ) -> None:
         await _seed_notes(db_session, {1: [1.0, 0.0], 2: [0.7, 0.7], 3: [0.0, 1.0]})
 
-        hits = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
+        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
 
-        assert [hit.content_id for hit in hits] == [1, 2, 3]
-        assert hits[0].score == pytest.approx(1.0)
-        assert hits[0].score >= hits[1].score >= hits[2].score
+        assert [match.content_id for match in matches] == [1, 2, 3]
+        assert matches[0].score == pytest.approx(1.0)
+        assert matches[0].score >= matches[1].score >= matches[2].score
 
     async def test_respects_limit(
         self, query: SemanticSearchQuery, db_session: AsyncSession
     ) -> None:
         await _seed_notes(db_session, {1: [1.0, 0.0], 2: [0.9, 0.1], 3: [0.0, 1.0]})
 
-        hits = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=2)
+        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=2)
 
-        assert [hit.content_id for hit in hits] == [1, 2]
+        assert [match.content_id for match in matches] == [1, 2]
 
     async def test_scopes_to_user(
         self, query: SemanticSearchQuery, db_session: AsyncSession
@@ -123,9 +123,9 @@ class TestNearest:
             user_id=OTHER_USER_ID,
         )
 
-        hits = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
+        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
 
-        assert [hit.content_id for hit in hits] == [1]
+        assert [match.content_id for match in matches] == [1]
 
     async def test_scopes_to_book(
         self, query: SemanticSearchQuery, db_session: AsyncSession
@@ -145,9 +145,9 @@ class TestNearest:
             db_session, content_type=ContentType.NOTE, content_id=2, vector=[1.0, 0.0], book_id=20
         )
 
-        hits = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=10, limit=10)
+        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=10, limit=10)
 
-        assert [hit.content_id for hit in hits] == [1]
+        assert [match.content_id for match in matches] == [1]
 
     async def test_excludes_the_given_unit(
         self, query: SemanticSearchQuery, db_session: AsyncSession
@@ -159,7 +159,7 @@ class TestNearest:
             db_session, content_type=ContentType.NOTE, content_id=1, vector=[0.9, 0.1]
         )
 
-        hits = await query.nearest(
+        matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
             book_id=None,
@@ -167,7 +167,9 @@ class TestNearest:
             exclude=(ContentType.HIGHLIGHT, 1),
         )
 
-        assert [(hit.content_type, hit.content_id) for hit in hits] == [(ContentType.NOTE, 1)]
+        assert [(match.content_type, match.content_id) for match in matches] == [
+            (ContentType.NOTE, 1)
+        ]
 
     async def test_filters_to_a_single_content_type(
         self, query: SemanticSearchQuery, db_session: AsyncSession
@@ -179,7 +181,7 @@ class TestNearest:
             db_session, content_type=ContentType.HIGHLIGHT, content_id=2, vector=[1.0, 0.0]
         )
 
-        hits = await query.nearest(
+        matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
             book_id=None,
@@ -187,7 +189,9 @@ class TestNearest:
             content_type=ContentType.NOTE,
         )
 
-        assert [(hit.content_type, hit.content_id) for hit in hits] == [(ContentType.NOTE, 1)]
+        assert [(match.content_type, match.content_id) for match in matches] == [
+            (ContentType.NOTE, 1)
+        ]
 
     async def test_scopes_notes_through_the_book_link_table(
         self, query: SemanticSearchQuery, db_session: AsyncSession
@@ -222,7 +226,7 @@ class TestNearest:
             linked_book_ids=(other.id,),
         )
 
-        hits = await query.nearest(
+        matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
             book_id=wanted.id,
@@ -230,7 +234,7 @@ class TestNearest:
             content_type=ContentType.NOTE,
         )
 
-        assert [hit.content_id for hit in hits] == [1]
+        assert [match.content_id for match in matches] == [1]
 
 
 class TestGetSubject:

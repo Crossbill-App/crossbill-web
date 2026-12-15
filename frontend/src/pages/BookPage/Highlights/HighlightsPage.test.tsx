@@ -205,7 +205,7 @@ test('composes date, search, tag, and label filters and shows the generic empty 
   );
 
   const screen = await renderApp({
-    path: '/book/1/highlights?search=filters&tagId=1&labelColor=yellow&from=2026-07-05&to=2026-07-05',
+    path: '/book/1/highlights?queryText=filters&tagId=1&labelColor=yellow&from=2026-07-05&to=2026-07-05',
   });
 
   await expect.element(screen.getByText('All filters match')).toBeVisible();

@@ -8,11 +8,11 @@
 /**
  * A matched chapter digest.
  *
- * ``id`` is the digest -- the unit that was embedded, and what ``score``
+ * ``id`` is the digest -- the content unit that was embedded, and what ``score``
  * belongs to. ``chapter_id`` is what ``/book/{book_id}/structure?chapterId=``
  * opens.
  */
-export interface DigestSearchItem {
+export interface DigestSearchMatch {
   score: number;
   id: number;
   book_id: number;

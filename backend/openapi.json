@@ -4961,7 +4961,7 @@
           "semantic"
         ],
         "summary": "Backfill Embeddings",
-        "description": "Enqueue an embedding batch for the user's content, optionally scoped to a book.\n\nAnswers 202 with the batch to poll through ``GET /jobs/batches/{id}``, or 200\nwith ``total_jobs`` 0 when everything is already indexed. The second is a\nnormal outcome of pressing backfill twice, which is why it is not a 4xx: a\ncaller cannot tell a rejected request from a satisfied one.\n\n409 when a backfill is already running -- ``GET /semantic/backfill/active``\nnames it, and cancelling it clears the way.",
+        "description": "Enqueue an embedding batch for the user's content, optionally scoped to a book.\n\nAnswers 202 with the batch to poll through ``GET /jobs/batches/{id}``, or 200\nwith ``total_jobs`` 0 when everything is already embedded. The second is a\nnormal outcome of pressing backfill twice, which is why it is not a 4xx: a\ncaller cannot tell a rejected request from a satisfied one.\n\n409 when a backfill is already running -- ``GET /semantic/backfill/active``\nnames it, and cancelling it clears the way.",
         "operationId": "backfill_embeddings",
         "security": [
           {
@@ -4998,7 +4998,7 @@
             }
           },
           "200": {
-            "description": "Everything was already indexed; no batch was created",
+            "description": "Everything was already embedded; no batch was created",
             "content": {
               "application/json": {
                 "schema": {
@@ -5064,7 +5064,7 @@
           "semantic"
         ],
         "summary": "Related Content",
-        "description": "Rank the user's embedded content by similarity to one already-indexed unit, its subject.\n\nThe ranked half of ``GET /search``'s body -- the same groups, with ``limit``\napplied per group, so one view can render either; only the unranked ``books``\nof a global search are missing. The subject is never among its own results,\nand every group is empty when the subject is not indexed.\n\nHeld to a higher similarity floor than global search: nobody asked for this\nlist, so a weak row costs more than a missing one. When the subject's\nneighbourhood genuinely spans the library, no single book may take more than\ntwo places in a group, which spreads the page instead of returning one\nbook's chapter-by-chapter neighbours. A subject whose only real neighbours\nare in its own book keeps them.",
+        "description": "Rank the user's embedded content by similarity to one already-embedded content unit, its subject.\n\nThe ranked half of ``GET /search``'s body -- the same groups, with ``limit``\napplied per group, so one view can render either; only the unranked ``books``\nof a global search are missing. The subject is never among its own results,\nand every group is empty when the subject is not embedded.\n\nHeld to a higher similarity floor than global search: nobody asked for this\nlist, so a weak row costs more than a missing one. When the subject's\nneighbourhood genuinely spans the library, no single book may take more than\ntwo places in a group, which spreads the page instead of returning one\nbook's chapter-by-chapter neighbours. A subject whose only real neighbours\nare in its own book keeps them.",
         "operationId": "related_content",
         "security": [
           {
@@ -5132,7 +5132,7 @@
           "search"
         ],
         "summary": "Global Search",
-        "description": "Search the user's library, grouped by content type.\n\nHighlights, notes and chapter digests are ranked by semantic similarity to\nthe query. ``limit`` applies per group, so no content type can crowd out\nanother. Every item in those groups carries its similarity score on one\nscale, and enough identifiers to open the highlight, note or chapter it came\nfrom.\n\nMatches below a similarity floor are dropped rather than replaced, so a\ngroup is short -- or empty -- when the library has nothing to say about the\nquery. Nearest-neighbour search would otherwise always answer with its top\n``limit``, however unrelated.\n\nBooks whose title or author contains the query ride on top of those groups,\nmatched by name rather than meaning, unranked and capped at five. A\n``book_id``-scoped search returns none, which makes that scope a purely\nsemantic read of one book's content.\n\nBooks need no vectors, so this read is not gated on the embeddings feature:\na server with no embedding provider answers the book matches and three\nempty groups.",
+        "description": "Search the user's library, grouped by content type.\n\nHighlights, notes and chapter digests are ranked by semantic similarity to\nthe query. ``limit`` applies per group, so no content type can crowd out\nanother. Every match in those groups carries its similarity score on one\nscale, and enough identifiers to open the highlight, note or chapter it came\nfrom.\n\nMatches below a similarity floor are dropped rather than replaced, so a\ngroup is short -- or empty -- when the library has nothing to say about the\nquery. Nearest-neighbour search would otherwise always answer with its top\n``limit``, however unrelated.\n\nBooks whose title or author contains the query ride on top of those groups,\nmatched by name rather than meaning, unranked and capped at five. A\n``book_id``-scoped search returns none, which makes that scope a purely\nsemantic read of one book's content.\n\nBooks need no vectors, so this read is not gated on the embeddings feature:\na server with no embedding provider answers the book matches and three\nempty groups.",
         "operationId": "global_search",
         "security": [
           {
@@ -5141,14 +5141,14 @@
         ],
         "parameters": [
           {
-            "name": "q",
+            "name": "query_text",
             "in": "query",
             "required": true,
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 1000,
-              "title": "Q"
+              "title": "Query Text"
             }
           },
           {
@@ -6168,7 +6168,7 @@
         "title": "BookReflectionUpdateRequest",
         "description": "Schema for upserting a book reflection (full replace).\n\nA note may serve only one role: one answer, or one entry in ``note_ids``."
       },
-      "BookSearchItem": {
+      "BookSearchMatch": {
         "properties": {
           "id": {
             "type": "integer",
@@ -6220,7 +6220,7 @@
           "cover_file",
           "cover_blurhash"
         ],
-        "title": "BookSearchItem",
+        "title": "BookSearchMatch",
         "description": "A book matched by its own title or author, so it carries no score."
       },
       "BookUpdateRequest": {
@@ -6912,7 +6912,7 @@
           "digest"
         ],
         "title": "ContentType",
-        "description": "A kind of natural-language unit that can be embedded."
+        "description": "A type of natural-language content unit that can be embedded."
       },
       "CreateAIChatSessionResponse": {
         "properties": {
@@ -7049,7 +7049,7 @@
         "title": "DigestQuestionResponse",
         "description": "Response schema for a digest question/answer pair."
       },
-      "DigestSearchItem": {
+      "DigestSearchMatch": {
         "properties": {
           "score": {
             "type": "number",
@@ -7127,8 +7127,8 @@
           "cover_file",
           "cover_blurhash"
         ],
-        "title": "DigestSearchItem",
-        "description": "A matched chapter digest.\n\n``id`` is the digest -- the unit that was embedded, and what ``score``\nbelongs to. ``chapter_id`` is what ``/book/{book_id}/structure?chapterId=``\nopens."
+        "title": "DigestSearchMatch",
+        "description": "A matched chapter digest.\n\n``id`` is the digest -- the content unit that was embedded, and what ``score``\nbelongs to. ``chapter_id`` is what ``/book/{book_id}/structure?chapterId=``\nopens."
       },
       "DueFlashcard": {
         "properties": {
@@ -8227,28 +8227,28 @@
         "properties": {
           "highlights": {
             "items": {
-              "$ref": "#/components/schemas/HighlightSearchItem"
+              "$ref": "#/components/schemas/HighlightSearchMatch"
             },
             "type": "array",
             "title": "Highlights"
           },
           "notes": {
             "items": {
-              "$ref": "#/components/schemas/NoteSearchItem"
+              "$ref": "#/components/schemas/NoteSearchMatch"
             },
             "type": "array",
             "title": "Notes"
           },
           "digests": {
             "items": {
-              "$ref": "#/components/schemas/DigestSearchItem"
+              "$ref": "#/components/schemas/DigestSearchMatch"
             },
             "type": "array",
             "title": "Digests"
           },
           "books": {
             "items": {
-              "$ref": "#/components/schemas/BookSearchItem"
+              "$ref": "#/components/schemas/BookSearchMatch"
             },
             "type": "array",
             "title": "Books"
@@ -8897,7 +8897,7 @@
         "title": "HighlightResponseBase",
         "description": "Base schema for Highlight response (without flashcards).\n\nUse this when you need highlight data but don't want nested flashcards."
       },
-      "HighlightSearchItem": {
+      "HighlightSearchMatch": {
         "properties": {
           "score": {
             "type": "number",
@@ -8994,7 +8994,7 @@
           "cover_file",
           "cover_blurhash"
         ],
-        "title": "HighlightSearchItem",
+        "title": "HighlightSearchMatch",
         "description": "A matched highlight, shaped for a highlight list row.\n\n``id`` opens the highlight view at\n``/book/{book_id}/highlights?highlightId={id}``."
       },
       "JobBatchResponse": {
@@ -9599,7 +9599,7 @@
         "title": "NoteLinkedTag",
         "description": "Lightweight summary of a tag linked to a note."
       },
-      "NoteSearchItem": {
+      "NoteSearchMatch": {
         "properties": {
           "score": {
             "type": "number",
@@ -9645,7 +9645,7 @@
           "body",
           "kind"
         ],
-        "title": "NoteSearchItem",
+        "title": "NoteSearchMatch",
         "description": "A matched note. ``books`` may be empty; a note need not link to any."
       },
       "NoteUpdateRequest": {
@@ -10055,21 +10055,21 @@
         "properties": {
           "highlights": {
             "items": {
-              "$ref": "#/components/schemas/HighlightSearchItem"
+              "$ref": "#/components/schemas/HighlightSearchMatch"
             },
             "type": "array",
             "title": "Highlights"
           },
           "notes": {
             "items": {
-              "$ref": "#/components/schemas/NoteSearchItem"
+              "$ref": "#/components/schemas/NoteSearchMatch"
             },
             "type": "array",
             "title": "Notes"
           },
           "digests": {
             "items": {
-              "$ref": "#/components/schemas/DigestSearchItem"
+              "$ref": "#/components/schemas/DigestSearchMatch"
             },
             "type": "array",
             "title": "Digests"
@@ -10082,7 +10082,7 @@
           "digests"
         ],
         "title": "RankedContentGroups",
-        "description": "Matches ranked against the embeddings index, grouped by content type.\n\nEvery group is present even when empty, and every item carries its score on\none scale, so a client can merge the groups back into a single ranked list.\n\nThe whole of what ``GET /semantic/related`` answers, and the ranked half of\nglobal search."
+        "description": "Matches ranked against the embeddings index, grouped by content type.\n\nEvery group is present even when empty, and every match carries its score on\none scale, so a client can merge the groups back into a single ranked list.\n\nThe whole of what ``GET /semantic/related`` answers, and the ranked half of\nglobal search."
       },
       "RatingPreviews": {
         "properties": {

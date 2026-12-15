@@ -1,6 +1,6 @@
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
-import { aBookHit, aDigestHit, aHighlightHit, aNoteHit } from '@tests/fixtures/search';
+import { aBookMatch, aDigestMatch, aHighlightMatch, aNoteMatch } from '@tests/fixtures/search';
 import { renderApp } from '@tests/harness/renderApp';
 import { atCompactViewport } from '@tests/harness/viewport';
 import { settingsWithEmbeddings } from '@tests/msw/auth';
@@ -31,7 +31,7 @@ test('with embeddings off, the app bar still finds books by name', async () => {
     settingsWithEmbeddings(false),
     ...handlers,
     ...globalSearchApi({
-      pragmatic: { books: [aBookHit({ id: 7, title: 'The Pragmatic Reader' })] },
+      pragmatic: { books: [aBookMatch({ id: 7, title: 'The Pragmatic Reader' })] },
     })
   );
 
@@ -57,14 +57,14 @@ const search = async (screen: Awaited<ReturnType<typeof renderApp>>, query: stri
 };
 
 /**
- * A single highlight hit wired to a book with a matching chapter, shared by
+ * A single highlight match wired to a book with a matching chapter, shared by
  * the desktop and mobile click-through tests.
  */
 const renderWithHighlightResult = () =>
   renderWithResults(
     {
       attention: {
-        highlights: [aHighlightHit({ id: 300, text: A_HIGHLIGHT })],
+        highlights: [aHighlightMatch({ id: 300, text: A_HIGHLIGHT })],
       },
     },
     aBookDetails({
@@ -75,9 +75,9 @@ const renderWithHighlightResult = () =>
 test('results from every type are ranked together, not grouped by type', async () => {
   const screen = await renderWithResults({
     attention: {
-      highlights: [aHighlightHit({ id: 300, score: 0.5, text: 'A middling highlight' })],
-      notes: [aNoteHit({ id: 100, score: 0.9, title: 'The best note' })],
-      digests: [aDigestHit({ id: 500, score: 0.7, summary: 'A decent chapter' })],
+      highlights: [aHighlightMatch({ id: 300, score: 0.5, text: 'A middling highlight' })],
+      notes: [aNoteMatch({ id: 100, score: 0.9, title: 'The best note' })],
+      digests: [aDigestMatch({ id: 500, score: 0.7, summary: 'A decent chapter' })],
     },
   });
 
@@ -97,10 +97,10 @@ test('the list is capped at ten rows after merging, not per type', async () => {
   const screen = await renderWithResults({
     attention: {
       highlights: Array.from({ length: 6 }, (_, index) =>
-        aHighlightHit({ id: 300 + index, score: 0.95 - index * 0.1, text: `Highlight ${index}` })
+        aHighlightMatch({ id: 300 + index, score: 0.95 - index * 0.1, text: `Highlight ${index}` })
       ),
       notes: Array.from({ length: 6 }, (_, index) =>
-        aNoteHit({ id: 100 + index, score: 0.9 - index * 0.1, title: `Note ${index}` })
+        aNoteMatch({ id: 100 + index, score: 0.9 - index * 0.1, title: `Note ${index}` })
       ),
     },
   });
@@ -120,11 +120,11 @@ test('the list is capped at ten rows after merging, not per type', async () => {
   await expect.element(screen.getByText('Showing top 10')).toBeVisible();
 });
 
-test('a book matched by name leads the list, whatever the ranked hits scored', async () => {
+test('a book matched by name leads the list, whatever the ranked matches scored', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [aBookHit({ id: 7, title: 'Deep Work', authors: 'Cal Newport' })],
-      highlights: [aHighlightHit({ id: 300, score: 0.99, text: 'A near-perfect highlight' })],
+      books: [aBookMatch({ id: 7, title: 'Deep Work', authors: 'Cal Newport' })],
+      highlights: [aHighlightMatch({ id: 300, score: 0.99, text: 'A near-perfect highlight' })],
     },
   });
 
@@ -137,12 +137,17 @@ test('a book matched by name leads the list, whatever the ranked hits scored', a
   await expect.element(rows.nth(1)).toMatchTextContent('A near-perfect highlight');
 });
 
+const TWO_BOOKS = [
+  aBookMatch({ id: 7, title: 'Deep Work' }),
+  aBookMatch({ id: 8, title: 'Shallow Work' }),
+];
+
 test('books sit above the ten-row cap, which the ranked rows alone fill', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [aBookHit({ id: 7, title: 'Deep Work' }), aBookHit({ id: 8, title: 'Shallow Work' })],
+      books: TWO_BOOKS,
       highlights: Array.from({ length: 12 }, (_, index) =>
-        aHighlightHit({ id: 300 + index, score: 0.95 - index * 0.01, text: `Highlight ${index}` })
+        aHighlightMatch({ id: 300 + index, score: 0.95 - index * 0.01, text: `Highlight ${index}` })
       ),
     },
   });
@@ -158,9 +163,9 @@ test('books sit above the ten-row cap, which the ranked rows alone fill', async 
 test('a list the books lengthen but the cap never touched claims no truncation', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [aBookHit({ id: 7, title: 'Deep Work' }), aBookHit({ id: 8, title: 'Shallow Work' })],
+      books: TWO_BOOKS,
       highlights: Array.from({ length: 3 }, (_, index) =>
-        aHighlightHit({ id: 300 + index, score: 0.9 - index * 0.01, text: `Highlight ${index}` })
+        aHighlightMatch({ id: 300 + index, score: 0.9 - index * 0.01, text: `Highlight ${index}` })
       ),
     },
   });
@@ -175,8 +180,8 @@ test('a note with no linked book is left out, having no page to open', async () 
   const screen = await renderWithResults({
     attention: {
       notes: [
-        aNoteHit({ id: 100, score: 0.9, title: 'Homeless note', books: [] }),
-        aNoteHit({ id: 101, score: 0.8, title: 'Linked note' }),
+        aNoteMatch({ id: 100, score: 0.9, title: 'Homeless note', books: [] }),
+        aNoteMatch({ id: 101, score: 0.8, title: 'Linked note' }),
       ],
     },
   });
@@ -195,7 +200,7 @@ test('a row with a cover renders it as an image from the covers endpoint', async
     ...coversApi(),
     ...globalSearchApi({
       attention: {
-        highlights: [aHighlightHit({ id: 300, cover_file: 'cover-one.jpg' })],
+        highlights: [aHighlightMatch({ id: 300, cover_file: 'cover-one.jpg' })],
       },
     })
   );
@@ -248,7 +253,7 @@ test('clicking a note row opens the note dialog on the book page', async () => {
   worker.use(
     settingsWithEmbeddings(true),
     ...handlers,
-    ...globalSearchApi({ attention: { notes: [aNoteHit({ id: 100, title: 'Ada Lovelace' })] } })
+    ...globalSearchApi({ attention: { notes: [aNoteMatch({ id: 100, title: 'Ada Lovelace' })] } })
   );
   const screen = await renderApp({ path: '/book/1' });
 
@@ -264,7 +269,7 @@ test('clicking a chapter row opens the chapter dialog on the book page', async (
   const screen = await renderWithResults(
     {
       attention: {
-        digests: [aDigestHit({ id: 500, chapter_id: 10, chapter_name: 'On Attention' })],
+        digests: [aDigestMatch({ id: 500, chapter_id: 10, chapter_name: 'On Attention' })],
       },
     },
     aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] })
@@ -280,7 +285,7 @@ test('clicking a chapter row opens the chapter dialog on the book page', async (
 
 test('clicking a book row opens that book and closes the dropdown', async () => {
   const screen = await renderWithResults({
-    attention: { books: [aBookHit({ id: 7, title: 'Deep Work' })] },
+    attention: { books: [aBookMatch({ id: 7, title: 'Deep Work' })] },
   });
 
   await search(screen, 'attention');
@@ -292,7 +297,7 @@ test('clicking a book row opens that book and closes the dropdown', async () => 
 
 test('Enter opens the row the arrow keys landed on', async () => {
   const screen = await renderWithResults({
-    attention: { books: [aBookHit({ id: 7, title: 'Deep Work' })] },
+    attention: { books: [aBookMatch({ id: 7, title: 'Deep Work' })] },
   });
 
   await search(screen, 'attention');
@@ -306,7 +311,7 @@ test('Enter opens the row the arrow keys landed on', async () => {
 
 test('Escape closes the dropdown and keeps the query, a second Escape clears it', async () => {
   const screen = await renderWithResults({
-    attention: { notes: [aNoteHit({ id: 100, title: 'Ada Lovelace' })] },
+    attention: { notes: [aNoteMatch({ id: 100, title: 'Ada Lovelace' })] },
   });
 
   await search(screen, 'attention');
@@ -324,7 +329,7 @@ test('Escape closes the dropdown and keeps the query, a second Escape clears it'
 
 test('tabbing away closes the dropdown instead of reopening it', async () => {
   const screen = await renderWithResults({
-    attention: { notes: [aNoteHit({ id: 100, title: 'Ada Lovelace' })] },
+    attention: { notes: [aNoteMatch({ id: 100, title: 'Ada Lovelace' })] },
   });
 
   await search(screen, 'attention');
@@ -343,7 +348,7 @@ test('tabbing away closes the dropdown instead of reopening it', async () => {
 
 test('arrowing down points aria-activedescendant at the first row', async () => {
   const screen = await renderWithResults({
-    attention: { notes: [aNoteHit({ id: 100, title: 'Ada Lovelace' })] },
+    attention: { notes: [aNoteMatch({ id: 100, title: 'Ada Lovelace' })] },
   });
 
   await search(screen, 'attention');
@@ -423,7 +428,7 @@ test('the field is focused when the mobile dialog opens, so the keyboard appears
 test('a query in the mobile dialog shows the same result rows as desktop', async () => {
   await atCompactViewport(async () => {
     const screen = await renderWithResults({
-      attention: { notes: [aNoteHit({ id: 100, title: 'Ada Lovelace' })] },
+      attention: { notes: [aNoteMatch({ id: 100, title: 'Ada Lovelace' })] },
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));

@@ -78,7 +78,7 @@ class HighlightDeleteUseCase:
 
         The delete has already committed by now, and the two are not one
         transaction, so a failure here must not fail the user's delete. Log it
-        and let the backfill sweep reconcile, as the enqueue seam does.
+        and let the backfill sweep them, as the enqueue seam does.
         """
         content_ids = [hid.value for hid in deleted_ids]
         try:

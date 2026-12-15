@@ -41,7 +41,7 @@ export const FlashcardsPage = () => {
   const { book, isDesktop, leftSidebarEl, rightSidebarEl, fabContainerEl } = useBookPage();
 
   const {
-    searchText,
+    queryText,
     selectedTagId,
     handleSearch,
     handleTagClick,
@@ -105,8 +105,8 @@ export const FlashcardsPage = () => {
     }
 
     // Filter by search (question or answer)
-    if (searchText) {
-      const lowerSearch = searchText.toLowerCase();
+    if (queryText) {
+      const lowerSearch = queryText.toLowerCase();
       result = result.filter(
         (fc) =>
           fc.question.toLowerCase().includes(lowerSearch) ||
@@ -115,7 +115,7 @@ export const FlashcardsPage = () => {
     }
 
     return result;
-  }, [allFlashcardsWithContext, selectedTagId, searchText]);
+  }, [allFlashcardsWithContext, selectedTagId, queryText]);
 
   // Group flashcards by chapter
   const flashcardChapters = useMemo((): FlashcardChapterData[] => {
@@ -161,7 +161,7 @@ export const FlashcardsPage = () => {
   }, [filteredFlashcards, isReversed, t]);
 
   const emptyState =
-    searchText || selectedTagId ? (
+    queryText || selectedTagId ? (
       <FilteredEmptyState
         message={t('flashcards.page.filteredEmpty')}
         onClearFilters={() => clearFilters()}
@@ -210,7 +210,7 @@ export const FlashcardsPage = () => {
           <SearchBar
             onSearch={handleSearch}
             placeholder={t('flashcards.page.searchPlaceholder')}
-            initialValue={searchText}
+            initialValue={queryText}
           />
         }
         count={{ value: filteredFlashcards.length, unit: 'flashcards' }}

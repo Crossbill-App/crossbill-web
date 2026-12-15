@@ -1,7 +1,7 @@
 import { aBookDetails, aChapter, aFlashcard } from '@tests/fixtures/book';
 import { aChapterDigest, aDigestQuestion } from '@tests/fixtures/digest';
 import { aNote } from '@tests/fixtures/notes';
-import { aDigestHit, aHighlightHit, aNoteHit } from '@tests/fixtures/search';
+import { aDigestMatch, aHighlightMatch, aNoteMatch } from '@tests/fixtures/search';
 import {
   expectQuestionEditedInTab,
   expectSuggestionAccepted,
@@ -44,7 +44,7 @@ const renderStructureWithAttentionMatch = async () => {
     ...globalSearchApi({
       attention: {
         digests: [
-          aDigestHit({ chapter_id: 11, chapter_name: 'Attention and memory', score: 0.72 }),
+          aDigestMatch({ chapter_id: 11, chapter_name: 'Attention and memory', score: 0.72 }),
         ],
       },
     }),
@@ -145,11 +145,11 @@ test('a search reveals a deeply-nested match and leaves the current-chapter indi
     ...globalSearchApi({
       deep: {
         digests: [
-          aDigestHit({ chapter_id: 12, chapter_name: 'Deep Topic', score: 0.5 }),
+          aDigestMatch({ chapter_id: 12, chapter_name: 'Deep Topic', score: 0.5 }),
           // Scored above "Deep Topic" so the top level re-sorts to [Part Two,
           // Part One] — the opposite of document order, which is what would
           // fool an index-based "next sibling" current-chapter check.
-          aDigestHit({ chapter_id: 20, chapter_name: 'Part Two', score: 0.9 }),
+          aDigestMatch({ chapter_id: 20, chapter_name: 'Part Two', score: 0.9 }),
         ],
       },
     }),
@@ -277,9 +277,9 @@ test('related content renders as one ranking across every content type', async (
   worker.use(
     settingsWithEmbeddings(true),
     ...relatedContentApi({
-      highlights: [aHighlightHit({ score: 0.71, text: 'A related highlight' })],
-      notes: [aNoteHit({ score: 0.83, title: 'A related note' })],
-      digests: [aDigestHit({ score: 0.5, chapter_id: 11, summary: 'A related chapter' })],
+      highlights: [aHighlightMatch({ score: 0.71, text: 'A related highlight' })],
+      notes: [aNoteMatch({ score: 0.83, title: 'A related note' })],
+      digests: [aDigestMatch({ score: 0.5, chapter_id: 11, summary: 'A related chapter' })],
     }),
     ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers
   );

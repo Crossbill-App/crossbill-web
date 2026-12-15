@@ -53,7 +53,7 @@ async def generate_content_embeddings(
     ``user_id`` is carried for symmetry with the other batch jobs and the
     ``after_process`` progress hook even though the use case does not need it.
 
-    ``batch_id`` is optional: a live enqueue on a single edit is one job, with
+    ``batch_id`` is optional: embed on write for a single edit is one job, with
     no progress to report against.
     """
     settings = get_settings()

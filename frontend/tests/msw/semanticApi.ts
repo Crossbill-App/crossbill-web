@@ -5,7 +5,7 @@ import { aJobBatch } from '../fixtures/jobs';
 const TERMINAL_STATUSES = ['completed', 'completed_with_errors', 'failed', 'cancelled'];
 
 interface SemanticApiState {
-  /** Jobs the next backfill request enqueues. 0 means everything is indexed. */
+  /** Jobs the next backfill request enqueues. 0 means everything is embedded. */
   pendingJobs: number;
   batch: JobBatchResponse | null;
 }

@@ -1,8 +1,8 @@
-"""Cross-module builder of embeddable text and the reconciliation query.
+"""Cross-module builder of embeddable text and the backfill query.
 
 This is the one sanctioned place where the ``semantic`` context reads other
 modules' ORM directly (ADR-0002): it turns a ``(ContentType, content_id)`` key
-into the text to embed, and enumerates the units the backfill must act on --
+into the text to embed, and enumerates the content units the backfill must act on --
 those whose stored embedding is missing, model-stale or content-stale, plus
 those whose embedding outlived its source row.
 """
@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.idempotency import is_current
-from src.application.semantic.protocols.content_source import EmbeddableContent, PendingUnit
+from src.application.semantic.protocols.content_source import EmbeddableContent, PendingContentUnit
 from src.application.semantic.protocols.embedding_repository import EmbeddingState
 from src.config import Settings
 from src.infrastructure.library.orm.book_model import Book as BookORM
@@ -30,11 +30,11 @@ from src.infrastructure.semantic.orm.embedding_model import Embedding as Embeddi
 
 #: Longest text sent to the embedding model, in characters.
 #:
-#: ADR-0002 asserts every unit fits ``bge-m3``'s 8K-token context and does not
+#: ADR-0002 asserts every content unit fits ``bge-m3``'s 8K-token context and does not
 #: chunk. Nothing enforced that: ``notes.body`` is an unbounded ``Text`` column
 #: with no length validation on the way in, so a long enough note is whatever
 #: the provider decides -- Ollama truncates quietly, OpenRouter is likelier to
-#: reject the request. A rejection is the expensive outcome, because a unit that
+#: reject the request. A rejection is the expensive outcome, because a content unit that
 #: cannot be embedded stays stale forever: every backfill picks it up again and
 #: spends a job and its retries on it.
 #:
@@ -42,8 +42,8 @@ from src.infrastructure.semantic.orm.embedding_model import Embedding as Embeddi
 #: Finnish/English, and Finnish tokenises far worse than English, so even at a
 #: pessimistic 2 characters per token this stays under half the context.
 #:
-#: The tail of an over-long unit is simply not indexed. That follows from the
-#: ADR's "one vector per unit" -- chunking is what would index it, and that was
+#: The tail of an over-long content unit is simply not embedded. That follows from the
+#: ADR's "one vector per content unit" -- chunking is what would embed it, and that was
 #: explicitly not adopted.
 MAX_EMBEDDABLE_CHARS = 8000
 
@@ -59,8 +59,8 @@ def _note_text(title: str, body: str) -> str:
 def _highlight_text(text: str) -> str:
     """Exists so the highlight path truncates in one place, like the other two.
 
-    Both the reconciliation scan and ``get_embeddable_many`` have to arrive at
-    the same string: they hash independently, and a unit whose two hashes differ
+    Both the backfill scan and ``get_embeddable_many`` have to arrive at
+    the same string: they hash independently, and a content unit whose two hashes differ
     is stale on every pass no matter how often it is embedded.
     """
     return _truncate(text)
@@ -85,14 +85,14 @@ class ContentSource:
     async def get_embeddable(
         self, content_type: ContentType, content_id: int
     ) -> EmbeddableContent | None:
-        """Build one unit's text. A special case of the bulk path, so the two cannot drift."""
+        """Build one content unit's text. A special case of the bulk path, so the two cannot drift."""
         found = await self.get_embeddable_many(content_type, [content_id])
         return found.get(content_id)
 
     async def get_embeddable_many(
         self, content_type: ContentType, content_ids: list[int]
     ) -> dict[int, EmbeddableContent]:
-        """Build the text of many units of one type, keyed by id; missing ids are simply absent."""
+        """Build the text of many content units of one type, keyed by id; missing ids are simply absent."""
         if not content_ids:
             return {}
         if content_type == ContentType.NOTE:
@@ -101,33 +101,33 @@ class ContentSource:
             return await self._highlights(content_ids)
         return await self._digests(content_ids)
 
-    async def find_units_needing_embedding(
+    async def find_content_units_needing_embedding(
         self, user_id: int, book_id: int | None
-    ) -> list[PendingUnit]:
-        items: list[PendingUnit] = []
-        items.extend(
+    ) -> list[PendingContentUnit]:
+        pending: list[PendingContentUnit] = []
+        pending.extend(
             await self._pending(
                 self._note_scope(user_id, book_id),
                 ContentType.NOTE,
                 lambda row: _note_text(row.title, row.body),
             )
         )
-        items.extend(
+        pending.extend(
             await self._pending(
                 self._highlight_scope(user_id, book_id),
                 ContentType.HIGHLIGHT,
                 lambda row: _highlight_text(row.text),
             )
         )
-        items.extend(
+        pending.extend(
             await self._pending(
                 self._digest_scope(user_id, book_id),
                 ContentType.DIGEST,
                 lambda row: _digest_text(row.summary, row.keypoints),
             )
         )
-        items.extend(await self._orphans(user_id, book_id))
-        return items
+        pending.extend(await self._orphans(user_id, book_id))
+        return pending
 
     async def _notes(self, content_ids: list[int]) -> dict[int, EmbeddableContent]:
         # Columns, not entities: selecting the mapped class drags in its
@@ -273,7 +273,7 @@ class ContentSource:
         The staleness decision itself happens in Python, not SQL: ``content_hash``
         is a SHA-256 over text assembled in application code, and there is no
         portable way to recompute it in both Postgres and SQLite. So this selects
-        the state and lets ``_is_stale`` compare it.
+        the state and lets ``_needs_embedding`` compare it.
         """
         return stmt.add_columns(
             EmbeddingORM.id.label("embedding_id"),
@@ -282,8 +282,8 @@ class ContentSource:
             EmbeddingORM.content_hash.label("stored_content_hash"),
         ).outerjoin(EmbeddingORM, CONTENT_KEYS[content_type] == id_column)
 
-    def _is_stale(self, row: Row[Any], text: str) -> bool:
-        """The ADR-0002 spine: missing, model-drifted, or content-drifted.
+    def _needs_embedding(self, row: Row[Any], text: str) -> bool:
+        """The ADR-0002 spine: missing, or stale against the model or the content.
 
         Scope is deliberately not compared: a note whose book links changed with
         its text untouched would keep a stale ``book_id`` forever. Unreachable
@@ -304,15 +304,15 @@ class ContentSource:
         stmt: Select[Any],
         content_type: ContentType,
         to_text: Callable[[Row[Any]], str],
-    ) -> list[PendingUnit]:
+    ) -> list[PendingContentUnit]:
         rows = (await self.db.execute(stmt)).all()
         return [
-            PendingUnit(content_type=content_type, content_id=row.content_id)
+            PendingContentUnit(content_type=content_type, content_id=row.content_id)
             for row in rows
-            if self._is_stale(row, to_text(row))
+            if self._needs_embedding(row, to_text(row))
         ]
 
-    async def _orphans(self, user_id: int, book_id: int | None) -> list[PendingUnit]:
+    async def _orphans(self, user_id: int, book_id: int | None) -> list[PendingContentUnit]:
         """Embeddings left behind by a deleted highlight.
 
         Only a highlight can strand one. Notes and digests are hard-deleted
@@ -320,7 +320,7 @@ class ContentSource:
         race ordering: the FK check takes ``FOR KEY SHARE`` on the referenced
         row, so a concurrent DELETE either waits for the insert and then
         cascades it, or wins and the insert fails on the FK -- leaving the retry
-        to find ``None`` and delete. Sweeping them too meant an unindexed
+        to find ``None`` and delete. Sweeping them too meant an unembedded
         anti-join across all of the user's notes and digests, per backfill,
         hunting rows that cannot exist.
 
@@ -329,7 +329,7 @@ class ContentSource:
         flight across ``embed()`` re-inserts a row for content just deleted, and
         for a cleanup that failed outright.
 
-        Handing these back as pending units is enough to prune them: the job's
+        Handing these back as pending content units is enough to prune them: the job's
         ``get_embeddable`` returns ``None`` and the existing "source missing ->
         delete_for" branch removes the row. No separate delete path needed.
         """
@@ -344,6 +344,6 @@ class ContentSource:
             stmt = stmt.where(EmbeddingORM.book_id == book_id)
         ids = (await self.db.execute(stmt)).scalars().all()
         return [
-            PendingUnit(content_type=ContentType.HIGHLIGHT, content_id=content_id)
+            PendingContentUnit(content_type=ContentType.HIGHLIGHT, content_id=content_id)
             for content_id in ids
         ]

@@ -54,10 +54,10 @@ def register_search_tools(server: FastMCP, client: CrossbillClient) -> None:
         of search_library's response - the same groups, with the limit applied per
         group, minus the books it matches by name. The subject never appears among
         its own results, and every group is empty when the subject has not been
-        indexed yet.
+        embedded yet.
 
         Args:
-            content_type: Kind of the subject: "note", "highlight" or "digest"
+            content_type: Content type of the subject: "note", "highlight" or "digest"
             content_id: The ID of the subject
             limit: Maximum items per content type, not overall (1-100, default 10)
         """

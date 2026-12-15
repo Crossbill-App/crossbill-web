@@ -3,7 +3,7 @@ import { parseDateSearchParam } from '@/pages/BookPage/common/highlightDates.ts'
 import { createFileRoute } from '@tanstack/react-router';
 
 type HighlightsSearch = {
-  search?: string;
+  queryText?: string;
   tagId?: number;
   labelColor?: string;
   highlightId?: number;
@@ -14,7 +14,7 @@ type HighlightsSearch = {
 export const Route = createFileRoute('/book/$bookId/highlights')({
   component: HighlightsPage,
   validateSearch: (search: Record<string, unknown>): HighlightsSearch => ({
-    search: (search.search as string | undefined) || undefined,
+    queryText: (search.queryText as string | undefined) || undefined,
     tagId: (search.tagId as number | undefined) || undefined,
     labelColor: (search.labelColor as string | undefined) || undefined,
     highlightId: (search.highlightId as number | undefined) || undefined,

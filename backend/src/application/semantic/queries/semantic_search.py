@@ -15,7 +15,7 @@ from src.application.semantic.content_type import ContentType
 
 
 @dataclass(frozen=True)
-class SemanticSearchHit:
+class SemanticSearchMatch:
     """One nearest-neighbour match, before its source text is hydrated."""
 
     content_type: ContentType
@@ -26,7 +26,7 @@ class SemanticSearchHit:
 
 @dataclass(frozen=True)
 class SubjectEmbedding:
-    """The stored vector of the unit a related search ranks against, and its book.
+    """The stored vector of the content unit a related search ranks against, and its book.
 
     ``book_id`` rides along because the ranking rules need it to tell a
     neighbour in the same book from one elsewhere in the library, and asking for
@@ -51,11 +51,11 @@ class SemanticSearchQueryProtocol(Protocol):
         limit: int,
         content_type: ContentType | None = None,
         exclude: tuple[ContentType, int] | None = None,
-    ) -> list[SemanticSearchHit]:
+    ) -> list[SemanticSearchMatch]:
         """Rank the user's embeddings by similarity to ``embedding``, most similar first.
 
-        ``content_type`` narrows the scan to one kind of unit; ``None`` scans
-        every kind. The grouped search runs one scan per type so no type can
+        ``content_type`` narrows the scan to one type of content unit; ``None`` scans
+        every type. The grouped search runs one scan per type so no type can
         crowd the others out of a single ranked page.
         """
         ...
@@ -63,5 +63,5 @@ class SemanticSearchQueryProtocol(Protocol):
     async def get_subject(
         self, *, content_type: ContentType, content_id: int, user_id: int
     ) -> SubjectEmbedding | None:
-        """Return a content unit's stored vector and book, or ``None`` if it is not indexed."""
+        """Return a content unit's stored vector and book, or ``None`` if it is not embedded."""
         ...

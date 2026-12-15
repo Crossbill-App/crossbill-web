@@ -13,7 +13,7 @@ interface MetadataRowProps {
 /**
  * The app's one metadata line: values joined by a middot, muted. Every row of
  * secondary facts — a highlight's date and page, a session's times, a book's
- * counts, a search hit's provenance — goes through here, so they cannot drift
+ * counts, a search match's provenance — goes through here, so they cannot drift
  * into separate separators and weights again.
  */
 export const MetadataRow = ({ items, variant = 'body2', noWrap, sx }: MetadataRowProps) => {

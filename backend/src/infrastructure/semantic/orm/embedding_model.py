@@ -21,7 +21,7 @@ from src.infrastructure.semantic.dimensions import EMBEDDING_DIMENSIONS
 
 
 class Embedding(Base):
-    """A dense vector for one content unit, keyed by that unit's own foreign key.
+    """A dense vector for one content unit, keyed by that content unit's own foreign key.
 
     The ``vector`` column only exists on Postgres (pgvector); the test suite runs
     on SQLite, which has no such type, so it degrades to JSON there — the same
@@ -40,7 +40,7 @@ class Embedding(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     # The content key: exactly one is set, and which one says what the row
-    # embeds. Each cascades, so deleting the unit deletes its embedding.
+    # embeds. Each cascades, so deleting the content unit deletes its embedding.
     note_id: Mapped[int | None] = mapped_column(
         ForeignKey("notes.id", ondelete="CASCADE"), nullable=True
     )

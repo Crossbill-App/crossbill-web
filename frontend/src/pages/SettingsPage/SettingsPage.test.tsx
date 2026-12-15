@@ -9,7 +9,7 @@ import { userEvent } from 'vitest/browser';
 
 type Screen = Awaited<ReturnType<typeof renderApp>>;
 
-const RUN_BUTTON = 'Index library';
+const RUN_BUTTON = 'Embed library';
 // One poll interval plus room for the request itself.
 const POLL_TIMEOUT = 8000;
 
@@ -33,13 +33,13 @@ test('starting a backfill shows its progress and reports completion', async () =
 
   await clickRun(screen);
 
-  await expect.element(screen.getByText('Indexing (0/4)')).toBeVisible();
+  await expect.element(screen.getByText('Embedding (0/4)')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: RUN_BUTTON })).toBeDisabled();
 
   advance({ completed_jobs: 4, status: 'completed' });
 
   await expect
-    .element(screen.getByRole('alert').filter({ hasText: 'Library indexed' }), {
+    .element(screen.getByRole('alert').filter({ hasText: 'Library embedded' }), {
       timeout: POLL_TIMEOUT,
     })
     .toBeVisible();
@@ -53,24 +53,24 @@ test('a backfill already running when the page loads is shown and can be cancell
 
   const screen = await renderSettings(handlers);
 
-  await expect.element(screen.getByText('Indexing (3/10)')).toBeVisible();
+  await expect.element(screen.getByText('Embedding (3/10)')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: RUN_BUTTON })).toBeDisabled();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Cancel indexing' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel embedding' }));
 
   await expectRunReady(screen);
-  expect(screen.getByText('Indexing (3/10)').elements()).toHaveLength(0);
+  expect(screen.getByText('Embedding (3/10)').elements()).toHaveLength(0);
   expect(state.batch?.status).toBe('cancelled');
 });
 
-test('an already indexed library reports that there was nothing to embed', async () => {
+test('an already embedded library reports that there was nothing to embed', async () => {
   const { handlers } = semanticApi({ pendingJobs: 0 });
 
   const screen = await renderSettings(handlers);
   await clickRun(screen);
 
   await expect
-    .element(screen.getByRole('alert').filter({ hasText: 'already indexed' }))
+    .element(screen.getByRole('alert').filter({ hasText: 'already embedded' }))
     .toBeVisible();
   await expectRunReady(screen);
 });
@@ -87,7 +87,7 @@ test('a failed start reports the error and leaves the button ready', async () =>
   await clickRun(screen);
 
   await expect
-    .element(screen.getByRole('alert').filter({ hasText: 'Failed to start indexing' }))
+    .element(screen.getByRole('alert').filter({ hasText: 'Failed to start embedding' }))
     .toBeVisible();
   await expectRunReady(screen);
 });

@@ -1,4 +1,4 @@
-import { ContentSearchField } from '@/components/search/ContentSearchField.tsx';
+import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
 import { GLOBAL_SEARCH_INSET_X } from '@/components/search/globalSearchLayout.ts';
 import { GlobalSearchResults } from '@/components/search/GlobalSearchResults.tsx';
 import {
@@ -6,7 +6,7 @@ import {
   rowLinkProps,
   toGlobalSearchRows,
 } from '@/components/search/globalSearchRows.ts';
-import { useContentSearch } from '@/components/search/useContentSearch.ts';
+import { useGlobalSearch } from '@/components/search/useGlobalSearch.ts';
 import { CloseIcon, SearchIcon } from '@/theme/Icons.tsx';
 import {
   Box,
@@ -49,7 +49,7 @@ const RESULTS_PER_TYPE = 10;
  * Global search over every book, in the app bar.
  *
  * The query lives here rather than in the URL: each route validates its own
- * search params, so a global `q` would mean editing every `validateSearch` and
+ * search params, so a global `queryText` would mean editing every `validateSearch` and
  * navigating on every submit — a steep price for a dropdown of ten rows.
  *
  * Below the `md` breakpoint the app bar has no room for a field, so a search
@@ -66,8 +66,8 @@ export const GlobalSearch = () => {
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
-  const [query, setQuery] = useState('');
-  // Closing keeps the query: the user scans the list, opens one hit, and comes
+  const [queryText, setQueryText] = useState('');
+  // Closing keeps the query: the user scans the list, opens one match, and comes
   // back for the next without retyping.
   const [isDismissed, setIsDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -85,13 +85,13 @@ export const GlobalSearch = () => {
   }
 
   const handleSearch = useCallback((value: string) => {
-    setQuery(value);
+    setQueryText(value);
     setIsDismissed(false);
     setActiveIndex(-1);
   }, []);
 
-  const { results, isFetching, isError, hasQuery } = useContentSearch({
-    query,
+  const { results, isFetching, isError, hasQuery } = useGlobalSearch({
+    queryText,
     limit: RESULTS_PER_TYPE,
     requiresEmbeddings: false,
   });
@@ -172,8 +172,8 @@ export const GlobalSearch = () => {
             sx={{ px: GLOBAL_SEARCH_INSET_X, py: 2, display: 'flex', alignItems: 'center', gap: 1 }}
           >
             <Box sx={{ flex: 1 }}>
-              <ContentSearchField
-                value={query}
+              <GlobalSearchField
+                value={queryText}
                 onChange={handleSearch}
                 placeholder={t('common.placeholders.search')}
                 autoFocus
@@ -240,8 +240,8 @@ export const GlobalSearch = () => {
           mx: 'auto',
         }}
       >
-        <ContentSearchField
-          value={query}
+        <GlobalSearchField
+          value={queryText}
           onChange={handleSearch}
           placeholder={t('common.placeholders.search')}
           sx={appBarFieldSx}
