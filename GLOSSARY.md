@@ -211,7 +211,8 @@ _Avoid_: finished chapter, completed chapter
 Crossbill declining to store something a reader sent, for a lasting reason it
 logs: a Reading Session with no Page View or too little Reading Time; a Page
 View that cannot be placed, whose times cannot be right, or that no Reading
-Session can take; a Highlight that cannot be placed. Of what a reader sends
+Session can take; a Highlight that cannot be placed; a Flashcard Review or
+suspend for a flashcard that is gone or suspended. Of what a reader sends
 together, the rest is still stored. A Duplicate is not a Refusal.
 _Avoid_: drop, reject, skip
 
@@ -286,11 +287,17 @@ for review by spaced repetition. Its _origin_ says whether the user wrote it
 (_generated_). The origin is fixed when the card is created.
 _Avoid_: card, quiz item, cloze
 
+**Flashcard Suggestion**:
+A question and answer Crossbill generated for a highlight, a chapter or a
+note, not yet saved. The user saves it, which makes it a Flashcard, or rejects
+it.
+_Avoid_: proposal, draft flashcard
+
 **Flashcard Review**:
-One grading of a flashcard — _again_, _hard_, _good_ or _easy_ — at the time
+One rating of a flashcard — _again_, _hard_, _good_ or _easy_ — at the time
 the user gave it. A flashcard's schedule follows from its reviews alone, in the
 order they were given, whatever order they arrive in.
-_Avoid_: repetition, answer, attempt
+_Avoid_: repetition, answer, attempt, grade
 
 **Due Flashcard**:
 An active flashcard Crossbill wants reviewed now: either its scheduled review
