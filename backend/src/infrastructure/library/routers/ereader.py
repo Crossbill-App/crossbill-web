@@ -51,7 +51,7 @@ router = APIRouter(
 def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
     return EreaderBookMetadata(
         book_id=metadata.book_id,
-        bookname=metadata.title,
+        title=metadata.title,
         authors=metadata.authors,
         cover_file=metadata.cover_file,
         cover_blurhash=metadata.cover_blurhash,
@@ -97,7 +97,7 @@ async def upload_ereader_book(
 
 
 @router.get(
-    "/books/{client_book_id}",
+    "/books/{ereader_book_id}",
     response_model=EreaderBookMetadata,
     status_code=status.HTTP_200_OK,
 )
@@ -118,7 +118,7 @@ async def get_book_metadata(
         use_case: GetEreaderMetadataUseCase injected via dependency container
 
     Returns:
-        EreaderBookMetadata with book_id, bookname, author, cover_file, cover_blurhash
+        EreaderBookMetadata with book_id, title, authors, cover_file, cover_blurhash
 
     Raises:
         BookNotFoundError: If no book has this E-reader Book ID (answers 404)
@@ -128,7 +128,7 @@ async def get_book_metadata(
 
 
 @router.get(
-    "/books/{client_book_id}/digest",
+    "/books/{ereader_book_id}/digests",
     response_model=CollectionResponse[EreaderChapterDigestItem],
     status_code=status.HTTP_200_OK,
 )
@@ -179,7 +179,7 @@ async def get_ereader_book_digests(
 
 
 @router.get(
-    "/books/{client_book_id}/highlights",
+    "/books/{ereader_book_id}/highlights",
     response_model=CollectionResponse[EreaderHighlightItem],
     status_code=status.HTTP_200_OK,
 )
@@ -221,11 +221,11 @@ async def get_ereader_book_highlights(
                 start_xpoint=item.start_xpoint,
                 end_xpoint=item.end_xpoint,
                 datetime=item.datetime,
-                datetime_updated=item.datetime_updated,
+                ereader_updated_at=item.ereader_updated_at,
                 chapter_number=item.chapter_number,
                 chapter_name=item.chapter_name,
-                device_color=item.color,
-                device_style=item.drawing_style,
+                color=item.color,
+                drawing_style=item.drawing_style,
                 highlight_note=item.highlight_note,
                 origin_device_id=item.origin_device_id,
             )

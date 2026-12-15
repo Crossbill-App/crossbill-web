@@ -71,8 +71,4 @@ class EreaderFlashcardReviewsRequest(BaseModel):
 
 class EreaderFlashcardReviewsResponse(BaseModel):
     applied: int = Field(..., description="Items recorded, re-sent duplicates included")
-    refused: int = Field(
-        ...,
-        serialization_alias="ignored",
-        description="Items for a flashcard that is gone or suspended",
-    )
+    refused: int = Field(..., description="Items for a flashcard that is gone or suspended")

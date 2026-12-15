@@ -76,14 +76,12 @@ class HighlightPushItem(HighlightBase):
     color: str | None = Field(
         None, description="The Colour, under KOReader's name for it (e.g. 'gray', 'yellow')"
     )
-    drawer: str | None = Field(
+    drawing_style: str | None = Field(
         None,
         description="The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')",
     )
-    highlight_note: str | None = Field(
-        None, validation_alias="note", description="The Highlight Note typed on the e-reader"
-    )
-    datetime_updated: EreaderDatetime | None = Field(
+    highlight_note: str | None = Field(None, description="The Highlight Note typed on the e-reader")
+    ereader_updated_at: EreaderDatetime | None = Field(
         None,
         description=(
             "When the highlight was last edited on the e-reader, on that e-reader's own "
@@ -91,7 +89,7 @@ class HighlightPushItem(HighlightBase):
             "when e-readers disagree."
         ),
     )
-    is_new: bool = Field(
+    revive: bool = Field(
         False,
         description=(
             "True when the e-reader created this highlight after its last pull, so the "
@@ -200,9 +198,8 @@ class HighlightPushRequest(BaseModel):
         None, description="Identifier of the device the highlights come from"
     )
     highlights: list[HighlightPushItem] = Field(..., description="List of highlights to push")
-    ids_to_withhold: list[Annotated[int, Field(ge=0)]] = Field(
+    withheld_ids: list[Annotated[int, Field(ge=0)]] = Field(
         default_factory=list,
-        validation_alias="removed_ids",
         description=(
             "IDs of highlights the reader deleted on the e-reader. They are withheld "
             "from every e-reader's pull and kept whole on the web. Unknown, foreign "
@@ -215,7 +212,7 @@ class HighlightPushResponse(BaseModel):
     """Schema for the response to a Push of highlights."""
 
     highlights_created: int = Field(..., ge=0, description="Number of highlights created")
-    highlights_skipped: int = Field(
+    highlights_duplicate: int = Field(
         ...,
         ge=0,
         description="Number of Duplicates: highlights of text the book already has a highlight of",
@@ -223,7 +220,6 @@ class HighlightPushResponse(BaseModel):
     highlights_withheld: int = Field(
         ...,
         ge=0,
-        serialization_alias="highlights_removed",
         description="Number of highlights this request withheld from e-readers",
     )
     highlights_refused: int = Field(

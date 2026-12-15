@@ -59,11 +59,11 @@ class TestEreaderBookUpload:
         epub_bytes: bytes,
         storage_dir: Path,
     ) -> None:
-        response = await upload(plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID)
+        response = await upload(plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID)
 
         assert response.status_code == status.HTTP_200_OK, response.text
         body = response.json()
-        assert body["bookname"] == "Uploaded Book"
+        assert body["title"] == "Uploaded Book"
 
         stored = await plugin_client.get(f"/api/v1/ereader/books/{METADATA_EREADER_BOOK_ID}")
         assert stored.json()["book_id"] == body["book_id"]
@@ -75,9 +75,9 @@ class TestEreaderBookUpload:
         epub_bytes: bytes,
         storage_dir: Path,
     ) -> None:
-        first = await upload(plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID)
+        first = await upload(plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID)
 
-        second = await upload(plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID)
+        second = await upload(plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID)
 
         assert second.status_code == status.HTTP_200_OK, second.text
         assert second.json()["book_id"] == first.json()["book_id"]
@@ -90,7 +90,7 @@ class TestEreaderBookUpload:
         epub_bytes: bytes,
         storage_dir: Path,
     ) -> None:
-        response = await upload(plugin_client, epub_bytes, client_book_id=SENT_EREADER_BOOK_ID)
+        response = await upload(plugin_client, epub_bytes, ereader_book_id=SENT_EREADER_BOOK_ID)
 
         row = await db_session.get(models.Book, response.json()["book_id"])
         assert row is not None
@@ -106,7 +106,7 @@ class TestEreaderBookUpload:
         storage_dir: Path,
     ) -> None:
         response = await upload(
-            plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID, page_count="312"
+            plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID, page_count="312"
         )
 
         details = await client.get(f"/api/v1/books/{response.json()['book_id']}")
@@ -130,7 +130,7 @@ class TestEreaderBookUpload:
         )
         theirs_id = theirs.id
 
-        response = await upload(plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID)
+        response = await upload(plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID)
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] != theirs_id
@@ -152,7 +152,7 @@ class TestEreaderBookUpload:
         )
         winner_id = winner.id
 
-        response = await upload(plugin_client, epub_bytes, client_book_id=METADATA_EREADER_BOOK_ID)
+        response = await upload(plugin_client, epub_bytes, ereader_book_id=METADATA_EREADER_BOOK_ID)
 
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json()["book_id"] == winner_id
@@ -167,7 +167,7 @@ class TestRejectedEreaderUploads:
         db_session: AsyncSession,
         storage_dir: Path,
     ) -> None:
-        response = await upload(plugin_client, b"garbage bytes", client_book_id="some-book")
+        response = await upload(plugin_client, b"garbage bytes", ereader_book_id="some-book")
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert await book_count(db_session) == 0

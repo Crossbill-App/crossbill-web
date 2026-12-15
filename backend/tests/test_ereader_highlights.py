@@ -24,10 +24,10 @@ async def _push(
     highlights: list[dict[str, Any]],
     device_id: str | None = None,
 ) -> None:
-    payload: dict[str, Any] = {"client_book_id": ereader_book_id, "highlights": highlights}
+    payload: dict[str, Any] = {"ereader_book_id": ereader_book_id, "highlights": highlights}
     if device_id is not None:
         payload["device_id"] = device_id
-    response = await plugin_client.post("/api/v1/highlights/sync", json=payload)
+    response = await plugin_client.post("/api/v1/highlights/push", json=payload)
     assert response.status_code == 200, response.text
     assert response.json()["highlights_created"] == len(highlights)
 
@@ -54,12 +54,12 @@ async def test_returns_pushed_highlights_with_device_fields(
             {
                 "text": "Edited on the device",
                 "datetime": "2024-01-15 14:30:22",
-                "datetime_updated": "2024-01-16 09:05:00",
+                "ereader_updated_at": "2024-01-16 09:05:00",
                 "start_xpoint": "/body/DocFragment[1]/body/div[1]/p[4]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42",
                 "color": "yellow",
-                "drawer": "lighten",
-                "note": "Come back to this",
+                "drawing_style": "lighten",
+                "highlight_note": "Come back to this",
             },
             {
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
@@ -84,30 +84,30 @@ async def test_returns_pushed_highlights_with_device_fields(
         "start_xpoint",
         "end_xpoint",
         "datetime",
-        "datetime_updated",
+        "ereader_updated_at",
         "chapter_number",
         "chapter_name",
-        "device_color",
-        "device_style",
-        "note",
+        "color",
+        "drawing_style",
+        "highlight_note",
         "origin_device_id",
     }
     # The device's own spelling, which is how it recognises the highlight as its own
     assert edited["start_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text().0"
     assert edited["end_xpoint"] == "/body/DocFragment[1]/body/div[1]/p[4]/text()[1].42"
     assert edited["datetime"] == "2024-01-15 14:30:22"
-    assert edited["datetime_updated"] == "2024-01-16 09:05:00"
-    assert edited["note"] == "Come back to this"
-    assert edited["device_color"] == "yellow"
-    assert edited["device_style"] == "lighten"
+    assert edited["ereader_updated_at"] == "2024-01-16 09:05:00"
+    assert edited["highlight_note"] == "Come back to this"
+    assert edited["color"] == "yellow"
+    assert edited["drawing_style"] == "lighten"
     assert edited["origin_device_id"] == "Kobo Clara"
 
     assert unedited["start_xpoint"] == "/body/DocFragment[1]/body/div/p[1]/text().0"
-    assert unedited["note"] is None
+    assert unedited["highlight_note"] is None
     # Never edited on the device, so it has no edit time of its own.
-    assert unedited["datetime_updated"] is None
+    assert unedited["ereader_updated_at"] is None
     # Pushed without a colour or a drawing style, so it took the defaults.
-    assert (unedited["device_color"], unedited["device_style"]) == ("gray", "lighten")
+    assert (unedited["color"], unedited["drawing_style"]) == ("gray", "lighten")
 
 
 async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
@@ -123,7 +123,7 @@ async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
                 "start_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().0",
                 "end_xpoint": "/body/DocFragment[1]/body/div/p[1]/text().10",
                 "color": "fuchsia",
-                "drawer": "sparkles",
+                "drawing_style": "sparkles",
             }
         ],
     )
@@ -131,7 +131,7 @@ async def test_a_colour_koreader_does_not_know_comes_back_as_it_was_sent(
     response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
 
     (item,) = response.json()["items"]
-    assert (item["device_color"], item["device_style"]) == ("fuchsia", "sparkles")
+    assert (item["color"], item["drawing_style"]) == ("fuchsia", "sparkles")
 
 
 async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
@@ -155,7 +155,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
                 "start_xpoint": start,
                 "end_xpoint": end,
                 "color": "yellow",
-                "drawer": "lighten",
+                "drawing_style": "lighten",
             }
         ],
     )
@@ -170,7 +170,7 @@ async def test_a_web_edit_keeps_the_xpoints_the_device_sent(
 
     response = await plugin_client.get("/api/v1/ereader/books/client-pull/highlights")
     (item,) = response.json()["items"]
-    assert (item["device_color"], item["device_style"]) == ("red", "lighten")
+    assert (item["color"], item["drawing_style"]) == ("red", "lighten")
     assert (item["start_xpoint"], item["end_xpoint"]) == (start, end)
 
 

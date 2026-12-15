@@ -214,16 +214,16 @@ async def remade_on_the_e_reader(
     _: AsyncClient, plugin_client: AsyncClient, book: models.Book
 ) -> None:
     response = await plugin_client.post(
-        "/api/v1/highlights/sync",
+        "/api/v1/highlights/push",
         json={
-            "client_book_id": EREADER_BOOK_ID,
+            "ereader_book_id": EREADER_BOOK_ID,
             "highlights": [
                 {
                     "start_xpoint": QUOTE_START,
                     "end_xpoint": QUOTE_END,
                     "text": QUOTE,
                     "datetime": "2026-03-01 09:00:00",
-                    "is_new": True,
+                    "revive": True,
                 }
             ],
         },

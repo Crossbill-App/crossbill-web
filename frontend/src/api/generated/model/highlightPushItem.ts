@@ -29,11 +29,11 @@ export interface HighlightPushItem {
   /** The Colour, under KOReader's name for it (e.g. 'gray', 'yellow') */
   color?: string | null;
   /** The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout') */
-  drawer?: string | null;
+  drawing_style?: string | null;
   /** The Highlight Note typed on the e-reader */
-  note?: string | null;
+  highlight_note?: string | null;
   /** When the highlight was last edited on the e-reader, on that e-reader's own clock; absent until the highlight is first edited. The newest edit wins when e-readers disagree. */
-  datetime_updated?: string | null;
+  ereader_updated_at?: string | null;
   /** True when the e-reader created this highlight after its last pull, so the server can tell a revival from a stale echo. A Duplicate of a Withheld highlight, or of one deleted in Crossbill, brings that highlight back when it is set; one sent without it leaves it gone. */
-  is_new?: boolean;
+  revive?: boolean;
 }

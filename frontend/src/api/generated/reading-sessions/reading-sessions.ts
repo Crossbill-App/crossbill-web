@@ -63,7 +63,7 @@ export const pushReadingSessions = (
   signal?: AbortSignal
 ) => {
   return axiosInstance<ReadingSessionPushResponse>({
-    url: `/api/v1/reading_sessions/sync`,
+    url: `/api/v1/reading_sessions/push`,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     data: readingSessionPushRequest,

@@ -446,7 +446,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -467,7 +467,7 @@
         }
       }
     },
-    "/api/v1/ereader/books/{client_book_id}": {
+    "/api/v1/ereader/books/{ereader_book_id}": {
       "get": {
         "tags": [
           "ereader"
@@ -482,12 +482,12 @@
         ],
         "parameters": [
           {
-            "name": "client_book_id",
+            "name": "ereader_book_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Client Book Id"
+              "title": "Ereader Book Id"
             }
           },
           {
@@ -526,7 +526,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -547,7 +547,7 @@
         }
       }
     },
-    "/api/v1/ereader/books/{client_book_id}/digest": {
+    "/api/v1/ereader/books/{ereader_book_id}/digests": {
       "get": {
         "tags": [
           "ereader"
@@ -562,12 +562,12 @@
         ],
         "parameters": [
           {
-            "name": "client_book_id",
+            "name": "ereader_book_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Client Book Id"
+              "title": "Ereader Book Id"
             }
           },
           {
@@ -606,7 +606,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -627,7 +627,7 @@
         }
       }
     },
-    "/api/v1/ereader/books/{client_book_id}/highlights": {
+    "/api/v1/ereader/books/{ereader_book_id}/highlights": {
       "get": {
         "tags": [
           "ereader"
@@ -642,12 +642,12 @@
         ],
         "parameters": [
           {
-            "name": "client_book_id",
+            "name": "ereader_book_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Client Book Id"
+              "title": "Ereader Book Id"
             }
           },
           {
@@ -686,7 +686,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -707,7 +707,7 @@
         }
       }
     },
-    "/api/v1/ereader/books/{client_book_id}/flashcards": {
+    "/api/v1/ereader/books/{ereader_book_id}/flashcards": {
       "get": {
         "tags": [
           "ereader"
@@ -722,12 +722,12 @@
         ],
         "parameters": [
           {
-            "name": "client_book_id",
+            "name": "ereader_book_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Client Book Id"
+              "title": "Ereader Book Id"
             }
           },
           {
@@ -766,7 +766,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -847,7 +847,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -904,13 +904,13 @@
         }
       }
     },
-    "/api/v1/highlights/sync": {
+    "/api/v1/highlights/push": {
       "post": {
         "tags": [
           "highlights"
         ],
         "summary": "Push Highlights",
-        "description": "Store a Push of one book's highlights from an e-reader.\n\nAdds highlights to the book its E-reader Book ID names, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``removed_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``is_new`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
+        "description": "Store a Push of one book's highlights from an e-reader.\n\nAdds highlights to the book its E-reader Book ID names, with automatic deduplication.\nDuplicates are identified by book and highlighted text alone: a highlight's\ntimestamps say when the e-reader made and edited it, and take no part in\ndeciding whether it is the same highlight.\n\n``withheld_ids`` carries the highlights the reader deleted on the e-reader:\nthey are withheld from every e-reader's pull and stay whole on the web.\n\nA highlight flagged ``revive`` was created on the e-reader after its last\npull, so a duplicate of a Withheld or deleted highlight is a deliberate\nre-highlight and brings that highlight back.",
         "operationId": "push_highlights",
         "security": [
           {
@@ -964,7 +964,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -1116,7 +1116,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Delete highlights from a book.\n\nThis marks the highlights as deleted and keeps their rows, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``is_new``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
+        "description": "Delete highlights from a book.\n\nThis marks the highlights as deleted and keeps their rows, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``revive``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -1677,7 +1677,7 @@
         }
       }
     },
-    "/api/v1/reading_sessions/sync": {
+    "/api/v1/reading_sessions/push": {
       "post": {
         "tags": [
           "reading_sessions"
@@ -1737,7 +1737,7 @@
                   "detail": {
                     "code": "client_upgrade_required",
                     "client": "koreader-plugin",
-                    "min_supported_version": "0.18.1",
+                    "min_supported_version": "0.19.0",
                     "received_version": "0.15.0",
                     "update_url": "https://github.com/Crossbill-App/koreader-plugin"
                   }
@@ -5446,11 +5446,11 @@
             "contentMediaType": "application/octet-stream",
             "title": "Epub"
           },
-          "client_book_id": {
+          "ereader_book_id": {
             "type": "string",
             "maxLength": 255,
             "minLength": 1,
-            "title": "Client Book Id"
+            "title": "Ereader Book Id"
           },
           "page_count": {
             "anyOf": [
@@ -5468,7 +5468,7 @@
         "type": "object",
         "required": [
           "epub",
-          "client_book_id"
+          "ereader_book_id"
         ],
         "title": "Body_upload_ereader_book"
       },
@@ -7305,12 +7305,12 @@
             "title": "Book Id",
             "description": "Internal book ID"
           },
-          "bookname": {
+          "title": {
             "type": "string",
-            "title": "Bookname",
+            "title": "Title",
             "description": "Book title"
           },
-          "author": {
+          "authors": {
             "anyOf": [
               {
                 "type": "string"
@@ -7319,7 +7319,7 @@
                 "type": "null"
               }
             ],
-            "title": "Author",
+            "title": "Authors",
             "description": "Book authors, one per line"
           },
           "cover_file": {
@@ -7350,7 +7350,7 @@
         "type": "object",
         "required": [
           "book_id",
-          "bookname"
+          "title"
         ],
         "title": "EreaderBookMetadata",
         "description": "Schema for the basic information an e-reader gets about a book in the library."
@@ -7536,16 +7536,16 @@
             "title": "Applied",
             "description": "Items recorded, re-sent duplicates included"
           },
-          "ignored": {
+          "refused": {
             "type": "integer",
-            "title": "Ignored",
+            "title": "Refused",
             "description": "Items for a flashcard that is gone or suspended"
           }
         },
         "type": "object",
         "required": [
           "applied",
-          "ignored"
+          "refused"
         ],
         "title": "EreaderFlashcardReviewsResponse"
       },
@@ -7619,7 +7619,7 @@
             "type": "string",
             "title": "Datetime"
           },
-          "datetime_updated": {
+          "ereader_updated_at": {
             "anyOf": [
               {
                 "type": "string"
@@ -7628,7 +7628,7 @@
                 "type": "null"
               }
             ],
-            "title": "Datetime Updated"
+            "title": "Ereader Updated At"
           },
           "chapter_number": {
             "anyOf": [
@@ -7652,7 +7652,7 @@
             ],
             "title": "Chapter Name"
           },
-          "device_color": {
+          "color": {
             "anyOf": [
               {
                 "type": "string"
@@ -7661,9 +7661,9 @@
                 "type": "null"
               }
             ],
-            "title": "Device Color"
+            "title": "Color"
           },
-          "device_style": {
+          "drawing_style": {
             "anyOf": [
               {
                 "type": "string"
@@ -7672,9 +7672,9 @@
                 "type": "null"
               }
             ],
-            "title": "Device Style"
+            "title": "Drawing Style"
           },
-          "note": {
+          "highlight_note": {
             "anyOf": [
               {
                 "type": "string"
@@ -7683,7 +7683,7 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Highlight Note"
           },
           "origin_device_id": {
             "anyOf": [
@@ -7704,16 +7704,16 @@
           "start_xpoint",
           "end_xpoint",
           "datetime",
-          "datetime_updated",
+          "ereader_updated_at",
           "chapter_number",
           "chapter_name",
-          "device_color",
-          "device_style",
-          "note",
+          "color",
+          "drawing_style",
+          "highlight_note",
           "origin_device_id"
         ],
         "title": "EreaderHighlightItem",
-        "description": "A single highlight as the e-reader receives it back.\n\n``datetime_updated`` is when it was last edited on an e-reader, null until it\nhas been. ``device_color``, ``device_style`` and ``note`` are the highlight's\nColour, Drawing Style and Highlight Note, under the names released plugins read."
+        "description": "A single highlight as the e-reader receives it back.\n\n``ereader_updated_at`` is when it was last edited on an e-reader, null until it\nhas been."
       },
       "FeatureFlags": {
         "properties": {
@@ -8651,7 +8651,7 @@
             "title": "Color",
             "description": "The Colour, under KOReader's name for it (e.g. 'gray', 'yellow')"
           },
-          "drawer": {
+          "drawing_style": {
             "anyOf": [
               {
                 "type": "string"
@@ -8660,10 +8660,10 @@
                 "type": "null"
               }
             ],
-            "title": "Drawer",
+            "title": "Drawing Style",
             "description": "The Drawing Style, under KOReader's name for it (e.g. 'lighten', 'strikeout')"
           },
-          "note": {
+          "highlight_note": {
             "anyOf": [
               {
                 "type": "string"
@@ -8672,10 +8672,10 @@
                 "type": "null"
               }
             ],
-            "title": "Note",
+            "title": "Highlight Note",
             "description": "The Highlight Note typed on the e-reader"
           },
-          "datetime_updated": {
+          "ereader_updated_at": {
             "anyOf": [
               {
                 "type": "string",
@@ -8685,12 +8685,12 @@
                 "type": "null"
               }
             ],
-            "title": "Datetime Updated",
+            "title": "Ereader Updated At",
             "description": "When the highlight was last edited on the e-reader, on that e-reader's own clock; absent until the highlight is first edited. The newest edit wins when e-readers disagree."
           },
-          "is_new": {
+          "revive": {
             "type": "boolean",
-            "title": "Is New",
+            "title": "Revive",
             "description": "True when the e-reader created this highlight after its last pull, so the server can tell a revival from a stale echo. A Duplicate of a Withheld highlight, or of one deleted in Crossbill, brings that highlight back when it is set; one sent without it leaves it gone.",
             "default": false
           }
@@ -8707,11 +8707,11 @@
       },
       "HighlightPushRequest": {
         "properties": {
-          "client_book_id": {
+          "ereader_book_id": {
             "type": "string",
             "maxLength": 255,
             "minLength": 1,
-            "title": "Client Book Id",
+            "title": "Ereader Book Id",
             "description": "The E-reader Book ID: the id the e-reader names the book by"
           },
           "device_id": {
@@ -8735,19 +8735,19 @@
             "title": "Highlights",
             "description": "List of highlights to push"
           },
-          "removed_ids": {
+          "withheld_ids": {
             "items": {
               "type": "integer",
               "minimum": 0.0
             },
             "type": "array",
-            "title": "Removed Ids",
+            "title": "Withheld Ids",
             "description": "IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent Push is harmless."
           }
         },
         "type": "object",
         "required": [
-          "client_book_id",
+          "ereader_book_id",
           "highlights"
         ],
         "title": "HighlightPushRequest",
@@ -8761,16 +8761,16 @@
             "title": "Highlights Created",
             "description": "Number of highlights created"
           },
-          "highlights_skipped": {
+          "highlights_duplicate": {
             "type": "integer",
             "minimum": 0.0,
-            "title": "Highlights Skipped",
+            "title": "Highlights Duplicate",
             "description": "Number of Duplicates: highlights of text the book already has a highlight of"
           },
-          "highlights_removed": {
+          "highlights_withheld": {
             "type": "integer",
             "minimum": 0.0,
-            "title": "Highlights Removed",
+            "title": "Highlights Withheld",
             "description": "Number of highlights this request withheld from e-readers"
           },
           "highlights_refused": {
@@ -8783,8 +8783,8 @@
         "type": "object",
         "required": [
           "highlights_created",
-          "highlights_skipped",
-          "highlights_removed",
+          "highlights_duplicate",
+          "highlights_withheld",
           "highlights_refused"
         ],
         "title": "HighlightPushResponse",
@@ -10292,27 +10292,27 @@
       },
       "ReadingSessionPushRequest": {
         "properties": {
-          "client_book_id": {
+          "ereader_book_id": {
             "type": "string",
             "maxLength": 255,
             "minLength": 1,
-            "title": "Client Book Id",
+            "title": "Ereader Book Id",
             "description": "The E-reader Book ID: the id the e-reader names the book by"
           },
-          "sessions": {
+          "reading_sessions": {
             "items": {
               "$ref": "#/components/schemas/ReadingSessionPushItem"
             },
             "type": "array",
             "minItems": 1,
-            "title": "Sessions",
+            "title": "Reading Sessions",
             "description": "List of Reading Sessions for this book"
           }
         },
         "type": "object",
         "required": [
-          "client_book_id",
-          "sessions"
+          "ereader_book_id",
+          "reading_sessions"
         ],
         "title": "ReadingSessionPushRequest",
         "description": "Schema for a Push of one book's Reading Sessions from KOReader."
@@ -10335,9 +10335,9 @@
             "description": "Number of Reading Sessions created",
             "default": 0
           },
-          "skipped_duplicate_count": {
+          "duplicate_count": {
             "type": "integer",
-            "title": "Skipped Duplicate Count",
+            "title": "Duplicate Count",
             "description": "Number of Duplicates: Reading Sessions already stored",
             "default": 0
           },

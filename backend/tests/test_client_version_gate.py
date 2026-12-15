@@ -26,7 +26,7 @@ from tests.conftest import create_test_book
 
 CLIENT_HEADER = "X-Crossbill-Client"
 PLUGIN = "koreader-plugin"
-MIN_VERSION = "0.18.1"
+MIN_VERSION = "0.19.0"
 UPGRADE_REQUIRED_CODE = "client_upgrade_required"
 UPDATE_URL = "https://github.com/Crossbill-App/koreader-plugin"
 
@@ -38,23 +38,23 @@ EREADER_BOOK_ID = "gated-book"
 GATED_ROUTES: list[tuple[str, str]] = [
     ("POST", "/api/v1/ereader/books"),
     ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}"),
-    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/digest"),
+    ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/digests"),
     ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/highlights"),
     ("GET", f"/api/v1/ereader/books/{EREADER_BOOK_ID}/flashcards"),
     ("POST", "/api/v1/ereader/flashcard_reviews"),
-    ("POST", "/api/v1/highlights/sync"),
-    ("POST", "/api/v1/reading_sessions/sync"),
+    ("POST", "/api/v1/highlights/push"),
+    ("POST", "/api/v1/reading_sessions/push"),
 ]
 
 # The same surface as route templates, which is how the app describes itself.
 EXPECTED_GATED_OPERATIONS = {
-    (method, path.replace(EREADER_BOOK_ID, "{client_book_id}")) for method, path in GATED_ROUTES
+    (method, path.replace(EREADER_BOOK_ID, "{ereader_book_id}")) for method, path in GATED_ROUTES
 }
 
 HTTP_METHODS = {"GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE"}
 
 HIGHLIGHT_PUSH = {
-    "client_book_id": EREADER_BOOK_ID,
+    "ereader_book_id": EREADER_BOOK_ID,
     "highlights": [
         {
             "start_xpoint": "/body/DocFragment[1]/body/p[1]/text().0",
@@ -66,8 +66,8 @@ HIGHLIGHT_PUSH = {
 }
 
 SESSION_PUSH = {
-    "client_book_id": EREADER_BOOK_ID,
-    "sessions": [
+    "ereader_book_id": EREADER_BOOK_ID,
+    "reading_sessions": [
         {
             "start_time": "2026-01-15T10:00:00Z",
             "end_time": "2026-01-15T11:00:00Z",
@@ -144,7 +144,7 @@ async def test_every_gated_route_rejects_a_client_that_names_none(
 async def test_highlight_push_writes_nothing_for_a_client_that_names_none(
     client: AsyncClient, db_session: AsyncSession, gated_book: models.Book
 ) -> None:
-    response = await client.post("/api/v1/highlights/sync", json=HIGHLIGHT_PUSH)
+    response = await client.post("/api/v1/highlights/push", json=HIGHLIGHT_PUSH)
 
     assert response.status_code == status.HTTP_426_UPGRADE_REQUIRED, response.text
     stored = await db_session.execute(select(models.Highlight))
@@ -154,7 +154,7 @@ async def test_highlight_push_writes_nothing_for_a_client_that_names_none(
 async def test_reading_session_push_writes_nothing_for_a_client_that_names_none(
     client: AsyncClient, db_session: AsyncSession, gated_book: models.Book
 ) -> None:
-    response = await client.post("/api/v1/reading_sessions/sync", json=SESSION_PUSH)
+    response = await client.post("/api/v1/reading_sessions/push", json=SESSION_PUSH)
 
     assert response.status_code == status.HTTP_426_UPGRADE_REQUIRED, response.text
     stored = await db_session.execute(select(models.ReadingSession))
@@ -185,8 +185,8 @@ async def test_an_outdated_plugin_is_turned_away_before_it_authenticates(
 @pytest.mark.parametrize(
     "version",
     [
-        # The last plugin to skip a pulled highlight that does not say it is placeable.
-        "0.18.0",
+        # The last plugin to send the wire names this server no longer reads.
+        "0.18.1",
         # Below the minimum numerically, above it lexicographically.
         "0.9.0",
     ],
@@ -207,10 +207,10 @@ async def test_version_below_the_minimum_is_rejected(
     "version",
     [
         "banana",
-        "v0.18.1",
+        "v0.19.0",
         # A lenient parse would read two parts as newer than the minimum.
         "1.2",
-        "0.18.1-beta.1",
+        "0.19.0-beta.1",
         "",
     ],
 )
@@ -254,7 +254,7 @@ async def test_a_header_that_names_no_client_is_rejected(
     assert response.json() == expected_body(received_version=None)
 
 
-@pytest.mark.parametrize("version", [MIN_VERSION, "0.18.2", "1.0.0"])
+@pytest.mark.parametrize("version", [MIN_VERSION, "0.19.1", "1.0.0"])
 async def test_version_at_or_above_the_minimum_is_served(
     client: AsyncClient, gated_book: models.Book, version: str
 ) -> None:
@@ -264,7 +264,7 @@ async def test_version_at_or_above_the_minimum_is_served(
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json()["bookname"] == "Gated Book"
+    assert response.json()["title"] == "Gated Book"
 
 
 async def test_client_we_have_no_requirement_for_is_served(
@@ -277,7 +277,7 @@ async def test_client_we_have_no_requirement_for_is_served(
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json()["bookname"] == "Gated Book"
+    assert response.json()["title"] == "Gated Book"
 
 
 async def test_ungated_endpoint_serves_a_client_that_names_none(

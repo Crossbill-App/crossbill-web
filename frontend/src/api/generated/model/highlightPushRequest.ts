@@ -15,7 +15,7 @@ export interface HighlightPushRequest {
    * @minLength 1
    * @maxLength 255
    */
-  client_book_id: string;
+  ereader_book_id: string;
   /** Identifier of the device the highlights come from */
   device_id?: string | null;
   /** List of highlights to push */
@@ -24,5 +24,5 @@ export interface HighlightPushRequest {
    * IDs of highlights the reader deleted on the e-reader. They are withheld from every e-reader's pull and kept whole on the web. Unknown, foreign and already withheld IDs are ignored, so a re-sent Push is harmless.
    * @items.minimum 0
    */
-  removed_ids?: number[];
+  withheld_ids?: number[];
 }

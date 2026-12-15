@@ -114,9 +114,7 @@ class EreaderBookMetadata(BaseModel):
     """Schema for the basic information an e-reader gets about a book in the library."""
 
     book_id: int = Field(..., description="Internal book ID")
-    bookname: str = Field(..., description="Book title")
-    authors: str | None = Field(
-        None, serialization_alias="author", description="Book authors, one per line"
-    )
+    title: str = Field(..., description="Book title")
+    authors: str | None = Field(None, description="Book authors, one per line")
     cover_file: str | None = Field(None, description="Cover image filename (UUID.jpg) or null")
     cover_blurhash: str | None = Field(None, description="Blurhash string for cover placeholder")

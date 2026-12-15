@@ -177,7 +177,7 @@ class TestPushFlashcardReviews:
 
         outcome = await push(plugin_client, review(flashcard, "easy", T))
 
-        assert outcome == {"applied": 1, "ignored": 0}
+        assert outcome == {"applied": 1, "refused": 0}
         row = await stored(db_session, flashcard)
         assert row.last_review is not None
         assert as_aware(row.last_review) == T
@@ -192,7 +192,7 @@ class TestPushFlashcardReviews:
 
         resent = await push(plugin_client, review(flashcard, "good", T))
 
-        assert resent == {"applied": 1, "ignored": 0}
+        assert resent == {"applied": 1, "refused": 0}
         assert await due_of(db_session, flashcard) == first_due
         assert await review_count(db_session, flashcard) == 1
 
@@ -221,7 +221,7 @@ class TestPushFlashcardReviews:
 
         outcome = await push(plugin_client, suspend(flashcard))
 
-        assert outcome == {"applied": 1, "ignored": 0}
+        assert outcome == {"applied": 1, "refused": 0}
         assert (await stored(db_session, flashcard)).status == "suspended"
         assert (await fetched(plugin_client))["flashcards"] == []
 
@@ -249,7 +249,7 @@ class TestPushFlashcardReviews:
             review(mine, "good", T),
         )
 
-        assert outcome == {"applied": 1, "ignored": 4}
+        assert outcome == {"applied": 1, "refused": 4}
         their_row = await stored(db_session, theirs)
         assert (their_row.status, their_row.due) == ("active", None)
         assert await review_count(db_session, suspended) == 0

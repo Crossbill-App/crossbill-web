@@ -63,7 +63,7 @@ def _build_chapter_schema(chapter: SearchChapterView) -> ChapterWithHighlights:
 
 # Gated per route: only the KOReader plugin pushes, the rest serves the web app.
 @router.post(
-    "/highlights/sync",
+    "/highlights/push",
     response_model=HighlightPushResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_koreader_plugin)],
@@ -84,10 +84,10 @@ async def push_highlights(
     timestamps say when the e-reader made and edited it, and take no part in
     deciding whether it is the same highlight.
 
-    ``removed_ids`` carries the highlights the reader deleted on the e-reader:
+    ``withheld_ids`` carries the highlights the reader deleted on the e-reader:
     they are withheld from every e-reader's pull and stay whole on the web.
 
-    A highlight flagged ``is_new`` was created on the e-reader after its last
+    A highlight flagged ``revive`` was created on the e-reader after its last
     pull, so a duplicate of a Withheld or deleted highlight is a deliberate
     re-highlight and brings that highlight back.
 
@@ -109,11 +109,11 @@ async def push_highlights(
             start_xpoint=h.start_xpoint,
             end_xpoint=h.end_xpoint,
             color=h.color,
-            drawing_style=h.drawer,
+            drawing_style=h.drawing_style,
             datetime=h.datetime,
-            datetime_updated=h.datetime_updated,
+            ereader_updated_at=h.ereader_updated_at,
             highlight_note=h.highlight_note,
-            is_new=h.is_new,
+            revive=h.revive,
         )
         for h in request.highlights
     ]
@@ -123,12 +123,12 @@ async def push_highlights(
         highlights=highlights,
         user_id=current_user.id.value,
         device_id=request.device_id,
-        ids_to_withhold=request.ids_to_withhold,
+        ids_to_withhold=request.withheld_ids,
     )
 
     return HighlightPushResponse(
         highlights_created=result.created,
-        highlights_skipped=result.duplicates,
+        highlights_duplicate=result.duplicates,
         highlights_withheld=result.withheld,
         highlights_refused=result.refused,
     )
@@ -195,7 +195,7 @@ async def delete_highlights(
 
     This marks the highlights as deleted and keeps their rows, and
     deletes their bookmarks and flashcards. A Push does not recreate a deleted
-    highlight unless the e-reader sends it flagged ``is_new``, which brings the
+    highlight unless the e-reader sends it flagged ``revive``, which brings the
     highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
     left out of the count.
 

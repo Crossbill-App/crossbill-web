@@ -8,9 +8,8 @@
 /**
  * A single highlight as the e-reader receives it back.
  *
- * ``datetime_updated`` is when it was last edited on an e-reader, null until it
- * has been. ``device_color``, ``device_style`` and ``note`` are the highlight's
- * Colour, Drawing Style and Highlight Note, under the names released plugins read.
+ * ``ereader_updated_at`` is when it was last edited on an e-reader, null until it
+ * has been.
  */
 export interface EreaderHighlightItem {
   id: number;
@@ -18,11 +17,11 @@ export interface EreaderHighlightItem {
   start_xpoint: string;
   end_xpoint: string;
   datetime: string;
-  datetime_updated: string | null;
+  ereader_updated_at: string | null;
   chapter_number: number | null;
   chapter_name: string | null;
-  device_color: string | null;
-  device_style: string | null;
-  note: string | null;
+  color: string | null;
+  drawing_style: string | null;
+  highlight_note: string | null;
   origin_device_id: string | null;
 }

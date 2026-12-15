@@ -12,9 +12,9 @@ export interface EreaderBookMetadata {
   /** Internal book ID */
   book_id: number;
   /** Book title */
-  bookname: string;
+  title: string;
   /** Book authors, one per line */
-  author?: string | null;
+  authors?: string | null;
   /** Cover image filename (UUID.jpg) or null */
   cover_file?: string | null;
   /** Blurhash string for cover placeholder */

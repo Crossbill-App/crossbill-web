@@ -110,8 +110,8 @@ def pushed_session(start_time: str, end_time: str, **fields: object) -> dict[str
 
 async def push_sessions(plugin_client: AsyncClient, *sessions: dict[str, object]) -> Response:
     return await plugin_client.post(
-        "/api/v1/reading_sessions/sync",
-        json={"client_book_id": "test-client-book-id", "sessions": list(sessions)},
+        "/api/v1/reading_sessions/push",
+        json={"ereader_book_id": "test-client-book-id", "reading_sessions": list(sessions)},
     )
 
 
@@ -123,7 +123,7 @@ async def stored_sessions(db_session: AsyncSession) -> list[models.ReadingSessio
 
 
 class TestPushReadingSessions:
-    """Test suite for POST /reading_sessions/sync endpoint."""
+    """Test suite for POST /reading_sessions/push endpoint."""
 
     async def test_a_reading_session_is_stored_as_where_it_stopped_and_its_range_and_pages_are_ignored(
         self, plugin_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
@@ -147,7 +147,7 @@ class TestPushReadingSessions:
             "message": "Created 1 session.",
             "book_id": test_book.id,
             "created_count": 1,
-            "skipped_duplicate_count": 0,
+            "duplicate_count": 0,
             "refused_count": 0,
         }
         [session] = await stored_sessions(db_session)
@@ -219,7 +219,7 @@ class TestPushReadingSessions:
             "message": "Created 1 session. 3 refused.",
             "book_id": test_book.id,
             "created_count": 1,
-            "skipped_duplicate_count": 0,
+            "duplicate_count": 0,
             "refused_count": 3,
         }
         assert [
@@ -284,8 +284,8 @@ class TestPushReadingSessions:
         first = await push_sessions(plugin_client, session)
         second = await push_sessions(plugin_client, session)
 
-        assert (first.json()["created_count"], first.json()["skipped_duplicate_count"]) == (1, 0)
-        assert (second.json()["created_count"], second.json()["skipped_duplicate_count"]) == (0, 1)
+        assert (first.json()["created_count"], first.json()["duplicate_count"]) == (1, 0)
+        assert (second.json()["created_count"], second.json()["duplicate_count"]) == (0, 1)
         assert len(await stored_sessions(db_session)) == 1
 
     async def test_push_same_time_different_device_allowed(

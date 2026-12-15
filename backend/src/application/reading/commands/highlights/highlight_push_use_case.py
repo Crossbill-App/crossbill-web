@@ -38,11 +38,11 @@ class PushedHighlight:
     end_xpoint: str
     color: str | None = None
     drawing_style: str | None = None
-    datetime_updated: dt | None = None
+    ereader_updated_at: dt | None = None
     highlight_note: str | None = None
     # Set by the e-reader for a highlight it created after its last pull; tells a
     # deliberate re-highlight from a stale echo of one already Withheld or deleted.
-    is_new: bool = False
+    revive: bool = False
 
 
 @dataclass(frozen=True)
@@ -230,7 +230,7 @@ class HighlightPushUseCase:
         A Highlight Note, Colour or Drawing Style changed on the e-reader after its highlight
         was first pushed arrives inside a Duplicate, of which nothing else is
         stored. Two e-readers can edit the same highlight, so the newest edit wins,
-        as it does in KOReader itself: the e-reader's ``datetime_updated`` (its
+        as it does in KOReader itself: the e-reader's ``ereader_updated_at`` (its
         creation ``datetime`` until it is first edited) is compared against the one
         stored, and the incoming edit is applied only if it is strictly newer.
         Equal timestamps keep the server's copy. Both sides are offsetless e-reader
@@ -295,9 +295,9 @@ def _placed(
         placement=placement,
         device_datetime=pushed.datetime,
         origin_device_id=device_id,
-        revive=pushed.is_new,
+        revive=pushed.revive,
         color=pushed.color,
         drawing_style=pushed.drawing_style,
-        ereader_updated_at=pushed.datetime_updated,
+        ereader_updated_at=pushed.ereader_updated_at,
         highlight_note=pushed.highlight_note,
     )

@@ -66,7 +66,7 @@ class EreaderHighlightsQuery:
                 start_xpoint=row.start_xpoint,
                 end_xpoint=row.end_xpoint,
                 datetime=row.datetime,
-                datetime_updated=row.ereader_updated_at,
+                ereader_updated_at=row.ereader_updated_at,
                 chapter_number=row.chapter_number,
                 chapter_name=row.chapter_name,
                 color=row.color,
