@@ -217,7 +217,7 @@ export const NoteEditorForm = forwardRef<NoteEditorFormHandle, NoteEditorFormPro
           name="kind"
           control={control}
           select
-          label={t('notes.noteEditorForm.typeLabel')}
+          label={t('notes.noteEditorForm.kindLabel')}
           fullWidth
         >
           <MenuItem value="">{t('notes.shared.none')}</MenuItem>

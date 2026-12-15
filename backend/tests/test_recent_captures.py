@@ -264,14 +264,14 @@ class TestRecentCaptures:
         await note(
             db_session,
             test_book,
-            "An untyped note",
+            "A note without a kind",
             datetime(2026, 8, 29, 12, 0, tzinfo=UTC),
             kind=None,
         )
 
         captures = await get_captures(client)
 
-        assert titles(captures) == ["An untyped note"]
+        assert titles(captures) == ["A note without a kind"]
 
     async def test_deleted_highlights_are_gone_but_withheld_ones_are_not(
         self, client: AsyncClient, db_session: AsyncSession, test_book: Book, test_user: User

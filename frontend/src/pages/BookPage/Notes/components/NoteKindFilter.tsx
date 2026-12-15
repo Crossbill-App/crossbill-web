@@ -20,7 +20,7 @@ export const NoteKindFilter = ({ selected, onChange, hideTitle = false }: NoteKi
 
   return (
     <Box>
-      {!hideTitle && <SidebarSectionHeader icon={FilterListIcon} title={t('notes.shared.types')} />}
+      {!hideTitle && <SidebarSectionHeader icon={FilterListIcon} title={t('notes.shared.kinds')} />}
       <Box
         sx={{
           display: 'flex',

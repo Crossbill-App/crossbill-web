@@ -68,7 +68,7 @@ test('cancelling the edit falls back to the note, not out of the dialog', async 
   await expect.element(dialog.getByRole('button', { name: 'Edit note' })).toBeVisible();
 });
 
-test("the note picker names a note's type the way the cards do", async () => {
+test("the note picker names a note's kind the way the cards do", async () => {
   const screen = await renderReflection();
 
   await userEvent.click(screen.getByRole('button', { name: 'Link existing note' }));

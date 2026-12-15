@@ -8,7 +8,7 @@ export const DEFAULT_NOTE_KINDS: NoteKindValue[] = NOTE_KINDS.filter((kind) => k
 export const isNoteKind = (value: unknown): value is NoteKindValue =>
   NOTE_KINDS.includes(value as NoteKindValue);
 
-/** The filter bucket a note falls into; untyped notes count as "other". */
+/** The filter bucket a note falls into; notes without a kind count as "other". */
 export const noteKindOf = (kind: string | null | undefined): NoteKindValue =>
   isNoteKind(kind) ? kind : 'other';
 
