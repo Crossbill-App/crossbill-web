@@ -391,9 +391,9 @@
         "tags": [
           "ereader"
         ],
-        "summary": "Upload Book",
+        "summary": "Upload Ereader Book",
         "description": "Create a book from its EPUB under its E-reader Book ID, in one call.\n\nTitle, author and language come from the file. A book already in the library\nis left as it is, and its metadata is returned all the same.",
-        "operationId": "upload_book",
+        "operationId": "upload_ereader_book",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -422,7 +422,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_book"
+                "$ref": "#/components/schemas/Body_upload_ereader_book"
               }
             }
           }
@@ -5406,7 +5406,7 @@
         ],
         "title": "Body_login"
       },
-      "Body_upload_book": {
+      "Body_upload_ereader_book": {
         "properties": {
           "epub": {
             "type": "string",
@@ -5437,7 +5437,7 @@
           "epub",
           "client_book_id"
         ],
-        "title": "Body_upload_book"
+        "title": "Body_upload_ereader_book"
       },
       "Book": {
         "properties": {
@@ -5448,7 +5448,7 @@
             "title": "Title",
             "description": "Book title"
           },
-          "author": {
+          "authors": {
             "anyOf": [
               {
                 "type": "string",
@@ -5458,8 +5458,8 @@
                 "type": "null"
               }
             ],
-            "title": "Author",
-            "description": "Book author"
+            "title": "Authors",
+            "description": "Book authors, one per line"
           },
           "isbn": {
             "anyOf": [
@@ -5484,7 +5484,7 @@
               }
             ],
             "title": "Description",
-            "description": "Book description from ebook metadata"
+            "description": "Book description from the EPUB's metadata"
           },
           "language": {
             "anyOf": [
@@ -5497,7 +5497,7 @@
               }
             ],
             "title": "Language",
-            "description": "Language code from ebook metadata"
+            "description": "Language code from the EPUB's metadata"
           },
           "page_count": {
             "anyOf": [
@@ -5510,7 +5510,7 @@
               }
             ],
             "title": "Page Count",
-            "description": "Total page count from ebook metadata"
+            "description": "Total page count from the EPUB's metadata"
           },
           "id": {
             "type": "integer",
@@ -5641,7 +5641,7 @@
             "type": "string",
             "title": "Title"
           },
-          "author": {
+          "authors": {
             "anyOf": [
               {
                 "type": "string"
@@ -5650,7 +5650,7 @@
                 "type": "null"
               }
             ],
-            "title": "Author"
+            "title": "Authors"
           },
           "isbn": {
             "anyOf": [
@@ -5843,7 +5843,7 @@
         "required": [
           "id",
           "title",
-          "author",
+          "authors",
           "isbn",
           "review_at_session_start",
           "tags",
@@ -6145,7 +6145,7 @@
             "type": "string",
             "title": "Title"
           },
-          "author": {
+          "authors": {
             "anyOf": [
               {
                 "type": "string"
@@ -6154,7 +6154,7 @@
                 "type": "null"
               }
             ],
-            "title": "Author"
+            "title": "Authors"
           },
           "cover_file": {
             "anyOf": [
@@ -6183,7 +6183,7 @@
         "required": [
           "id",
           "title",
-          "author",
+          "authors",
           "cover_file",
           "cover_blurhash"
         ],
@@ -6203,7 +6203,7 @@
               }
             ],
             "title": "Description",
-            "description": "Book blurb in Markdown, or null to clear it"
+            "description": "Book description in Markdown, or null to clear it"
           },
           "review_at_session_start": {
             "type": "boolean",
@@ -6237,7 +6237,7 @@
             "type": "string",
             "title": "Title"
           },
-          "author": {
+          "authors": {
             "anyOf": [
               {
                 "type": "string"
@@ -6246,7 +6246,7 @@
                 "type": "null"
               }
             ],
-            "title": "Author"
+            "title": "Authors"
           },
           "isbn": {
             "anyOf": [
@@ -6354,7 +6354,7 @@
               }
             ],
             "title": "Reading Stage",
-            "description": "Where the reader is with this book, or null if unset"
+            "description": "The Reading Stage the user set for this book, or null if unset"
           },
           "created_at": {
             "type": "string",
@@ -6396,7 +6396,7 @@
         "required": [
           "id",
           "title",
-          "author",
+          "authors",
           "isbn",
           "highlight_count",
           "created_at",
@@ -7287,7 +7287,7 @@
               }
             ],
             "title": "Author",
-            "description": "Book author"
+            "description": "Book authors, one per line"
           },
           "cover_file": {
             "anyOf": [
@@ -7320,7 +7320,7 @@
           "bookname"
         ],
         "title": "EreaderBookMetadata",
-        "description": "Schema for the basic information KOReader gets about a book in the library."
+        "description": "Schema for the basic information an e-reader gets about a book in the library."
       },
       "EreaderChapterDigestItem": {
         "properties": {

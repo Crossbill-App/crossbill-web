@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.zip_members import read_member
 
 
@@ -61,16 +61,16 @@ class TestAMemberIsReadBackOrRefused:
         assert read_named_member(deflated_archive({"chapter.xhtml": body}), "chapter.xhtml") == body
 
     def test_a_member_whose_stream_is_cut_short_is_a_broken_publication(self) -> None:
-        """Should raise InvalidEbookError rather than let a truncated stream surface."""
+        """Should raise InvalidEpubError rather than let a truncated stream surface."""
         content = with_severed_stream(
             deflated_archive({"chapter.xhtml": b"hello world " * 500}), kept_bytes=12
         )
 
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             read_named_member(content, "chapter.xhtml")
 
     def test_a_member_whose_stream_is_gibberish_is_a_broken_publication(self) -> None:
-        """Should raise InvalidEbookError rather than a bare zlib error.
+        """Should raise InvalidEpubError rather than a bare zlib error.
 
         Corrupt compressed bytes fail inside zlib, which raises ``zlib.error``
         -- neither an ``OSError`` nor a ``BadZipFile``. Left uncaught it would
@@ -80,5 +80,5 @@ class TestAMemberIsReadBackOrRefused:
             deflated_archive({"chapter.xhtml": b"hello world " * 500}), "chapter.xhtml"
         )
 
-        with pytest.raises(InvalidEbookError):
+        with pytest.raises(InvalidEpubError):
             read_named_member(content, "chapter.xhtml")

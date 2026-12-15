@@ -124,7 +124,7 @@ async def stored_chapters(db_session: AsyncSession, book_id: int) -> Sequence[mo
     return rows.scalars().all()
 
 
-async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
+async def test_each_entry_with_a_title_and_a_target_becomes_a_chapter(
     client: AsyncClient, storage_dir: Path
 ) -> None:
     book_id = await uploaded_book_id(client, epub_with_toc())
@@ -132,7 +132,7 @@ async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
     details = await client.get(f"/api/v1/books/{book_id}")
     chapters = details.json()["chapters"]
     names = {chapter["id"]: chapter["name"] for chapter in chapters}
-    # "Appendix" heads nothing the book can place, "Loose" and "Missing" link outside
+    # "Appendix" heads nothing that has a target, "Loose" and "Missing" link outside
     # the reading order and one entry has no title: none of them is a chapter, and
     # "Epilogue" hangs off no chapter because none of those above it is one.
     assert [
@@ -152,7 +152,7 @@ async def test_each_entry_with_a_title_and_a_place_becomes_a_chapter(
     assert [chapter["start_offset"] for chapter in chapters] == [0, 10, 0, 21, 21, 21, 32, 41, 41]
 
 
-async def test_a_chapter_is_placed_where_its_entry_links_and_ends_where_its_text_ends(
+async def test_a_chapter_starts_where_its_entry_links_and_ends_where_its_text_ends(
     client: AsyncClient, db_session: AsyncSession, storage_dir: Path
 ) -> None:
     book_id = await uploaded_book_id(client, epub_with_toc())
@@ -234,10 +234,10 @@ async def test_a_chapter_ends_where_the_next_entry_starts_though_its_name_repeat
     [
         pytest.param(None, id="no table of contents"),
         pytest.param("", id="a table of contents without entries"),
-        pytest.param(LOOSE, id="no entry the book can place"),
+        pytest.param(LOOSE, id="no entry that has a target"),
     ],
 )
-async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_refused(
+async def test_an_epub_whose_table_of_contents_gives_no_chapter_is_rejected(
     client: AsyncClient, storage_dir: Path, toc: str | None
 ) -> None:
     response = await upload(client, epub_with_toc(toc))

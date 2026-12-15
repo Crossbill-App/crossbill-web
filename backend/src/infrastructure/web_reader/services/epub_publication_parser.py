@@ -19,7 +19,7 @@ from src.application.web_reader.publications import (
     PublicationResource,
     epub_content_hash,
 )
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.library.services.epub_package import (
     OPF_NS,
@@ -37,7 +37,7 @@ from src.infrastructure.library.services.epub_package import (
 logger = logging.getLogger(__name__)
 
 # EPUB states the same two layouts twice over: once for the publication as a
-# metadata value, and per spine item as an itemref property, spelled differently.
+# metadata value, and per spine document as an itemref property, spelled differently.
 _LAYOUT_BY_RENDITION_VALUE = {
     "pre-paginated": PublicationLayout.FIXED,
     "reflowable": PublicationLayout.REFLOWABLE,
@@ -57,7 +57,7 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
     """Resolve an EPUB into its reading order, resources, table of contents and metadata.
 
     Raises:
-        InvalidEbookError: If the bytes are not a readable EPUB, its package
+        InvalidEpubError: If the bytes are not a readable EPUB, its package
             document is missing or unparseable, or its spine names nothing the
             publication contains.
     """
@@ -69,7 +69,7 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
     items_by_id = {item.item_id: item for item in package.items}
     in_manifest = [ref.idref for ref in package.spine if ref.idref in items_by_id]
     if dangling := len(package.spine) - len(in_manifest):
-        logger.warning(f"Dropped {dangling} spine items the manifest does not name")
+        logger.warning(f"Dropped {dangling} spine documents the manifest does not name")
     reading_order = _resources(
         (items_by_id[idref] for idref in in_manifest),
         package.directory,
@@ -77,7 +77,7 @@ def parse_publication(epub_content: bytes) -> ParsedPublication:
         layouts=_spine_layouts(package.spine, _default_layout(package.element)),
     )
     if not reading_order:
-        raise InvalidEbookError("has no readable spine items", "epub")
+        raise InvalidEpubError("has no readable spine documents")
 
     in_spine = set(in_manifest)
     # Layout is a property of a reading-order item, so what is merely served

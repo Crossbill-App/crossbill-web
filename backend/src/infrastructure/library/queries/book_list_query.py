@@ -152,7 +152,7 @@ def _filters(
         pattern = f"%{escape_like_pattern(search_text)}%"
         filters.append(
             BookORM.title.ilike(pattern, escape=LIKE_ESCAPE_CHAR)
-            | BookORM.author.ilike(pattern, escape=LIKE_ESCAPE_CHAR)
+            | BookORM.authors.ilike(pattern, escape=LIKE_ESCAPE_CHAR)
         )
 
     if include_only_with_flashcards:
@@ -169,7 +169,7 @@ def _book_view(
         id=row.id,
         ereader_book_id=row.ereader_book_id,
         title=row.title,
-        author=row.author,
+        authors=row.authors,
         isbn=row.isbn,
         cover_file=row.cover_file,
         cover_blurhash=row.cover_blurhash,

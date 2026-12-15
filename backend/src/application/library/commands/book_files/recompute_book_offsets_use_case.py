@@ -67,7 +67,7 @@ def _chapter_ranges(
     """The text of each chapter the book can place; one it cannot place is left out."""
     ranges = chapter_offsets(
         [_offset(book_locations, xpoint) for _, xpoint in chapters_in_toc_order],
-        book_locations.length,
+        book_locations.total_characters,
     )
     return {
         chapter_id: chapter_range
@@ -83,7 +83,7 @@ def _recomputed(book_locations: BookLocations, rows: BookXPoints) -> BookOffsets
     highlights, unplaced_highlights = _spans(book_locations, rows.highlights)
     page_views, unplaced_page_views = _spans(book_locations, rows.page_views)
     return BookOffsetsUpdate(
-        length=book_locations.length,
+        total_characters=book_locations.total_characters,
         chapters=chapters,
         highlights={
             highlight_id: HighlightOffsets(span, chapter_at(chapters, span.start))

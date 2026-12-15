@@ -33,7 +33,7 @@ const openNoteForEditing = async (screen: Screen, title: string) => {
  */
 const aTwoNoteBook = () =>
   bookApi({
-    book: aBookDetails({ author: 'Grace Hopper' }),
+    book: aBookDetails({ authors: 'Grace Hopper' }),
     notes: [
       aNote({ id: 100, title: 'Ada Lovelace' }),
       aNote({ id: 101, title: 'Difference Engine' }),
@@ -156,7 +156,7 @@ test('a query that matches none of the notes on this page shows the search empty
 test('a failed search reports the error and keeps every note listed', async () => {
   const { handlers } = bookApi({
     // Same author override as above, and for the same reason.
-    book: aBookDetails({ author: 'Grace Hopper' }),
+    book: aBookDetails({ authors: 'Grace Hopper' }),
     notes: [aNote({ id: 100, title: 'Ada Lovelace' })],
   });
   worker.use(

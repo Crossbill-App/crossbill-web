@@ -8,7 +8,7 @@ import type {
 export const aBookHit = (overrides: Partial<BookSearchItem> = {}): BookSearchItem => ({
   id: 1,
   title: 'The Pragmatic Reader',
-  author: 'Ada Lovelace',
+  authors: 'Ada Lovelace',
   cover_file: null,
   cover_blurhash: null,
   ...overrides,

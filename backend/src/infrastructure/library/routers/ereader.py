@@ -52,7 +52,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
     return EreaderBookMetadata(
         book_id=metadata.book_id,
         bookname=metadata.title,
-        author=metadata.author,
+        authors=metadata.authors,
         cover_file=metadata.cover_file,
         cover_blurhash=metadata.cover_blurhash,
     )
@@ -63,7 +63,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
     response_model=EreaderBookMetadata,
     status_code=status.HTTP_200_OK,
 )
-async def upload_book(
+async def upload_ereader_book(
     epub: Annotated[UploadFile, File(...)],
     ereader_book_id: EreaderBookIdForm,
     current_user: Annotated[User, Depends(get_current_user)],

@@ -173,11 +173,11 @@ def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 TEST_BOOK_LENGTH = CharacterOffset(10_000)
 
 
-def book_row(ebook_file: str | None = None, **columns: Any) -> Book:  # noqa: ANN401
+def book_row(epub_file: str | None = None, **columns: Any) -> Book:  # noqa: ANN401
     """A book row ``TEST_BOOK_LENGTH`` characters long, naming an EPUB file of its own,
     unless the arguments say otherwise. Storage holds no such file: see ``store_epub``."""
     return Book(
-        ebook_file=ebook_file or f"{uuid.uuid4()}.epub",
+        epub_file=epub_file or f"{uuid.uuid4()}.epub",
         **({"total_characters": TEST_BOOK_LENGTH} | columns),
     )
 
@@ -186,25 +186,25 @@ async def create_test_book(
     db_session: AsyncSession,
     user_id: int,
     title: str,
-    author: str | None = None,
+    authors: str | None = None,
     isbn: str | None = None,
     description: str | None = None,
     language: str | None = None,
     page_count: int | None = None,
     ereader_book_id: str | None = None,
-    ebook_file: str | None = None,
+    epub_file: str | None = None,
 ) -> Book:
     """Save a ``book_row``."""
     book = book_row(
         user_id=user_id,
         title=title,
-        author=author,
+        authors=authors,
         isbn=isbn,
         description=description,
         language=language,
         page_count=page_count,
         ereader_book_id=ereader_book_id,
-        ebook_file=ebook_file,
+        epub_file=epub_file,
     )
     db_session.add(book)
     await db_session.commit()
@@ -222,7 +222,7 @@ async def store_epub(
     """Attach an EPUB to a book, both on disk and on the row that names it."""
     storage_dir.mkdir(parents=True, exist_ok=True)
     (storage_dir / filename).write_bytes(content)
-    book.ebook_file = filename
+    book.epub_file = filename
     await db_session.commit()
 
 
@@ -733,7 +733,7 @@ async def test_book(db_session: AsyncSession, test_user: User) -> Book:
         db_session=db_session,
         user_id=test_user.id,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
     )
 
 

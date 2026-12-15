@@ -91,7 +91,7 @@ class GlobalSearchUseCase:
             BookSearchView(
                 id=book.id,
                 title=book.title,
-                author=book.author,
+                authors=book.authors,
                 cover_file=book.cover_file,
                 cover_blurhash=book.cover_blurhash,
             )

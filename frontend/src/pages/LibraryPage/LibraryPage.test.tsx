@@ -142,7 +142,7 @@ test('uploading an EPUB adds the book and opens it', async () => {
   expect(uploaded).toEqual(['dune.epub']);
 });
 
-test('an EPUB already in the library is refused and the library stays open', async () => {
+test('an EPUB already in the library is rejected and the library stays open', async () => {
   worker.use(
     ...libraryApi([]),
     http.post('/api/v1/books/', () =>
@@ -161,7 +161,7 @@ test('an EPUB already in the library is refused and the library stays open', asy
   expect(window.location.pathname).toBe('/library');
 });
 
-test('a file that is not an EPUB is refused without being sent', async () => {
+test('a file that is not an EPUB is rejected without being sent', async () => {
   let posts = 0;
   worker.use(
     ...libraryApi([]),

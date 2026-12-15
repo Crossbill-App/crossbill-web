@@ -8,7 +8,7 @@ from src.application.web_reader.queries.publication_positions import (
     POSITION_LENGTH,
     position_list,
 )
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 
 XHTML = "application/xhtml+xml"
 
@@ -31,5 +31,5 @@ def test_the_ceiling_is_served_and_one_byte_more_is_refused() -> None:
     assert len(positions) == MAX_PUBLICATION_POSITIONS
     assert positions[-1].position == MAX_PUBLICATION_POSITIONS
 
-    with pytest.raises(InvalidEbookError, match="positions"):
+    with pytest.raises(InvalidEpubError, match="positions"):
         position_list((chapter("c1.xhtml", at_the_limit + 1),))

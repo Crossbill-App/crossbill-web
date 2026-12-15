@@ -6,21 +6,21 @@ import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 
-interface BookBlurbProps {
+interface BookDescriptionProps {
   description: string | null;
 }
 
 const COLLAPSED_LINES = 3;
 
 /**
- * The book's blurb, collapsed to a few lines under the header statistics.
+ * The book's description, collapsed to a few lines under the header statistics.
  *
  * Publisher metadata arrives as HTML far more often than as Markdown, so
  * `rehypeRaw` renders the tags rather than showing them as text. That makes
  * `rehypeSanitize` mandatory rather than optional: the same field is editable
  * by the reader, so unsanitised raw HTML here would be stored XSS.
  */
-export const BookBlurb = ({ description }: BookBlurbProps) => {
+export const BookDescription = ({ description }: BookDescriptionProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
@@ -28,7 +28,7 @@ export const BookBlurb = ({ description }: BookBlurbProps) => {
   const overflows = useOverflows(clamped, description, expanded);
 
   // Global search jumps straight from one book to the next, and the route
-  // keeps `BookPage` mounted across the param change, so an expanded blurb
+  // keeps `BookPage` mounted across the param change, so an expanded description
   // would carry both its state and its stale measurement into the new book.
   const [measured, setMeasured] = useState(description);
   if (description !== measured) {

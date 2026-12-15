@@ -57,7 +57,7 @@ def register_book_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool()
     async def set_reading_stage(book_id: int, reading_stage: str | None = None) -> str:
-        """Set how far along the user is with a book, as a manual stage.
+        """Set the Reading Stage of a book.
 
         The stage is one of "to_read", "skimming", "reading", "finished",
         "reflected" or "did_not_finish" for a book the user put down rather
@@ -86,7 +86,7 @@ def register_book_tools(server: FastMCP, client: CrossbillClient) -> None:
         are refused outright.
 
         This is a hard delete and cannot be undone. Syncing the book from
-        KOReader again recreates it, but everything Crossbill added on top -
+        an e-reader again recreates it, but everything Crossbill added on top -
         notes, flashcards, tags, digests - is gone for good.
 
         Args:

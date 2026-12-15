@@ -46,7 +46,7 @@ class BookDetailsView:
     id: int
     ereader_book_id: str | None
     title: str
-    author: str | None
+    authors: str | None
     isbn: str | None
     cover_file: str | None
     cover_blurhash: str | None

@@ -67,7 +67,7 @@ SPANNING_EMPHASIS = XPointRange.parse(
 )
 SPANNING_EMPHASIS_TEXT = "wrote the same sentence twice"
 
-MISSING_SPINE_ITEM = XPointRange.parse(
+MISSING_SPINE_DOCUMENT = XPointRange.parse(
     "/body/DocFragment[9]/body/div/p[1]/text().0",
     "/body/DocFragment[9]/body/div/p[1]/text().5",
 )
@@ -245,8 +245,10 @@ class TestReadiumJsonShape:
 
 
 class TestXPointToLocatorFailure:
-    def test_a_range_naming_a_missing_spine_item_is_none(self, book: ReadiumBookLocations) -> None:
-        assert book.locator_of(MISSING_SPINE_ITEM) is None
+    def test_a_range_naming_a_missing_spine_document_is_none(
+        self, book: ReadiumBookLocations
+    ) -> None:
+        assert book.locator_of(MISSING_SPINE_DOCUMENT) is None
 
     def test_a_range_across_two_resources_is_none(self, book: ReadiumBookLocations) -> None:
         """A Locator names one resource, so no Locator holds both ends."""

@@ -93,7 +93,7 @@ crossbill-mcp
 
 Two tools throw content away rather than change it:
 
-- **delete_book** - Delete a book with all its chapters and highlights. A hard delete: syncing the book from KOReader again recreates it, but the notes, flashcards, tags and digests Crossbill kept alongside it are gone
+- **delete_book** - Delete a book with all its chapters and highlights. A hard delete: syncing the book from an e-reader again recreates it, but the notes, flashcards, tags and digests Crossbill kept alongside it are gone
 - **delete_highlights** - Delete highlights from a book. The deletion sticks, so later syncs of that book will not bring them back
 
 Neither one deletes anything on the assistant's say-so. Before touching the API, the server asks you to confirm through MCP elicitation, spelling out what is about to go: the book's title and how many chapters and highlights it holds, or how many highlights and from which book. Only an explicit yes goes through; declining or dismissing the prompt leaves everything in place.

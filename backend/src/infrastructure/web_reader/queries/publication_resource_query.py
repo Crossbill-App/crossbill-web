@@ -11,7 +11,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 from src.application.web_reader.publications import ParsedPublication
 from src.application.web_reader.queries.publication_resource import PublicationResourceView
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.domain.web_reader.exceptions import PublicationResourceNotFoundError
 from src.infrastructure.common.zip_members import read_member
 from src.infrastructure.web_reader.mappers.publication_json import publication_from_json
@@ -71,7 +71,7 @@ def _read_member(content: bytes, path: str) -> bytes:
     try:
         archive = zipfile.ZipFile(BytesIO(content))
     except (OSError, zipfile.BadZipFile) as e:
-        raise InvalidEbookError(f"stored archive cannot be opened: {e!s}", "epub") from e
+        raise InvalidEpubError(f"stored archive cannot be opened: {e!s}") from e
     with archive:
         try:
             entry = archive.getinfo(path)

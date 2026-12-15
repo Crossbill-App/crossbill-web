@@ -12,7 +12,7 @@
  * so never give a field a non-None default.
  */
 export interface BookUpdateRequest {
-  /** Book blurb in Markdown, or null to clear it */
+  /** Book description in Markdown, or null to clear it */
   description?: string | null;
   /** Review due flashcards when a reading session starts */
   review_at_session_start?: boolean;

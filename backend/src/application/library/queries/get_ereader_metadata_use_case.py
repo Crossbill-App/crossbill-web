@@ -13,7 +13,7 @@ class EreaderMetadata:
 
     book_id: int
     title: str
-    author: str | None
+    authors: str | None
     cover_file: str | None
     cover_blurhash: str | None
 
@@ -36,7 +36,7 @@ class GetEreaderMetadataUseCase:
             user_id: ID of the user
 
         Returns:
-            EreaderMetadata with the book's id, title, author and cover
+            EreaderMetadata with the book's id, title, authors and cover
 
         Raises:
             BookNotFoundError: If the user has no book with this E-reader Book ID
@@ -50,7 +50,7 @@ class GetEreaderMetadataUseCase:
         return EreaderMetadata(
             book_id=book.id.value,
             title=book.title,
-            author=book.author,
+            authors=book.authors,
             cover_file=book.cover_file,
             cover_blurhash=book.cover_blurhash,
         )

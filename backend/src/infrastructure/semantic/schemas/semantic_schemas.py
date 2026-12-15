@@ -45,7 +45,7 @@ class BookSearchItem(BaseModel):
 
     id: int
     title: str
-    author: str | None
+    authors: str | None
     cover_file: str | None
     cover_blurhash: str | None
 

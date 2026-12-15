@@ -16,7 +16,7 @@ class PublicationParserProtocol(Protocol):
         """Resolve an EPUB into its reading order, resources, TOC and metadata.
 
         Raises:
-            InvalidEbookError: If the bytes are not a readable EPUB, its package
+            InvalidEpubError: If the bytes are not a readable EPUB, its package
                 document is missing or unparseable, or its spine names nothing the
                 publication contains.
         """

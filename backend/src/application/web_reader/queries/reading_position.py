@@ -31,7 +31,7 @@ class LatestStop:
 class BookWithLatestStop:
     """A book's EPUB file, and the Stop of its latest Reading Session if it has one."""
 
-    ebook_file: str
+    epub_file: str
     latest_stop: LatestStop | None
 
 

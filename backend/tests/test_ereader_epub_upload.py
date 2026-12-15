@@ -1,6 +1,6 @@
 """Tests for the plugin's single-call book upload.
 
-The ingestion it shares with the web upload is proven in test_book_import.py; what
+The upload handling it shares with the web upload is proven in test_book_upload.py; what
 lives here is what the plugin route adds: the E-reader Book ID it sends, the page
 count, and a repeated upload answered with the book it already made.
 """

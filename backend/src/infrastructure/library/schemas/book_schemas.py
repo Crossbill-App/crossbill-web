@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from src.domain.library.entities.book import (
-    MAX_AUTHOR_LENGTH,
+    MAX_AUTHORS_LENGTH,
     MAX_DESCRIPTION_LENGTH,
     MAX_TITLE_LENGTH,
 )
@@ -38,7 +38,7 @@ class BookUpdateRequest(BaseModel):
     description: str | None = Field(
         None,
         max_length=MAX_DESCRIPTION_LENGTH,
-        description="Book blurb in Markdown, or null to clear it",
+        description="Book description in Markdown, or null to clear it",
     )
     review_at_session_start: bool | SkipJsonSchema[None] = Field(
         None, description="Review due flashcards when a reading session starts"
@@ -56,13 +56,17 @@ class BookBase(BaseModel):
     """Base schema for Book."""
 
     title: str = Field(..., min_length=1, max_length=MAX_TITLE_LENGTH, description="Book title")
-    author: str | None = Field(None, max_length=MAX_AUTHOR_LENGTH, description="Book author")
-    isbn: str | None = Field(None, max_length=20, description="Book ISBN")
-    description: str | None = Field(None, description="Book description from ebook metadata")
-    language: str | None = Field(
-        None, max_length=10, description="Language code from ebook metadata"
+    authors: str | None = Field(
+        None, max_length=MAX_AUTHORS_LENGTH, description="Book authors, one per line"
     )
-    page_count: int | None = Field(None, ge=1, description="Total page count from ebook metadata")
+    isbn: str | None = Field(None, max_length=20, description="Book ISBN")
+    description: str | None = Field(None, description="Book description from the EPUB's metadata")
+    language: str | None = Field(
+        None, max_length=10, description="Language code from the EPUB's metadata"
+    )
+    page_count: int | None = Field(
+        None, ge=1, description="Total page count from the EPUB's metadata"
+    )
 
 
 class Book(BookBase):
@@ -83,7 +87,7 @@ class BookWithHighlightCount(BaseModel):
     id: int
     ereader_book_id: str | None = None
     title: str
-    author: str | None
+    authors: str | None
     isbn: str | None
     cover_file: str | None = Field(None, description="Cover image filename (UUID.jpg) or null")
     cover_blurhash: str | None = Field(None, description="Blurhash string for cover placeholder")
@@ -94,7 +98,7 @@ class BookWithHighlightCount(BaseModel):
     flashcard_count: int = Field(0, ge=0, description="Number of flashcards for this book")
     note_count: int = Field(0, ge=0, description="Number of notes for this book, gists aside")
     reading_stage: ReadingStageLiteral | None = Field(
-        None, description="Where the reader is with this book, or null if unset"
+        None, description="The Reading Stage the user set for this book, or null if unset"
     )
     created_at: datetime
     updated_at: datetime
@@ -107,10 +111,12 @@ class BookWithHighlightCount(BaseModel):
 
 
 class EreaderBookMetadata(BaseModel):
-    """Schema for the basic information KOReader gets about a book in the library."""
+    """Schema for the basic information an e-reader gets about a book in the library."""
 
     book_id: int = Field(..., description="Internal book ID")
     bookname: str = Field(..., description="Book title")
-    author: str | None = Field(None, description="Book author")
+    authors: str | None = Field(
+        None, serialization_alias="author", description="Book authors, one per line"
+    )
     cover_file: str | None = Field(None, description="Cover image filename (UUID.jpg) or null")
     cover_blurhash: str | None = Field(None, description="Blurhash string for cover placeholder")

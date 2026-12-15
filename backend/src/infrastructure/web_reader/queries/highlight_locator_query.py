@@ -27,7 +27,7 @@ class HighlightLocatorQuery:
             return None
         # A book with no live highlights still answers one row, whose highlight
         # columns are the outer join's nulls.
-        return _xpoints(rows[0].ebook_file, [row for row in rows if row.id is not None])
+        return _xpoints(rows[0].epub_file, [row for row in rows if row.id is not None])
 
     async def xpoints_for_highlight(
         self, highlight_id: HighlightId, user_id: UserId
@@ -35,12 +35,12 @@ class HighlightLocatorQuery:
         """Return the one highlight, or ``None`` if the user has no live one."""
         result = await self.db.execute(_highlight_row(highlight_id, user_id))
         row = result.one_or_none()
-        return _xpoints(row.ebook_file, [row]) if row is not None else None
+        return _xpoints(row.epub_file, [row]) if row is not None else None
 
 
-def _xpoints(ebook_file: str, rows: Sequence[Row[Any]]) -> HighlightXPoints:
+def _xpoints(epub_file: str, rows: Sequence[Row[Any]]) -> HighlightXPoints:
     return HighlightXPoints(
-        ebook_file=ebook_file,
+        epub_file=epub_file,
         by_highlight={
             HighlightId(row.id): XPointRange.parse(row.start_xpoint, row.end_xpoint) for row in rows
         },
@@ -48,7 +48,7 @@ def _xpoints(ebook_file: str, rows: Sequence[Row[Any]]) -> HighlightXPoints:
 
 
 _COLUMNS = (
-    BookORM.ebook_file,
+    BookORM.epub_file,
     HighlightORM.id,
     HighlightORM.start_xpoint,
     HighlightORM.end_xpoint,

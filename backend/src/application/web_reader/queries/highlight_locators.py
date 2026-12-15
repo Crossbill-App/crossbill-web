@@ -36,7 +36,7 @@ class HighlightLocatorView:
 class HighlightXPoints:
     """Live highlights' xpoints in id order, and the EPUB file they lie in."""
 
-    ebook_file: str
+    epub_file: str
     by_highlight: dict[HighlightId, XPointRange]
 
 

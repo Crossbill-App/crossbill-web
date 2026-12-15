@@ -11,7 +11,7 @@
 export interface BookSearchItem {
   id: number;
   title: string;
-  author: string | null;
+  authors: string | null;
   cover_file: string | null;
   cover_blurhash: string | null;
 }

@@ -376,7 +376,7 @@ class TestBookMatches:
             {
                 "id": test_book.id,
                 "title": "Test Book",
-                "author": "Test Author",
+                "authors": "Test Author",
                 "cover_file": "cover-one.jpg",
                 "cover_blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4",
             }

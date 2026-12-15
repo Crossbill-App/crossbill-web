@@ -12,7 +12,7 @@ from lxml import etree
 
 from src.application.library.parsed_epub import ParsedEpub
 from src.domain.library.entities.epub_metadata import EpubMetadata
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.memory import trims_memory
 from src.infrastructure.common.zip_members import read_member
 from src.infrastructure.library.services.epub_package import (
@@ -38,7 +38,7 @@ def parse_epub(epub_content: bytes) -> ParsedEpub:
     """Read what an upload takes from an EPUB, opening the archive once.
 
     Raises:
-        InvalidEbookError: If the bytes are not a readable EPUB, or its package
+        InvalidEpubError: If the bytes are not a readable EPUB, or its package
             document is missing or unparseable.
     """
     with open_epub(epub_content) as archive:
@@ -75,7 +75,7 @@ def _read_cover(archive: zipfile.ZipFile, package: EpubPackage) -> bytes | None:
         return None
     try:
         return read_member(archive, archive.getinfo(path))
-    except InvalidEbookError as e:
+    except InvalidEpubError as e:
         logger.warning(f"Cover {path!r} cannot be read: {e!s}")
         return None
 

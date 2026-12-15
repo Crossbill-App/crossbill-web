@@ -1,7 +1,7 @@
 from dependency_injector import containers, providers
 
-from src.application.library.commands.book_files.ebook_deletion_use_case import (
-    EbookDeletionUseCase,
+from src.application.library.commands.book_files.epub_deletion_use_case import (
+    EpubDeletionUseCase,
 )
 from src.application.library.commands.book_files.recompute_book_offsets_use_case import (
     RecomputeBookOffsetsUseCase,
@@ -53,8 +53,8 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_list_query = providers.Dependency()
 
     # Book files
-    ebook_deletion_use_case = providers.Factory(
-        EbookDeletionUseCase,
+    epub_deletion_use_case = providers.Factory(
+        EpubDeletionUseCase,
         file_repository=file_repository,
     )
     recompute_book_offsets_use_case = providers.Factory(
@@ -83,7 +83,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     delete_book_use_case = providers.Factory(
         DeleteBookUseCase,
         book_repository=book_repository,
-        ebook_deletion_use_case=ebook_deletion_use_case,
+        epub_deletion_use_case=epub_deletion_use_case,
     )
     update_reading_stage_use_case = providers.Factory(
         UpdateReadingStageUseCase,

@@ -144,7 +144,7 @@ class TestCreateBookmark:
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Test Book 2",
-            author="Test Author 2",
+            authors="Test Author 2",
         )
         highlight = await create_test_highlight(
             db_session=db_session,

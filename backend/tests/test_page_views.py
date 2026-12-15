@@ -251,8 +251,8 @@ async def test_a_push_for_a_book_whose_stored_epub_cannot_be_read_fails_and_stor
     plugin_client: AsyncClient, db_session: AsyncSession, uploaded_book_id: int, storage_dir: Path
 ) -> None:
     book = await db_session.get_one(models.Book, uploaded_book_id)
-    assert book.ebook_file is not None
-    (storage_dir / book.ebook_file).write_bytes(NOT_WELL_FORMED_EPUB)
+    assert book.epub_file is not None
+    (storage_dir / book.epub_file).write_bytes(NOT_WELL_FORMED_EPUB)
 
     response = await push_ereader_sessions(
         plugin_client,

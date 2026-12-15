@@ -109,7 +109,7 @@ Seven tools delete data. Five of them delete things you can create again:
 `delete_bookmark`. The other two delete more:
 
 - **`delete_book`** removes a book with all its chapters and highlights. Syncing
-  the book from KOReader again recreates it, but the notes, flashcards, tags and
+  the book from an e-reader again recreates it, but the notes, flashcards, tags and
   digests Crossbill kept alongside it are gone.
 - **`delete_highlights`** removes highlights from a book with their
   flashcards and bookmarks. Syncing the book again does not restore them. If

@@ -57,7 +57,7 @@ _books = table(
     "books",
     column("id"),
     column("user_id"),
-    column("ebook_file"),
+    column("epub_file"),
     _offset("total_characters"),
     column("offsets_version"),
 )
@@ -112,11 +112,11 @@ class BookOffsetsStore:
 
     async def books_not_counted_by(self, rule_version: int) -> list[BookFile]:
         rows = await self.db.execute(
-            select(_books.c.id, _books.c.user_id, _books.c.ebook_file)
+            select(_books.c.id, _books.c.user_id, _books.c.epub_file)
             .where(_books.c.offsets_version.is_distinct_from(rule_version))
             .order_by(_books.c.id)
         )
-        return [BookFile(BookId(row.id), UserId(row.user_id), row.ebook_file) for row in rows]
+        return [BookFile(BookId(row.id), UserId(row.user_id), row.epub_file) for row in rows]
 
     async def xpoints_of(self, book_id: BookId) -> BookXPoints:
         page_views = await self.db.execute(
@@ -168,7 +168,7 @@ class BookOffsetsStore:
         await self.db.execute(
             update(_books)
             .where(_books.c.id == book_id.value)
-            .values(total_characters=offsets.length)
+            .values(total_characters=offsets.total_characters)
         )
 
     async def mark_counted_by(self, book_id: BookId, rule_version: int) -> None:

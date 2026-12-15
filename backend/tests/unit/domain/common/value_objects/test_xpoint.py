@@ -12,7 +12,7 @@ from src.domain.common.value_objects.xpoint import XPoint
         "/body/DocFragment[20]/body/div/p[1]/img.0",
         # A single-spine EPUB's xpoint, with no DocFragment at all.
         "/body/div[1]/p[5]/text().42",
-        # crossbill-location writes a bare ``DocFragment`` for a book with one spine item.
+        # crossbill-location writes a bare ``DocFragment`` for a book with one spine document.
         "/body/DocFragment/body/div/p/text().3",
     ],
 )

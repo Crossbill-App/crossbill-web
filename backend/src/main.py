@@ -29,7 +29,7 @@ from src.domain.common.exceptions import (
     EntityNotFoundError,
     ValidationError,
 )
-from src.domain.library.exceptions import EpubUnavailableError, InvalidEbookError
+from src.domain.library.exceptions import EpubUnavailableError, InvalidEpubError
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
 from src.infrastructure.common.client_ip import client_ip, client_ip_from_scope, proxy_chain
 from src.infrastructure.common.openapi import operation_id
@@ -375,8 +375,8 @@ SAFE_MESSAGES: dict[int, str] = {
     503: "The server cannot serve this request at the moment.",
 }
 
-# Their messages describe only a problem with the caller's own ebook file.
-PUBLIC_MESSAGE_ERRORS: tuple[type[DomainError], ...] = (InvalidEbookError,)
+# Their messages describe only a problem with the caller's own EPUB file.
+PUBLIC_MESSAGE_ERRORS: tuple[type[DomainError], ...] = (InvalidEpubError,)
 
 
 # Exception handlers

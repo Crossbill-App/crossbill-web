@@ -15,7 +15,7 @@ from src.application.web_reader.publications import (
     PublicationResource,
 )
 from src.domain.common.value_objects.ids import BookId, UserId
-from src.domain.library.exceptions import InvalidEbookError
+from src.domain.library.exceptions import InvalidEpubError
 from src.domain.web_reader.exceptions import PublicationResourceNotFoundError
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.web_reader.queries.publication_resource_query import (
@@ -214,7 +214,7 @@ async def test_the_requested_books_index_is_the_one_read(
     storage_dir: Path,
 ) -> None:
     other = await create_test_book(
-        db_session, user_id=DEFAULT_USER_ID, title="Minimal", author="Nobody"
+        db_session, user_id=DEFAULT_USER_ID, title="Minimal", authors="Nobody"
     )
     await store_publication(db_session, other, parse_fixture("minimal"), "minimal.epub")
     (storage_dir / "minimal.epub").write_bytes(fixture_bytes("minimal"))
@@ -230,7 +230,7 @@ async def test_the_requested_books_index_is_the_one_read(
     assert view.content == member_of("minimal", "OEBPS/chapter1.xhtml")
 
 
-async def test_stored_file_that_is_not_an_archive_is_an_invalid_ebook(
+async def test_stored_file_that_is_not_an_archive_is_an_invalid_epub(
     query: PublicationResourceQuery,
     db_session: AsyncSession,
     test_book: Book,
@@ -239,7 +239,7 @@ async def test_stored_file_that_is_not_an_archive_is_an_invalid_ebook(
     await store_publication(db_session, test_book, parse_fixture("nested_toc"), FILE_NAME)
     write_epub(storage_dir, b"not a zip at all")
 
-    with pytest.raises(InvalidEbookError):
+    with pytest.raises(InvalidEpubError):
         await query.get_publication_resource(
             BookId(test_book.id),
             UserId(DEFAULT_USER_ID),

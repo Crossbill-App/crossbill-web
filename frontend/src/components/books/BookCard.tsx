@@ -74,7 +74,7 @@ const truncateText = (text: string, maxLength: number) => {
 
 export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
   const { t } = useTranslation();
-  const author = book.author || t('common.fallbacks.unknownAuthor');
+  const authors = book.authors || t('common.fallbacks.unknownAuthor');
 
   return (
     <FadeInOut ekey={book.id} animateOnMount={animateOnMount}>
@@ -135,17 +135,17 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
             {truncateText(book.title, 50)}
           </Typography>
 
-          {/* Book author */}
+          {/* Book authors */}
           <Typography
             variant="body2"
-            title={author}
+            title={authors}
             sx={{
               color: 'text.secondary',
               maxWidth: BOOK_CARD_WIDTH,
               mt: 0.5,
             }}
           >
-            {truncateText(author, 30)}
+            {truncateText(authors, 30)}
           </Typography>
         </Box>
       </Link>

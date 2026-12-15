@@ -48,7 +48,7 @@ class GetPublicationUseCase:
         Raises:
             BookNotFoundError: If the user has no such book.
             StoredEpubMissingError: If the book's stored EPUB is missing.
-            InvalidEbookError: If that EPUB cannot be parsed.
+            InvalidEpubError: If that EPUB cannot be parsed.
         """
         publication = await self.publication_repository.get(BookId(book_id), UserId(user_id))
         if publication is not None and publication.metadata.title:
@@ -65,11 +65,11 @@ class GetPublicationUseCase:
         return replace(publication, metadata=replace(publication.metadata, title=book.title))
 
     async def _derive(self, book: Book) -> ParsedPublication:
-        content = await self.file_repository.get_epub(book.ebook_file)
+        content = await self.file_repository.get_epub(book.epub_file)
         # Off the event loop: parsing drives zipfile and lxml over a whole book,
         # and this is the plain GET a reader issues on open, not a slow write.
         publication = await asyncio.to_thread(self.publication_parser.parse_publication, content)
-        await self._store(book.id, book.ebook_file, publication)
+        await self._store(book.id, book.epub_file, publication)
         return publication
 
     async def _store(self, book_id: BookId, file_name: str, publication: ParsedPublication) -> None:

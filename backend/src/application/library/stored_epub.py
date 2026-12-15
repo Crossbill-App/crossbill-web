@@ -12,7 +12,7 @@ from src.application.library.protocols.file_repository import FileRepositoryProt
 
 class BookWithEpubFile(Protocol):
     @property
-    def ebook_file(self) -> str: ...
+    def epub_file(self) -> str: ...
 
 
 async def read_stored_epub[B: BookLocations](
@@ -25,6 +25,6 @@ async def read_stored_epub[B: BookLocations](
     Raises:
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
     """
-    content = await file_repository.get_epub(book.ebook_file)
-    # Off the event loop: opening parses every document of the book.
+    content = await file_repository.get_epub(book.epub_file)
+    # Off the event loop: opening parses every spine document of the book.
     return await asyncio.to_thread(book_locations_service.open, content)

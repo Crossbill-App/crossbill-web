@@ -8,14 +8,14 @@ from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 
-# The longest blurb a reader may save. Imported metadata is truncated to fit
-# rather than rejected, so that every stored blurb stays editable: the reader
-# edits this same field, and a longer one would fail every save with no way to
-# see why.
+# The longest description a reader may save. Metadata read from the EPUB is
+# truncated to fit rather than rejected, so that every stored description stays
+# editable: the reader edits this same field, and a longer one would fail every
+# save with no way to see why.
 MAX_DESCRIPTION_LENGTH = 5000
-# The widths of the title and author columns; imported metadata is truncated to fit.
+# The widths of the title and authors columns; metadata read from the EPUB is truncated to fit.
 MAX_TITLE_LENGTH = 500
-MAX_AUTHOR_LENGTH = 500
+MAX_AUTHORS_LENGTH = 500
 
 
 class ReadingStage(StrEnum):
@@ -43,7 +43,7 @@ class Book(Entity[BookId]):
 
     # Essential metadata
     title: str
-    ebook_file: str
+    epub_file: str
     total_characters: CharacterOffset
 
     # Timestamps
@@ -51,7 +51,7 @@ class Book(Entity[BookId]):
     updated_at: datetime
 
     # Optional fields
-    author: str | None = None
+    authors: str | None = None
     ereader_book_id: str | None = None
     isbn: str | None = None
     description: str | None = None
@@ -99,10 +99,10 @@ class Book(Entity[BookId]):
         self.reading_stage = reading_stage
 
     def set_description(self, description: str | None) -> None:
-        """Set the book's blurb, treating blank text as no blurb at all."""
+        """Set the book's description, treating blank text as no description at all."""
         stripped = description.strip() if description else ""
         if len(stripped) > MAX_DESCRIPTION_LENGTH:
-            raise DomainError(f"Book blurb cannot exceed {MAX_DESCRIPTION_LENGTH} characters")
+            raise DomainError(f"Book description cannot exceed {MAX_DESCRIPTION_LENGTH} characters")
         self.description = stripped or None
 
     def set_review_at_session_start(self, enabled: bool) -> None:
@@ -118,7 +118,7 @@ class Book(Entity[BookId]):
         total_characters: CharacterOffset,
         offsets_version: int,
         ereader_book_id: str | None = None,
-        author: str | None = None,
+        authors: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
@@ -133,12 +133,12 @@ class Book(Entity[BookId]):
             user_id=user_id,
             title=title.strip()[:MAX_TITLE_LENGTH],
             ereader_book_id=ereader_book_id,
-            author=author.strip()[:MAX_AUTHOR_LENGTH] if author else None,
+            authors=authors.strip()[:MAX_AUTHORS_LENGTH] if authors else None,
             isbn=isbn,
             description=description[:MAX_DESCRIPTION_LENGTH] if description else None,
             language=language,
             page_count=page_count,
-            ebook_file=f"{uuid.uuid4()}.epub",
+            epub_file=f"{uuid.uuid4()}.epub",
             cover_file=f"{uuid.uuid4()}.jpg" if cover_blurhash else None,
             cover_blurhash=cover_blurhash,
             created_at=now,
@@ -158,10 +158,10 @@ class Book(Entity[BookId]):
         title: str,
         created_at: datetime,
         updated_at: datetime,
-        ebook_file: str,
+        epub_file: str,
         total_characters: CharacterOffset,
         ereader_book_id: str | None = None,
-        author: str | None = None,
+        authors: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
@@ -180,12 +180,12 @@ class Book(Entity[BookId]):
             user_id=user_id,
             title=title,
             ereader_book_id=ereader_book_id,
-            author=author,
+            authors=authors,
             isbn=isbn,
             description=description,
             language=language,
             page_count=page_count,
-            ebook_file=ebook_file,
+            epub_file=epub_file,
             cover_file=cover_file,
             cover_blurhash=cover_blurhash,
             created_at=created_at,

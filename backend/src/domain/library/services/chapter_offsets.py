@@ -9,18 +9,18 @@ from src.domain.common.value_objects.character_offset import CharacterOffset, Ch
 
 @overload
 def chapter_offsets(
-    starts_in_toc_order: Sequence[CharacterOffset], book_length: CharacterOffset
+    starts_in_toc_order: Sequence[CharacterOffset], total_characters: CharacterOffset
 ) -> Sequence[CharacterRange]: ...
 
 
 @overload
 def chapter_offsets(
-    starts_in_toc_order: Sequence[CharacterOffset | None], book_length: CharacterOffset
+    starts_in_toc_order: Sequence[CharacterOffset | None], total_characters: CharacterOffset
 ) -> Sequence[CharacterRange | None]: ...
 
 
 def chapter_offsets(
-    starts_in_toc_order: Sequence[CharacterOffset | None], book_length: CharacterOffset
+    starts_in_toc_order: Sequence[CharacterOffset | None], total_characters: CharacterOffset
 ) -> Sequence[CharacterRange | None]:
     """Each chapter's own text, in the order given, ``None`` for a chapter without a start.
 
@@ -35,7 +35,7 @@ def chapter_offsets(
         ),
         key=lambda placed_start: placed_start[0],
     )
-    bounds = [start for start, _ in placed] + [book_length]
+    bounds = [start for start, _ in placed] + [total_characters]
     ranges: list[CharacterRange | None] = [None] * len(starts_in_toc_order)
     for (start, toc_index), end in zip(placed, bounds[1:], strict=True):
         ranges[toc_index] = CharacterRange(start, end)

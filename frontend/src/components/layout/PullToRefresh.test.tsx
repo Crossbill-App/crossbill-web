@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 const aBookListItem = (title: string): BookWithHighlightCount => ({
   id: 1,
   title,
-  author: 'Ada Lovelace',
+  authors: 'Ada Lovelace',
   isbn: null,
   cover_file: null,
   cover_blurhash: null,

@@ -13,7 +13,7 @@ export interface BookWithHighlightCount {
   id: number;
   ereader_book_id?: string | null;
   title: string;
-  author: string | null;
+  authors: string | null;
   isbn: string | null;
   /** Cover image filename (UUID.jpg) or null */
   cover_file?: string | null;
@@ -37,7 +37,7 @@ export interface BookWithHighlightCount {
    * @minimum 0
    */
   note_count?: number;
-  /** Where the reader is with this book, or null if unset */
+  /** The Reading Stage the user set for this book, or null if unset */
   reading_stage?: BookWithHighlightCountReadingStage;
   created_at: string;
   updated_at: string;

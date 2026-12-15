@@ -32,7 +32,7 @@ class PageViewId(EntityId):
 class BookFile:
     id: BookId
     user_id: UserId
-    ebook_file: str
+    epub_file: str
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,7 @@ class BookOffsetsUpdate:
     ``chapters`` or ``reading_sessions`` and keeps the offsets it has.
     """
 
-    length: CharacterOffset
+    total_characters: CharacterOffset
     chapters: dict[ChapterId, CharacterRange]
     highlights: dict[HighlightId, HighlightOffsets]
     reading_sessions: dict[ReadingSessionId, CharacterOffset]

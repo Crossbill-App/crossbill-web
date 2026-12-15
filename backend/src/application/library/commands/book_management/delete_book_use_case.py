@@ -3,8 +3,8 @@
 import logging
 
 from src.application.common.ownership import require_book
-from src.application.library.commands.book_files.ebook_deletion_use_case import (
-    EbookDeletionUseCase,
+from src.application.library.commands.book_files.epub_deletion_use_case import (
+    EpubDeletionUseCase,
 )
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.domain.common.value_objects import BookId, UserId
@@ -18,10 +18,10 @@ class DeleteBookUseCase:
     def __init__(
         self,
         book_repository: BookRepositoryProtocol,
-        ebook_deletion_use_case: EbookDeletionUseCase,
+        epub_deletion_use_case: EpubDeletionUseCase,
     ) -> None:
         self.book_repository = book_repository
-        self.ebook_deletion_use_case = ebook_deletion_use_case
+        self.epub_deletion_use_case = epub_deletion_use_case
 
     async def delete_book(self, book_id: int, user_id: int) -> None:
         """
@@ -42,7 +42,7 @@ class DeleteBookUseCase:
 
         book = await require_book(self.book_repository, book_id_vo, user_id_vo)
 
-        await self.ebook_deletion_use_case.delete_ebook(book)
+        await self.epub_deletion_use_case.delete_epub(book)
         await self.book_repository.delete(book)
 
         logger.info(f"Successfully deleted book {book_id}")

@@ -6,14 +6,14 @@
  */
 
 /**
- * Schema for the basic information KOReader gets about a book in the library.
+ * Schema for the basic information an e-reader gets about a book in the library.
  */
 export interface EreaderBookMetadata {
   /** Internal book ID */
   book_id: number;
   /** Book title */
   bookname: string;
-  /** Book author */
+  /** Book authors, one per line */
   author?: string | null;
   /** Cover image filename (UUID.jpg) or null */
   cover_file?: string | null;

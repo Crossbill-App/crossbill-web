@@ -21,7 +21,7 @@ class GetPublicationPositionsUseCase:
         Raises:
             BookNotFoundError: If the user has no such book.
             StoredEpubMissingError: If the book's stored EPUB is missing.
-            InvalidEbookError: If that EPUB cannot be parsed, or declares more
+            InvalidEpubError: If that EPUB cannot be parsed, or declares more
                 positions than a publication may hold.
         """
         publication = await self.get_publication_use_case.get_publication(
