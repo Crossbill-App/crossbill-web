@@ -20,7 +20,6 @@ class InvalidEpubError(ValidationError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"Invalid EPUB: {reason}", field="epub")
-        self.reason = reason
 
 
 class BookAlreadyExistsError(ConflictError):

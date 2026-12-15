@@ -560,7 +560,7 @@ class TestHighlightPushWithDeletedHighlights:
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that a Push creates new highlights but not a Duplicate of a deleted one."""
-        # This test needs specific book without ISBN to test authors-based matching
+        # This test needs specific book without ISBN to test matching by title and authors
         book = await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,

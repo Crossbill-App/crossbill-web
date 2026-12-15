@@ -36,7 +36,7 @@ class GetEreaderMetadataUseCase:
             user_id: ID of the user
 
         Returns:
-            EreaderMetadata with the book's id, title, author and cover
+            EreaderMetadata with the book's id, title, authors and cover
 
         Raises:
             BookNotFoundError: If the user has no book with this E-reader Book ID

@@ -342,7 +342,8 @@ class TestAResourceIsPublishedUnderAUsableMediaType:
 
 
 class TestAReadingOrderItemCarriesTheLayoutThePublicationStates:
-    """``rendition:layout``, said for the whole publication or per spine document, in Readium's terms.
+    """``rendition:layout``, said for the whole publication or per spine document,
+    in Readium's terms.
 
     A layout nobody states is left unstated rather than defaulted, so a reader
     applies its own; a spine document's own property beats the publication's.

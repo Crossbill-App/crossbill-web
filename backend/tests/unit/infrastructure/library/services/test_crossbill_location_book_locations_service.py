@@ -40,7 +40,7 @@ def xpoint(path: str) -> XPoint:
     return XPoint.parse(f"/body/DocFragment[1]/body/{path}")
 
 
-def test_the_total_characters_count_rendered_text_only(book: BookLocations) -> None:
+def test_total_characters_counts_rendered_text_only(book: BookLocations) -> None:
     assert book.total_characters == CharacterOffset(30)
 
 
