@@ -40,18 +40,17 @@ Two tabs on a book page have their own search field:
 - **Structure**: shows the chapters whose digest matches. Chapters without a
   digest do not show up.
 
-## Indexing your library
+## Embedding your library
 
-Crossbill indexes new content in the background. Highlights arriving from your
+Crossbill embeds new content in the background. Highlights arriving from your
 e-reader, writing or editing a [note](../notes/), and generating a
-[chapter digest](../chapter-digests/) each start an indexing job. The
+[chapter digest](../chapter-digests/) each start an embedding job. The
 [background worker](../../getting-started/optional-components/#background-worker)
 runs these jobs.
 
-Content that existed before you turned on semantic search needs to be indexed
-once. Go to **Settings → Background processes** and choose **Run text embedding
-for the library**. The page shows the progress, and you can cancel the run. The
-run skips content that is already indexed, so you can run it again after you
+Content that existed before you turned on semantic search needs to be embedded
+once. Go to **Settings → Background processes** and choose **Embed library**. The page shows the progress, and you can cancel the run. The
+run skips content that is already embedded, so you can run it again after you
 add more books.
 
 ## Turning it on
@@ -84,5 +83,5 @@ which includes it.
 
 Crossbill stores vectors with 1024 dimensions, which is what `bge-m3` produces.
 Switching to a model with a different size requires a database migration and
-indexing the whole library again. Choose the model before you index your
+embedding the whole library again. Choose the model before you embed your
 library.

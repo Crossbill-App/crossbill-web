@@ -49,7 +49,7 @@ const RESULTS_PER_TYPE = 10;
  * Global search over every book, in the app bar.
  *
  * The query lives here rather than in the URL: each route validates its own
- * search params, so a global `q` would mean editing every `validateSearch` and
+ * search params, so a global `queryText` would mean editing every `validateSearch` and
  * navigating on every submit — a steep price for a dropdown of ten rows.
  *
  * Below the `md` breakpoint the app bar has no room for a field, so a search
@@ -66,7 +66,7 @@ export const GlobalSearch = () => {
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
-  const [query, setQuery] = useState('');
+  const [queryText, setQueryText] = useState('');
   // Closing keeps the query: the user scans the list, opens one match, and comes
   // back for the next without retyping.
   const [isDismissed, setIsDismissed] = useState(false);
@@ -85,13 +85,13 @@ export const GlobalSearch = () => {
   }
 
   const handleSearch = useCallback((value: string) => {
-    setQuery(value);
+    setQueryText(value);
     setIsDismissed(false);
     setActiveIndex(-1);
   }, []);
 
   const { results, isFetching, isError, hasQuery } = useGlobalSearch({
-    queryText: query,
+    queryText,
     limit: RESULTS_PER_TYPE,
     requiresEmbeddings: false,
   });
@@ -173,7 +173,7 @@ export const GlobalSearch = () => {
           >
             <Box sx={{ flex: 1 }}>
               <GlobalSearchField
-                value={query}
+                value={queryText}
                 onChange={handleSearch}
                 placeholder={t('common.placeholders.search')}
                 autoFocus
@@ -241,7 +241,7 @@ export const GlobalSearch = () => {
         }}
       >
         <GlobalSearchField
-          value={query}
+          value={queryText}
           onChange={handleSearch}
           placeholder={t('common.placeholders.search')}
           sx={appBarFieldSx}

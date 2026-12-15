@@ -20,7 +20,7 @@ export const globalSearchApi = (byQuery: Record<string, Partial<GlobalSearchResu
  * `GET /semantic/related` answering with one grouped body whatever the subject.
  *
  * The score floor and the per-book cap are the endpoint's, so a test states
- * what came back rather than what was indexed — and a body that skips them is
+ * what came back rather than what was embedded — and a body that skips them is
  * how a test proves the client no longer filters on its own.
  */
 export const relatedContentApi = (results: Partial<RankedContentGroups>) => [

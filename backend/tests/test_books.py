@@ -23,7 +23,7 @@ from tests.conftest import (
     create_test_reading_session,
     recorded_statements,
 )
-from tests.semantic_helpers import index_highlight, plant_embedded_highlight
+from tests.semantic_helpers import embed_highlight, plant_embedded_highlight
 from tests.test_book_upload import upload
 from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
@@ -242,7 +242,7 @@ class TestDeleteHighlights:
         book = book_with_highlights.book
         deleted, kept = book_with_highlights.highlights
         for highlight in (deleted, kept):
-            await index_highlight(db_session, book, highlight)
+            await embed_highlight(db_session, book, highlight)
 
         response = await client.request(
             "DELETE",
@@ -268,7 +268,7 @@ class TestDeleteHighlights:
         """
         book = book_with_highlights.book
         mine, _ = book_with_highlights.highlights
-        await index_highlight(db_session, book, mine)
+        await embed_highlight(db_session, book, mine)
 
         victim = models.User(email="victim@test.com")
         db_session.add(victim)
@@ -313,7 +313,7 @@ class TestDeleteHighlights:
         """
         book = book_with_highlights.book
         target, _ = book_with_highlights.highlights
-        await index_highlight(db_session, book, target)
+        await embed_highlight(db_session, book, target)
 
         async def broken_delete_for(*_args: object, **_kwargs: object) -> None:
             raise RuntimeError("boom")

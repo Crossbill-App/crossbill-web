@@ -19,15 +19,15 @@ from src.domain.jobs.entities.job_batch import JobBatch, JobBatchType
 logger = structlog.get_logger(__name__)
 
 
-def _slices(items: list[PendingContentUnit]) -> list[tuple[ContentType, list[int]]]:
+def _slices(pending: list[PendingContentUnit]) -> list[tuple[ContentType, list[int]]]:
     """Group pending content units by content type, then cut each group into job-sized slices.
 
     One slice never mixes types -- the job reads its ids in a single
     ``get_embeddable_many`` call, which reads one type's table.
     """
     by_type: dict[ContentType, list[int]] = {}
-    for item in items:
-        by_type.setdefault(item.content_type, []).append(item.content_id)
+    for content_unit in pending:
+        by_type.setdefault(content_unit.content_type, []).append(content_unit.content_id)
     return [
         (content_type, chunk)
         for content_type, content_ids in by_type.items()
@@ -54,17 +54,15 @@ class EnqueueContentEmbeddingsUseCase:
         if book_id is not None:
             await require_book(self._book_repo, book_id, user_id)
 
-        items_to_generate_embeddings = (
-            await self._content_source.find_content_units_needing_embedding(
-                user_id.value, book_id.value if book_id else None
-            )
+        pending = await self._content_source.find_content_units_needing_embedding(
+            user_id.value, book_id.value if book_id else None
         )
-        if not items_to_generate_embeddings:
+        if not pending:
             return None
 
         reference_id = str(book_id.value) if book_id else f"user:{user_id.value}"
         batch = await enqueue_embedding_batch(
-            _slices(items_to_generate_embeddings),
+            _slices(pending),
             user_id=user_id,
             reference_id=reference_id,
             batch_type=JobBatchType.CONTENT_EMBEDDING_BACKFILL,

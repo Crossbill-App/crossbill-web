@@ -137,13 +137,15 @@ test('a book matched by name leads the list, whatever the ranked matches scored'
   await expect.element(rows.nth(1)).toMatchTextContent('A near-perfect highlight');
 });
 
+const TWO_BOOKS = [
+  aBookMatch({ id: 7, title: 'Deep Work' }),
+  aBookMatch({ id: 8, title: 'Shallow Work' }),
+];
+
 test('books sit above the ten-row cap, which the ranked rows alone fill', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [
-        aBookMatch({ id: 7, title: 'Deep Work' }),
-        aBookMatch({ id: 8, title: 'Shallow Work' }),
-      ],
+      books: TWO_BOOKS,
       highlights: Array.from({ length: 12 }, (_, index) =>
         aHighlightMatch({ id: 300 + index, score: 0.95 - index * 0.01, text: `Highlight ${index}` })
       ),
@@ -161,10 +163,7 @@ test('books sit above the ten-row cap, which the ranked rows alone fill', async 
 test('a list the books lengthen but the cap never touched claims no truncation', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [
-        aBookMatch({ id: 7, title: 'Deep Work' }),
-        aBookMatch({ id: 8, title: 'Shallow Work' }),
-      ],
+      books: TWO_BOOKS,
       highlights: Array.from({ length: 3 }, (_, index) =>
         aHighlightMatch({ id: 300 + index, score: 0.9 - index * 0.01, text: `Highlight ${index}` })
       ),

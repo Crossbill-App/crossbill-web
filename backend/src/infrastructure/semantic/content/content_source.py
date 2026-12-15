@@ -104,30 +104,30 @@ class ContentSource:
     async def find_content_units_needing_embedding(
         self, user_id: int, book_id: int | None
     ) -> list[PendingContentUnit]:
-        items: list[PendingContentUnit] = []
-        items.extend(
+        pending: list[PendingContentUnit] = []
+        pending.extend(
             await self._pending(
                 self._note_scope(user_id, book_id),
                 ContentType.NOTE,
                 lambda row: _note_text(row.title, row.body),
             )
         )
-        items.extend(
+        pending.extend(
             await self._pending(
                 self._highlight_scope(user_id, book_id),
                 ContentType.HIGHLIGHT,
                 lambda row: _highlight_text(row.text),
             )
         )
-        items.extend(
+        pending.extend(
             await self._pending(
                 self._digest_scope(user_id, book_id),
                 ContentType.DIGEST,
                 lambda row: _digest_text(row.summary, row.keypoints),
             )
         )
-        items.extend(await self._orphans(user_id, book_id))
-        return items
+        pending.extend(await self._orphans(user_id, book_id))
+        return pending
 
     async def _notes(self, content_ids: list[int]) -> dict[int, EmbeddableContent]:
         # Columns, not entities: selecting the mapped class drags in its

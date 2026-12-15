@@ -93,11 +93,11 @@ class TestIdempotency:
         db_session: AsyncSession,
         test_book: Book,
     ) -> None:
-        fresh = await plant_highlight(db_session, test_book, "never indexed")
+        fresh = await plant_highlight(db_session, test_book, "never embedded")
 
         await embed(use_case, fresh)
 
-        assert model.calls == [["never indexed"]]
+        assert model.calls == [["never embedded"]]
         row = (await db_session.execute(select(Embedding))).scalar_one()
         assert (row.highlight_id, row.book_id, list(row.embedding)) == (
             fresh.id,
@@ -105,7 +105,7 @@ class TestIdempotency:
             FRESH_VECTOR,
         )
         assert (row.content_hash, row.model_name) == (
-            content_hash("never indexed"),
+            content_hash("never embedded"),
             TEST_MODEL_NAME,
         )
 
@@ -128,12 +128,12 @@ class TestIdempotency:
     async def test_re_embeds_content_indexed_under_another_model(
         self, model: FakeEmbeddingClient, db_session: AsyncSession, test_book: Book
     ) -> None:
-        indexed = await plant_embedded_highlight(db_session, test_book, "same text")
+        embedded = await plant_embedded_highlight(db_session, test_book, "same text")
 
-        await embed(build_use_case(db_session, model, model_name="a-newer-model"), indexed)
+        await embed(build_use_case(db_session, model, model_name="a-newer-model"), embedded)
 
         assert model.calls == [["same text"]]
-        assert await stored_vectors(db_session) == {indexed.id: FRESH_VECTOR}
+        assert await stored_vectors(db_session) == {embedded.id: FRESH_VECTOR}
 
     async def test_deletes_the_embedding_of_deleted_content(
         self,

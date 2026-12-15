@@ -188,9 +188,11 @@ class TestFindUnitsNeedingEmbedding:
         highlight = await _add_highlight(db_session, book, "text")
         digest = await _add_digest(db_session, book, "s", ["k"])
 
-        items = await content_source.find_content_units_needing_embedding(USER_ID, None)
+        content_units = await content_source.find_content_units_needing_embedding(USER_ID, None)
 
-        by_type = {(item.content_type, item.content_id) for item in items}
+        by_type = {
+            (content_unit.content_type, content_unit.content_id) for content_unit in content_units
+        }
         assert (ContentType.NOTE, note.id) in by_type
         assert (ContentType.HIGHLIGHT, highlight.id) in by_type
         assert (ContentType.DIGEST, digest.id) in by_type
@@ -203,9 +205,13 @@ class TestFindUnitsNeedingEmbedding:
         highlight = await _add_highlight(db_session, book, "in scope")
         out = await _add_highlight(db_session, other, "out of scope")
 
-        items = await content_source.find_content_units_needing_embedding(USER_ID, book.id)
+        content_units = await content_source.find_content_units_needing_embedding(USER_ID, book.id)
 
-        ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
+        ids = {
+            content_unit.content_id
+            for content_unit in content_units
+            if content_unit.content_type == ContentType.HIGHLIGHT
+        }
         assert highlight.id in ids
         assert out.id not in ids
 
@@ -220,9 +226,13 @@ class TestFindUnitsNeedingEmbedding:
         # The hash must match the highlight's own text, or the row is content-stale.
         await _add_embedding(db_session, book, embedded.id, _expected_hash("already embedded"))
 
-        items = await source.find_content_units_needing_embedding(USER_ID, None)
+        content_units = await source.find_content_units_needing_embedding(USER_ID, None)
 
-        ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
+        ids = {
+            content_unit.content_id
+            for content_unit in content_units
+            if content_unit.content_type == ContentType.HIGHLIGHT
+        }
         assert pending.id in ids
         assert embedded.id not in ids
 
@@ -243,9 +253,13 @@ class TestFindUnitsNeedingEmbedding:
         edited = await _add_highlight(db_session, book, "the edited text")
         await _add_embedding(db_session, book, edited.id, _expected_hash("the original text"))
 
-        items = await source.find_content_units_needing_embedding(USER_ID, None)
+        content_units = await source.find_content_units_needing_embedding(USER_ID, None)
 
-        ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
+        ids = {
+            content_unit.content_id
+            for content_unit in content_units
+            if content_unit.content_type == ContentType.HIGHLIGHT
+        }
         assert edited.id in ids
 
     async def test_includes_orphaned_embedding_so_the_job_prunes_it(
@@ -260,9 +274,13 @@ class TestFindUnitsNeedingEmbedding:
         deleted = await _add_highlight(db_session, book, "since deleted", deleted=True)
         await _add_embedding(db_session, book, deleted.id, _expected_hash("since deleted"))
 
-        items = await source.find_content_units_needing_embedding(USER_ID, None)
+        content_units = await source.find_content_units_needing_embedding(USER_ID, None)
 
-        ids = {item.content_id for item in items if item.content_type == ContentType.HIGHLIGHT}
+        ids = {
+            content_unit.content_id
+            for content_unit in content_units
+            if content_unit.content_type == ContentType.HIGHLIGHT
+        }
         assert deleted.id in ids
         # And the job's own resolution step reports it as gone, so it gets deleted.
         assert await source.get_embeddable(ContentType.HIGHLIGHT, deleted.id) is None
@@ -394,8 +412,8 @@ class TestTruncation:
         huge = await _add_highlight(db_session, book, "q" * (MAX_EMBEDDABLE_CHARS * 3))
 
         assert huge.id in {
-            item.content_id
-            for item in await source.find_content_units_needing_embedding(USER_ID, None)
+            content_unit.content_id
+            for content_unit in await source.find_content_units_needing_embedding(USER_ID, None)
         }
 
         # Store exactly what the job would: the hash of the text it embedded.
@@ -403,6 +421,6 @@ class TestTruncation:
         assert embedded is not None
         await _add_embedding(db_session, book, huge.id, embedded.content_hash)
 
-        items = await source.find_content_units_needing_embedding(USER_ID, None)
+        content_units = await source.find_content_units_needing_embedding(USER_ID, None)
 
-        assert huge.id not in {item.content_id for item in items}
+        assert huge.id not in {content_unit.content_id for content_unit in content_units}

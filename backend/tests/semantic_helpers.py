@@ -99,7 +99,7 @@ def content_hash(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-async def index_highlight(
+async def embed_highlight(
     db: AsyncSession,
     book: Book,
     highlight: Highlight,
@@ -148,7 +148,7 @@ async def plant_embedded_highlight(
         datetime_str=_HIGHLIGHT_DATETIME,
         deleted_at=datetime.now(UTC) if deleted else None,
     )
-    await index_highlight(db, book, highlight, vector=vector, hashed_text=hashed_text)
+    await embed_highlight(db, book, highlight, vector=vector, hashed_text=hashed_text)
     return highlight
 
 

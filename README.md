@@ -140,7 +140,7 @@ Postgres needs the `vector` extension, **version 0.8 or newer**. Search uses
 user's vectors are closer in the index. The bundled `pgvector/pgvector:pg18`
 image includes 0.8.6.
 
-Background jobs write the embeddings. To index existing content, call
+Background jobs write the embeddings. To embed existing content, call
 `POST /api/v1/semantic/backfill`. It also removes entries whose source was
 deleted. You can follow its progress in the job-batch views.
 

@@ -62,7 +62,7 @@ def above_floor(matches: Sequence[SemanticSearchMatch], floor: float) -> list[Se
     """Drop matches scoring below ``floor``, keeping the rest in order.
 
     Applied *after* a page is chosen, never before: a short page is the point.
-    Filtering first and slicing after would backfill the dropped rows with the
+    Filtering first and slicing after would fill the dropped rows in with the
     next-best ones, which are by construction worse than what was just rejected.
     """
     return [match for match in matches if match.score >= floor]

@@ -42,7 +42,7 @@ def ids(matches: list[SemanticSearchMatch]) -> list[int]:
 
 class TestAboveFloor:
     def test_keeps_a_match_exactly_at_the_floor(self) -> None:
-        """The floor is a minimum, not a strict one -- a match at it is a match."""
+        """The floor is a minimum, not a strict one -- a match at it is kept."""
         assert ids(above_floor([match(1, score=0.6)], 0.6)) == [1]
 
     def test_drops_what_is_below_and_keeps_the_order_of_the_rest(self) -> None:
