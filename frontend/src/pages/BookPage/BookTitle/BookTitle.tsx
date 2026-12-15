@@ -116,7 +116,7 @@ export const BookTitle = ({ book }: BookTitleProps) => {
               }}
               gutterBottom
             >
-              {book.author || t('common.fallbacks.unknownAuthor')}
+              {book.authors || t('common.fallbacks.unknownAuthor')}
             </Typography>
 
             <BookBlurb description={book.description ?? null} />

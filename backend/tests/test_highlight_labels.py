@@ -34,7 +34,7 @@ NINE_COLOURS = ["yellow", "orange", "red", "purple", "blue", "cyan", "green", "o
 
 async def a_book(db_session: AsyncSession, title: str = "Labelled") -> models.Book:
     return await create_test_book(
-        db_session=db_session, user_id=DEFAULT_USER_ID, title=title, author="A"
+        db_session=db_session, user_id=DEFAULT_USER_ID, title=title, authors="A"
     )
 
 

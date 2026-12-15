@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from src.domain.library.entities.book import (
-    MAX_AUTHOR_LENGTH,
+    MAX_AUTHORS_LENGTH,
     MAX_DESCRIPTION_LENGTH,
     MAX_TITLE_LENGTH,
 )
@@ -56,7 +56,9 @@ class BookBase(BaseModel):
     """Base schema for Book."""
 
     title: str = Field(..., min_length=1, max_length=MAX_TITLE_LENGTH, description="Book title")
-    author: str | None = Field(None, max_length=MAX_AUTHOR_LENGTH, description="Book author")
+    authors: str | None = Field(
+        None, max_length=MAX_AUTHORS_LENGTH, description="Book authors, one per line"
+    )
     isbn: str | None = Field(None, max_length=20, description="Book ISBN")
     description: str | None = Field(None, description="Book description from the EPUB's metadata")
     language: str | None = Field(
@@ -85,7 +87,7 @@ class BookWithHighlightCount(BaseModel):
     id: int
     ereader_book_id: str | None = None
     title: str
-    author: str | None
+    authors: str | None
     isbn: str | None
     cover_file: str | None = Field(None, description="Cover image filename (UUID.jpg) or null")
     cover_blurhash: str | None = Field(None, description="Blurhash string for cover placeholder")
@@ -113,6 +115,8 @@ class EreaderBookMetadata(BaseModel):
 
     book_id: int = Field(..., description="Internal book ID")
     bookname: str = Field(..., description="Book title")
-    author: str | None = Field(None, description="Book author")
+    authors: str | None = Field(
+        None, serialization_alias="author", description="Book authors, one per line"
+    )
     cover_file: str | None = Field(None, description="Cover image filename (UUID.jpg) or null")
     cover_blurhash: str | None = Field(None, description="Blurhash string for cover placeholder")

@@ -13,7 +13,7 @@ class EreaderMetadata:
 
     book_id: int
     title: str
-    author: str | None
+    authors: str | None
     cover_file: str | None
     cover_blurhash: str | None
 
@@ -50,7 +50,7 @@ class GetEreaderMetadataUseCase:
         return EreaderMetadata(
             book_id=book.id.value,
             title=book.title,
-            author=book.author,
+            authors=book.authors,
             cover_file=book.cover_file,
             cover_blurhash=book.cover_blurhash,
         )

@@ -113,7 +113,7 @@ async def another_users_book(db_session: AsyncSession) -> models.Book:
     await db_session.commit()
     await db_session.refresh(intruder)
     return await create_test_book(
-        db_session, user_id=intruder.id, title="Not Yours", author="Someone"
+        db_session, user_id=intruder.id, title="Not Yours", authors="Someone"
     )
 
 

@@ -150,7 +150,7 @@ export const BookEditDialog = ({ book, open, onClose }: BookEditDialogProps) => 
                 color: 'text.secondary',
               }}
             >
-              {book.author || t('common.fallbacks.unknownAuthor')}
+              {book.authors || t('common.fallbacks.unknownAuthor')}
             </Typography>
             {book.isbn && (
               <Typography

@@ -91,7 +91,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-id",
                 "title": "Test Book",
-                "author": "Test Author",
+                "authors": "Test Author",
                 "isbn": "1234567890",
             }
         )
@@ -150,7 +150,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-xpoints",
                 "title": "Test Book With Xpoints",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -263,7 +263,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-device-fields",
                 "title": "Device Fields Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -372,7 +372,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-no-device",
                 "title": "No Device Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -663,7 +663,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-note-deleted",
                 "title": "Deleted Note Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
         highlight = {
@@ -715,7 +715,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-book-xpoint-keeping",
                 "title": "Xpoint Keeping Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
         highlight = {
@@ -774,7 +774,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-duplicate-book",
                 "title": "Duplicate Test Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -806,7 +806,7 @@ class TestHighlightsPush:
 
         # Verify only one highlight exists in database
         result = await db_session.execute(
-            select(models.Book).filter_by(title="Duplicate Test Book", author="Test Author")
+            select(models.Book).filter_by(title="Duplicate Test Book", authors="Test Author")
         )
         book = result.scalar_one_or_none()
         assert book is not None
@@ -823,7 +823,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-partial-dup",
                 "title": "Partial Duplicate Test Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -884,7 +884,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-empty",
                 "title": "Empty Highlights Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -916,7 +916,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-same-text",
                 "title": "Same Text Test Book",
-                "author": "Test Author",
+                "authors": "Test Author",
             }
         )
 
@@ -960,7 +960,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-first-book",
                 "title": "First Book",
-                "author": "Author A",
+                "authors": "Author A",
             }
         )
 
@@ -986,7 +986,7 @@ class TestHighlightsPush:
             {
                 "ereader_book_id": "test-client-second-book",
                 "title": "Second Book",
-                "author": "Author B",
+                "authors": "Author B",
             }
         )
 

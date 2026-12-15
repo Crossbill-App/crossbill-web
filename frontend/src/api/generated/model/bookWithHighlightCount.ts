@@ -13,7 +13,7 @@ export interface BookWithHighlightCount {
   id: number;
   ereader_book_id?: string | null;
   title: string;
-  author: string | null;
+  authors: string | null;
   isbn: string | null;
   /** Cover image filename (UUID.jpg) or null */
   cover_file?: string | null;

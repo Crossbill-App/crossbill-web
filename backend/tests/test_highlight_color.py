@@ -50,7 +50,7 @@ async def a_book_of_two_yellow_highlights(
 ) -> tuple[models.Book, models.Highlight, models.Highlight]:
     """Two passages marked in the same Colour."""
     book = await create_test_book(
-        db_session=db_session, user_id=DEFAULT_USER_ID, title="Two Yellows", author="A"
+        db_session=db_session, user_id=DEFAULT_USER_ID, title="Two Yellows", authors="A"
     )
     chapter = await create_test_chapter(db_session, book, name="One", chapter_number=1)
     first, second = [
@@ -153,7 +153,7 @@ async def test_a_highlight_of_another_book_is_not_this_books_to_change_the_colou
 ) -> None:
     book, _, second = await a_book_of_two_yellow_highlights(db_session)
     elsewhere = await create_test_book(
-        db_session=db_session, user_id=DEFAULT_USER_ID, title="Elsewhere", author="A"
+        db_session=db_session, user_id=DEFAULT_USER_ID, title="Elsewhere", authors="A"
     )
 
     response = await change_color(client, elsewhere, second, color="red")

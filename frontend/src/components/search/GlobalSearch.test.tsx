@@ -123,7 +123,7 @@ test('the list is capped at ten rows after merging, not per type', async () => {
 test('a book matched by name leads the list, whatever the ranked hits scored', async () => {
   const screen = await renderWithResults({
     attention: {
-      books: [aBookHit({ id: 7, title: 'Deep Work', author: 'Cal Newport' })],
+      books: [aBookHit({ id: 7, title: 'Deep Work', authors: 'Cal Newport' })],
       highlights: [aHighlightHit({ id: 300, score: 0.99, text: 'A near-perfect highlight' })],
     },
   });

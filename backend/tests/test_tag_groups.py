@@ -131,7 +131,7 @@ class TestCreateTagGroup:
             db_session=db_session,
             user_id=test_user.id,
             title="Book 2",
-            author="Author 2",
+            authors="Author 2",
         )
 
         # Try to update test_tag_group with book2's id (should fail)
@@ -481,7 +481,7 @@ class TestUpdateTag:
             db_session=db_session,
             user_id=test_user.id,
             title="Book 2",
-            author="Author 2",
+            authors="Author 2",
         )
 
         # Try to update with wrong book_id

@@ -214,7 +214,7 @@ async def test_the_requested_books_index_is_the_one_read(
     storage_dir: Path,
 ) -> None:
     other = await create_test_book(
-        db_session, user_id=DEFAULT_USER_ID, title="Minimal", author="Nobody"
+        db_session, user_id=DEFAULT_USER_ID, title="Minimal", authors="Nobody"
     )
     await store_publication(db_session, other, parse_fixture("minimal"), "minimal.epub")
     (storage_dir / "minimal.epub").write_bytes(fixture_bytes("minimal"))

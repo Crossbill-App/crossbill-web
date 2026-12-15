@@ -15,15 +15,15 @@ export interface Book {
    * @maxLength 500
    */
   title: string;
-  /** Book author */
-  author?: string | null;
+  /** Book authors, one per line */
+  authors?: string | null;
   /** Book ISBN */
   isbn?: string | null;
-  /** Book description from ebook metadata */
+  /** Book description from the EPUB's metadata */
   description?: string | null;
-  /** Language code from ebook metadata */
+  /** Language code from the EPUB's metadata */
   language?: string | null;
-  /** Total page count from ebook metadata */
+  /** Total page count from the EPUB's metadata */
   page_count?: number | null;
   id: number;
   ereader_book_id?: string | null;

@@ -72,7 +72,7 @@ class BookDetailsQuery:
             id=book.id,
             ereader_book_id=book.ereader_book_id,
             title=book.title,
-            author=book.author,
+            authors=book.authors,
             isbn=book.isbn,
             cover_file=book.cover_file,
             cover_blurhash=book.cover_blurhash,

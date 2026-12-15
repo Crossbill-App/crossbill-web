@@ -137,10 +137,10 @@ async def test_search_matches_title_or_author_case_insensitively(
     query: BookListQuery, db_session: AsyncSession
 ) -> None:
     await create_test_book(
-        db_session=db_session, user_id=DEFAULT_USER_ID, title="Dune", author="Herbert"
+        db_session=db_session, user_id=DEFAULT_USER_ID, title="Dune", authors="Herbert"
     )
     await create_test_book(
-        db_session=db_session, user_id=DEFAULT_USER_ID, title="Emma", author="dunedin Press"
+        db_session=db_session, user_id=DEFAULT_USER_ID, title="Emma", authors="dunedin Press"
     )
     await create_test_book(db_session=db_session, user_id=DEFAULT_USER_ID, title="Ulysses")
 

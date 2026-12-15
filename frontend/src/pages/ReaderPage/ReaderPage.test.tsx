@@ -67,7 +67,7 @@ const expectTheReaderOpen = async (screen: Screen) => {
 
 const aReadableBook = () =>
   bookApi({
-    book: aBookDetails({ title: 'The Pragmatic Reader', author: 'Ada Lovelace' }),
+    book: aBookDetails({ title: 'The Pragmatic Reader', authors: 'Ada Lovelace' }),
   }).handlers;
 
 /** The book open at its first page, which is where every reading test starts. */

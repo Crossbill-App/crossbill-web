@@ -56,7 +56,7 @@ async def test_book(db_session: AsyncSession, storage_dir: Path) -> models.Book:
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
         ereader_book_id="test-client-book-id",
     )
     return await attach_minimal_epub(db_session, book, storage_dir)

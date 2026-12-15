@@ -15,7 +15,7 @@ from src.domain.common.value_objects.ids import BookId, UserId
 MAX_DESCRIPTION_LENGTH = 5000
 # The widths of the title and author columns; imported metadata is truncated to fit.
 MAX_TITLE_LENGTH = 500
-MAX_AUTHOR_LENGTH = 500
+MAX_AUTHORS_LENGTH = 500
 
 
 class ReadingStage(StrEnum):
@@ -51,7 +51,7 @@ class Book(Entity[BookId]):
     updated_at: datetime
 
     # Optional fields
-    author: str | None = None
+    authors: str | None = None
     ereader_book_id: str | None = None
     isbn: str | None = None
     description: str | None = None
@@ -118,7 +118,7 @@ class Book(Entity[BookId]):
         total_characters: CharacterOffset,
         offsets_version: int,
         ereader_book_id: str | None = None,
-        author: str | None = None,
+        authors: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
@@ -133,7 +133,7 @@ class Book(Entity[BookId]):
             user_id=user_id,
             title=title.strip()[:MAX_TITLE_LENGTH],
             ereader_book_id=ereader_book_id,
-            author=author.strip()[:MAX_AUTHOR_LENGTH] if author else None,
+            authors=authors.strip()[:MAX_AUTHORS_LENGTH] if authors else None,
             isbn=isbn,
             description=description[:MAX_DESCRIPTION_LENGTH] if description else None,
             language=language,
@@ -161,7 +161,7 @@ class Book(Entity[BookId]):
         epub_file: str,
         total_characters: CharacterOffset,
         ereader_book_id: str | None = None,
-        author: str | None = None,
+        authors: str | None = None,
         isbn: str | None = None,
         description: str | None = None,
         language: str | None = None,
@@ -180,7 +180,7 @@ class Book(Entity[BookId]):
             user_id=user_id,
             title=title,
             ereader_book_id=ereader_book_id,
-            author=author,
+            authors=authors,
             isbn=isbn,
             description=description,
             language=language,

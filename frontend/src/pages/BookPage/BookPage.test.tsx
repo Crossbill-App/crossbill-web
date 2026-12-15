@@ -21,7 +21,7 @@ test('renders the book and its chapters', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
       title: 'The Pragmatic Reader',
-      author: 'Ada Lovelace',
+      authors: 'Ada Lovelace',
       chapters: [aChapter({ id: 10, name: 'On Attention' })],
     }),
   });

@@ -186,7 +186,7 @@ async def create_test_book(
     db_session: AsyncSession,
     user_id: int,
     title: str,
-    author: str | None = None,
+    authors: str | None = None,
     isbn: str | None = None,
     description: str | None = None,
     language: str | None = None,
@@ -198,7 +198,7 @@ async def create_test_book(
     book = book_row(
         user_id=user_id,
         title=title,
-        author=author,
+        authors=authors,
         isbn=isbn,
         description=description,
         language=language,
@@ -733,7 +733,7 @@ async def test_book(db_session: AsyncSession, test_user: User) -> Book:
         db_session=db_session,
         user_id=test_user.id,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
     )
 
 

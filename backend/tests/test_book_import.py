@@ -125,7 +125,7 @@ class TestCreateBookFromEpub:
         book = response.json()
         assert book["title"] == "Uploaded Book"
         assert book["ereader_book_id"] == UPLOADED_BOOK_ID
-        assert book["author"] is None
+        assert book["authors"] is None
         assert book["language"] == "en"
 
         details = await client.get(f"/api/v1/books/{book['id']}")
@@ -194,6 +194,21 @@ class TestCreateBookFromEpub:
         assert synced.json()["book_id"] == uploaded["id"]
         assert await library_total(client) == 1
 
+    async def test_the_plugin_reads_the_authors_under_its_own_field_name(
+        self, plugin_client: AsyncClient, storage_dir: Path
+    ) -> None:
+        content = hand_built_epub(
+            extra_metadata="<dc:creator>Author One</dc:creator><dc:creator>Author Two</dc:creator>"
+        )
+
+        synced = await plugin_client.post(
+            "/api/v1/ereader/books",
+            files={"epub": ("book.epub", content, "application/epub+zip")},
+            data={"client_book_id": UPLOADED_BOOK_ID},
+        )
+
+        assert synced.json()["author"] == "Author One\nAuthor Two"
+
     async def test_creators_are_hashed_the_way_the_plugin_hashes_them(
         self, client: AsyncClient, storage_dir: Path
     ) -> None:
@@ -207,7 +222,7 @@ class TestCreateBookFromEpub:
         book = response.json()
         # md5(b"Hand Built|Author One\nAuthor Two")
         assert book["ereader_book_id"] == "1545c535d22af08931f215e4e5fed14c"
-        assert book["author"] == "Author One\nAuthor Two"
+        assert book["authors"] == "Author One\nAuthor Two"
 
     async def test_a_missing_title_falls_back_to_the_file_name(
         self, client: AsyncClient, storage_dir: Path
@@ -243,9 +258,9 @@ class TestCreateBookFromEpub:
         assert response.status_code == status.HTTP_201_CREATED, response.text
         book = response.json()
         assert book["title"] == "T" * 500
-        assert book["author"] == "A" * 500
+        assert book["authors"] == "A" * 500
         details = (await client.get(f"/api/v1/books/{book['id']}")).json()
-        assert (details["title"], details["author"]) == (book["title"], book["author"])
+        assert (details["title"], details["authors"]) == (book["title"], book["authors"])
 
 
 class TestExistingBooks:

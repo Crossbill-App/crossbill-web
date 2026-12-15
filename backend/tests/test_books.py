@@ -53,7 +53,7 @@ async def test_book_with_isbn(db_session: AsyncSession) -> models.Book:
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
         isbn="1234567890",
     )
 
@@ -64,7 +64,7 @@ async def book_with_chapter(db_session: AsyncSession) -> BookWithChapter:
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
     )
     chapter = chapter_row(book_id=book.id, name="Chapter 1")
     db_session.add(chapter)
@@ -79,7 +79,7 @@ async def book_with_highlights(db_session: AsyncSession) -> BookWithHighlights:
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
     )
     highlight1 = await create_test_highlight(
         db_session=db_session,
@@ -104,7 +104,7 @@ async def book_with_chapter_and_highlight(db_session: AsyncSession) -> BookWithC
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
         isbn="1234567890",
     )
     chapter = chapter_row(book_id=book.id, name="Chapter 1")
@@ -129,7 +129,7 @@ async def book_with_deleted_highlight(db_session: AsyncSession) -> BookWithHighl
         db_session=db_session,
         user_id=DEFAULT_USER_ID,
         title="Test Book",
-        author="Test Author",
+        authors="Test Author",
         isbn="1234567890",
     )
     highlight = await create_test_highlight(
@@ -410,13 +410,13 @@ class TestDeleteHighlights:
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Book 1",
-            author="Author 1",
+            authors="Author 1",
         )
         book2 = await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Book 2",
-            author="Author 2",
+            authors="Author 2",
         )
 
         highlight1 = await create_test_highlight(
@@ -516,7 +516,7 @@ class TestHighlightPushWithDeletedHighlights:
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Test Book",
-            author="Test Author",
+            authors="Test Author",
             isbn="1234567890",
             ereader_book_id="test-client-book-id",
         )
@@ -560,12 +560,12 @@ class TestHighlightPushWithDeletedHighlights:
         self, plugin_client: AsyncClient, db_session: AsyncSession, storage_dir: Path
     ) -> None:
         """Test that a Push creates new highlights but not a Duplicate of a deleted one."""
-        # This test needs specific book without ISBN to test author-based matching
+        # This test needs specific book without ISBN to test authors-based matching
         book = await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Test Book",
-            author="Test Author",
+            authors="Test Author",
             ereader_book_id="test-client-book-id-2",
         )
         await attach_minimal_epub(db_session, book, storage_dir)
@@ -804,13 +804,13 @@ class TestGetBooksWithFlashcardFilter:
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Book with Flashcards",
-            author="Author 1",
+            authors="Author 1",
         )
         await create_test_book(
             db_session=db_session,
             user_id=DEFAULT_USER_ID,
             title="Book without Flashcards",
-            author="Author 2",
+            authors="Author 2",
         )
 
         # Add flashcard to first book

@@ -108,7 +108,7 @@ const bookRows = (hits: BookSearchItem[]): GlobalSearchRow[] =>
     title: hit.title,
     text: '',
     bookTitle: hit.title,
-    chapterLabel: hit.author,
+    chapterLabel: hit.authors,
     coverFile: hit.cover_file,
     coverBlurhash: hit.cover_blurhash,
   }));

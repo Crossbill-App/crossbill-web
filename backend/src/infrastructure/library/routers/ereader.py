@@ -52,7 +52,7 @@ def _metadata_schema(metadata: EreaderMetadata) -> EreaderBookMetadata:
     return EreaderBookMetadata(
         book_id=metadata.book_id,
         bookname=metadata.title,
-        author=metadata.author,
+        authors=metadata.authors,
         cover_file=metadata.cover_file,
         cover_blurhash=metadata.cover_blurhash,
     )

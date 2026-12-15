@@ -86,7 +86,7 @@ export const aBookDetails = (overrides: Partial<BookDetails> = {}): BookDetails 
   const book = {
     id: 1,
     title: 'The Pragmatic Reader',
-    author: 'Ada Lovelace',
+    authors: 'Ada Lovelace',
     isbn: null,
     cover_file: null,
     cover_blurhash: null,
@@ -119,7 +119,7 @@ export const aBookCard = (
 ): BookWithHighlightCount => ({
   id: 1,
   title: 'The Pragmatic Reader',
-  author: 'Ada Lovelace',
+  authors: 'Ada Lovelace',
   isbn: null,
   cover_file: null,
   cover_blurhash: null,

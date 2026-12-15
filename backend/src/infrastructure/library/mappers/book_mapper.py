@@ -16,7 +16,7 @@ class BookMapper:
             created_at=orm_model.created_at,
             updated_at=orm_model.updated_at,
             ereader_book_id=orm_model.ereader_book_id,
-            author=orm_model.author,
+            authors=orm_model.authors,
             isbn=orm_model.isbn,
             description=orm_model.description,
             language=orm_model.language,
@@ -44,7 +44,7 @@ class BookMapper:
         orm_model.user_id = domain_entity.user_id.value
         orm_model.title = domain_entity.title
         orm_model.ereader_book_id = domain_entity.ereader_book_id
-        orm_model.author = domain_entity.author
+        orm_model.authors = domain_entity.authors
         orm_model.isbn = domain_entity.isbn
         orm_model.description = domain_entity.description
         orm_model.language = domain_entity.language
