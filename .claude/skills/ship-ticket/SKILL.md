@@ -18,7 +18,8 @@ Given issue number $ARGUMENTS:
    Touch only what the ticket names: leave unused code, ordering and behaviour
    outside it alone, and list such findings as follow-up tickets.
 4. **Review and simplify.** Run a report-only review subagent on the diff, then
-   `/simplify`. Apply the fixes.
+   `/simplify`. Apply the fixes. The reviewer also reviews the diff's names,
+   as `docs/agents/domain.md` describes; say so in its prompt.
 5. **Run CI locally.** Run each step of `.github/workflows/ci.yml` for the
    areas the diff touches, with the commands exactly as the workflow has them.
    That covers formatting, lint, type checks, the test suites and jscpd under

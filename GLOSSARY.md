@@ -1,6 +1,6 @@
 # Crossbill
 
-A self-hosted reading companion. Crossbill collects what a reader marked on
+A self-hosted reading companion. Crossbill collects what a user marked on
 their e-reader and gives them the tools to work it into understanding — in the
 spirit of Mortimer J. Adler's _How to Read a Book_, whose levels of reading and
 four analytical questions this domain borrows directly.
@@ -10,7 +10,9 @@ four analytical questions this domain borrows directly.
 ### Library
 
 **Book**:
-A book in a user's library: its EPUB file, which every book has, and its metadata.
+A book in a user's library: its EPUB file, which every book has, and its
+metadata. A book arrives with its EPUB: an e-reader's first Sync uploads it, or
+the user does in the browser, on the library page.
 _Avoid_: title, publication, document, work
 
 **Chapter**:
@@ -27,15 +29,21 @@ _reading_, _finished_, _reflected_, plus _did not finish_ for a book put down
 rather than completed. It is declared, never inferred from activity.
 _Avoid_: status, state, progress
 
-### Reading
+### Highlights
 
 **Highlight**:
-A passage of text the user marked on their e-reader and imported into
+A Passage the user marked on their e-reader and imported into
 Crossbill, or marked in the Web Reader. A highlight carries the passage and
 where it sits in the book, plus its Highlight Note, if any, and the device it
-came from. Every highlight has a Colour and a Drawing Style. The words the user
+came from. Every highlight has a Color and a Drawing Style. The words the user
 writes about it in Crossbill live in a Note.
-_Avoid_: annotation, clipping, excerpt, quote, passage
+_Avoid_: annotation, clipping, excerpt, quote
+
+**Passage**:
+A stretch of a Book's text: what a Highlight marks, and what the user has
+selected in the Web Reader before it becomes one. A passage marked twice is one
+Highlight.
+_Avoid_: excerpt, quote, selection (once it is stored), snippet
 
 **Highlight Note**:
 The words the user typed on a Highlight itself, on an e-reader or in the Web
@@ -46,14 +54,14 @@ in Crossbill and links to highlights.
 _Avoid_: note (bare, that is a Note), annotation (KOReader's word for the whole
 highlight), KOReader note, device note, comment
 
-**Colour**:
-The colour a Highlight is drawn in, stored under the e-reader's name for it,
-such as _yellow_. Every highlight has one: a highlight made without a colour is
-_gray_. Nine colours can take a Label, and a highlight can be recoloured in
+**Color**:
+The color a Highlight is drawn in, stored under the e-reader's name for it,
+such as _yellow_. Every highlight has one: a highlight made without a color is
+_gray_. Nine colors can take a Label, and a highlight can be recolored in
 Crossbill to any of them: KOReader's _yellow_, _orange_, _red_, _purple_,
-_blue_, _cyan_, _green_, _olive_ and _gray_. A Push stores whatever colour the
-e-reader sends, and a colour outside the nine has no label.
-_Avoid_: highlight style, device colour, UI colour, marker
+_blue_, _cyan_, _green_, _olive_ and _gray_. A Push stores whatever color the
+e-reader sends, and a color outside the nine has no label.
+_Avoid_: highlight style, device color, UI color, marker
 
 **Drawing Style**:
 How the e-reader draws a Highlight over the text, stored under the e-reader's
@@ -64,10 +72,10 @@ e-reader. It plays no part in a Label.
 _Avoid_: highlight style, style (bare), device style, drawer, pen
 
 **Label**:
-The meaning a user gave a Colour: what they meant when they reached for the
+The meaning a user gave a Color: what they meant when they reached for the
 yellow highlighter. A label is set for one book or globally. A highlight's
-label is its book's label for its colour, else the user's global label for that
-colour. So a highlight has at most one label, and recolouring it can change
+label is its book's label for its color, else the user's global label for that
+color. So a highlight has at most one label, and recoloring it can change
 its label. Contrast Tag, which the user adds to single highlights, as many as they
 like.
 _Avoid_: category, tag, name, highlight style
@@ -77,52 +85,7 @@ A highlight saved into a book's index so the user can jump back to it. A book
 has many. Bookmarks say nothing about reading progress.
 _Avoid_: favourite, star, progress marker
 
-**Withheld**:
-A Highlight the reader deleted on an e-reader. Crossbill keeps it on the web,
-with its notes, flashcards and bookmarks, and sends it to no e-reader again
-unless it is revived. Deleting a highlight in Crossbill removes it from the web
-as well.
-_Avoid_: removed from devices, not on device, hidden
-
-**Revive**:
-To bring back a Highlight that is Withheld or was deleted in Crossbill, because
-the reader marked the same passage again on purpose. What a delete in Crossbill
-took with it, such as flashcards and bookmarks, stays gone.
-_Avoid_: restore, undelete, resurrect
-
-**Reading Session**:
-A continuous stretch of reading that the e-reader or the Web Reader recorded —
-when it started and ended, its Page Views, and its Stop. The pages can lie
-anywhere in the book and in any order, so a session has no range from start to
-end. An e-reader sends each session whole, in a Push. The Web Reader's
-sessions are stored while they happen: each Page View it sends is _assigned_
-to a session: it _extends_ the latest session if it was shown within the Idle
-Gap of that session's end, and otherwise _begins_ a new one.
-_Avoid_: session (bare — see AI Chat Session), sitting; join, grow, add (say
-assign, extend)
-
-**Stop**:
-The Caret where a Reading Session ended: the start of the Page View shown last.
-It can lie before where the session began, because a reader can turn back. It
-is not the furthest place the session reached.
-_Avoid_: end, end position, stopping place, last position
-
-**Reading Position**:
-Where a user left off in a book: the Stop of their latest Reading Session of it,
-whichever device recorded it. The Web Reader opens a book there and stores no
-place of its own. The e-reader keeps its own place and never reads this.
-_Avoid_: progress (see Progress), bookmark, last page
-
-**Progress**:
-How far through a Book the reader has got: where the latest Reading Session's
-Stop lies, as a share of the book's text. Inferred from reading, unlike the
-Reading Stage, which the user declares.
-_Avoid_: completion
-
-**Latest Reading Offset**:
-The Character Offset of the latest Reading Session's Stop. Progress is measured
-from it, and a Chapter that holds it is the current one.
-_Avoid_: reading offset (bare), current offset, last offset
+### Places in a book
 
 **xpoint**:
 A place in a Book as KOReader writes it: a path to an element in one of the
@@ -150,7 +113,7 @@ _Avoid_: anchor, CFI, position (bare)
 
 **Placement**:
 Where in a Book something a reader sent lies, as xpoints and Character
-Offsets: a Highlight's passage, a Page View's text. A Locator from the Web
+Offsets: a Highlight's Passage, a Page View's text. A Locator from the Web
 Reader places with a confidence: exact by its quote, ambiguous when the quote
 occurs several times and its context does not settle which, or approximate when
 it carries no text. Only an exact placement is accepted. What cannot be placed
@@ -164,11 +127,47 @@ tap in the Web Reader lands on one. A Caret lies in one file of the EPUB, so
 unlike a Highlight it always has a Locator, which quotes no text.
 _Avoid_: point, cursor, position (bare)
 
+### Reading sessions and statistics
+
+**Reading Session**:
+A continuous stretch of reading that the e-reader or the Web Reader recorded —
+when it started and ended, its Page Views, and its Stop. The pages can lie
+anywhere in the book and in any order, so a session has no range from start to
+end. An e-reader sends each session whole, in a Push. The Web Reader's
+sessions are stored while they happen: each Page View it sends is _assigned_
+to a session: it _extends_ the latest session if it was shown within the Idle
+Gap of that session's end, and otherwise _begins_ a new one.
+_Avoid_: session (bare — see AI Chat Session), sitting; join, grow, add (say
+assign, extend)
+
 **Page View**:
 One appearance of a page on screen during a Reading Session: where the text on
 screen starts and ends in the book, when it appeared, and how long it stayed.
 Returning to a page is a new Page View. A two-page spread is one.
 _Avoid_: page turn, page visit, seen page, screen
+
+**Stop**:
+The Caret where a Reading Session ended: the start of the Page View shown last.
+It can lie before where the session began, because a user can turn back. It
+is not the furthest place the session reached.
+_Avoid_: end, end position, stopping place, last position
+
+**Reading Position**:
+Where a user left off in a book: the Stop of their latest Reading Session of it,
+whichever device recorded it. The Web Reader opens a book there and stores no
+place of its own. The e-reader keeps its own place and never reads this.
+_Avoid_: progress (see Progress), bookmark, last page
+
+**Progress**:
+How far through a Book the user has got: where the latest Reading Session's
+Stop lies, as a share of the book's text. Inferred from reading, unlike the
+Reading Stage, which the user declares.
+_Avoid_: completion
+
+**Latest Reading Offset**:
+The Character Offset of the latest Reading Session's Stop. Progress is measured
+from it, and a Chapter that holds it is the current one.
+_Avoid_: reading offset (bare), current offset, last offset
 
 **Reading Time**:
 How long a Reading Session's Page Views were on screen, summed, however briefly
@@ -184,16 +183,28 @@ longest a Web Reader Page View may stay on screen: a longer one is refused.
 _Avoid_: timeout, idle time, session gap
 
 **Chapter Coverage**:
-How much of a Chapter's own text — not its sub-chapters' — the reader has had
+How much of a Chapter's own text — not its sub-chapters' — the user has had
 on screen long enough to read it, measured in characters and accumulated over
 all their Reading Sessions on every device. Quickly flicking past a page adds
 nothing to it, however often it is repeated.
 _Avoid_: chapter progress
 
+**Read Chapter**:
+A Chapter whose Chapter Coverage has passed the threshold for counting as read.
+Inferred from Page Views, unlike the Reading Stage, which the user declares.
+A Chapter with no text of its own is never read.
+_Avoid_: finished chapter, completed chapter
+
+**Standard Page**:
+1,500 characters of a Book's text: the unit Crossbill counts pages in, so that
+a page is the same length on every screen and at every font size. It is no
+page of any device.
+_Avoid_: page (bare), screen page
+
 **Pages Read**:
 The characters a Reading Session had on screen long enough to read, each
-counted once however often its page was shown, in standard pages of 1,500
-characters. Shown with the standard pages the read text lies on. The same Page
+counted once however often its page was shown, in Standard Pages. Shown with
+the Standard Pages the read text lies on. The same Page
 Views count towards Chapter Coverage.
 _Avoid_: pages turned, start page, end page
 
@@ -203,11 +214,31 @@ Reading Session ended when that is more than 365 days ago. Pages Read is shown
 for each day in it on which a Reading Session started.
 _Avoid_: range, period, span
 
-**Read Chapter**:
-A Chapter whose Chapter Coverage has passed the threshold for counting as read.
-Inferred from Page Views, unlike the Reading Stage, which the user declares.
-A Chapter with no text of its own is never read.
-_Avoid_: finished chapter, completed chapter
+**Streak**:
+The days in a row on which the user read, counted back from today. A today
+with no reading yet does not break it: the count then starts at yesterday.
+_Avoid_: run, chain
+
+**Reading Session Contribution**:
+What one Reading Session adds to the statistics: when it ran, its Reading Time
+and the characters it read. The statistics and the activity grid are computed
+from the same contributions, so they agree on which day each one falls on.
+_Avoid_: session summary, session stats
+
+### Syncing
+
+**Push**:
+One request in which a Device sends Crossbill what it recorded. An e-reader
+sends a Book's Highlights, a Book's Reading Sessions, or the Flashcard Reviews
+and suspends made on it; the Web Reader sends the Page Views it showed.
+What Crossbill refuses of a Push is logged, and the rest is stored.
+_Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
+
+**Sync**:
+An e-reader's exchange with Crossbill for one Book: a Push of what changed on
+the device, then a pull of the server's copy of the book's highlights. The
+first Sync of a Book uploads its EPUB and creates the Book.
+_Avoid_: upload, push (one direction of it)
 
 **Refusal**:
 Crossbill declining to store something a reader sent, for a lasting reason it
@@ -225,18 +256,20 @@ that started at the same moment from the same e-reader or the Web Reader. A
 Duplicate Highlight marked again on purpose revives the stored one.
 _Avoid_: skipped, repeat, copy
 
-**Push**:
-One request in which a Device sends Crossbill what it recorded. An e-reader
-sends a Book's Highlights, a Book's Reading Sessions, or the Flashcard Reviews
-and suspends made on it; the Web Reader sends the Page Views it showed.
-What Crossbill refuses of a Push is logged, and the rest is stored.
-_Avoid_: upload (that is an EPUB file), sync (the whole exchange), batch
+**Withheld**:
+A Highlight the user deleted on an e-reader. Crossbill keeps it on the web,
+with its notes, flashcards and bookmarks, and sends it to no e-reader again
+unless it is revived. Deleting a highlight in Crossbill removes it from the web
+as well.
+_Avoid_: removed from devices, not on device, hidden
 
-**Sync**:
-An e-reader's exchange with Crossbill for one Book: a Push of what changed on
-the device, then a pull of the server's copy of the book's highlights. The
-first Sync of a Book uploads its EPUB and creates the Book.
-_Avoid_: upload, push (one direction of it)
+**Revive**:
+To bring back a Highlight that is Withheld or was deleted in Crossbill, because
+the user marked the same Passage again on purpose. What a delete in Crossbill
+took with it, such as flashcards and bookmarks, stays gone.
+_Avoid_: restore, undelete, resurrect
+
+### Chapter digests
 
 **Skimming**:
 Adler's second level of reading — systematic skimming and superficial reading —
@@ -254,9 +287,9 @@ _Avoid_: prereading content, chapter summary, chapter overview
 ### Organizing
 
 **Tag**:
-A category the user created and added to highlights and notes. Tags are
+A word or phrase the user created and added to highlights and notes. Tags are
 scoped to a single book — the same word used in two books is two tags. Contrast
-Label, which the user gives to a Colour, not to single highlights.
+Label, which the user gives to a Color, not to single highlights.
 _Avoid_: label, keyword, category, topic
 
 **Tag Group**:
@@ -268,6 +301,38 @@ A piece of writing the user authored — about a term, a character, a concept,
 the gist of something, or as a reflection. A note always belongs to at least
 one book, and may link to chapters, highlights and tags.
 _Avoid_: annotation, comment, remark, entry
+
+**Note Kind**:
+What a Note is about, chosen by the user: _character_, _term_, _concept_,
+_gist_, _reflection_ or _other_. A note with no kind reads as _other_. Gist
+notes are left out when notes are counted.
+_Avoid_: note type, category
+
+**Capture**:
+A Highlight or a Note, when the two are shown together on one timeline, as in
+the landing page's row of the latest ones. The page itself says "highlights and
+notes".
+_Avoid_: entry, item, clipping
+
+### Search
+
+**Embedding**:
+The vector Crossbill stores for one Note, Highlight or Chapter Digest so that
+their meanings can be compared. It is derived: Crossbill makes it again when
+the text or the embedding model changes. The _backfill_ a user starts in the
+settings embeds everything that has none yet.
+_Avoid_: vector (bare), index entry
+
+**Semantic Search**:
+Search by meaning over the user's notes, highlights and chapter digests: the
+query is embedded and each kind of content is ranked by how close its
+Embeddings lie to it. The search page shows books matched by name above them.
+_Avoid_: vector search, AI search, fuzzy search
+
+**Related Content**:
+The notes, highlights and chapter digests closest in meaning to a given one,
+which is itself left out. Shown as "Related".
+_Avoid_: similar, neighbours, recommendations
 
 ### Reflection and learning
 
@@ -304,8 +369,7 @@ _Avoid_: repetition, answer, attempt, grade
 
 **Due Flashcard**:
 An active flashcard Crossbill wants reviewed now: either its scheduled review
-time has passed, or it has never been reviewed (a _new_ flashcard, whose first
-showing is its triage).
+time has passed, or it has never been reviewed (a _new_ flashcard).
 _Avoid_: due card, pending card, review item
 
 **Suspended**:
@@ -321,24 +385,32 @@ reader. Switched on per book.
 _Avoid_: warm-up, recap
 
 **AI Chat Session**:
-A conversation between the user and the assistant about a chapter — a quiz, or an open
-discussion.
+A conversation between the user and the assistant about a chapter. Its _kind_
+is a _quiz_ or an open _discussion_.
 _Avoid_: session (bare — see Reading Session), chat, thread
+
+### Background work
+
+**Job Batch**:
+A group of background jobs Crossbill runs for one request and tracks as one:
+generating Chapter Digests, or making Embeddings. It counts the jobs that
+completed and failed, and ends _completed_, _completed with errors_, _failed_
+or _cancelled_. A user has at most one active embedding backfill.
+_Avoid_: batch (bare), task, queue
 
 ### People and devices
 
 **User**:
 A person with an account on this Crossbill instance. Crossbill is multi-user and
 every book, highlight and note belongs to exactly one of them.
-_Avoid_: account, owner, member
+_Avoid_: reader (that is a Device: an e-reader or the Web Reader), account,
+owner, member
 
 **E-reader**:
-The user's reading device, running the KOReader plugin. It is the origin of
-EPUB files (which can also be uploaded in the browser) and of most highlights
-and reading sessions — the Web Reader makes the rest. Its names for colours and
-drawing styles are the ones a highlight stores. It can pull chapter digests
-back down for reading on the device, as well as the server's copy of a book's
-highlights.
+The user's reading device, running the KOReader plugin. Most highlights and
+reading sessions come from it — the Web Reader makes the rest. Its names for
+colors and drawing styles are the ones a highlight stores. Besides a Sync, it
+can pull chapter digests down for reading on the device.
 When two e-readers edit the same highlight, the newer edit wins.
 _Avoid_: client, device (that is any reader, see Device), KOReader (when
 speaking of the role rather than the software)
@@ -360,8 +432,6 @@ _Avoid_: client
 **Web Reader**:
 The reader built into Crossbill that shows a book's EPUB in the browser. Like
 the e-reader, it records reading sessions and makes highlights, which reach the
-e-reader on its next Sync. A book arrives with its EPUB: the e-reader uploads
-it, or the user does in the browser, on the library page. Internally,
-the EPUB as the Web Reader serves it is a _publication_ — Readium's term; say
-Book everywhere else.
+e-reader on its next Sync. Internally, the EPUB as the Web Reader serves it is a
+_publication_ — Readium's term; say Book everywhere else.
 _Avoid_: e-reader, viewer, browser reader

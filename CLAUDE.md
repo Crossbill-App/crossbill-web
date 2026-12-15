@@ -19,6 +19,10 @@ is a client of the backend. `backend/CLAUDE.md`, `frontend/CLAUDE.md` and
   `backend/src/infrastructure/common/client_version.py` with HTTP 426. A change
   that breaks their request or response contract for old plugins bumps the
   `koreader-plugin` minimum in the same PR.
+- **Names come from the glossary.** Name a domain concept by its term in the
+  glossary below — in code, API fields, UI copy, tests, tickets and commit
+  messages — and never by a word its entry avoids. A change that introduces a
+  domain concept adds its glossary entry in the same PR.
 
 ## Duplication (jscpd)
 
@@ -48,10 +52,13 @@ Narrow a scan to one area with
 
 ## Agent docs
 
-- **Domain language and decisions**: before naming a domain concept or working
-  in an area an ADR covers, read `docs/agents/domain.md` (glossary in
-  `GLOSSARY.md`, ADRs in `docs/adr/`).
+- **Decisions**: before working in an area an ADR covers, read
+  `docs/agents/domain.md` (ADRs in `docs/adr/`).
 - **Issue tracker**: GitHub issues in `Crossbill-App/crossbill-web`, tracked on
   the project board — `docs/agents/issue-tracker.md`.
 - **Triage labels**: the five canonical roles use their default label strings —
   `docs/agents/triage-labels.md`.
+
+## Glossary
+
+@GLOSSARY.md
