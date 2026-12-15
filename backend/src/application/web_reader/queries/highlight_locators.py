@@ -12,7 +12,7 @@ from src.application.common.threads import each_in_thread
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
 from src.application.web_reader.locators import Locator
-from src.application.web_reader.protocols.readium_opened_book import (
+from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
 from src.domain.common.value_objects import XPointRange

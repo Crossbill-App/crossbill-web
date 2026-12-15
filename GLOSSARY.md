@@ -140,7 +140,7 @@ the text between them.
 _Avoid_: position (bare), char index
 
 **Locator**:
-A place or a stretch of text in a Book in the form the Web Reader can open: the
+A place or a range of text in a Book in the form the Web Reader can open: the
 file inside the EPUB and, where known, an element in that file and the text at
 the place with the text either side of it. It is Readium's term. A Locator is
 derived from the xpoint, and one the Web Reader sends is placed before anything
@@ -159,7 +159,7 @@ _Avoid_: resolution, anchoring, anchor, location, position (bare)
 
 **Caret**:
 A place in a Book with no extent: the point between two characters, where a
-stretch of text would start or end. A Reading Session stops at a Caret, and a
+range of text would start or end. A Reading Session stops at a Caret, and a
 tap in the Web Reader lands on one. A Caret lies in one file of the EPUB, so
 unlike a Highlight it always has a Locator, which quotes no text.
 _Avoid_: point, cursor, position (bare)

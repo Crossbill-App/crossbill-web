@@ -674,6 +674,12 @@ const goThroughHistory = (step: 'back' | 'forward') =>
     window.history[step]();
   });
 
+/** A history entry something other than the book pushed, as a dialog does. */
+const pushAnEntry = ({ router }: Awaited<ReturnType<typeof anOpenBook>>) => {
+  router.history.push(router.history.location.href);
+  router.history.flush();
+};
+
 test('Back after following a link returns the book to where it was followed from', async () => {
   worker.use(...readiumApi());
   await anOpenBook();
@@ -702,15 +708,28 @@ test('Back from an entry something else pushed, as a dialog does, leaves the boo
   worker.use(...readiumApi());
   const screen = await anOpenBook();
   readers[0].followLink(aFakeLocator(2));
-  const { history } = screen.router;
-  history.push(history.location.href);
-  history.flush();
+  pushAnEntry(screen);
 
   await goThroughHistory('back');
   expect(readers[0].goToCalls).toEqual([]);
 
   await goThroughHistory('back');
   expect(readers[0].goToCalls).toEqual([aFakeLocator(1)]);
+});
+
+test('Back onto an entry that remembers no Locator leaves the book where it is', async () => {
+  worker.use(...readiumApi());
+  const screen = await anOpenBook();
+  History.prototype.replaceState.call(
+    window.history,
+    { ...window.history.state, readerPlace: { bookId: 1 } },
+    ''
+  );
+  pushAnEntry(screen);
+
+  await goThroughHistory('back');
+
+  expect(readers[0].goToCalls).toEqual([]);
 });
 
 /**

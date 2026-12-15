@@ -12,7 +12,7 @@ import pytest
 
 from src.application.library.protocols.book_opener import OpenedBook
 from src.application.web_reader.locators import Locator, LocatorPlacement
-from src.application.web_reader.protocols.readium_opened_book import ReadiumOpenedBook
+from src.application.web_reader.protocols.readium_book_opener import ReadiumOpenedBook
 from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
@@ -233,8 +233,8 @@ class ObservedReadiumBook(ObservedBook[ReadiumOpenedBook]):
         return self._book.place(locator)
 
 
-class ObservedOpenedBook(CrossbillLocationBookOpener):
-    """The real service, its books raising where ``breaks`` says."""
+class ObservedBookOpener(CrossbillLocationBookOpener):
+    """The real opener, its books raising where ``breaks`` says."""
 
     def __init__(self, *, breaks: Literal[Breaks.OFFSETS] | None = None) -> None:
         self._breaks = breaks
@@ -243,8 +243,8 @@ class ObservedOpenedBook(CrossbillLocationBookOpener):
         return ObservedBook(super().open(epub_content), breaks=self._breaks)
 
 
-class ObservedReadiumOpenedBook(CrossbillLocationReadiumBookOpener):
-    """The real Readium service, counting the EPUBs it opens and the Locators asked of
+class ObservedReadiumBookOpener(CrossbillLocationReadiumBookOpener):
+    """The real Readium opener, counting the EPUBs it opens and the Locators asked of
     them."""
 
     def __init__(self, *, breaks: Literal[Breaks.LOCATORS] | None = None) -> None:

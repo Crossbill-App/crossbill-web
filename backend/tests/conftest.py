@@ -95,7 +95,7 @@ from tests.fakes import (
     Breaks,
     FakeChapterText,
     FakeJobQueue,
-    ObservedReadiumOpenedBook,
+    ObservedReadiumBookOpener,
     StubFileRepository,
 )
 
@@ -827,32 +827,32 @@ async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
 
 
 @contextmanager
-def observing_opened_book(
-    service: ObservedReadiumOpenedBook,
-) -> Iterator[ObservedReadiumOpenedBook]:
-    """Serve every request's Readium book opener from ``service``."""
+def observing_book_opener(
+    opener: ObservedReadiumBookOpener,
+) -> Iterator[ObservedReadiumBookOpener]:
+    """Serve every request's Readium book opener from ``opener``."""
     from src.core import container  # noqa: PLC0415
 
-    container.shared.readium_book_opener.override(service)
+    container.shared.readium_book_opener.override(opener)
     try:
-        yield service
+        yield opener
     finally:
         container.shared.readium_book_opener.reset_override()
 
 
 @pytest.fixture
-def observed_opened_book() -> Iterator[ObservedReadiumOpenedBook]:
+def observed_book_opener() -> Iterator[ObservedReadiumBookOpener]:
     """The real Readium book opener, counting the EPUBs it opens and the
     Locators asked of them."""
-    with observing_opened_book(ObservedReadiumOpenedBook()) as service:
+    with observing_book_opener(ObservedReadiumBookOpener()) as service:
         yield service
 
 
 @pytest.fixture
-def broken_locators() -> Iterator[ObservedReadiumOpenedBook]:
+def broken_locators() -> Iterator[ObservedReadiumBookOpener]:
     """The real Readium book opener, but every Locator derivation raises, as
     an unforeseen bug in it would."""
-    with observing_opened_book(ObservedReadiumOpenedBook(breaks=Breaks.LOCATORS)) as service:
+    with observing_book_opener(ObservedReadiumBookOpener(breaks=Breaks.LOCATORS)) as service:
         yield service
 
 

@@ -24,13 +24,13 @@ from src.infrastructure.web_reader.schemas.reading_position_schemas import (
 RESOURCE_PATH_PREFIX = "resources/"
 
 
-def served_href(container_path: str) -> str:
-    """Point a path inside the EPUB container at the URL that will serve it."""
-    return f"{RESOURCE_PATH_PREFIX}{container_path}"
+def served_href(path: str) -> str:
+    """Point a path inside the EPUB container at the served href for it."""
+    return f"{RESOURCE_PATH_PREFIX}{path}"
 
 
 def container_path(href: str) -> str:
-    """Point a URL this API serves back at the path inside the EPUB container.
+    """Point a served href back at the path inside the EPUB container.
 
     :func:`served_href` read backwards. An href carrying no such prefix passes
     through unchanged, which is already a container path.
@@ -58,9 +58,9 @@ def served_locator_schema(locator: Locator) -> LocatorSchema:
 def container_locator(locator: WebReaderLocatorSchema) -> Locator:
     """Read the Locator the Web Reader sent into the vocabulary the opened book speaks.
 
-    The href is the one translation that matters: every href a navigator ever saw came
-    out of the manifest or the position list, so it names this endpoint's URL for a
-    file rather than the file's path inside the container -- and the container path is
+    The href is the one translation that matters: every href the Web Reader ever saw
+    came out of the manifest or the position list, so it is the served href of a file
+    rather than the file's path inside the container -- and the container path is
     what placing a Locator in the EPUB looks up.
 
     Takes the Locator of any write the Web Reader makes, a Page View's end or a

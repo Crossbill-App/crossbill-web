@@ -1,4 +1,4 @@
-"""How Character Offsets are stored: one INTEGER each, a pair of them as two columns."""
+"""How Character Offsets are stored: one INTEGER each, a range of them as two columns."""
 
 from typing import Protocol
 

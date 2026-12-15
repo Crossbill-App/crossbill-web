@@ -15,7 +15,7 @@ from src.application.web_reader.locator_placement import (
     LocatorPageView,
     place_locator_page_view,
 )
-from src.application.web_reader.protocols.readium_opened_book import (
+from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner

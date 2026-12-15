@@ -65,7 +65,7 @@ from src.application.reflection.protocols.book_reflection_repository import (
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
-from src.application.web_reader.protocols.readium_opened_book import (
+from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
 from src.domain.reading.services.library_reading_activity_calculator import (
@@ -132,8 +132,8 @@ from tests.fakes import (
     FakeChapterText,
     FakeEmbeddingClient,
     FakeJobQueue,
-    ObservedOpenedBook,
-    ObservedReadiumOpenedBook,
+    ObservedBookOpener,
+    ObservedReadiumBookOpener,
     StubFileRepository,
 )
 
@@ -147,8 +147,8 @@ def repositories_satisfy_their_protocols(
     _refresh_token: RefreshTokenRepositoryProtocol = RefreshTokenRepository(db)
     _token_service: TokenServiceProtocol = TokenServiceAdapter()
     _epub_parser: EpubParserProtocol = epub_parser
-    _opened_book: VersionedBookOpener = CrossbillLocationBookOpener()
-    _readium_opened_book: ReadiumBookOpener = CrossbillLocationReadiumBookOpener()
+    _book_opener: VersionedBookOpener = CrossbillLocationBookOpener()
+    _readium_book_opener: ReadiumBookOpener = CrossbillLocationReadiumBookOpener()
     _book: BookRepositoryProtocol = BookRepository(db)
     _chapter: ChapterRepositoryProtocol = ChapterRepository(db)
     _book_offsets_store: BookOffsetsStoreProtocol = BookOffsetsStore(db)
@@ -210,6 +210,6 @@ def fakes_satisfy_their_protocols() -> None:
     _queue: JobQueueServiceProtocol = FakeJobQueue()
     _embeddings: EmbeddingClientProtocol = FakeEmbeddingClient()
     _chapter_text: VersionedBookOpener = FakeChapterText()
-    _observed: VersionedBookOpener = ObservedOpenedBook()
-    _observed_readium: ReadiumBookOpener = ObservedReadiumOpenedBook()
+    _observed: VersionedBookOpener = ObservedBookOpener()
+    _observed_readium: ReadiumBookOpener = ObservedReadiumBookOpener()
     _files: FileRepositoryProtocol = StubFileRepository()

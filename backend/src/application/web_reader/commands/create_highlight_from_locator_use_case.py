@@ -18,7 +18,7 @@ from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_enqueuer import EmbeddingEnqueuerProtocol
 from src.application.web_reader.locator_placement import ACCEPTED_FOR_HIGHLIGHT, place_or_refuse
 from src.application.web_reader.locators import Locator
-from src.application.web_reader.protocols.readium_opened_book import (
+from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
 from src.domain.common.devices import WEB_READER_DEVICE_ID
@@ -46,10 +46,10 @@ class CreatedHighlight:
 class CreateHighlightFromLocatorUseCase:
     """Turn a Web Reader selection into a highlight both readers can see.
 
-    The locator the navigator produced is placed as the canonical KOReader
-    xpoints (ADR-0004 §1, §5) and its confidence checked against :data:`ACCEPTED_FOR_HIGHLIGHT`, so a
-    selection that cannot be placed in the book is refused rather than stored
-    somewhere approximate. What is stored is an ordinary highlight -- the same row
+    The Locator the Web Reader sent is placed as the canonical KOReader xpoints
+    (ADR-0004 §1, §5), and the placement's confidence is checked against
+    :data:`ACCEPTED_FOR_HIGHLIGHT`, so a selection that cannot be placed in the
+    book is refused rather than stored somewhere approximate. What is stored is an ordinary highlight -- the same row
     an e-reader Push writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 

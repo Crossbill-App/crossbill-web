@@ -7,8 +7,13 @@ interface ReaderPlace {
   locator: EbookLocator;
 }
 
-const placeIn = (state: unknown): ReaderPlace | undefined =>
-  (state as { readerPlace?: ReaderPlace } | null)?.readerPlace;
+// History state outlives a reload, so an entry may hold a shape this code does not write.
+const placeIn = (state: unknown): ReaderPlace | undefined => {
+  const place = (state as { readerPlace?: Partial<ReaderPlace> } | null)?.readerPlace;
+  return place?.bookId !== undefined && place.locator
+    ? { bookId: place.bookId, locator: place.locator }
+    : undefined;
+};
 
 const isSamePlace = (locator: EbookLocator, other: EbookLocator | null) =>
   JSON.stringify(locator) === JSON.stringify(other);

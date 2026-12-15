@@ -22,7 +22,7 @@ from src.application.web_reader.locators import (
     LocatorText,
     PlacementConfidence,
 )
-from src.application.web_reader.protocols.readium_opened_book import ReadiumOpenedBook
+from src.application.web_reader.protocols.readium_book_opener import ReadiumOpenedBook
 from src.domain.common.value_objects import CharacterOffset
 from src.domain.common.value_objects.xpoint import XPoint, XPointRange
 from src.domain.library.exceptions import UnreadableEpubError

@@ -1,4 +1,4 @@
-"""Port for the questions about places asked of a book's EPUB: xpoints and Character Offsets."""
+"""Port for opening a book's EPUB and asking it about places: xpoints and Character Offsets."""
 
 from typing import Protocol
 
@@ -42,7 +42,7 @@ class OpenedBook(Protocol):
 
 
 class BookOpener[B: OpenedBook](Protocol):
-    """Opens a book's EPUB as the opened book that answers for it."""
+    """Opens a book's EPUB."""
 
     def open(self, epub_content: bytes) -> B:
         """Raises UnreadableEpubError when the EPUB cannot be read."""
@@ -52,5 +52,5 @@ class BookOpener[B: OpenedBook](Protocol):
 class VersionedBookOpener(BookOpener[OpenedBook], Protocol):
     @property
     def offsets_version(self) -> int:
-        """The counting rule this service counts by. A new version can move any offset."""
+        """The counting rule this opener counts by. A new version can move any offset."""
         ...

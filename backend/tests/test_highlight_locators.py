@@ -15,7 +15,7 @@ from starlette import status
 
 from src import models
 from tests.conftest import create_test_highlight
-from tests.fakes import ObservedReadiumOpenedBook
+from tests.fakes import ObservedReadiumBookOpener
 from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
 from tests.test_locator_ingest import (
     ACROSS_DOCUMENTS_TEXT,
@@ -104,14 +104,14 @@ async def test_a_book_is_parsed_once_for_all_of_its_highlights(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    observed_opened_book: ObservedReadiumOpenedBook,
+    observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
     await add_highlight(db_session, readable_book, test_user.id)
     await add_second(db_session, readable_book, test_user.id)
 
     await items(client, readable_book)
 
-    assert (observed_opened_book.opens, observed_opened_book.locator_calls) == (1, 2)
+    assert (observed_book_opener.opens, observed_book_opener.locator_calls) == (1, 2)
 
 
 async def test_a_highlight_whose_ends_lie_in_two_spine_documents_is_served_without_a_locator(
@@ -139,7 +139,7 @@ async def test_a_derivation_that_raises_fails_the_read(
     db_session: AsyncSession,
     test_user: models.User,
     readable_book: models.Book,
-    broken_locators: ObservedReadiumOpenedBook,
+    broken_locators: ObservedReadiumBookOpener,
 ) -> None:
     highlight = await add_highlight(db_session, readable_book, test_user.id)
 
@@ -166,10 +166,10 @@ async def test_a_deleted_highlight_is_absent_while_its_live_sibling_is_listed(
 async def test_a_book_with_no_highlights_answers_an_empty_list_without_parsing_it(
     client: AsyncClient,
     readable_book: models.Book,
-    observed_opened_book: ObservedReadiumOpenedBook,
+    observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
     assert await items(client, readable_book) == []
-    assert observed_opened_book.opens == 0
+    assert observed_book_opener.opens == 0
 
 
 async def test_another_users_highlight_on_this_book_is_not_listed(

@@ -7,7 +7,7 @@ import structlog
 
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.stored_epub import read_stored_epub
-from src.application.web_reader.protocols.readium_opened_book import (
+from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
 from src.application.web_reader.queries.reading_position import (

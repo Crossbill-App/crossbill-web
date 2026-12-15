@@ -111,7 +111,7 @@ export const useEbookReader = ({
 }: UseEbookReaderOptions): EbookReaderState => {
   const [outcome, setOutcome] = useState<EbookReaderOutcome | null>(null);
   // Everything the book said as it opened, kept as the one value it arrived as.
-  // Where the reader is moves on from it, so locator and the contents entry are
+  // Where the reader is moves on from it, so the Locator and the contents entry are
   // seeded from it and then live on their own.
   const [opened, setOpened] = useState<OpenedEbook | null>(null);
   const [locator, setLocator] = useState<EbookLocator | null>(null);

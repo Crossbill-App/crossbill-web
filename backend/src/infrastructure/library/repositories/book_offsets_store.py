@@ -152,8 +152,8 @@ class BookOffsetsStore:
         )
 
     async def save(self, book_id: BookId, offsets: BookOffsetsUpdate) -> None:
-        await self._write_pairs(_chapters, offsets.chapters)
-        await self._write_pairs(
+        await self._write_ranges(_chapters, offsets.chapters)
+        await self._write_ranges(
             _highlights,
             {highlight_id: placed.offsets for highlight_id, placed in offsets.highlights.items()},
             chapter_id={
@@ -162,7 +162,7 @@ class BookOffsetsStore:
             },
         )
         await self._write_single(_reading_sessions, "stop_offset", offsets.reading_sessions)
-        await self._write_pairs(_page_views, offsets.page_views)
+        await self._write_ranges(_page_views, offsets.page_views)
         await self._delete(_highlights, offsets.unplaced_highlights)
         await self._delete(_page_views, offsets.unplaced_page_views)
         await self.db.execute(
@@ -207,7 +207,7 @@ class BookOffsetsStore:
             **{offset_column: _new_offset("new")},
         )
 
-    async def _write_pairs[K: EntityId](
+    async def _write_ranges[K: EntityId](
         self,
         rows_of: TableClause,
         offsets: Mapping[K, OffsetRange],
@@ -217,9 +217,9 @@ class BookOffsetsStore:
         await self._write(
             rows_of,
             [
-                _range_values(key, pair)
+                _range_values(key, range_)
                 | {f"new_{name}": values[key] for name, values in more_columns.items()}
-                for key, pair in offsets.items()
+                for key, range_ in offsets.items()
             ],
             start_offset=_new_offset("new_start"),
             end_offset=_new_offset("new_end"),

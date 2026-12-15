@@ -69,7 +69,7 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
     void (async () => {
       try {
         const created = await createHighlight(bookId, {
-          locator: locator,
+          locator,
           datetime: madeAt,
           color: option.color,
         });

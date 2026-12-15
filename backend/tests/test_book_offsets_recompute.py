@@ -44,7 +44,7 @@ from tests.conftest import (
     create_test_reading_session,
     upload_epub,
 )
-from tests.fakes import Breaks, EpubsByName, ObservedOpenedBook
+from tests.fakes import Breaks, EpubsByName, ObservedBookOpener
 from tests.test_locator_ingest import (
     CH1_P1,
     CH2_P1,
@@ -406,7 +406,7 @@ async def test_a_book_whose_recompute_fails_is_left_unmarked_with_nothing_of_it_
     )
 
     with pytest.raises(RuntimeError, match="the offsets broke"):
-        await recompute_outdated(db_session, ObservedOpenedBook(breaks=Breaks.OFFSETS))
+        await recompute_outdated(db_session, ObservedBookOpener(breaks=Breaks.OFFSETS))
     await db_session.rollback()
 
     left = await stored(db_session, minimal_book)

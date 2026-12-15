@@ -33,18 +33,18 @@ from src.domain.library.services.chapter_offsets import chapter_at, chapter_offs
 logger = structlog.get_logger(__name__)
 
 
-def _spans[K](
+def _ranges[K](
     opened_book: OpenedBook, rows: Mapping[K, XPointRange]
 ) -> tuple[dict[K, CharacterRange], list[K]]:
-    """The characters each row's xpoints span, and the rows the book cannot place."""
+    """The characters each row's xpoints cover, and the rows the book cannot place."""
     placed: dict[K, CharacterRange] = {}
     unplaced: list[K] = []
     for key, xpoints in rows.items():
-        span = opened_book.range_of(xpoints)
-        if span is None:
+        offsets = opened_book.range_of(xpoints)
+        if offsets is None:
             unplaced.append(key)
         else:
-            placed[key] = span
+            placed[key] = offsets
     return placed, unplaced
 
 
@@ -80,14 +80,14 @@ def _recomputed(opened_book: OpenedBook, rows: BookXPoints) -> BookOffsetsUpdate
     """The offsets the book's EPUB gives each row, the chapter those give each
     highlight, and the rows it cannot place."""
     chapters = _chapter_ranges(opened_book, rows.chapters_in_toc_order)
-    highlights, unplaced_highlights = _spans(opened_book, rows.highlights)
-    page_views, unplaced_page_views = _spans(opened_book, rows.page_views)
+    highlights, unplaced_highlights = _ranges(opened_book, rows.highlights)
+    page_views, unplaced_page_views = _ranges(opened_book, rows.page_views)
     return BookOffsetsUpdate(
         total_characters=opened_book.total_characters,
         chapters=chapters,
         highlights={
-            highlight_id: HighlightOffsets(span, chapter_at(chapters, span.start))
-            for highlight_id, span in highlights.items()
+            highlight_id: HighlightOffsets(offsets, chapter_at(chapters, offsets.start))
+            for highlight_id, offsets in highlights.items()
         },
         reading_sessions=_carets(opened_book, rows.reading_sessions),
         page_views=page_views,
