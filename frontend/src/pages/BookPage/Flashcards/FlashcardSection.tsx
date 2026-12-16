@@ -1,4 +1,3 @@
-import type { FlashcardSuggestionItem } from '@/api/generated/model';
 import { AIActionButton } from '@/components/buttons/AIActionButton';
 import { CardList } from '@/components/CardList.tsx';
 import { DialogToolbar } from '@/components/dialogs/DialogToolbar.tsx';
@@ -14,6 +13,7 @@ import { FlashcardListCard } from './FlashcardListCard.tsx';
 import { FlashcardSuggestions } from './FlashcardSuggestions.tsx';
 import {
   useAIFlashcardSuggestions,
+  type ListedSuggestion,
   type SuggestionsResult,
 } from './hooks/useAIFlashcardSuggestions.ts';
 import {
@@ -43,8 +43,8 @@ export const FlashcardSection = ({
   const { isLoading, suggestions, fetchSuggestions, rejectSuggestion, suggestionSaved } =
     useAIFlashcardSuggestions(refetchSuggestions);
 
-  const handleAcceptSuggestion = async (suggestion: FlashcardSuggestionItem, index: number) => {
-    if (await createFlashcard(source, suggestion, 'generated')) suggestionSaved(index);
+  const handleAcceptSuggestion = async ({ id, question, answer }: ListedSuggestion) => {
+    if (await createFlashcard(source, { question, answer }, 'generated')) suggestionSaved(id);
   };
 
   return (
@@ -93,7 +93,7 @@ export const FlashcardSection = ({
         <FlashcardSuggestions
           suggestions={suggestions}
           isLoading={isLoading}
-          onAcceptSuggestion={(suggestion, index) => void handleAcceptSuggestion(suggestion, index)}
+          onAcceptSuggestion={(suggestion) => void handleAcceptSuggestion(suggestion)}
           onRejectSuggestion={rejectSuggestion}
         />
       </AIFeature>

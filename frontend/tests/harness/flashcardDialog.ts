@@ -49,9 +49,14 @@ export const expectQuestionEditedInTab = async (screen: Screen, from: string, to
   expect(panel.getByRole('button', { name: from }).elements()).toHaveLength(0);
 };
 
-export const expectSuggestionAccepted = async (screen: Screen, question: string) => {
+export const suggestFlashcards = async (screen: Screen) => {
   const panel = await openFlashcardsTab(screen);
   await userEvent.click(panel.getByRole('button', { name: 'Suggest flashcards' }));
+  return panel;
+};
+
+export const expectSuggestionAccepted = async (screen: Screen, question: string) => {
+  const panel = await suggestFlashcards(screen);
   await userEvent.click(panel.getByRole('button', { name: 'Accept suggestion' }));
   await expect
     .element(panel.getByRole('button', { name: 'Accept suggestion' }))

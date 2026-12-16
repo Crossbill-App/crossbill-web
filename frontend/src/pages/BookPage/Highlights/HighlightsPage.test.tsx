@@ -6,6 +6,7 @@ import {
   expectSuggestionAccepted,
   openFlashcardsTab,
   saveFlashcardDialog,
+  suggestFlashcards,
 } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { settingsWithAi } from '@tests/msw/auth';
@@ -591,16 +592,63 @@ test("editing a flashcard from a highlight's dialog updates it there", async () 
   await expectQuestionEditedInTab(screen, 'What is attention?', 'What does attention do?');
 });
 
-test('accepting a suggested flashcard adds it without opening the dialog', async () => {
+const openHighlightSuggesting = (questions: string[]) => {
   worker.use(
     settingsWithAi(true),
     http.get('/api/v1/highlights/:highlightId/flashcard_suggestions', () =>
-      HttpResponse.json({ items: [{ question: 'What is a map not?', answer: 'The territory.' }] })
+      HttpResponse.json({ items: questions.map((question) => ({ question, answer: 'Yes.' })) })
     ),
     ...bookApi({ book: aBookWithTwoHighlights() }).handlers
   );
+  return renderApp({ path: '/book/1/highlights?highlightId=301' });
+};
 
-  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+test('accepting a suggested flashcard adds it without opening the dialog', async () => {
+  const screen = await openHighlightSuggesting(['What is a map not?']);
   await expectSuggestionAccepted(screen, 'What is a map not?');
   expect(screen.getByRole('dialog', { name: 'New flashcard' }).elements()).toHaveLength(0);
+});
+
+const aHighlightWithSuggestions = async (questions: string[]) => {
+  const panel = await suggestFlashcards(await openHighlightSuggesting(questions));
+  await expect.element(panel.getByRole('button', { name: questions[0] })).toBeVisible();
+  return panel;
+};
+
+test('rejecting a suggested flashcard keeps the ones below it mounted', async () => {
+  const panel = await aHighlightWithSuggestions(['Is it a map?', 'Is it a road?', 'Is it a town?']);
+  const last = panel.getByRole('button', { name: 'Is it a town?' }).element();
+
+  await userEvent.click(panel.getByRole('button', { name: 'Reject suggestion' }).first());
+
+  await expect.element(panel.getByRole('button', { name: 'Is it a map?' })).not.toBeInTheDocument();
+  await expect.element(panel.getByRole('button', { name: 'Is it a road?' })).toBeVisible();
+  expect(panel.getByRole('button', { name: 'Is it a town?' }).element()).toBe(last);
+});
+
+test('the keyboard can reject one suggested flashcard after another', async () => {
+  const panel = await aHighlightWithSuggestions(['Is it a map?', 'Is it a road?', 'Is it a town?']);
+  const rejectButtons = panel.getByRole('button', { name: 'Reject suggestion' });
+  (rejectButtons.first().element() as HTMLElement).focus();
+
+  await userEvent.keyboard('{Enter}');
+  await expect.element(rejectButtons.first()).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+
+  await expect
+    .element(panel.getByRole('button', { name: 'Is it a road?' }))
+    .not.toBeInTheDocument();
+  await expect.element(panel.getByRole('button', { name: 'Is it a town?' })).toBeVisible();
+  await expect.element(rejectButtons).toHaveFocus();
+});
+
+test('rejecting the last suggested flashcard offers new suggestions again', async () => {
+  const panel = await aHighlightWithSuggestions(['Is it a map?']);
+
+  const suggestion = panel.getByRole('button', { name: 'Is it a map?' }).element();
+
+  await userEvent.click(panel.getByRole('button', { name: 'Reject suggestion' }));
+
+  await expect.poll(() => suggestion.isConnected).toBe(false);
+  await expect.element(panel.getByRole('button', { name: 'Suggest flashcards' })).toBeVisible();
 });

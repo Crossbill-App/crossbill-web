@@ -3,8 +3,14 @@ import type {
   FlashcardSuggestionItem,
 } from '@/api/generated/model';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
+import { uniqueId } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+/** A Flashcard Suggestion on the list; the server gives it no id of its own. */
+export interface ListedSuggestion extends FlashcardSuggestionItem {
+  id: string;
+}
 
 export interface SuggestionsResult {
   data?: CollectionResponseFlashcardSuggestionItem;
@@ -15,7 +21,7 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const [isLoading, setIsLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState<FlashcardSuggestionItem[]>([]);
+  const [suggestions, setSuggestions] = useState<ListedSuggestion[]>([]);
 
   const fetchSuggestions = async () => {
     setIsLoading(true);
@@ -23,7 +29,7 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
       const { data, error } = await refetch();
       if (error) throw error;
       if (data?.items) {
-        setSuggestions(data.items);
+        setSuggestions(data.items.map((item) => ({ ...item, id: uniqueId('suggestion-') })));
       }
     } catch (error) {
       console.error('Failed to fetch flashcard suggestions:', error);
@@ -33,8 +39,8 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
     }
   };
 
-  const takeOffTheList = (index: number) => {
-    setSuggestions((prev) => prev.filter((_, i) => i !== index));
+  const takeOffTheList = (id: string) => {
+    setSuggestions((prev) => prev.filter((suggestion) => suggestion.id !== id));
   };
 
   return {
