@@ -1,6 +1,7 @@
 import { useGetBooks } from '@/api/generated/books/books';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { BookList } from '@/components/books/BookList.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { SearchBar } from '@/components/inputs/SearchBar.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
@@ -57,6 +58,7 @@ export const LibraryPage = () => {
     });
   };
 
+  const nothingYet = data?.total === 0 && !searchText;
   const totalPages = data?.total ? Math.ceil(data.total / BOOKS_PER_PAGE) : 0;
 
   return (
@@ -64,11 +66,13 @@ export const LibraryPage = () => {
       <PageHeader
         title={t('common.nav.library')}
         search={
-          <SearchBar
-            onSearch={handleSearch}
-            placeholder={t('library.libraryPage.searchPlaceholder')}
-            initialValue={searchText}
-          />
+          !nothingYet && (
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder={t('library.libraryPage.searchPlaceholder')}
+              initialValue={searchText}
+            />
+          )
         }
         count={data ? { value: data.total, unit: 'books' } : undefined}
       />
@@ -81,11 +85,13 @@ export const LibraryPage = () => {
         </Box>
       )}
 
-      {data?.items && data.items.length === 0 && (
-        <EmptyStateText variant="page">
-          {searchText ? t('library.libraryPage.noSearchMatches') : t('common.emptyStates.noBooks')}
-        </EmptyStateText>
-      )}
+      {data?.items &&
+        data.items.length === 0 &&
+        (searchText ? (
+          <EmptyStateText variant="page">{t('library.libraryPage.noSearchMatches')}</EmptyStateText>
+        ) : (
+          <EmptyPage>{t('common.emptyStates.noBooks')}</EmptyPage>
+        ))}
 
       {data?.items && data.items.length > 0 && (
         <>

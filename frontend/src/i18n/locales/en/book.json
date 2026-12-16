@@ -128,7 +128,7 @@
     },
     "readingSessions": {
       "loadError": "Failed to load reading sessions. Please try again later.",
-      "empty": "No reading sessions recorded yet.",
+      "empty": "No reading sessions yet.",
       "listLabel": "Reading sessions"
     },
     "readingSessionCard": {

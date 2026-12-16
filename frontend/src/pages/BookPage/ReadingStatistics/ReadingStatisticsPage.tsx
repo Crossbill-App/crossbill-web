@@ -2,7 +2,7 @@ import { useGetBookReadingSessions } from '@/api/generated/reading-sessions/read
 import { FadeInOut } from '@/components/animations/FadeInOut';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { CardList } from '@/components/CardList.tsx';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { PaginationControls } from '@/components/PaginationControls.tsx';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
@@ -65,9 +65,7 @@ export const ReadingStatisticsPage = () => {
         // preserve.
         <FadeInOut ekey={`reading-sessions-${currentPage}`}>
           {data.items.length === 0 ? (
-            <EmptyStateText variant="page">
-              {t('book.statistics.readingSessions.empty')}
-            </EmptyStateText>
+            <EmptyPage>{t('book.statistics.readingSessions.empty')}</EmptyPage>
           ) : (
             <CardList aria-label={t('book.statistics.readingSessions.listLabel')}>
               {data.items.map((readingSession) => (

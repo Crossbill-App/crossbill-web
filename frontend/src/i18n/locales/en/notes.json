@@ -20,7 +20,7 @@
     "searchPlaceholder": "Search notes by meaning...",
     "searchFailed": "Search failed. Showing all notes.",
     "loadFailed": "Failed to load notes.",
-    "empty": "No notes yet. Create notes about characters, terms, and concepts as you read.",
+    "empty": "No notes yet.",
     "filteredEmpty": "No notes match the current filters."
   },
   "noteEditorDialog": {

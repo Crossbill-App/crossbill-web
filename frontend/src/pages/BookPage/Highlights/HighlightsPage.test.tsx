@@ -652,3 +652,14 @@ test('rejecting the last suggested flashcard offers new suggestions again', asyn
   await expect.poll(() => suggestion.isConnected).toBe(false);
   await expect.element(panel.getByRole('button', { name: 'Suggest flashcards' })).toBeVisible();
 });
+
+test('a book with no highlights says so, and offers nothing to search, sort or clear', async () => {
+  worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ id: 10 })] }) }).handlers);
+
+  const screen = await renderApp({ path: '/book/1/highlights' });
+
+  await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
+  expect(screen.getByPlaceholder('Search highlights...').elements()).toHaveLength(0);
+  expect(screen.getByRole('button', { name: /oldest|newest/ }).elements()).toHaveLength(0);
+  expect(screen.getByRole('button', { name: 'Clear filters' }).elements()).toHaveLength(0);
+});

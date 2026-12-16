@@ -1,8 +1,8 @@
 import type { GetNotesForBookParams } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { CardList } from '@/components/CardList.tsx';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
@@ -71,6 +71,9 @@ export const NotesPage = () => {
   const filtersActive =
     search.hasQuery || kindFilterActive || !!selectedTagId || chapterId !== undefined;
 
+  const nothingFound = !isLoading && !isError && notesToShow.length === 0;
+  const nothingYet = nothingFound && !filtersActive;
+
   const noteDialogs = useNoteDialogs({ allNotes: notesToShow });
 
   const handleKindsChange = (next: NoteKindValue[]) => {
@@ -131,13 +134,15 @@ export const NotesPage = () => {
       <PageHeader
         title={BOOK_PAGE_LABELS.notes}
         search={
-          <EmbeddingFeature>
-            <GlobalSearchField
-              value={queryText}
-              onChange={handleSearch}
-              placeholder={t('notes.notesPage.searchPlaceholder')}
-            />
-          </EmbeddingFeature>
+          !nothingYet && (
+            <EmbeddingFeature>
+              <GlobalSearchField
+                value={queryText}
+                onChange={handleSearch}
+                placeholder={t('notes.notesPage.searchPlaceholder')}
+              />
+            </EmbeddingFeature>
+          )
         }
         count={{ value: notesToShow.length, unit: 'notes' }}
         action={
@@ -159,16 +164,14 @@ export const NotesPage = () => {
 
       {isLoading && <Spinner />}
       {isError && <Alert severity="error">{t('notes.notesPage.loadFailed')}</Alert>}
-      {!isLoading &&
-        !isError &&
-        notesToShow.length === 0 &&
+      {nothingFound &&
         (filtersActive ? (
           <FilteredEmptyState
             message={t('notes.notesPage.filteredEmpty')}
             onClearFilters={() => clearFilters(['kinds', 'chapterId'])}
           />
         ) : (
-          <EmptyStateText>{t('notes.notesPage.empty')}</EmptyStateText>
+          <EmptyPage>{t('notes.notesPage.empty')}</EmptyPage>
         ))}
 
       <CardList>

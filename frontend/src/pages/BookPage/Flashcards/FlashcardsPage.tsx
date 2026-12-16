@@ -6,7 +6,7 @@ import type {
   TagGroupInBook,
   TagInBook,
 } from '@/api/generated/model';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import {
   FlashcardChapterList,
   type FlashcardChapterData,
@@ -160,15 +160,16 @@ export const FlashcardsPage = () => {
     return chapterResults;
   }, [filteredFlashcards, isReversed, t]);
 
-  const emptyState =
-    queryText || selectedTagId ? (
-      <FilteredEmptyState
-        message={t('flashcards.page.filteredEmpty')}
-        onClearFilters={() => clearFilters()}
-      />
-    ) : (
-      <EmptyStateText>{t('flashcards.page.emptyState')}</EmptyStateText>
-    );
+  const filtersActive = !!queryText || !!selectedTagId;
+  const nothingYet = filteredFlashcards.length === 0 && !filtersActive;
+  const emptyState = filtersActive ? (
+    <FilteredEmptyState
+      message={t('flashcards.page.filteredEmpty')}
+      onClearFilters={() => clearFilters()}
+    />
+  ) : (
+    <EmptyPage>{t('flashcards.shared.empty')}</EmptyPage>
+  );
 
   const navData = useFlashcardsPageData(
     allFlashcardsWithContext,
@@ -207,14 +208,20 @@ export const FlashcardsPage = () => {
       <PageHeader
         title={BOOK_PAGE_LABELS.flashcards}
         search={
-          <SearchBar
-            onSearch={handleSearch}
-            placeholder={t('flashcards.page.searchPlaceholder')}
-            initialValue={queryText}
-          />
+          !nothingYet && (
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder={t('flashcards.page.searchPlaceholder')}
+              initialValue={queryText}
+            />
+          )
         }
         count={{ value: filteredFlashcards.length, unit: 'flashcards' }}
-        sort={<SortToggle isReversed={isReversed} onToggle={() => setIsReversed(!isReversed)} />}
+        sort={
+          !nothingYet && (
+            <SortToggle isReversed={isReversed} onToggle={() => setIsReversed(!isReversed)} />
+          )
+        }
         action={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <ReviewButton bookId={book.id} />
