@@ -251,12 +251,19 @@ const rateGood = async (screen: Screen) => {
   await userEvent.click(ratingButton(screen, 'Good'));
 };
 
+const reviewTheOnlyOne = async (screen: Screen) => {
+  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await rateGood(screen);
+  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
+};
+
 const aDaySquare = (screen: Screen) => screen.getByRole('img', { name: /^40 pages on / }).element();
 
 const squareSize = (screen: Screen) => Number(aDaySquare(screen).getAttribute('width'));
 
-const gridBox = (screen: Screen) =>
-  aDaySquare(screen).closest('svg')?.getBoundingClientRect() ?? new DOMRect();
+const gridDrawing = (screen: Screen) => aDaySquare(screen).closest('svg');
+
+const gridBox = (screen: Screen) => gridDrawing(screen)?.getBoundingClientRect() ?? new DOMRect();
 
 const statBox = (screen: Screen) => screen.getByText('Days read').element().getBoundingClientRect();
 
@@ -309,14 +316,24 @@ test('closing the review updates the due count', async () => {
 
 test('reviewing every due flashcard takes the section away', async () => {
   const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
-  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
-  await rateGood(screen);
 
-  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
+  await reviewTheOnlyOne(screen);
 
   await expect
     .element(screen.getByRole('heading', { name: 'Due for review' }))
     .not.toBeInTheDocument();
+});
+
+test('once the due section has gone, the same grid takes the room it leaves', async () => {
+  const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
+  await expect.element(dueSection(screen)).toBeVisible();
+  const grid = gridDrawing(screen);
+
+  await reviewTheOnlyOne(screen);
+
+  await expect.poll(() => squareSize(screen)).toBe(15);
+  await expect.poll(() => gridBox(screen).left - statBox(screen).right).toBeGreaterThan(0);
+  expect(gridDrawing(screen)).toBe(grid);
 });
 
 test('the grid draws smaller squares, with its numbers under it, to make room for the due section', async () => {

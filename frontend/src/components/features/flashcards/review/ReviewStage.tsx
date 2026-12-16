@@ -1,3 +1,4 @@
+import { leavingProps } from '@/components/animations/leavingProps.ts';
 import { Box } from '@mui/material';
 import { AnimatePresence, motion, MotionConfig, useIsPresent } from 'motion/react';
 import {
@@ -20,7 +21,6 @@ interface StepProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** The step on its way out takes no more clicks, keys or focus. */
 const Step = ({ tallest, setTallest, children, ref }: StepProps) => {
   const isPresent = useIsPresent();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -38,8 +38,7 @@ const Step = ({ tallest, setTallest, children, ref }: StepProps) => {
   return (
     <motion.div
       ref={ref}
-      inert={!isPresent}
-      aria-hidden={!isPresent || undefined}
+      {...leavingProps(!isPresent)}
       initial={{ opacity: 0, y: 10 }}
       animate={{
         opacity: 1,
