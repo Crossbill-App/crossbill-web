@@ -1,8 +1,10 @@
+import type { PaginatedResponseDueFlashcard } from '@/api/generated/model';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
+import { leavingProps } from '@/components/animations/leavingProps.ts';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { ReviewDialog } from '@/components/features/flashcards/review/ReviewDialog.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
-import { motion } from 'motion/react';
+import { motion, MotionConfig } from 'motion/react';
 import { useState } from 'react';
 import { DashboardRow } from './components/DashboardRow.tsx';
 import { DueForReview } from './components/DueForReview.tsx';
@@ -32,6 +34,11 @@ export const LandingPage = () => {
     (query) => query.isLoading
   );
   const [reviewing, setReviewing] = useState(false);
+  const anyDue = due.data !== undefined && due.data.items.length > 0;
+  // Keeps the last due flashcards on the page until their section has faded out.
+  const [shownDue, setShownDue] = useState<PaginatedResponseDueFlashcard | null>(null);
+  if (!loading && anyDue && due.data !== shownDue) setShownDue(due.data);
+  const roomForDue = shownDue !== null;
 
   return (
     <PageContainer maxWidth="xl">
@@ -47,16 +54,34 @@ export const LandingPage = () => {
         <FadeInOut ekey="landing">
           <RecentBooks />
 
-          {due.data?.items.length ? (
+          <MotionConfig reducedMotion="user" transition={{ duration: 0.3, ease: 'easeInOut' }}>
             <DashboardRow
-              main={<ReadingActivity compact />}
-              aside={<DueForReview due={due.data} onStart={() => setReviewing(true)} />}
+              main={
+                <motion.div layout="position" layoutDependency={roomForDue}>
+                  <ReadingActivity compact={roomForDue} />
+                </motion.div>
+              }
+              aside={
+                shownDue && (
+                  <motion.div
+                    {...leavingProps(!anyDue)}
+                    initial={false}
+                    animate={{ opacity: anyDue ? 1 : 0 }}
+                    transition={{ duration: 0.2 }}
+                    onAnimationComplete={() => {
+                      if (!anyDue) setShownDue(null);
+                    }}
+                  >
+                    <DueForReview due={shownDue} onStart={() => setReviewing(true)} />
+                  </motion.div>
+                )
+              }
             />
-          ) : (
-            <ReadingActivity />
-          )}
 
-          <RecentCaptures />
+            <motion.div layout="position" layoutDependency={roomForDue}>
+              <RecentCaptures />
+            </motion.div>
+          </MotionConfig>
         </FadeInOut>
       )}
       {/* Outside the section, which goes when a suspend in the review empties the due list. */}

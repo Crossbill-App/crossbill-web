@@ -1,10 +1,12 @@
 import type { LibraryActivity, LibraryStatistics } from '@/api/generated/model';
+import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { ReadingActivityGrid } from '@/components/reading/ReadingActivityGrid.tsx';
 import { Stat, type StatProps } from '@/components/reading/Stat.tsx';
 import { formatDay, formatSeconds } from '@/utils/date.ts';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import type { TFunction } from 'i18next';
+import { motion } from 'motion/react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
@@ -126,6 +128,7 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
   const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
+  const beside = useMediaQuery((theme) => theme.breakpoints.up('lg')) && !compact;
   const wide = compact ? WIDE_LAYOUT.compact : WIDE_LAYOUT.full;
 
   const empty = !isError && !activity;
@@ -161,7 +164,12 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
             rowGap: 3,
           }}
         >
-          <Box sx={{ gridArea: 'grid', minWidth: 0 }}>
+          <Box
+            component={motion.div}
+            layout
+            layoutDependency={compact}
+            sx={{ gridArea: 'grid', minWidth: 0 }}
+          >
             <ReadingActivityGrid
               activity={activity}
               dayNote={(date) => read.get(date)}
@@ -170,24 +178,26 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
           </Box>
 
           {statistics && (
-            <Box
-              sx={{
-                gridArea: 'statistics',
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: 'repeat(2, 1fr)',
-                  sm: 'repeat(3, 1fr)',
-                  lg: wide.statisticsColumns,
-                },
-                justifyContent: wide.statisticsJustify,
-                gap: 2,
-                // So the two columns read as one band.
-                alignContent: 'center',
-              }}
-            >
-              {statisticsSummary(t, statistics).map((stat) => (
-                <Stat key={stat.label} value={stat.value} label={stat.label} />
-              ))}
+            // So the two columns read as one band.
+            <Box sx={{ gridArea: 'statistics', alignSelf: 'center' }}>
+              <FadeInOut ekey={beside ? 'beside' : 'under'} animateOnMount={false}>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: {
+                      xs: 'repeat(2, 1fr)',
+                      sm: 'repeat(3, 1fr)',
+                      lg: wide.statisticsColumns,
+                    },
+                    justifyContent: wide.statisticsJustify,
+                    gap: 2,
+                  }}
+                >
+                  {statisticsSummary(t, statistics).map((stat) => (
+                    <Stat key={stat.label} value={stat.value} label={stat.label} />
+                  ))}
+                </Box>
+              </FadeInOut>
             </Box>
           )}
         </Box>
