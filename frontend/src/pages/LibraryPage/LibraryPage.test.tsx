@@ -9,6 +9,8 @@ import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+const SEARCH_PLACEHOLDER = 'Search books by title or author...';
+
 test('a book card shows what the reader has made of the book', async () => {
   worker.use(
     ...libraryApi([
@@ -88,7 +90,7 @@ test('the search runs on Enter, not while the query is still being typed', async
   const screen = await renderApp({ path: '/library' });
   await expect.element(screen.getByText('Every Book')).toBeVisible();
 
-  await userEvent.fill(screen.getByPlaceholder('Search books by title or author...'), 'pragmatic');
+  await userEvent.fill(screen.getByPlaceholder(SEARCH_PLACEHOLDER), 'pragmatic');
 
   // A half-typed query stays in the box however long the reader pauses.
   await vi.advanceTimersByTimeAsync(60_000);
@@ -99,6 +101,24 @@ test('the search runs on Enter, not while the query is still being typed', async
 
   await expect.element(screen.getByText('The Pragmatic Reader')).toBeVisible();
   expect(window.location.search).toContain('search=pragmatic');
+});
+
+test('an empty library offers nothing to search', async () => {
+  worker.use(...libraryApi([]));
+
+  const screen = await renderApp({ path: '/library' });
+
+  await expect.element(screen.getByRole('status')).toBeVisible();
+  expect(screen.getByPlaceholder(SEARCH_PLACEHOLDER).elements()).toHaveLength(0);
+});
+
+test('a search that matches no book keeps the search field', async () => {
+  worker.use(...libraryApi([]));
+
+  const screen = await renderApp({ path: '/library?search=pragmatic' });
+
+  await expect.element(screen.getByRole('status')).toBeVisible();
+  await expect.element(screen.getByPlaceholder(SEARCH_PLACEHOLDER)).toHaveValue('pragmatic');
 });
 
 const anEpub = (name = 'book.epub') =>

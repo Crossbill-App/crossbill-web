@@ -71,6 +71,9 @@ export const NotesPage = () => {
   const filtersActive =
     search.hasQuery || kindFilterActive || !!selectedTagId || chapterId !== undefined;
 
+  const nothingFound = !isLoading && !isError && notesToShow.length === 0;
+  const nothingYet = nothingFound && !filtersActive;
+
   const noteDialogs = useNoteDialogs({ allNotes: notesToShow });
 
   const handleKindsChange = (next: NoteKindValue[]) => {
@@ -131,13 +134,15 @@ export const NotesPage = () => {
       <PageHeader
         title={BOOK_PAGE_LABELS.notes}
         search={
-          <EmbeddingFeature>
-            <GlobalSearchField
-              value={queryText}
-              onChange={handleSearch}
-              placeholder={t('notes.notesPage.searchPlaceholder')}
-            />
-          </EmbeddingFeature>
+          !nothingYet && (
+            <EmbeddingFeature>
+              <GlobalSearchField
+                value={queryText}
+                onChange={handleSearch}
+                placeholder={t('notes.notesPage.searchPlaceholder')}
+              />
+            </EmbeddingFeature>
+          )
         }
         count={{ value: notesToShow.length, unit: 'notes' }}
         action={
@@ -159,9 +164,7 @@ export const NotesPage = () => {
 
       {isLoading && <Spinner />}
       {isError && <Alert severity="error">{t('notes.notesPage.loadFailed')}</Alert>}
-      {!isLoading &&
-        !isError &&
-        notesToShow.length === 0 &&
+      {nothingFound &&
         (filtersActive ? (
           <FilteredEmptyState
             message={t('notes.notesPage.filteredEmpty')}

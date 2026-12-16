@@ -605,11 +605,13 @@ test('accepting a suggested flashcard adds it without opening the dialog', async
   expect(screen.getByRole('dialog', { name: 'New flashcard' }).elements()).toHaveLength(0);
 });
 
-test('a book with no highlights says so, and offers no filters to clear', async () => {
+test('a book with no highlights says so, and offers nothing to search, sort or clear', async () => {
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ id: 10 })] }) }).handlers);
 
   const screen = await renderApp({ path: '/book/1/highlights' });
 
   await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
+  expect(screen.getByPlaceholder('Search highlights...').elements()).toHaveLength(0);
+  expect(screen.getByRole('button', { name: /oldest|newest/ }).elements()).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Clear filters' }).elements()).toHaveLength(0);
 });

@@ -189,6 +189,7 @@ export const HighlightsPage = () => {
 
   const listFilterActive =
     bookSearch.showSearchResults || !!selectedTagId || !!selectedLabelColor || hasDateValues;
+  const nothingYet = chapters.length === 0 && !listFilterActive;
   const emptyState = listFilterActive ? (
     <FilteredEmptyState
       message={t('highlights.page.filteredEmpty')}
@@ -242,14 +243,20 @@ export const HighlightsPage = () => {
       <PageHeader
         title={BOOK_PAGE_LABELS.highlights}
         search={
-          <SearchBar
-            onSearch={handleSearch}
-            placeholder={t('highlights.page.searchPlaceholder')}
-            initialValue={queryText}
-          />
+          !nothingYet && (
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder={t('highlights.page.searchPlaceholder')}
+              initialValue={queryText}
+            />
+          )
         }
         count={{ value: allHighlights.length, unit: 'highlights' }}
-        sort={<SortToggle isReversed={isReversed} onToggle={() => setIsReversed(!isReversed)} />}
+        sort={
+          !nothingYet && (
+            <SortToggle isReversed={isReversed} onToggle={() => setIsReversed(!isReversed)} />
+          )
+        }
       />
 
       {/* Content */}

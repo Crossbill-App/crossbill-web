@@ -58,6 +58,7 @@ export const LibraryPage = () => {
     });
   };
 
+  const nothingYet = data?.total === 0 && !searchText;
   const totalPages = data?.total ? Math.ceil(data.total / BOOKS_PER_PAGE) : 0;
 
   return (
@@ -65,11 +66,13 @@ export const LibraryPage = () => {
       <PageHeader
         title={t('common.nav.library')}
         search={
-          <SearchBar
-            onSearch={handleSearch}
-            placeholder={t('library.libraryPage.searchPlaceholder')}
-            initialValue={searchText}
-          />
+          !nothingYet && (
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder={t('library.libraryPage.searchPlaceholder')}
+              initialValue={searchText}
+            />
+          )
         }
         count={data ? { value: data.total, unit: 'books' } : undefined}
       />
