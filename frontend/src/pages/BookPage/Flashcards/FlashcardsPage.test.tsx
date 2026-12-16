@@ -93,7 +93,7 @@ test('a failed save reports the error and keeps what was typed', async () => {
     .toBeVisible();
 });
 
-test('deleting a flashcard from its dialog removes it from the list', async () => {
+test('deleting the last flashcard leaves nothing in the list and nothing to search', async () => {
   worker.use(...bookApi({ book: aBookWithAChapterFlashcard() }).handlers);
 
   const screen = await renderApp({ path: '/book/1/flashcards' });
@@ -102,6 +102,7 @@ test('deleting a flashcard from its dialog removes it from the list', async () =
 
   await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
   expect(screen.getByRole('button', { name: 'What is attention?' }).elements()).toHaveLength(0);
+  expect(screen.getByPlaceholder('Search flashcards...').elements()).toHaveLength(0);
 });
 
 const aBookWithASuspendedFlashcard = () =>

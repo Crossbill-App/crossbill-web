@@ -50,7 +50,7 @@ export const FlashcardSection = ({
   return (
     <Box>
       {flashcards.length === 0 ? (
-        <EmptyStateText>{t('flashcards.section.empty')}</EmptyStateText>
+        <EmptyStateText>{t('flashcards.shared.empty')}</EmptyStateText>
       ) : (
         <CardList>
           {flashcards.map((flashcard) => (

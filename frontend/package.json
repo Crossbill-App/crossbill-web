@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "routes:generate": "tsr generate",
     "routes:watch": "tsr watch",
-    "animations:build": "node animations/crossbill-pinecone.mjs && node animations/crossbill-finished-book.mjs",
+    "animations:build": "node animations/crossbill-pinecone.mjs && node animations/crossbill-finished-book.mjs && node animations/crossbill-perched.mjs",
     "api:generate": "orval && npm run format",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --ext ts,tsx --fix",
