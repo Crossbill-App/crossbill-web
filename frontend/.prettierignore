@@ -19,3 +19,4 @@ routeTree.gen.ts
 
 # Built by `npm run animations:build`
 crossbillPinecone.json
+src/pages/BookPage/BookTitle/finished/crossbillFinishedBook.json

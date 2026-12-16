@@ -9,7 +9,7 @@ import { atCompactViewport } from '@tests/harness/viewport';
 import { bookApi } from '@tests/msw/bookApi';
 import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 import { expect, test, vi } from 'vitest';
 
 const SHORT_DESCRIPTION = 'Short and complete.';
@@ -57,6 +57,72 @@ test('a book can be marked as not finished, and the chip keeps saying so', async
 
   await expect.element(screen.getByRole('button', { name: 'Did not finish' })).toBeVisible();
   expect(state.book.reading_stage).toBe('did_not_finish');
+});
+
+const changeStage = async (
+  from: { stage: 'reading' | 'reflected'; label: string },
+  to: string,
+  ...overrides: HttpHandler[]
+) => {
+  const { handlers, state } = bookApi({ book: aBookDetails({ reading_stage: from.stage }) });
+  worker.use(
+    ...overrides,
+    ...handlers,
+    http.get('/api/v1/books/:bookId/reflection', () =>
+      HttpResponse.json({ book_id: 1, note_ids: [] })
+    )
+  );
+  const screen = await renderApp({ path: '/book/1' });
+
+  await screen.getByRole('button', { name: from.label }).click();
+  await screen.getByRole('menuitem', { name: to }).click();
+  return { screen, state };
+};
+
+const READING = { stage: 'reading', label: 'Reading' } as const;
+const REFLECTED = { stage: 'reflected', label: 'Reflected' } as const;
+
+test('finishing a book is celebrated, and leads on to its reflection', async () => {
+  const { screen, state } = await changeStage(READING, 'Finished');
+
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog).toBeVisible();
+  expect(state.book.reading_stage).toBe('finished');
+
+  await dialog.getByRole('button', { name: 'Reflect on the book' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'What is the book about?' }))
+    .toBeVisible();
+  await expect.element(dialog).not.toBeInTheDocument();
+});
+
+test('the reflection can wait, which leaves the finished book on screen', async () => {
+  const { screen } = await changeStage(READING, 'Finished');
+
+  await screen.getByRole('dialog').getByRole('button', { name: 'Not now' }).click();
+
+  await expect.element(screen.getByRole('button', { name: 'Finished' })).toBeVisible();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('stepping back from reflected to finished is not celebrated', async () => {
+  const { screen } = await changeStage(REFLECTED, 'Finished');
+
+  await expect.element(screen.getByRole('button', { name: 'Finished' })).toBeVisible();
+  expect(screen.getByRole('dialog').elements()).toHaveLength(0);
+});
+
+test('a book that could not be set to finished is not celebrated', async () => {
+  const { screen } = await changeStage(
+    READING,
+    'Finished',
+    http.put('/api/v1/books/:bookId/reading-stage', () => new HttpResponse(null, { status: 500 }))
+  );
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Reading' })).toBeVisible();
+  expect(screen.getByRole('dialog').elements()).toHaveLength(0);
 });
 
 test('the statistics strip counts highlights, notes, flashcards, bookmarks and sessions', async () => {

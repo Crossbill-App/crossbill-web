@@ -138,5 +138,11 @@
       "pageRange": "{{first}} – {{last}}",
       "readingTime": "Reading time {{readingTime}}"
     }
+  },
+  "finished": {
+    "title": "You finished it!",
+    "message": "Reflect on it while it is still fresh in your mind.",
+    "reflect": "Reflect on the book",
+    "later": "Not now"
   }
 }

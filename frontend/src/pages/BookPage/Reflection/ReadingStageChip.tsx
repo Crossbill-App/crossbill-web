@@ -15,9 +15,17 @@ import { useTranslation } from 'react-i18next';
 interface ReadingStageChipProps {
   bookId: number;
   readingStage: ReadingStageValue | null;
+  onMenuOpen: () => void;
+  /** The user has set the book to finished; stepping back from reflected does not count. */
+  onFinished: () => void;
 }
 
-export const ReadingStageChip = ({ bookId, readingStage }: ReadingStageChipProps) => {
+export const ReadingStageChip = ({
+  bookId,
+  readingStage,
+  onMenuOpen,
+  onFinished,
+}: ReadingStageChipProps) => {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const mutationErrorHandler = useMutationErrorHandler();
@@ -27,9 +35,10 @@ export const ReadingStageChip = ({ bookId, readingStage }: ReadingStageChipProps
 
   const { mutate: updateStage, isPending } = useUpdateReadingStage({
     mutation: {
-      onSuccess: () => {
+      onSuccess: (_, { data }) => {
         saveStatus.saved();
         cache.bookChanged(bookId);
+        if (data.reading_stage === 'finished' && readingStage !== 'reflected') onFinished();
       },
       onError: (error: unknown) => {
         saveStatus.reset();
@@ -58,7 +67,10 @@ export const ReadingStageChip = ({ bookId, readingStage }: ReadingStageChipProps
           }
           color={readingStage && !abandoned ? 'primary' : 'default'}
           variant={readingStage ? 'filled' : 'outlined'}
-          onClick={(event) => setAnchorEl(event.currentTarget)}
+          onClick={(event) => {
+            onMenuOpen();
+            setAnchorEl(event.currentTarget);
+          }}
           disabled={isPending}
         />
         <SavedIndicator status={saveStatus.status} sx={{ minHeight: 0 }} />

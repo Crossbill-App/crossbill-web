@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { BookDescription } from './BookDescription.tsx';
 import { BookEditDialog } from './BookEditDialog.tsx';
 import { BookStatisticsStrip } from './BookStatisticsStrip.tsx';
+import { BookFinishedDialog } from './finished/BookFinishedDialog.tsx';
+import { loadCrossbillFinishedBook } from './finished/loadCrossbillFinishedBook.ts';
 
 export interface BookTitleProps {
   book: BookDetails;
@@ -24,6 +26,7 @@ const titleActionSx = {
 export const BookTitle = ({ book }: BookTitleProps) => {
   const { t } = useTranslation();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
 
   const handleEdit = () => {
     setEditDialogOpen(true);
@@ -33,6 +36,13 @@ export const BookTitle = ({ book }: BookTitleProps) => {
 
   return (
     <>
+      {celebrating && (
+        <BookFinishedDialog
+          bookId={book.id}
+          bookTitle={book.title}
+          onClose={() => setCelebrating(false)}
+        />
+      )}
       <Box
         sx={{
           display: 'grid',
@@ -79,7 +89,13 @@ export const BookTitle = ({ book }: BookTitleProps) => {
               sx={{ width: { xs: 160, md: 200 }, mt: 2, borderRadius: 1, height: 6 }}
             />
           </Tooltip>
-          <ReadingStageChip bookId={book.id} readingStage={book.reading_stage ?? null} />
+          <ReadingStageChip
+            bookId={book.id}
+            readingStage={book.reading_stage ?? null}
+            // The dialog retries the load itself, so a failure here is moot.
+            onMenuOpen={() => void loadCrossbillFinishedBook().catch(() => undefined)}
+            onFinished={() => setCelebrating(true)}
+          />
         </Box>
 
         {/* Book Info */}
