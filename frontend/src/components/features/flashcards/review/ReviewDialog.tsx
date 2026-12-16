@@ -21,6 +21,7 @@ import { DoneButton } from './DoneButton.tsx';
 import { FlashcardUnderReview } from './FlashcardUnderReview.tsx';
 import { loadCrossbillPinecone } from './loadCrossbillPinecone.ts';
 import { ReviewFinished } from './ReviewFinished.tsx';
+import { ReviewStage } from './ReviewStage.tsx';
 import { useReviewKeys } from './useReviewKeys.ts';
 import { useReviewQueue, type QueuedFlashcard } from './useReviewQueue.ts';
 
@@ -149,24 +150,29 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
       );
     }
     if (queue.isDone) {
-      return ratings.size > 0 ? (
-        <ReviewFinished ratings={[...ratings.values()]} onDone={close} />
-      ) : (
-        <AllCaughtUp onDone={close} />
+      return (
+        <ReviewStage stepKey="finished">
+          {ratings.size > 0 ? (
+            <ReviewFinished ratings={[...ratings.values()]} onDone={close} />
+          ) : (
+            <AllCaughtUp onDone={close} />
+          )}
+        </ReviewStage>
       );
     }
     if (!current) return <Spinner />;
 
     return (
-      <FlashcardUnderReview
-        key={current.id}
-        flashcard={current}
-        revealed={revealed}
-        onReveal={reveal}
-        onRate={rate}
-        onEdit={() => setEditing(current)}
-        onSuspend={suspend}
-      />
+      <ReviewStage stepKey={String(current.id)}>
+        <FlashcardUnderReview
+          flashcard={current}
+          revealed={revealed}
+          onReveal={reveal}
+          onRate={rate}
+          onEdit={() => setEditing(current)}
+          onSuspend={suspend}
+        />
+      </ReviewStage>
     );
   };
 

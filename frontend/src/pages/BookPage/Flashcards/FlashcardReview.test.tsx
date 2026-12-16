@@ -127,6 +127,30 @@ test('keys 1 to 4 rate a shown answer as again, hard, good and easy', async () =
     .toEqual(['again', 'hard', 'good', 'easy']);
 });
 
+test('the buttons stay where they are when a shorter flashcard follows', async () => {
+  const long = aDueFlashcard({
+    id: 704,
+    question: 'What is reading',
+    answer: 'An art. '.repeat(90),
+  });
+  const { screen } = await startReview([long, SECOND]);
+  await expectFlashcardShown(screen, long);
+  const buttonsBelow = (flashcard: DueFlashcard) => {
+    const question = screen.getByText(flashcard.question).element().getBoundingClientRect();
+    const suspend = screen.getByRole('button', { name: 'Suspend' }).element();
+    return Math.round(suspend.getBoundingClientRect().bottom - question.top);
+  };
+  const beforeTheAnswer = buttonsBelow(long);
+  await showAnswer(screen);
+  await expect.poll(() => buttonsBelow(long)).toBeGreaterThan(beforeTheAnswer);
+  const withTheAnswer = buttonsBelow(long);
+
+  await userEvent.click(ratingButton(screen, 'Good'));
+  await expectFlashcardShown(screen, SECOND);
+
+  await expect.poll(() => buttonsBelow(SECOND)).toBe(withTheAnswer);
+});
+
 test('a rating key does nothing before the answer is shown', async () => {
   const { screen, state } = await startReview([FIRST, SECOND]);
   await expectFlashcardShown(screen, FIRST);
