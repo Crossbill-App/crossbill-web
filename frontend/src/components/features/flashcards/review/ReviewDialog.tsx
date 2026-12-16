@@ -17,14 +17,17 @@ import { Alert, Box, Button, Typography } from '@mui/material';
 import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DoneButton } from './DoneButton.tsx';
 import { FlashcardUnderReview } from './FlashcardUnderReview.tsx';
+import { loadCrossbillPinecone } from './loadCrossbillPinecone.ts';
+import { ReviewFinished } from './ReviewFinished.tsx';
 import { useReviewKeys } from './useReviewKeys.ts';
 import { useReviewQueue, type QueuedFlashcard } from './useReviewQueue.ts';
 
 const hasLeftReview = (error: unknown) =>
   [404, 409].includes((error as AxiosError).response?.status ?? 0);
 
-const AllCaughtUp = () => {
+const AllCaughtUp = ({ onDone }: { onDone: () => void }) => {
   const { t } = useTranslation();
 
   return (
@@ -33,6 +36,7 @@ const AllCaughtUp = () => {
         {t('review.done.title')}
       </Typography>
       <EmptyStateText variant="page">{t('review.done.message')}</EmptyStateText>
+      <DoneButton onClick={onDone} />
     </Box>
   );
 };
@@ -52,6 +56,9 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
   const { current } = queue;
   const [revealedId, setRevealedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<QueuedFlashcard | null>(null);
+  const [ratings, setRatings] = useState<ReadonlyMap<number, FlashcardReviewRequestRating>>(
+    new Map()
+  );
   const revealed = current !== null && revealedId === current.id;
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {
@@ -61,6 +68,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
   const recordReview = useRecordFlashcardReview({
     mutation: {
       onError: (error, { flashcardId }) => {
+        setRatings((rated) => new Map([...rated].filter(([id]) => id !== flashcardId)));
         restoreUnlessGone(flashcardId, error);
         mutationErrorHandler(t('review.errors.rating'))(error);
       },
@@ -93,6 +101,9 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const rate = (rating: FlashcardReviewRequestRating) => {
     if (!current) return;
+    // The finished screen retries the load itself, so a failure here is moot.
+    loadCrossbillPinecone().catch(() => undefined);
+    setRatings((rated) => new Map(rated).set(current.id, rating));
     queue.remove(current.id);
     recordReview.mutate({
       flashcardId: current.id,
@@ -137,7 +148,13 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
         </Alert>
       );
     }
-    if (queue.isDone) return <AllCaughtUp />;
+    if (queue.isDone) {
+      return ratings.size > 0 ? (
+        <ReviewFinished ratings={[...ratings.values()]} onDone={close} />
+      ) : (
+        <AllCaughtUp onDone={close} />
+      );
+    }
     if (!current) return <Spinner />;
 
     return (
@@ -178,13 +195,6 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
             </Typography>
           )}
         </CommonDialogTitle>
-      }
-      footerActions={
-        queue.isDone && (
-          <Button variant="contained" onClick={close}>
-            {t('common.actions.done')}
-          </Button>
-        )
       }
     >
       <Box sx={{ py: 3 }}>{body()}</Box>

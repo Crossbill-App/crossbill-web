@@ -281,6 +281,64 @@ test('rating the last flashcard shows the done state, and Done closes the review
   await expect.element(reviewButton(screen)).not.toBeInTheDocument();
 });
 
+const finishedRatings = (screen: Screen) =>
+  reviewDialog(screen).getByRole('list', { name: 'Your ratings' });
+
+const expectTally = async (screen: Screen, tally: string[]) => {
+  await expect
+    .poll(() =>
+      finishedRatings(screen)
+        .getByRole('listitem')
+        .elements()
+        .map((item) => item.textContent)
+    )
+    .toEqual(tally);
+};
+
+test('the finished review counts how often each rating was given', async () => {
+  const flashcards = flashcardsNumbered(3);
+  const { screen } = await startReview(flashcards);
+
+  for (const [index, key] of ['3', '1', '3'].entries()) {
+    await expectFlashcardShown(screen, flashcards[index]);
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard(key);
+  }
+
+  await expectTally(screen, ['1Again', '0Hard', '2Good', '0Easy']);
+});
+
+test('a rating that fails to save is not counted in the finished review', async () => {
+  const { screen } = await startReview([FIRST, SECOND]);
+  worker.use(
+    http.post(
+      '/api/v1/flashcards/:flashcardId/reviews',
+      () => HttpResponse.json(null, { status: 409 }),
+      { once: true }
+    )
+  );
+  await expectFlashcardShown(screen, FIRST);
+  await showAnswer(screen);
+  await userEvent.click(ratingButton(screen, 'Easy'));
+  await expectAlertRaised(screen);
+
+  await expectFlashcardShown(screen, SECOND);
+  await showAnswer(screen);
+  await userEvent.click(ratingButton(screen, 'Good'));
+
+  await expectTally(screen, ['0Again', '0Hard', '1Good', '0Easy']);
+});
+
+test('a review that ends with no flashcard rated shows no ratings', async () => {
+  const { screen } = await startReview([FIRST]);
+  await expectFlashcardShown(screen, FIRST);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+
+  await expectAllCaughtUp(screen);
+  expect(finishedRatings(screen).elements()).toHaveLength(0);
+});
+
 test("a book's Review action reviews only that book", async () => {
   const otherBook = aDueFlashcard({ id: 801, book_id: 2, question: 'What is a map' });
   const { screen, state } = await startReview([otherBook, FIRST]);

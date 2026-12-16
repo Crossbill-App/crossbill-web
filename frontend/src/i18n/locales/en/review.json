@@ -29,6 +29,11 @@
     "title": "All caught up",
     "message": "No flashcards are due right now."
   },
+  "finished": {
+    "title": "You cracked it!",
+    "message": "All due flashcards reviewed.",
+    "ratings": "Your ratings"
+  },
   "suspended": {
     "message": "Flashcard suspended",
     "undo": "Undo"
