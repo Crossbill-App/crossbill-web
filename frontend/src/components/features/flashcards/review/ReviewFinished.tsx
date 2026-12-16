@@ -1,12 +1,13 @@
 import type { FlashcardReviewRequestRating } from '@/api/generated/model';
+import { PopIn } from '@/components/animations/PopIn.tsx';
 import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { tabularNums } from '@/theme/theme.ts';
 import { Box, Typography } from '@mui/material';
 import { countBy } from 'lodash';
-import { motion, MotionConfig, useReducedMotion } from 'motion/react';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { MotionConfig, useReducedMotion } from 'motion/react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoneButton } from './DoneButton.tsx';
 import { loadCrossbillPinecone } from './loadCrossbillPinecone.ts';
@@ -16,22 +17,6 @@ const CrossbillPinecone = lazy(loadCrossbillPinecone);
 
 /** When the pine cone bursts open, in seconds from the start of the animation. */
 const BURST_SECONDS = 0.7;
-
-const PopIn = ({ delay, children }: { delay: number; children: ReactNode }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 16, scale: 0.85 }}
-    animate={{ opacity: 1, y: 0, scale: 1 }}
-    transition={{
-      type: 'spring',
-      stiffness: 380,
-      damping: 18,
-      delay,
-      opacity: { duration: 0.2, delay },
-    }}
-  >
-    {children}
-  </motion.div>
-);
 
 interface ReviewFinishedProps {
   ratings: readonly FlashcardReviewRequestRating[];

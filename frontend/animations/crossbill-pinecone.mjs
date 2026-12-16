@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs';
+import { COLORS, drawCrossbill, HEAD_PIVOT, HIP, SOLE } from './crossbill.mjs';
+import { animated, createScene, ellipse, fill, fixed, group, path, stroke } from './lottie.mjs';
 
 const OUTPUT = new URL(
   '../src/components/features/flashcards/review/crossbillPinecone.json',
@@ -9,135 +10,9 @@ const FRAME_RATE = 75;
 const LAST_FRAME = 200;
 const SIZE = { width: 1200, height: 960 };
 
-const COLORS = {
-  outline: '#4f1e08',
-  body: '#da9c5c',
-  wing: '#a15c22',
-  beakLower: '#b56929',
-  seedWing: '#ebc592',
-  shadow: '#4f1e08',
-};
-
 const TAP = 24;
 const BURST = 54;
 const CHEER = 88;
-
-const round = (value) => Math.round(value * 100) / 100;
-const flat = (value) => (Array.isArray(value) ? value.map(round) : [round(value)]);
-
-const EASES = {
-  linear: [0.333, 0.333, 0.667, 0.667],
-  inOut: [0.42, 0, 0.58, 1],
-  in: [0.6, 0, 0.9, 0.6],
-  out: [0.1, 0.6, 0.35, 1],
-  overshoot: [0.2, 1.5, 0.4, 1],
-};
-
-const fixed = (value) => ({ a: 0, k: Array.isArray(value) ? value.map(round) : round(value) });
-
-/** Takes [frame, value, ease], where the ease leads to the next keyframe. */
-const animated = (frames) => ({
-  a: 1,
-  k: frames.map(([t, value, ease = 'inOut'], index) => {
-    if (index === frames.length - 1) return { t, s: flat(value) };
-    const [ox, oy, ix, iy] = EASES[ease];
-    return { t, s: flat(value), o: { x: [ox], y: [oy] }, i: { x: [ix], y: [iy] } };
-  }),
-});
-
-const color = (hex) => ({
-  a: 0,
-  k: [1, 3, 5].map((start) => round(parseInt(hex.slice(start, start + 2), 16) / 255)).concat(1),
-});
-
-/** Reads an SVG path made of absolute M, L, C and Z commands. */
-const path = (d) => {
-  const numbers = (text) => (text.match(/-?[\d.]+/g) ?? []).map(Number);
-  const points = [];
-  for (const [, command, args] of d.matchAll(/([MLC])([^MLCZ]*)/g)) {
-    const n = numbers(args);
-    if (command === 'C') {
-      points.at(-1).out = [n[0], n[1]];
-      points.push({ at: [n[4], n[5]], in: [n[2], n[3]] });
-    } else {
-      points.push({ at: [n[0], n[1]] });
-    }
-  }
-  const closed = d.includes('Z');
-  const first = points[0];
-  const last = points.at(-1);
-  if (closed && points.length > 1 && first.at[0] === last.at[0] && first.at[1] === last.at[1]) {
-    first.in = last.in;
-    points.pop();
-  }
-  const relative = (handle, at) =>
-    handle ? [round(handle[0] - at[0]), round(handle[1] - at[1])] : [0, 0];
-  return {
-    ty: 'sh',
-    ks: fixedShape({
-      c: closed,
-      v: points.map((point) => point.at),
-      i: points.map((point) => relative(point.in, point.at)),
-      o: points.map((point) => relative(point.out, point.at)),
-    }),
-  };
-};
-const fixedShape = (k) => ({ a: 0, k });
-
-const ellipse = (x, y, width, height) => ({
-  ty: 'el',
-  p: fixed([x, y]),
-  s: fixed([width, height]),
-});
-const fill = (hex, opacity = 100) => ({ ty: 'fl', c: color(hex), o: fixed(opacity), r: 1 });
-const stroke = (hex, width) => ({
-  ty: 'st',
-  c: color(hex),
-  o: fixed(100),
-  w: fixed(width),
-  lc: 2,
-  lj: 2,
-});
-const group = (...items) => ({
-  ty: 'gr',
-  it: [
-    ...items,
-    {
-      ty: 'tr',
-      p: fixed([0, 0]),
-      a: fixed([0, 0]),
-      s: fixed([100, 100]),
-      r: fixed(0),
-      o: fixed(100),
-    },
-  ],
-});
-
-const layers = [];
-const layer = ({ pivot = [0, 0], at = pivot, rotation, scale, opacity, parent, ...rest }) => {
-  const built = {
-    ddd: 0,
-    ind: layers.length + 1,
-    ty: 4,
-    sr: 1,
-    ks: {
-      a: fixed(pivot),
-      p: Array.isArray(at) ? fixed(at) : at,
-      r: rotation ?? fixed(0),
-      s: scale ?? fixed([100, 100]),
-      o: opacity ?? fixed(100),
-    },
-    ...(parent ? { parent: parent.ind } : {}),
-    ip: 0,
-    op: LAST_FRAME + 1,
-    st: 0,
-    bm: 0,
-    ...rest,
-  };
-  layers.push(built);
-  return built;
-};
-const nullLayer = (options) => layer({ ...options, shapes: [] });
 
 // Seeded, so that a rebuild writes the same file.
 let randomState = 7;
@@ -147,12 +22,12 @@ const random = () => {
 };
 const between = (low, high) => low + random() * (high - low);
 
-const HEAD_PIVOT = [560, 400];
-const HIP = [510, 740];
-const SOLE = 812;
 const GROUND = 850;
 const CONE = { x: 975, base: 880 };
 const CONE_LIFT = CONE.base - GROUND;
+
+const scene = createScene(LAST_FRAME);
+const { layer, nullLayer } = scene;
 
 const bird = nullLayer({
   pivot: [HIP[0], SOLE],
@@ -230,7 +105,7 @@ const seedShapes = () => [
   group(
     path('M -5 -20 C -26 -46 -20 -86 4 -94 C 24 -82 24 -44 6 -20 Z'),
     stroke(COLORS.outline, 12),
-    fill(COLORS.seedWing)
+    fill(COLORS.cream)
   ),
 ];
 
@@ -284,162 +159,58 @@ const seedFlight = (index) => {
   };
 };
 
-layer({
-  nm: 'wing',
-  parent: torso,
-  pivot: [510, 350],
-  rotation: animated([
-    [0, 0],
-    [CHEER + 4, 0, 'out'],
-    [CHEER + 12, 30],
-    [CHEER + 20, -4],
-    [CHEER + 28, 26],
-    [CHEER + 36, -3],
-    [CHEER + 44, 14],
-    [CHEER + 54, 0],
-  ]),
-  shapes: [
-    group(path('M 238 505 C 330 508 410 488 462 452'), stroke(COLORS.outline, 22)),
-    group(path('M 208 572 C 270 573 330 562 374 541'), stroke(COLORS.outline, 18)),
-    group(
-      path(
-        'M 190 573 C 270 465 340 365 410 327 C 490 292 567 330 567 398 C 567 490 460 572 325 597 C 290 602 235 590 190 573 Z'
-      ),
-      stroke(COLORS.outline, 30),
-      fill(COLORS.wing)
-    ),
-  ],
-});
-
-layer({
-  nm: 'beak upper',
-  parent: head,
-  pivot: [700, 285],
-  rotation: animated([
-    [12, 0],
-    [20, -7, 'in'],
-    [TAP, 0],
-    [42, 0],
-    [49, -12, 'in'],
-    [BURST, 0],
-    [CHEER + 6, 0],
-    [CHEER + 11, -7],
-    [CHEER + 18, 0],
-    [CHEER + 24, -6],
-    [CHEER + 32, 0],
-  ]),
-  shapes: [
-    group(
-      path(
-        'M 742 217 C 790 226 815 250 823 281 C 790 262 750 262 710 268 C 715 250 725 232 742 217 Z'
-      ),
-      fill(COLORS.body)
-    ),
-    group(
-      path(
-        'M 716 194 C 730 185 740 186 750 188 C 815 196 862 250 858 316 C 856 324 848 323 840 321 C 800 311 760 300 700 300 C 668 290 680 235 716 194 Z'
-      ),
-      fill(COLORS.outline)
-    ),
-  ],
-});
-
-layer({
-  nm: 'beak lower',
-  parent: head,
-  pivot: [700, 300],
-  rotation: animated([
-    [12, 0],
-    [20, 10, 'in'],
-    [TAP, 0],
-    [42, 0],
-    [49, 16, 'in'],
-    [BURST, 0],
-    [CHEER + 6, 0],
-    [CHEER + 11, 14],
-    [CHEER + 18, 0],
-    [CHEER + 24, 12],
-    [CHEER + 32, 0],
-  ]),
-  shapes: [
-    group(
-      path('M 700 299 C 730 286 770 286 798 294 C 775 316 710 324 700 299 Z'),
-      fill(COLORS.beakLower)
-    ),
-    group(
-      path(
-        'M 670 285 C 662 330 690 342 704 347 C 760 350 800 332 824 303 C 790 276 720 272 670 285 Z'
-      ),
-      fill(COLORS.outline)
-    ),
-  ],
-});
-
-layer({
-  nm: 'eye',
-  parent: head,
-  pivot: [631, 222],
-  op: CHEER,
-  scale: animated([
-    [2, [100, 100]],
-    [5, [100, 10]],
-    [8, [100, 100]],
-    [BURST - 3, [100, 100]],
-    [BURST, [105, 12]],
-    [BURST + 8, [105, 12]],
-    [BURST + 13, [112, 112]],
-  ]),
-  shapes: [
-    group(ellipse(631, 222, 60, 60), fill(COLORS.outline)),
-    group(
-      path('M 545 228 C 560 208 590 206 606 202 L 606 240 C 585 225 560 224 545 228 Z'),
-      fill(COLORS.outline)
-    ),
-  ],
-});
-
-layer({
-  nm: 'happy eye',
-  parent: head,
-  ip: CHEER,
-  shapes: [group(path('M 594 236 C 606 200 650 200 662 236'), stroke(COLORS.outline, 18))],
-});
-
-const HEAD = path(
-  'M 430 305 C 450 215 515 148 605 148 C 650 148 692 168 716 196 C 690 230 672 270 684 318 C 720 345 705 395 650 430 C 560 480 460 420 430 305 Z'
+drawCrossbill(
+  scene,
+  { bird, torso, head },
+  {
+    wing: animated([
+      [0, 0],
+      [CHEER + 4, 0, 'out'],
+      [CHEER + 12, 30],
+      [CHEER + 20, -4],
+      [CHEER + 28, 26],
+      [CHEER + 36, -3],
+      [CHEER + 44, 14],
+      [CHEER + 54, 0],
+    ]),
+    beakUpper: animated([
+      [12, 0],
+      [20, -7, 'in'],
+      [TAP, 0],
+      [42, 0],
+      [49, -12, 'in'],
+      [BURST, 0],
+      [CHEER + 6, 0],
+      [CHEER + 11, -7],
+      [CHEER + 18, 0],
+      [CHEER + 24, -6],
+      [CHEER + 32, 0],
+    ]),
+    beakLower: animated([
+      [12, 0],
+      [20, 10, 'in'],
+      [TAP, 0],
+      [42, 0],
+      [49, 16, 'in'],
+      [BURST, 0],
+      [CHEER + 6, 0],
+      [CHEER + 11, 14],
+      [CHEER + 18, 0],
+      [CHEER + 24, 12],
+      [CHEER + 32, 0],
+    ]),
+    eye: animated([
+      [2, [100, 100]],
+      [5, [100, 10]],
+      [8, [100, 100]],
+      [BURST - 3, [100, 100]],
+      [BURST, [105, 12]],
+      [BURST + 8, [105, 12]],
+      [BURST + 13, [112, 112]],
+    ]),
+    smilesFrom: CHEER,
+  }
 );
-const BODY = path(
-  'M 300 480 C 350 385 420 318 520 300 C 600 288 670 300 690 330 C 745 420 742 560 672 648 C 622 710 545 738 465 734 C 380 730 300 692 264 645 C 236 608 256 550 300 480 Z'
-);
-
-layer({ nm: 'head', parent: head, shapes: [group(HEAD, fill(COLORS.body))] });
-
-layer({ nm: 'body', parent: torso, shapes: [group(BODY, fill(COLORS.body))] });
-layer({ nm: 'head outline', parent: head, shapes: [group(HEAD, stroke(COLORS.outline, 58))] });
-layer({ nm: 'body outline', parent: torso, shapes: [group(BODY, stroke(COLORS.outline, 58))] });
-layer({
-  nm: 'tail',
-  parent: torso,
-  shapes: [
-    group(
-      path('M 235 570 L 103 707 C 88 728 120 735 150 732 C 170 728 180 720 192 704 L 310 590 Z'),
-      stroke(COLORS.outline, 30),
-      fill(COLORS.beakLower)
-    ),
-  ],
-});
-const legShapes = (x) => {
-  const contours = () => [
-    path(`M ${x} 720 L ${x + 4} ${SOLE - 28}`),
-    path(`M ${x - 32} ${SOLE - 12} L ${x + 4} ${SOLE - 28} L ${x + 58} ${SOLE - 12}`),
-  ];
-  return [
-    group(...contours(), stroke(COLORS.beakLower, 12)),
-    group(...contours(), stroke(COLORS.outline, 38)),
-  ];
-};
-layer({ nm: 'near leg', parent: bird, shapes: legShapes(555) });
-layer({ nm: 'far leg', parent: bird, shapes: legShapes(437) });
 
 for (let index = 0; index < SEED_COUNT; index += 1) {
   layer({ nm: `seed ${index}`, pivot: [0, -25], ...seedFlight(index), shapes: seedShapes() });
@@ -519,22 +290,10 @@ layer({
 });
 
 // The opened cone and the seeds weigh the scene to the right.
-const CENTERING = -45;
-const unparented = layers.filter((built) => built.parent === undefined);
-const scene = nullLayer({ at: [CENTERING, 0] });
-for (const built of unparented) built.parent = scene.ind;
+scene.moveAll({ at: [-45, 0] });
 
-const animation = {
-  v: '5.13.0',
-  fr: FRAME_RATE,
-  ip: 0,
-  op: LAST_FRAME + 1,
-  w: SIZE.width,
-  h: SIZE.height,
-  nm: 'Crossbill opens a pine cone',
-  ddd: 0,
-  assets: [],
-  layers,
-};
-
-writeFileSync(OUTPUT, `${JSON.stringify(animation)}\n`);
+scene.write(OUTPUT, {
+  name: 'Crossbill opens a pine cone',
+  frameRate: FRAME_RATE,
+  ...SIZE,
+});
