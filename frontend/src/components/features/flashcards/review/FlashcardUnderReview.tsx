@@ -94,11 +94,11 @@ export const FlashcardUnderReview = ({
         </Typography>
       </Box>
 
-      {revealed ? (
+      {revealed && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: 'easeInOut' }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
         >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Divider />
@@ -107,14 +107,25 @@ export const FlashcardUnderReview = ({
               <Typography variant="body1">{flashcard.answer}</Typography>
             </Box>
             <FlashcardSource flashcard={flashcard} />
-            <RatingButtons flashcard={flashcard} onRate={onRate} />
           </Box>
         </motion.div>
-      ) : (
-        <Button variant="contained" size="large" onClick={onReveal}>
-          {t('review.flashcard.showAnswer')}
-        </Button>
       )}
+
+      <Box sx={{ mt: 'auto', display: 'grid' }}>
+        {revealed ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+          >
+            <RatingButtons flashcard={flashcard} onRate={onRate} />
+          </motion.div>
+        ) : (
+          <Button variant="contained" size="large" onClick={onReveal}>
+            {t('review.flashcard.showAnswer')}
+          </Button>
+        )}
+      </Box>
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
         <Button startIcon={<EditIcon />} onClick={onEdit}>
