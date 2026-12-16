@@ -1,8 +1,8 @@
 import type { GetNotesForBookParams } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { CardList } from '@/components/CardList.tsx';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
@@ -168,7 +168,7 @@ export const NotesPage = () => {
             onClearFilters={() => clearFilters(['kinds', 'chapterId'])}
           />
         ) : (
-          <EmptyStateText>{t('notes.notesPage.empty')}</EmptyStateText>
+          <EmptyPage>{t('notes.notesPage.empty')}</EmptyPage>
         ))}
 
       <CardList>

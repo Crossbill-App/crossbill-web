@@ -6,7 +6,7 @@ import type {
   TagGroupInBook,
   TagInBook,
 } from '@/api/generated/model';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import {
   FlashcardChapterList,
   type FlashcardChapterData,
@@ -167,7 +167,7 @@ export const FlashcardsPage = () => {
         onClearFilters={() => clearFilters()}
       />
     ) : (
-      <EmptyStateText>{t('flashcards.page.emptyState')}</EmptyStateText>
+      <EmptyPage>{t('flashcards.shared.empty')}</EmptyPage>
     );
 
   const navData = useFlashcardsPageData(

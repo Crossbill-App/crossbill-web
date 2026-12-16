@@ -1,7 +1,7 @@
 import { BOOK_CARD_WIDTH, BookCard } from '@/components/books/BookCard.tsx';
 import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { PAGE_GUTTER } from '@/components/layout/Layouts.tsx';
 import { Alert, Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +46,7 @@ export const RecentBooks = () => {
         </Box>
       )}
 
-      {empty && <EmptyStateText>{t('common.emptyStates.noBooks')}</EmptyStateText>}
+      {empty && <EmptyPage>{t('common.emptyStates.noBooks')}</EmptyPage>}
 
       {books && books.length > 0 && (
         <Carousel

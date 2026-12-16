@@ -8,7 +8,7 @@ import type {
 } from '@/api/generated/model';
 import { useGetTags } from '@/api/generated/tags/tags.ts';
 import { scrollToElementWithHighlight } from '@/components/animations/scrollUtils';
-import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { SearchBar } from '@/components/inputs/SearchBar.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
@@ -198,7 +198,7 @@ export const HighlightsPage = () => {
       }}
     />
   ) : (
-    <EmptyStateText>{t('highlights.page.noChapters')}</EmptyStateText>
+    <EmptyPage>{t('highlights.page.empty')}</EmptyPage>
   );
 
   const sidebarTabs = useHighlightsSidebarTabs({

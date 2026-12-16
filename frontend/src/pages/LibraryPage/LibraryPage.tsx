@@ -1,6 +1,7 @@
 import { useGetBooks } from '@/api/generated/books/books';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { BookList } from '@/components/books/BookList.tsx';
+import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { SearchBar } from '@/components/inputs/SearchBar.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
@@ -81,11 +82,13 @@ export const LibraryPage = () => {
         </Box>
       )}
 
-      {data?.items && data.items.length === 0 && (
-        <EmptyStateText variant="page">
-          {searchText ? t('library.libraryPage.noSearchMatches') : t('common.emptyStates.noBooks')}
-        </EmptyStateText>
-      )}
+      {data?.items &&
+        data.items.length === 0 &&
+        (searchText ? (
+          <EmptyStateText variant="page">{t('library.libraryPage.noSearchMatches')}</EmptyStateText>
+        ) : (
+          <EmptyPage>{t('common.emptyStates.noBooks')}</EmptyPage>
+        ))}
 
       {data?.items && data.items.length > 0 && (
         <>

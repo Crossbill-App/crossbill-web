@@ -15,7 +15,6 @@
   },
   "page": {
     "searchPlaceholder": "Search flashcards...",
-    "emptyState": "No flashcards yet. Add one here, or from a highlight, note or chapter.",
     "notInAChapter": "Not in a chapter",
     "notInAChapterListLabel": "Flashcards not in a chapter",
     "filteredEmpty": "No flashcards match the current filters."
@@ -28,11 +27,9 @@
     "listLabel": "Flashcards in {{chapter}}",
     "emptyState": "No flashcards found."
   },
-  "section": {
-    "empty": "No flashcards yet."
-  },
   "shared": {
-    "deleteConfirm": "Delete this flashcard?"
+    "deleteConfirm": "Delete this flashcard?",
+    "empty": "No flashcards yet."
   },
   "dialog": {
     "validation": {

@@ -226,3 +226,12 @@ test("editing a flashcard from a note's dialog updates it there", async () => {
   const screen = await renderApp({ path: '/book/1/notes?noteId=100' });
   await expectQuestionEditedInTab(screen, 'Who designed it?', 'Who first programmed it?');
 });
+
+test('a book with no notes says so, and offers no filters to clear', async () => {
+  worker.use(...bookApi({ book: aBookDetails(), notes: [] }).handlers);
+
+  const screen = await renderApp({ path: '/book/1/notes' });
+
+  await expect.element(screen.getByRole('main').getByRole('status')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Clear filters' }).elements()).toHaveLength(0);
+});
