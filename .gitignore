@@ -226,3 +226,7 @@ worktrees/
 
 # Claude Code auto memory is machine-local
 .claude/projects/
+
+# Flashcard eval material: frozen chapters (copyrighted text, the reader's own
+# highlights and notes) and the cards generated from them
+/backend/evals/flashcards/data/
