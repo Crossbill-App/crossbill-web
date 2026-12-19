@@ -132,6 +132,19 @@ export type PushHighlightsMutationError = HTTPValidationError | void;
 export type PushHighlightsMutationVariables = { data: HighlightPushRequest };
 
 /**
+ * Store a Push of one book's highlights from an e-reader.
+ *
+ * Adds highlights to the book its E-reader Book ID names, with automatic deduplication.
+ * Duplicates are identified by book and highlighted text alone: a highlight's
+ * timestamps say when the e-reader made and edited it, and take no part in
+ * deciding whether it is the same highlight.
+ *
+ * ``withheld_ids`` carries the highlights the reader deleted on the e-reader:
+ * they are withheld from every e-reader's pull and stay whole on the web.
+ *
+ * A highlight flagged ``revive`` was created on the e-reader after its last
+ * pull, so a duplicate of a Withheld or deleted highlight is a deliberate
+ * re-highlight and brings that highlight back.
  * @summary Push Highlights
  */
 export const usePushHighlights = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -213,6 +226,13 @@ export type SearchBookHighlightsQueryResult = NonNullable<
 >;
 export type SearchBookHighlightsQueryError = HTTPValidationError;
 
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlights<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -234,6 +254,13 @@ export function useSearchBookHighlights<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlights<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -255,6 +282,13 @@ export function useSearchBookHighlights<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlights<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -269,9 +303,12 @@ export function useSearchBookHighlights<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
  * @summary Search Book Highlights
  */
-
 export function useSearchBookHighlights<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -329,6 +366,13 @@ export type SearchBookHighlightsSuspenseQueryResult = NonNullable<
 >;
 export type SearchBookHighlightsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -342,19 +386,13 @@ export function useSearchBookHighlightsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useSearchBookHighlightsSuspense<
-  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  params: SearchBookHighlightsParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -369,9 +407,32 @@ export function useSearchBookHighlightsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
  * @summary Search Book Highlights
  */
-
+export function useSearchBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof searchBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params: SearchBookHighlightsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search for highlights in book using full-text search.
+ *
+ * Of the 100 most relevant live highlights whose text matches, returns those
+ * inside a chapter, grouped by chapter in book order.
+ * @summary Search Book Highlights
+ */
 export function useSearchBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof searchBookHighlights>>,
   TError = HTTPValidationError,
@@ -471,6 +532,23 @@ export type CreateHighlightMutationError = void;
 export type CreateHighlightMutationVariables = { bookId: number; data: SelectionHighlightCreate };
 
 /**
+ * Store a passage the reader selected in the Web Reader.
+ *
+ * The selection is placed as the canonical KOReader xpoints before anything
+ * is stored and refused with 422 if the book does not hold the selected text, or
+ * holds it in so many places that which one was meant cannot be said. What is
+ * stored is an ordinary highlight, so it reaches the e-reader through the sync
+ * that already exists and shows up in every view that renders one.
+ *
+ * The same passage marked twice is one highlight: a selection whose text the book
+ * already holds answers **200** with the stored highlight instead of 201, and one
+ * the reader had deleted comes back rather than being stored again. That stored
+ * highlight may sit at another occurrence of the same words, so a reader that
+ * needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
+ * than assume it is where this selection was.
+ *
+ * A selection may name a ``color``, one of the nine KOReader colours, and
+ * is then drawn in it and wears the label that colour has in the book.
  * @summary Create Highlight
  */
 export const useCreateHighlight = <TError = void, TContext = unknown>(
@@ -560,6 +638,13 @@ export type DeleteHighlightsMutationError = HTTPValidationError;
 export type DeleteHighlightsMutationVariables = { bookId: number; data: HighlightDeleteRequest };
 
 /**
+ * Delete highlights from a book.
+ *
+ * This marks the highlights as deleted and keeps their rows, and
+ * deletes their bookmarks and flashcards. A Push does not recreate a deleted
+ * highlight unless the e-reader sends it flagged ``revive``, which brings the
+ * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
+ * left out of the count.
  * @summary Delete Highlights
  */
 export const useDeleteHighlights = <TError = HTTPValidationError, TContext = unknown>(
@@ -651,6 +736,10 @@ export type ChangeHighlightColorMutationVariables = {
 };
 
 /**
+ * Draw one highlight in another of KOReader's nine colours.
+ *
+ * Only this highlight changes, and it then wears the label its new colour has
+ * in the book. A colour outside the nine is refused with 422.
  * @summary Change Highlight Color
  */
 export const useChangeHighlightColor = <TError = HTTPValidationError, TContext = unknown>(
@@ -729,6 +818,18 @@ export type GetBookHighlightLocatorsQueryResult = NonNullable<
 >;
 export type GetBookHighlightLocatorsQueryError = HTTPValidationError | void;
 
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -749,6 +850,18 @@ export function useGetBookHighlightLocators<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -769,6 +882,18 @@ export function useGetBookHighlightLocators<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -782,9 +907,17 @@ export function useGetBookHighlightLocators<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
  * @summary Get Book Highlight Locators
  */
-
 export function useGetBookHighlightLocators<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -843,6 +976,18 @@ export type GetBookHighlightLocatorsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookHighlightLocatorsSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -855,18 +1000,18 @@ export function useGetBookHighlightLocatorsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookHighlightLocatorsSuspense<
-  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
-  TError = HTTPValidationError | void,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -880,9 +1025,41 @@ export function useGetBookHighlightLocatorsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
  * @summary Get Book Highlight Locators
  */
-
+export function useGetBookHighlightLocatorsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where every one of a book's live highlights is in its EPUB.
+ *
+ * One entry per highlight, in id order, with its locator unless the highlight's
+ * range has no single locator -- so a reader can tell a highlight it must not
+ * draw from one it was never told about. Deleted highlights are simply absent.
+ *
+ * Each locator is derived from where the highlight lies in the book's EPUB.
+ *
+ * A book that does not exist, or belongs to another user, answers 404.
+ * @summary Get Book Highlight Locators
+ */
 export function useGetBookHighlightLocatorsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLocators>>,
   TError = HTTPValidationError | void,
@@ -960,6 +1137,16 @@ export type GetHighlightLocatorQueryResult = NonNullable<
 >;
 export type GetHighlightLocatorQueryError = HTTPValidationError | void;
 
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -980,6 +1167,16 @@ export function useGetHighlightLocator<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -1000,6 +1197,16 @@ export function useGetHighlightLocator<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -1013,9 +1220,15 @@ export function useGetHighlightLocator<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
  * @summary Get Highlight Locator
  */
-
 export function useGetHighlightLocator<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -1071,6 +1284,16 @@ export type GetHighlightLocatorSuspenseQueryResult = NonNullable<
 >;
 export type GetHighlightLocatorSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -1083,18 +1306,16 @@ export function useGetHighlightLocatorSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetHighlightLocatorSuspense<
-  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
-  TError = HTTPValidationError | void,
->(
-  highlightId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,
@@ -1108,9 +1329,37 @@ export function useGetHighlightLocatorSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
  * @summary Get Highlight Locator
  */
-
+export function useGetHighlightLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where one highlight is in its book's EPUB, for opening the reader at it.
+ *
+ * The locator is absent when the highlight's range has no single locator. It is
+ * derived from where the highlight lies in the book's EPUB.
+ *
+ * A highlight that does not exist, has been deleted, or belongs to another
+ * user, answers 404.
+ * @summary Get Highlight Locator
+ */
 export function useGetHighlightLocatorSuspense<
   TData = Awaited<ReturnType<typeof getHighlightLocator>>,
   TError = HTTPValidationError | void,

@@ -92,9 +92,7 @@ export type LoginMutationBody = BodyLogin;
 export type LoginMutationError = HTTPValidationError;
 export type LoginMutationVariables = { data: BodyLogin };
 
-/**
- * @summary Login
- */
+/** @summary Login */
 export const useLogin = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -171,9 +169,7 @@ export type RefreshMutationBody = RefreshTokenRequest | null | undefined;
 export type RefreshMutationError = HTTPValidationError;
 export type RefreshMutationVariables = { data?: RefreshTokenRequest | null };
 
-/**
- * @summary Refresh
- */
+/** @summary Refresh */
 export const useRefresh = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -225,9 +221,7 @@ export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>
 
 export type LogoutMutationError = HTTPValidationError;
 
-/**
- * @summary Logout
- */
+/** @summary Logout */
 export const useLogout = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError, void, TContext>;

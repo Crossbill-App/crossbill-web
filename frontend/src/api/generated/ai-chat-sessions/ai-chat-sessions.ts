@@ -78,6 +78,7 @@ export type CreateQuizSessionMutationError = HTTPValidationError | void;
 export type CreateQuizSessionMutationVariables = { chapterId: number };
 
 /**
+ * Start a new quiz session for a chapter.
  * @summary Create Quiz Session
  */
 export const useCreateQuizSession = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -164,6 +165,7 @@ export type SendQuizMessageMutationVariables = {
 };
 
 /**
+ * Send a message to an existing quiz session.
  * @summary Send Quiz Message
  */
 export const useSendQuizMessage = <TError = HTTPValidationError, TContext = unknown>(
@@ -241,6 +243,7 @@ export type CreateDiscussionSessionMutationError = HTTPValidationError | void;
 export type CreateDiscussionSessionMutationVariables = { chapterId: number };
 
 /**
+ * Start a discussion session for a chapter.
  * @summary Create Discussion Session
  */
 export const useCreateDiscussionSession = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -327,6 +330,7 @@ export type SendDiscussionMessageMutationVariables = {
 };
 
 /**
+ * Send a message to an existing discussion session.
  * @summary Send Discussion Message
  */
 export const useSendDiscussionMessage = <TError = HTTPValidationError, TContext = unknown>(

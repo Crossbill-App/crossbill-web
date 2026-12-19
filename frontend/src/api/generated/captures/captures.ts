@@ -95,6 +95,14 @@ export type GetRecentCapturesQueryResult = NonNullable<
 >;
 export type GetRecentCapturesQueryError = HTTPValidationError;
 
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCaptures<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -113,6 +121,14 @@ export function useGetRecentCaptures<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCaptures<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -131,6 +147,14 @@ export function useGetRecentCaptures<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCaptures<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -142,9 +166,13 @@ export function useGetRecentCaptures<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
  * @summary Get Recent Captures
  */
-
 export function useGetRecentCaptures<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -198,6 +226,14 @@ export type GetRecentCapturesSuspenseQueryResult = NonNullable<
 >;
 export type GetRecentCapturesSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCapturesSuspense<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -210,18 +246,14 @@ export function useGetRecentCapturesSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetRecentCapturesSuspense<
-  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
-  TError = HTTPValidationError,
->(
-  params?: GetRecentCapturesParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCapturesSuspense<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,
@@ -235,9 +267,33 @@ export function useGetRecentCapturesSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
  * @summary Get Recent Captures
  */
-
+export function useGetRecentCapturesSuspense<
+  TData = Awaited<ReturnType<typeof getRecentCaptures>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCapturesParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's most recent highlights and notes, newest first.
+ *
+ * A highlight is filed under the moment the e-reader recorded it; a note
+ * under its latest edit. One book contributes at most three captures to any
+ * one day, and the last of those says how many more that day holds.
+ * @summary Get Recent Captures
+ */
 export function useGetRecentCapturesSuspense<
   TData = Awaited<ReturnType<typeof getRecentCaptures>>,
   TError = HTTPValidationError,

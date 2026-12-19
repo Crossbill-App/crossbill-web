@@ -113,6 +113,10 @@ export type StartReadiumSessionMutationError = HTTPValidationError;
 export type StartReadiumSessionMutationVariables = { bookId: number };
 
 /**
+ * Hand the browser a cookie that lets it load this book's resources.
+ *
+ * Bearer-only by design: a publication cookie can never extend itself. The 200
+ * body says when to re-mint, which the httpOnly cookie cannot.
  * @summary Start Readium Session
  */
 export const useStartReadiumSession = <TError = HTTPValidationError, TContext = unknown>(
@@ -180,6 +184,10 @@ export type GetReadiumManifestQueryResult = NonNullable<
 >;
 export type GetReadiumManifestQueryError = HTTPValidationError | void;
 
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -198,6 +206,10 @@ export function useGetReadiumManifest<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -218,6 +230,10 @@ export function useGetReadiumManifest<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -229,9 +245,9 @@ export function useGetReadiumManifest<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
  */
-
 export function useGetReadiumManifest<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -285,6 +301,10 @@ export type GetReadiumManifestSuspenseQueryResult = NonNullable<
 >;
 export type GetReadiumManifestSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -297,18 +317,10 @@ export function useGetReadiumManifestSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetReadiumManifestSuspense<
-  TData = Awaited<ReturnType<typeof getReadiumManifest>>,
-  TError = HTTPValidationError | void,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -322,9 +334,25 @@ export function useGetReadiumManifestSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
  */
-
+export function useGetReadiumManifestSuspense<
+  TData = Awaited<ReturnType<typeof getReadiumManifest>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium Web Publication Manifest for a book's EPUB.
+ * @summary Get Readium Manifest
+ */
 export function useGetReadiumManifestSuspense<
   TData = Awaited<ReturnType<typeof getReadiumManifest>>,
   TError = HTTPValidationError | void,
@@ -400,6 +428,14 @@ export type GetReadiumPositionsQueryResult = NonNullable<
 >;
 export type GetReadiumPositionsQueryError = HTTPValidationError | void;
 
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -420,6 +456,14 @@ export function useGetReadiumPositions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -440,6 +484,14 @@ export function useGetReadiumPositions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -453,9 +505,13 @@ export function useGetReadiumPositions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
  * @summary Get Readium Positions
  */
-
 export function useGetReadiumPositions<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -511,6 +567,14 @@ export type GetReadiumPositionsSuspenseQueryResult = NonNullable<
 >;
 export type GetReadiumPositionsSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -523,18 +587,14 @@ export function useGetReadiumPositionsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetReadiumPositionsSuspense<
-  TData = Awaited<ReturnType<typeof getReadiumPositions>>,
-  TError = HTTPValidationError | void,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumPositions>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -548,9 +608,33 @@ export function useGetReadiumPositionsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
  * @summary Get Readium Positions
  */
-
+export function useGetReadiumPositionsSuspense<
+  TData = Awaited<ReturnType<typeof getReadiumPositions>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumPositions>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the Readium position list for a book's EPUB.
+ *
+ * This is what the manifest's ``position-list`` link resolves to: one Locator
+ * per synthetic page of the publication, which is how a reader turns "where am
+ * I" into a number it can show and store.
+ * @summary Get Readium Positions
+ */
 export function useGetReadiumPositionsSuspense<
   TData = Awaited<ReturnType<typeof getReadiumPositions>>,
   TError = HTTPValidationError | void,
@@ -629,6 +713,19 @@ export type GetReadingPositionQueryResult = NonNullable<
 >;
 export type GetReadingPositionQueryError = HTTPValidationError | void;
 
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -647,6 +744,19 @@ export function useGetReadingPosition<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -667,6 +777,19 @@ export function useGetReadingPosition<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -678,9 +801,18 @@ export function useGetReadingPosition<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
  * @summary Get Reading Position
  */
-
 export function useGetReadingPosition<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -734,6 +866,19 @@ export type GetReadingPositionSuspenseQueryResult = NonNullable<
 >;
 export type GetReadingPositionSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -746,18 +891,19 @@ export function useGetReadingPositionSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetReadingPositionSuspense<
-  TData = Awaited<ReturnType<typeof getReadingPosition>>,
-  TError = HTTPValidationError | void,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -771,9 +917,43 @@ export function useGetReadingPositionSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
  * @summary Get Reading Position
  */
-
+export function useGetReadingPositionSuspense<
+  TData = Awaited<ReturnType<typeof getReadingPosition>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get where the Web Reader should open this book, whichever device was there last.
+ *
+ * The answer is where the reader's latest Reading Session of the book stopped,
+ * from the Web Reader or an e-reader, as a Locator derived from the book's EPUB.
+ *
+ * Always an object, never null: a book nobody has opened is an ordinary state.
+ * A book that does not exist, or belongs to another user, answers 404.
+ *
+ * Bearer-only, like the Push: the publication cookie is a credential for a
+ * book's files and stays one.
+ * @summary Get Reading Position
+ */
 export function useGetReadingPositionSuspense<
   TData = Awaited<ReturnType<typeof getReadingPosition>>,
   TError = HTTPValidationError | void,
@@ -859,6 +1039,13 @@ export type PushPageViewsMutationError = HTTPValidationError | void;
 export type PushPageViewsMutationVariables = { bookId: number; data: PageViewPush };
 
 /**
+ * Record the Page Views the reader saw, in the Reading Sessions their times put them in.
+ *
+ * Bearer-only, though the publication cookie's path scope contains this route: the
+ * cookie is a read credential and stays one. The Page Views go to real Reading
+ * Sessions, which is how Web Reader reading reaches the progress bar, the reading
+ * statistics and the reading-position read. A Page View that is refused leaves the
+ * rest stored and the answer a 204.
  * @summary Push Page Views
  */
 export const usePushPageViews = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -932,6 +1119,14 @@ export type GetReadiumResourceQueryResult = NonNullable<
 >;
 export type GetReadiumResourceQueryError = void | HTTPValidationError;
 
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResource<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -951,6 +1146,14 @@ export function useGetReadiumResource<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResource<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -972,6 +1175,14 @@ export function useGetReadiumResource<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResource<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -984,9 +1195,13 @@ export function useGetReadiumResource<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
  * @summary Get Readium Resource
  */
-
 export function useGetReadiumResource<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -1042,6 +1257,14 @@ export type GetReadiumResourceSuspenseQueryResult = NonNullable<
 >;
 export type GetReadiumResourceSuspenseQueryError = void | HTTPValidationError;
 
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResourceSuspense<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -1055,19 +1278,14 @@ export function useGetReadiumResourceSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetReadiumResourceSuspense<
-  TData = Awaited<ReturnType<typeof getReadiumResource>>,
-  TError = void | HTTPValidationError,
->(
-  bookId: number,
-  path: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResourceSuspense<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,
@@ -1082,9 +1300,34 @@ export function useGetReadiumResourceSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
  * @summary Get Readium Resource
  */
-
+export function useGetReadiumResourceSuspense<
+  TData = Awaited<ReturnType<typeof getReadiumResource>>,
+  TError = void | HTTPValidationError,
+>(
+  bookId: number,
+  path: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get one file of a book's publication, unchanged.
+ *
+ * ``path`` is a manifest href with the ``resources/`` prefix stripped and
+ * decoded once by ASGI, which is the archive member's own name. Only the files
+ * the manifest names are reachable.
+ * @summary Get Readium Resource
+ */
 export function useGetReadiumResourceSuspense<
   TData = Awaited<ReturnType<typeof getReadiumResource>>,
   TError = void | HTTPValidationError,

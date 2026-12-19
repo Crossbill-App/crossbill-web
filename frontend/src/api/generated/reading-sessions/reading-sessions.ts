@@ -116,6 +116,9 @@ export type PushReadingSessionsMutationError = HTTPValidationError | void;
 export type PushReadingSessionsMutationVariables = { data: ReadingSessionPushRequest };
 
 /**
+ * Store a Push of one book's Reading Sessions from KOReader.
+ *
+ * All Reading Sessions in a request must be for the same book.
  * @summary Push Reading Sessions
  */
 export const usePushReadingSessions = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -196,6 +199,12 @@ export type GetBookReadingSessionsQueryResult = NonNullable<
 >;
 export type GetBookReadingSessionsQueryError = HTTPValidationError;
 
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessions<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -217,6 +226,12 @@ export function useGetBookReadingSessions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessions<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -238,6 +253,12 @@ export function useGetBookReadingSessions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessions<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -252,9 +273,11 @@ export function useGetBookReadingSessions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
  * @summary Get Book Reading Sessions
  */
-
 export function useGetBookReadingSessions<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -314,6 +337,12 @@ export type GetBookReadingSessionsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookReadingSessionsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessionsSuspense<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -327,19 +356,12 @@ export function useGetBookReadingSessionsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookReadingSessionsSuspense<
-  TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  params?: GetBookReadingSessionsParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookReadingSessions>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessionsSuspense<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,
@@ -354,9 +376,30 @@ export function useGetBookReadingSessionsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
  * @summary Get Book Reading Sessions
  */
-
+export function useGetBookReadingSessionsSuspense<
+  TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params?: GetBookReadingSessionsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookReadingSessions>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get Reading Sessions for a specific book.
+ *
+ * Returns Reading Sessions ordered by start time (newest first).
+ * @summary Get Book Reading Sessions
+ */
 export function useGetBookReadingSessionsSuspense<
   TData = Awaited<ReturnType<typeof getBookReadingSessions>>,
   TError = HTTPValidationError,

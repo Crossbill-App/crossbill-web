@@ -115,6 +115,10 @@ export type CreateBookmarkMutationError = HTTPValidationError;
 export type CreateBookmarkMutationVariables = { bookId: number; data: BookmarkCreateRequest };
 
 /**
+ * Create a bookmark for a highlight in a book.
+ *
+ * A bookmark saves the highlight into the book's index so the user can jump
+ * back to it. Bookmarks say nothing about reading progress.
  * @summary Create Bookmark
  */
 export const useCreateBookmark = <TError = HTTPValidationError, TContext = unknown>(
@@ -182,6 +186,12 @@ export const getGetBookmarksQueryOptions = <
 export type GetBookmarksQueryResult = NonNullable<Awaited<ReturnType<typeof getBookmarks>>>;
 export type GetBookmarksQueryError = HTTPValidationError;
 
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarks<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -200,6 +210,12 @@ export function useGetBookmarks<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarks<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -218,6 +234,12 @@ export function useGetBookmarks<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarks<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -229,9 +251,11 @@ export function useGetBookmarks<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
  * @summary Get Bookmarks
  */
-
 export function useGetBookmarks<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -283,6 +307,12 @@ export const getGetBookmarksSuspenseQueryOptions = <
 export type GetBookmarksSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getBookmarks>>>;
 export type GetBookmarksSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarksSuspense<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -295,18 +325,12 @@ export function useGetBookmarksSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookmarksSuspense<
-  TData = Awaited<ReturnType<typeof getBookmarks>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarksSuspense<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -320,9 +344,29 @@ export function useGetBookmarksSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
  * @summary Get Bookmarks
  */
-
+export function useGetBookmarksSuspense<
+  TData = Awaited<ReturnType<typeof getBookmarks>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all bookmarks for a book.
+ *
+ * Returns all bookmarks ordered by creation date (newest first).
+ * @summary Get Bookmarks
+ */
 export function useGetBookmarksSuspense<
   TData = Awaited<ReturnType<typeof getBookmarks>>,
   TError = HTTPValidationError,
@@ -404,6 +448,11 @@ export type DeleteBookmarkMutationError = HTTPValidationError;
 export type DeleteBookmarkMutationVariables = { bookId: number; bookmarkId: number };
 
 /**
+ * Delete a bookmark from a book.
+ *
+ * This operation is idempotent - calling it on a non-existent bookmark
+ * will succeed and return 200 without error. A bookmark that is in another
+ * book is not deleted and answers 404.
  * @summary Delete Bookmark
  */
 export const useDeleteBookmark = <TError = HTTPValidationError, TContext = unknown>(

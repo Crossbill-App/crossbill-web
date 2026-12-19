@@ -112,6 +112,10 @@ export type RegisterMutationError = HTTPValidationError;
 export type RegisterMutationVariables = { data: UserRegisterRequest };
 
 /**
+ * Register a new user account.
+ *
+ * Creates a new user with the provided email and password.
+ * Returns token pair for immediate login after registration.
  * @summary Register
  */
 export const useRegister = <TError = HTTPValidationError, TContext = unknown>(
@@ -166,6 +170,10 @@ export const getGetMeQueryOptions = <
 export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>;
 export type GetMeQueryError = unknown;
 
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> &
@@ -180,6 +188,10 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unk
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> &
@@ -194,14 +206,18 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unk
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the current user's profile information.
  * @summary Get Me
  */
-
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> },
   queryClient?: QueryClient
@@ -241,18 +257,20 @@ export const getGetMeSuspenseQueryOptions = <
 export type GetMeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>;
 export type GetMeSuspenseQueryError = unknown;
 
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>;
@@ -260,9 +278,19 @@ export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TErr
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the current user's profile information.
  * @summary Get Me
  */
-
+export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the current user's profile information.
+ * @summary Get Me
+ */
 export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>;
@@ -342,6 +370,13 @@ export type UpdateMeMutationError = HTTPValidationError;
 export type UpdateMeMutationVariables = { data: UserUpdateRequest };
 
 /**
+ * Update the current user's profile.
+ *
+ * - To change email: provide `email` field
+ * - To change password: provide both `current_password` and `new_password` fields
+ *
+ * Changing the password signs every session out, this one included, so clients
+ * should send the user back to the login screen afterwards.
  * @summary Update Me
  */
 export const useUpdateMe = <TError = HTTPValidationError, TContext = unknown>(

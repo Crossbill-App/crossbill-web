@@ -127,6 +127,10 @@ export type UploadEreaderBookMutationError = HTTPValidationError;
 export type UploadEreaderBookMutationVariables = { data: BodyUploadEreaderBook };
 
 /**
+ * Create a book from its EPUB under its E-reader Book ID, in one call.
+ *
+ * Title, author and language come from the file. A book already in the library
+ * is left as it is, and its metadata is returned all the same.
  * @summary Upload Ereader Book
  */
 export const useUploadEreaderBook = <TError = HTTPValidationError, TContext = unknown>(
@@ -192,6 +196,10 @@ export const getGetBookMetadataQueryOptions = <
 export type GetBookMetadataQueryResult = NonNullable<Awaited<ReturnType<typeof getBookMetadata>>>;
 export type GetBookMetadataQueryError = HTTPValidationError;
 
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -210,6 +218,10 @@ export function useGetBookMetadata<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -228,6 +240,10 @@ export function useGetBookMetadata<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -239,9 +255,9 @@ export function useGetBookMetadata<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
  */
-
 export function useGetBookMetadata<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -295,6 +311,10 @@ export type GetBookMetadataSuspenseQueryResult = NonNullable<
 >;
 export type GetBookMetadataSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -307,18 +327,10 @@ export function useGetBookMetadataSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookMetadataSuspense<
-  TData = Awaited<ReturnType<typeof getBookMetadata>>,
-  TError = HTTPValidationError,
->(
-  ereaderBookId: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -332,9 +344,25 @@ export function useGetBookMetadataSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
  */
-
+export function useGetBookMetadataSuspense<
+  TData = Awaited<ReturnType<typeof getBookMetadata>>,
+  TError = HTTPValidationError,
+>(
+  ereaderBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get basic book metadata by its E-reader Book ID for ereader operations.
+ * @summary Get Book Metadata
+ */
 export function useGetBookMetadataSuspense<
   TData = Awaited<ReturnType<typeof getBookMetadata>>,
   TError = HTTPValidationError,
@@ -410,6 +438,14 @@ export type GetEreaderBookDigestsQueryResult = NonNullable<
 >;
 export type GetEreaderBookDigestsQueryError = HTTPValidationError;
 
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -430,6 +466,14 @@ export function useGetEreaderBookDigests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -450,6 +494,14 @@ export function useGetEreaderBookDigests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -463,9 +515,13 @@ export function useGetEreaderBookDigests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
  * @summary Get Ereader Book Digests
  */
-
 export function useGetEreaderBookDigests<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -523,6 +579,14 @@ export type GetEreaderBookDigestsSuspenseQueryResult = NonNullable<
 >;
 export type GetEreaderBookDigestsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -535,18 +599,14 @@ export function useGetEreaderBookDigestsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetEreaderBookDigestsSuspense<
-  TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
-  TError = HTTPValidationError,
->(
-  ereaderBookId: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -560,9 +620,33 @@ export function useGetEreaderBookDigestsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
  * @summary Get Ereader Book Digests
  */
-
+export function useGetEreaderBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
+  TError = HTTPValidationError,
+>(
+  ereaderBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every chapter digest for a book by its E-reader Book ID.
+ *
+ * Returns one item per chapter that has a generated digest, ordered
+ * by the server-side chapter number. Questions are exposed as plain strings
+ * only (no AI or user answers). A book with no digests yields an empty list.
+ * @summary Get Ereader Book Digests
+ */
 export function useGetEreaderBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookDigests>>,
   TError = HTTPValidationError,
@@ -640,6 +724,15 @@ export type GetEreaderBookHighlightsQueryResult = NonNullable<
 >;
 export type GetEreaderBookHighlightsQueryError = HTTPValidationError;
 
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -660,6 +753,15 @@ export function useGetEreaderBookHighlights<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -680,6 +782,15 @@ export function useGetEreaderBookHighlights<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -693,9 +804,14 @@ export function useGetEreaderBookHighlights<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
  * @summary Get Ereader Book Highlights
  */
-
 export function useGetEreaderBookHighlights<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -754,6 +870,15 @@ export type GetEreaderBookHighlightsSuspenseQueryResult = NonNullable<
 >;
 export type GetEreaderBookHighlightsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -766,18 +891,15 @@ export function useGetEreaderBookHighlightsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetEreaderBookHighlightsSuspense<
-  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
-  TError = HTTPValidationError,
->(
-  ereaderBookId: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -791,9 +913,35 @@ export function useGetEreaderBookHighlightsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
  * @summary Get Ereader Book Highlights
  */
-
+export function useGetEreaderBookHighlightsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+  TError = HTTPValidationError,
+>(
+  ereaderBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get every highlight of a book by its E-reader Book ID.
+ *
+ * The server is the master copy: this returns all live highlights of the book,
+ * including ones made on other devices and ones the e-reader has already seen.
+ * Deleted and Withheld highlights are left out, so an e-reader that removes what it
+ * cannot find here converges on the server's set.
+ * @summary Get Ereader Book Highlights
+ */
 export function useGetEreaderBookHighlightsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookHighlights>>,
   TError = HTTPValidationError,
@@ -869,6 +1017,13 @@ export type GetEreaderBookFlashcardsQueryResult = NonNullable<
 >;
 export type GetEreaderBookFlashcardsQueryError = HTTPValidationError;
 
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -889,6 +1044,13 @@ export function useGetEreaderBookFlashcards<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -909,6 +1071,13 @@ export function useGetEreaderBookFlashcards<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -922,9 +1091,12 @@ export function useGetEreaderBookFlashcards<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
  * @summary Get Ereader Book Flashcards
  */
-
 export function useGetEreaderBookFlashcards<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -983,6 +1155,13 @@ export type GetEreaderBookFlashcardsSuspenseQueryResult = NonNullable<
 >;
 export type GetEreaderBookFlashcardsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -995,18 +1174,13 @@ export function useGetEreaderBookFlashcardsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetEreaderBookFlashcardsSuspense<
-  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
-  TError = HTTPValidationError,
->(
-  ereaderBookId: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -1020,9 +1194,31 @@ export function useGetEreaderBookFlashcardsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
  * @summary Get Ereader Book Flashcards
  */
-
+export function useGetEreaderBookFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  ereaderBookId: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
+ *
+ * The e-reader shows a new flashcard, or one whose `due` has passed by its own clock.
+ * Raises 404 if no book has this E-reader Book ID.
+ * @summary Get Ereader Book Flashcards
+ */
 export function useGetEreaderBookFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
   TError = HTTPValidationError,
@@ -1110,6 +1306,7 @@ export type RecordEreaderFlashcardReviewsMutationVariables = {
 };
 
 /**
+ * Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing.
  * @summary Record Ereader Flashcard Reviews
  */
 export const useRecordEreaderFlashcardReviews = <TError = HTTPValidationError, TContext = unknown>(
