@@ -1,3 +1,4 @@
+import type { ChapterFlashcardSuggestions } from '@/api/generated/model';
 import { aBookDetails, aChapter, aFlashcard } from '@tests/fixtures/book';
 import { aChapterDigest, aDigestQuestion } from '@tests/fixtures/digest';
 import { aNote } from '@tests/fixtures/notes';
@@ -7,6 +8,7 @@ import {
   expectSuggestionAccepted,
   openFlashcardsTab,
   saveFlashcardDialog,
+  suggestFlashcards,
 } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames } from '@tests/harness/settle';
@@ -723,23 +725,105 @@ test("a flashcard made from a chapter's dialog lists under that chapter", async 
   expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.origin)).toEqual(['manual']);
 });
 
-test('a chapter with no digest suggests flashcards, and an accepted one is saved as generated', async () => {
+const suggestingForTheChapter = (suggestions: ChapterFlashcardSuggestions) => {
   const api = bookApi({
     book: aBookDetails({ chapters: [aChapter({ id: 10, name: 'On Attention' })] }),
   });
   worker.use(
     settingsWithAi(true),
     http.get('/api/v1/chapters/:chapterId/flashcard_suggestions', () =>
-      HttpResponse.json({ items: [{ question: 'What does attention filter?', answer: 'Input.' }] })
+      HttpResponse.json(suggestions)
     ),
     ...api.handlers
   );
+  return api;
+};
+
+const aSuggestion = (question: string) => ({ question, answer: 'Yes.' });
+
+const suggestForTheChapter = async (suggestions: ChapterFlashcardSuggestions) => {
+  suggestingForTheChapter(suggestions);
+  const panel = await suggestFlashcards(
+    await renderApp({ path: '/book/1/structure?chapterId=10' })
+  );
+  await expect
+    .element(panel.getByRole('button', { name: 'Accept suggestion' }).first())
+    .toBeVisible();
+  return {
+    panel,
+    terms: panel.getByRole('list', { name: 'Terms' }),
+    ideas: panel.getByRole('list', { name: 'Ideas' }),
+  };
+};
+
+const ONE_TERM_TWO_IDEAS: ChapterFlashcardSuggestions = {
+  terms: [aSuggestion('What is salience?')],
+  ideas: [aSuggestion('Why does attention filter?'), aSuggestion('What does a filter cost?')],
+};
+
+test('a chapter with no digest suggests flashcards, and an accepted one is saved as generated', async () => {
+  const api = suggestingForTheChapter({
+    terms: [aSuggestion('What does attention filter?')],
+    ideas: [],
+  });
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   await expectSuggestionAccepted(screen, 'What does attention filter?');
   expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.origin)).toEqual([
     'generated',
   ]);
+});
+
+test("a chapter's suggestions are grouped into terms, then ideas", async () => {
+  const { terms, ideas } = await suggestForTheChapter(ONE_TERM_TWO_IDEAS);
+
+  await expect.element(terms.getByRole('button', { name: 'What is salience?' })).toBeVisible();
+  await expect
+    .element(ideas.getByRole('button', { name: 'Why does attention filter?' }))
+    .toBeVisible();
+  await expect
+    .element(ideas.getByRole('button', { name: 'What does a filter cost?' }))
+    .toBeVisible();
+  expect(
+    terms.element().compareDocumentPosition(ideas.element()) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+});
+
+test('a chapter that teaches no terms shows its idea suggestions alone', async () => {
+  const { terms, ideas } = await suggestForTheChapter({
+    terms: [],
+    ideas: [aSuggestion('Why does attention filter?')],
+  });
+
+  await expect
+    .element(ideas.getByRole('button', { name: 'Why does attention filter?' }))
+    .toBeVisible();
+  expect(terms.elements()).toHaveLength(0);
+});
+
+test('a group whose suggestions are all taken disappears, and the last one offers new suggestions', async () => {
+  const { panel, terms, ideas } = await suggestForTheChapter(ONE_TERM_TWO_IDEAS);
+
+  await userEvent.click(terms.getByRole('button', { name: 'Reject suggestion' }));
+  await expect.element(terms).not.toBeInTheDocument();
+  await expect
+    .element(ideas.getByRole('button', { name: 'Why does attention filter?' }))
+    .toBeVisible();
+
+  await userEvent.click(ideas.getByRole('button', { name: 'Accept suggestion' }).first());
+  await expect
+    .element(ideas.getByRole('button', { name: 'Why does attention filter?' }))
+    .not.toBeInTheDocument();
+  await expect
+    .element(ideas.getByRole('button', { name: 'What does a filter cost?' }))
+    .toBeVisible();
+  await expect
+    .element(panel.getByRole('button', { name: 'Why does attention filter?' }))
+    .toBeVisible();
+
+  await userEvent.click(ideas.getByRole('button', { name: 'Reject suggestion' }));
+  await expect.element(ideas).not.toBeInTheDocument();
+  await expect.element(panel.getByRole('button', { name: 'Suggest flashcards' })).toBeVisible();
 });
 
 test("editing a flashcard from a chapter's dialog updates it there", async () => {
@@ -754,4 +838,16 @@ test("editing a flashcard from a chapter's dialog updates it there", async () =>
 
   const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
   await expectQuestionEditedInTab(screen, 'What is attention?', 'What does attention do?');
+});
+
+test('the keyboard can reject the last term and carry on into the ideas', async () => {
+  const { terms, ideas } = await suggestForTheChapter(ONE_TERM_TWO_IDEAS);
+  (terms.getByRole('button', { name: 'Reject suggestion' }).element() as HTMLElement).focus();
+
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(terms).not.toBeInTheDocument();
+  await expect
+    .element(ideas.getByRole('button', { name: 'Reject suggestion' }).first())
+    .toHaveFocus();
 });

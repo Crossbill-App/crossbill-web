@@ -2,13 +2,16 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import structlog
-from pydantic_ai import Agent, ModelMessage, ModelMessagesTypeAdapter
+from pydantic_ai import Agent, AgentRunResult, ModelMessage, ModelMessagesTypeAdapter
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_core import to_jsonable_python
 
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
-from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
+from src.application.learning.protocols.ai_flashcard_service import (
+    AIChapterFlashcardSuggestions,
+    AIFlashcardSuggestion,
+)
 from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
@@ -17,6 +20,8 @@ from src.application.reading.protocols.ai_digest_service import (
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.infrastructure.ai.ai_agents import (
+    CHAPTER_IDEA_TASK,
+    CHAPTER_TERM_TASK,
     QuestionAnswer,
     get_chapter_flashcard_suggestion_agent,
     get_digest_agent,
@@ -29,6 +34,8 @@ logger = structlog.get_logger(__name__)
 
 MAX_CHAPTER_CONTEXT_CHARS = 10000
 MAX_CHAPTER_GENERATION_CHARS = 120000
+#: The tasks ask for at most four, which the model does not always hold to.
+MAX_CHAPTER_SUGGESTIONS_PER_KIND = 4
 
 #: The one ``AIUsageContext.entity_type`` whose ``entity_id`` names a chapter.
 CHAPTER_ENTITY_TYPE = "chapter"
@@ -81,6 +88,12 @@ def chapter_flashcard_prompt(generation_input: ChapterGenerationInput, *, chapte
     return "\n\n".join(sections)
 
 
+def chapter_flashcard_requests(chapter_message: str, tasks: Sequence[str]) -> list[str]:
+    """The user messages of a chapter's flashcard conversation, one per task."""
+    first, *rest = tasks
+    return [f"{chapter_message}\n\n{first}", *rest]
+
+
 def _bulleted(heading: str, items: Sequence[str]) -> str:
     lines = "\n".join(f"- {item}" for item in items)
     return f"--- {heading} ---\n{lines}"
@@ -118,14 +131,23 @@ class AIService:
             model_name=model_name,
         )
 
-    async def generate_digest(self, content: str, usage_context: AIUsageContext) -> DigestResult:
-        agent = get_digest_agent()
-        content = truncate_chapter_content(content, chapter_id=chapter_id_of(usage_context))
-        result = await agent.run(content)
-        usage = result.usage()
+    async def _run[OutputT](
+        self,
+        agent: Agent[None, OutputT],
+        prompt: str,
+        usage_context: AIUsageContext,
+        message_history: Sequence[ModelMessage] | None = None,
+    ) -> AgentRunResult[OutputT]:
+        result = await agent.run(prompt, message_history=message_history)
+        usage = result.usage
         await self._save_usage(
             usage_context, result.response.model_name, usage.input_tokens, usage.output_tokens
         )
+        return result
+
+    async def generate_digest(self, content: str, usage_context: AIUsageContext) -> DigestResult:
+        content = truncate_chapter_content(content, chapter_id=chapter_id_of(usage_context))
+        result = await self._run(get_digest_agent(), content, usage_context)
         return DigestResult(
             summary=result.output.summary,
             keypoints=result.output.keypoints,
@@ -137,28 +159,27 @@ class AIService:
     async def generate_flashcard_suggestions(
         self, content: str, usage_context: AIUsageContext
     ) -> list[AIFlashcardSuggestion]:
-        return await self._flashcards(get_flashcard_suggestion_agent(), content, usage_context)
+        result = await self._run(get_flashcard_suggestion_agent(), content, usage_context)
+        return _suggestions(result.output)
 
     async def generate_chapter_flashcard_suggestions(
         self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
-    ) -> list[AIFlashcardSuggestion]:
-        prompt = chapter_flashcard_prompt(generation_input, chapter_id=chapter_id_of(usage_context))
-        return await self._flashcards(
-            get_chapter_flashcard_suggestion_agent(), prompt, usage_context
+    ) -> AIChapterFlashcardSuggestions:
+        agent = get_chapter_flashcard_suggestion_agent()
+        chapter = chapter_flashcard_prompt(
+            generation_input, chapter_id=chapter_id_of(usage_context)
         )
-
-    async def _flashcards(
-        self,
-        agent: Agent[None, list[QuestionAnswer]],
-        prompt: str,
-        usage_context: AIUsageContext,
-    ) -> list[AIFlashcardSuggestion]:
-        result = await agent.run(prompt)
-        usage = result.usage()
-        await self._save_usage(
-            usage_context, result.response.model_name, usage.input_tokens, usage.output_tokens
+        term_request, idea_request = chapter_flashcard_requests(
+            chapter, (CHAPTER_TERM_TASK, CHAPTER_IDEA_TASK)
         )
-        return [AIFlashcardSuggestion(question=s.question, answer=s.answer) for s in result.output]
+        terms = await self._run(agent, term_request, usage_context)
+        ideas = await self._run(
+            agent, idea_request, usage_context, message_history=terms.all_messages()
+        )
+        return AIChapterFlashcardSuggestions(
+            terms=_suggestions(terms.output[:MAX_CHAPTER_SUGGESTIONS_PER_KIND]),
+            ideas=_suggestions(ideas.output[:MAX_CHAPTER_SUGGESTIONS_PER_KIND]),
+        )
 
     async def _respond(
         self,
@@ -167,11 +188,7 @@ class AIService:
         prompt: str,
         message_history: Sequence[ModelMessage] | None = None,
     ) -> tuple[str, SerializedMessageHistory]:
-        result = await agent.run(user_prompt=prompt, message_history=message_history)
-        usage = result.usage()
-        await self._save_usage(
-            usage_context, result.response.model_name, usage.input_tokens, usage.output_tokens
-        )
+        result = await self._run(agent, prompt, usage_context, message_history)
         serialized: SerializedMessageHistory = to_jsonable_python(result.all_messages())
         return result.output, serialized
 
@@ -223,3 +240,7 @@ class AIService:
         return await self._respond(
             agent, usage_context, prompt=user_message, message_history=restored
         )
+
+
+def _suggestions(flashcards: Sequence[QuestionAnswer]) -> list[AIFlashcardSuggestion]:
+    return [AIFlashcardSuggestion(question=f.question, answer=f.answer) for f in flashcards]

@@ -1,4 +1,4 @@
-.PHONY: help test mutation-test duplication-check dev-app migrate schema-drift-check migrate-new lint format api-client release-nightly empty-s3-bucket reset-db clone-production-db backup-production
+.PHONY: help test mutation-test duplication-check dev-app migrate schema-drift-check migrate-new lint format api-client release-nightly empty-s3-bucket reset-db clone-production-db backup-production flashcard-eval-freeze flashcard-eval-run flashcard-eval-report
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -79,6 +79,19 @@ clone-production-db: ## Replace the local dev database and book files with a clo
 # `make backup-production ARGS="--with-epubs -o /mnt/backups"` (see --help).
 backup-production: ## Back up the production database and book files into a local zip archive
 	./scripts/backup-production.sh $(ARGS)
+
+# The chapter flashcard eval (backend/evals/flashcards). Its chapters and
+# generated cards stay under backend/evals/flashcards/data/, which git ignores.
+# The run uses the model AI_PROVIDER and AI_MODEL_NAME name, e.g.
+# `AI_PROVIDER=openrouter AI_MODEL_NAME=anthropic/claude-haiku-5.5 make flashcard-eval-run ARGS="--variant baseline"`.
+flashcard-eval-freeze: ## Freeze chapters for the flashcard eval (usage: make flashcard-eval-freeze ARGS="2522 695")
+	cd backend && uv run python -m evals.flashcards.freeze $(ARGS)
+
+flashcard-eval-run: ## Generate flashcards for the frozen chapters (ARGS="--variant NAME --generations N")
+	cd backend && uv run python -m evals.flashcards.run $(ARGS)
+
+flashcard-eval-report: ## Write the cards of the eval runs into a report to annotate (usage: make flashcard-eval-report ARGS="NAME")
+	cd backend && uv run python -m evals.flashcards.report $(ARGS)
 
 reset-db: ## Reset the database (removes volume and re-runs migrations)
 	docker compose -f docker-compose.dev.yml down -v postgres

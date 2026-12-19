@@ -6,6 +6,7 @@ export interface EyebrowProps {
   /** A heading element where the eyebrow names the block, not just labels it. */
   component?: 'div' | 'span' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
   sx?: SxProps<Theme>;
+  id?: string;
 }
 
 /**
@@ -13,8 +14,8 @@ export interface EyebrowProps {
  * two halves, a day in the capture feed. Every one goes through here so they
  * cannot drift into three letter-spacings and two sizes again.
  */
-export const Eyebrow = ({ children, component = 'div', sx }: EyebrowProps) => (
-  <Typography variant="eyebrow" component={component} sx={sx}>
+export const Eyebrow = ({ children, component = 'div', sx, id }: EyebrowProps) => (
+  <Typography variant="eyebrow" component={component} sx={sx} id={id}>
     {children}
   </Typography>
 );

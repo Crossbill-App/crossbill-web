@@ -339,11 +339,13 @@ async def digest_chapter(
         "Raskolnikov paces his garret and talks himself into the theory that "
         "some men are permitted to step over the line."
     )
-    digest_agent.output = digest_output(
-        summary="Raskolnikov commits the murder",
-        keypoints=["Poverty", "Theory of the extraordinary man"],
-        questions=[("Why?", "Pride")],
-    )
+    digest_agent.outputs = [
+        digest_output(
+            summary="Raskolnikov commits the murder",
+            keypoints=["Poverty", "Theory of the extraordinary man"],
+            questions=[("Why?", "Pride")],
+        )
+    ]
     return chapter
 
 

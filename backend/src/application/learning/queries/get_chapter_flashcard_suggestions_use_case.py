@@ -5,8 +5,12 @@ import structlog
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.learning.protocols.ai_flashcard_service import (
     AIFlashcardServiceProtocol,
+    AIFlashcardSuggestion,
 )
-from src.application.learning.queries.flashcard_suggestions import FlashcardSuggestion
+from src.application.learning.queries.flashcard_suggestions import (
+    ChapterFlashcardSuggestions,
+    FlashcardSuggestion,
+)
 from src.application.learning.services.chapter_generation_input import (
     ChapterGenerationInputBuilder,
 )
@@ -24,7 +28,7 @@ class GetChapterFlashcardSuggestionsUseCase:
         self.generation_input_builder = generation_input_builder
         self.ai_flashcard_service = ai_flashcard_service
 
-    async def get_suggestions(self, chapter_id: int, user_id: int) -> list[FlashcardSuggestion]:
+    async def get_suggestions(self, chapter_id: int, user_id: int) -> ChapterFlashcardSuggestions:
         generation_input = await self.generation_input_builder.build(
             ChapterId(chapter_id), UserId(user_id)
         )
@@ -38,12 +42,17 @@ class GetChapterFlashcardSuggestionsUseCase:
             generation_input, usage_context
         )
 
-        suggestions = [
-            FlashcardSuggestion(question=s.question, answer=s.answer) for s in ai_suggestions
-        ]
+        suggestions = ChapterFlashcardSuggestions(
+            terms=_suggestions(ai_suggestions.terms), ideas=_suggestions(ai_suggestions.ideas)
+        )
         logger.info(
             "chapter_flashcard_suggestions_generated",
             chapter_id=chapter_id,
-            suggestion_count=len(suggestions),
+            term_count=len(suggestions.terms),
+            idea_count=len(suggestions.ideas),
         )
         return suggestions
+
+
+def _suggestions(ai_suggestions: list[AIFlashcardSuggestion]) -> list[FlashcardSuggestion]:
+    return [FlashcardSuggestion(question=s.question, answer=s.answer) for s in ai_suggestions]

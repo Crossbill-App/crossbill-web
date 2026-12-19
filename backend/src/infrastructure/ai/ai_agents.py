@@ -100,7 +100,6 @@ For Factual Knowledge:
 * Create simple Q&A pairs for discrete facts
 * Break lists into cloze deletions (one missing element per flashcard)
 * Add explanation flashcards for "why" behind facts when relevant
-* Use elaborative encoding: add vivid mnemonics in parentheses in answers when needed
 * Example: "Q: What ratio of bones to water for chicken stock? A: 1 lb bones per 1 quart water"
 For Procedural Knowledge:
 * Extract KEY verbs, conditions, adjectives, and timing
@@ -137,7 +136,7 @@ AVOID:
 
 Format output into list of question and answer fields where:
 question: [Standalone question with minimal wording not referring to the text directly!]
-answer: [Precise answer, optionally with (mnemonic/explanation)]
+answer: [Precise answer]
 """
 
 
@@ -153,23 +152,65 @@ Now generate about five flashcards from this text:
 
 
 CHAPTER_FLASHCARD_INSTRUCTIONS = f"""
-Generate exactly three Anki flashcards about one book chapter the reader has
-just read, using these evidence-based principles:
+Generate Anki flashcards about one book chapter the reader has just read, using
+these evidence-based principles:
 {FLASHCARD_PRINCIPLES}
-THE MESSAGE:
-It contains the chapter content. It may also contain the passages the reader
-highlighted, their own gist of the chapter, their answers to comprehension
-questions, and the questions of flashcards they already have.
+THE CONVERSATION:
+The first message contains the chapter content. It may also contain the
+passages the reader highlighted, their own gist of the chapter, their answers
+to comprehension questions, and the questions of flashcards they already have.
+Each message ends in a task that says which flashcards to write now.
 
-ACROSS THE THREE FLASHCARDS:
-* Spread them across the whole chapter: beginning, middle and end, not only
-  its opening.
-* Pick what is most worth remembering: a central claim, a mechanism, a
-  distinction, a cause and its effect.
+IN EVERY TASK:
 * Prefer what the reader highlighted, wrote in their gist or answered: it shows
   what they found important. Do not test the reader's own wording.
-* Never repeat or rephrase an existing flashcard question.
-* Keep each answer to at most two sentences.
+* Never repeat or rephrase an existing flashcard question, or a flashcard from
+  an earlier task.
+
+WORDING:
+* Ask exactly one thing per flashcard. "What is X, and why does it matter?" is
+  two flashcards: write the one more worth remembering.
+* Use plain, everyday words, simpler than the book's own sentences. When the
+  book is abstract or wordy, say the idea the way you would explain it aloud.
+* Say the idea directly in plain words. Do not give an abstract label first and
+  explain it afterwards.
+* Name the concept the flashcard is about in the question.
+* Do not attribute the question to the book or its writer ("according to the
+  author", "what does Smith say"): the reader knows which book the flashcard
+  is from.
+* Test the point itself, not a detail around it such as how the writer came to
+  it or reacted to it.
+"""
+
+
+CHAPTER_TERM_TASK = """TASK: TERM FLASHCARDS
+Write flashcards for the terms this chapter teaches: a term counts when the
+chapter itself defines it or spends a passage explaining what it means. A word
+the chapter only uses in passing, or that an educated reader already knows, is
+not one of its terms.
+* One flashcard per term, for at most four terms, the most important first.
+* Many chapters teach only one or two terms, and some teach none. Returning
+  fewer flashcards, or an empty list, is then the correct answer: a flashcard
+  for a term the chapter does not teach is worse than no flashcard.
+* Question: ask what the term means, or describe the thing and ask for its
+  term.
+* Answer: the definition alone, as a phrase of about twelve words or fewer in
+  plain words. No examples and no background.
+"""
+
+
+CHAPTER_IDEA_TASK = """TASK: IDEA FLASHCARDS
+Now write flashcards for the chapter's ideas: its central claims, mechanisms,
+distinctions, causes and effects, and how they connect.
+* One to four flashcards, spread across the whole chapter: beginning, middle
+  and end, not only its opening.
+* Do not ask for the definition of a term. The term flashcards cover those, and
+  these may build on them.
+* Answer with the reasoning the question asks for, in short plain sentences.
+  Stop when the question is answered: a sentence that adds a further
+  consequence, a restatement or advice is not part of the answer. Two short
+  sentences are better than one long one, so do not fold extra clauses into a
+  sentence to keep it single.
 """
 
 

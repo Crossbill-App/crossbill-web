@@ -92,7 +92,7 @@ class TestSendQuizMessage:
         await db_session.commit()
         await db_session.refresh(ai_chat_session)
 
-        quiz_agent.output = "Good answer! **Question 2/5:** What happened next?"
+        quiz_agent.outputs = ["Good answer! **Question 2/5:** What happened next?"]
 
         response = await client.post(
             f"/api/v1/quiz-sessions/{ai_chat_session.id}/messages",

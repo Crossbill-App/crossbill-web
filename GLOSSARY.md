@@ -358,7 +358,10 @@ _Avoid_: card, quiz item, cloze
 **Flashcard Suggestion**:
 A question and answer Crossbill generated for a highlight, a chapter or a
 note, not yet saved. The user saves it, which makes it a Flashcard, or rejects
-it.
+it. A chapter's suggestions come in two kinds. A _term_ suggestion asks what a
+term the chapter teaches means, and its answer is the definition. An _idea_
+suggestion is about the chapter's claims, mechanisms, distinctions, causes and
+effects. Highlight and note suggestions have no kind.
 _Avoid_: proposal, draft flashcard
 
 **Flashcard Review**:
