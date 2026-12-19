@@ -2,7 +2,14 @@ import { browserLocale, formatDate } from '@/utils/date.ts';
 import { Box, useTheme } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { DateTime, Info } from 'luxon';
-import { cloneElement, useEffect, useMemo, useRef } from 'react';
+import {
+  cloneElement,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type SVGAttributes,
+} from 'react';
 import { ActivityCalendar, type Activity, type DayIndex } from 'react-activity-calendar';
 import { useTranslation } from 'react-i18next';
 // Shipped separately; the library imports none of it itself.
@@ -24,6 +31,11 @@ interface ReadingActivityGridProps {
   /** What else there is to say about a day, appended to its label. */
   dayNote?: (isoDate: string) => string | undefined;
   blockSize?: number;
+  /** PROTOTYPE: lets the landing page animate chosen squares. */
+  decorateBlock?: (
+    block: ReactElement<SVGAttributes<SVGRectElement>>,
+    day: Activity
+  ) => ReactElement;
 }
 
 /** The window a grid spans, and the days in it with a session. */
@@ -110,6 +122,7 @@ export const ReadingActivityGrid = ({
   activity,
   dayNote,
   blockSize = DEFAULT_BLOCK_SIZE,
+  decorateBlock,
 }: ReadingActivityGridProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -175,12 +188,13 @@ export const ReadingActivityGrid = ({
             ? t('components.readingActivityGrid.totalCount.pages', { window: windowLabel })
             : t('components.readingActivityGrid.totalCount.empty', { window: windowLabel }),
         }}
-        renderBlock={(block, day) =>
-          cloneElement(block, {
+        renderBlock={(block, day) => {
+          const labelled = cloneElement(block, {
             role: 'img',
             'aria-label': dayLabel(t, day, dayNote?.(day.date)),
-          })
-        }
+          });
+          return decorateBlock ? decorateBlock(labelled, day) : labelled;
+        }}
         tooltips={{ activity: { text: (day) => dayLabel(t, day, dayNote?.(day.date)) } }}
         weekStart={weekStart}
       />

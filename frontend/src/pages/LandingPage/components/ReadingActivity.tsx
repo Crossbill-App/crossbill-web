@@ -9,6 +9,7 @@ import type { TFunction } from 'i18next';
 import { motion } from 'motion/react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useActivityGridEntrance } from './ActivityGridEntrance.prototype.tsx';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useReadingActivity } from './landingQueries.ts';
 import { RECENT_ROW_WIDTH } from './RecentBooks.tsx';
@@ -132,9 +133,11 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const wide = compact ? WIDE_LAYOUT.compact : WIDE_LAYOUT.full;
 
   const empty = !isError && !activity;
+  const entrance = useActivityGridEntrance(activity);
 
   return (
     <DashboardSection title={t('landing.readingActivity.title')}>
+      {entrance.bar}
       {isError && (
         <Box sx={{ py: 3 }}>
           <Alert severity="error">{t('landing.readingActivity.loadError')}</Alert>
@@ -170,11 +173,14 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
             layoutDependency={compact}
             sx={{ gridArea: 'grid', minWidth: 0 }}
           >
-            <ReadingActivityGrid
-              activity={activity}
-              dayNote={(date) => read.get(date)}
-              blockSize={blockSize}
-            />
+            <Box key={entrance.replayKey} sx={entrance.sx}>
+              <ReadingActivityGrid
+                activity={activity}
+                dayNote={(date) => read.get(date)}
+                blockSize={blockSize}
+                decorateBlock={entrance.decorateBlock}
+              />
+            </Box>
           </Box>
 
           {statistics && (
