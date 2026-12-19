@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useReadingActivity } from './landingQueries.ts';
 import { RECENT_ROW_WIDTH } from './RecentBooks.tsx';
+import { useUnseenReadingDays } from './useUnseenReadingDays.ts';
 
 /** Books a day is named by before the rest are counted instead. */
 const NAMED_PER_DAY = 3;
@@ -126,6 +127,7 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
   const activity = data?.activity;
   const statistics = data?.statistics;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
+  const unseenDays = useUnseenReadingDays(activity);
   const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
   const beside = useMediaQuery((theme) => theme.breakpoints.up('lg')) && !compact;
@@ -173,6 +175,7 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
             <ReadingActivityGrid
               activity={activity}
               dayNote={(date) => read.get(date)}
+              bloomingDates={unseenDays}
               blockSize={blockSize}
             />
           </Box>

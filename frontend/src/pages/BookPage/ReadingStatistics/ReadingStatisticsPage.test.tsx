@@ -153,6 +153,14 @@ test('every square says what its day came to, tooltip or not', async () => {
   expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(362);
 });
 
+test("a book's grid shows its days without blooming them in", async () => {
+  const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
+
+  const read = screen.getByRole('img', { name: /^60 pages on / });
+  await expect.element(read).toBeVisible();
+  expect(read.element().getAnimations()).toHaveLength(0);
+});
+
 test('a day read under half a page says so rather than nothing read', async () => {
   const activity = aBookActivity({
     days: [
