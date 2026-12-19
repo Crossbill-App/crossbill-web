@@ -1,6 +1,8 @@
 """Generate flashcards for every frozen chapter with one variant of the instructions.
 
-The chapter message is built by the production ``chapter_flashcard_prompt``. The
+The conversation is built by the production ``chapter_flashcard_prompt`` and
+``chapter_flashcard_requests``, without production's cut to four flashcards a
+kind, so the counts show whether the model keeps to the tasks. The
 model is the one the backend is configured for (``AI_PROVIDER`` and
 ``AI_MODEL_NAME``), or with ``--claude-cli-model`` a model reached through
 ``claude -p`` and the Claude Code login. Writes
@@ -24,24 +26,19 @@ from evals.flashcards.storage import (
 )
 from evals.flashcards.variants import BASELINE, VARIANTS, Variant
 from src.config import get_settings
-from src.infrastructure.ai.ai_service import chapter_flashcard_prompt
+from src.infrastructure.ai.ai_service import chapter_flashcard_prompt, chapter_flashcard_requests
 
 MAX_CONCURRENT_REQUESTS = 6
-
-
-def _user_messages(variant: Variant, chapter_message: str) -> list[str]:
-    if not variant.tasks:
-        return [chapter_message]
-    first, *rest = variant.tasks
-    return [f"{chapter_message}\n\n{first.text}", *(task.text for task in rest)]
 
 
 async def _generation(
     generate: GenerateCards, variant: Variant, chapter_message: str, limit: asyncio.Semaphore
 ) -> tuple[Card, ...]:
     async with limit:
-        answers = await generate(_user_messages(variant, chapter_message))
-    kinds = [task.kind for task in variant.tasks] or [None]
+        answers = await generate(
+            chapter_flashcard_requests(chapter_message, [task.text for task in variant.tasks])
+        )
+    kinds = [task.kind for task in variant.tasks]
     return tuple(
         Card(question=card.question, answer=card.answer, kind=kind)
         for kind, cards in zip(kinds, answers, strict=True)

@@ -100,7 +100,7 @@ class TestSendDiscussionMessage:
         db_session.add(ai_chat_session)
         await db_session.commit()
         await db_session.refresh(ai_chat_session)
-        discussion_agent.output = "Sure — what interested you in this chapter?"
+        discussion_agent.outputs = ["Sure — what interested you in this chapter?"]
 
         response = await client.post(
             f"/api/v1/discussion-sessions/{ai_chat_session.id}/messages",

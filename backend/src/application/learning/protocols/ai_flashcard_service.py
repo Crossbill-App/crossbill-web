@@ -11,6 +11,14 @@ class AIFlashcardSuggestion:
     answer: str
 
 
+@dataclass(frozen=True)
+class AIChapterFlashcardSuggestions:
+    """A chapter's suggestions by kind."""
+
+    terms: list[AIFlashcardSuggestion]
+    ideas: list[AIFlashcardSuggestion]
+
+
 class AIFlashcardServiceProtocol(Protocol):
     async def generate_flashcard_suggestions(
         self, content: str, usage_context: AIUsageContext
@@ -18,4 +26,4 @@ class AIFlashcardServiceProtocol(Protocol):
 
     async def generate_chapter_flashcard_suggestions(
         self, generation_input: ChapterGenerationInput, usage_context: AIUsageContext
-    ) -> list[AIFlashcardSuggestion]: ...
+    ) -> AIChapterFlashcardSuggestions: ...

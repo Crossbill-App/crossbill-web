@@ -1,5 +1,6 @@
 """Stand-ins for the pydantic-ai agents ``AIService`` runs."""
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -16,39 +17,56 @@ FAKE_MODEL_NAME = "fake-model"
 class FakeRunResult:
     """The parts of pydantic-ai's ``AgentRunResult`` that ``AIService`` reads."""
 
-    def __init__(self, prompt: str, output: Any) -> None:  # noqa: ANN401
+    def __init__(self, prompt: str, output: Any, history: list[ModelMessage]) -> None:  # noqa: ANN401
         self.output = output
         self.response = SimpleNamespace(model_name=FAKE_MODEL_NAME)
-        self._prompt = prompt
+        self._messages = [
+            *history,
+            ModelRequest(parts=[UserPromptPart(content=prompt)]),
+            ModelResponse(parts=[TextPart(content=str(output))]),
+        ]
 
+    @property
     def usage(self) -> SimpleNamespace:
         return SimpleNamespace(input_tokens=1, output_tokens=1)
 
     def all_messages(self) -> list[ModelMessage]:
-        return [
-            ModelRequest(parts=[UserPromptPart(content=self._prompt)]),
-            ModelResponse(parts=[TextPart(content=str(self.output))]),
-        ]
+        return self._messages
 
 
 class FakeAgent:
-    """Records the prompts it was run with, and answers with a fixed output."""
+    """Records the prompts and message histories it was run with.
 
-    def __init__(self, output: Any) -> None:  # noqa: ANN401
-        self.output = output
+    Run n answers with ``outputs[n]``, and the last output keeps answering once
+    they run out. An exception as an output is raised instead.
+    """
+
+    def __init__(self, output: Any, *later_outputs: Any) -> None:  # noqa: ANN401
+        self.outputs: list[Any] = [output, *later_outputs]
         self.received_prompts: list[str] = []
+        self.received_histories: list[list[ModelMessage]] = []
 
     async def run(
-        self,
-        content: str | None = None,
-        *,
-        user_prompt: str | None = None,
-        message_history: object = None,
+        self, prompt: str, *, message_history: Sequence[ModelMessage] | None = None
     ) -> FakeRunResult:
-        prompt = content if content is not None else user_prompt
-        assert prompt is not None, "agent run without a prompt"
+        history = list(message_history or [])
+        output = self.outputs[min(len(self.received_prompts), len(self.outputs) - 1)]
         self.received_prompts.append(prompt)
-        return FakeRunResult(prompt, self.output)
+        self.received_histories.append(history)
+        if isinstance(output, BaseException):
+            raise output
+        return FakeRunResult(prompt, output, history)
+
+
+def user_prompts(messages: Sequence[ModelMessage]) -> list[str]:
+    """The user prompts of a conversation, in order."""
+    return [
+        part.content
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+        if isinstance(part, UserPromptPart) and isinstance(part.content, str)
+    ]
 
 
 def digest_output(

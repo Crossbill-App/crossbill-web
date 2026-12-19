@@ -116,6 +116,21 @@ class FlashcardSuggestionItem(BaseModel):
     answer: str = Field(..., description="Suggested answer for flashcard")
 
 
+class ChapterFlashcardSuggestions(BaseModel):
+    """Schema for a chapter's AI-generated flashcard suggestions, by kind."""
+
+    terms: list[FlashcardSuggestionItem] = Field(
+        ...,
+        description="At most four suggestions that each ask what a term the chapter teaches "
+        "means; empty when the chapter teaches none",
+    )
+    ideas: list[FlashcardSuggestionItem] = Field(
+        ...,
+        description="At most four suggestions about the chapter's claims, mechanisms, "
+        "distinctions, causes and effects",
+    )
+
+
 class FlashcardReviewRequest(BaseModel):
     """Schema for recording a review of a flashcard."""
 

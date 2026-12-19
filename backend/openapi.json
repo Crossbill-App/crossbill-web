@@ -3180,7 +3180,7 @@
           "flashcards"
         ],
         "summary": "Get Chapter Flashcard Suggestions",
-        "description": "Suggest flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.",
+        "description": "Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.\n\nTerm suggestions ask what a term the chapter teaches means; idea suggestions\nare about its claims, mechanisms, distinctions, causes and effects. Nothing\nis saved.",
         "operationId": "get_chapter_flashcard_suggestions",
         "security": [
           {
@@ -3204,7 +3204,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse_FlashcardSuggestionItem_"
+                  "$ref": "#/components/schemas/ChapterFlashcardSuggestions"
                 }
               }
             }
@@ -6562,6 +6562,33 @@
         ],
         "title": "ChapterDigestResponse",
         "description": "Response schema for a chapter digest."
+      },
+      "ChapterFlashcardSuggestions": {
+        "properties": {
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/FlashcardSuggestionItem"
+            },
+            "type": "array",
+            "title": "Terms",
+            "description": "At most four suggestions that each ask what a term the chapter teaches means; empty when the chapter teaches none"
+          },
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/FlashcardSuggestionItem"
+            },
+            "type": "array",
+            "title": "Ideas",
+            "description": "At most four suggestions about the chapter's claims, mechanisms, distinctions, causes and effects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "terms",
+          "ideas"
+        ],
+        "title": "ChapterFlashcardSuggestions",
+        "description": "Schema for a chapter's AI-generated flashcard suggestions, by kind."
       },
       "ChapterInBook": {
         "properties": {

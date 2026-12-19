@@ -4,6 +4,7 @@ from src.infrastructure.learning.schemas.flashcard_api_schemas import (
     FlashcardWithHighlight,
 )
 from src.infrastructure.learning.schemas.flashcard_schemas import (
+    ChapterFlashcardSuggestions,
     DueFlashcard,
     Flashcard,
     FlashcardCreateRequest,
@@ -18,6 +19,7 @@ from src.infrastructure.learning.schemas.flashcard_schemas import (
 )
 
 __all__ = [
+    "ChapterFlashcardSuggestions",
     "DueFlashcard",
     "Flashcard",
     "FlashcardCreateRequest",
