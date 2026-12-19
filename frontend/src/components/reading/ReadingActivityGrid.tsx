@@ -1,12 +1,25 @@
 import { browserLocale, formatDate } from '@/utils/date.ts';
-import { Box, useTheme } from '@mui/material';
+import { Box, keyframes, useTheme } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { DateTime, Info } from 'luxon';
-import { cloneElement, useEffect, useMemo, useRef } from 'react';
-import { ActivityCalendar, type Activity, type DayIndex } from 'react-activity-calendar';
+import {
+  cloneElement,
+  useEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
+import {
+  ActivityCalendar,
+  type Activity,
+  type BlockElement,
+  type DayIndex,
+} from 'react-activity-calendar';
 import { useTranslation } from 'react-i18next';
 // Shipped separately; the library imports none of it itself.
 import 'react-activity-calendar/tooltips.css';
+import { planBloom } from './bloomPlan.ts';
 
 /** What the grid needs of an activity response, and no more. */
 interface ActivityGridData {
@@ -23,6 +36,8 @@ interface ReadingActivityGridProps {
   activity: ActivityGridData | null;
   /** What else there is to say about a day, appended to its label. */
   dayNote?: (isoDate: string) => string | undefined;
+  /** Days that bloom into their colour as the grid appears. */
+  bloomingDates?: readonly string[];
   blockSize?: number;
 }
 
@@ -41,6 +56,15 @@ const SCROLL_CONTAINER = 'react-activity-calendar__scroll-container';
 
 /** The footer slot the calendar keeps for a total. */
 const FOOTER_CAPTION = 'react-activity-calendar__count';
+
+const BLOOMING_CLASS = 'blooming';
+
+const bloomKeyframes = keyframes`
+  0%   { transform: scale(1);    fill: var(--bloom-from); filter: drop-shadow(0 0 0 transparent); }
+  25%  { transform: scale(0.45); fill: var(--bloom-from); filter: drop-shadow(0 0 0 transparent); }
+  60%  { transform: scale(1.4);  fill: var(--bloom-to);  filter: drop-shadow(0 0 5px var(--bloom-to)); }
+  100% { transform: scale(1);    fill: var(--bloom-to);  filter: drop-shadow(0 0 0 transparent); }
+`;
 
 /**
  * The backend sends only the days with a session, so the window's own bounds go
@@ -84,6 +108,42 @@ const useCalendarLocale = () =>
     };
   }, []);
 
+const bloomingProps = (block: BlockElement, delay: number) => ({
+  className: BLOOMING_CLASS,
+  style: {
+    ...block.props.style,
+    '--bloom-to': block.props.fill,
+    animationDelay: `${delay}ms`,
+  } as CSSProperties,
+});
+
+const isBlooming = (node: Node): node is Element =>
+  node instanceof Element && node.matches(`rect.${BLOOMING_CLASS}`);
+
+/**
+ * Keeps every bloom on one clock. On the first grid of a page load the calendar
+ * replaces each square once its lazy tooltip loads, which would restart its bloom.
+ */
+const usePinnedBlooms = (section: RefObject<HTMLElement | null>, blooming: boolean) =>
+  useEffect(() => {
+    const root = section.current;
+    if (!root || !blooming) return;
+
+    const start = document.timeline.currentTime;
+    const pin = (squares: Iterable<Node>) =>
+      [...squares]
+        .filter(isBlooming)
+        .forEach((square) =>
+          square.getAnimations().forEach((animation) => (animation.startTime = start))
+        );
+    pin(root.querySelectorAll('rect'));
+    const observer = new MutationObserver((records) =>
+      records.forEach((record) => pin(record.addedNodes))
+    );
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [section, blooming]);
+
 /**
  * Labels the square and fills its tooltip both, since a phone has no pointer to
  * hover with and the label is its only way to the number.
@@ -109,6 +169,7 @@ const dayLabel = (t: TFunction, day: Activity, note?: string) => {
 export const ReadingActivityGrid = ({
   activity,
   dayNote,
+  bloomingDates,
   blockSize = DEFAULT_BLOCK_SIZE,
 }: ReadingActivityGridProps) => {
   const { t } = useTranslation();
@@ -118,6 +179,8 @@ export const ReadingActivityGrid = ({
   const activityWindow = useMemo(() => activity ?? emptyWindow(), [activity]);
   const data = useMemo(() => withWindowBounds(activityWindow), [activityWindow]);
   const section = useRef<HTMLDivElement>(null);
+  const bloom = useMemo(() => planBloom(bloomingDates ?? []), [bloomingDates]);
+  usePinnedBlooms(section, bloom.delays.size > 0);
 
   // Opened on the most recent weeks. Reached by class because the component
   // forwards a ref to its outer element only, and a frame late because the
@@ -151,6 +214,14 @@ export const ReadingActivityGrid = ({
         // which the scroll container would otherwise clip.
         [`& .${SCROLL_CONTAINER}`]: { paddingRight: '2px', paddingBottom: 1 },
         [`& .${FOOTER_CAPTION}`]: { color: 'text.secondary' },
+        '--bloom-from': theme.customColors.activityGrid.empty,
+        '@media (prefers-reduced-motion: no-preference)': {
+          [`& rect.${BLOOMING_CLASS}`]: {
+            transformBox: 'fill-box',
+            transformOrigin: 'center',
+            animation: `${bloomKeyframes} ${bloom.duration}ms ease-out both`,
+          },
+        },
       }}
     >
       <ActivityCalendar
@@ -175,12 +246,14 @@ export const ReadingActivityGrid = ({
             ? t('components.readingActivityGrid.totalCount.pages', { window: windowLabel })
             : t('components.readingActivityGrid.totalCount.empty', { window: windowLabel }),
         }}
-        renderBlock={(block, day) =>
-          cloneElement(block, {
+        renderBlock={(block, day) => {
+          const delay = bloom.delays.get(day.date);
+          return cloneElement(block, {
             role: 'img',
             'aria-label': dayLabel(t, day, dayNote?.(day.date)),
-          })
-        }
+            ...(delay !== undefined && bloomingProps(block, delay)),
+          });
+        }}
         tooltips={{ activity: { text: (day) => dayLabel(t, day, dayNote?.(day.date)) } }}
         weekStart={weekStart}
       />

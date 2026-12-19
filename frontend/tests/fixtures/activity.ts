@@ -1,4 +1,5 @@
 import type { LibraryActivity, LibraryStatistics } from '@/api/generated/model';
+import { DateTime } from 'luxon';
 
 /**
  * A library's activity grid, empty unless a test fills it in. The window is a
@@ -11,6 +12,13 @@ export const aReadingActivity = (overrides: Partial<LibraryActivity> = {}): Libr
   books: [],
   ...overrides,
 });
+
+/** A day `ago` days back on the browser's clock, the one the grid's days are counted on. */
+export const daysAgo = (ago: number) => DateTime.now().minus({ days: ago }).toISODate();
+
+/** A library's activity grid over the year ending today, read on `days`. */
+export const aYearEndingToday = (days: LibraryActivity['days']): LibraryActivity =>
+  aReadingActivity({ window_start: daysAgo(364), window_end: daysAgo(0), days });
 
 /**
  * The numbers beside a library's grid. A quiet reader by default: nothing read
