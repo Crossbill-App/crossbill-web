@@ -100,7 +100,6 @@ For Factual Knowledge:
 * Create simple Q&A pairs for discrete facts
 * Break lists into cloze deletions (one missing element per flashcard)
 * Add explanation flashcards for "why" behind facts when relevant
-* Use elaborative encoding: add vivid mnemonics in parentheses in answers when needed
 * Example: "Q: What ratio of bones to water for chicken stock? A: 1 lb bones per 1 quart water"
 For Procedural Knowledge:
 * Extract KEY verbs, conditions, adjectives, and timing
@@ -137,7 +136,7 @@ AVOID:
 
 Format output into list of question and answer fields where:
 question: [Standalone question with minimal wording not referring to the text directly!]
-answer: [Precise answer, optionally with (mnemonic/explanation)]
+answer: [Precise answer]
 """
 
 
