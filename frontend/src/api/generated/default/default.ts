@@ -79,6 +79,13 @@ export const getHealthQueryOptions = <
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>;
 export type HealthQueryError = unknown;
 
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> &
@@ -93,6 +100,13 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> &
@@ -107,14 +121,24 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
  * @summary Health
  */
-
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> },
   queryClient?: QueryClient
@@ -154,18 +178,26 @@ export const getHealthSuspenseQueryOptions = <
 export type HealthSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>;
 export type HealthSuspenseQueryError = unknown;
 
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
@@ -173,9 +205,25 @@ export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TE
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
  * @summary Health
  */
-
+export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Health check endpoint. Exempt from rate limit so probes never trip it.
+ *
+ * Reports 503 when the embedded worker task has exited: the API would
+ * otherwise keep answering "healthy" while background jobs pile up unprocessed.
+ * @summary Health
+ */
 export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
@@ -227,6 +275,10 @@ export const getApiRootQueryOptions = <
 export type ApiRootQueryResult = NonNullable<Awaited<ReturnType<typeof apiRoot>>>;
 export type ApiRootQueryError = unknown;
 
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>> &
@@ -241,6 +293,10 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>> &
@@ -255,6 +311,10 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
@@ -262,9 +322,9 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * API root endpoint.
  * @summary Api Root
  */
-
 export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
@@ -307,18 +367,20 @@ export const getApiRootSuspenseQueryOptions = <
 export type ApiRootSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof apiRoot>>>;
 export type ApiRootSuspenseQueryError = unknown;
 
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
@@ -326,9 +388,19 @@ export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, 
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * API root endpoint.
  * @summary Api Root
  */
-
+export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * API root endpoint.
+ * @summary Api Root
+ */
 export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, TError = unknown>(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;

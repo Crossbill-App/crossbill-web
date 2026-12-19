@@ -111,6 +111,7 @@ export type EnqueueBookDigestsMutationVariables = {
 };
 
 /**
+ * Enqueue digest generation for a book, optionally regenerating existing digests.
  * @summary Enqueue Book Digests
  */
 export const useEnqueueBookDigests = <TError = HTTPValidationError, TContext = unknown>(
@@ -181,6 +182,10 @@ export type GetActiveBookDigestBatchQueryResult = NonNullable<
 >;
 export type GetActiveBookDigestBatchQueryError = HTTPValidationError;
 
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatch<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -201,6 +206,10 @@ export function useGetActiveBookDigestBatch<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatch<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -221,6 +230,10 @@ export function useGetActiveBookDigestBatch<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatch<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -234,9 +247,9 @@ export function useGetActiveBookDigestBatch<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
  */
-
 export function useGetActiveBookDigestBatch<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -295,6 +308,10 @@ export type GetActiveBookDigestBatchSuspenseQueryResult = NonNullable<
 >;
 export type GetActiveBookDigestBatchSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatchSuspense<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -307,18 +324,10 @@ export function useGetActiveBookDigestBatchSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetActiveBookDigestBatchSuspense<
-  TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatchSuspense<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -332,9 +341,25 @@ export function useGetActiveBookDigestBatchSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
  */
-
+export function useGetActiveBookDigestBatchSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the active book digest batch for a book, if any.
+ * @summary Get Active Book Digest Batch
+ */
 export function useGetActiveBookDigestBatchSuspense<
   TData = Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
   TError = HTTPValidationError,
@@ -402,6 +427,10 @@ export const getGetJobBatchQueryOptions = <
 export type GetJobBatchQueryResult = NonNullable<Awaited<ReturnType<typeof getJobBatch>>>;
 export type GetJobBatchQueryError = HTTPValidationError;
 
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatch<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -420,6 +449,10 @@ export function useGetJobBatch<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatch<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -438,6 +471,10 @@ export function useGetJobBatch<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatch<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -449,9 +486,9 @@ export function useGetJobBatch<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get job batch status.
  * @summary Get Job Batch
  */
-
 export function useGetJobBatch<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -503,6 +540,10 @@ export const getGetJobBatchSuspenseQueryOptions = <
 export type GetJobBatchSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getJobBatch>>>;
 export type GetJobBatchSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatchSuspense<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -513,18 +554,10 @@ export function useGetJobBatchSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetJobBatchSuspense<
-  TData = Awaited<ReturnType<typeof getJobBatch>>,
-  TError = HTTPValidationError,
->(
-  batchId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatchSuspense<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -538,9 +571,25 @@ export function useGetJobBatchSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get job batch status.
  * @summary Get Job Batch
  */
-
+export function useGetJobBatchSuspense<
+  TData = Awaited<ReturnType<typeof getJobBatch>>,
+  TError = HTTPValidationError,
+>(
+  batchId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get job batch status.
+ * @summary Get Job Batch
+ */
 export function useGetJobBatchSuspense<
   TData = Awaited<ReturnType<typeof getJobBatch>>,
   TError = HTTPValidationError,
@@ -618,6 +667,7 @@ export type CancelJobBatchMutationError = HTTPValidationError;
 export type CancelJobBatchMutationVariables = { batchId: number };
 
 /**
+ * Cancel a job batch and abort all pending/active jobs.
  * @summary Cancel Job Batch
  */
 export const useCancelJobBatch = <TError = HTTPValidationError, TContext = unknown>(

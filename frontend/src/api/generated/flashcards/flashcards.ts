@@ -131,6 +131,10 @@ export type CreateFlashcardForBookMutationVariables = {
 };
 
 /**
+ * Create a standalone flashcard for a book (without a highlight).
+ *
+ * This creates a flashcard that is associated with a book but not tied
+ * to any specific highlight. It may be filed under one of the book's chapters.
  * @summary Create Flashcard For Book
  */
 export const useCreateFlashcardForBook = <TError = HTTPValidationError, TContext = unknown>(
@@ -202,6 +206,12 @@ export type GetFlashcardsForBookQueryResult = NonNullable<
 >;
 export type GetFlashcardsForBookQueryError = HTTPValidationError;
 
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBook<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -222,6 +232,12 @@ export function useGetFlashcardsForBook<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBook<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -242,6 +258,12 @@ export function useGetFlashcardsForBook<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBook<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -255,9 +277,11 @@ export function useGetFlashcardsForBook<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
  * @summary Get Flashcards For Book
  */
-
 export function useGetFlashcardsForBook<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -313,6 +337,12 @@ export type GetFlashcardsForBookSuspenseQueryResult = NonNullable<
 >;
 export type GetFlashcardsForBookSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBookSuspense<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -325,18 +355,12 @@ export function useGetFlashcardsForBookSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetFlashcardsForBookSuspense<
-  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBookSuspense<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -350,9 +374,29 @@ export function useGetFlashcardsForBookSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
  * @summary Get Flashcards For Book
  */
-
+export function useGetFlashcardsForBookSuspense<
+  TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFlashcardsForBook>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all flashcards for a book with embedded highlight data.
+ *
+ * Returns all flashcards ordered by creation date (newest first).
+ * @summary Get Flashcards For Book
+ */
 export function useGetFlashcardsForBookSuspense<
   TData = Awaited<ReturnType<typeof getFlashcardsForBook>>,
   TError = HTTPValidationError,
@@ -422,6 +466,14 @@ export const getGetDueFlashcardsQueryOptions = <
 export type GetDueFlashcardsQueryResult = NonNullable<Awaited<ReturnType<typeof getDueFlashcards>>>;
 export type GetDueFlashcardsQueryError = HTTPValidationError;
 
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcards<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -440,6 +492,14 @@ export function useGetDueFlashcards<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcards<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -458,6 +518,14 @@ export function useGetDueFlashcards<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcards<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -469,9 +537,13 @@ export function useGetDueFlashcards<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
  * @summary Get Due Flashcards
  */
-
 export function useGetDueFlashcards<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -525,6 +597,14 @@ export type GetDueFlashcardsSuspenseQueryResult = NonNullable<
 >;
 export type GetDueFlashcardsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -537,18 +617,14 @@ export function useGetDueFlashcardsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetDueFlashcardsSuspense<
-  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
-  TError = HTTPValidationError,
->(
-  params?: GetDueFlashcardsParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -562,9 +638,33 @@ export function useGetDueFlashcardsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
  * @summary Get Due Flashcards
  */
-
+export function useGetDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getDueFlashcards>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetDueFlashcardsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the active flashcards to review now: due ones, then those never reviewed.
+ *
+ * Due flashcards come lowest retrievability first; new ones follow one book at a
+ * time, in book order with those without a chapter last. Each flashcard carries
+ * `previews`: the exact due date each rating given now would set.
+ * @summary Get Due Flashcards
+ */
 export function useGetDueFlashcardsSuspense<
   TData = Awaited<ReturnType<typeof getDueFlashcards>>,
   TError = HTTPValidationError,
@@ -653,6 +753,7 @@ export type UpdateFlashcardMutationVariables = {
 };
 
 /**
+ * Update a flashcard's question and/or answer.
  * @summary Update Flashcard
  */
 export const useUpdateFlashcard = <TError = HTTPValidationError, TContext = unknown>(
@@ -730,6 +831,7 @@ export type DeleteFlashcardMutationError = HTTPValidationError;
 export type DeleteFlashcardMutationVariables = { flashcardId: number };
 
 /**
+ * Delete a flashcard.
  * @summary Delete Flashcard
  */
 export const useDeleteFlashcard = <TError = HTTPValidationError, TContext = unknown>(
@@ -819,6 +921,10 @@ export type RecordFlashcardReviewMutationVariables = {
 };
 
 /**
+ * Record a review of a flashcard and return the flashcard as it is now scheduled.
+ *
+ * A review sent again with the same `reviewed_at` changes nothing. A suspended
+ * flashcard takes no reviews (409).
  * @summary Record Flashcard Review
  */
 export const useRecordFlashcardReview = <TError = HTTPValidationError, TContext = unknown>(
@@ -905,6 +1011,7 @@ export type SetFlashcardStatusMutationVariables = {
 };
 
 /**
+ * Suspend a flashcard, taking it out of review, or unsuspend it with its schedule intact.
  * @summary Set Flashcard Status
  */
 export const useSetFlashcardStatus = <TError = HTTPValidationError, TContext = unknown>(
@@ -978,6 +1085,10 @@ export type GetHighlightFlashcardSuggestionsQueryResult = NonNullable<
 >;
 export type GetHighlightFlashcardSuggestionsQueryError = HTTPValidationError;
 
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -998,6 +1109,10 @@ export function useGetHighlightFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1018,6 +1133,10 @@ export function useGetHighlightFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1031,9 +1150,9 @@ export function useGetHighlightFlashcardSuggestions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get AI-generated flashcard suggestions for a highlight.
  * @summary Get Highlight Flashcard Suggestions
  */
-
 export function useGetHighlightFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1097,6 +1216,10 @@ export type GetHighlightFlashcardSuggestionsSuspenseQueryResult = NonNullable<
 >;
 export type GetHighlightFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1113,22 +1236,10 @@ export function useGetHighlightFlashcardSuggestionsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetHighlightFlashcardSuggestionsSuspense<
-  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
-  TError = HTTPValidationError,
->(
-  highlightId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<
-        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1146,9 +1257,29 @@ export function useGetHighlightFlashcardSuggestionsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get AI-generated flashcard suggestions for a highlight.
  * @summary Get Highlight Flashcard Suggestions
  */
-
+export function useGetHighlightFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  highlightId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a highlight.
+ * @summary Get Highlight Flashcard Suggestions
+ */
 export function useGetHighlightFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getHighlightFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1234,6 +1365,14 @@ export type GetChapterFlashcardSuggestionsQueryResult = NonNullable<
 >;
 export type GetChapterFlashcardSuggestionsQueryError = HTTPValidationError | void;
 
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1254,6 +1393,14 @@ export function useGetChapterFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1274,6 +1421,14 @@ export function useGetChapterFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1287,9 +1442,13 @@ export function useGetChapterFlashcardSuggestions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
  * @summary Get Chapter Flashcard Suggestions
  */
-
 export function useGetChapterFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1352,6 +1511,14 @@ export type GetChapterFlashcardSuggestionsSuspenseQueryResult = NonNullable<
 >;
 export type GetChapterFlashcardSuggestionsSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1368,22 +1535,14 @@ export function useGetChapterFlashcardSuggestionsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetChapterFlashcardSuggestionsSuspense<
-  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-  TError = HTTPValidationError | void,
->(
-  chapterId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<
-        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1401,9 +1560,37 @@ export function useGetChapterFlashcardSuggestionsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
  * @summary Get Chapter Flashcard Suggestions
  */
-
+export function useGetChapterFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+  TError = HTTPValidationError | void,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
+ * @summary Get Chapter Flashcard Suggestions
+ */
 export function useGetChapterFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getChapterFlashcardSuggestions>>,
   TError = HTTPValidationError | void,
@@ -1500,6 +1687,10 @@ export type CreateFlashcardForHighlightMutationVariables = {
 };
 
 /**
+ * Create a flashcard for a highlight.
+ *
+ * Creates a flashcard that is associated with a specific highlight.
+ * The flashcard will also be linked to the highlight's book.
  * @summary Create Flashcard For Highlight
  */
 export const useCreateFlashcardForHighlight = <TError = HTTPValidationError, TContext = unknown>(
@@ -1589,6 +1780,10 @@ export type CreateFlashcardForNoteMutationVariables = {
 };
 
 /**
+ * Create a flashcard linked to a note.
+ *
+ * The flashcard is filed under the requested book (which must be linked to
+ * the note), or the note's first book when no book is given.
  * @summary Create Flashcard For Note
  */
 export const useCreateFlashcardForNote = <TError = HTTPValidationError, TContext = unknown>(
@@ -1662,6 +1857,13 @@ export type GetNoteFlashcardSuggestionsQueryResult = NonNullable<
 >;
 export type GetNoteFlashcardSuggestionsQueryError = HTTPValidationError;
 
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1682,6 +1884,13 @@ export function useGetNoteFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1702,6 +1911,13 @@ export function useGetNoteFlashcardSuggestions<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1715,9 +1931,12 @@ export function useGetNoteFlashcardSuggestions<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
  * @summary Get Note Flashcard Suggestions
  */
-
 export function useGetNoteFlashcardSuggestions<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1780,6 +1999,13 @@ export type GetNoteFlashcardSuggestionsSuspenseQueryResult = NonNullable<
 >;
 export type GetNoteFlashcardSuggestionsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1796,22 +2022,13 @@ export function useGetNoteFlashcardSuggestionsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetNoteFlashcardSuggestionsSuspense<
-  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
-  TError = HTTPValidationError,
->(
-  noteId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<
-        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,
@@ -1829,9 +2046,35 @@ export function useGetNoteFlashcardSuggestionsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
  * @summary Get Note Flashcard Suggestions
  */
-
+export function useGetNoteFlashcardSuggestionsSuspense<
+  TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+  TError = HTTPValidationError,
+>(
+  noteId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get AI-generated flashcard suggestions for a note.
+ *
+ * Suggestions are generated from the note's title, body and the text of
+ * its linked highlights.
+ * @summary Get Note Flashcard Suggestions
+ */
 export function useGetNoteFlashcardSuggestionsSuspense<
   TData = Awaited<ReturnType<typeof getNoteFlashcardSuggestions>>,
   TError = HTTPValidationError,

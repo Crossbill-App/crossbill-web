@@ -86,6 +86,13 @@ export const getGetCoverQueryOptions = <
 export type GetCoverQueryResult = NonNullable<Awaited<ReturnType<typeof getCover>>>;
 export type GetCoverQueryError = HTTPValidationError;
 
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCover<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -104,6 +111,13 @@ export function useGetCover<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCover<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -122,6 +136,13 @@ export function useGetCover<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCover<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -133,9 +154,12 @@ export function useGetCover<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
  * @summary Get Cover
  */
-
 export function useGetCover<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -185,6 +209,13 @@ export const getGetCoverSuspenseQueryOptions = <
 export type GetCoverSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getCover>>>;
 export type GetCoverSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCoverSuspense<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -195,16 +226,13 @@ export function useGetCoverSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetCoverSuspense<
-  TData = Awaited<ReturnType<typeof getCover>>,
-  TError = HTTPValidationError,
->(
-  filename: string,
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCoverSuspense<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,
@@ -216,9 +244,29 @@ export function useGetCoverSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
  * @summary Get Cover
  */
-
+export function useGetCoverSuspense<
+  TData = Awaited<ReturnType<typeof getCover>>,
+  TError = HTTPValidationError,
+>(
+  filename: string,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a book cover image by filename.
+ *
+ * This is a public endpoint - no authentication required.
+ * Cover filenames are UUIDs, making enumeration infeasible.
+ * @summary Get Cover
+ */
 export function useGetCoverSuspense<
   TData = Awaited<ReturnType<typeof getCover>>,
   TError = HTTPValidationError,

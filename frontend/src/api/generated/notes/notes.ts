@@ -111,9 +111,7 @@ export type CreateNoteMutationBody = NoteCreateRequest;
 export type CreateNoteMutationError = HTTPValidationError;
 export type CreateNoteMutationVariables = { data: NoteCreateRequest };
 
-/**
- * @summary Create Note
- */
+/** @summary Create Note */
 export const useCreateNote = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -170,6 +168,7 @@ export const getGetNoteQueryOptions = <
 export type GetNoteQueryResult = NonNullable<Awaited<ReturnType<typeof getNote>>>;
 export type GetNoteQueryError = HTTPValidationError;
 
+/** @summary Get Note */
 export function useGetNote<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -188,6 +187,7 @@ export function useGetNote<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Note */
 export function useGetNote<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -206,6 +206,7 @@ export function useGetNote<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Note */
 export function useGetNote<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -216,10 +217,7 @@ export function useGetNote<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Note
- */
-
+/** @summary Get Note */
 export function useGetNote<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -269,6 +267,7 @@ export const getGetNoteSuspenseQueryOptions = <
 export type GetNoteSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getNote>>>;
 export type GetNoteSuspenseQueryError = HTTPValidationError;
 
+/** @summary Get Note */
 export function useGetNoteSuspense<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -279,6 +278,7 @@ export function useGetNoteSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Note */
 export function useGetNoteSuspense<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -289,6 +289,7 @@ export function useGetNoteSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Note */
 export function useGetNoteSuspense<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -299,10 +300,7 @@ export function useGetNoteSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Note
- */
-
+/** @summary Get Note */
 export function useGetNoteSuspense<
   TData = Awaited<ReturnType<typeof getNote>>,
   TError = HTTPValidationError,
@@ -382,9 +380,7 @@ export type UpdateNoteMutationBody = NoteUpdateRequest;
 export type UpdateNoteMutationError = HTTPValidationError;
 export type UpdateNoteMutationVariables = { noteId: number; data: NoteUpdateRequest };
 
-/**
- * @summary Update Note
- */
+/** @summary Update Note */
 export const useUpdateNote = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -456,9 +452,7 @@ export type DeleteNoteMutationResult = NonNullable<Awaited<ReturnType<typeof del
 export type DeleteNoteMutationError = HTTPValidationError;
 export type DeleteNoteMutationVariables = { noteId: number };
 
-/**
- * @summary Delete Note
- */
+/** @summary Delete Note */
 export const useDeleteNote = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
@@ -527,6 +521,7 @@ export const getGetNotesForBookQueryOptions = <
 export type GetNotesForBookQueryResult = NonNullable<Awaited<ReturnType<typeof getNotesForBook>>>;
 export type GetNotesForBookQueryError = HTTPValidationError;
 
+/** @summary Get Notes For Book */
 export function useGetNotesForBook<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -546,6 +541,7 @@ export function useGetNotesForBook<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Notes For Book */
 export function useGetNotesForBook<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -565,6 +561,7 @@ export function useGetNotesForBook<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Notes For Book */
 export function useGetNotesForBook<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -576,10 +573,7 @@ export function useGetNotesForBook<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Notes For Book
- */
-
+/** @summary Get Notes For Book */
 export function useGetNotesForBook<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -635,6 +629,7 @@ export type GetNotesForBookSuspenseQueryResult = NonNullable<
 >;
 export type GetNotesForBookSuspenseQueryError = HTTPValidationError;
 
+/** @summary Get Notes For Book */
 export function useGetNotesForBookSuspense<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -648,6 +643,7 @@ export function useGetNotesForBookSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Notes For Book */
 export function useGetNotesForBookSuspense<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -661,6 +657,7 @@ export function useGetNotesForBookSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Notes For Book */
 export function useGetNotesForBookSuspense<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,
@@ -674,10 +671,7 @@ export function useGetNotesForBookSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Notes For Book
- */
-
+/** @summary Get Notes For Book */
 export function useGetNotesForBookSuspense<
   TData = Awaited<ReturnType<typeof getNotesForBook>>,
   TError = HTTPValidationError,

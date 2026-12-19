@@ -121,6 +121,10 @@ export type CreateOrUpdateTagGroupMutationError = HTTPValidationError;
 export type CreateOrUpdateTagGroupMutationVariables = { data: TagGroupCreateRequest };
 
 /**
+ * Create a new tag group or update an existing one.
+ *
+ * A request that carries an ``id`` renames that tag group; one without creates
+ * a tag group in the book.
  * @summary Create Or Update Tag Group
  */
 export const useCreateOrUpdateTagGroup = <TError = HTTPValidationError, TContext = unknown>(
@@ -192,6 +196,7 @@ export type DeleteTagGroupMutationError = HTTPValidationError;
 export type DeleteTagGroupMutationVariables = { tagGroupId: number };
 
 /**
+ * Delete a tag group.
  * @summary Delete Tag Group
  */
 export const useDeleteTagGroup = <TError = HTTPValidationError, TContext = unknown>(
@@ -255,6 +260,10 @@ export const getGetTagsQueryOptions = <
 export type GetTagsQueryResult = NonNullable<Awaited<ReturnType<typeof getTags>>>;
 export type GetTagsQueryError = HTTPValidationError;
 
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTags<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -273,6 +282,10 @@ export function useGetTags<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTags<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -291,6 +304,10 @@ export function useGetTags<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTags<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -302,9 +319,9 @@ export function useGetTags<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all tags for a book.
  * @summary Get Tags
  */
-
 export function useGetTags<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -354,6 +371,10 @@ export const getGetTagsSuspenseQueryOptions = <
 export type GetTagsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTags>>>;
 export type GetTagsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTagsSuspense<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -364,16 +385,10 @@ export function useGetTagsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetTagsSuspense<
-  TData = Awaited<ReturnType<typeof getTags>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTagsSuspense<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -385,9 +400,23 @@ export function useGetTagsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all tags for a book.
  * @summary Get Tags
  */
-
+export function useGetTagsSuspense<
+  TData = Awaited<ReturnType<typeof getTags>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all tags for a book.
+ * @summary Get Tags
+ */
 export function useGetTagsSuspense<
   TData = Awaited<ReturnType<typeof getTags>>,
   TError = HTTPValidationError,
@@ -472,6 +501,10 @@ export type CreateTagMutationError = HTTPValidationError;
 export type CreateTagMutationVariables = { bookId: number; data: TagCreateRequest };
 
 /**
+ * Create a new tag for a book.
+ *
+ * A tag of that name the book already has is returned instead, unchanged and
+ * still with 201.
  * @summary Create Tag
  */
 export const useCreateTag = <TError = HTTPValidationError, TContext = unknown>(
@@ -549,6 +582,9 @@ export type DeleteTagMutationError = HTTPValidationError;
 export type DeleteTagMutationVariables = { bookId: number; tagId: number };
 
 /**
+ * Delete a tag from a book.
+ *
+ * This will also remove the tag from all highlights it was added to.
  * @summary Delete Tag
  */
 export const useDeleteTag = <TError = HTTPValidationError, TContext = unknown>(
@@ -635,6 +671,11 @@ export type UpdateTagMutationError = HTTPValidationError;
 export type UpdateTagMutationVariables = { bookId: number; tagId: number; data: TagUpdateRequest };
 
 /**
+ * Rename a tag and/or move it into or out of a tag group.
+ *
+ * A field left out keeps its current value. ``tag_group`` with a
+ * ``tag_group_id`` moves the tag into that group of the same book, and with
+ * null takes it out of its group. Nothing is saved unless every change applies.
  * @summary Update Tag
  */
 export const useUpdateTag = <TError = HTTPValidationError, TContext = unknown>(
@@ -726,6 +767,10 @@ export type AddTagToHighlightMutationVariables = {
 };
 
 /**
+ * Add a tag to a highlight.
+ *
+ * If a tag name is provided and doesn't exist, it will be created first.
+ * If a tag_id is provided, it will be used directly.
  * @summary Add Tag To Highlight
  */
 export const useAddTagToHighlight = <TError = HTTPValidationError, TContext = unknown>(
@@ -812,6 +857,7 @@ export type RemoveTagFromHighlightMutationVariables = {
 };
 
 /**
+ * Remove a tag from a highlight.
  * @summary Remove Tag From Highlight
  */
 export const useRemoveTagFromHighlight = <TError = HTTPValidationError, TContext = unknown>(

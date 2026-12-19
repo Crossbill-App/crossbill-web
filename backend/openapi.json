@@ -5370,6 +5370,7 @@
         "properties": {
           "epub": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Epub"
           }
@@ -5443,6 +5444,7 @@
         "properties": {
           "epub": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Epub"
           },

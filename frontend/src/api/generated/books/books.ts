@@ -100,6 +100,10 @@ export const getGetBooksQueryOptions = <
 export type GetBooksQueryResult = NonNullable<Awaited<ReturnType<typeof getBooks>>>;
 export type GetBooksQueryError = HTTPValidationError;
 
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooks<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -118,6 +122,10 @@ export function useGetBooks<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooks<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -136,6 +144,10 @@ export function useGetBooks<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooks<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -147,9 +159,9 @@ export function useGetBooks<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all books with their highlight counts, sorted alphabetically by title.
  * @summary Get Books
  */
-
 export function useGetBooks<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -199,6 +211,10 @@ export const getGetBooksSuspenseQueryOptions = <
 export type GetBooksSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getBooks>>>;
 export type GetBooksSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooksSuspense<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -209,16 +225,10 @@ export function useGetBooksSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBooksSuspense<
-  TData = Awaited<ReturnType<typeof getBooks>>,
-  TError = HTTPValidationError,
->(
-  params?: GetBooksParams,
-  options?: {
-    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooks>>, TError, TData>>;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooksSuspense<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -230,9 +240,23 @@ export function useGetBooksSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get all books with their highlight counts, sorted alphabetically by title.
  * @summary Get Books
  */
-
+export function useGetBooksSuspense<
+  TData = Awaited<ReturnType<typeof getBooks>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetBooksParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooks>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get all books with their highlight counts, sorted alphabetically by title.
+ * @summary Get Books
+ */
 export function useGetBooksSuspense<
   TData = Awaited<ReturnType<typeof getBooks>>,
   TError = HTTPValidationError,
@@ -321,6 +345,10 @@ export type CreateBookFromEpubMutationError = HTTPValidationError;
 export type CreateBookFromEpubMutationVariables = { data: BodyCreateBookFromEpub };
 
 /**
+ * Create a book from an uploaded EPUB and store the file, in one call.
+ *
+ * The book gets the id the KOReader plugin computes, so the plugin's later sync
+ * lands on it; an EPUB whose book is already in the library answers 409.
  * @summary Create Book From Epub
  */
 export const useCreateBookFromEpub = <TError = HTTPValidationError, TContext = unknown>(
@@ -388,6 +416,14 @@ export const getGetRecentBooksQueryOptions = <
 export type GetRecentBooksQueryResult = NonNullable<Awaited<ReturnType<typeof getRecentBooks>>>;
 export type GetRecentBooksQueryError = HTTPValidationError;
 
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooks<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -406,6 +442,14 @@ export function useGetRecentBooks<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooks<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -424,6 +468,14 @@ export function useGetRecentBooks<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooks<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -435,9 +487,13 @@ export function useGetRecentBooks<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
  * @summary Get Recent Books
  */
-
 export function useGetRecentBooks<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -491,6 +547,14 @@ export type GetRecentBooksSuspenseQueryResult = NonNullable<
 >;
 export type GetRecentBooksSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooksSuspense<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -503,18 +567,14 @@ export function useGetRecentBooksSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetRecentBooksSuspense<
-  TData = Awaited<ReturnType<typeof getRecentBooks>>,
-  TError = HTTPValidationError,
->(
-  params?: GetRecentBooksParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentBooks>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooksSuspense<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -528,9 +588,33 @@ export function useGetRecentBooksSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
  * @summary Get Recent Books
  */
-
+export function useGetRecentBooksSuspense<
+  TData = Awaited<ReturnType<typeof getRecentBooks>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentBooksParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentBooks>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's most recently touched books, with their counts.
+ *
+ * Returns books the user has opened or an e-reader has sent highlights or
+ * reading sessions for, ordered by the later of those two timestamps. A book
+ * that has been neither opened nor synced is left out.
+ * @summary Get Recent Books
+ */
 export function useGetRecentBooksSuspense<
   TData = Awaited<ReturnType<typeof getRecentBooks>>,
   TError = HTTPValidationError,
@@ -594,6 +678,10 @@ export const getGetBookDetailsQueryOptions = <
 export type GetBookDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getBookDetails>>>;
 export type GetBookDetailsQueryError = HTTPValidationError;
 
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetails<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -612,6 +700,10 @@ export function useGetBookDetails<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetails<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -630,6 +722,10 @@ export function useGetBookDetails<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetails<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -641,9 +737,9 @@ export function useGetBookDetails<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get detailed information about a book including its chapters and highlights.
  * @summary Get Book Details
  */
-
 export function useGetBookDetails<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -697,6 +793,10 @@ export type GetBookDetailsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookDetailsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetailsSuspense<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -709,18 +809,10 @@ export function useGetBookDetailsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDetailsSuspense<
-  TData = Awaited<ReturnType<typeof getBookDetails>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDetails>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetailsSuspense<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -734,9 +826,25 @@ export function useGetBookDetailsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get detailed information about a book including its chapters and highlights.
  * @summary Get Book Details
  */
-
+export function useGetBookDetailsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDetails>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDetails>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get detailed information about a book including its chapters and highlights.
+ * @summary Get Book Details
+ */
 export function useGetBookDetailsSuspense<
   TData = Awaited<ReturnType<typeof getBookDetails>>,
   TError = HTTPValidationError,
@@ -822,6 +930,9 @@ export type UpdateBookMutationError = HTTPValidationError;
 export type UpdateBookMutationVariables = { bookId: number; data: BookUpdateRequest };
 
 /**
+ * Apply the reader's edits to a book.
+ *
+ * Partial by contract: only fields present in the request body are applied.
  * @summary Update Book
  */
 export const useUpdateBook = <TError = HTTPValidationError, TContext = unknown>(
@@ -897,6 +1008,11 @@ export type DeleteBookMutationError = HTTPValidationError;
 export type DeleteBookMutationVariables = { bookId: number };
 
 /**
+ * Delete a book and all its contents (hard delete).
+ *
+ * This will permanently delete the book, all its chapters, all its highlights,
+ * and its stored EPUB and cover. A highlight Push for the book answers 404
+ * until its EPUB is uploaded again.
  * @summary Delete Book
  */
 export const useDeleteBook = <TError = HTTPValidationError, TContext = unknown>(
@@ -983,6 +1099,7 @@ export type UpdateReadingStageMutationVariables = {
 };
 
 /**
+ * Set or clear the manual reading stage on a book.
  * @summary Update Reading Stage
  */
 export const useUpdateReadingStage = <TError = HTTPValidationError, TContext = unknown>(

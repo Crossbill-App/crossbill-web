@@ -105,6 +105,13 @@ export type GetBookHighlightLabelsQueryResult = NonNullable<
 >;
 export type GetBookHighlightLabelsQueryError = HTTPValidationError;
 
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabels<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -125,6 +132,13 @@ export function useGetBookHighlightLabels<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabels<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -145,6 +159,13 @@ export function useGetBookHighlightLabels<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabels<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -158,9 +179,12 @@ export function useGetBookHighlightLabels<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
  * @summary Get Book Highlight Labels
  */
-
 export function useGetBookHighlightLabels<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -218,6 +242,13 @@ export type GetBookHighlightLabelsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookHighlightLabelsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -230,18 +261,13 @@ export function useGetBookHighlightLabelsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookHighlightLabelsSuspense<
-  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -255,9 +281,31 @@ export function useGetBookHighlightLabelsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
  * @summary Get Book Highlight Labels
  */
-
+export function useGetBookHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the colours the book's highlights are drawn in.
+ *
+ * Each colour comes with the number of highlights drawn in it, the book's own
+ * label for it and the global label it inherits while the book has none.
+ * @summary Get Book Highlight Labels
+ */
 export function useGetBookHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getBookHighlightLabels>>,
   TError = HTTPValidationError,
@@ -348,6 +396,7 @@ export type SetBookHighlightLabelMutationVariables = {
 };
 
 /**
+ * Name a colour in one book, overriding the global label for it there.
  * @summary Set Book Highlight Label
  */
 export const useSetBookHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
@@ -431,6 +480,9 @@ export type ClearBookHighlightLabelMutationError = HTTPValidationError;
 export type ClearBookHighlightLabelMutationVariables = { bookId: number; color: LabelableColor };
 
 /**
+ * Clear a book's label for a colour, which then falls back to the global label.
+ *
+ * Answers 204 whether or not the book had a label for the colour.
  * @summary Clear Book Highlight Label
  */
 export const useClearBookHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
@@ -495,6 +547,10 @@ export type GetGlobalHighlightLabelsQueryResult = NonNullable<
 >;
 export type GetGlobalHighlightLabelsQueryError = unknown;
 
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabels<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -514,6 +570,10 @@ export function useGetGlobalHighlightLabels<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabels<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -533,6 +593,10 @@ export function useGetGlobalHighlightLabels<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabels<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -545,9 +609,9 @@ export function useGetGlobalHighlightLabels<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
  */
-
 export function useGetGlobalHighlightLabels<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -602,6 +666,10 @@ export type GetGlobalHighlightLabelsSuspenseQueryResult = NonNullable<
 >;
 export type GetGlobalHighlightLabelsSuspenseQueryError = unknown;
 
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -613,17 +681,10 @@ export function useGetGlobalHighlightLabelsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetGlobalHighlightLabelsSuspense<
-  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
-  TError = unknown,
->(
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -636,9 +697,24 @@ export function useGetGlobalHighlightLabelsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
  */
-
+export function useGetGlobalHighlightLabelsSuspense<
+  TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * List the labelable colours, each with the global label given to it, if any.
+ * @summary Get Global Highlight Labels
+ */
 export function useGetGlobalHighlightLabelsSuspense<
   TData = Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
   TError = unknown,
@@ -726,6 +802,7 @@ export type SetGlobalHighlightLabelMutationVariables = {
 };
 
 /**
+ * Name a colour globally: in every book that has no label of its own for it.
  * @summary Set Global Highlight Label
  */
 export const useSetGlobalHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(
@@ -805,6 +882,9 @@ export type ClearGlobalHighlightLabelMutationError = HTTPValidationError;
 export type ClearGlobalHighlightLabelMutationVariables = { color: LabelableColor };
 
 /**
+ * Clear the global label for a colour; books keep their own labels for it.
+ *
+ * Answers 204 whether or not the colour had a global label.
  * @summary Clear Global Highlight Label
  */
 export const useClearGlobalHighlightLabel = <TError = HTTPValidationError, TContext = unknown>(

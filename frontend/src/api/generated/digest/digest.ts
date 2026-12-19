@@ -96,6 +96,10 @@ export const getGetChapterDigestQueryOptions = <
 export type GetChapterDigestQueryResult = NonNullable<Awaited<ReturnType<typeof getChapterDigest>>>;
 export type GetChapterDigestQueryError = HTTPValidationError;
 
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigest<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -114,6 +118,10 @@ export function useGetChapterDigest<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigest<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -132,6 +140,10 @@ export function useGetChapterDigest<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigest<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -143,9 +155,9 @@ export function useGetChapterDigest<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get a chapter's existing digest.
  * @summary Get Chapter Digest
  */
-
 export function useGetChapterDigest<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -199,6 +211,10 @@ export type GetChapterDigestSuspenseQueryResult = NonNullable<
 >;
 export type GetChapterDigestSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigestSuspense<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -211,18 +227,10 @@ export function useGetChapterDigestSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetChapterDigestSuspense<
-  TData = Awaited<ReturnType<typeof getChapterDigest>>,
-  TError = HTTPValidationError,
->(
-  chapterId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigestSuspense<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -236,9 +244,25 @@ export function useGetChapterDigestSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get a chapter's existing digest.
  * @summary Get Chapter Digest
  */
-
+export function useGetChapterDigestSuspense<
+  TData = Awaited<ReturnType<typeof getChapterDigest>>,
+  TError = HTTPValidationError,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a chapter's existing digest.
+ * @summary Get Chapter Digest
+ */
 export function useGetChapterDigestSuspense<
   TData = Awaited<ReturnType<typeof getChapterDigest>>,
   TError = HTTPValidationError,
@@ -318,6 +342,7 @@ export type GenerateChapterDigestMutationError = HTTPValidationError | void;
 export type GenerateChapterDigestMutationVariables = { chapterId: number };
 
 /**
+ * Generate a chapter's digest.
  * @summary Generate Chapter Digest
  */
 export const useGenerateChapterDigest = <TError = HTTPValidationError | void, TContext = unknown>(
@@ -404,6 +429,7 @@ export type UpdateDigestAnswersMutationVariables = {
 };
 
 /**
+ * Update user answers for digest questions.
  * @summary Update Digest Answers
  */
 export const useUpdateDigestAnswers = <TError = HTTPValidationError, TContext = unknown>(
@@ -469,6 +495,10 @@ export const getGetBookDigestsQueryOptions = <
 export type GetBookDigestsQueryResult = NonNullable<Awaited<ReturnType<typeof getBookDigests>>>;
 export type GetBookDigestsQueryError = HTTPValidationError;
 
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigests<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -487,6 +517,10 @@ export function useGetBookDigests<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigests<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -505,6 +539,10 @@ export function useGetBookDigests<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigests<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -516,9 +554,9 @@ export function useGetBookDigests<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the digest of every chapter in a book.
  * @summary Get Book Digests
  */
-
 export function useGetBookDigests<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -572,6 +610,10 @@ export type GetBookDigestsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookDigestsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -584,18 +626,10 @@ export function useGetBookDigestsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookDigestsSuspense<
-  TData = Awaited<ReturnType<typeof getBookDigests>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,
@@ -609,9 +643,25 @@ export function useGetBookDigestsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the digest of every chapter in a book.
  * @summary Get Book Digests
  */
-
+export function useGetBookDigestsSuspense<
+  TData = Awaited<ReturnType<typeof getBookDigests>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the digest of every chapter in a book.
+ * @summary Get Book Digests
+ */
 export function useGetBookDigestsSuspense<
   TData = Awaited<ReturnType<typeof getBookDigests>>,
   TError = HTTPValidationError,

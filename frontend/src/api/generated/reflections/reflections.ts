@@ -96,6 +96,7 @@ export type GetBookReflectionQueryResult = NonNullable<
 >;
 export type GetBookReflectionQueryError = HTTPValidationError;
 
+/** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -114,6 +115,7 @@ export function useGetBookReflection<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -132,6 +134,7 @@ export function useGetBookReflection<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -142,10 +145,7 @@ export function useGetBookReflection<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Book Reflection
- */
-
+/** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -199,6 +199,7 @@ export type GetBookReflectionSuspenseQueryResult = NonNullable<
 >;
 export type GetBookReflectionSuspenseQueryError = HTTPValidationError;
 
+/** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -211,6 +212,7 @@ export function useGetBookReflectionSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -223,6 +225,7 @@ export function useGetBookReflectionSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -235,10 +238,7 @@ export function useGetBookReflectionSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Get Book Reflection
- */
-
+/** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
   TError = HTTPValidationError,
@@ -325,9 +325,7 @@ export type UpsertBookReflectionMutationVariables = {
   data: BookReflectionUpdateRequest;
 };
 
-/**
- * @summary Upsert Book Reflection
- */
+/** @summary Upsert Book Reflection */
 export const useUpsertBookReflection = <TError = HTTPValidationError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<

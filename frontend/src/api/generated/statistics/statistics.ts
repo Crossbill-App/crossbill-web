@@ -104,6 +104,13 @@ export type GetBookStatisticsQueryResult = NonNullable<
 >;
 export type GetBookStatisticsQueryError = HTTPValidationError;
 
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatistics<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -123,6 +130,13 @@ export function useGetBookStatistics<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatistics<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -142,6 +156,13 @@ export function useGetBookStatistics<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatistics<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -154,9 +175,12 @@ export function useGetBookStatistics<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
  * @summary Get Book Statistics
  */
-
 export function useGetBookStatistics<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -212,6 +236,13 @@ export type GetBookStatisticsSuspenseQueryResult = NonNullable<
 >;
 export type GetBookStatisticsSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatisticsSuspense<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -225,19 +256,13 @@ export function useGetBookStatisticsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetBookStatisticsSuspense<
-  TData = Awaited<ReturnType<typeof getBookStatistics>>,
-  TError = HTTPValidationError,
->(
-  bookId: number,
-  params?: GetBookStatisticsParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookStatistics>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatisticsSuspense<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -252,9 +277,32 @@ export function useGetBookStatisticsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
  * @summary Get Book Statistics
  */
-
+export function useGetBookStatisticsSuspense<
+  TData = Awaited<ReturnType<typeof getBookStatistics>>,
+  TError = HTTPValidationError,
+>(
+  bookId: number,
+  params?: GetBookStatisticsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookStatistics>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get aggregated reading statistics for a specific book.
+ *
+ * Totals every reading session recorded for the book and reports how far
+ * through it the reader has got.
+ * @summary Get Book Statistics
+ */
 export function useGetBookStatisticsSuspense<
   TData = Awaited<ReturnType<typeof getBookStatistics>>,
   TError = HTTPValidationError,
@@ -332,6 +380,13 @@ export type GetLibraryReadingActivityQueryResult = NonNullable<
 >;
 export type GetLibraryReadingActivityQueryError = HTTPValidationError;
 
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivity<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -352,6 +407,13 @@ export function useGetLibraryReadingActivity<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivity<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -372,6 +434,13 @@ export function useGetLibraryReadingActivity<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivity<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -385,9 +454,12 @@ export function useGetLibraryReadingActivity<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
  * @summary Get Library Reading Activity
  */
-
 export function useGetLibraryReadingActivity<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -446,6 +518,13 @@ export type GetLibraryReadingActivitySuspenseQueryResult = NonNullable<
 >;
 export type GetLibraryReadingActivitySuspenseQueryError = HTTPValidationError;
 
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivitySuspense<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -458,18 +537,13 @@ export function useGetLibraryReadingActivitySuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetLibraryReadingActivitySuspense<
-  TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
-  TError = HTTPValidationError,
->(
-  params?: GetLibraryReadingActivityParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLibraryReadingActivity>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivitySuspense<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,
@@ -483,9 +557,31 @@ export function useGetLibraryReadingActivitySuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
  * @summary Get Library Reading Activity
  */
-
+export function useGetLibraryReadingActivitySuspense<
+  TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetLibraryReadingActivityParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLibraryReadingActivity>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the reader's daily reading activity across every book.
+ *
+ * Colours one square per day by how much of the library was read that day,
+ * names the books each day was spent on, and sums the year up beside it.
+ * @summary Get Library Reading Activity
+ */
 export function useGetLibraryReadingActivitySuspense<
   TData = Awaited<ReturnType<typeof getLibraryReadingActivity>>,
   TError = HTTPValidationError,

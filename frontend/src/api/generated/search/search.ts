@@ -105,6 +105,30 @@ export const getGlobalSearchQueryOptions = <
 export type GlobalSearchQueryResult = NonNullable<Awaited<ReturnType<typeof globalSearch>>>;
 export type GlobalSearchQueryError = HTTPValidationError;
 
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearch<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -123,6 +147,30 @@ export function useGlobalSearch<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearch<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -141,6 +189,30 @@ export function useGlobalSearch<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearch<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -152,9 +224,29 @@ export function useGlobalSearch<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
  * @summary Global Search
  */
-
 export function useGlobalSearch<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -206,6 +298,30 @@ export const getGlobalSearchSuspenseQueryOptions = <
 export type GlobalSearchSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof globalSearch>>>;
 export type GlobalSearchSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearchSuspense<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -218,18 +334,30 @@ export function useGlobalSearchSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGlobalSearchSuspense<
-  TData = Awaited<ReturnType<typeof globalSearch>>,
-  TError = HTTPValidationError,
->(
-  params: GlobalSearchParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearchSuspense<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,
@@ -243,9 +371,65 @@ export function useGlobalSearchSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
  * @summary Global Search
  */
-
+export function useGlobalSearchSuspense<
+  TData = Awaited<ReturnType<typeof globalSearch>>,
+  TError = HTTPValidationError,
+>(
+  params: GlobalSearchParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Search the user's library, grouped by content type.
+ *
+ * Highlights, notes and chapter digests are ranked by semantic similarity to
+ * the query. ``limit`` applies per group, so no content type can crowd out
+ * another. Every match in those groups carries its similarity score on one
+ * scale, and enough identifiers to open the highlight, note or chapter it came
+ * from.
+ *
+ * Matches below a similarity floor are dropped rather than replaced, so a
+ * group is short -- or empty -- when the library has nothing to say about the
+ * query. Nearest-neighbour search would otherwise always answer with its top
+ * ``limit``, however unrelated.
+ *
+ * Books whose title or author contains the query ride on top of those groups,
+ * matched by name rather than meaning, unranked and capped at five. A
+ * ``book_id``-scoped search returns none, which makes that scope a purely
+ * semantic read of one book's content.
+ *
+ * Books need no vectors, so this read is not gated on the embeddings feature:
+ * a server with no embedding provider answers the book matches and three
+ * empty groups.
+ * @summary Global Search
+ */
 export function useGlobalSearchSuspense<
   TData = Awaited<ReturnType<typeof globalSearch>>,
   TError = HTTPValidationError,

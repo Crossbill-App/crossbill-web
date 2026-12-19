@@ -119,6 +119,15 @@ export type BackfillEmbeddingsMutationError = void | HTTPValidationError;
 export type BackfillEmbeddingsMutationVariables = { params?: BackfillEmbeddingsParams };
 
 /**
+ * Enqueue an embedding batch for the user's content, optionally scoped to a book.
+ *
+ * Answers 202 with the batch to poll through ``GET /jobs/batches/{id}``, or 200
+ * with ``total_jobs`` 0 when everything is already embedded. The second is a
+ * normal outcome of pressing backfill twice, which is why it is not a 4xx: a
+ * caller cannot tell a rejected request from a satisfied one.
+ *
+ * 409 when a backfill is already running -- ``GET /semantic/backfill/active``
+ * names it, and cancelling it clears the way.
  * @summary Backfill Embeddings
  */
 export const useBackfillEmbeddings = <TError = void | HTTPValidationError, TContext = unknown>(
@@ -180,6 +189,10 @@ export type GetActiveBackfillQueryResult = NonNullable<
 >;
 export type GetActiveBackfillQueryError = unknown;
 
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfill<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -197,6 +210,10 @@ export function useGetActiveBackfill<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfill<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -214,6 +231,10 @@ export function useGetActiveBackfill<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfill<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -224,9 +245,9 @@ export function useGetActiveBackfill<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
  */
-
 export function useGetActiveBackfill<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -276,6 +297,10 @@ export type GetActiveBackfillSuspenseQueryResult = NonNullable<
 >;
 export type GetActiveBackfillSuspenseQueryError = unknown;
 
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfillSuspense<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -287,17 +312,10 @@ export function useGetActiveBackfillSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetActiveBackfillSuspense<
-  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
-  TError = unknown,
->(
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfillSuspense<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -310,9 +328,24 @@ export function useGetActiveBackfillSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
  */
-
+export function useGetActiveBackfillSuspense<
+  TData = Awaited<ReturnType<typeof getActiveBackfill>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the user's running backfill, if any -- what a 409 from POST refers to.
+ * @summary Get Active Backfill
+ */
 export function useGetActiveBackfillSuspense<
   TData = Awaited<ReturnType<typeof getActiveBackfill>>,
   TError = unknown,
@@ -389,6 +422,22 @@ export const getRelatedContentQueryOptions = <
 export type RelatedContentQueryResult = NonNullable<Awaited<ReturnType<typeof relatedContent>>>;
 export type RelatedContentQueryError = HTTPValidationError;
 
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContent<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -407,6 +456,22 @@ export function useRelatedContent<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContent<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -425,6 +490,22 @@ export function useRelatedContent<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContent<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -436,9 +517,21 @@ export function useRelatedContent<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
  * @summary Related Content
  */
-
 export function useRelatedContent<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -492,6 +585,22 @@ export type RelatedContentSuspenseQueryResult = NonNullable<
 >;
 export type RelatedContentSuspenseQueryError = HTTPValidationError;
 
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContentSuspense<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -504,18 +613,22 @@ export function useRelatedContentSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useRelatedContentSuspense<
-  TData = Awaited<ReturnType<typeof relatedContent>>,
-  TError = HTTPValidationError,
->(
-  params: RelatedContentParams,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContentSuspense<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,
@@ -529,9 +642,49 @@ export function useRelatedContentSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
  * @summary Related Content
  */
-
+export function useRelatedContentSuspense<
+  TData = Awaited<ReturnType<typeof relatedContent>>,
+  TError = HTTPValidationError,
+>(
+  params: RelatedContentParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
+ *
+ * The ranked half of ``GET /search``'s body -- the same groups, with ``limit``
+ * applied per group, so one view can render either; only the unranked ``books``
+ * of a global search are missing. The subject is never among its own results,
+ * and every group is empty when the subject is not embedded.
+ *
+ * Held to a higher similarity floor than global search: nobody asked for this
+ * list, so a weak row costs more than a missing one. When the subject's
+ * neighbourhood genuinely spans the library, no single book may take more than
+ * two places in a group, which spreads the page instead of returning one
+ * book's chapter-by-chapter neighbours. A subject whose only real neighbours
+ * are in its own book keeps them.
+ * @summary Related Content
+ */
 export function useRelatedContentSuspense<
   TData = Awaited<ReturnType<typeof relatedContent>>,
   TError = HTTPValidationError,

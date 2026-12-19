@@ -89,6 +89,10 @@ export type GetChapterContentQueryResult = NonNullable<
 >;
 export type GetChapterContentQueryError = HTTPValidationError | void;
 
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -107,6 +111,10 @@ export function useGetChapterContent<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -125,6 +133,10 @@ export function useGetChapterContent<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -136,9 +148,9 @@ export function useGetChapterContent<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
  */
-
 export function useGetChapterContent<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -192,6 +204,10 @@ export type GetChapterContentSuspenseQueryResult = NonNullable<
 >;
 export type GetChapterContentSuspenseQueryError = HTTPValidationError | void;
 
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -204,18 +220,10 @@ export function useGetChapterContentSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetChapterContentSuspense<
-  TData = Awaited<ReturnType<typeof getChapterContent>>,
-  TError = HTTPValidationError | void,
->(
-  chapterId: number,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,
@@ -229,9 +237,25 @@ export function useGetChapterContentSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
  */
-
+export function useGetChapterContentSuspense<
+  TData = Awaited<ReturnType<typeof getChapterContent>>,
+  TError = HTTPValidationError | void,
+>(
+  chapterId: number,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the full text content of a chapter from the EPUB file.
+ * @summary Get Chapter Content
+ */
 export function useGetChapterContentSuspense<
   TData = Awaited<ReturnType<typeof getChapterContent>>,
   TError = HTTPValidationError | void,

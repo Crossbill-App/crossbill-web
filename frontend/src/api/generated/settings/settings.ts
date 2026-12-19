@@ -80,6 +80,13 @@ export const getGetAppSettingsQueryOptions = <
 export type GetAppSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAppSettings>>>;
 export type GetAppSettingsQueryError = unknown;
 
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettings<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -97,6 +104,13 @@ export function useGetAppSettings<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettings<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -114,6 +128,13 @@ export function useGetAppSettings<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettings<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -124,9 +145,12 @@ export function useGetAppSettings<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
  * @summary Get App Settings
  */
-
 export function useGetAppSettings<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -176,6 +200,13 @@ export type GetAppSettingsSuspenseQueryResult = NonNullable<
 >;
 export type GetAppSettingsSuspenseQueryError = unknown;
 
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettingsSuspense<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -187,17 +218,13 @@ export function useGetAppSettingsSuspense<
   },
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetAppSettingsSuspense<
-  TData = Awaited<ReturnType<typeof getAppSettings>>,
-  TError = unknown,
->(
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAppSettings>>, TError, TData>
-    >;
-  },
-  queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettingsSuspense<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
@@ -210,9 +237,30 @@ export function useGetAppSettingsSuspense<
   queryClient?: QueryClient
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
  * @summary Get App Settings
  */
-
+export function useGetAppSettingsSuspense<
+  TData = Awaited<ReturnType<typeof getAppSettings>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAppSettings>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get public application settings.
+ *
+ * Returns non-user-specific settings that affect application behavior.
+ * This is a public endpoint that doesn't require authentication.
+ * @summary Get App Settings
+ */
 export function useGetAppSettingsSuspense<
   TData = Awaited<ReturnType<typeof getAppSettings>>,
   TError = unknown,
