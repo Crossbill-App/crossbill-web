@@ -1,9 +1,23 @@
 import { useGetChapterFlashcardSuggestions } from '@/api/generated/flashcards/flashcards.ts';
-import type { ChapterWithHighlights, Flashcard } from '@/api/generated/model';
+import type {
+  ChapterFlashcardSuggestions,
+  ChapterWithHighlights,
+  Flashcard,
+  FlashcardSuggestionItem,
+} from '@/api/generated/model';
 import type { FlashcardWithContext } from '@/components/features/flashcards/FlashcardChapterList.tsx';
 import { FlashcardSection } from '@/pages/BookPage/Flashcards/FlashcardSection.tsx';
+import type { SuggestionGroup } from '@/pages/BookPage/Flashcards/hooks/useAIFlashcardSuggestions.ts';
 import { flatMap } from 'lodash';
 import { useMemo } from 'react';
+
+const groupedByKind = ({
+  terms,
+  ideas,
+}: ChapterFlashcardSuggestions): SuggestionGroup<FlashcardSuggestionItem>[] => [
+  { heading: 'flashcards.aiSuggestions.terms', suggestions: terms },
+  { heading: 'flashcards.aiSuggestions.ideas', suggestions: ideas },
+];
 
 interface FlashcardsSectionProps {
   chapter: ChapterWithHighlights;
@@ -13,7 +27,7 @@ interface FlashcardsSectionProps {
 
 export const FlashcardsSection = ({ chapter, bookId, bookFlashcards }: FlashcardsSectionProps) => {
   const { refetch } = useGetChapterFlashcardSuggestions(chapter.id, {
-    query: { enabled: false },
+    query: { enabled: false, select: groupedByKind },
   });
 
   const flashcardsWithContext = useMemo((): FlashcardWithContext[] => {

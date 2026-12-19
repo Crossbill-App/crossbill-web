@@ -3,6 +3,7 @@ import type {
   FlashcardSuggestionItem,
 } from '@/api/generated/model';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
+import type { ParseKeys } from 'i18next';
 import { uniqueId } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,24 +13,45 @@ export interface ListedSuggestion extends FlashcardSuggestionItem {
   id: string;
 }
 
+/** Suggestions shown together, under their heading if they have one. */
+export interface SuggestionGroup<Suggestion = ListedSuggestion> {
+  heading?: ParseKeys;
+  suggestions: Suggestion[];
+}
+
 export interface SuggestionsResult {
-  data?: CollectionResponseFlashcardSuggestionItem;
+  data?: SuggestionGroup<FlashcardSuggestionItem>[];
   error: unknown;
 }
+
+/** The suggestions of a highlight or a note, which come in one group without a heading. */
+export const ungroupedSuggestions = ({
+  items,
+}: CollectionResponseFlashcardSuggestionItem): SuggestionGroup<FlashcardSuggestionItem>[] => [
+  { suggestions: items },
+];
+
+const withoutEmptyGroups = <Suggestion>(groups: SuggestionGroup<Suggestion>[]) =>
+  groups.filter((group) => group.suggestions.length > 0);
 
 export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResult>) => {
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const [isLoading, setIsLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState<ListedSuggestion[]>([]);
+  const [groups, setGroups] = useState<SuggestionGroup[]>([]);
 
   const fetchSuggestions = async () => {
     setIsLoading(true);
     try {
       const { data, error } = await refetch();
       if (error) throw error;
-      if (data?.items) {
-        setSuggestions(data.items.map((item) => ({ ...item, id: uniqueId('suggestion-') })));
+      if (data) {
+        setGroups(
+          withoutEmptyGroups(data).map(({ heading, suggestions }) => ({
+            heading,
+            suggestions: suggestions.map((item) => ({ ...item, id: uniqueId('suggestion-') })),
+          }))
+        );
       }
     } catch (error) {
       console.error('Failed to fetch flashcard suggestions:', error);
@@ -40,12 +62,19 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
   };
 
   const takeOffTheList = (id: string) => {
-    setSuggestions((prev) => prev.filter((suggestion) => suggestion.id !== id));
+    setGroups((prev) =>
+      withoutEmptyGroups(
+        prev.map((group) => ({
+          ...group,
+          suggestions: group.suggestions.filter((suggestion) => suggestion.id !== id),
+        }))
+      )
+    );
   };
 
   return {
     isLoading,
-    suggestions,
+    groups,
     fetchSuggestions,
     rejectSuggestion: takeOffTheList,
     suggestionSaved: takeOffTheList,

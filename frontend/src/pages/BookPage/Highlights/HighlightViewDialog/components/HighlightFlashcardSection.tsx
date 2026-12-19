@@ -2,6 +2,7 @@ import { useGetHighlightFlashcardSuggestions } from '@/api/generated/flashcards/
 import type { Highlight } from '@/api/generated/model';
 import type { FlashcardWithContext } from '@/components/features/flashcards/FlashcardChapterList.tsx';
 import { FlashcardSection } from '@/pages/BookPage/Flashcards/FlashcardSection.tsx';
+import { ungroupedSuggestions } from '@/pages/BookPage/Flashcards/hooks/useAIFlashcardSuggestions.ts';
 import { sortBy } from 'lodash';
 
 interface HighlightFlashcardSectionProps {
@@ -16,7 +17,7 @@ export const HighlightFlashcardSection = ({
   disabled = false,
 }: HighlightFlashcardSectionProps) => {
   const { refetch } = useGetHighlightFlashcardSuggestions(highlight.id, {
-    query: { enabled: false },
+    query: { enabled: false, select: ungroupedSuggestions },
   });
 
   const flashcardsWithContext: FlashcardWithContext[] = sortBy(

@@ -41,7 +41,9 @@
     "title": "Suggested flashcards",
     "suggest": "Suggest flashcards",
     "accept": "Accept suggestion",
-    "reject": "Reject suggestion"
+    "reject": "Reject suggestion",
+    "terms": "Terms",
+    "ideas": "Ideas"
   },
   "errors": {
     "create": "Failed to create flashcard. Please try again.",

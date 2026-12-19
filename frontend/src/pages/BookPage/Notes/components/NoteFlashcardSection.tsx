@@ -2,6 +2,7 @@ import { useGetNoteFlashcardSuggestions } from '@/api/generated/flashcards/flash
 import type { NoteWithLinks } from '@/api/generated/model';
 import type { FlashcardWithContext } from '@/components/features/flashcards/FlashcardChapterList.tsx';
 import { FlashcardSection } from '@/pages/BookPage/Flashcards/FlashcardSection.tsx';
+import { ungroupedSuggestions } from '@/pages/BookPage/Flashcards/hooks/useAIFlashcardSuggestions.ts';
 import { sortBy } from 'lodash';
 
 interface NoteFlashcardSectionProps {
@@ -16,7 +17,7 @@ export const NoteFlashcardSection = ({
   disabled = false,
 }: NoteFlashcardSectionProps) => {
   const { refetch } = useGetNoteFlashcardSuggestions(note.id, {
-    query: { enabled: false },
+    query: { enabled: false, select: ungroupedSuggestions },
   });
 
   const flashcardsWithContext: FlashcardWithContext[] = sortBy(

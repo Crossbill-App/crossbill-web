@@ -33,6 +33,7 @@ export * from './bookWithHighlightCount.ts';
 export * from './bookWithHighlightCountReadingStage.ts';
 export * from './chapterContentResponse.ts';
 export * from './chapterDigestResponse.ts';
+export * from './chapterFlashcardSuggestions.ts';
 export * from './chapterInBook.ts';
 export * from './chapterInBookReadState.ts';
 export * from './chapterWithHighlights.ts';

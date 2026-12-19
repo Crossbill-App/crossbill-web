@@ -40,7 +40,7 @@ export const FlashcardSection = ({
   const { t } = useTranslation();
   const [dialogTarget, setDialogTarget] = useState<FlashcardDialogTarget | null>(null);
   const { createFlashcard } = useCreateFlashcard(bookId);
-  const { isLoading, suggestions, fetchSuggestions, rejectSuggestion, suggestionSaved } =
+  const { isLoading, groups, fetchSuggestions, rejectSuggestion, suggestionSaved } =
     useAIFlashcardSuggestions(refetchSuggestions);
 
   const handleAcceptSuggestion = async ({ id, question, answer }: ListedSuggestion) => {
@@ -68,7 +68,7 @@ export const FlashcardSection = ({
       )}
 
       <DialogToolbar sx={{ mt: 2 }}>
-        {suggestions.length === 0 && (
+        {groups.length === 0 && (
           <AIFeature>
             <AIActionButton
               text={t('flashcards.aiSuggestions.suggest')}
@@ -91,7 +91,7 @@ export const FlashcardSection = ({
 
       <AIFeature>
         <FlashcardSuggestions
-          suggestions={suggestions}
+          groups={groups}
           isLoading={isLoading}
           onAcceptSuggestion={(suggestion) => void handleAcceptSuggestion(suggestion)}
           onRejectSuggestion={rejectSuggestion}

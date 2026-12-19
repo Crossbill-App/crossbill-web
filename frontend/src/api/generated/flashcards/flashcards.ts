@@ -28,6 +28,7 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  ChapterFlashcardSuggestions,
   CollectionResponseFlashcardSuggestionItem,
   CollectionResponseFlashcardWithHighlight,
   Flashcard,
@@ -1178,11 +1179,15 @@ export function useGetHighlightFlashcardSuggestionsSuspense<
 }
 
 /**
- * Suggest flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ * Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.
+ *
+ * Term suggestions ask what a term the chapter teaches means; idea suggestions
+ * are about its claims, mechanisms, distinctions, causes and effects. Nothing
+ * is saved.
  * @summary Get Chapter Flashcard Suggestions
  */
 export const getChapterFlashcardSuggestions = (chapterId: number, signal?: AbortSignal) => {
-  return axiosInstance<CollectionResponseFlashcardSuggestionItem>({
+  return axiosInstance<ChapterFlashcardSuggestions>({
     url: `/api/v1/chapters/${chapterId}/flashcard_suggestions`,
     method: 'GET',
     signal,
