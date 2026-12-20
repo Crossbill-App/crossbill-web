@@ -8,6 +8,7 @@ import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useCommitOnBlur } from '@/hooks/useCommitOnBlur.ts';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
+import { recordAnalyticsEvent } from '@/lib/analytics.ts';
 import { Box, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -84,7 +85,14 @@ export const ChapterQuestionsSection = ({
   const { mutate: saveAnswers } = useUpdateDigestAnswers({
     mutation: {
       onError: mutationErrorHandler(t('structure.chapterDetail.questions.errors.saveAnswer')),
-      onSuccess: (updatedChapter) => {
+      onSuccess: (updatedChapter, { chapterId: answeredChapterId, data }) => {
+        if (data.answers.some(({ user_answer }) => user_answer.trim() !== '')) {
+          recordAnalyticsEvent({
+            name: 'chapter_digest_question_answered',
+            book_id: bookId,
+            chapter_id: answeredChapterId,
+          });
+        }
         queryClient.setQueryData<CollectionResponseChapterDigestResponse>(queryKey, (old) => {
           if (!old) return old;
           return {

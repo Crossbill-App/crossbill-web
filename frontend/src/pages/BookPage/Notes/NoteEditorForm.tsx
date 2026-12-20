@@ -3,6 +3,7 @@ import { useCreateNote, useUpdateNote } from '@/api/generated/notes/notes.ts';
 import { RHFTextField } from '@/components/inputs/RHFTextField.tsx';
 import { TagInput } from '@/components/inputs/TagInput.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { Autocomplete, Box, MenuItem, TextField, Typography } from '@mui/material';
@@ -85,6 +86,11 @@ export const NoteEditorForm = forwardRef<NoteEditorFormHandle, NoteEditorFormPro
     const { book } = useBookPage();
     const mutationErrorHandler = useMutationErrorHandler();
     const cache = useCacheEvents();
+    useRecordAnalyticsEventOnShow(
+      open
+        ? { name: 'note_editor_opened', book_id: book.id, note: note ? 'existing' : 'new' }
+        : null
+    );
 
     const chapterOptions: ChapterOption[] = book.chapters.map((chapter) => ({
       id: chapter.id,

@@ -10,6 +10,7 @@ import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
+import { recordAnalyticsEvent, useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx';
 import { tabularNums } from '@/theme/theme.ts';
@@ -61,6 +62,8 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     new Map()
   );
   const revealed = current !== null && revealedId === current.id;
+  const review = { book_id: bookId ?? null, review: 'review_page' } as const;
+  useRecordAnalyticsEventOnShow({ name: 'flashcard_review_opened', ...review });
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {
     if (!hasLeftReview(error)) queue.restore(flashcardId);
@@ -102,6 +105,9 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const rate = (rating: FlashcardReviewRequestRating) => {
     if (!current) return;
+    if (queue.position === queue.total) {
+      recordAnalyticsEvent({ name: 'flashcard_review_finished', ...review });
+    }
     // The finished screen retries the load itself, so a failure here is moot.
     loadCrossbillPinecone().catch(() => undefined);
     setRatings((rated) => new Map(rated).set(current.id, rating));

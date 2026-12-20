@@ -29,7 +29,7 @@ const sendIfConsented = async (queryClient: QueryClient, request: AnalyticsEvent
 };
 
 /** Records an Analytics Event, if the User has granted Analytics Consent, without waiting. */
-function recordAnalyticsEvent(event: AnalyticsEvent): void {
+export function recordAnalyticsEvent(event: AnalyticsEvent): void {
   const queryClient = consentQueryClient;
   if (queryClient === null) return;
   const request = {
@@ -38,6 +38,21 @@ function recordAnalyticsEvent(event: AnalyticsEvent): void {
     viewport: { width: window.innerWidth, height: window.innerHeight },
   };
   sendIfConsented(queryClient, request).catch(() => undefined);
+}
+
+/**
+ * Records `event` each time it comes on screen: on mount, and whenever it
+ * changes from null or from another event. Re-renders record nothing.
+ */
+export function useRecordAnalyticsEventOnShow(event: AnalyticsEvent | null): void {
+  const recorded = useRef<string | null>(null);
+
+  useEffect(() => {
+    const shown = event === null ? null : JSON.stringify(event);
+    if (shown === recorded.current) return;
+    recorded.current = shown;
+    if (event !== null) recordAnalyticsEvent(event);
+  }, [event]);
 }
 
 const bookIdOf = (params: object): number | null =>
