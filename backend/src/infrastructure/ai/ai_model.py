@@ -1,8 +1,10 @@
 from functools import lru_cache
 
+import pydantic_ai
+from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.google import GoogleModel
-from pydantic_ai.models.openai import Model, OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
@@ -13,6 +15,9 @@ from pydantic_ai.providers.openrouter import OpenRouterProvider
 from src.config import get_settings
 
 settings = get_settings()
+
+# The banner also starts a daily request to pydantic.dev for newer releases.
+pydantic_ai.BANNER_ENABLED = False
 
 
 def _get_model() -> Model:
