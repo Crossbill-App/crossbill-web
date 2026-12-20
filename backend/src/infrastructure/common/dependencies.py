@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, Final, TypeVar
+from typing import Any, TypeVar
 
 from fastapi import HTTPException, status
 
@@ -69,14 +69,16 @@ def require_embeddings_enabled(func: F) -> F:
     return wrapper  # type: ignore[return-value]
 
 
-ANALYTICS_DISABLED: Final = "Analytics is not enabled on this server"
+def require_analytics_enabled(func: F) -> F:
+    """Decorator that answers 403 Forbidden unless analytics is enabled on this server."""
 
-ANALYTICS_DISABLED_RESPONSES: Final[dict[int | str, dict[str, Any]]] = {
-    status.HTTP_403_FORBIDDEN: {"description": ANALYTICS_DISABLED}
-}
+    @wraps(func)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        if not is_analytics_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Analytics is not enabled on this server",
+            )
+        return await func(*args, **kwargs)
 
-
-async def require_analytics_enabled() -> None:
-    """Router dependency that answers 403 Forbidden unless analytics is enabled."""
-    if not is_analytics_enabled():
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ANALYTICS_DISABLED)
+    return wrapper  # type: ignore[return-value]

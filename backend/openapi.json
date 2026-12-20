@@ -5222,9 +5222,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Analytics is not enabled on this server"
           }
         },
         "security": [
@@ -5250,9 +5247,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Analytics is not enabled on this server"
           }
         },
         "security": [
@@ -5271,9 +5265,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "403": {
-            "description": "Analytics is not enabled on this server"
           }
         },
         "security": [

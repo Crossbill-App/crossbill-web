@@ -20,19 +20,11 @@ from src.domain.identity import User
 from src.infrastructure.analytics.schemas.analytics_consent_schemas import (
     AnalyticsConsentResponse,
 )
-from src.infrastructure.common.dependencies import (
-    ANALYTICS_DISABLED_RESPONSES,
-    require_analytics_enabled,
-)
+from src.infrastructure.common.dependencies import require_analytics_enabled
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.identity import get_current_user
 
-router = APIRouter(
-    prefix="/analytics",
-    tags=["analytics"],
-    dependencies=[Depends(require_analytics_enabled)],
-    responses=ANALYTICS_DISABLED_RESPONSES,
-)
+router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
 def _consent_to_schema(consent: AnalyticsConsent | None) -> AnalyticsConsentResponse:
@@ -40,6 +32,7 @@ def _consent_to_schema(consent: AnalyticsConsent | None) -> AnalyticsConsentResp
 
 
 @router.get("/consent", response_model=AnalyticsConsentResponse)
+@require_analytics_enabled
 async def get_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetAnalyticsConsentUseCase = Depends(
@@ -51,6 +44,7 @@ async def get_analytics_consent(
 
 
 @router.put("/consent", response_model=AnalyticsConsentResponse)
+@require_analytics_enabled
 async def grant_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GrantAnalyticsConsentUseCase = Depends(
@@ -62,6 +56,7 @@ async def grant_analytics_consent(
 
 
 @router.delete("/consent", status_code=status.HTTP_204_NO_CONTENT)
+@require_analytics_enabled
 async def withdraw_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: WithdrawAnalyticsConsentUseCase = Depends(

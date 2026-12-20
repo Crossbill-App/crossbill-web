@@ -64,7 +64,7 @@ export const getGetAnalyticsConsentQueryKey = () => {
 
 export const getGetAnalyticsConsentQueryOptions = <
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsConsent>>, TError, TData>>;
 }) => {
@@ -85,7 +85,7 @@ export const getGetAnalyticsConsentQueryOptions = <
 export type GetAnalyticsConsentQueryResult = NonNullable<
   Awaited<ReturnType<typeof getAnalyticsConsent>>
 >;
-export type GetAnalyticsConsentQueryError = void;
+export type GetAnalyticsConsentQueryError = unknown;
 
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
@@ -93,7 +93,7 @@ export type GetAnalyticsConsentQueryError = void;
  */
 export function useGetAnalyticsConsent<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options: {
     query: Partial<
@@ -116,7 +116,7 @@ export function useGetAnalyticsConsent<
  */
 export function useGetAnalyticsConsent<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -139,7 +139,7 @@ export function useGetAnalyticsConsent<
  */
 export function useGetAnalyticsConsent<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -154,7 +154,7 @@ export function useGetAnalyticsConsent<
  */
 export function useGetAnalyticsConsent<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -174,7 +174,7 @@ export function useGetAnalyticsConsent<
 
 export const getGetAnalyticsConsentSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAnalyticsConsent>>, TError, TData>
@@ -201,7 +201,7 @@ export const getGetAnalyticsConsentSuspenseQueryOptions = <
 export type GetAnalyticsConsentSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getAnalyticsConsent>>
 >;
-export type GetAnalyticsConsentSuspenseQueryError = void;
+export type GetAnalyticsConsentSuspenseQueryError = unknown;
 
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
@@ -209,7 +209,7 @@ export type GetAnalyticsConsentSuspenseQueryError = void;
  */
 export function useGetAnalyticsConsentSuspense<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options: {
     query: Partial<
@@ -224,7 +224,7 @@ export function useGetAnalyticsConsentSuspense<
  */
 export function useGetAnalyticsConsentSuspense<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -239,7 +239,7 @@ export function useGetAnalyticsConsentSuspense<
  */
 export function useGetAnalyticsConsentSuspense<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -254,7 +254,7 @@ export function useGetAnalyticsConsentSuspense<
  */
 export function useGetAnalyticsConsentSuspense<
   TData = Awaited<ReturnType<typeof getAnalyticsConsent>>,
-  TError = void,
+  TError = unknown,
 >(
   options?: {
     query?: Partial<
@@ -288,7 +288,7 @@ export const grantAnalyticsConsent = (signal?: AbortSignal) => {
 export const getGrantAnalyticsConsentMutationKey = () => ['grantAnalyticsConsent'] as const;
 
 export const getGrantAnalyticsConsentMutationOptions = <
-  TError = void,
+  TError = unknown,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -324,13 +324,13 @@ export type GrantAnalyticsConsentMutationResult = NonNullable<
   Awaited<ReturnType<typeof grantAnalyticsConsent>>
 >;
 
-export type GrantAnalyticsConsentMutationError = void;
+export type GrantAnalyticsConsentMutationError = unknown;
 
 /**
  * Grant the User's Analytics Consent. Granting it again keeps the time it was first granted.
  * @summary Grant Analytics Consent
  */
-export const useGrantAnalyticsConsent = <TError = void, TContext = unknown>(
+export const useGrantAnalyticsConsent = <TError = unknown, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof grantAnalyticsConsent>>,
@@ -354,7 +354,7 @@ export const withdrawAnalyticsConsent = (signal?: AbortSignal) => {
 export const getWithdrawAnalyticsConsentMutationKey = () => ['withdrawAnalyticsConsent'] as const;
 
 export const getWithdrawAnalyticsConsentMutationOptions = <
-  TError = void,
+  TError = unknown,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -390,13 +390,13 @@ export type WithdrawAnalyticsConsentMutationResult = NonNullable<
   Awaited<ReturnType<typeof withdrawAnalyticsConsent>>
 >;
 
-export type WithdrawAnalyticsConsentMutationError = void;
+export type WithdrawAnalyticsConsentMutationError = unknown;
 
 /**
  * Withdraw the User's Analytics Consent.
  * @summary Withdraw Analytics Consent
  */
-export const useWithdrawAnalyticsConsent = <TError = void, TContext = unknown>(
+export const useWithdrawAnalyticsConsent = <TError = unknown, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof withdrawAnalyticsConsent>>,
