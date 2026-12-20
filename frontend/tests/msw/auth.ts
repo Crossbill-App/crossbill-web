@@ -1,3 +1,4 @@
+import type { FeatureFlags } from '@/api/generated/model';
 import { http, HttpResponse } from 'msw';
 import { appSettings, aTokenResponse, aUser } from '../fixtures/auth';
 
@@ -8,18 +9,18 @@ export const authHandlers = [
   http.get('/api/v1/settings', () => HttpResponse.json(appSettings())),
 ];
 
-/** Settings with the embeddings feature flag forced on or off. */
-export const settingsWithEmbeddings = (enabled: boolean) =>
+const settingsWithFlags = (flags: Partial<FeatureFlags>) =>
   http.get('/api/v1/settings', () =>
-    HttpResponse.json(
-      appSettings({ feature_flags: { ai: false, embeddings: enabled, user_registrations: false } })
-    )
+    HttpResponse.json(appSettings({ feature_flags: { ...appSettings().feature_flags, ...flags } }))
   );
 
+/** Settings with the embeddings feature flag forced on or off. */
+export const settingsWithEmbeddings = (enabled: boolean) =>
+  settingsWithFlags({ embeddings: enabled });
+
 /** Settings with the AI feature flag forced on or off. */
-export const settingsWithAi = (enabled: boolean) =>
-  http.get('/api/v1/settings', () =>
-    HttpResponse.json(
-      appSettings({ feature_flags: { ai: enabled, embeddings: false, user_registrations: false } })
-    )
-  );
+export const settingsWithAi = (enabled: boolean) => settingsWithFlags({ ai: enabled });
+
+/** Settings with the analytics feature flag forced on or off. */
+export const settingsWithAnalytics = (enabled: boolean) =>
+  settingsWithFlags({ analytics: enabled });

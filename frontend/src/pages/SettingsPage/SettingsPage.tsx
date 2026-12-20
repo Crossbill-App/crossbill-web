@@ -1,6 +1,7 @@
 import { useUpdateMe } from '@/api/generated/users/users';
 import { FormErrorAlert } from '@/components/FormErrorAlert.tsx';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
+import { FeatureGate } from '@/components/features/FeatureGate.tsx';
 import { RHFTextField } from '@/components/inputs/RHFTextField.tsx';
 import { PageContainer } from '@/components/layout/Layouts.tsx';
 import { PageTitle } from '@/components/typography/PageTitle.tsx';
@@ -11,6 +12,7 @@ import { Box, Button, Typography } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AboutSection } from './AboutSection.tsx';
+import { AnalyticsSection } from './AnalyticsSection.tsx';
 import { EmbeddingBackfillSection } from './EmbeddingBackfillSection.tsx';
 import { HighlightLabelsSection } from './HighlightLabelsSection.tsx';
 
@@ -202,6 +204,10 @@ export const SettingsPage = () => {
       <EmbeddingFeature>
         <EmbeddingBackfillSection />
       </EmbeddingFeature>
+
+      <FeatureGate flag="analytics" value={true}>
+        <AnalyticsSection />
+      </FeatureGate>
 
       <AboutSection />
     </PageContainer>

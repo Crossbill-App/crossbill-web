@@ -28,6 +28,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             ai: false,
             embeddings: false,
             user_registrations: false,
+            analytics: false,
           },
           version: 'unknown',
         });

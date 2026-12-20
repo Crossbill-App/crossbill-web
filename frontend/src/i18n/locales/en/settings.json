@@ -48,6 +48,18 @@
     "nameFor": "Label for {{colour}}",
     "loadFailed": "Failed to load highlight labels."
   },
+  "analytics": {
+    "title": "Analytics",
+    "description": "Records which pages and features you open and when, and your screen size and browser. Nothing leaves this Crossbill instance.",
+    "switchLabel": "Record analytics",
+    "loadFailed": "Failed to load whether analytics is on.",
+    "grantFailed": "Failed to switch analytics on.",
+    "withdrawFailed": "Failed to switch analytics off.",
+    "withdrawConfirm": {
+      "message": "Switch analytics off? The analytics events recorded for you so far are deleted.",
+      "confirm": "Switch off"
+    }
+  },
   "about": {
     "title": "About",
     "version": "Version",

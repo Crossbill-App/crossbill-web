@@ -24,6 +24,7 @@ export const appSettings = (overrides: Partial<AppSettingsResponse> = {}): AppSe
     ai: false,
     embeddings: false,
     user_registrations: false,
+    analytics: false,
   },
   version: '1.2.3',
   ...overrides,
