@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from 'react';
 import { useResetOnChange } from './useResetOnChange';
 
 interface UseCommitOnBlurOptions {
@@ -6,6 +6,8 @@ interface UseCommitOnBlurOptions {
   saved: string;
   /** Called when the field is left carrying a value the server does not have. */
   onCommit: (value: string) => void;
+  /** Called when the reader enters the field, but not when focus returns with the window. */
+  onEnter?: () => void;
   /** Called when the field is left, changed or not. */
   onBlur?: () => void;
   /** Called when Escape reverts the field. */
@@ -25,7 +27,7 @@ export interface CommitOnBlurField {
     value: string;
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     onFocus: () => void;
-    onBlur: () => void;
+    onBlur: (event: FocusEvent<HTMLElement>) => void;
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   };
 }
@@ -39,6 +41,7 @@ export interface CommitOnBlurField {
 export const useCommitOnBlur = ({
   saved,
   onCommit,
+  onEnter,
   onBlur,
   onCancel,
   submitOnEnter = true,
@@ -47,6 +50,9 @@ export const useCommitOnBlur = ({
   // value is what is shown.
   const [draft, setDraft] = useState<string | null>(null);
   const isFocused = useRef(false);
+  // Leaving the window blurs the field but keeps it the active element, and
+  // coming back focuses it again: the reader never left it.
+  const blurredWithTheWindow = useRef(false);
   // The value last handed to `onCommit`, so leaving the field again before the
   // refetch lands does not save it twice — which for a create would mean two
   // records rather than one.
@@ -90,9 +96,12 @@ export const useCommitOnBlur = ({
       },
       onFocus: () => {
         isFocused.current = true;
+        if (!blurredWithTheWindow.current) onEnter?.();
+        blurredWithTheWindow.current = false;
       },
-      onBlur: () => {
+      onBlur: (event) => {
         isFocused.current = false;
+        blurredWithTheWindow.current = document.activeElement === event.currentTarget;
         if (cancelled.current) {
           cancelled.current = false;
         } else {

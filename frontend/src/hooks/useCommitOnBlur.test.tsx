@@ -4,8 +4,14 @@ import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
 /** A field over a server value, the way the gist and digest answers use it. */
-const Probe = ({ saved, onCommit }: { saved: string; onCommit: (value: string) => void }) => {
-  const field = useCommitOnBlur({ saved, onCommit });
+interface ProbeProps {
+  saved: string;
+  onCommit: (value: string) => void;
+  onEnter?: () => void;
+}
+
+const Probe = ({ saved, onCommit, onEnter }: ProbeProps) => {
+  const field = useCommitOnBlur({ saved, onCommit, onEnter });
 
   return (
     <>
@@ -84,4 +90,20 @@ test('Enter commits once, Escape reverts without committing', async () => {
   // The blur that follows Escape must not save the reverted text either.
   await userEvent.click(elsewhere);
   expect(onCommit).toHaveBeenCalledExactlyOnceWith('changed');
+});
+
+test('entering the field calls onEnter each time, but focus returning with the window does not', async () => {
+  const onEnter = vi.fn();
+  const screen = await render(<Probe saved="" onCommit={vi.fn()} onEnter={onEnter} />);
+  const field = screen.getByRole('textbox', { name: 'field' });
+
+  await userEvent.click(field);
+  await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }));
+  await userEvent.click(field);
+  // Leaving the window blurs the field but keeps it the active element, and
+  // coming back focuses it again.
+  field.element().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  field.element().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+  expect(onEnter).toHaveBeenCalledTimes(2);
 });

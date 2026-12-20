@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 
 import { AIChatMessageInput } from './aiChatSession/AIChatMessageInput.tsx';
 import { type AIChatMessage, AIChatMessageList } from './aiChatSession/AIChatMessageList.tsx';
@@ -12,6 +13,7 @@ import type { AIChatSessionVariant } from './aiChatSessionVariants.ts';
 interface AIChatSessionDialogProps {
   open: boolean;
   onClose: () => void;
+  bookId: number;
   chapterId: number;
   chapterName: string;
   variant: AIChatSessionVariant;
@@ -22,11 +24,22 @@ interface AIChatSessionDialogProps {
 export const AIChatSessionDialog = ({
   open,
   onClose,
+  bookId,
   chapterId,
   chapterName,
   variant,
   onSaveNote,
 }: AIChatSessionDialogProps) => {
+  useRecordAnalyticsEventOnShow(
+    open
+      ? {
+          name: 'ai_chat_session_opened',
+          book_id: bookId,
+          chapter_id: chapterId,
+          kind: variant.kind,
+        }
+      : null
+  );
   const title = <CommonDialogTitle>{variant.title(chapterName)}</CommonDialogTitle>;
 
   return (

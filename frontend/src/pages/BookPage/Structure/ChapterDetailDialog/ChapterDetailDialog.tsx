@@ -14,6 +14,7 @@ import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { useDialogHorizontalNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import type { UrlEntityDialogController } from '@/components/dialogs/useUrlEntityDialog.ts';
 import { RelatedContentStrip } from '@/components/search/RelatedContentSection.tsx';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { LinkedNotesSection } from '@/pages/BookPage/Notes/components/LinkedNotesSection.tsx';
 import { NoteEditorDialog } from '@/pages/BookPage/Notes/NoteEditorDialog';
 import { Box } from '@mui/material';
@@ -64,6 +65,11 @@ const ChapterDetailContent = ({
   onStartDiscussion,
 }: ChapterDetailContentProps) => {
   const { t } = useTranslation();
+  useRecordAnalyticsEventOnShow(
+    digestSummary
+      ? { name: 'chapter_digest_opened', book_id: bookId, chapter_id: chapter.id }
+      : null
+  );
 
   const { data: notesData } = useGetNotesForBookSuspense(bookId, {
     chapter_id: chapter.id,
@@ -216,6 +222,7 @@ export const ChapterDetailDialog = ({
       <AIChatSessionDialog
         open={quizOpen}
         onClose={() => setQuizOpen(false)}
+        bookId={bookId}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={QUIZ_VARIANT}
@@ -223,6 +230,7 @@ export const ChapterDetailDialog = ({
       <AIChatSessionDialog
         open={discussionOpen}
         onClose={() => setDiscussionOpen(false)}
+        bookId={bookId}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={DISCUSSION_VARIANT}

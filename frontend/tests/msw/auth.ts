@@ -9,7 +9,8 @@ export const authHandlers = [
   http.get('/api/v1/settings', () => HttpResponse.json(appSettings())),
 ];
 
-const settingsWithFlags = (flags: Partial<FeatureFlags>) =>
+/** Settings with the given feature flags forced on or off. */
+export const settingsWithFlags = (flags: Partial<FeatureFlags>) =>
   http.get('/api/v1/settings', () =>
     HttpResponse.json(appSettings({ feature_flags: { ...appSettings().feature_flags, ...flags } }))
   );

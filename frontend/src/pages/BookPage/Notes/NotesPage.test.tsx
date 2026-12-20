@@ -239,3 +239,24 @@ test('a book with no notes says so, and offers nothing to search or clear', asyn
   expect(screen.getByPlaceholder(NOTES_SEARCH_PLACEHOLDER).elements()).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Clear filters' }).elements()).toHaveLength(0);
 });
+
+test('a new Note opens with its title field focused', async () => {
+  worker.use(...aTwoNoteBook().handlers);
+  const screen = await renderApp({ path: '/book/1/notes' });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
+
+  await expect.element(screen.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+});
+
+test('deleting a Note asks first, with the delete button focused', async () => {
+  worker.use(...aTwoNoteBook().handlers);
+  const screen = await renderApp({ path: '/book/1/notes' });
+
+  await userEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Delete/ }));
+
+  await expect
+    .element(screen.getByRole('alertdialog').getByRole('button', { name: 'Delete' }))
+    .toHaveFocus();
+});

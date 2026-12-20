@@ -4,15 +4,30 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { AIChatSessionOpened } from './aIChatSessionOpened.ts';
+import type { ChapterDigestOpened } from './chapterDigestOpened.ts';
+import type { ChapterDigestQuestionAnswered } from './chapterDigestQuestionAnswered.ts';
 import type { FormFactor } from './formFactor.ts';
+import type { GistEditorOpened } from './gistEditorOpened.ts';
+import type { NoteEditorOpened } from './noteEditorOpened.ts';
 import type { PageViewed } from './pageViewed.ts';
+import type { ReviewFinished } from './reviewFinished.ts';
+import type { ReviewOpened } from './reviewOpened.ts';
 import type { Viewport } from './viewport.ts';
 
 /**
  * An Analytics Event and the screen the web app was shown on.
  */
 export interface AnalyticsEventRequest {
-  event: PageViewed;
+  event:
+    | PageViewed
+    | ChapterDigestOpened
+    | ChapterDigestQuestionAnswered
+    | AIChatSessionOpened
+    | NoteEditorOpened
+    | GistEditorOpened
+    | ReviewOpened
+    | ReviewFinished;
   /** The kind of screen, by the window's width */
   form_factor: FormFactor;
   viewport: Viewport;

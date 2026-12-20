@@ -7,6 +7,7 @@ const requestKey = (method: string, url: string | URL) =>
   `${method.toUpperCase()} ${new URL(url, window.location.href).href}`;
 
 let open = new Set<object>();
+let awaited = new Set<object>();
 
 /**
  * Only the current test's requests count: one an earlier test held on purpose
@@ -15,13 +16,13 @@ let open = new Set<object>();
  */
 export const startCountingForANewTest = () => {
   open = new Set();
+  awaited = new Set();
 };
 
-const opened = () => {
+const countedIn = (requests: Set<object>) => {
   const token = {};
-  const counted = open;
-  counted.add(token);
-  return () => counted.delete(token);
+  requests.add(token);
+  return () => requests.delete(token);
 };
 
 /** Aborted requests MSW has not picked up yet, by method and URL. */
@@ -64,12 +65,17 @@ export const trackOpenApiRequests = () => {
   XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body) {
     const key = apiRequests.get(this);
     if (key !== undefined) {
-      const close = opened();
+      const close = countedIn(open);
+      const settled = countedIn(awaited);
       let aborted = false;
       this.addEventListener('abort', () => (aborted = true), { once: true });
       this.addEventListener(
         'loadend',
-        () => (aborted ? openUntilMswTakesIt(key, close) : close()),
+        () => {
+          settled();
+          if (aborted) openUntilMswTakesIt(key, close);
+          else close();
+        },
         { once: true }
       );
     }
@@ -82,11 +88,14 @@ export const trackOpenApiRequests = () => {
     if (!isApi(url)) return realFetch(input, init);
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-    const answered = opened();
+    const close = countedIn(open);
+    const settled = countedIn(awaited);
     const request = realFetch(input, init);
-    void request.then(answered, () =>
-      signal?.aborted ? openUntilMswTakesIt(requestKey(method, url), answered) : answered()
-    );
+    void request
+      .finally(settled)
+      .then(close, () =>
+        signal?.aborted ? openUntilMswTakesIt(requestKey(method, url), close) : close()
+      );
     return request;
   };
 };
@@ -99,7 +108,7 @@ export const trackMswRequests = (worker: SetupWorker) => {
   const handling = new Map<string, () => void>();
   worker.events.on('request:start', ({ request, requestId }) => {
     if (!isApi(request.url)) return;
-    handling.set(requestId, opened());
+    handling.set(requestId, countedIn(open));
     abortedAwaitingMsw.get(requestKey(request.method, request.url))?.shift()?.();
   });
   worker.events.on('request:end', ({ requestId }) => {
@@ -109,3 +118,6 @@ export const trackMswRequests = (worker: SetupWorker) => {
 };
 
 export const openApiRequests = () => open.size;
+
+/** The `/api/` requests the page has sent and still waits on: not answered, not aborted. */
+export const awaitedApiRequests = () => awaited.size;

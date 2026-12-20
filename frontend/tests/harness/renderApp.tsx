@@ -5,6 +5,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserHistory, createRouter } from '@tanstack/react-router';
+import { StrictMode } from 'react';
 import { render } from 'vitest-browser-react';
 import { pendingQueryClients } from './pendingQueryClients';
 
@@ -27,7 +28,8 @@ const createTestQueryClient = () =>
 
 /**
  * Renders the whole app at `path`: the real route tree, the real auth gate and
- * the same providers `src/main.tsx` mounts, over a fresh QueryClient.
+ * the same providers `src/main.tsx` mounts, StrictMode among them, over a fresh
+ * QueryClient.
  *
  * Real browser history rather than a memory history, because dialogs close
  * themselves with `window.history.back()` (see `useUrlEntityDialog`); a memory
@@ -45,14 +47,16 @@ export async function renderApp({ path }: RenderAppOptions) {
   });
 
   const screen = await render(
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <SnackbarProvider>
-          <RouterProvider router={router} />
-        </SnackbarProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          <SnackbarProvider>
+            <RouterProvider router={router} />
+          </SnackbarProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </StrictMode>
   );
 
   return Object.assign(screen, { queryClient, router });

@@ -1,12 +1,18 @@
 import type { DueFlashcard, FlashcardReviewRequestRating } from '@/api/generated/model';
-import { aBookDetails } from '@tests/fixtures/book';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { ratingButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
+import {
+  doneButton,
+  openFlashcardsPage,
+  ratingButton,
+  reviewButton,
+  reviewDialog,
+  showAnswer,
+  startReview,
+} from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
-import { bookApi } from '@tests/msw/bookApi';
-import { reviewApi } from '@tests/msw/reviewApi';
+import { failingFlashcardReviews } from '@tests/msw/reviewApi';
 import { worker } from '@tests/msw/worker';
 import { range } from 'lodash';
 import { http, HttpResponse } from 'msw';
@@ -27,21 +33,6 @@ const flashcardsNumbered = (count: number, overrides: Partial<DueFlashcard> = {}
       ...overrides,
     })
   );
-
-const openFlashcardsPage = async (flashcards: DueFlashcard[]) => {
-  const api = reviewApi({ flashcards });
-  worker.use(...api.handlers, ...bookApi({ book: aBookDetails({ id: 1 }) }).handlers);
-  const screen = await renderApp({ path: '/book/1/flashcards' });
-  return { screen, state: api.state };
-};
-
-const reviewButton = (screen: Screen) => screen.getByRole('button', { name: /^Review/ });
-
-const startReview = async (flashcards: DueFlashcard[]) => {
-  const review = await openFlashcardsPage(flashcards);
-  await userEvent.click(reviewButton(review.screen));
-  return review;
-};
 
 const expectFlashcardShown = async (screen: Screen, flashcard: DueFlashcard) => {
   await expect.element(screen.getByText(flashcard.question)).toBeVisible();
@@ -164,11 +155,7 @@ test('a rating key does nothing before the answer is shown', async () => {
 
 test('a rating that fails to save keeps the flashcard on screen', async () => {
   const { screen } = await startReview([FIRST, SECOND]);
-  worker.use(
-    http.post('/api/v1/flashcards/:flashcardId/reviews', () =>
-      HttpResponse.json(null, { status: 500 })
-    )
-  );
+  worker.use(failingFlashcardReviews(500));
   await expectFlashcardShown(screen, FIRST);
 
   await showAnswer(screen);
@@ -181,11 +168,7 @@ test('a rating that fails to save keeps the flashcard on screen', async () => {
 
 test('a flashcard that left review elsewhere leaves the queue when rated', async () => {
   const { screen } = await startReview([FIRST, SECOND]);
-  worker.use(
-    http.post('/api/v1/flashcards/:flashcardId/reviews', () =>
-      HttpResponse.json(null, { status: 409 })
-    )
-  );
+  worker.use(failingFlashcardReviews(409));
   await expectFlashcardShown(screen, FIRST);
 
   await showAnswer(screen);
@@ -299,7 +282,7 @@ test('rating the last flashcard shows the done state, and Done closes the review
   await userEvent.click(ratingButton(screen, 'Good'));
   await expectAllCaughtUp(screen);
 
-  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Done' }));
+  await userEvent.click(doneButton(screen));
 
   await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
   await expect.element(reviewButton(screen)).not.toBeInTheDocument();
@@ -334,13 +317,7 @@ test('the finished review counts how often each rating was given', async () => {
 
 test('a rating that fails to save is not counted in the finished review', async () => {
   const { screen } = await startReview([FIRST, SECOND]);
-  worker.use(
-    http.post(
-      '/api/v1/flashcards/:flashcardId/reviews',
-      () => HttpResponse.json(null, { status: 409 }),
-      { once: true }
-    )
-  );
+  worker.use(failingFlashcardReviews(409, { once: true }));
   await expectFlashcardShown(screen, FIRST);
   await showAnswer(screen);
   await userEvent.click(ratingButton(screen, 'Easy'));

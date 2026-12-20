@@ -1,5 +1,6 @@
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { CloseIcon } from '@/theme/Icons.tsx';
+import { focusOnMount } from '@/utils/focusOnMount.ts';
 import { Box, IconButton, TextField, type SxProps, type Theme } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,7 @@ export const SearchBar = ({
     <Box>
       <TextField
         fullWidth
-        autoFocus={autoFocus}
+        inputRef={autoFocus ? focusOnMount : undefined}
         placeholder={placeholder ?? t('common.placeholders.search')}
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}

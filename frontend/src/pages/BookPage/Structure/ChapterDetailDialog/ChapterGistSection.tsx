@@ -6,6 +6,7 @@ import { useCommitOnBlur } from '@/hooks/useCommitOnBlur.ts';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
+import { recordAnalyticsEvent } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { GistHelperText } from '@/pages/BookPage/Notes/GistHelperText.tsx';
@@ -65,6 +66,8 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
       saveStatus.saving();
       save(body);
     },
+    onEnter: () =>
+      recordAnalyticsEvent({ name: 'gist_editor_opened', book_id: book.id, chapter_id: chapterId }),
     onBlur: () => setIsEditing(false),
     onCancel: () => setIsEditing(false),
   });

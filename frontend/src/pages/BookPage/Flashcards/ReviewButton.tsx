@@ -18,7 +18,12 @@ export const ReviewButton = ({ bookId }: { bookId: number }) => {
           {t('review.actions.open', { count: dueCount })}
         </Button>
       )}
-      {isReviewing && <ReviewDialog bookId={bookId} onClose={() => setIsReviewing(false)} />}
+      {isReviewing && (
+        <ReviewDialog
+          openedFrom={{ page: 'flashcards_page', bookId }}
+          onClose={() => setIsReviewing(false)}
+        />
+      )}
     </>
   );
 };

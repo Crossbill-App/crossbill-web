@@ -1,4 +1,6 @@
 import {
+  getRecordFlashcardReviewMutationKey,
+  getSetFlashcardStatusMutationKey,
   useRecordFlashcardReview,
   useSetFlashcardStatus,
 } from '@/api/generated/flashcards/flashcards.ts';
@@ -10,10 +12,12 @@ import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx';
 import { tabularNums } from '@/theme/theme.ts';
 import { Alert, Box, Button, Typography } from '@mui/material';
+import { useIsMutating } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,13 +46,16 @@ const AllCaughtUp = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
+/** Where a Review was opened: a Book's flashcards page reviews that Book, the landing page every Book. */
+type ReviewOpenedFrom = { page: 'flashcards_page'; bookId: number } | { page: 'landing_page' };
+
 interface ReviewDialogProps {
-  /** Only this book's due flashcards; every book's when left out. */
-  bookId?: number;
+  openedFrom: ReviewOpenedFrom;
   onClose: () => void;
 }
 
-export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
+export const ReviewDialog = ({ openedFrom, onClose }: ReviewDialogProps) => {
+  const bookId = openedFrom.page === 'flashcards_page' ? openedFrom.bookId : undefined;
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const mutationErrorHandler = useMutationErrorHandler();
@@ -61,6 +68,16 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     new Map()
   );
   const revealed = current !== null && revealedId === current.id;
+  const review = { opened_from: openedFrom.page, book_id: bookId ?? null };
+  useRecordAnalyticsEventOnShow({ name: 'review_opened', ...review });
+  // A card leaves the queue before its rating or suspend is answered, so the
+  // finished screen counts once none is in flight, and never when nothing was due.
+  const settling =
+    useIsMutating({ mutationKey: getRecordFlashcardReviewMutationKey() }) +
+    useIsMutating({ mutationKey: getSetFlashcardStatusMutationKey() });
+  const [finished, setFinished] = useState(false);
+  if (queue.isDone && queue.position > 1 && settling === 0 && !finished) setFinished(true);
+  useRecordAnalyticsEventOnShow(finished ? { name: 'review_finished', ...review } : null);
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {
     if (!hasLeftReview(error)) queue.restore(flashcardId);

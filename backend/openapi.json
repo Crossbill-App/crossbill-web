@@ -5383,6 +5383,48 @@
   },
   "components": {
     "schemas": {
+      "AIChatSessionKind": {
+        "type": "string",
+        "enum": [
+          "quiz",
+          "discussion"
+        ],
+        "title": "AIChatSessionKind",
+        "description": "Which flow an AI Chat Session follows."
+      },
+      "AIChatSessionOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "ai_chat_session_opened",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AIChatSessionKind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name",
+          "kind"
+        ],
+        "title": "AIChatSessionOpened",
+        "description": "The screen of an AI Chat Session about a Chapter was opened."
+      },
       "ActivityBook": {
         "properties": {
           "id": {
@@ -5466,13 +5508,41 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PageViewed"
+              },
+              {
+                "$ref": "#/components/schemas/ChapterDigestOpened"
+              },
+              {
+                "$ref": "#/components/schemas/ChapterDigestQuestionAnswered"
+              },
+              {
+                "$ref": "#/components/schemas/AIChatSessionOpened"
+              },
+              {
+                "$ref": "#/components/schemas/NoteEditorOpened"
+              },
+              {
+                "$ref": "#/components/schemas/GistEditorOpened"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewOpened"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewFinished"
               }
             ],
             "title": "Event",
             "discriminator": {
               "propertyName": "name",
               "mapping": {
-                "page_viewed": "#/components/schemas/PageViewed"
+                "ai_chat_session_opened": "#/components/schemas/AIChatSessionOpened",
+                "chapter_digest_opened": "#/components/schemas/ChapterDigestOpened",
+                "chapter_digest_question_answered": "#/components/schemas/ChapterDigestQuestionAnswered",
+                "gist_editor_opened": "#/components/schemas/GistEditorOpened",
+                "note_editor_opened": "#/components/schemas/NoteEditorOpened",
+                "page_viewed": "#/components/schemas/PageViewed",
+                "review_finished": "#/components/schemas/ReviewFinished",
+                "review_opened": "#/components/schemas/ReviewOpened"
               }
             }
           },
@@ -6691,6 +6761,64 @@
         ],
         "title": "ChapterContentResponse",
         "description": "Response schema for chapter content."
+      },
+      "ChapterDigestOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "chapter_digest_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "ChapterDigestOpened",
+        "description": "The Chapter Digest of one Chapter was shown."
+      },
+      "ChapterDigestQuestionAnswered": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "chapter_digest_question_answered",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "ChapterDigestQuestionAnswered",
+        "description": "An answer to one of a Chapter Digest's questions was saved."
       },
       "ChapterDigestResponse": {
         "properties": {
@@ -8408,6 +8536,35 @@
         "title": "FormFactor",
         "description": "The kind of screen the web app was shown on, by the width of its window."
       },
+      "GistEditorOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "gist_editor_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "GistEditorOpened",
+        "description": "The inline editor of a Chapter's gist Note was opened."
+      },
       "GlobalHighlightLabel": {
         "properties": {
           "color": {
@@ -9715,6 +9872,38 @@
         "title": "NoteCreateResponse",
         "description": "Schema for note creation response."
       },
+      "NoteEditorOpened": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "const": "note_editor_opened",
+            "title": "Name"
+          },
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id"
+          },
+          "note": {
+            "type": "string",
+            "enum": [
+              "new",
+              "existing"
+            ],
+            "title": "Note",
+            "description": "Whether the Note is new"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "book_id",
+          "note"
+        ],
+        "title": "NoteEditorOpened",
+        "description": "The Note editor was opened, on a new Note or an existing one."
+      },
       "NoteFlashcardCreateRequest": {
         "properties": {
           "question": {
@@ -10945,6 +11134,86 @@
         "type": "object",
         "title": "RefreshTokenRequest",
         "description": "Request body for refresh token (used by plugins)."
+      },
+      "ReviewFinished": {
+        "properties": {
+          "opened_from": {
+            "type": "string",
+            "enum": [
+              "flashcards_page",
+              "landing_page"
+            ],
+            "title": "Opened From",
+            "description": "Where the Review was opened: a Book's flashcards page, or the landing page"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "name": {
+            "type": "string",
+            "const": "review_finished",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opened_from",
+          "book_id",
+          "name"
+        ],
+        "title": "ReviewFinished",
+        "description": "A Review showed its finished screen: no Due Flashcard was left in it."
+      },
+      "ReviewOpened": {
+        "properties": {
+          "opened_from": {
+            "type": "string",
+            "enum": [
+              "flashcards_page",
+              "landing_page"
+            ],
+            "title": "Opened From",
+            "description": "Where the Review was opened: a Book's flashcards page, or the landing page"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "name": {
+            "type": "string",
+            "const": "review_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opened_from",
+          "book_id",
+          "name"
+        ],
+        "title": "ReviewOpened",
+        "description": "A Review of Due Flashcards was opened."
       },
       "SearchBookRef": {
         "properties": {

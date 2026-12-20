@@ -123,3 +123,9 @@ export const reviewApi = ({ flashcards }: { flashcards: DueFlashcard[] }) => {
 
   return { handlers, state };
 };
+
+/** Answers Flashcard Reviews with `status`: every one, or with `once` the next. */
+export const failingFlashcardReviews = (status: number, { once = false } = {}) =>
+  http.post('/api/v1/flashcards/:flashcardId/reviews', () => HttpResponse.json(null, { status }), {
+    once,
+  });
