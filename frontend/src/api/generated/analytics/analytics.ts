@@ -27,7 +27,11 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 
-import type { AnalyticsConsentResponse } from '../model';
+import type {
+  AnalyticsConsentResponse,
+  AnalyticsEventRequest,
+  HTTPValidationError,
+} from '../model';
 
 import { axiosInstance } from '../../axios-instance.ts';
 
@@ -344,7 +348,7 @@ export const useGrantAnalyticsConsent = <TError = unknown, TContext = unknown>(
   return useMutation(getGrantAnalyticsConsentMutationOptions(options), queryClient);
 };
 /**
- * Withdraw the User's Analytics Consent.
+ * Withdraw the User's Analytics Consent, deleting their Analytics Events.
  * @summary Withdraw Analytics Consent
  */
 export const withdrawAnalyticsConsent = (signal?: AbortSignal) => {
@@ -393,7 +397,7 @@ export type WithdrawAnalyticsConsentMutationResult = NonNullable<
 export type WithdrawAnalyticsConsentMutationError = unknown;
 
 /**
- * Withdraw the User's Analytics Consent.
+ * Withdraw the User's Analytics Consent, deleting their Analytics Events.
  * @summary Withdraw Analytics Consent
  */
 export const useWithdrawAnalyticsConsent = <TError = unknown, TContext = unknown>(
@@ -413,4 +417,87 @@ export const useWithdrawAnalyticsConsent = <TError = unknown, TContext = unknown
   TContext
 > => {
   return useMutation(getWithdrawAnalyticsConsentMutationOptions(options), queryClient);
+};
+/**
+ * Record an Analytics Event, at the time it is received and with the request's User-Agent.
+ * @summary Record Analytics Event
+ */
+export const recordAnalyticsEvent = (
+  analyticsEventRequest: AnalyticsEventRequest,
+  signal?: AbortSignal
+) => {
+  return axiosInstance<void>({
+    url: `/api/v1/analytics/events`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: analyticsEventRequest,
+    signal,
+  });
+};
+
+export const getRecordAnalyticsEventMutationKey = () => ['recordAnalyticsEvent'] as const;
+
+export const getRecordAnalyticsEventMutationOptions = <
+  TError = void | HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordAnalyticsEvent>>,
+    TError,
+    RecordAnalyticsEventMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordAnalyticsEvent>>,
+  TError,
+  RecordAnalyticsEventMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordAnalyticsEventMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordAnalyticsEvent>>,
+    RecordAnalyticsEventMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recordAnalyticsEvent(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordAnalyticsEventMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordAnalyticsEvent>>
+>;
+export type RecordAnalyticsEventMutationBody = AnalyticsEventRequest;
+export type RecordAnalyticsEventMutationError = void | HTTPValidationError;
+export type RecordAnalyticsEventMutationVariables = { data: AnalyticsEventRequest };
+
+/**
+ * Record an Analytics Event, at the time it is received and with the request's User-Agent.
+ * @summary Record Analytics Event
+ */
+export const useRecordAnalyticsEvent = <TError = void | HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordAnalyticsEvent>>,
+      TError,
+      RecordAnalyticsEventMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordAnalyticsEvent>>,
+  TError,
+  RecordAnalyticsEventMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordAnalyticsEventMutationOptions(options), queryClient);
 };

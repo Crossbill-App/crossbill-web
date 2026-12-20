@@ -7,15 +7,9 @@ from httpx import AsyncClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config import get_settings
 from src.models import AnalyticsConsent, User
 
 CONSENT_URL = "/api/v1/analytics/consent"
-
-
-@pytest.fixture
-def analytics_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(get_settings(), "ANALYTICS_ENABLED", True)
 
 
 async def consent_rows(db_session: AsyncSession, user_id: int) -> int:

@@ -718,6 +718,12 @@ def job_queue(client: AsyncClient) -> FakeJobQueue:
 
 
 @pytest.fixture
+def analytics_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switch analytics on for the instance."""
+    monkeypatch.setattr(get_settings(), "ANALYTICS_ENABLED", True)
+
+
+@pytest.fixture
 async def other_user(db_session: AsyncSession) -> User:
     """A second account, for user-isolation cases."""
     user = User(id=OTHER_USER_ID, email="other@test.com")

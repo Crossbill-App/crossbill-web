@@ -63,5 +63,5 @@ async def withdraw_analytics_consent(
         inject_use_case(container.analytics.withdraw_analytics_consent_use_case)
     ),
 ) -> None:
-    """Withdraw the User's Analytics Consent."""
+    """Withdraw the User's Analytics Consent, deleting their Analytics Events."""
     await use_case.withdraw(current_user.id)

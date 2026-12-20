@@ -1,10 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import { AppBar } from '@/components/layout/AppBar';
 import { PullToRefresh } from '@/components/layout/PullToRefresh';
+import { useAnalyticsRecording } from '@/lib/analytics';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Outlet, createRootRoute, useLocation } from '@tanstack/react-router';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { SettingsProvider, useSettings } from '../context/SettingsContext';
+
+function AnalyticsRecording() {
+  useAnalyticsRecording();
+  return null;
+}
 
 function AuthenticatedRoutes() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -41,6 +47,7 @@ function AuthenticatedRoutes() {
 
   return (
     <PullToRefresh>
+      {isAuthenticated && <AnalyticsRecording />}
       {!isPublicPage && <AppBar />}
       <Outlet />
     </PullToRefresh>
