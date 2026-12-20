@@ -15,7 +15,7 @@ from src.core import container
 from src.domain.identity import User
 from src.domain.reflection.entities.book_reflection import BookReflection as BookReflectionEntity
 from src.infrastructure.common.di import inject_use_case
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reflection.schemas import (
     BookReflectionResponse,
     BookReflectionUpdateRequest,

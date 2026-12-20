@@ -12,7 +12,7 @@ from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas.response_wrappers import CollectionResponse
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.routers.reader_clock import reader_timezone
 from src.infrastructure.reading.schemas import HighlightLabel, RecentCapture
 

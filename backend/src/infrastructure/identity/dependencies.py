@@ -8,7 +8,7 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 
 from src.application.identity.queries.get_user_by_id_use_case import GetUserByIdUseCase
-from src.database import DatabaseSession
+from src.core import container
 from src.domain.common.exceptions import AuthenticationError
 from src.domain.identity.entities.user import User
 from src.domain.identity.exceptions import UserNotFoundError
@@ -20,14 +20,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 _CREDENTIALS_ERROR = "Could not validate credentials"
 
 
-async def _user_by_id_use_case(db: DatabaseSession) -> GetUserByIdUseCase:
-    # Imported per call: src.core builds the containers, which import this package.
-    from src.core import container  # noqa: PLC0415
-
-    return await inject_use_case(container.identity.get_user_by_id_use_case)(db)
-
-
-UserByIdUseCase = Annotated[GetUserByIdUseCase, Depends(_user_by_id_use_case)]
+UserByIdUseCase = Annotated[
+    GetUserByIdUseCase, Depends(inject_use_case(container.identity.get_user_by_id_use_case))
+]
 
 
 @dataclass(frozen=True)

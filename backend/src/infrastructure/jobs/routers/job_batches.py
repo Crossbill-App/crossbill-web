@@ -19,7 +19,7 @@ from src.domain.identity import User
 from src.domain.jobs.entities.job_batch import JobBatchType
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.jobs.schemas.job_batch_schemas import (
     JobBatchResponse,
     batch_to_response,

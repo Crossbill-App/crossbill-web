@@ -41,8 +41,11 @@ from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
-from src.infrastructure.identity import AuthenticatedCaller, get_authenticated_caller
-from src.infrastructure.identity.dependencies import get_current_user
+from src.infrastructure.identity.dependencies import (
+    AuthenticatedCaller,
+    get_authenticated_caller,
+    get_current_user,
+)
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.dependencies import PublicationReader
 from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
