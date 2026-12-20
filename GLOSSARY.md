@@ -382,9 +382,17 @@ meaning as Anki's _suspend_; Anki's _bury_ (hide until tomorrow) has no
 counterpart here.
 _Avoid_: buried, archived, disabled
 
+**Review**:
+One pass through Due Flashcards, from opening them to the finished screen,
+which shows once none is left: each rated, suspended or deleted. Each rating in
+it is a Flashcard Review. On the web a Review is of one book's Due Flashcards,
+opened on its flashcards page, or of every book's, opened on the landing page.
+_Avoid_: review session, study session, round, flashcard review (that is one
+rating)
+
 **Session-Start Review**:
-The review of a book's Due Flashcards that opens a Reading Session, in any
-reader. Switched on per book.
+The kind of Review that opens a Reading Session: of the book's Due
+Flashcards, in any reader. Switched on per book.
 _Avoid_: warm-up, recap
 
 **AI Chat Session**:

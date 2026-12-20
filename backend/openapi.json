@@ -5522,10 +5522,10 @@
                 "$ref": "#/components/schemas/NoteEditorOpened"
               },
               {
-                "$ref": "#/components/schemas/FlashcardReviewOpened"
+                "$ref": "#/components/schemas/ReviewOpened"
               },
               {
-                "$ref": "#/components/schemas/FlashcardReviewFinished"
+                "$ref": "#/components/schemas/ReviewFinished"
               }
             ],
             "title": "Event",
@@ -5535,10 +5535,10 @@
                 "ai_chat_session_opened": "#/components/schemas/AIChatSessionOpened",
                 "chapter_digest_opened": "#/components/schemas/ChapterDigestOpened",
                 "chapter_digest_question_answered": "#/components/schemas/ChapterDigestQuestionAnswered",
-                "flashcard_review_finished": "#/components/schemas/FlashcardReviewFinished",
-                "flashcard_review_opened": "#/components/schemas/FlashcardReviewOpened",
                 "note_editor_opened": "#/components/schemas/NoteEditorOpened",
-                "page_viewed": "#/components/schemas/PageViewed"
+                "page_viewed": "#/components/schemas/PageViewed",
+                "review_finished": "#/components/schemas/ReviewFinished",
+                "review_opened": "#/components/schemas/ReviewOpened"
               }
             }
           },
@@ -8264,80 +8264,6 @@
         ],
         "title": "FlashcardCreateResponse",
         "description": "Schema for flashcard creation response."
-      },
-      "FlashcardReviewFinished": {
-        "properties": {
-          "book_id": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Book Id",
-            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
-          },
-          "review": {
-            "type": "string",
-            "const": "review_page",
-            "title": "Review",
-            "description": "Which review it is"
-          },
-          "name": {
-            "type": "string",
-            "const": "flashcard_review_finished",
-            "title": "Name"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "book_id",
-          "review",
-          "name"
-        ],
-        "title": "FlashcardReviewFinished",
-        "description": "The last Due Flashcard of a review was rated."
-      },
-      "FlashcardReviewOpened": {
-        "properties": {
-          "book_id": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Book Id",
-            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
-          },
-          "review": {
-            "type": "string",
-            "const": "review_page",
-            "title": "Review",
-            "description": "Which review it is"
-          },
-          "name": {
-            "type": "string",
-            "const": "flashcard_review_opened",
-            "title": "Name"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "book_id",
-          "review",
-          "name"
-        ],
-        "title": "FlashcardReviewOpened",
-        "description": "A review of Due Flashcards was opened."
       },
       "FlashcardReviewRequest": {
         "properties": {
@@ -11175,6 +11101,86 @@
         "type": "object",
         "title": "RefreshTokenRequest",
         "description": "Request body for refresh token (used by plugins)."
+      },
+      "ReviewFinished": {
+        "properties": {
+          "opened_from": {
+            "type": "string",
+            "enum": [
+              "flashcards_page",
+              "landing_page"
+            ],
+            "title": "Opened From",
+            "description": "Where the Review was opened: a Book's flashcards page, or the landing page"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "name": {
+            "type": "string",
+            "const": "review_finished",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opened_from",
+          "book_id",
+          "name"
+        ],
+        "title": "ReviewFinished",
+        "description": "A Review showed its finished screen: no Due Flashcard was left in it."
+      },
+      "ReviewOpened": {
+        "properties": {
+          "opened_from": {
+            "type": "string",
+            "enum": [
+              "flashcards_page",
+              "landing_page"
+            ],
+            "title": "Opened From",
+            "description": "Where the Review was opened: a Book's flashcards page, or the landing page"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "name": {
+            "type": "string",
+            "const": "review_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opened_from",
+          "book_id",
+          "name"
+        ],
+        "title": "ReviewOpened",
+        "description": "A Review of Due Flashcards was opened."
       },
       "SearchBookRef": {
         "properties": {

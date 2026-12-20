@@ -7,11 +7,11 @@
 import type { AIChatSessionOpened } from './aIChatSessionOpened.ts';
 import type { ChapterDigestOpened } from './chapterDigestOpened.ts';
 import type { ChapterDigestQuestionAnswered } from './chapterDigestQuestionAnswered.ts';
-import type { FlashcardReviewFinished } from './flashcardReviewFinished.ts';
-import type { FlashcardReviewOpened } from './flashcardReviewOpened.ts';
 import type { FormFactor } from './formFactor.ts';
 import type { NoteEditorOpened } from './noteEditorOpened.ts';
 import type { PageViewed } from './pageViewed.ts';
+import type { ReviewFinished } from './reviewFinished.ts';
+import type { ReviewOpened } from './reviewOpened.ts';
 import type { Viewport } from './viewport.ts';
 
 /**
@@ -24,8 +24,8 @@ export interface AnalyticsEventRequest {
     | ChapterDigestQuestionAnswered
     | AIChatSessionOpened
     | NoteEditorOpened
-    | FlashcardReviewOpened
-    | FlashcardReviewFinished;
+    | ReviewOpened
+    | ReviewFinished;
   /** The kind of screen, by the window's width */
   form_factor: FormFactor;
   viewport: Viewport;

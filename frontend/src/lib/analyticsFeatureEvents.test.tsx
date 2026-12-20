@@ -1,14 +1,17 @@
 import type { FeatureFlags } from '@/api/generated/model';
-import { aBookDetails, aChapter } from '@tests/fixtures/book';
+import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
+import { aBookCard, aBookDetails, aChapter } from '@tests/fixtures/book';
 import { aChapterDigest, aDigestQuestion } from '@tests/fixtures/digest';
 import { aNote } from '@tests/fixtures/notes';
 import { aDueFlashcard } from '@tests/fixtures/review';
+import { deleteFromFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { ratingButton, reviewButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterEveryRequestAnswered } from '@tests/harness/settle';
 import { analyticsApi } from '@tests/msw/analyticsApi';
 import { settingsWithFlags } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
+import { libraryApi } from '@tests/msw/libraryApi';
 import { reviewApi } from '@tests/msw/reviewApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -38,6 +41,13 @@ const recordingAnalytics = ({ flags = {}, consented = true }: Analytics = {}) =>
 
 const featureEvents = (api: ReturnType<typeof analyticsApi>) =>
   api.state.events.map(({ event }) => event).filter(({ name }) => name !== 'page_viewed');
+
+/** Waits for the events to arrive, then for every request, so a later duplicate would show. */
+const expectFeatureEvents = async (api: ReturnType<typeof analyticsApi>, expected: object[]) => {
+  await expect.poll(() => featureEvents(api)).toEqual(expected);
+  await afterEveryRequestAnswered();
+  expect(featureEvents(api)).toEqual(expected);
+};
 
 interface ChapterDialog {
   withDigest?: boolean;
@@ -79,16 +89,14 @@ test('opening a Chapter Digest records one chapter digest opened event', async (
   const api = recordingAnalytics();
   await openChapterDialog();
 
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([digestOpened]);
+  await expectFeatureEvents(api, [digestOpened]);
 });
 
 test('a Chapter with no Chapter Digest records no chapter digest opened event', async () => {
   const api = recordingAnalytics();
   await openChapterDialog({ withDigest: false });
 
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([]);
+  await expectFeatureEvents(api, []);
 });
 
 test('saving a digest answer records one answered event, without the answer', async () => {
@@ -97,8 +105,7 @@ test('saving a digest answer records one answered event, without the answer', as
 
   await answerTheQuestion(screen);
 
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
+  await expectFeatureEvents(api, [
     digestOpened,
     { name: 'chapter_digest_question_answered', book_id: BOOK_ID, chapter_id: CHAPTER.id },
   ]);
@@ -113,8 +120,7 @@ test('clearing a digest answer records no answered event', async () => {
   await userEvent.tab();
 
   await expect.element(screen.getByText('Saved')).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([digestOpened]);
+  await expectFeatureEvents(api, [digestOpened]);
 });
 
 test('a digest answer that fails to save records no answered event', async () => {
@@ -129,8 +135,7 @@ test('a digest answer that fails to save records no answered event', async () =>
   await answerTheQuestion(screen);
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([digestOpened]);
+  await expectFeatureEvents(api, [digestOpened]);
 });
 
 test.each([
@@ -143,8 +148,7 @@ test.each([
   await userEvent.click(dialog.getByRole('button', { name: button }));
 
   await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
+  await expectFeatureEvents(api, [
     digestOpened,
     { name: 'ai_chat_session_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id, kind },
   ]);
@@ -169,10 +173,7 @@ test('adding a Note records one Note editor opened event for a new Note', async 
   await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
 
   await expect.element(screen.getByRole('textbox', { name: 'Title' })).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
-    { name: 'note_editor_opened', book_id: BOOK_ID, note: 'new' },
-  ]);
+  await expectFeatureEvents(api, [{ name: 'note_editor_opened', book_id: BOOK_ID, note: 'new' }]);
 });
 
 test('editing a Note records one Note editor opened event for an existing Note, without its body', async () => {
@@ -185,26 +186,27 @@ test('editing a Note records one Note editor opened event for an existing Note, 
   await expect
     .element(screen.getByRole('textbox', { name: 'Title' }))
     .toHaveValue('Analytical Engine');
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
+  await expectFeatureEvents(api, [
     { name: 'note_editor_opened', book_id: BOOK_ID, note: 'existing' },
   ]);
   expect(JSON.stringify(api.state.events)).not.toContain('weaves');
 });
 
-const startReview = async () => {
-  worker.use(
-    ...reviewApi({
-      flashcards: [
-        aDueFlashcard({ id: 701, book_id: BOOK_ID, question: 'What is attention' }),
-        aDueFlashcard({ id: 702, book_id: BOOK_ID, question: 'What is memory' }),
-      ],
-    }).handlers,
-    ...bookApi({ book: aBookDetails({ id: BOOK_ID }) }).handlers
-  );
+const FIRST = aDueFlashcard({ id: 701, book_id: BOOK_ID, question: 'What is attention' });
+const SECOND = aDueFlashcard({ id: 702, book_id: BOOK_ID, question: 'What is memory' });
+
+const openFlashcardsPage = async () => {
+  const review = reviewApi({ flashcards: [FIRST, SECOND] });
+  worker.use(...review.handlers, ...bookApi({ book: aBookDetails({ id: BOOK_ID }) }).handlers);
   const screen = await renderApp({ strictMode: true, path: `/book/${BOOK_ID}/flashcards` });
+  await expect.element(reviewButton(screen)).toBeVisible();
+  return { screen, state: review.state };
+};
+
+const startReview = async () => {
+  const { screen } = await openFlashcardsPage();
   await userEvent.click(reviewButton(screen));
-  await expect.element(screen.getByText('What is attention')).toBeVisible();
+  await expect.element(screen.getByText(FIRST.question)).toBeVisible();
   return screen;
 };
 
@@ -213,37 +215,51 @@ const rateGood = async (screen: Screen) => {
   await userEvent.click(ratingButton(screen, 'Good'));
 };
 
-const reviewOf = (name: 'flashcard_review_opened' | 'flashcard_review_finished') => ({
-  name,
-  book_id: BOOK_ID,
-  review: 'review_page',
-});
-
 const rateTheFirstOfTwo = async (screen: Screen) => {
   await rateGood(screen);
-  await expect.element(screen.getByText('What is memory')).toBeVisible();
+  await expect.element(screen.getByText(SECOND.question)).toBeVisible();
 };
+
+const fromTheFlashcardsPage = (name: 'review_opened' | 'review_finished') => ({
+  name,
+  opened_from: 'flashcards_page',
+  book_id: BOOK_ID,
+});
 
 const expectReviewFinished = async (screen: Screen, api: ReturnType<typeof analyticsApi>) => {
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
-    reviewOf('flashcard_review_opened'),
-    reviewOf('flashcard_review_finished'),
+  await expectFeatureEvents(api, [
+    fromTheFlashcardsPage('review_opened'),
+    fromTheFlashcardsPage('review_finished'),
   ]);
 };
 
-test('rating the last Due Flashcard records the review opened, then finished', async () => {
+test.each<[string, (screen: Screen) => Promise<void>]>([
+  ['rating', rateGood],
+  [
+    'suspending',
+    async (screen) => {
+      await userEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+    },
+  ],
+  [
+    'deleting',
+    async (screen) => {
+      await userEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+      await deleteFromFlashcardDialog(screen);
+    },
+  ],
+])('%s the last Due Flashcard records the Review opened, then finished once', async (_, leave) => {
   const api = recordingAnalytics();
   const screen = await startReview();
-
   await rateTheFirstOfTwo(screen);
-  await rateGood(screen);
+
+  await leave(screen);
 
   await expectReviewFinished(screen, api);
 });
 
-test('a last rating that fails and is given again records the review finished once', async () => {
+test('a last rating that fails and is given again records the Review finished once', async () => {
   const api = recordingAnalytics();
   const screen = await startReview();
   await rateTheFirstOfTwo(screen);
@@ -257,14 +273,13 @@ test('a last rating that fails and is given again records the review finished on
 
   await rateGood(screen);
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([reviewOf('flashcard_review_opened')]);
+  await expect.element(screen.getByText(SECOND.question)).toBeVisible();
   await userEvent.click(ratingButton(screen, 'Good'));
 
   await expectReviewFinished(screen, api);
 });
 
-test('a review left with Due Flashcards remaining records it opened and not finished', async () => {
+test('a Review left with Due Flashcards remaining records it opened and not finished', async () => {
   const api = recordingAnalytics();
   const screen = await startReview();
 
@@ -272,8 +287,38 @@ test('a review left with Due Flashcards remaining records it opened and not fini
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
   await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([reviewOf('flashcard_review_opened')]);
+  await expectFeatureEvents(api, [fromTheFlashcardsPage('review_opened')]);
+});
+
+test('a Review opened with no Due Flashcards left records it opened and not finished', async () => {
+  const api = recordingAnalytics();
+  const { screen, state } = await openFlashcardsPage();
+  state.flashcards = [];
+
+  await userEvent.click(reviewButton(screen));
+
+  await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
+  await expectFeatureEvents(api, [fromTheFlashcardsPage('review_opened')]);
+});
+
+test('a Review from the landing page records it opened and finished without a Book', async () => {
+  const api = recordingAnalytics();
+  worker.use(
+    ...reviewApi({ flashcards: [FIRST] }).handlers,
+    ...libraryApi([], [aBookCard()], aReadingActivity(), aReadingSummary())
+  );
+  const screen = await renderApp({ strictMode: true, path: '/' });
+  const dueForReview = screen.getByRole('region', { name: 'Due for review' });
+
+  await userEvent.click(dueForReview.getByRole('button', { name: 'Start review' }));
+  await rateGood(screen);
+
+  await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
+  const fromTheLandingPage = { opened_from: 'landing_page', book_id: null };
+  await expectFeatureEvents(api, [
+    { name: 'review_opened', ...fromTheLandingPage },
+    { name: 'review_finished', ...fromTheLandingPage },
+  ]);
 });
 
 test.each<[string, Analytics]>([

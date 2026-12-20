@@ -180,8 +180,8 @@ def feature_event(event: dict[str, Any]) -> dict[str, Any]:
         ("ai_chat_session_opened", True, {"kind": "discussion"}),
         ("note_editor_opened", False, {"note": "new"}),
         ("note_editor_opened", False, {"note": "existing"}),
-        ("flashcard_review_opened", False, {"review": "review_page"}),
-        ("flashcard_review_finished", False, {"review": "review_page"}),
+        ("review_opened", False, {"opened_from": "flashcards_page"}),
+        ("review_finished", False, {"opened_from": "flashcards_page"}),
     ],
 )
 async def test_a_feature_event_is_stored_with_its_book_chapter_and_payload(
@@ -207,18 +207,18 @@ async def test_a_feature_event_is_stored_with_its_book_chapter_and_payload(
 
 
 @pytest.mark.usefixtures("analytics_enabled", "consent")
-@pytest.mark.parametrize("name", ["flashcard_review_opened", "flashcard_review_finished"])
-async def test_a_review_of_every_books_flashcards_stores_no_book(
+@pytest.mark.parametrize("name", ["review_opened", "review_finished"])
+async def test_a_review_from_the_landing_page_stores_no_book(
     client: AsyncClient, db_session: AsyncSession, name: str
 ) -> None:
-    event = {"name": name, "book_id": None, "review": "review_page"}
+    event = {"name": name, "book_id": None, "opened_from": "landing_page"}
 
     response = await client.post(EVENTS_URL, json=feature_event(event))
 
     assert response.status_code == 204
     [stored] = await stored_events(db_session)
     assert (stored.name, stored.book_id) == (name, None)
-    assert stored.payload == {"review": "review_page"}
+    assert stored.payload == {"opened_from": "landing_page"}
 
 
 @pytest.mark.usefixtures("analytics_enabled", "consent")
@@ -240,13 +240,16 @@ async def test_a_review_of_every_books_flashcards_stores_no_book(
         {"name": "note_editor_opened", "book_id": 1},
         {"name": "note_editor_opened", "book_id": 1, "note": "draft"},
         {"name": "note_editor_opened", "book_id": 1, "note": "new", "body": "My thoughts"},
-        {"name": "flashcard_review_opened", "book_id": 1},
-        {"name": "flashcard_review_opened", "book_id": 1, "review": "e_reader"},
-        {"name": "flashcard_review_finished", "review": "review_page"},
+        {"name": "review_opened", "book_id": 1},
+        {"name": "review_opened", "book_id": 1, "opened_from": "e_reader"},
+        {"name": "review_opened", "opened_from": "flashcards_page"},
+        {"name": "review_opened", "book_id": None, "opened_from": "flashcards_page"},
+        {"name": "review_finished", "book_id": 1, "opened_from": "landing_page"},
+        {"name": "review_finished", "opened_from": "landing_page"},
         {
-            "name": "flashcard_review_finished",
+            "name": "review_finished",
             "book_id": 1,
-            "review": "review_page",
+            "opened_from": "flashcards_page",
             "chapter_id": 1,
         },
     ],
@@ -261,9 +264,12 @@ async def test_a_review_of_every_books_flashcards_stores_no_book(
         "note editor without new or existing",
         "note editor neither new nor existing",
         "note editor with the note body",
-        "review opened without which review",
-        "review opened of an unknown review",
-        "review finished without a book or null",
+        "review opened from nowhere",
+        "review opened from an unknown place",
+        "review from the flashcards page without its book",
+        "review from the flashcards page of no book",
+        "review from the landing page with a book",
+        "review from the landing page without a null book",
         "review finished with a chapter",
     ],
 )

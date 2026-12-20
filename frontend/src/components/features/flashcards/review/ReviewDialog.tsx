@@ -10,13 +10,13 @@ import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
-import { recordAnalyticsEvent, useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx';
 import { tabularNums } from '@/theme/theme.ts';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import type { AxiosError } from 'axios';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoneButton } from './DoneButton.tsx';
 import { FlashcardUnderReview } from './FlashcardUnderReview.tsx';
@@ -43,13 +43,17 @@ const AllCaughtUp = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
+/** Where a Review was opened: a Book's flashcards page reviews that Book, the landing page every Book. */
+type ReviewOpenedFrom =
+  { page: 'flashcards_page'; bookId: number } | { page: 'landing_page' };
+
 interface ReviewDialogProps {
-  /** Only this book's due flashcards; every book's when left out. */
-  bookId?: number;
+  openedFrom: ReviewOpenedFrom;
   onClose: () => void;
 }
 
-export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
+export const ReviewDialog = ({ openedFrom, onClose }: ReviewDialogProps) => {
+  const bookId = openedFrom.page === 'flashcards_page' ? openedFrom.bookId : undefined;
   const { t } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const mutationErrorHandler = useMutationErrorHandler();
@@ -62,9 +66,12 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
     new Map()
   );
   const revealed = current !== null && revealedId === current.id;
-  const review = { book_id: bookId ?? null, review: 'review_page' } as const;
-  useRecordAnalyticsEventOnShow({ name: 'flashcard_review_opened', ...review });
-  const lastFlashcardId = useRef<number | null>(null);
+  const review = { opened_from: openedFrom.page, book_id: bookId ?? null };
+  useRecordAnalyticsEventOnShow({ name: 'review_opened', ...review });
+  // Opened with nothing due, the finished screen shows at once with nothing done in it.
+  const [finished, setFinished] = useState(false);
+  if (queue.isDone && queue.position > 1 && !finished) setFinished(true);
+  useRecordAnalyticsEventOnShow(finished ? { name: 'review_finished', ...review } : null);
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {
     if (!hasLeftReview(error)) queue.restore(flashcardId);
@@ -72,11 +79,6 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const recordReview = useRecordFlashcardReview({
     mutation: {
-      onSuccess: (_, { flashcardId }) => {
-        if (flashcardId === lastFlashcardId.current) {
-          recordAnalyticsEvent({ name: 'flashcard_review_finished', ...review });
-        }
-      },
       onError: (error, { flashcardId }) => {
         setRatings((rated) => new Map([...rated].filter(([id]) => id !== flashcardId)));
         restoreUnlessGone(flashcardId, error);
@@ -111,7 +113,6 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const rate = (rating: FlashcardReviewRequestRating) => {
     if (!current) return;
-    if (queue.position === queue.total) lastFlashcardId.current = current.id;
     // The finished screen retries the load itself, so a failure here is moot.
     loadCrossbillPinecone().catch(() => undefined);
     setRatings((rated) => new Map(rated).set(current.id, rating));

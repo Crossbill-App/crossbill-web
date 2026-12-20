@@ -1,8 +1,8 @@
 """Pydantic schemas for Analytics Events."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.domain.analytics.entities.analytics_event import FormFactor
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
@@ -61,23 +61,36 @@ class NoteEditorOpened(_FeatureEvent):
     note: Literal["new", "existing"] = Field(..., description="Whether the Note is new")
 
 
-class _FlashcardReviewEvent(_FeatureEvent):
-    book_id: int | None = Field(
-        ..., gt=0, description="The Book whose Due Flashcards are reviewed; null for every Book's"
+class _ReviewEvent(_FeatureEvent):
+    opened_from: Literal["flashcards_page", "landing_page"] = Field(
+        ...,
+        description="Where the Review was opened: a Book's flashcards page, or the landing page",
     )
-    review: Literal["review_page"] = Field(..., description="Which review it is")
+    book_id: int | None = Field(
+        ...,
+        gt=0,
+        description="The Book whose Due Flashcards are reviewed; null for every Book's",
+    )
+
+    @model_validator(mode="after")
+    def _reviews_one_book_from_its_flashcards_page_only(self) -> Self:
+        if (self.opened_from == "flashcards_page") != (self.book_id is not None):
+            raise ValueError(
+                "A Review has a Book when opened on its flashcards page, and only then"
+            )
+        return self
 
 
-class FlashcardReviewOpened(_FlashcardReviewEvent):
-    """A review of Due Flashcards was opened."""
+class ReviewOpened(_ReviewEvent):
+    """A Review of Due Flashcards was opened."""
 
-    name: Literal["flashcard_review_opened"]
+    name: Literal["review_opened"]
 
 
-class FlashcardReviewFinished(_FlashcardReviewEvent):
-    """The last Due Flashcard of a review was rated."""
+class ReviewFinished(_ReviewEvent):
+    """A Review showed its finished screen: no Due Flashcard was left in it."""
 
-    name: Literal["flashcard_review_finished"]
+    name: Literal["review_finished"]
 
 
 # Each member is discriminated by its name. Its book_id and chapter_id fields
@@ -88,8 +101,8 @@ AnalyticsEventSchema = Annotated[
     | ChapterDigestQuestionAnswered
     | AIChatSessionOpened
     | NoteEditorOpened
-    | FlashcardReviewOpened
-    | FlashcardReviewFinished,
+    | ReviewOpened
+    | ReviewFinished,
     Field(discriminator="name"),
 ]
 

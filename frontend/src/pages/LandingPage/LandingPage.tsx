@@ -85,7 +85,9 @@ export const LandingPage = () => {
         </FadeInOut>
       )}
       {/* Outside the section, which goes when a suspend in the review empties the due list. */}
-      {reviewing && <ReviewDialog onClose={() => setReviewing(false)} />}
+      {reviewing && (
+        <ReviewDialog openedFrom={{ page: 'landing_page' }} onClose={() => setReviewing(false)} />
+      )}
     </PageContainer>
   );
 };
