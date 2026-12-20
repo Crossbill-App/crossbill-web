@@ -2,6 +2,7 @@ from dependency_injector import containers, providers
 
 from src.application.semantic.services.embedding_enqueuer import EmbeddingEnqueuer
 from src.config import get_settings
+from src.containers.analytics import AnalyticsContainer
 from src.containers.identity import IdentityContainer
 from src.containers.jobs import JobsContainer
 from src.containers.learning import LearningContainer
@@ -153,6 +154,11 @@ class RootContainer(containers.DeclarativeContainer):
         book_reflection_repository=shared.book_reflection_repository,
         book_repository=shared.book_repository,
         note_repository=shared.note_repository,
+    )
+
+    analytics = providers.Container(
+        AnalyticsContainer,
+        analytics_consent_repository=shared.analytics_consent_repository,
     )
 
     jobs = providers.Container(
