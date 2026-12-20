@@ -174,6 +174,21 @@ test('each opening of the gist editor records one gist editor opened event, with
   expect(JSON.stringify(api.state.events)).not.toContain(A_GIST);
 });
 
+test('returning to the window records no new gist editor opening', async () => {
+  const api = recordingAnalytics();
+  const { screen, dialog } = await openChapterDialog();
+  await userEvent.click(dialog.getByPlaceholder(GIST_PLACEHOLDER));
+  const field = dialog.getByPlaceholder(GIST_PLACEHOLDER).element();
+
+  // Leaving the window blurs the field but keeps it the active element, and
+  // coming back focuses it again.
+  field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+  await expect.element(dialog.getByPlaceholder(GIST_PLACEHOLDER)).toHaveFocus();
+  await expectFeatureEvents(screen, api, [digestOpened, gistEditorOpened]);
+});
+
 const openNotesPage = async () => {
   worker.use(
     ...bookApi({
