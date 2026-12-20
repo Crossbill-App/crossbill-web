@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from evals.flashcards.storage import Fixture, save_fixture
 from src.config import get_settings
-from src.core import container
+from src.containers import container
 from src.database import (
     bind_db_session,
     dispose_engine,

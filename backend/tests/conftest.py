@@ -35,7 +35,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.config import get_settings
-from src.core import container
+from src.containers import container
 from src.database import Base, get_db
 from src.domain.common.value_objects import (
     CharacterOffset,

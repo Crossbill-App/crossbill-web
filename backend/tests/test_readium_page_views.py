@@ -21,7 +21,7 @@ from starlette import status
 from structlog.testing import capture_logs
 
 from src import models
-from src.core import container
+from src.containers import container
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.time import as_aware
 from src.domain.common.value_objects import BookId, CharacterOffset, UserId
