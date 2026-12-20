@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from src.application.identity.commands.register_user_use_case import RegisterUserUseCase
 from src.application.identity.commands.update_user_use_case import UpdateUserUseCase
-from src.core import container
 from src.database import DatabaseSession
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.di import inject_use_case
@@ -32,7 +31,7 @@ async def register(
     response: Response,
     register_data: UserRegisterRequest,
     use_case: RegisterUserUseCase = Depends(
-        inject_use_case(container.identity.register_user_use_case)
+        inject_use_case(lambda c: c.identity.register_user_use_case)
     ),
 ) -> TokenWithRefresh:
     """
@@ -58,7 +57,9 @@ async def update_me(
     db: DatabaseSession,
     update_data: UserUpdateRequest,
     response: Response,
-    use_case: UpdateUserUseCase = Depends(inject_use_case(container.identity.update_user_use_case)),
+    use_case: UpdateUserUseCase = Depends(
+        inject_use_case(lambda c: c.identity.update_user_use_case)
+    ),
 ) -> UserDetailsResponse:
     """
     Update the current user's profile.

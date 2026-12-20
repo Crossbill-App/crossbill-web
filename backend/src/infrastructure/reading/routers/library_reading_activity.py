@@ -12,7 +12,6 @@ from src.application.reading.queries.get_library_reading_activity_use_case impor
 from src.application.reading.queries.library_reading_activity import (
     LibraryReadingActivityView,
 )
-from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.identity.dependencies import get_current_user
@@ -76,7 +75,7 @@ async def get_library_reading_activity(
     zone: Annotated[tzinfo, Depends(reader_timezone)],
     today: Annotated[date, Depends(reader_today)],
     use_case: GetLibraryReadingActivityUseCase = Depends(
-        inject_use_case(container.reading.get_library_reading_activity_use_case)
+        inject_use_case(lambda c: c.reading.get_library_reading_activity_use_case)
     ),
 ) -> LibraryReadingActivityResponse:
     """

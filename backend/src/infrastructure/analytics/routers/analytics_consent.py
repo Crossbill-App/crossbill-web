@@ -14,7 +14,6 @@ from src.application.analytics.commands.withdraw_analytics_consent_use_case impo
 from src.application.analytics.queries.get_analytics_consent_use_case import (
     GetAnalyticsConsentUseCase,
 )
-from src.core import container
 from src.domain.analytics.entities.analytics_consent import AnalyticsConsent
 from src.domain.identity import User
 from src.infrastructure.analytics.schemas.analytics_consent_schemas import (
@@ -36,7 +35,7 @@ def _consent_to_schema(consent: AnalyticsConsent | None) -> AnalyticsConsentResp
 async def get_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetAnalyticsConsentUseCase = Depends(
-        inject_use_case(container.analytics.get_analytics_consent_use_case)
+        inject_use_case(lambda c: c.analytics.get_analytics_consent_use_case)
     ),
 ) -> AnalyticsConsentResponse:
     """Return the User's Analytics Consent; `granted_at` is null until they grant it."""
@@ -48,7 +47,7 @@ async def get_analytics_consent(
 async def grant_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GrantAnalyticsConsentUseCase = Depends(
-        inject_use_case(container.analytics.grant_analytics_consent_use_case)
+        inject_use_case(lambda c: c.analytics.grant_analytics_consent_use_case)
     ),
 ) -> AnalyticsConsentResponse:
     """Grant the User's Analytics Consent. Granting it again keeps the time it was first granted."""
@@ -60,7 +59,7 @@ async def grant_analytics_consent(
 async def withdraw_analytics_consent(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: WithdrawAnalyticsConsentUseCase = Depends(
-        inject_use_case(container.analytics.withdraw_analytics_consent_use_case)
+        inject_use_case(lambda c: c.analytics.withdraw_analytics_consent_use_case)
     ),
 ) -> None:
     """Withdraw the User's Analytics Consent, deleting their Analytics Events."""

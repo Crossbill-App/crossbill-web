@@ -245,7 +245,7 @@ per file — and call it from the read use case *before* querying.
 ### 5. Rewire the router
 
 The router injects the **read use case**, never the port, via the existing
-`inject_use_case(container.<module>.<name>)` pattern. Map the view DTO to the
+`inject_use_case(lambda c: c.<module>.<name>)` pattern. Map the view DTO to the
 response schema in the router; the schema must not change.
 
 Keep the endpoint docstring byte-for-byte identical — FastAPI publishes it as

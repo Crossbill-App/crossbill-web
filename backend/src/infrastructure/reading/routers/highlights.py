@@ -20,7 +20,6 @@ from src.application.reading.queries.highlight_search import (
 from src.application.reading.queries.highlight_search_use_case import (
     HighlightSearchUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.domain.reading.value_objects.highlight_label import color_code_for
 from src.infrastructure.common.client_version import (
@@ -73,7 +72,7 @@ async def push_highlights(
     request: HighlightPushRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: HighlightPushUseCase = Depends(
-        inject_use_case(container.reading.highlight_push_use_case)
+        inject_use_case(lambda c: c.reading.highlight_push_use_case)
     ),
 ) -> HighlightPushResponse:
     """
@@ -149,7 +148,7 @@ async def search_book_highlights(
         description="Text to search for in highlights",
     ),
     use_case: HighlightSearchUseCase = Depends(
-        inject_use_case(container.reading.highlight_search_use_case)
+        inject_use_case(lambda c: c.reading.highlight_search_use_case)
     ),
 ) -> BookHighlightSearchResponse:
     """
@@ -187,7 +186,7 @@ async def delete_highlights(
     request: HighlightDeleteRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: HighlightDeleteUseCase = Depends(
-        inject_use_case(container.reading.highlight_delete_use_case)
+        inject_use_case(lambda c: c.reading.highlight_delete_use_case)
     ),
 ) -> HighlightDeleteResponse:
     """
@@ -232,7 +231,7 @@ async def change_highlight_color(
     request: HighlightColorChange,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: ChangeHighlightColorUseCase = Depends(
-        inject_use_case(container.reading.change_highlight_color_use_case)
+        inject_use_case(lambda c: c.reading.change_highlight_color_use_case)
     ),
 ) -> HighlightLabel:
     """Draw one highlight in another of KOReader's nine colours.

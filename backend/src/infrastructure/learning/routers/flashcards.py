@@ -20,7 +20,6 @@ from src.application.learning.commands.flashcards.update_flashcard_use_case impo
 from src.application.learning.queries.get_due_flashcards_use_case import (
     GetDueFlashcardsUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
 from src.domain.learning.value_objects.flashcard_status import FlashcardStatus
@@ -56,7 +55,7 @@ async def get_due_flashcards(
     limit: int = Query(50, ge=1, le=1000, description="Maximum flashcards to return"),
     offset: int = Query(0, ge=0, description="Number of flashcards to skip"),
     use_case: GetDueFlashcardsUseCase = Depends(
-        inject_use_case(container.learning.get_due_flashcards_use_case)
+        inject_use_case(lambda c: c.learning.get_due_flashcards_use_case)
     ),
 ) -> PaginatedResponse[DueFlashcard]:
     """List the active flashcards to review now: due ones, then those never reviewed.
@@ -88,7 +87,7 @@ async def update_flashcard(
     request: FlashcardUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: UpdateFlashcardUseCase = Depends(
-        inject_use_case(container.learning.update_flashcard_use_case)
+        inject_use_case(lambda c: c.learning.update_flashcard_use_case)
     ),
 ) -> FlashcardUpdateResponse:
     """
@@ -130,7 +129,7 @@ async def delete_flashcard(
     flashcard_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: DeleteFlashcardUseCase = Depends(
-        inject_use_case(container.learning.delete_flashcard_use_case)
+        inject_use_case(lambda c: c.learning.delete_flashcard_use_case)
     ),
 ) -> SuccessResponse:
     """
@@ -164,7 +163,7 @@ async def record_flashcard_review(
     request: FlashcardReviewRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: RecordFlashcardReviewUseCase = Depends(
-        inject_use_case(container.learning.record_flashcard_review_use_case)
+        inject_use_case(lambda c: c.learning.record_flashcard_review_use_case)
     ),
 ) -> Flashcard:
     """Record a review of a flashcard and return the flashcard as it is now scheduled.
@@ -192,7 +191,7 @@ async def set_flashcard_status(
     request: FlashcardStatusRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: SetFlashcardStatusUseCase = Depends(
-        inject_use_case(container.learning.set_flashcard_status_use_case)
+        inject_use_case(lambda c: c.learning.set_flashcard_status_use_case)
     ),
 ) -> Flashcard:
     """Suspend a flashcard, taking it out of review, or unsuspend it with its schedule intact."""

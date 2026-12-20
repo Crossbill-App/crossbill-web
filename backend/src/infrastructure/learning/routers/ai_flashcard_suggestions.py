@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, status
 from src.application.learning.queries.get_flashcard_suggestions_use_case import (
     GetFlashcardSuggestionsUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
@@ -33,7 +32,7 @@ async def get_highlight_flashcard_suggestions(
     highlight_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetFlashcardSuggestionsUseCase = Depends(
-        inject_use_case(container.learning.get_flashcard_suggestions_use_case)
+        inject_use_case(lambda c: c.learning.get_flashcard_suggestions_use_case)
     ),
 ) -> CollectionResponse[FlashcardSuggestionItem]:
     """

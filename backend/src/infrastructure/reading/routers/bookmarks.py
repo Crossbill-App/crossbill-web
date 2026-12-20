@@ -12,7 +12,6 @@ from src.application.reading.commands.bookmarks.delete_bookmark_use_case import 
 from src.application.reading.queries.get_bookmarks_use_case import (
     GetBookmarksUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse
@@ -32,7 +31,7 @@ async def create_bookmark(
     request: BookmarkCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CreateBookmarkUseCase = Depends(
-        inject_use_case(container.reading.create_bookmark_use_case)
+        inject_use_case(lambda c: c.reading.create_bookmark_use_case)
     ),
 ) -> Bookmark:
     """
@@ -75,7 +74,7 @@ async def delete_bookmark(
     bookmark_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: DeleteBookmarkUseCase = Depends(
-        inject_use_case(container.reading.delete_bookmark_use_case)
+        inject_use_case(lambda c: c.reading.delete_bookmark_use_case)
     ),
 ) -> None:
     """
@@ -107,7 +106,7 @@ async def get_bookmarks(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookmarksUseCase = Depends(
-        inject_use_case(container.reading.get_bookmarks_use_case)
+        inject_use_case(lambda c: c.reading.get_bookmarks_use_case)
     ),
 ) -> CollectionResponse[Bookmark]:
     """

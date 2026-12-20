@@ -8,7 +8,6 @@ from starlette import status
 
 from src.application.reading.queries.get_recent_captures_use_case import GetRecentCapturesUseCase
 from src.application.reading.queries.recent_captures import RecentCaptureView
-from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas.response_wrappers import CollectionResponse
@@ -52,7 +51,7 @@ async def get_recent_captures(
     current_user: Annotated[User, Depends(get_current_user)],
     zone: Annotated[tzinfo, Depends(reader_timezone)],
     use_case: GetRecentCapturesUseCase = Depends(
-        inject_use_case(container.reading.get_recent_captures_use_case)
+        inject_use_case(lambda c: c.reading.get_recent_captures_use_case)
     ),
     limit: int = Query(8, ge=1, le=50, description="Maximum number of captures to return"),
 ) -> CollectionResponse[RecentCapture]:

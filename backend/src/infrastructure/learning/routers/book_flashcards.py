@@ -13,7 +13,6 @@ from src.application.learning.queries.book_flashcards import (
 from src.application.learning.queries.get_flashcards_by_book_use_case import (
     GetFlashcardsByBookUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.infrastructure.common.di import inject_use_case
@@ -46,7 +45,7 @@ async def create_flashcard_for_book(
     request: FlashcardCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CreateFlashcardForBookUseCase = Depends(
-        inject_use_case(container.learning.create_flashcard_for_book_use_case)
+        inject_use_case(lambda c: c.learning.create_flashcard_for_book_use_case)
     ),
 ) -> FlashcardCreateResponse:
     """
@@ -93,7 +92,7 @@ async def get_flashcards_for_book(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetFlashcardsByBookUseCase = Depends(
-        inject_use_case(container.learning.get_flashcards_by_book_use_case)
+        inject_use_case(lambda c: c.learning.get_flashcards_by_book_use_case)
     ),
 ) -> CollectionResponse[FlashcardWithHighlight]:
     """

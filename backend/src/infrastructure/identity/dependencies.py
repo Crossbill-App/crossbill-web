@@ -8,7 +8,6 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 
 from src.application.identity.queries.get_user_by_id_use_case import GetUserByIdUseCase
-from src.core import container
 from src.domain.common.exceptions import AuthenticationError
 from src.domain.identity.entities.user import User
 from src.domain.identity.exceptions import UserNotFoundError
@@ -21,7 +20,7 @@ _CREDENTIALS_ERROR = "Could not validate credentials"
 
 
 UserByIdUseCase = Annotated[
-    GetUserByIdUseCase, Depends(inject_use_case(container.identity.get_user_by_id_use_case))
+    GetUserByIdUseCase, Depends(inject_use_case(lambda c: c.identity.get_user_by_id_use_case))
 ]
 
 

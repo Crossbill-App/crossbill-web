@@ -211,22 +211,35 @@ source_modules = [
 forbidden_modules = ["src.infrastructure.*.orm"]
 
 [[tool.importlinter.contracts]]
-id = "containers-below-core"
-name = "Nothing the containers import may import src.core, which exposes the container"
+id = "only-composition-roots-import-the-container"
+name = "Only main.py and worker.py import the containers; routes get them from the app"
 type = "forbidden"
-# The graph has no edge from a module to its parent package's __init__.py, which
-# Python runs first, so each context package's __init__.py is checked on its own.
-as_packages = false
-source_modules = ["src.containers", "src.infrastructure.*"]
-forbidden_modules = ["src.core"]
+# di.py names the container's type for pyright alone.
+ignore_imports = ["src.infrastructure.common.di -> src.containers.root"]
+source_modules = [
+    "src.application",
+    "src.config",
+    "src.database",
+    "src.domain",
+    "src.feature_flags",
+    "src.infrastructure",
+    "src.models",
+]
+forbidden_modules = ["src.containers"]
+
+[[tool.importlinter.contracts]]
+id = "containers-below-the-composition-roots"
+name = "The containers must not import main.py or worker.py, which import them"
+type = "forbidden"
+source_modules = ["src.containers"]
+forbidden_modules = ["src.main", "src.worker"]
 
 [[tool.importlinter.contracts]]
 id = "web-reader-is-a-leaf"
 name = "Only the composition root imports the web reader"
 type = "forbidden"
-# Routers reach the container through src.core at request time; that edge is the
-# composition root's, not the importing module's.
-ignore_imports = ["src.core -> src.containers"]
+# di.py names the container's type for pyright alone.
+ignore_imports = ["src.infrastructure.common.di -> src.containers.root"]
 source_modules = [
     "src.config",
     "src.database",

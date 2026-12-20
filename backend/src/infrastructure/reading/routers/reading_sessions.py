@@ -13,7 +13,6 @@ from src.application.reading.queries.get_book_reading_sessions_use_case import (
     ReadingSessionQueryUseCase,
 )
 from src.application.reading.queries.reading_sessions import ReadingSessionView
-from src.core import container
 from src.domain.common.value_objects import XPointRange
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.client_version import (
@@ -95,7 +94,7 @@ async def push_reading_sessions(
     request: ReadingSessionPushRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: ReadingSessionPushUseCase = Depends(
-        inject_use_case(container.reading.reading_session_push_use_case)
+        inject_use_case(lambda c: c.reading.reading_session_push_use_case)
     ),
 ) -> ReadingSessionPushResponse:
     """
@@ -172,7 +171,7 @@ async def get_book_reading_sessions(
     limit: int = Query(30, ge=1, le=1000, description="Maximum Reading Sessions to return"),
     offset: int = Query(0, ge=0, description="Number of Reading Sessions to skip"),
     use_case: ReadingSessionQueryUseCase = Depends(
-        inject_use_case(container.reading.reading_session_query_use_case)
+        inject_use_case(lambda c: c.reading.reading_session_query_use_case)
     ),
 ) -> PaginatedResponse[ReadingSession]:
     """
