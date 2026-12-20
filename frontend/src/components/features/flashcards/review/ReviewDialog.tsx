@@ -1,4 +1,6 @@
 import {
+  getRecordFlashcardReviewMutationKey,
+  getSetFlashcardStatusMutationKey,
   useRecordFlashcardReview,
   useSetFlashcardStatus,
 } from '@/api/generated/flashcards/flashcards.ts';
@@ -15,6 +17,7 @@ import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx';
 import { tabularNums } from '@/theme/theme.ts';
 import { Alert, Box, Button, Typography } from '@mui/material';
+import { useIsMutating } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -67,9 +70,13 @@ export const ReviewDialog = ({ openedFrom, onClose }: ReviewDialogProps) => {
   const revealed = current !== null && revealedId === current.id;
   const review = { opened_from: openedFrom.page, book_id: bookId ?? null };
   useRecordAnalyticsEventOnShow({ name: 'review_opened', ...review });
-  // Opened with nothing due, the finished screen shows at once with nothing done in it.
+  // A card leaves the queue before its rating or suspend is answered, so the
+  // finished screen counts once none is in flight, and never when nothing was due.
+  const settling =
+    useIsMutating({ mutationKey: getRecordFlashcardReviewMutationKey() }) +
+    useIsMutating({ mutationKey: getSetFlashcardStatusMutationKey() });
   const [finished, setFinished] = useState(false);
-  if (queue.isDone && queue.position > 1 && !finished) setFinished(true);
+  if (queue.isDone && queue.position > 1 && settling === 0 && !finished) setFinished(true);
   useRecordAnalyticsEventOnShow(finished ? { name: 'review_finished', ...review } : null);
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {

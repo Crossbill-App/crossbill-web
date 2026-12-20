@@ -301,6 +301,24 @@ test('a last rating that fails and is given again records the Review finished on
   await expectReviewFinished(screen, api);
 });
 
+test('a last rating that fails, with the Review then closed, records it opened and not finished', async () => {
+  const api = recordingAnalytics();
+  const screen = await startReview();
+  await rateTheFirstOfTwo(screen);
+  worker.use(
+    http.post('/api/v1/flashcards/:flashcardId/reviews', () =>
+      HttpResponse.json(null, { status: 500 })
+    )
+  );
+
+  await rateGood(screen);
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
+
+  await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
+  await expectFeatureEvents(screen, api, [fromTheFlashcardsPage('review_opened')]);
+});
+
 test('a Review left with Due Flashcards remaining records it opened and not finished', async () => {
   const api = recordingAnalytics();
   const screen = await startReview();
