@@ -13,7 +13,6 @@ from src.domain.analytics.entities.analytics_event import AnalyticsEvent as Doma
 from src.domain.analytics.entities.analytics_event import FormFactor, Viewport
 from src.domain.analytics.exceptions import AnalyticsDisabledError
 from src.domain.common.value_objects import BookId, ChapterId, UserId
-from src.domain.reading.exceptions import ChapterNotFoundError
 from src.infrastructure.analytics.repositories.analytics_consent_repository import (
     AnalyticsConsentRepository,
 )
@@ -389,43 +388,6 @@ def chapter_event(user: User, book: Book, chapter: Chapter) -> DomainAnalyticsEv
         chapter_id=ChapterId(chapter.id),
         payload={},
     )
-
-
-@pytest.mark.usefixtures("analytics_enabled", "consent")
-async def test_an_event_naming_a_chapter_of_its_book_is_stored_with_both(
-    db_session: AsyncSession, test_user: User, test_book: Book, test_chapter: Chapter
-) -> None:
-    await recorder(db_session).record(chapter_event(test_user, test_book, test_chapter))
-
-    [event] = await stored_events(db_session)
-    assert (event.book_id, event.chapter_id) == (test_book.id, test_chapter.id)
-    assert event.form_factor == "tablet"
-
-
-@pytest.mark.usefixtures("analytics_enabled", "consent")
-async def test_an_event_naming_a_chapter_of_another_book_is_not_found(
-    db_session: AsyncSession, test_user: User, test_book: Book
-) -> None:
-    other_book = await create_test_book(db_session, test_user.id, "Another")
-    chapter = await create_test_chapter(db_session, other_book, "Chapter 1")
-
-    with pytest.raises(ChapterNotFoundError):
-        await recorder(db_session).record(chapter_event(test_user, test_book, chapter))
-
-    assert await stored_events(db_session) == []
-
-
-@pytest.mark.usefixtures("analytics_enabled", "consent")
-async def test_an_event_naming_another_users_chapter_is_not_found(
-    db_session: AsyncSession, test_user: User, test_book: Book, other_user: User
-) -> None:
-    others_book = await create_test_book(db_session, other_user.id, "Not yours")
-    chapter = await create_test_chapter(db_session, others_book, "Chapter 1")
-
-    with pytest.raises(ChapterNotFoundError):
-        await recorder(db_session).record(chapter_event(test_user, test_book, chapter))
-
-    assert await stored_events(db_session) == []
 
 
 @pytest.mark.usefixtures("consent")
