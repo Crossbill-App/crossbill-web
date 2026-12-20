@@ -1,6 +1,6 @@
 ---
 title: Optional components
-description: How the background worker runs, how to turn on semantic search, and how to use S3-compatible storage.
+description: How the background worker runs, how to turn on semantic search and analytics, and how to use S3-compatible storage.
 ---
 
 Crossbill runs without changing any of these. Change the ones you need.
@@ -27,6 +27,12 @@ Semantic search needs:
 
 Semantic search is off until you set an embedding provider. The environment
 variables are in [Semantic search](../../features/semantic-search/#turning-it-on).
+
+## Analytics
+
+Analytics is off until you set `ANALYTICS_ENABLED=true`. Each user then
+switches it on for themselves in the settings. See
+[Analytics](../../features/analytics/#turning-it-on).
 
 ## S3-compatible storage
 
