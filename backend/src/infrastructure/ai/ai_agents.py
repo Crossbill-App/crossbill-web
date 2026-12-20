@@ -67,9 +67,9 @@ kirjan tehtävä on tukea tuota työtä, ei korvata sitä."
 2. KEY POINTS (3-5)
 
 Concepts or moves the reader should watch for. Bold the name of each,
-followed by one sentence of substance. No bullet points or list markers;
-separate them with blank lines. Apply the same rules as above — name what
-the concept asserts, not that it appears.
+followed by one sentence of substance. Give each key point as its own
+item, with no bullet or list marker in its text. Apply the same rules as
+above — name what the concept asserts, not that it appears.
 
 Weak: **Inspectional reading** — the chapter discusses this as one of
 four levels of reading.
