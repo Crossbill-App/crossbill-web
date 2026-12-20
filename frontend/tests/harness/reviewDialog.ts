@@ -3,6 +3,8 @@ import { userEvent } from 'vitest/browser';
 
 type Screen = Awaited<ReturnType<typeof renderApp>>;
 
+export const reviewButton = (screen: Screen) => screen.getByRole('button', { name: /^Review/ });
+
 export const reviewDialog = (screen: Screen) => screen.getByRole('dialog', { name: /^Review/ });
 
 export const showAnswer = async (screen: Screen) => {

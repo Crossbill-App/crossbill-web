@@ -32,7 +32,6 @@ export default mergeConfig(
         'react-dom/client',
         '@readium/navigator',
         '@readium/shared',
-        'vitest-browser-react/pure',
       ],
     },
     // The extension is the tier: `.test.ts` is pure logic run in node,

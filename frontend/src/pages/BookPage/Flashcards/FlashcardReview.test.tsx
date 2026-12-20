@@ -3,7 +3,7 @@ import { aBookDetails } from '@tests/fixtures/book';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { ratingButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
+import { ratingButton, reviewButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
 import { bookApi } from '@tests/msw/bookApi';
 import { reviewApi } from '@tests/msw/reviewApi';
@@ -34,8 +34,6 @@ const openFlashcardsPage = async (flashcards: DueFlashcard[]) => {
   const screen = await renderApp({ path: '/book/1/flashcards' });
   return { screen, state: api.state };
 };
-
-const reviewButton = (screen: Screen) => screen.getByRole('button', { name: /^Review/ });
 
 const startReview = async (flashcards: DueFlashcard[]) => {
   const review = await openFlashcardsPage(flashcards);

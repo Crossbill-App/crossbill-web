@@ -25,9 +25,11 @@ class PageViewed(BaseModel):
     book_id: int | None = Field(None, gt=0, description="The Book the route shows, if any")
 
 
-class _ChapterEvent(BaseModel):
+class _FeatureEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+
+class _ChapterEvent(_FeatureEvent):
     book_id: int = Field(..., gt=0, description="The Book the Chapter is in")
     chapter_id: int = Field(..., gt=0)
 
@@ -51,19 +53,15 @@ class AIChatSessionOpened(_ChapterEvent):
     kind: AIChatSessionKind
 
 
-class NoteEditorOpened(BaseModel):
+class NoteEditorOpened(_FeatureEvent):
     """The Note editor was opened, on a new Note or an existing one."""
-
-    model_config = ConfigDict(extra="forbid")
 
     name: Literal["note_editor_opened"]
     book_id: int = Field(..., gt=0)
     note: Literal["new", "existing"] = Field(..., description="Whether the Note is new")
 
 
-class _FlashcardReviewEvent(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class _FlashcardReviewEvent(_FeatureEvent):
     book_id: int | None = Field(
         ..., gt=0, description="The Book whose Due Flashcards are reviewed; null for every Book's"
     )

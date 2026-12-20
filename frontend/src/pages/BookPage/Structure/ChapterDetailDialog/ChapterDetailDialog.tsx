@@ -1,5 +1,4 @@
 import type {
-  AIChatSessionKind,
   Bookmark,
   ChapterDigestResponse,
   ChapterWithHighlights,
@@ -15,7 +14,7 @@ import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { useDialogHorizontalNavigation } from '@/components/dialogs/useDialogHorizontalNavigation.ts';
 import type { UrlEntityDialogController } from '@/components/dialogs/useUrlEntityDialog.ts';
 import { RelatedContentStrip } from '@/components/search/RelatedContentSection.tsx';
-import { recordAnalyticsEvent, useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
+import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { LinkedNotesSection } from '@/pages/BookPage/Notes/components/LinkedNotesSection.tsx';
 import { NoteEditorDialog } from '@/pages/BookPage/Notes/NoteEditorDialog';
 import { Box } from '@mui/material';
@@ -189,16 +188,6 @@ export const ChapterDetailDialog = ({
   const digestSummary = digestByChapterId[chapter.id];
   const title = <CommonDialogTitle>{chapter.name}</CommonDialogTitle>;
 
-  const openAIChatSession = (kind: AIChatSessionKind) => {
-    recordAnalyticsEvent({
-      name: 'ai_chat_session_opened',
-      book_id: bookId,
-      chapter_id: chapter.id,
-      kind,
-    });
-    (kind === 'quiz' ? setQuizOpen : setDiscussionOpen)(true);
-  };
-
   return (
     <>
       <CommonDialog
@@ -225,14 +214,15 @@ export const ChapterDetailDialog = ({
             bookFlashcards={bookFlashcards}
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            onStartQuiz={() => openAIChatSession('quiz')}
-            onStartDiscussion={() => openAIChatSession('discussion')}
+            onStartQuiz={() => setQuizOpen(true)}
+            onStartDiscussion={() => setDiscussionOpen(true)}
           />
         </FadeInOut>
       </CommonDialog>
       <AIChatSessionDialog
         open={quizOpen}
         onClose={() => setQuizOpen(false)}
+        bookId={bookId}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={QUIZ_VARIANT}
@@ -240,6 +230,7 @@ export const ChapterDetailDialog = ({
       <AIChatSessionDialog
         open={discussionOpen}
         onClose={() => setDiscussionOpen(false)}
+        bookId={bookId}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={DISCUSSION_VARIANT}

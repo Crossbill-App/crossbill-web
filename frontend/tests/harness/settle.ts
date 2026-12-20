@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { expect } from 'vitest';
 import { cleanup } from 'vitest-browser-react';
+import { openApiRequests } from './openRequests';
 
 /** `count` animation frames gone by: what a render or a scroll lands on. */
 export const afterFrames = async (count = 2) => {
@@ -20,6 +21,16 @@ export const afterFrames = async (count = 2) => {
 export const afterTheAnswersRender = async (client: QueryClient, { held = 0 } = {}) => {
   await afterFrames(1);
   await expect.poll(() => client.isFetching() + client.isMutating()).toBe(held);
+  await afterFrames(2);
+};
+
+/**
+ * Every `/api/` request answered, the ones sent outside any query client
+ * among them, and two frames for the answers to render.
+ */
+export const afterEveryRequestAnswered = async () => {
+  await afterFrames(1);
+  await expect.poll(openApiRequests).toBe(0);
   await afterFrames(2);
 };
 
