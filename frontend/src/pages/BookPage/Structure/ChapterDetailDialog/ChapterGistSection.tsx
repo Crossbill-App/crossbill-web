@@ -12,7 +12,7 @@ import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { GistHelperText } from '@/pages/BookPage/Notes/GistHelperText.tsx';
 import { ButtonBase, TextField, Typography } from '@mui/material';
 import { find } from 'lodash';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface ExistingGistTextProps {
@@ -60,15 +60,14 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
   const [saveFailed, setSaveFailed] = useState(false);
   const saveStatus = useSaveStatus();
 
-  // Leaving the window blurs the field but keeps it the active element, and
-  // coming back focuses it again: that is no new opening.
-  const blurredWithTheWindow = useRef(false);
   const field = useCommitOnBlur({
     saved: savedBody,
     onCommit: (body) => {
       saveStatus.saving();
       save(body);
     },
+    onEnter: () =>
+      recordAnalyticsEvent({ name: 'gist_editor_opened', book_id: book.id, chapter_id: chapterId }),
     onBlur: () => setIsEditing(false),
     onCancel: () => setIsEditing(false),
   });
@@ -172,21 +171,6 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
           error={saveFailed}
           placeholder={t('structure.chapterDetail.gist.placeholder')}
           {...field.inputProps}
-          onFocus={() => {
-            field.inputProps.onFocus();
-            if (!blurredWithTheWindow.current) {
-              recordAnalyticsEvent({
-                name: 'gist_editor_opened',
-                book_id: book.id,
-                chapter_id: chapterId,
-              });
-            }
-            blurredWithTheWindow.current = false;
-          }}
-          onBlur={(event) => {
-            blurredWithTheWindow.current = document.activeElement === event.currentTarget;
-            field.inputProps.onBlur();
-          }}
           helperText={
             <GistHelperText
               length={field.value.length}
