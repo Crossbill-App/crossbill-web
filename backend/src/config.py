@@ -177,6 +177,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOW_USER_REGISTRATIONS", "ALLOW_USER_REGISTRATION"),
     )
 
+    # Lets each User grant Analytics Consent in the settings. Switching it off
+    # stops recording and deletes nothing.
+    ANALYTICS_ENABLED: bool = False
+
     # The least Reading Time a Reading Session pushed from KOReader needs to be kept.
     MINIMUM_READING_TIME_SECONDS: int = 120
     # A retired name of MINIMUM_READING_TIME_SECONDS. Setting it refuses to start, so a

@@ -9,6 +9,7 @@ subdomain's ``orm`` package directly.
 
 from src.database import Base
 from src.infrastructure.ai.orm.ai_usage_record_model import AIUsageRecord
+from src.infrastructure.analytics.orm.analytics_consent_model import AnalyticsConsent
 from src.infrastructure.identity.orm.refresh_token_model import RefreshToken
 from src.infrastructure.identity.orm.user_model import User
 from src.infrastructure.jobs.orm.job_batch_model import JobBatchModel
@@ -46,6 +47,7 @@ from src.infrastructure.web_reader.orm.book_publication_model import BookPublica
 __all__ = [
     "AIChatSession",
     "AIUsageRecord",
+    "AnalyticsConsent",
     "Base",
     "Book",
     "BookPublication",

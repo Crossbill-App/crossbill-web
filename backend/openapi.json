@@ -5204,6 +5204,76 @@
         }
       }
     },
+    "/api/v1/analytics/consent": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get Analytics Consent",
+        "description": "Return the User's Analytics Consent; `granted_at` is null until they grant it.",
+        "operationId": "get_analytics_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsConsentResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Grant Analytics Consent",
+        "description": "Grant the User's Analytics Consent. Granting it again keeps the time it was first granted.",
+        "operationId": "grant_analytics_consent",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsConsentResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Withdraw Analytics Consent",
+        "description": "Withdraw the User's Analytics Consent.",
+        "operationId": "withdraw_analytics_consent",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "tags": [
@@ -5320,6 +5390,29 @@
         "type": "object",
         "title": "AddTagRequest",
         "description": "Schema for adding a tag to a highlight."
+      },
+      "AnalyticsConsentResponse": {
+        "properties": {
+          "granted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted At",
+            "description": "When the User granted consent, or null when they have not"
+          }
+        },
+        "type": "object",
+        "required": [
+          "granted_at"
+        ],
+        "title": "AnalyticsConsentResponse",
+        "description": "The User's Analytics Consent."
       },
       "AppSettingsResponse": {
         "properties": {
@@ -7760,13 +7853,19 @@
             "type": "boolean",
             "title": "User Registrations",
             "description": "Whether user registration is enabled"
+          },
+          "analytics": {
+            "type": "boolean",
+            "title": "Analytics",
+            "description": "Whether a User can grant Analytics Consent"
           }
         },
         "type": "object",
         "required": [
           "ai",
           "embeddings",
-          "user_registrations"
+          "user_registrations",
+          "analytics"
         ],
         "title": "FeatureFlags",
         "description": "Pydantic model defining all feature flags in the application."

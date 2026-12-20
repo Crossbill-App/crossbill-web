@@ -7,6 +7,7 @@
 
 export * from './activityBook.ts';
 export * from './addTagRequest.ts';
+export * from './analyticsConsentResponse.ts';
 export * from './apiRoot200.ts';
 export * from './appSettingsResponse.ts';
 export * from './backfillEmbeddingsParams.ts';

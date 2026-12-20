@@ -401,6 +401,15 @@ completed and failed, and ends _completed_, _completed with errors_, _failed_
 or _cancelled_. A user has at most one active embedding backfill.
 _Avoid_: batch (bare), task, queue
 
+### Analytics
+
+**Analytics Consent**:
+A User's permission for Crossbill to record what they do in the web app, given
+in the settings once the instance has switched analytics on. It is granted or
+it is not, and while granted it holds when it was granted. Nothing of a User's
+is recorded without it, and withdrawing it deletes what was recorded.
+_Avoid_: opt-in, tracking consent, analytics setting
+
 ### People and devices
 
 **User**:

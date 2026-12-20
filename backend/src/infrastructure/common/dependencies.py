@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 
 from fastapi import HTTPException, status
 
-from src.feature_flags import is_ai_enabled, is_embeddings_enabled
+from src.feature_flags import is_ai_enabled, is_analytics_enabled, is_embeddings_enabled
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -63,6 +63,21 @@ def require_embeddings_enabled(func: F) -> F:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Semantic-search embeddings are not enabled on this server",
+            )
+        return await func(*args, **kwargs)
+
+    return wrapper  # type: ignore[return-value]
+
+
+def require_analytics_enabled(func: F) -> F:
+    """Decorator that answers 403 Forbidden unless analytics is enabled on this server."""
+
+    @wraps(func)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        if not is_analytics_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Analytics is not enabled on this server",
             )
         return await func(*args, **kwargs)
 

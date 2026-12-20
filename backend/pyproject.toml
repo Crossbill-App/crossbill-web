@@ -155,6 +155,7 @@ name = "Domain modules must not import each other (src.domain.common is shared)"
 type = "independence"
 modules = [
     "src.domain.ai",
+    "src.domain.analytics",
     "src.domain.identity",
     "src.domain.jobs",
     "src.domain.learning",
@@ -221,6 +222,7 @@ source_modules = [
     "src.database",
     "src.feature_flags",
     "src.domain.ai",
+    "src.domain.analytics",
     "src.domain.common",
     "src.domain.identity",
     "src.domain.jobs",
@@ -231,6 +233,7 @@ source_modules = [
     "src.domain.reflection",
     "src.domain.tagging",
     "src.application.ai",
+    "src.application.analytics",
     "src.application.common",
     "src.application.jobs",
     "src.application.learning",
@@ -241,6 +244,7 @@ source_modules = [
     "src.application.semantic",
     "src.application.tagging",
     "src.infrastructure.ai",
+    "src.infrastructure.analytics",
     "src.infrastructure.common",
     "src.infrastructure.identity",
     "src.infrastructure.jobs",

@@ -15,4 +15,6 @@ export interface FeatureFlags {
   embeddings: boolean;
   /** Whether user registration is enabled */
   user_registrations: boolean;
+  /** Whether a User can grant Analytics Consent */
+  analytics: boolean;
 }

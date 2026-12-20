@@ -1,4 +1,5 @@
 export * from './ai-chat-sessions/ai-chat-sessions.ts';
+export * from './analytics/analytics.ts';
 export * from './auth/auth.ts';
 export * from './bookmarks/bookmarks.ts';
 export * from './books/books.ts';

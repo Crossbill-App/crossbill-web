@@ -13,10 +13,11 @@ class FeatureFlags(BaseModel):
     ai: bool = Field(..., description="Whether AI features are enabled")
     embeddings: bool = Field(..., description="Whether semantic-search embeddings are enabled")
     user_registrations: bool = Field(..., description="Whether user registration is enabled")
+    analytics: bool = Field(..., description="Whether a User can grant Analytics Consent")
 
 
 # Type alias for valid feature flag keys
-FeatureFlagKey = Literal["ai", "embeddings", "user_registrations"]
+FeatureFlagKey = Literal["ai", "embeddings", "user_registrations", "analytics"]
 
 
 def get_feature_flags() -> FeatureFlags:
@@ -32,6 +33,7 @@ def get_feature_flags() -> FeatureFlags:
         ai=settings.ai_enabled,
         embeddings=settings.embeddings_enabled,
         user_registrations=settings.ALLOW_USER_REGISTRATIONS,
+        analytics=settings.ANALYTICS_ENABLED,
     )
 
 
@@ -62,3 +64,8 @@ def is_embeddings_enabled() -> bool:
 def is_user_registrations_enabled() -> bool:
     """Check if user registrations are enabled."""
     return get_feature_flag("user_registrations")
+
+
+def is_analytics_enabled() -> bool:
+    """Check if analytics is enabled."""
+    return get_feature_flag("analytics")
