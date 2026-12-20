@@ -25,8 +25,6 @@ const countedIn = (requests: Set<object>) => {
   return () => requests.delete(token);
 };
 
-const opened = () => countedIn(open);
-
 /** Aborted requests MSW has not picked up yet, by method and URL. */
 const abortedAwaitingMsw = new Map<string, (() => void)[]>();
 
@@ -67,7 +65,7 @@ export const trackOpenApiRequests = () => {
   XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body) {
     const key = apiRequests.get(this);
     if (key !== undefined) {
-      const close = opened();
+      const close = countedIn(open);
       const settled = countedIn(awaited);
       let aborted = false;
       this.addEventListener('abort', () => (aborted = true), { once: true });
@@ -90,7 +88,7 @@ export const trackOpenApiRequests = () => {
     if (!isApi(url)) return realFetch(input, init);
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-    const close = opened();
+    const close = countedIn(open);
     const settled = countedIn(awaited);
     const request = realFetch(input, init);
     void request
@@ -110,7 +108,7 @@ export const trackMswRequests = (worker: SetupWorker) => {
   const handling = new Map<string, () => void>();
   worker.events.on('request:start', ({ request, requestId }) => {
     if (!isApi(request.url)) return;
-    handling.set(requestId, opened());
+    handling.set(requestId, countedIn(open));
     abortedAwaitingMsw.get(requestKey(request.method, request.url))?.shift()?.();
   });
   worker.events.on('request:end', ({ requestId }) => {
