@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { expect } from 'vitest';
 import { cleanup } from 'vitest-browser-react';
-import { openApiRequests } from './openRequests';
+import { awaitedApiRequests } from './openRequests';
 
 /** `count` animation frames gone by: what a render or a scroll lands on. */
 export const afterFrames = async (count = 2) => {
@@ -11,26 +11,25 @@ export const afterFrames = async (count = 2) => {
 };
 
 /**
- * Every request on `client` answered but the `held` ones, and two frames for
- * the answers to render.
+ * Every request answered but the held ones, and two frames for the answers to
+ * render: every `/api/` request the page sent, on `client` or straight through
+ * axios. `held` requests are held on `client`, `heldOffTheClient` ones off it.
  *
  * What a test proving that something did *not* happen waits on: the absence
  * it asserts is then an answer acted on, not one still on its way. A frame
  * goes by first, since a request can start a tick after what asked for it.
  */
-export const afterTheAnswersRender = async (client: QueryClient, { held = 0 } = {}) => {
+export const afterTheAnswersRender = async (
+  client: QueryClient,
+  { held = 0, heldOffTheClient = 0 } = {}
+) => {
   await afterFrames(1);
-  await expect.poll(() => client.isFetching() + client.isMutating()).toBe(held);
-  await afterFrames(2);
-};
-
-/**
- * Every `/api/` request answered, the ones sent outside any query client
- * among them, and two frames for the answers to render.
- */
-export const afterEveryRequestAnswered = async () => {
-  await afterFrames(1);
-  await expect.poll(openApiRequests).toBe(0);
+  await expect
+    .poll(() => ({
+      onTheClient: client.isFetching() + client.isMutating(),
+      awaited: awaitedApiRequests(),
+    }))
+    .toEqual({ onTheClient: held, awaited: held + heldOffTheClient });
   await afterFrames(2);
 };
 

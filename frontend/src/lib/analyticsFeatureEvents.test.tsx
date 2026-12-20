@@ -7,7 +7,7 @@ import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { ratingButton, reviewButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
-import { afterEveryRequestAnswered } from '@tests/harness/settle';
+import { afterTheAnswersRender } from '@tests/harness/settle';
 import { analyticsApi } from '@tests/msw/analyticsApi';
 import { settingsWithFlags } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
@@ -43,9 +43,13 @@ const featureEvents = (api: ReturnType<typeof analyticsApi>) =>
   api.state.events.map(({ event }) => event).filter(({ name }) => name !== 'page_viewed');
 
 /** Waits for the events to arrive, then for every request, so a later duplicate would show. */
-const expectFeatureEvents = async (api: ReturnType<typeof analyticsApi>, expected: object[]) => {
+const expectFeatureEvents = async (
+  { queryClient }: Screen,
+  api: ReturnType<typeof analyticsApi>,
+  expected: object[]
+) => {
   await expect.poll(() => featureEvents(api)).toEqual(expected);
-  await afterEveryRequestAnswered();
+  await afterTheAnswersRender(queryClient);
   expect(featureEvents(api)).toEqual(expected);
 };
 
@@ -86,16 +90,16 @@ const digestOpened = { name: 'chapter_digest_opened', book_id: BOOK_ID, chapter_
 
 test('opening a Chapter Digest records one chapter digest opened event', async () => {
   const api = recordingAnalytics();
-  await openChapterDialog();
+  const { screen } = await openChapterDialog();
 
-  await expectFeatureEvents(api, [digestOpened]);
+  await expectFeatureEvents(screen, api, [digestOpened]);
 });
 
 test('a Chapter with no Chapter Digest records no chapter digest opened event', async () => {
   const api = recordingAnalytics();
-  await openChapterDialog({ withDigest: false });
+  const { screen } = await openChapterDialog({ withDigest: false });
 
-  await expectFeatureEvents(api, []);
+  await expectFeatureEvents(screen, api, []);
 });
 
 test('saving a digest answer records one answered event, without the answer', async () => {
@@ -104,7 +108,7 @@ test('saving a digest answer records one answered event, without the answer', as
 
   await answerTheQuestion(screen);
 
-  await expectFeatureEvents(api, [
+  await expectFeatureEvents(screen, api, [
     digestOpened,
     { name: 'chapter_digest_question_answered', book_id: BOOK_ID, chapter_id: CHAPTER.id },
   ]);
@@ -119,7 +123,7 @@ test('clearing a digest answer records no answered event', async () => {
   await userEvent.tab();
 
   await expect.element(screen.getByText('Saved')).toBeVisible();
-  await expectFeatureEvents(api, [digestOpened]);
+  await expectFeatureEvents(screen, api, [digestOpened]);
 });
 
 test('a digest answer that fails to save records no answered event', async () => {
@@ -134,7 +138,7 @@ test('a digest answer that fails to save records no answered event', async () =>
   await answerTheQuestion(screen);
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  await expectFeatureEvents(api, [digestOpened]);
+  await expectFeatureEvents(screen, api, [digestOpened]);
 });
 
 test.each([
@@ -147,7 +151,7 @@ test.each([
   await userEvent.click(dialog.getByRole('button', { name: button }));
 
   await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
-  await expectFeatureEvents(api, [
+  await expectFeatureEvents(screen, api, [
     digestOpened,
     { name: 'ai_chat_session_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id, kind },
   ]);
@@ -159,14 +163,14 @@ const gistEditorOpened = { name: 'gist_editor_opened', book_id: BOOK_ID, chapter
 
 test('each opening of the gist editor records one gist editor opened event, without the gist', async () => {
   const api = recordingAnalytics();
-  const { dialog } = await openChapterDialog();
+  const { screen, dialog } = await openChapterDialog();
 
   await userEvent.fill(dialog.getByPlaceholder(GIST_PLACEHOLDER), A_GIST);
   await userEvent.tab();
   await userEvent.click(dialog.getByRole('button', { name: A_GIST }));
 
   await expect.element(dialog.getByPlaceholder(GIST_PLACEHOLDER)).toHaveFocus();
-  await expectFeatureEvents(api, [digestOpened, gistEditorOpened, gistEditorOpened]);
+  await expectFeatureEvents(screen, api, [digestOpened, gistEditorOpened, gistEditorOpened]);
   expect(JSON.stringify(api.state.events)).not.toContain(A_GIST);
 });
 
@@ -189,7 +193,9 @@ test('adding a Note records one Note editor opened event for a new Note', async 
   await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
 
   await expect.element(screen.getByRole('textbox', { name: 'Title' })).toBeVisible();
-  await expectFeatureEvents(api, [{ name: 'note_editor_opened', book_id: BOOK_ID, note: 'new' }]);
+  await expectFeatureEvents(screen, api, [
+    { name: 'note_editor_opened', book_id: BOOK_ID, note: 'new' },
+  ]);
 });
 
 test('editing a Note records one Note editor opened event for an existing Note, without its body', async () => {
@@ -202,7 +208,7 @@ test('editing a Note records one Note editor opened event for an existing Note, 
   await expect
     .element(screen.getByRole('textbox', { name: 'Title' }))
     .toHaveValue('Analytical Engine');
-  await expectFeatureEvents(api, [
+  await expectFeatureEvents(screen, api, [
     { name: 'note_editor_opened', book_id: BOOK_ID, note: 'existing' },
   ]);
   expect(JSON.stringify(api.state.events)).not.toContain('weaves');
@@ -244,7 +250,7 @@ const fromTheFlashcardsPage = (name: 'review_opened' | 'review_finished') => ({
 
 const expectReviewFinished = async (screen: Screen, api: ReturnType<typeof analyticsApi>) => {
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
-  await expectFeatureEvents(api, [
+  await expectFeatureEvents(screen, api, [
     fromTheFlashcardsPage('review_opened'),
     fromTheFlashcardsPage('review_finished'),
   ]);
@@ -303,7 +309,7 @@ test('a Review left with Due Flashcards remaining records it opened and not fini
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
   await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
-  await expectFeatureEvents(api, [fromTheFlashcardsPage('review_opened')]);
+  await expectFeatureEvents(screen, api, [fromTheFlashcardsPage('review_opened')]);
 });
 
 test('a Review opened with no Due Flashcards left records it opened and not finished', async () => {
@@ -314,7 +320,7 @@ test('a Review opened with no Due Flashcards left records it opened and not fini
   await userEvent.click(reviewButton(screen));
 
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
-  await expectFeatureEvents(api, [fromTheFlashcardsPage('review_opened')]);
+  await expectFeatureEvents(screen, api, [fromTheFlashcardsPage('review_opened')]);
 });
 
 test('a Review from the landing page records it opened and finished without a Book', async () => {
@@ -331,7 +337,7 @@ test('a Review from the landing page records it opened and finished without a Bo
 
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
   const fromTheLandingPage = { opened_from: 'landing_page', book_id: null };
-  await expectFeatureEvents(api, [
+  await expectFeatureEvents(screen, api, [
     { name: 'review_opened', ...fromTheLandingPage },
     { name: 'review_finished', ...fromTheLandingPage },
   ]);
@@ -352,7 +358,7 @@ test.each<[string, Analytics]>([
     await userEvent.click(dialog.getByRole('button', { name: 'Quiz me' }));
     await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
 
-    await afterEveryRequestAnswered();
+    await afterTheAnswersRender(screen.queryClient);
     expect(api.state.events).toEqual([]);
   }
 );

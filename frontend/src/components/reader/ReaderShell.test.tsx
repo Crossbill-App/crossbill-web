@@ -205,7 +205,7 @@ test('the shell waits for the cookie before opening the book', async () => {
   await expect.element(screen.getByLabelText('Loading the book')).toBeVisible();
   // With the landing in, the cookie is the only thing left holding the book back.
   await expect.poll(() => isTheLandingAnswered).toBe(true);
-  await afterTheAnswersRender(screen.queryClient);
+  await afterTheAnswersRender(screen.queryClient, { heldOffTheClient: 1 });
   expect(readers).toHaveLength(0);
   readiumSession.release();
   await expect.poll(() => readers.length).toBe(1);
