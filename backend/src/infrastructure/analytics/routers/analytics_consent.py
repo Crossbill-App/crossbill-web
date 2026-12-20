@@ -22,7 +22,7 @@ from src.infrastructure.analytics.schemas.analytics_consent_schemas import (
 )
 from src.infrastructure.common.dependencies import require_analytics_enabled
 from src.infrastructure.common.di import inject_use_case
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 

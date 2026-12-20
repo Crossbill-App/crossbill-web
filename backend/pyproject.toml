@@ -211,6 +211,16 @@ source_modules = [
 forbidden_modules = ["src.infrastructure.*.orm"]
 
 [[tool.importlinter.contracts]]
+id = "containers-below-core"
+name = "Nothing the containers import may import src.core, which exposes the container"
+type = "forbidden"
+# The graph has no edge from a module to its parent package's __init__.py, which
+# Python runs first, so each context package's __init__.py is checked on its own.
+as_packages = false
+source_modules = ["src.containers", "src.infrastructure.*"]
+forbidden_modules = ["src.core"]
+
+[[tool.importlinter.contracts]]
 id = "web-reader-is-a-leaf"
 name = "Only the composition root imports the web reader"
 type = "forbidden"

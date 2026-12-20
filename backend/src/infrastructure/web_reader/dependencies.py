@@ -10,7 +10,7 @@ from fastapi import Cookie, Depends
 
 from src.domain.common.exceptions import AuthenticationError
 from src.domain.identity.entities.user import User
-from src.infrastructure.identity import UserByIdUseCase, load_authenticated_user
+from src.infrastructure.identity.dependencies import UserByIdUseCase, load_authenticated_user
 from src.infrastructure.web_reader.services.publication_token_service import (
     PUBLICATION_COOKIE_NAME,
     verify_publication_token,

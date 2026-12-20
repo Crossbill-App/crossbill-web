@@ -12,7 +12,7 @@ from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.reading.schemas.chapter_content_schemas import (
     ChapterContentResponse,
 )

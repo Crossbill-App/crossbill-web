@@ -14,7 +14,7 @@ from src.application.semantic.queries.global_search_use_case import GlobalSearch
 from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
-from src.infrastructure.identity import get_current_user
+from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.semantic.routers.limits import MAX_SEARCH_ITEMS_PER_TYPE
 from src.infrastructure.semantic.schemas.semantic_schemas import GlobalSearchResults
 
