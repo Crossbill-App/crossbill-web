@@ -410,6 +410,17 @@ it is not, and while granted it holds when it was granted. Nothing of a User's
 is recorded without it, and withdrawing it deletes what was recorded.
 _Avoid_: opt-in, tracking consent, analytics setting
 
+**Analytics Event**:
+One thing a User did in the web app that is worth counting, stored with the
+time Crossbill received it, the form factor (_phone_, _tablet_ or _desktop_),
+the viewport size (the window's size in CSS pixels), the browser's
+`User-Agent`, and the Book and Chapter it concerns, if any. Crossbill stores
+one only while the instance has analytics on and the User's Analytics Consent
+is granted. A deleted Book's events stay, naming no Book. A _page viewed_ event
+names a page of the web app by its route template; it is not a Page View,
+which is a page of a Book.
+_Avoid_: tracking event, metric, hit, log entry
+
 ### People and devices
 
 **User**:
