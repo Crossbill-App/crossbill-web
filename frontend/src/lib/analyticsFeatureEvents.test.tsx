@@ -70,7 +70,6 @@ const openChapterDialog = async ({ withDigest = true, savedAnswer = '' }: Chapte
     )
   );
   const screen = await renderApp({
-    strictMode: true,
     path: `/book/${BOOK_ID}/structure?chapterId=${CHAPTER.id}`,
   });
   const dialog = screen.getByRole('dialog');
@@ -178,7 +177,7 @@ const openNotesPage = async () => {
       notes: [aNote({ id: 100, title: 'Analytical Engine', body: 'A machine that weaves' })],
     }).handlers
   );
-  const screen = await renderApp({ strictMode: true, path: `/book/${BOOK_ID}/notes` });
+  const screen = await renderApp({ path: `/book/${BOOK_ID}/notes` });
   await expect.element(screen.getByRole('heading', { name: 'Analytical Engine' })).toBeVisible();
   return screen;
 };
@@ -215,7 +214,7 @@ const SECOND = aDueFlashcard({ id: 702, book_id: BOOK_ID, question: 'What is mem
 const openFlashcardsPage = async () => {
   const review = reviewApi({ flashcards: [FIRST, SECOND] });
   worker.use(...review.handlers, ...bookApi({ book: aBookDetails({ id: BOOK_ID }) }).handlers);
-  const screen = await renderApp({ strictMode: true, path: `/book/${BOOK_ID}/flashcards` });
+  const screen = await renderApp({ path: `/book/${BOOK_ID}/flashcards` });
   await expect.element(reviewButton(screen)).toBeVisible();
   return { screen, state: review.state };
 };
@@ -324,7 +323,7 @@ test('a Review from the landing page records it opened and finished without a Bo
     ...reviewApi({ flashcards: [FIRST] }).handlers,
     ...libraryApi([], [aBookCard()], aReadingActivity(), aReadingSummary())
   );
-  const screen = await renderApp({ strictMode: true, path: '/' });
+  const screen = await renderApp({ path: '/' });
   const dueForReview = screen.getByRole('region', { name: 'Due for review' });
 
   await userEvent.click(dueForReview.getByRole('button', { name: 'Start review' }));

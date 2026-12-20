@@ -11,8 +11,6 @@ import { pendingQueryClients } from './pendingQueryClients';
 
 interface RenderAppOptions {
   path: string;
-  /** Mount under React.StrictMode, as src/main.tsx does: effects run twice on mount. */
-  strictMode?: boolean;
 }
 
 const createTestQueryClient = () =>
@@ -30,14 +28,15 @@ const createTestQueryClient = () =>
 
 /**
  * Renders the whole app at `path`: the real route tree, the real auth gate and
- * the same providers `src/main.tsx` mounts, over a fresh QueryClient.
+ * the same providers `src/main.tsx` mounts, StrictMode among them, over a fresh
+ * QueryClient.
  *
  * Real browser history rather than a memory history, because dialogs close
  * themselves with `window.history.back()` (see `useUrlEntityDialog`); a memory
  * history would let that call navigate the test page itself away. The starting
  * entry is pushed first so going back lands on the test page, never past it.
  */
-export async function renderApp({ path, strictMode = false }: RenderAppOptions) {
+export async function renderApp({ path }: RenderAppOptions) {
   window.history.pushState(null, '', path);
 
   const queryClient = createTestQueryClient();
@@ -47,18 +46,18 @@ export async function renderApp({ path, strictMode = false }: RenderAppOptions) 
     history: createBrowserHistory(),
   });
 
-  const app = (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <SnackbarProvider>
-          <RouterProvider router={router} />
-        </SnackbarProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+  const screen = await render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          <SnackbarProvider>
+            <RouterProvider router={router} />
+          </SnackbarProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </StrictMode>
   );
-
-  const screen = await render(strictMode ? <StrictMode>{app}</StrictMode> : app);
 
   return Object.assign(screen, { queryClient, router });
 }

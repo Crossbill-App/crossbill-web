@@ -5,7 +5,7 @@ import {
 import type { AnalyticsEventRequest, FormFactor } from '@/api/generated/model';
 import { useSettings } from '@/context/SettingsContext';
 import { theme } from '@/theme/theme';
-import { QueryClient, useQueryClient } from '@tanstack/react-query';
+import { isCancelledError, QueryClient, useQueryClient } from '@tanstack/react-query';
 import { rootRouteId, useRouter } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -21,8 +21,20 @@ const formFactor = (width: number): FormFactor => {
   return width < lg ? 'tablet' : 'desktop';
 };
 
+// A page that stops observing the consent cancels the fetch this may be
+// waiting on, which answers nothing: it is asked for again.
+const consentOf = async (queryClient: QueryClient) => {
+  for (;;) {
+    try {
+      return await queryClient.ensureQueryData(getGetAnalyticsConsentQueryOptions());
+    } catch (error) {
+      if (!isCancelledError(error)) throw error;
+    }
+  }
+};
+
 const sendIfConsented = async (queryClient: QueryClient, request: AnalyticsEventRequest) => {
-  const consent = await queryClient.ensureQueryData(getGetAnalyticsConsentQueryOptions());
+  const consent = await consentOf(queryClient);
   if (consent.granted_at !== null) {
     await postAnalyticsEvent(request);
   }
