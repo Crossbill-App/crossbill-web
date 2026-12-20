@@ -159,6 +159,9 @@ class RootContainer(containers.DeclarativeContainer):
     analytics = providers.Container(
         AnalyticsContainer,
         analytics_consent_repository=shared.analytics_consent_repository,
+        analytics_event_repository=shared.analytics_event_repository,
+        book_repository=shared.book_repository,
+        chapter_repository=shared.chapter_repository,
     )
 
     jobs = providers.Container(

@@ -24,6 +24,9 @@ from src.infrastructure.ai.repositories.ai_usage_repository import AIUsageReposi
 from src.infrastructure.analytics.repositories.analytics_consent_repository import (
     AnalyticsConsentRepository,
 )
+from src.infrastructure.analytics.repositories.analytics_event_repository import (
+    AnalyticsEventRepository,
+)
 from src.infrastructure.common.transaction import SqlAlchemyTransaction
 from src.infrastructure.identity.repositories.refresh_token_repository import RefreshTokenRepository
 from src.infrastructure.identity.repositories.user_repository import UserRepository
@@ -120,6 +123,7 @@ class SharedContainer(containers.DeclarativeContainer):
     note_repository = providers.Factory(NoteRepository, db=db)
     book_reflection_repository = providers.Factory(BookReflectionRepository, db=db)
     analytics_consent_repository = providers.Factory(AnalyticsConsentRepository, db=db)
+    analytics_event_repository = providers.Factory(AnalyticsEventRepository, db=db)
     reading_session_store = providers.Factory(ReadingSessionStore, db=db)
     flashcard_repository = providers.Factory(FlashcardRepository, db=db)
     chapter_digest_repository = providers.Factory(ChapterDigestRepository, db=db)

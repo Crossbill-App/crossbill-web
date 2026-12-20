@@ -32,6 +32,7 @@ from src.domain.common.exceptions import (
 from src.domain.library.exceptions import EpubUnavailableError, InvalidEpubError
 from src.domain.web_reader.exceptions import UnplaceableLocatorError
 from src.infrastructure.analytics.routers import analytics_consent as analytics_consent_router
+from src.infrastructure.analytics.routers import analytics_events as analytics_events_router
 from src.infrastructure.common.client_ip import client_ip, client_ip_from_scope, proxy_chain
 from src.infrastructure.common.openapi import operation_id
 from src.infrastructure.common.rate_limit import RateLimitMiddleware, limiter
@@ -498,6 +499,7 @@ app.include_router(search_router.router, prefix=settings.API_V1_PREFIX)
 
 # Analytics
 app.include_router(analytics_consent_router.router, prefix=settings.API_V1_PREFIX)
+app.include_router(analytics_events_router.router, prefix=settings.API_V1_PREFIX)
 
 # Common
 app.include_router(settings_router.router, prefix=settings.API_V1_PREFIX)

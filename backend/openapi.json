@@ -5260,11 +5260,57 @@
           "analytics"
         ],
         "summary": "Withdraw Analytics Consent",
-        "description": "Withdraw the User's Analytics Consent.",
+        "description": "Withdraw the User's Analytics Consent, deleting their Analytics Events.",
         "operationId": "withdraw_analytics_consent",
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/events": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Record Analytics Event",
+        "description": "Record an Analytics Event, at the time it is received and with the request's User-Agent.",
+        "operationId": "record_analytics_event",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Analytics is not enabled, or the User has not granted Analytics Consent"
+          },
+          "404": {
+            "description": "The event names a Book or Chapter that is not the User's"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5413,6 +5459,40 @@
         ],
         "title": "AnalyticsConsentResponse",
         "description": "The User's Analytics Consent."
+      },
+      "AnalyticsEventRequest": {
+        "properties": {
+          "event": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PageViewed"
+              }
+            ],
+            "title": "Event",
+            "discriminator": {
+              "propertyName": "name",
+              "mapping": {
+                "page_viewed": "#/components/schemas/PageViewed"
+              }
+            }
+          },
+          "form_factor": {
+            "$ref": "#/components/schemas/FormFactor",
+            "description": "The kind of screen, by the window's width"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/Viewport"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event",
+          "form_factor",
+          "viewport"
+        ],
+        "title": "AnalyticsEventRequest",
+        "description": "An Analytics Event and the screen the web app was shown on."
       },
       "AppSettingsResponse": {
         "properties": {
@@ -8318,6 +8398,16 @@
         "title": "FlashcardWithHighlight",
         "description": "Flashcard response schema with embedded highlight data."
       },
+      "FormFactor": {
+        "type": "string",
+        "enum": [
+          "phone",
+          "tablet",
+          "desktop"
+        ],
+        "title": "FormFactor",
+        "description": "The kind of screen the web app was shown on, by the width of its window."
+      },
       "GlobalHighlightLabel": {
         "properties": {
           "color": {
@@ -10064,6 +10154,43 @@
         "title": "PageViewUpdate",
         "description": "One Page View the reader saw since the last accepted Push (ADR-0004 \u00a711)."
       },
+      "PageViewed": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "const": "page_viewed",
+            "title": "Name"
+          },
+          "route": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^/",
+            "title": "Route",
+            "description": "The matched route's template, such as /book/$bookId/flashcards"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book the route shows, if any"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "route"
+        ],
+        "title": "PageViewed",
+        "description": "A page of the web app was shown: once per route change, including the first load."
+      },
       "PaginatedResponse_BookWithHighlightCount_": {
         "properties": {
           "items": {
@@ -11385,6 +11512,30 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Viewport": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width",
+          "height"
+        ],
+        "title": "Viewport",
+        "description": "The size of the web app's window, in CSS pixels."
       },
       "WebPublicationManifest": {
         "properties": {
