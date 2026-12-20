@@ -19,7 +19,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.config import configure_logging, configure_sentry, get_settings
-from src.core import container
+from src.containers import container
 from src.database import dispose_engine, get_session_factory, initialize_database
 from src.domain.common.exceptions import (
     AuthenticationError,
@@ -35,6 +35,7 @@ from src.domain.web_reader.exceptions import UnplaceableLocatorError
 from src.infrastructure.analytics.routers import analytics_consent as analytics_consent_router
 from src.infrastructure.analytics.routers import analytics_events as analytics_events_router
 from src.infrastructure.common.client_ip import client_ip, client_ip_from_scope, proxy_chain
+from src.infrastructure.common.di import attach_container
 from src.infrastructure.common.openapi import operation_id
 from src.infrastructure.common.rate_limit import RateLimitMiddleware, limiter
 from src.infrastructure.common.request_logging import access_log_level
@@ -502,6 +503,8 @@ app.include_router(analytics_events_router.router, prefix=settings.API_V1_PREFIX
 
 # Common
 app.include_router(settings_router.router, prefix=settings.API_V1_PREFIX)
+
+attach_container(app, container)
 
 
 @app.get("/health")

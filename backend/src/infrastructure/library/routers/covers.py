@@ -1,14 +1,15 @@
 """Public endpoint for serving book cover images."""
 
 import re
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from starlette import status
 from starlette.responses import Response
 
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.core import container
 from src.domain.library.exceptions import CoverNotFoundError
+from src.infrastructure.common.di import inject_use_case
 
 router = APIRouter(prefix="/covers", tags=["covers"])
 
@@ -19,7 +20,12 @@ _UUID_FILENAME_RE = re.compile(
 
 
 @router.get("/{filename}", status_code=status.HTTP_200_OK, response_class=Response)
-async def get_cover(filename: str) -> Response:
+async def get_cover(
+    filename: str,
+    file_repository: Annotated[
+        FileRepositoryProtocol, Depends(inject_use_case(lambda c: c.shared.file_repository))
+    ],
+) -> Response:
     """
     Get a book cover image by filename.
 
@@ -29,7 +35,6 @@ async def get_cover(filename: str) -> Response:
     if not _UUID_FILENAME_RE.match(filename):
         raise CoverNotFoundError(filename)
 
-    file_repository: FileRepositoryProtocol = container.shared.file_repository()
     cover_bytes = await file_repository.get_cover(filename)
 
     if cover_bytes is None:

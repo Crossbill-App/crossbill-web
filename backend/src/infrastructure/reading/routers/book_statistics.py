@@ -9,7 +9,6 @@ from starlette import status
 from src.application.reading.queries.get_book_statistics_use_case import (
     GetBookStatisticsUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.domain.reading.services.reading_activity_calculator import ReadingActivity
 from src.infrastructure.common.di import inject_use_case
@@ -48,7 +47,7 @@ async def get_book_statistics(
     zone: Annotated[tzinfo, Depends(reader_timezone)],
     today: Annotated[date, Depends(reader_today)],
     use_case: GetBookStatisticsUseCase = Depends(
-        inject_use_case(container.reading.get_book_statistics_use_case)
+        inject_use_case(lambda c: c.reading.get_book_statistics_use_case)
     ),
 ) -> BookReadingStatistics:
     """

@@ -12,7 +12,7 @@ from src.application.semantic.commands.generate_content_embeddings_use_case impo
 )
 from src.application.semantic.content_type import ContentType
 from src.config import get_settings
-from src.core import container
+from src.containers import container
 from src.database import bind_db_session, get_session_factory
 from src.infrastructure.jobs.handlers.digest_job_handler import DigestJobHandler
 from src.infrastructure.jobs.handlers.embedding_job_handler import EmbeddingJobHandler

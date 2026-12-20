@@ -27,7 +27,6 @@ from src.application.library.queries.get_books_with_counts_use_case import (
 from src.application.library.queries.get_recent_books_use_case import (
     GetRecentBooksUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse, PaginatedResponse
@@ -160,7 +159,7 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
 async def get_books(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBooksWithCountsUseCase = Depends(
-        inject_use_case(container.library.get_books_with_counts_use_case)
+        inject_use_case(lambda c: c.library.get_books_with_counts_use_case)
     ),
     offset: int = Query(0, ge=0, description="Number of books to skip"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of books to return"),
@@ -198,7 +197,7 @@ async def create_book_from_epub(
     epub: Annotated[UploadFile, File(...)],
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CreateBookFromEpubUseCase = Depends(
-        inject_use_case(container.library.create_book_from_epub_use_case)
+        inject_use_case(lambda c: c.library.create_book_from_epub_use_case)
     ),
 ) -> Book:
     """Create a book from an uploaded EPUB and store the file, in one call.
@@ -232,7 +231,7 @@ async def create_book_from_epub(
 async def get_recent_books(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetRecentBooksUseCase = Depends(
-        inject_use_case(container.library.get_recent_books_use_case)
+        inject_use_case(lambda c: c.library.get_recent_books_use_case)
     ),
     limit: int = Query(10, ge=1, le=50, description="Maximum number of books to return"),
 ) -> CollectionResponse[BookWithHighlightCount]:
@@ -263,7 +262,7 @@ async def get_book_details(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookDetailsUseCase = Depends(
-        inject_use_case(container.library.get_book_details_use_case)
+        inject_use_case(lambda c: c.library.get_book_details_use_case)
     ),
 ) -> BookDetails:
     """
@@ -290,7 +289,7 @@ async def update_reading_stage(
     request: BookReadingStageUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: UpdateReadingStageUseCase = Depends(
-        inject_use_case(container.library.update_reading_stage_use_case)
+        inject_use_case(lambda c: c.library.update_reading_stage_use_case)
     ),
 ) -> None:
     """Set or clear the manual reading stage on a book."""
@@ -306,7 +305,9 @@ async def update_book(
     book_id: int,
     request: BookUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: UpdateBookUseCase = Depends(inject_use_case(container.library.update_book_use_case)),
+    use_case: UpdateBookUseCase = Depends(
+        inject_use_case(lambda c: c.library.update_book_use_case)
+    ),
 ) -> None:
     """Apply the reader's edits to a book.
 
@@ -334,7 +335,9 @@ async def update_book(
 async def delete_book(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: DeleteBookUseCase = Depends(inject_use_case(container.library.delete_book_use_case)),
+    use_case: DeleteBookUseCase = Depends(
+        inject_use_case(lambda c: c.library.delete_book_use_case)
+    ),
 ) -> None:
     """
     Delete a book and all its contents (hard delete).

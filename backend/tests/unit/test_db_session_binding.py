@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core import container
+from src.containers import container
 from src.database import bind_db_session, current_db_session
 
 

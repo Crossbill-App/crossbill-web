@@ -14,7 +14,6 @@ from starlette import status
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
     CreateHighlightFromLocatorUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.common.di import inject_use_case
@@ -50,7 +49,7 @@ async def create_highlight(
     response: Response,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CreateHighlightFromLocatorUseCase = Depends(
-        inject_use_case(container.web_reader.create_highlight_from_locator_use_case)
+        inject_use_case(lambda c: c.web_reader.create_highlight_from_locator_use_case)
     ),
 ) -> CreatedHighlightResponse:
     """Store a passage the reader selected in the Web Reader.

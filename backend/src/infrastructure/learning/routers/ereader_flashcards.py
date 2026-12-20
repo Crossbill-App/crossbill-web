@@ -13,7 +13,6 @@ from src.application.learning.commands.flashcards.record_ereader_flashcard_revie
 from src.application.learning.queries.get_ereader_book_flashcards_use_case import (
     GetEreaderBookFlashcardsUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.domain.learning.value_objects.flashcard_review import FlashcardRating, FlashcardReview
 from src.infrastructure.common.client_version import (
@@ -52,7 +51,7 @@ async def get_ereader_book_flashcards(
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
     use_case: GetEreaderBookFlashcardsUseCase = Depends(
-        inject_use_case(container.learning.get_ereader_book_flashcards_use_case)
+        inject_use_case(lambda c: c.learning.get_ereader_book_flashcards_use_case)
     ),
 ) -> EreaderFlashcards:
     """Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
@@ -80,7 +79,7 @@ async def record_ereader_flashcard_reviews(
     request: EreaderFlashcardReviewsRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: RecordEreaderFlashcardReviewsUseCase = Depends(
-        inject_use_case(container.learning.record_ereader_flashcard_reviews_use_case)
+        inject_use_case(lambda c: c.learning.record_ereader_flashcard_reviews_use_case)
     ),
 ) -> EreaderFlashcardReviewsResponse:
     """Record the Flashcard Reviews and suspends made on an e-reader; re-sending changes nothing."""

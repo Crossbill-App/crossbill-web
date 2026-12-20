@@ -11,7 +11,6 @@ from src.application.notes.commands.update_note_use_case import UpdateNoteUseCas
 from src.application.notes.queries.get_note_use_case import GetNoteUseCase
 from src.application.notes.queries.get_notes_by_book_use_case import GetNotesByBookUseCase
 from src.application.notes.queries.note_with_links import NoteWithLinksView
-from src.core import container
 from src.domain.identity import User
 from src.domain.notes.entities.note import Note as NoteEntity
 from src.infrastructure.common.di import inject_use_case
@@ -85,7 +84,7 @@ def note_with_links_to_schema(view: NoteWithLinksView) -> NoteWithLinks:
 async def create_note(
     request: NoteCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: CreateNoteUseCase = Depends(inject_use_case(container.notes.create_note_use_case)),
+    use_case: CreateNoteUseCase = Depends(inject_use_case(lambda c: c.notes.create_note_use_case)),
 ) -> NoteCreateResponse:
     note_entity = await use_case.create_note(
         user_id=current_user.id.value,
@@ -112,7 +111,7 @@ async def create_note(
 async def get_note(
     note_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: GetNoteUseCase = Depends(inject_use_case(container.notes.get_note_use_case)),
+    use_case: GetNoteUseCase = Depends(inject_use_case(lambda c: c.notes.get_note_use_case)),
 ) -> NoteWithLinks:
     view = await use_case.get_note(note_id=note_id, user_id=current_user.id.value)
     return note_with_links_to_schema(view)
@@ -131,7 +130,7 @@ async def get_notes_for_book(
     highlight_id: Annotated[int | None, Query()] = None,
     tag_id: Annotated[int | None, Query()] = None,
     use_case: GetNotesByBookUseCase = Depends(
-        inject_use_case(container.notes.get_notes_by_book_use_case)
+        inject_use_case(lambda c: c.notes.get_notes_by_book_use_case)
     ),
 ) -> CollectionResponse[NoteWithLinks]:
     views = await use_case.get_notes(
@@ -156,7 +155,7 @@ async def update_note(
     note_id: int,
     request: NoteUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: UpdateNoteUseCase = Depends(inject_use_case(container.notes.update_note_use_case)),
+    use_case: UpdateNoteUseCase = Depends(inject_use_case(lambda c: c.notes.update_note_use_case)),
 ) -> NoteUpdateResponse:
     note_entity = await use_case.update_note(
         note_id=note_id,
@@ -183,7 +182,7 @@ async def update_note(
 async def delete_note(
     note_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: DeleteNoteUseCase = Depends(inject_use_case(container.notes.delete_note_use_case)),
+    use_case: DeleteNoteUseCase = Depends(inject_use_case(lambda c: c.notes.delete_note_use_case)),
 ) -> SuccessResponse:
     await use_case.delete_note(note_id=note_id, user_id=current_user.id.value)
     return SuccessResponse(success=True, message="Note deleted successfully")

@@ -9,7 +9,6 @@ from src.application.learning.queries.flashcard_suggestions import FlashcardSugg
 from src.application.learning.queries.get_chapter_flashcard_suggestions_use_case import (
     GetChapterFlashcardSuggestionsUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
@@ -36,7 +35,7 @@ async def get_chapter_flashcard_suggestions(
     chapter_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetChapterFlashcardSuggestionsUseCase = Depends(
-        inject_use_case(container.learning.get_chapter_flashcard_suggestions_use_case)
+        inject_use_case(lambda c: c.learning.get_chapter_flashcard_suggestions_use_case)
     ),
 ) -> ChapterFlashcardSuggestions:
     """Suggest term and idea flashcards from the chapter's text, highlights, gist, digest answers and existing flashcards.

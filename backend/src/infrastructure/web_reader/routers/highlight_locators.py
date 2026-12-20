@@ -17,7 +17,6 @@ from src.application.web_reader.queries.get_highlight_locator_use_case import (
     GetHighlightLocatorUseCase,
 )
 from src.application.web_reader.queries.highlight_locators import HighlightLocatorView
-from src.core import container
 from src.domain.common.value_objects.ids import BookId, HighlightId
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
@@ -41,7 +40,7 @@ async def get_book_highlight_locators(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookHighlightLocatorsUseCase = Depends(
-        inject_use_case(container.web_reader.get_book_highlight_locators_use_case)
+        inject_use_case(lambda c: c.web_reader.get_book_highlight_locators_use_case)
     ),
 ) -> CollectionResponse[HighlightLocatorResponse]:
     """
@@ -75,7 +74,7 @@ async def get_highlight_locator(
     highlight_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetHighlightLocatorUseCase = Depends(
-        inject_use_case(container.web_reader.get_highlight_locator_use_case)
+        inject_use_case(lambda c: c.web_reader.get_highlight_locator_use_case)
     ),
 ) -> HighlightLocatorResponse:
     """

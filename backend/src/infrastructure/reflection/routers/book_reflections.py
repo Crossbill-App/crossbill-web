@@ -11,7 +11,6 @@ from src.application.reflection.commands.upsert_book_reflection_use_case import 
 from src.application.reflection.queries.get_book_reflection_use_case import (
     GetBookReflectionUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.domain.reflection.entities.book_reflection import BookReflection as BookReflectionEntity
 from src.infrastructure.common.di import inject_use_case
@@ -43,7 +42,7 @@ async def get_book_reflection(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookReflectionUseCase = Depends(
-        inject_use_case(container.reflection.get_book_reflection_use_case)
+        inject_use_case(lambda c: c.reflection.get_book_reflection_use_case)
     ),
 ) -> BookReflectionResponse:
     reflection = await use_case.get_reflection(book_id=book_id, user_id=current_user.id.value)
@@ -60,7 +59,7 @@ async def upsert_book_reflection(
     request: BookReflectionUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: UpsertBookReflectionUseCase = Depends(
-        inject_use_case(container.reflection.upsert_book_reflection_use_case)
+        inject_use_case(lambda c: c.reflection.upsert_book_reflection_use_case)
     ),
 ) -> BookReflectionResponse:
     reflection = await use_case.upsert_reflection(

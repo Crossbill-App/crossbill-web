@@ -17,7 +17,6 @@ from src.application.identity.commands.authentication.refresh_access_token_use_c
 )
 from src.application.identity.dtos import TokenPairWithMetadata
 from src.config import get_settings
-from src.core import container
 from src.domain.identity.exceptions import InvalidCredentialsError
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.rate_limit import limiter
@@ -78,7 +77,7 @@ async def login(
     response: Response,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     use_case: AuthenticateUserUseCase = Depends(
-        inject_use_case(container.identity.authenticate_user_use_case)
+        inject_use_case(lambda c: c.identity.authenticate_user_use_case)
     ),
 ) -> TokenWithRefresh:
     try:
@@ -101,7 +100,7 @@ async def refresh(
     body: RefreshTokenRequest | None = None,
     refresh_token: Annotated[str | None, Cookie()] = None,
     use_case: RefreshAccessTokenUseCase = Depends(
-        inject_use_case(container.identity.refresh_access_token_use_case)
+        inject_use_case(lambda c: c.identity.refresh_access_token_use_case)
     ),
 ) -> TokenWithRefresh:
     token = refresh_token
@@ -134,7 +133,7 @@ async def refresh(
 async def logout(
     response: Response,
     refresh_token: Annotated[str | None, Cookie()] = None,
-    use_case: LogoutUseCase = Depends(inject_use_case(container.identity.logout_use_case)),
+    use_case: LogoutUseCase = Depends(inject_use_case(lambda c: c.identity.logout_use_case)),
 ) -> dict[str, str]:
     await use_case.logout(refresh_token)
     clear_refresh_cookie(response)

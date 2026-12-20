@@ -11,7 +11,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from src.application.semantic.queries.global_search_use_case import GlobalSearchUseCase
-from src.core import container
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.identity.dependencies import get_current_user
@@ -33,7 +32,7 @@ async def global_search(
     book_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_SEARCH_ITEMS_PER_TYPE)] = 10,
     use_case: GlobalSearchUseCase = Depends(
-        inject_use_case(container.semantic.global_search_use_case)
+        inject_use_case(lambda c: c.semantic.global_search_use_case)
     ),
 ) -> GlobalSearchResults:
     """Search the user's library, grouped by content type.

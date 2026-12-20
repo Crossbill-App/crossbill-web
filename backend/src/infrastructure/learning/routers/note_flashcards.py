@@ -8,7 +8,6 @@ from starlette import status
 from src.application.learning.commands.flashcards.create_flashcard_for_note_use_case import (
     CreateFlashcardForNoteUseCase,
 )
-from src.core import container
 from src.domain.identity import User
 from src.domain.learning.value_objects.flashcard_origin import FlashcardOrigin
 from src.infrastructure.common.di import inject_use_case
@@ -32,7 +31,7 @@ async def create_flashcard_for_note(
     request: NoteFlashcardCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CreateFlashcardForNoteUseCase = Depends(
-        inject_use_case(container.learning.create_flashcard_for_note_use_case)
+        inject_use_case(lambda c: c.learning.create_flashcard_for_note_use_case)
     ),
 ) -> FlashcardCreateResponse:
     """

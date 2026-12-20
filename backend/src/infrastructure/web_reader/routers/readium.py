@@ -35,7 +35,6 @@ from src.application.web_reader.queries.get_reading_position_use_case import (
 from src.application.web_reader.queries.publication_positions import PublicationPosition
 from src.application.web_reader.queries.reading_position import ReadingPosition
 from src.config import get_settings
-from src.core import container
 from src.domain.common.exceptions import AuthenticationError
 from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
@@ -166,7 +165,7 @@ async def start_readium_session(
     response: Response,
     caller: Annotated[AuthenticatedCaller, Depends(get_authenticated_caller)],
     use_case: StartReadiumSessionUseCase = Depends(
-        inject_use_case(container.web_reader.start_readium_session_use_case)
+        inject_use_case(lambda c: c.web_reader.start_readium_session_use_case)
     ),
 ) -> ReadiumSession:
     """Hand the browser a cookie that lets it load this book's resources.
@@ -199,7 +198,7 @@ async def get_readium_manifest(
     request: Request,
     reader: PublicationReader,
     use_case: GetPublicationUseCase = Depends(
-        inject_use_case(container.web_reader.get_publication_use_case)
+        inject_use_case(lambda c: c.web_reader.get_publication_use_case)
     ),
 ) -> WebpubJSONResponse:
     """Get the Readium Web Publication Manifest for a book's EPUB.
@@ -231,7 +230,7 @@ async def get_readium_positions(
     book_id: int,
     reader: PublicationReader,
     use_case: GetPublicationPositionsUseCase = Depends(
-        inject_use_case(container.web_reader.get_publication_positions_use_case)
+        inject_use_case(lambda c: c.web_reader.get_publication_positions_use_case)
     ),
 ) -> PositionListJSONResponse:
     """Get the Readium position list for a book's EPUB.
@@ -271,7 +270,7 @@ async def get_reading_position(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetReadingPositionUseCase = Depends(
-        inject_use_case(container.web_reader.get_reading_position_use_case)
+        inject_use_case(lambda c: c.web_reader.get_reading_position_use_case)
     ),
 ) -> ReadingPositionResponse:
     """Get where the Web Reader should open this book, whichever device was there last.
@@ -319,7 +318,7 @@ async def push_page_views(
     current_user: Annotated[User, Depends(get_current_user)],
     now: Annotated[datetime, Depends(reader_now)],
     use_case: PageViewPushUseCase = Depends(
-        inject_use_case(container.web_reader.page_view_push_use_case)
+        inject_use_case(lambda c: c.web_reader.page_view_push_use_case)
     ),
 ) -> None:
     """Record the Page Views the reader saw, in the Reading Sessions their times put them in.
@@ -370,7 +369,7 @@ async def get_readium_resource(
     request: Request,
     reader: PublicationReader,
     use_case: GetPublicationResourceUseCase = Depends(
-        inject_use_case(container.web_reader.get_publication_resource_use_case)
+        inject_use_case(lambda c: c.web_reader.get_publication_resource_use_case)
     ),
 ) -> Response:
     """Get one file of a book's publication, unchanged.

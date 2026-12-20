@@ -18,7 +18,6 @@ from src.application.reading.queries.get_ereader_book_digests_use_case import (
 from src.application.reading.queries.get_ereader_book_highlights_use_case import (
     GetEreaderBookHighlightsUseCase,
 )
-from src.core import container
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User
 from src.domain.library.exceptions import BookAlreadyExistsError
@@ -69,10 +68,10 @@ async def upload_ereader_book(
     current_user: Annotated[User, Depends(get_current_user)],
     page_count: Annotated[int | None, Form(ge=1)] = None,
     create_use_case: CreateBookFromEpubUseCase = Depends(
-        inject_use_case(container.library.create_book_from_epub_use_case)
+        inject_use_case(lambda c: c.library.create_book_from_epub_use_case)
     ),
     metadata_use_case: GetEreaderMetadataUseCase = Depends(
-        inject_use_case(container.library.get_ereader_metadata_use_case)
+        inject_use_case(lambda c: c.library.get_ereader_metadata_use_case)
     ),
 ) -> EreaderBookMetadata:
     """Create a book from its EPUB under its E-reader Book ID, in one call.
@@ -105,7 +104,7 @@ async def get_book_metadata(
     ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderMetadataUseCase = Depends(
-        inject_use_case(container.library.get_ereader_metadata_use_case)
+        inject_use_case(lambda c: c.library.get_ereader_metadata_use_case)
     ),
 ) -> EreaderBookMetadata:
     """
@@ -136,7 +135,7 @@ async def get_ereader_book_digests(
     ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookDigestsUseCase = Depends(
-        inject_use_case(container.reading.get_ereader_book_digests_use_case)
+        inject_use_case(lambda c: c.reading.get_ereader_book_digests_use_case)
     ),
 ) -> CollectionResponse[EreaderChapterDigestItem]:
     """
@@ -187,7 +186,7 @@ async def get_ereader_book_highlights(
     ereader_book_id: EreaderBookIdPath,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetEreaderBookHighlightsUseCase = Depends(
-        inject_use_case(container.reading.get_ereader_book_highlights_use_case)
+        inject_use_case(lambda c: c.reading.get_ereader_book_highlights_use_case)
     ),
 ) -> CollectionResponse[EreaderHighlightItem]:
     """

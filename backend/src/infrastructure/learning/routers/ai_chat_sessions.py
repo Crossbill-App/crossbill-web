@@ -17,7 +17,6 @@ from src.application.learning.commands.quiz.send_quiz_message_use_case import (
 from src.application.learning.commands.quiz.start_quiz_session_use_case import (
     StartQuizSessionUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
@@ -45,7 +44,7 @@ async def create_quiz_session(
     chapter_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: StartQuizSessionUseCase = Depends(
-        inject_use_case(container.learning.start_quiz_session_use_case)
+        inject_use_case(lambda c: c.learning.start_quiz_session_use_case)
     ),
 ) -> CreateAIChatSessionResponse:
     """Start a new quiz session for a chapter.
@@ -71,7 +70,7 @@ async def send_quiz_message(
     body: SendChatMessageRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: SendQuizMessageUseCase = Depends(
-        inject_use_case(container.learning.send_quiz_message_use_case)
+        inject_use_case(lambda c: c.learning.send_quiz_message_use_case)
     ),
 ) -> SendChatMessageResponse:
     """Send a message to an existing quiz session."""
@@ -90,7 +89,7 @@ async def create_discussion_session(
     chapter_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: StartDiscussionSessionUseCase = Depends(
-        inject_use_case(container.learning.start_discussion_session_use_case)
+        inject_use_case(lambda c: c.learning.start_discussion_session_use_case)
     ),
 ) -> CreateAIChatSessionResponse:
     """Start a discussion session for a chapter.
@@ -116,7 +115,7 @@ async def send_discussion_message(
     body: SendChatMessageRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: SendDiscussionMessageUseCase = Depends(
-        inject_use_case(container.learning.send_discussion_message_use_case)
+        inject_use_case(lambda c: c.learning.send_discussion_message_use_case)
     ),
 ) -> SendChatMessageResponse:
     """Send a message to an existing discussion session."""

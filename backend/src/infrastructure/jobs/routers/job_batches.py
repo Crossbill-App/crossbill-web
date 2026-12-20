@@ -13,7 +13,6 @@ from src.application.jobs.queries.get_active_book_batch_use_case import (
     GetActiveBookBatchUseCase,
 )
 from src.application.jobs.queries.get_job_batch_use_case import GetJobBatchUseCase
-from src.core import container
 from src.domain.common.value_objects.ids import BookId, JobBatchId, UserId
 from src.domain.identity import User
 from src.domain.jobs.entities.job_batch import JobBatchType
@@ -40,7 +39,7 @@ async def enqueue_book_digests(
     current_user: Annotated[User, Depends(get_current_user)],
     regenerate_existing: bool = False,
     use_case: EnqueueBookDigestsUseCase = Depends(
-        inject_use_case(container.jobs.enqueue_book_digests_use_case)
+        inject_use_case(lambda c: c.jobs.enqueue_book_digests_use_case)
     ),
 ) -> JobBatchResponse:
     """Enqueue digest generation for a book, optionally regenerating existing digests."""
@@ -61,7 +60,7 @@ async def get_active_book_digest_batch(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetActiveBookBatchUseCase = Depends(
-        inject_use_case(container.jobs.get_active_book_batch_use_case)
+        inject_use_case(lambda c: c.jobs.get_active_book_batch_use_case)
     ),
 ) -> JobBatchResponse | None:
     """Get the active book digest batch for a book, if any."""
@@ -81,7 +80,9 @@ async def get_active_book_digest_batch(
 async def get_job_batch(
     batch_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: GetJobBatchUseCase = Depends(inject_use_case(container.jobs.get_job_batch_use_case)),
+    use_case: GetJobBatchUseCase = Depends(
+        inject_use_case(lambda c: c.jobs.get_job_batch_use_case)
+    ),
 ) -> JobBatchResponse:
     """Get job batch status."""
     view = await use_case.execute(
@@ -100,7 +101,7 @@ async def cancel_job_batch(
     batch_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: CancelJobBatchUseCase = Depends(
-        inject_use_case(container.jobs.cancel_job_batch_use_case)
+        inject_use_case(lambda c: c.jobs.cancel_job_batch_use_case)
     ),
 ) -> JobBatchResponse:
     """Cancel a job batch and abort all pending/active jobs."""

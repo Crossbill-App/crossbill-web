@@ -9,7 +9,6 @@ from src.application.analytics.commands.record_analytics_event_use_case import (
     RecordAnalyticsEventUseCase,
     SentAnalyticsEvent,
 )
-from src.core import container
 from src.domain.analytics.entities.analytics_event import Viewport
 from src.domain.common.value_objects import BookId, ChapterId
 from src.domain.identity import User
@@ -55,7 +54,7 @@ async def record_analytics_event(
     request: Request,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: RecordAnalyticsEventUseCase = Depends(
-        inject_use_case(container.analytics.record_analytics_event_use_case)
+        inject_use_case(lambda c: c.analytics.record_analytics_event_use_case)
     ),
 ) -> None:
     """Record an Analytics Event, at the time it is received and with the request's User-Agent.

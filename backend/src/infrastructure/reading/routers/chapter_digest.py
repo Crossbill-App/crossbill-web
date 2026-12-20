@@ -17,7 +17,6 @@ from src.application.reading.queries.get_book_digests_use_case import (
 from src.application.reading.queries.get_chapter_digest_use_case import (
     GetChapterDigestUseCase,
 )
-from src.core import container
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
 from src.domain.identity import User
 from src.infrastructure.common.dependencies import require_ai_enabled
@@ -43,7 +42,7 @@ async def get_chapter_digest(
     chapter_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetChapterDigestUseCase = Depends(
-        inject_use_case(container.reading.get_chapter_digest_use_case)
+        inject_use_case(lambda c: c.reading.get_chapter_digest_use_case)
     ),
 ) -> ChapterDigestResponse | None:
     """Get a chapter's existing digest."""
@@ -79,7 +78,7 @@ async def generate_chapter_digest(
     chapter_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GenerateChapterDigestUseCase = Depends(
-        inject_use_case(container.reading.generate_chapter_digest_use_case)
+        inject_use_case(lambda c: c.reading.generate_chapter_digest_use_case)
     ),
 ) -> ChapterDigestResponse:
     """Generate a chapter's digest.
@@ -120,7 +119,7 @@ async def update_digest_answers(
     body: UpdateDigestAnswersRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: UpdateDigestAnswersUseCase = Depends(
-        inject_use_case(container.reading.update_digest_answers_use_case)
+        inject_use_case(lambda c: c.reading.update_digest_answers_use_case)
     ),
 ) -> ChapterDigestResponse:
     """Update user answers for digest questions."""
@@ -156,7 +155,7 @@ async def get_book_digests(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetBookDigestsUseCase = Depends(
-        inject_use_case(container.reading.get_book_digests_use_case)
+        inject_use_case(lambda c: c.reading.get_book_digests_use_case)
     ),
 ) -> CollectionResponse[ChapterDigestResponse]:
     """Get the digest of every chapter in a book."""

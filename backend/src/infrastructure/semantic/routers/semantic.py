@@ -17,7 +17,6 @@ from src.application.semantic.commands.enqueue_content_embeddings_use_case impor
 )
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.queries.related_content_use_case import RelatedContentUseCase
-from src.core import container
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.identity import User
 from src.domain.jobs.entities.job_batch import JobBatchType
@@ -60,7 +59,7 @@ async def backfill_embeddings(
     current_user: Annotated[User, Depends(get_current_user)],
     book_id: int | None = None,
     use_case: EnqueueContentEmbeddingsUseCase = Depends(
-        inject_use_case(container.semantic.enqueue_content_embeddings_use_case)
+        inject_use_case(lambda c: c.semantic.enqueue_content_embeddings_use_case)
     ),
 ) -> BackfillResponse:
     """Enqueue an embedding batch for the user's content, optionally scoped to a book.
@@ -93,7 +92,7 @@ async def backfill_embeddings(
 async def get_active_backfill(
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetActiveUserBatchUseCase = Depends(
-        inject_use_case(container.jobs.get_active_user_batch_use_case)
+        inject_use_case(lambda c: c.jobs.get_active_user_batch_use_case)
     ),
 ) -> JobBatchResponse | None:
     """Get the user's running backfill, if any -- what a 409 from POST refers to."""
@@ -112,7 +111,7 @@ async def related_content(
     content_id: int,
     limit: Annotated[int, Query(ge=1, le=MAX_SEARCH_ITEMS_PER_TYPE)] = 10,
     use_case: RelatedContentUseCase = Depends(
-        inject_use_case(container.semantic.related_content_use_case)
+        inject_use_case(lambda c: c.semantic.related_content_use_case)
     ),
 ) -> RankedContentGroups:
     """Rank the user's embedded content by similarity to one already-embedded content unit, its subject.

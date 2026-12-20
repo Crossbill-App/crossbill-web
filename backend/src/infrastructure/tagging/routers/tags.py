@@ -39,7 +39,6 @@ from src.application.tagging.commands.tags.update_tag_use_case import (
 from src.application.tagging.queries.get_tags_for_book_use_case import (
     GetTagsForBookUseCase,
 )
-from src.core import container
 from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects.ids import TagGroupId
 from src.domain.identity.entities.user import User
@@ -71,10 +70,10 @@ async def create_or_update_tag_group(
     request: TagGroupCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     create_use_case: CreateTagGroupUseCase = Depends(
-        inject_use_case(container.tagging.create_tag_group_use_case)
+        inject_use_case(lambda c: c.tagging.create_tag_group_use_case)
     ),
     update_use_case: UpdateTagGroupUseCase = Depends(
-        inject_use_case(container.tagging.update_tag_group_use_case)
+        inject_use_case(lambda c: c.tagging.update_tag_group_use_case)
     ),
 ) -> TagGroup:
     """
@@ -132,7 +131,7 @@ async def delete_tag_group(
     tag_group_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: DeleteTagGroupUseCase = Depends(
-        inject_use_case(container.tagging.delete_tag_group_use_case)
+        inject_use_case(lambda c: c.tagging.delete_tag_group_use_case)
     ),
 ) -> None:
     """
@@ -160,7 +159,7 @@ async def get_tags(
     book_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: GetTagsForBookUseCase = Depends(
-        inject_use_case(container.tagging.get_tags_for_book_use_case)
+        inject_use_case(lambda c: c.tagging.get_tags_for_book_use_case)
     ),
 ) -> CollectionResponse[Tag]:
     """
@@ -200,7 +199,7 @@ async def create_tag(
     book_id: int,
     request: TagCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: CreateTagUseCase = Depends(inject_use_case(container.tagging.create_tag_use_case)),
+    use_case: CreateTagUseCase = Depends(inject_use_case(lambda c: c.tagging.create_tag_use_case)),
 ) -> Tag:
     """
     Create a new tag for a book.
@@ -237,7 +236,7 @@ async def delete_tag(
     book_id: int,
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: DeleteTagUseCase = Depends(inject_use_case(container.tagging.delete_tag_use_case)),
+    use_case: DeleteTagUseCase = Depends(inject_use_case(lambda c: c.tagging.delete_tag_use_case)),
 ) -> None:
     """
     Delete a tag from a book.
@@ -277,7 +276,7 @@ async def update_tag(
     tag_id: int,
     request: TagUpdateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: UpdateTagUseCase = Depends(inject_use_case(container.tagging.update_tag_use_case)),
+    use_case: UpdateTagUseCase = Depends(inject_use_case(lambda c: c.tagging.update_tag_use_case)),
 ) -> Tag:
     """
     Rename a tag and/or move it into or out of a tag group.
@@ -331,13 +330,13 @@ async def add_tag_to_highlight(
     request: AddTagRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     add_by_id_use_case: AddTagToHighlightByIdUseCase = Depends(
-        inject_use_case(container.reading.add_tag_to_highlight_by_id_use_case)
+        inject_use_case(lambda c: c.reading.add_tag_to_highlight_by_id_use_case)
     ),
     add_by_name_use_case: AddTagToHighlightByNameUseCase = Depends(
-        inject_use_case(container.reading.add_tag_to_highlight_by_name_use_case)
+        inject_use_case(lambda c: c.reading.add_tag_to_highlight_by_name_use_case)
     ),
     get_highlight_use_case: GetHighlightUseCase = Depends(
-        inject_use_case(container.reading.get_highlight_use_case)
+        inject_use_case(lambda c: c.reading.get_highlight_use_case)
     ),
 ) -> Highlight:
     """
@@ -397,10 +396,10 @@ async def remove_tag_from_highlight(
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     use_case: RemoveTagFromHighlightUseCase = Depends(
-        inject_use_case(container.reading.remove_tag_from_highlight_use_case)
+        inject_use_case(lambda c: c.reading.remove_tag_from_highlight_use_case)
     ),
     get_highlight_use_case: GetHighlightUseCase = Depends(
-        inject_use_case(container.reading.get_highlight_use_case)
+        inject_use_case(lambda c: c.reading.get_highlight_use_case)
     ),
 ) -> Highlight:
     """

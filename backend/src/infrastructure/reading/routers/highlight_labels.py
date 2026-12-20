@@ -11,7 +11,6 @@ from src.application.reading.queries.get_book_highlight_labels_use_case import (
 from src.application.reading.queries.get_global_highlight_labels_use_case import (
     GetGlobalHighlightLabelsUseCase,
 )
-from src.core import container
 from src.domain.identity.entities.user import User
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.common.di import inject_use_case
@@ -35,7 +34,7 @@ async def get_book_highlight_labels(
     book_id: int,
     current_user: User = Depends(get_current_user),
     use_case: GetBookHighlightLabelsUseCase = Depends(
-        inject_use_case(container.reading.get_book_highlight_labels_use_case)
+        inject_use_case(lambda c: c.reading.get_book_highlight_labels_use_case)
     ),
 ) -> CollectionResponse[HighlightLabelInBook]:
     """List the colours the book's highlights are drawn in.
@@ -73,7 +72,7 @@ async def set_book_highlight_label(
     body: HighlightLabelSet,
     current_user: User = Depends(get_current_user),
     use_case: EditHighlightLabelUseCase = Depends(
-        inject_use_case(container.reading.edit_highlight_label_use_case)
+        inject_use_case(lambda c: c.reading.edit_highlight_label_use_case)
     ),
 ) -> HighlightColorLabel:
     """Name a colour in one book, overriding the global label for it there.
@@ -100,7 +99,7 @@ async def clear_book_highlight_label(
     color: LabelableColor,
     current_user: User = Depends(get_current_user),
     use_case: EditHighlightLabelUseCase = Depends(
-        inject_use_case(container.reading.edit_highlight_label_use_case)
+        inject_use_case(lambda c: c.reading.edit_highlight_label_use_case)
     ),
 ) -> None:
     """Clear a book's label for a colour, which then falls back to the global label.
@@ -123,7 +122,7 @@ async def clear_book_highlight_label(
 async def get_global_highlight_labels(
     current_user: User = Depends(get_current_user),
     use_case: GetGlobalHighlightLabelsUseCase = Depends(
-        inject_use_case(container.reading.get_global_highlight_labels_use_case)
+        inject_use_case(lambda c: c.reading.get_global_highlight_labels_use_case)
     ),
 ) -> CollectionResponse[GlobalHighlightLabel]:
     """List the labelable colours, each with the global label given to it, if any.
@@ -147,7 +146,7 @@ async def set_global_highlight_label(
     body: HighlightLabelSet,
     current_user: User = Depends(get_current_user),
     use_case: EditHighlightLabelUseCase = Depends(
-        inject_use_case(container.reading.edit_highlight_label_use_case)
+        inject_use_case(lambda c: c.reading.edit_highlight_label_use_case)
     ),
 ) -> HighlightColorLabel:
     """Name a colour globally: in every book that has no label of its own for it.
@@ -167,7 +166,7 @@ async def clear_global_highlight_label(
     color: LabelableColor,
     current_user: User = Depends(get_current_user),
     use_case: EditHighlightLabelUseCase = Depends(
-        inject_use_case(container.reading.edit_highlight_label_use_case)
+        inject_use_case(lambda c: c.reading.edit_highlight_label_use_case)
     ),
 ) -> None:
     """Clear the global label for a colour; books keep their own labels for it.
