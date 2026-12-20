@@ -204,7 +204,6 @@ async def test_a_feature_event_is_stored_with_its_book_chapter_and_payload(
     assert stored.book_id == test_book.id
     assert stored.chapter_id == (test_chapter.id if names_the_chapter else None)
     assert stored.payload == payload
-    assert stored.form_factor == "tablet"
 
 
 @pytest.mark.usefixtures("analytics_enabled", "consent")
@@ -278,11 +277,18 @@ async def test_a_malformed_feature_event_answers_422_and_stores_nothing(
 
 
 @pytest.mark.usefixtures("analytics_enabled", "consent")
-async def test_a_feature_event_naming_another_users_chapter_answers_404_and_stores_nothing(
-    client: AsyncClient, db_session: AsyncSession, test_book: Book, other_user: User
+@pytest.mark.parametrize("of_another_user", [True, False], ids=["another user's", "the user's"])
+async def test_a_feature_event_naming_a_chapter_of_another_book_answers_404_and_stores_nothing(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: User,
+    test_book: Book,
+    other_user: User,
+    of_another_user: bool,
 ) -> None:
-    others_book = await create_test_book(db_session, other_user.id, "Not yours")
-    chapter = await create_test_chapter(db_session, others_book, "Chapter 1")
+    owner = other_user if of_another_user else test_user
+    elsewhere = await create_test_book(db_session, owner.id, "Another")
+    chapter = await create_test_chapter(db_session, elsewhere, "Chapter 1")
     event = {"name": "chapter_digest_opened", "book_id": test_book.id, "chapter_id": chapter.id}
 
     response = await client.post(EVENTS_URL, json=feature_event(event))

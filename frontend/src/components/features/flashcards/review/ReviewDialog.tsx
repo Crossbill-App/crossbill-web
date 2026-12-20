@@ -16,7 +16,7 @@ import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx
 import { tabularNums } from '@/theme/theme.ts';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import type { AxiosError } from 'axios';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoneButton } from './DoneButton.tsx';
 import { FlashcardUnderReview } from './FlashcardUnderReview.tsx';
@@ -64,6 +64,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
   const revealed = current !== null && revealedId === current.id;
   const review = { book_id: bookId ?? null, review: 'review_page' } as const;
   useRecordAnalyticsEventOnShow({ name: 'flashcard_review_opened', ...review });
+  const lastFlashcardId = useRef<number | null>(null);
 
   const restoreUnlessGone = (flashcardId: number, error: unknown) => {
     if (!hasLeftReview(error)) queue.restore(flashcardId);
@@ -71,6 +72,11 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const recordReview = useRecordFlashcardReview({
     mutation: {
+      onSuccess: (_, { flashcardId }) => {
+        if (flashcardId === lastFlashcardId.current) {
+          recordAnalyticsEvent({ name: 'flashcard_review_finished', ...review });
+        }
+      },
       onError: (error, { flashcardId }) => {
         setRatings((rated) => new Map([...rated].filter(([id]) => id !== flashcardId)));
         restoreUnlessGone(flashcardId, error);
@@ -105,9 +111,7 @@ export const ReviewDialog = ({ bookId, onClose }: ReviewDialogProps) => {
 
   const rate = (rating: FlashcardReviewRequestRating) => {
     if (!current) return;
-    if (queue.position === queue.total) {
-      recordAnalyticsEvent({ name: 'flashcard_review_finished', ...review });
-    }
+    if (queue.position === queue.total) lastFlashcardId.current = current.id;
     // The finished screen retries the load itself, so a failure here is moot.
     loadCrossbillPinecone().catch(() => undefined);
     setRatings((rated) => new Map(rated).set(current.id, rating));

@@ -3,6 +3,7 @@ import { aBookDetails, aChapter } from '@tests/fixtures/book';
 import { aChapterDigest, aDigestQuestion } from '@tests/fixtures/digest';
 import { aNote } from '@tests/fixtures/notes';
 import { aDueFlashcard } from '@tests/fixtures/review';
+import { openApiRequests } from '@tests/harness/openRequests';
 import { renderApp } from '@tests/harness/renderApp';
 import { ratingButton, reviewDialog, showAnswer } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
@@ -38,6 +39,12 @@ const withAnalytics = ({ flags = {}, consented = true }: Analytics = {}) => {
   const api = analyticsApi({ granted_at: consented ? '2026-12-01T10:00:00Z' : null });
   worker.use(settingsWithFlags({ ai: true, analytics: true, ...flags }), ...api.handlers);
   return api;
+};
+
+/** Every request answered, the fire-and-forget Analytics Events among them. */
+const afterEveryRequest = async (screen: Screen) => {
+  await afterTheAnswersRender(screen.queryClient);
+  await expect.poll(openApiRequests).toBe(0);
 };
 
 const featureEvents = (api: ReturnType<typeof analyticsApi>) =>
@@ -80,7 +87,7 @@ test('opening a Chapter Digest records one chapter digest opened event', async (
   const api = withAnalytics();
   const { screen } = await openChapterDialog();
 
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([digestOpened]);
 });
 
@@ -88,7 +95,7 @@ test('a Chapter with no Chapter Digest records no chapter digest opened event', 
   const api = withAnalytics();
   const { screen } = await openChapterDialog({ withDigest: false });
 
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([]);
 });
 
@@ -98,8 +105,7 @@ test('saving a digest answer records one answered event, without the answer', as
 
   await answerTheQuestion(screen);
 
-  await expect.poll(() => featureEvents(api)).toHaveLength(2);
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([
     digestOpened,
     { name: 'chapter_digest_question_answered', book_id: BOOK_ID, chapter_id: CHAPTER.id },
@@ -115,7 +121,7 @@ test('clearing a digest answer records no answered event', async () => {
   await userEvent.tab();
 
   await expect.element(screen.getByText('Saved')).toBeVisible();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([digestOpened]);
 });
 
@@ -131,7 +137,7 @@ test('a digest answer that fails to save records no answered event', async () =>
   await answerTheQuestion(screen);
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([digestOpened]);
 });
 
@@ -145,7 +151,7 @@ test.each([
   await userEvent.click(dialog.getByRole('button', { name: button }));
 
   await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([
     digestOpened,
     { name: 'ai_chat_session_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id, kind },
@@ -171,7 +177,7 @@ test('adding a Note records one Note editor opened event for a new Note', async 
   await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
 
   await expect.element(screen.getByRole('textbox', { name: 'Title' })).toBeVisible();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([
     { name: 'note_editor_opened', book_id: BOOK_ID, note: 'new' },
   ]);
@@ -187,7 +193,7 @@ test('editing a Note records one Note editor opened event for an existing Note, 
   await expect
     .element(screen.getByRole('textbox', { name: 'Title' }))
     .toHaveValue('Analytical Engine');
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([
     { name: 'note_editor_opened', book_id: BOOK_ID, note: 'existing' },
   ]);
@@ -230,7 +236,34 @@ test('rating the last Due Flashcard records the review opened, then finished', a
   await rateGood(screen);
 
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
+  expect(featureEvents(api)).toEqual([
+    reviewOf('flashcard_review_opened'),
+    reviewOf('flashcard_review_finished'),
+  ]);
+});
+
+test('a last rating that fails and is given again records the review finished once', async () => {
+  const api = withAnalytics();
+  const screen = await startReview();
+  await rateGood(screen);
+  await expect.element(screen.getByText('What is memory')).toBeVisible();
+  worker.use(
+    http.post(
+      '/api/v1/flashcards/:flashcardId/reviews',
+      () => HttpResponse.json(null, { status: 500 }),
+      { once: true }
+    )
+  );
+
+  await rateGood(screen);
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await afterEveryRequest(screen);
+  expect(featureEvents(api)).toEqual([reviewOf('flashcard_review_opened')]);
+  await userEvent.click(ratingButton(screen, 'Good'));
+
+  await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([
     reviewOf('flashcard_review_opened'),
     reviewOf('flashcard_review_finished'),
@@ -246,7 +279,7 @@ test('a review left with Due Flashcards remaining records it opened and not fini
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
   await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(featureEvents(api)).toEqual([reviewOf('flashcard_review_opened')]);
 });
 
@@ -262,6 +295,6 @@ test.each<[string, Analytics]>([
   await userEvent.click(dialog.getByRole('button', { name: 'Quiz me' }));
   await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
 
-  await afterTheAnswersRender(screen.queryClient);
+  await afterEveryRequest(screen);
   expect(api.state.events).toEqual([]);
 });
