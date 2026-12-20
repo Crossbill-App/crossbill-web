@@ -44,8 +44,7 @@ const AllCaughtUp = ({ onDone }: { onDone: () => void }) => {
 };
 
 /** Where a Review was opened: a Book's flashcards page reviews that Book, the landing page every Book. */
-type ReviewOpenedFrom =
-  { page: 'flashcards_page'; bookId: number } | { page: 'landing_page' };
+type ReviewOpenedFrom = { page: 'flashcards_page'; bookId: number } | { page: 'landing_page' };
 
 interface ReviewDialogProps {
   openedFrom: ReviewOpenedFrom;

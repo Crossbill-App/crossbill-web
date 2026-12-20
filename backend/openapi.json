@@ -5522,6 +5522,9 @@
                 "$ref": "#/components/schemas/NoteEditorOpened"
               },
               {
+                "$ref": "#/components/schemas/GistEditorOpened"
+              },
+              {
                 "$ref": "#/components/schemas/ReviewOpened"
               },
               {
@@ -5535,6 +5538,7 @@
                 "ai_chat_session_opened": "#/components/schemas/AIChatSessionOpened",
                 "chapter_digest_opened": "#/components/schemas/ChapterDigestOpened",
                 "chapter_digest_question_answered": "#/components/schemas/ChapterDigestQuestionAnswered",
+                "gist_editor_opened": "#/components/schemas/GistEditorOpened",
                 "note_editor_opened": "#/components/schemas/NoteEditorOpened",
                 "page_viewed": "#/components/schemas/PageViewed",
                 "review_finished": "#/components/schemas/ReviewFinished",
@@ -8531,6 +8535,35 @@
         ],
         "title": "FormFactor",
         "description": "The kind of screen the web app was shown on, by the width of its window."
+      },
+      "GistEditorOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "gist_editor_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "GistEditorOpened",
+        "description": "The inline editor of a Chapter's gist Note was opened."
       },
       "GlobalHighlightLabel": {
         "properties": {

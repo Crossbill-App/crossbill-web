@@ -103,6 +103,7 @@ export * from './getNotesForBookKind.ts';
 export * from './getNotesForBookParams.ts';
 export * from './getRecentBooksParams.ts';
 export * from './getRecentCapturesParams.ts';
+export * from './gistEditorOpened.ts';
 export * from './globalHighlightLabel.ts';
 export * from './globalSearchParams.ts';
 export * from './globalSearchResults.ts';

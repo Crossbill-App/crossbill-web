@@ -53,6 +53,12 @@ class AIChatSessionOpened(_ChapterEvent):
     kind: AIChatSessionKind
 
 
+class GistEditorOpened(_ChapterEvent):
+    """The inline editor of a Chapter's gist Note was opened."""
+
+    name: Literal["gist_editor_opened"]
+
+
 class NoteEditorOpened(_FeatureEvent):
     """The Note editor was opened, on a new Note or an existing one."""
 
@@ -101,6 +107,7 @@ AnalyticsEventSchema = Annotated[
     | ChapterDigestQuestionAnswered
     | AIChatSessionOpened
     | NoteEditorOpened
+    | GistEditorOpened
     | ReviewOpened
     | ReviewFinished,
     Field(discriminator="name"),

@@ -154,6 +154,23 @@ test.each([
   ]);
 });
 
+const GIST_PLACEHOLDER = 'What was this chapter about?';
+const A_GIST = 'Attention is a filter, not a spotlight.';
+const gistEditorOpened = { name: 'gist_editor_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id };
+
+test('each opening of the gist editor records one gist editor opened event, without the gist', async () => {
+  const api = recordingAnalytics();
+  const { dialog } = await openChapterDialog();
+
+  await userEvent.fill(dialog.getByPlaceholder(GIST_PLACEHOLDER), A_GIST);
+  await userEvent.tab();
+  await userEvent.click(dialog.getByRole('button', { name: A_GIST }));
+
+  await expect.element(dialog.getByPlaceholder(GIST_PLACEHOLDER)).toHaveFocus();
+  await expectFeatureEvents(api, [digestOpened, gistEditorOpened, gistEditorOpened]);
+  expect(JSON.stringify(api.state.events)).not.toContain(A_GIST);
+});
+
 const openNotesPage = async () => {
   worker.use(
     ...bookApi({
@@ -324,15 +341,19 @@ test('a Review from the landing page records it opened and finished without a Bo
 test.each<[string, Analytics]>([
   ['with analytics off for the instance', { flags: { analytics: false } }],
   ['without Analytics Consent', { consented: false }],
-])('%s, opening a digest, answering it and starting a quiz send nothing', async (_, analytics) => {
-  const api = recordingAnalytics(analytics);
-  const { screen, dialog } = await openChapterDialog();
+])(
+  '%s, opening a digest, its gist editor, answering and a quiz send nothing',
+  async (_, analytics) => {
+    const api = recordingAnalytics(analytics);
+    const { screen, dialog } = await openChapterDialog();
 
-  await answerTheQuestion(screen);
-  await expect.element(screen.getByText('Saved')).toBeVisible();
-  await userEvent.click(dialog.getByRole('button', { name: 'Quiz me' }));
-  await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
+    await userEvent.click(dialog.getByPlaceholder(GIST_PLACEHOLDER));
+    await answerTheQuestion(screen);
+    await expect.element(screen.getByText('Saved')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Quiz me' }));
+    await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
 
-  await afterEveryRequestAnswered();
-  expect(api.state.events).toEqual([]);
-});
+    await afterEveryRequestAnswered();
+    expect(api.state.events).toEqual([]);
+  }
+);

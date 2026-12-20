@@ -8,6 +8,7 @@ import type { AIChatSessionOpened } from './aIChatSessionOpened.ts';
 import type { ChapterDigestOpened } from './chapterDigestOpened.ts';
 import type { ChapterDigestQuestionAnswered } from './chapterDigestQuestionAnswered.ts';
 import type { FormFactor } from './formFactor.ts';
+import type { GistEditorOpened } from './gistEditorOpened.ts';
 import type { NoteEditorOpened } from './noteEditorOpened.ts';
 import type { PageViewed } from './pageViewed.ts';
 import type { ReviewFinished } from './reviewFinished.ts';
@@ -24,6 +25,7 @@ export interface AnalyticsEventRequest {
     | ChapterDigestQuestionAnswered
     | AIChatSessionOpened
     | NoteEditorOpened
+    | GistEditorOpened
     | ReviewOpened
     | ReviewFinished;
   /** The kind of screen, by the window's width */
