@@ -1,7 +1,8 @@
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { CloseIcon } from '@/theme/Icons.tsx';
+import { focusOnMount } from '@/utils/focusOnMount.ts';
 import { Box, IconButton, TextField, type SxProps, type Theme } from '@mui/material';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface SearchBarProps {
@@ -36,13 +37,6 @@ export const SearchBar = ({
 }: SearchBarProps) => {
   const { t } = useTranslation();
   const [searchInput, setSearchInput] = useState(initialValue);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Not the autoFocus attribute: a dialog's focus trap remounted in StrictMode
-  // moves focus off a field focused that way, but finds this one focused.
-  useLayoutEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
 
   // Update search input when initialValue changes (e.g., browser back/forward)
   useResetOnChange([initialValue], () => setSearchInput(initialValue));
@@ -60,7 +54,7 @@ export const SearchBar = ({
     <Box>
       <TextField
         fullWidth
-        inputRef={inputRef}
+        inputRef={autoFocus ? focusOnMount : undefined}
         placeholder={placeholder ?? t('common.placeholders.search')}
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}

@@ -1,3 +1,4 @@
+import { focusOnMount } from '@/utils/focusOnMount.ts';
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText } from '@mui/material';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +48,7 @@ export const ConfirmationDialog = ({
           color={confirmColor}
           variant="contained"
           disabled={isLoading}
-          autoFocus
+          ref={focusOnMount}
         >
           {confirmText ?? t('common.actions.confirm')}
         </Button>

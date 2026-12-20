@@ -6,6 +6,7 @@ import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
+import { focusOnMount } from '@/utils/focusOnMount.ts';
 import { Autocomplete, Box, MenuItem, TextField, Typography } from '@mui/material';
 import { forwardRef, useEffect, useImperativeHandle, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -217,7 +218,7 @@ export const NoteEditorForm = forwardRef<NoteEditorFormHandle, NoteEditorFormPro
           control={control}
           label={t('notes.shared.title')}
           fullWidth
-          autoFocus
+          inputRef={focusOnMount}
         />
         <RHFTextField
           name="kind"
