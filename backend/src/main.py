@@ -18,9 +18,6 @@ from slowapi.errors import RateLimitExceeded
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-# Imported before any router: src.core can only be entered through this package,
-# whose dependencies module imports src.core back.
-import src.infrastructure.identity  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from src.config import configure_logging, configure_sentry, get_settings
 from src.database import dispose_engine, get_session_factory, initialize_database
 from src.domain.common.exceptions import (
