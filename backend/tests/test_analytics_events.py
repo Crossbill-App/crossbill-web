@@ -166,6 +166,131 @@ async def test_a_malformed_event_answers_422_and_stores_nothing(
     assert await stored_events(db_session) == []
 
 
+def feature_event(event: dict[str, Any]) -> dict[str, Any]:
+    return {"event": event, "form_factor": "tablet", "viewport": {"width": 800, "height": 1200}}
+
+
+@pytest.mark.usefixtures("analytics_enabled", "consent")
+@pytest.mark.parametrize(
+    ("name", "names_the_chapter", "payload"),
+    [
+        ("chapter_digest_opened", True, {}),
+        ("chapter_digest_question_answered", True, {}),
+        ("ai_chat_session_opened", True, {"kind": "quiz"}),
+        ("ai_chat_session_opened", True, {"kind": "discussion"}),
+        ("note_editor_opened", False, {"note": "new"}),
+        ("note_editor_opened", False, {"note": "existing"}),
+        ("flashcard_review_opened", False, {"review": "review_page"}),
+        ("flashcard_review_finished", False, {"review": "review_page"}),
+    ],
+)
+async def test_a_feature_event_is_stored_with_its_book_chapter_and_payload(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_book: Book,
+    test_chapter: Chapter,
+    name: str,
+    names_the_chapter: bool,
+    payload: dict[str, Any],
+) -> None:
+    chapter = {"chapter_id": test_chapter.id} if names_the_chapter else {}
+    event = {"name": name, "book_id": test_book.id} | chapter | payload
+
+    response = await client.post(EVENTS_URL, json=feature_event(event))
+
+    assert response.status_code == 204
+    [stored] = await stored_events(db_session)
+    assert stored.name == name
+    assert stored.book_id == test_book.id
+    assert stored.chapter_id == (test_chapter.id if names_the_chapter else None)
+    assert stored.payload == payload
+    assert stored.form_factor == "tablet"
+
+
+@pytest.mark.usefixtures("analytics_enabled", "consent")
+@pytest.mark.parametrize("name", ["flashcard_review_opened", "flashcard_review_finished"])
+async def test_a_review_of_every_books_flashcards_stores_no_book(
+    client: AsyncClient, db_session: AsyncSession, name: str
+) -> None:
+    event = {"name": name, "book_id": None, "review": "review_page"}
+
+    response = await client.post(EVENTS_URL, json=feature_event(event))
+
+    assert response.status_code == 204
+    [stored] = await stored_events(db_session)
+    assert (stored.name, stored.book_id) == (name, None)
+    assert stored.payload == {"review": "review_page"}
+
+
+@pytest.mark.usefixtures("analytics_enabled", "consent")
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"name": "chapter_digest_opened", "book_id": 1},
+        {"name": "chapter_digest_opened", "chapter_id": 1},
+        {"name": "chapter_digest_opened", "book_id": 1, "chapter_id": 0},
+        {
+            "name": "chapter_digest_question_answered",
+            "book_id": 1,
+            "chapter_id": 1,
+            "answer": "It gates what is kept.",
+        },
+        {"name": "chapter_digest_question_answered", "book_id": 1},
+        {"name": "ai_chat_session_opened", "book_id": 1, "chapter_id": 1},
+        {"name": "ai_chat_session_opened", "book_id": 1, "chapter_id": 1, "kind": "chat"},
+        {"name": "note_editor_opened", "book_id": 1},
+        {"name": "note_editor_opened", "book_id": 1, "note": "draft"},
+        {"name": "note_editor_opened", "book_id": 1, "note": "new", "body": "My thoughts"},
+        {"name": "flashcard_review_opened", "book_id": 1},
+        {"name": "flashcard_review_opened", "book_id": 1, "review": "e_reader"},
+        {"name": "flashcard_review_finished", "review": "review_page"},
+        {
+            "name": "flashcard_review_finished",
+            "book_id": 1,
+            "review": "review_page",
+            "chapter_id": 1,
+        },
+    ],
+    ids=[
+        "digest opened without a chapter",
+        "digest opened without a book",
+        "digest opened of no chapter",
+        "answered with the answer text",
+        "answered without a chapter",
+        "ai chat session without a kind",
+        "ai chat session of an unknown kind",
+        "note editor without new or existing",
+        "note editor neither new nor existing",
+        "note editor with the note body",
+        "review opened without which review",
+        "review opened of an unknown review",
+        "review finished without a book or null",
+        "review finished with a chapter",
+    ],
+)
+async def test_a_malformed_feature_event_answers_422_and_stores_nothing(
+    client: AsyncClient, db_session: AsyncSession, event: dict[str, Any]
+) -> None:
+    response = await client.post(EVENTS_URL, json=feature_event(event))
+
+    assert response.status_code == 422
+    assert await stored_events(db_session) == []
+
+
+@pytest.mark.usefixtures("analytics_enabled", "consent")
+async def test_a_feature_event_naming_another_users_chapter_answers_404_and_stores_nothing(
+    client: AsyncClient, db_session: AsyncSession, test_book: Book, other_user: User
+) -> None:
+    others_book = await create_test_book(db_session, other_user.id, "Not yours")
+    chapter = await create_test_chapter(db_session, others_book, "Chapter 1")
+    event = {"name": "chapter_digest_opened", "book_id": test_book.id, "chapter_id": chapter.id}
+
+    response = await client.post(EVENTS_URL, json=feature_event(event))
+
+    assert response.status_code == 404
+    assert await stored_events(db_session) == []
+
+
 @pytest.mark.usefixtures("analytics_enabled", "consent")
 async def test_a_page_viewed_event_of_another_users_book_answers_404_and_stores_nothing(
     client: AsyncClient, db_session: AsyncSession, other_user: User

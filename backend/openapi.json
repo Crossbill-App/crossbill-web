@@ -5383,6 +5383,48 @@
   },
   "components": {
     "schemas": {
+      "AIChatSessionKind": {
+        "type": "string",
+        "enum": [
+          "quiz",
+          "discussion"
+        ],
+        "title": "AIChatSessionKind",
+        "description": "Which flow an AI Chat Session follows."
+      },
+      "AIChatSessionOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "ai_chat_session_opened",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AIChatSessionKind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name",
+          "kind"
+        ],
+        "title": "AIChatSessionOpened",
+        "description": "The screen of an AI Chat Session about a Chapter was opened."
+      },
       "ActivityBook": {
         "properties": {
           "id": {
@@ -5466,12 +5508,36 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PageViewed"
+              },
+              {
+                "$ref": "#/components/schemas/ChapterDigestOpened"
+              },
+              {
+                "$ref": "#/components/schemas/ChapterDigestQuestionAnswered"
+              },
+              {
+                "$ref": "#/components/schemas/AIChatSessionOpened"
+              },
+              {
+                "$ref": "#/components/schemas/NoteEditorOpened"
+              },
+              {
+                "$ref": "#/components/schemas/FlashcardReviewOpened"
+              },
+              {
+                "$ref": "#/components/schemas/FlashcardReviewFinished"
               }
             ],
             "title": "Event",
             "discriminator": {
               "propertyName": "name",
               "mapping": {
+                "ai_chat_session_opened": "#/components/schemas/AIChatSessionOpened",
+                "chapter_digest_opened": "#/components/schemas/ChapterDigestOpened",
+                "chapter_digest_question_answered": "#/components/schemas/ChapterDigestQuestionAnswered",
+                "flashcard_review_finished": "#/components/schemas/FlashcardReviewFinished",
+                "flashcard_review_opened": "#/components/schemas/FlashcardReviewOpened",
+                "note_editor_opened": "#/components/schemas/NoteEditorOpened",
                 "page_viewed": "#/components/schemas/PageViewed"
               }
             }
@@ -6691,6 +6757,64 @@
         ],
         "title": "ChapterContentResponse",
         "description": "Response schema for chapter content."
+      },
+      "ChapterDigestOpened": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "chapter_digest_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "ChapterDigestOpened",
+        "description": "The Chapter Digest of one Chapter was shown."
+      },
+      "ChapterDigestQuestionAnswered": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id",
+            "description": "The Book the Chapter is in"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chapter Id"
+          },
+          "name": {
+            "type": "string",
+            "const": "chapter_digest_question_answered",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "name"
+        ],
+        "title": "ChapterDigestQuestionAnswered",
+        "description": "An answer to one of a Chapter Digest's questions was saved."
       },
       "ChapterDigestResponse": {
         "properties": {
@@ -8140,6 +8264,80 @@
         ],
         "title": "FlashcardCreateResponse",
         "description": "Schema for flashcard creation response."
+      },
+      "FlashcardReviewFinished": {
+        "properties": {
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "review": {
+            "type": "string",
+            "const": "review_page",
+            "title": "Review",
+            "description": "Which review it is"
+          },
+          "name": {
+            "type": "string",
+            "const": "flashcard_review_finished",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "review",
+          "name"
+        ],
+        "title": "FlashcardReviewFinished",
+        "description": "The last Due Flashcard of a review was rated."
+      },
+      "FlashcardReviewOpened": {
+        "properties": {
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id",
+            "description": "The Book whose Due Flashcards are reviewed; null for every Book's"
+          },
+          "review": {
+            "type": "string",
+            "const": "review_page",
+            "title": "Review",
+            "description": "Which review it is"
+          },
+          "name": {
+            "type": "string",
+            "const": "flashcard_review_opened",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "review",
+          "name"
+        ],
+        "title": "FlashcardReviewOpened",
+        "description": "A review of Due Flashcards was opened."
       },
       "FlashcardReviewRequest": {
         "properties": {
@@ -9714,6 +9912,38 @@
         ],
         "title": "NoteCreateResponse",
         "description": "Schema for note creation response."
+      },
+      "NoteEditorOpened": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "const": "note_editor_opened",
+            "title": "Name"
+          },
+          "book_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Book Id"
+          },
+          "note": {
+            "type": "string",
+            "enum": [
+              "new",
+              "existing"
+            ],
+            "title": "Note",
+            "description": "Whether the Note is new"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "book_id",
+          "note"
+        ],
+        "title": "NoteEditorOpened",
+        "description": "The Note editor was opened, on a new Note or an existing one."
       },
       "NoteFlashcardCreateRequest": {
         "properties": {

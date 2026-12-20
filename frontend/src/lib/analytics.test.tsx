@@ -31,7 +31,7 @@ const pageViewed = (route: string, bookId: number | null = null) => ({
 });
 
 const routesRecorded = (api: ReturnType<typeof analyticsApi>) =>
-  api.state.events.map(({ event }) => event.route);
+  api.state.events.map(({ event }) => (event.name === 'page_viewed' ? event.route : event.name));
 
 const FLASHCARDS = {
   to: '/book/$bookId/flashcards',
