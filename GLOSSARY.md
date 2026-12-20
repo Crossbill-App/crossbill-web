@@ -385,8 +385,9 @@ _Avoid_: buried, archived, disabled
 **Review**:
 One pass through Due Flashcards, from opening them to the finished screen,
 which shows once none is left: each rated, suspended or deleted. Each rating in
-it is a Flashcard Review. On the web a Review is of one book's Due Flashcards,
-opened on its flashcards page, or of every book's, opened on the landing page.
+it is a Flashcard Review. Outside a reader, a Review is of one book's Due
+Flashcards, opened on its flashcards page, or of every book's, opened on the
+landing page.
 _Avoid_: review session, study session, round, flashcard review (that is one
 rating)
 
