@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.application.semantic.content_type import ContentType
+from src.core import container
 from src.infrastructure.semantic.routers.limits import MAX_SEARCH_ITEMS_PER_TYPE
 from src.infrastructure.semantic.routers.search import MAX_QUERY_LENGTH
 from src.models import Book, Chapter, Highlight, User
@@ -32,8 +33,6 @@ from tests.semantic_helpers import (
 @pytest.fixture
 async def override_embedding_client() -> AsyncGenerator[FakeEmbeddingClient, None]:
     """Stub the embedding client so search embeds the query without a network call."""
-    from src.core import container  # noqa: PLC0415
-
     fake = FakeEmbeddingClient()
     container.shared.embedding_client.override(fake)
     yield fake

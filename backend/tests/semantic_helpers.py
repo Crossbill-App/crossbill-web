@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.config import get_settings
+from src.core import container
 from src.infrastructure.notes.orm.associations import note_books
 from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
 from tests.conftest import create_test_chapter, create_test_highlight
@@ -60,8 +61,6 @@ def _embedding_provider(provider: str | None) -> Iterator[None]:
     The embedding client is a Singleton, so a cached instance built from the
     real settings would survive the override and defeat the point.
     """
-    from src.core import container  # noqa: PLC0415
-
     container.settings.override(
         get_settings().model_copy(
             update={

@@ -12,9 +12,6 @@ import asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# The container's modules import each other in a cycle that only resolves when
-# this package is imported before the container.
-import src.infrastructure.identity  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from evals.flashcards.storage import Fixture, save_fixture
 from src.config import get_settings
 from src.core import container

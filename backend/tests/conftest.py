@@ -35,6 +35,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.status import HTTP_200_OK
 
 from src.config import get_settings
+from src.core import container
 from src.database import Base, get_db
 from src.domain.common.value_objects import (
     CharacterOffset,
@@ -611,7 +612,6 @@ def app_test_wiring(db_session: AsyncSession) -> Iterator[None]:
         yield db_session
 
     # Always use local FileRepository in tests regardless of S3 env vars
-    from src.core import container  # noqa: PLC0415
     from src.infrastructure.library.repositories.file_repository import (  # noqa: PLC0415
         FileRepository,
     )
@@ -710,8 +710,6 @@ def job_queue(client: AsyncClient) -> FakeJobQueue:
     and assertions would read an empty call list while the enqueues went
     somewhere else.
     """
-    from src.core import container  # noqa: PLC0415
-
     queue = container.job_queue_service()
     assert isinstance(queue, FakeJobQueue)
     return queue
@@ -837,8 +835,6 @@ def observing_book_opener(
     opener: ObservedReadiumBookOpener,
 ) -> Iterator[ObservedReadiumBookOpener]:
     """Serve every request's Readium book opener from ``opener``."""
-    from src.core import container  # noqa: PLC0415
-
     container.shared.readium_book_opener.override(opener)
     try:
         yield opener
@@ -865,8 +861,6 @@ def broken_locators() -> Iterator[ObservedReadiumBookOpener]:
 @pytest.fixture
 def chapter_content(client: AsyncClient) -> Iterator[FakeChapterContent]:
     """The text of the chapter under test: set ``.text``."""
-    from src.core import container  # noqa: PLC0415
-
     text = FakeChapterContent()
     container.shared.file_repository.override(StubFileRepository())
     container.shared.book_opener.override(text)
@@ -927,8 +921,6 @@ def chapter_flashcard_suggestion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeA
 @pytest.fixture
 def unfuzzed_scheduler() -> Iterator[None]:
     """Schedule without fuzz, so a due date is the one FSRS computes."""
-    from src.core import container  # noqa: PLC0415
-
     container.shared.review_scheduler.override(FsrsReviewScheduler(enable_fuzzing=False))
     yield
     container.shared.review_scheduler.reset_override()
