@@ -22,13 +22,13 @@ const formFactor = (width: number): FormFactor => {
 };
 
 // A page that stops observing the consent cancels the fetch this may be
-// waiting on, which answers nothing: it is asked for again.
+// waiting on; it is asked for again while recording still reads it here.
 const consentOf = async (queryClient: QueryClient) => {
   for (;;) {
     try {
       return await queryClient.ensureQueryData(getGetAnalyticsConsentQueryOptions());
     } catch (error) {
-      if (!isCancelledError(error)) throw error;
+      if (!isCancelledError(error) || consentQueryClient !== queryClient) throw error;
     }
   }
 };
