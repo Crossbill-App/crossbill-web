@@ -219,27 +219,34 @@ const reviewOf = (name: 'flashcard_review_opened' | 'flashcard_review_finished')
   review: 'review_page',
 });
 
-test('rating the last Due Flashcard records the review opened, then finished', async () => {
-  const api = recordingAnalytics();
-  const screen = await startReview();
-
+const rateTheFirstOfTwo = async (screen: Screen) => {
   await rateGood(screen);
   await expect.element(screen.getByText('What is memory')).toBeVisible();
-  await rateGood(screen);
+};
 
+const expectReviewFinished = async (screen: Screen, api: ReturnType<typeof analyticsApi>) => {
   await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
   await afterEveryRequestAnswered();
   expect(featureEvents(api)).toEqual([
     reviewOf('flashcard_review_opened'),
     reviewOf('flashcard_review_finished'),
   ]);
+};
+
+test('rating the last Due Flashcard records the review opened, then finished', async () => {
+  const api = recordingAnalytics();
+  const screen = await startReview();
+
+  await rateTheFirstOfTwo(screen);
+  await rateGood(screen);
+
+  await expectReviewFinished(screen, api);
 });
 
 test('a last rating that fails and is given again records the review finished once', async () => {
   const api = recordingAnalytics();
   const screen = await startReview();
-  await rateGood(screen);
-  await expect.element(screen.getByText('What is memory')).toBeVisible();
+  await rateTheFirstOfTwo(screen);
   worker.use(
     http.post(
       '/api/v1/flashcards/:flashcardId/reviews',
@@ -254,20 +261,14 @@ test('a last rating that fails and is given again records the review finished on
   expect(featureEvents(api)).toEqual([reviewOf('flashcard_review_opened')]);
   await userEvent.click(ratingButton(screen, 'Good'));
 
-  await expect.element(reviewDialog(screen).getByRole('button', { name: 'Done' })).toBeVisible();
-  await afterEveryRequestAnswered();
-  expect(featureEvents(api)).toEqual([
-    reviewOf('flashcard_review_opened'),
-    reviewOf('flashcard_review_finished'),
-  ]);
+  await expectReviewFinished(screen, api);
 });
 
 test('a review left with Due Flashcards remaining records it opened and not finished', async () => {
   const api = recordingAnalytics();
   const screen = await startReview();
 
-  await rateGood(screen);
-  await expect.element(screen.getByText('What is memory')).toBeVisible();
+  await rateTheFirstOfTwo(screen);
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
   await expect.element(reviewDialog(screen)).not.toBeInTheDocument();
