@@ -52,6 +52,7 @@ export default defineConfig({
 						{ label: 'Flashcards', slug: 'features/flashcards' },
 						{ label: 'Book reflections', slug: 'features/book-reflections' },
 						{ label: 'Semantic search', slug: 'features/semantic-search' },
+						{ label: 'Analytics', slug: 'features/analytics' },
 					],
 				},
 				{
