@@ -343,11 +343,8 @@ test('closing a chapter dialog leaves the page where it was scrolled to', async 
   expect(window.scrollY).toBe(parked);
 });
 
-/**
- * A digest answer saves itself when the field is left, with nothing else on
- * screen to say so — the reader had no way to know their answer was stored.
- */
-test('a digest answer says it saved when the field is left', async () => {
+/** The structure tab, where "Attention and memory" has one unanswered digest question. */
+const renderStructureWithOneOpenQuestion = () => {
   worker.use(
     settingsWithAi(true),
     ...bookApi({
@@ -360,8 +357,15 @@ test('a digest answer says it saved when the field is left', async () => {
       ],
     }).handlers
   );
+  return renderApp({ path: '/book/1/structure' });
+};
 
-  const screen = await renderApp({ path: '/book/1/structure' });
+/**
+ * A digest answer saves itself when the field is left, with nothing else on
+ * screen to say so — the reader had no way to know their answer was stored.
+ */
+test('a digest answer says it saved when the field is left', async () => {
+  const screen = await renderStructureWithOneOpenQuestion();
   await userEvent.click(screen.getByText('Attention and memory'));
 
   const dialog = screen.getByRole('dialog');
@@ -407,6 +411,69 @@ test('a chapter row counts its notes, like the dialog it opens', async () => {
   // The note linked to no chapter is counted against none of them.
   expect(screen.getByRole('img', { name: '3 notes' }).elements()).toHaveLength(0);
   expect(screen.getByRole('img', { name: '1 note' }).elements()).toHaveLength(0);
+});
+
+test("a chapter row shows whether its digest's questions are answered", async () => {
+  worker.use(
+    ...bookApi({
+      book: aBookDetails({
+        chapters: [
+          aChapter({ id: 1, name: 'Undigested' }),
+          aChapter({ id: 2, name: 'Nothing to ask' }),
+          aChapter({ id: 3, name: 'Half answered' }),
+          aChapter({ id: 4, name: 'All answered' }),
+        ],
+      }),
+      digests: [
+        aChapterDigest({ id: 502, chapter_id: 2, questions: [] }),
+        aChapterDigest({
+          id: 503,
+          chapter_id: 3,
+          // Whitespace is no answer: it counts against the chapter.
+          questions: [
+            aDigestQuestion({ user_answer: 'A filter.' }),
+            aDigestQuestion({ user_answer: '  ' }),
+          ],
+        }),
+        aChapterDigest({
+          id: 504,
+          chapter_id: 4,
+          questions: [aDigestQuestion({ user_answer: 'A filter.' })],
+        }),
+      ],
+    }).handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/structure' });
+
+  await expect
+    .element(screen.getByRole('img', { name: 'Half answered: 1 of 2 questions answered' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('img', { name: 'All answered: All questions answered' }))
+    .toBeVisible();
+  expect(screen.getByRole('img', { name: /^Undigested:.*answered/ }).elements()).toHaveLength(0);
+  expect(screen.getByRole('img', { name: /^Nothing to ask:.*answered/ }).elements()).toHaveLength(
+    0
+  );
+});
+
+test("answering a chapter's last unanswered question marks its row answered", async () => {
+  const screen = await renderStructureWithOneOpenQuestion();
+  await expect
+    .element(screen.getByRole('img', { name: 'Attention and memory: 0 of 1 question answered' }))
+    .toBeVisible();
+
+  await userEvent.click(screen.getByText('Attention and memory'));
+  const dialog = screen.getByRole('dialog');
+  await userEvent.fill(dialog.getByPlaceholder('Write your answer...'), 'A filter.');
+  await userEvent.click(dialog.getByText(A_DIGEST_QUESTION));
+  await expect.element(dialog.getByText('Saved')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+
+  await expect
+    .element(screen.getByRole('img', { name: 'Attention and memory: All questions answered' }))
+    .toBeVisible();
 });
 
 test('the chapter dialog offers a copy-link, with or without AI', async () => {

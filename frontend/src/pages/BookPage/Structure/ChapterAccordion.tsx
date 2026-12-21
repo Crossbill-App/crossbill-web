@@ -7,6 +7,8 @@ import { sumBy } from 'lodash';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChapterReadIndicator, type ReadMark } from './ChapterReadIndicator';
+import { DigestQuestionsIndicator } from './DigestQuestionsIndicator';
+import type { QuestionCount } from './digestQuestions';
 
 interface ChapterAccordionProps {
   chapter: ChapterInBook;
@@ -14,6 +16,8 @@ interface ChapterAccordionProps {
   gistByChapterId: Map<number, string>;
   /** Notes linked to each chapter, matching what the chapter dialog's Notes tab counts. */
   noteCountByChapterId: Map<number, number>;
+  /** Answered and total Chapter Digest questions, for chapters with a digest. */
+  questionCountByChapterId: Map<number, QuestionCount>;
   bookId: number;
   depth?: number;
   hasLatestReadingOffset: boolean;
@@ -80,7 +84,15 @@ const ChapterLabel = ({
   </Box>
 );
 
-const ChapterCounts = ({ chapter, noteCount }: { chapter: ChapterInBook; noteCount: number }) => (
+const ChapterCounts = ({
+  chapter,
+  noteCount,
+  questionCount,
+}: {
+  chapter: ChapterInBook;
+  noteCount: number;
+  questionCount?: QuestionCount;
+}) => (
   <Box
     sx={{
       display: 'flex',
@@ -97,6 +109,9 @@ const ChapterCounts = ({ chapter, noteCount }: { chapter: ChapterInBook; noteCou
       count={sumBy(chapter.highlights, (h) => h.flashcards.length)}
       unit="flashcards"
     />
+    {questionCount && (
+      <DigestQuestionsIndicator questionCount={questionCount} chapterName={chapter.name} />
+    )}
   </Box>
 );
 
@@ -136,17 +151,26 @@ interface ChapterRowProps {
   chapter: ChapterInBook;
   gist?: string;
   noteCount: number;
+  questionCount?: QuestionCount;
   depth: number;
   readMark?: ReadMark;
   onOpen: () => void;
 }
 
 /** A chapter with no children: the whole row opens it, nothing competes. */
-const LeafChapterRow = ({ chapter, gist, noteCount, depth, readMark, onOpen }: ChapterRowProps) => (
+const LeafChapterRow = ({
+  chapter,
+  gist,
+  noteCount,
+  questionCount,
+  depth,
+  readMark,
+  onOpen,
+}: ChapterRowProps) => (
   <Box sx={rowSx(depth)}>
     <ButtonBase onClick={onOpen} sx={[rowBodySx, hoverSx]}>
       <ChapterLabel chapter={chapter} gist={gist} readMark={readMark} />
-      <ChapterCounts chapter={chapter} noteCount={noteCount} />
+      <ChapterCounts chapter={chapter} noteCount={noteCount} questionCount={questionCount} />
     </ButtonBase>
   </Box>
 );
@@ -168,6 +192,7 @@ const ParentChapterRow = ({
   chapter,
   gist,
   noteCount,
+  questionCount,
   depth,
   readMark,
   onOpen,
@@ -189,7 +214,7 @@ const ParentChapterRow = ({
         >
           <ChapterLabel chapter={chapter} gist={gist} readMark={readMark} />
         </ButtonBase>
-        <ChapterCounts chapter={chapter} noteCount={noteCount} />
+        <ChapterCounts chapter={chapter} noteCount={noteCount} questionCount={questionCount} />
       </Box>
       <IconButton
         onClick={(event) => {
@@ -216,6 +241,7 @@ export const ChapterAccordion = ({
   childrenByParentId,
   gistByChapterId,
   noteCountByChapterId,
+  questionCountByChapterId,
   bookId,
   depth = 0,
   hasLatestReadingOffset,
@@ -232,6 +258,7 @@ export const ChapterAccordion = ({
   const isLeaf = childChapters.length === 0;
   const gist = gistByChapterId.get(chapter.id);
   const noteCount = noteCountByChapterId.get(chapter.id) ?? 0;
+  const questionCount = questionCountByChapterId.get(chapter.id);
 
   return (
     <Box>
@@ -240,6 +267,7 @@ export const ChapterAccordion = ({
           chapter={chapter}
           gist={gist}
           noteCount={noteCount}
+          questionCount={questionCount}
           depth={depth}
           readMark={readMark}
           onOpen={() => onChapterClick?.(chapter.id)}
@@ -249,6 +277,7 @@ export const ChapterAccordion = ({
           chapter={chapter}
           gist={gist}
           noteCount={noteCount}
+          questionCount={questionCount}
           depth={depth}
           readMark={readMark}
           onOpen={() => onChapterClick?.(chapter.id)}
@@ -267,6 +296,7 @@ export const ChapterAccordion = ({
               childrenByParentId={childrenByParentId}
               gistByChapterId={gistByChapterId}
               noteCountByChapterId={noteCountByChapterId}
+              questionCountByChapterId={questionCountByChapterId}
               bookId={bookId}
               depth={depth + 1}
               hasLatestReadingOffset={hasLatestReadingOffset}
