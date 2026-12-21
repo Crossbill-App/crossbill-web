@@ -1,6 +1,6 @@
 """Mapper for ChapterDigest ORM ↔ Domain conversion."""
 
-from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId
+from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId, DigestQuestionId
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
     DigestQuestion,
@@ -8,6 +8,9 @@ from src.domain.reading.entities.chapter_digest import (
 from src.infrastructure.common.mappers import orm_id
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest as ChapterDigestORM,
+)
+from src.infrastructure.reading.orm.chapter_digest_model import (
+    ChapterDigestQuestion as ChapterDigestQuestionORM,
 )
 
 
@@ -21,9 +24,12 @@ class ChapterDigestMapper:
             chapter_id=ChapterId(orm.chapter_id),
             questions=[
                 DigestQuestion(
-                    question=q["question"],
-                    answer=q["answer"],
-                    user_answer=q.get("user_answer", ""),
+                    id=DigestQuestionId(q.id),
+                    question=q.question,
+                    answer=q.answer,
+                    user_answer=q.user_answer,
+                    created_at=q.created_at,
+                    answered_at=q.answered_at,
                 )
                 for q in orm.questions
             ],
@@ -37,11 +43,6 @@ class ChapterDigestMapper:
         self, entity: ChapterDigest, orm: ChapterDigestORM | None = None
     ) -> ChapterDigestORM:
         """Convert domain entity to ORM model."""
-        questions = [
-            {"question": q.question, "answer": q.answer, "user_answer": q.user_answer}
-            for q in entity.questions
-        ]
-
         if orm is None:
             orm = ChapterDigestORM(
                 id=orm_id(entity.id),
@@ -49,7 +50,26 @@ class ChapterDigestMapper:
         orm.chapter_id = entity.chapter_id.value
         orm.summary = entity.summary
         orm.keypoints = entity.keypoints
-        orm.questions = questions
+        rows = {row.id: row for row in orm.questions}
+        orm.questions = [
+            self._question_row(rows.get(q.id.value), position, q)
+            for position, q in enumerate(entity.questions)
+        ]
         orm.generated_at = entity.generated_at
         orm.ai_model = entity.ai_model
         return orm
+
+    def _question_row(
+        self, row: ChapterDigestQuestionORM | None, position: int, question: DigestQuestion
+    ) -> ChapterDigestQuestionORM:
+        """The question's row, updated in place when it has one, so its id stays."""
+        if row is None:
+            row = ChapterDigestQuestionORM()
+        row.position = position
+        row.question = question.question
+        row.answer = question.answer
+        row.user_answer = question.user_answer
+        if question.created_at is not None:
+            row.created_at = question.created_at
+        row.answered_at = question.answered_at
+        return row

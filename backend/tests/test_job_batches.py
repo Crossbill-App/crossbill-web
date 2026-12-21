@@ -9,7 +9,7 @@ from starlette import status
 from src.domain.jobs.entities.job_batch import JobBatchStatus, JobBatchType
 from src.infrastructure.jobs.orm.job_batch_model import JobBatchModel
 from src.models import Book, Chapter, ChapterDigest, User
-from tests.conftest import BAD_REQUEST_BODY, book_row, chapter_row
+from tests.conftest import BAD_REQUEST_BODY, book_row, chapter_row, digest_question_rows
 from tests.fakes import FakeJobQueue
 
 DEFAULT_USER_ID = 1
@@ -63,13 +63,13 @@ async def _add_digest(db_session: AsyncSession, chapter: Chapter) -> ChapterDige
         chapter_id=chapter.id,
         summary=f"Old summary for {chapter.name}",
         keypoints=["Old key point"],
-        questions=[
+        questions=digest_question_rows(
             {
                 "question": "Old question?",
                 "answer": "Old answer",
                 "user_answer": "My saved answer",
             }
-        ],
+        ),
         generated_at=datetime.now(UTC),
         ai_model="old-model",
     )

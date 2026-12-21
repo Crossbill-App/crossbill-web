@@ -16,6 +16,7 @@ from tests.conftest import (
     create_test_book,
     create_test_chapter,
     create_test_flashcard,
+    digest_question_rows,
     install_chapter_flashcard_agent,
     plant_highlight,
     plant_note,
@@ -76,7 +77,7 @@ async def add_digest(db: AsyncSession, chapter: Chapter, questions: list[dict[st
             chapter_id=chapter.id,
             summary="A summary.",
             keypoints=["A key point."],
-            questions=questions,
+            questions=digest_question_rows(*questions),
             generated_at=datetime.now(UTC),
             ai_model="fake-model",
         )

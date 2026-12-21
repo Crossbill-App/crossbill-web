@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId
+from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId, DigestQuestionId
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
     DigestQuestion,
@@ -100,22 +100,38 @@ def test_digest_question_with_user_answer() -> None:
     assert q.user_answer == "My answer"
 
 
-def test_update_user_answers() -> None:
+def test_create_dates_each_question_by_the_digest() -> None:
+    generated_at = datetime(2026, 1, 1, tzinfo=UTC)
     digest = _create(
-        questions=[
-            DigestQuestion(question="Q1?", answer="A1"),
-            DigestQuestion(question="Q2?", answer="A2"),
-            DigestQuestion(question="Q3?", answer="A3"),
-        ]
+        questions=[DigestQuestion(question="Q1?", answer="A1")], generated_at=generated_at
     )
-    digest.update_user_answers({0: "User A1", 2: "User A3"})
-    assert digest.questions[0].user_answer == "User A1"
-    assert digest.questions[1].user_answer == ""
-    assert digest.questions[2].user_answer == "User A3"
+    assert digest.questions[0].created_at == generated_at
 
 
-def test_update_user_answers_ignores_out_of_range() -> None:
-    digest = _create(questions=[DigestQuestion(question="Q1?", answer="A1")])
-    digest.update_user_answers({0: "Valid", 5: "Invalid", -1: "Also invalid"})
-    assert digest.questions[0].user_answer == "Valid"
-    assert len(digest.questions) == 1
+def test_update_user_answers_dates_each_changed_answer() -> None:
+    earlier = datetime(2026, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 2, 1, tzinfo=UTC)
+
+    def question(id: int, user_answer: str = "") -> DigestQuestion:
+        answered_at = earlier if user_answer else None
+        return DigestQuestion(
+            question=f"Q{id}?",
+            answer=f"A{id}",
+            user_answer=user_answer,
+            id=DigestQuestionId(id),
+            answered_at=answered_at,
+        )
+
+    digest = _create(
+        questions=[question(1, "Same"), question(2, "Old"), question(3, "Gone"), question(4)]
+    )
+    digest.update_user_answers(
+        {
+            DigestQuestionId(1): "Same",
+            DigestQuestionId(2): "New",
+            DigestQuestionId(3): "  ",
+            DigestQuestionId(4): "First",
+        },
+        answered_at=now,
+    )
+    assert [q.answered_at for q in digest.questions] == [earlier, now, None, now]

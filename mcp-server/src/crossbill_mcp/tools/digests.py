@@ -54,7 +54,7 @@ def register_digest_tools(server: FastMCP, client: CrossbillClient) -> None:
 
     @server.tool()
     async def answer_digest_question(
-        chapter_id: int, question_index: int, user_answer: str
+        chapter_id: int, question_id: int, user_answer: str
     ) -> str:
         """Record the user's answer to one comprehension question in a digest.
 
@@ -63,10 +63,10 @@ def register_digest_tools(server: FastMCP, client: CrossbillClient) -> None:
 
         Args:
             chapter_id: The ID of the chapter whose digest is being answered
-            question_index: Zero-based index into the digest's questions list
+            question_id: The id of the question, from the digest's questions list
             user_answer: The user's answer to that question
         """
-        answers = [{"question_index": question_index, "user_answer": user_answer}]
+        answers = [{"question_id": question_id, "user_answer": user_answer}]
         result = await client.update_digest_answers(chapter_id, answers)
         return json.dumps(result, indent=2, default=str)
 

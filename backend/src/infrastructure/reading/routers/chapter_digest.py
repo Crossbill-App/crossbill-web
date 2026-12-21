@@ -17,8 +17,9 @@ from src.application.reading.queries.get_book_digests_use_case import (
 from src.application.reading.queries.get_chapter_digest_use_case import (
     GetChapterDigestUseCase,
 )
-from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
+from src.domain.common.value_objects.ids import BookId, ChapterId, DigestQuestionId, UserId
 from src.domain.identity import User
+from src.domain.reading.entities.chapter_digest import ChapterDigest
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
@@ -31,6 +32,22 @@ from src.infrastructure.reading.schemas.chapter_digest_schemas import (
 )
 
 router = APIRouter(prefix="/chapters", tags=["digest"])
+
+
+def _digest_response(digest: ChapterDigest) -> ChapterDigestResponse:
+    return ChapterDigestResponse(
+        id=digest.id.value,
+        chapter_id=digest.chapter_id.value,
+        summary=digest.summary,
+        keypoints=digest.keypoints,
+        questions=[
+            DigestQuestionResponse(
+                id=q.id.value, question=q.question, answer=q.answer, user_answer=q.user_answer
+            )
+            for q in digest.questions
+        ],
+        generated_at=digest.generated_at,
+    )
 
 
 @router.get(
@@ -54,17 +71,7 @@ async def get_chapter_digest(
     if not result:
         return None
 
-    return ChapterDigestResponse(
-        id=result.id.value,
-        chapter_id=result.chapter_id.value,
-        summary=result.summary,
-        keypoints=result.keypoints,
-        questions=[
-            DigestQuestionResponse(question=q.question, answer=q.answer, user_answer=q.user_answer)
-            for q in result.questions
-        ],
-        generated_at=result.generated_at,
-    )
+    return _digest_response(result)
 
 
 @router.post(
@@ -96,17 +103,7 @@ async def generate_chapter_digest(
         user_id=UserId(current_user.id.value),
     )
 
-    return ChapterDigestResponse(
-        id=result.id.value,
-        chapter_id=result.chapter_id.value,
-        summary=result.summary,
-        keypoints=result.keypoints,
-        questions=[
-            DigestQuestionResponse(question=q.question, answer=q.answer, user_answer=q.user_answer)
-            for q in result.questions
-        ],
-        generated_at=result.generated_at,
-    )
+    return _digest_response(result)
 
 
 @router.put(
@@ -122,25 +119,23 @@ async def update_digest_answers(
         inject_use_case(lambda c: c.reading.update_digest_answers_use_case)
     ),
 ) -> ChapterDigestResponse:
-    """Update user answers for digest questions."""
-    answers = {a.question_index: a.user_answer for a in body.answers}
+    """Update the user's answers to a chapter digest's questions, each named by its id.
+
+    \f
+    Raises:
+        ChapterNotFoundError: If the user has no such chapter (answers 404)
+        ChapterDigestNotFoundError: If the chapter has no digest (answers 404)
+        DigestQuestionNotFoundError: If the digest has no question with one of the ids
+            (answers 404)
+    """
+    answers = {DigestQuestionId(a.question_id): a.user_answer for a in body.answers}
     result = await use_case.update_answers(
         chapter_id=ChapterId(chapter_id),
         user_id=UserId(current_user.id.value),
         answers=answers,
     )
 
-    return ChapterDigestResponse(
-        id=result.id.value,
-        chapter_id=result.chapter_id.value,
-        summary=result.summary,
-        keypoints=result.keypoints,
-        questions=[
-            DigestQuestionResponse(question=q.question, answer=q.answer, user_answer=q.user_answer)
-            for q in result.questions
-        ],
-        generated_at=result.generated_at,
-    )
+    return _digest_response(result)
 
 
 book_digests_router = APIRouter(prefix="/books", tags=["digest"])
@@ -164,21 +159,4 @@ async def get_book_digests(
         user_id=UserId(current_user.id.value),
     )
 
-    return CollectionResponse[ChapterDigestResponse](
-        items=[
-            ChapterDigestResponse(
-                id=r.id.value,
-                chapter_id=r.chapter_id.value,
-                summary=r.summary,
-                keypoints=r.keypoints,
-                questions=[
-                    DigestQuestionResponse(
-                        question=q.question, answer=q.answer, user_answer=q.user_answer
-                    )
-                    for q in r.questions
-                ],
-                generated_at=r.generated_at,
-            )
-            for r in results
-        ]
-    )
+    return CollectionResponse[ChapterDigestResponse](items=[_digest_response(r) for r in results])

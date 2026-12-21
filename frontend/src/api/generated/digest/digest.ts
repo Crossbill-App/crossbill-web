@@ -364,7 +364,7 @@ export const useGenerateChapterDigest = <TError = HTTPValidationError | void, TC
   return useMutation(getGenerateChapterDigestMutationOptions(options), queryClient);
 };
 /**
- * Update user answers for digest questions.
+ * Update the user's answers to a chapter digest's questions, each named by its id.
  * @summary Update Digest Answers
  */
 export const updateDigestAnswers = (
@@ -429,7 +429,7 @@ export type UpdateDigestAnswersMutationVariables = {
 };
 
 /**
- * Update user answers for digest questions.
+ * Update the user's answers to a chapter digest's questions, each named by its id.
  * @summary Update Digest Answers
  */
 export const useUpdateDigestAnswers = <TError = HTTPValidationError, TContext = unknown>(

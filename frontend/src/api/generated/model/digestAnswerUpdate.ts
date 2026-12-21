@@ -9,6 +9,7 @@
  * Schema for a single answer update.
  */
 export interface DigestAnswerUpdate {
-  question_index: number;
+  /** @exclusiveMinimum 0 */
+  question_id: number;
   user_answer: string;
 }

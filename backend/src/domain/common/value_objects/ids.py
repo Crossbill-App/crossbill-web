@@ -164,6 +164,17 @@ class ChapterDigestId(EntityId):
 
 
 @dataclass(frozen=True)
+class DigestQuestionId(EntityId):
+    """Strongly-typed identifier of a Chapter Digest's question."""
+
+    value: int
+
+    def __post_init__(self) -> None:
+        if self.value < 0:
+            raise ValueError("DigestQuestionId must be non-negative")
+
+
+@dataclass(frozen=True)
 class AIUsageRecordId(EntityId):
     """Strongly-typed AI usage record identifier."""
 

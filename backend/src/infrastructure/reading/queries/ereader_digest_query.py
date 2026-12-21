@@ -3,8 +3,11 @@
 The old path loaded a Book aggregate, then every Chapter aggregate of that
 book, used the chapters only for their name, number and parent, and joined
 them to the digest rows in Python. Here one join returns exactly the
-chapters that have a digest, with the parent chapter's name alongside.
+chapters that have a digest, with the parent chapter's name alongside, and one
+more query for their questions.
 """
+
+from collections import defaultdict
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,10 +20,13 @@ from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest as ChapterDigestORM,
 )
+from src.infrastructure.reading.orm.chapter_digest_model import (
+    ChapterDigestQuestion as ChapterDigestQuestionORM,
+)
 
 
 class EreaderDigestQuery:
-    """Serves the ereader digest list from one join per book."""
+    """Serves the ereader digest list from one join per book and one query for its questions."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -58,8 +64,8 @@ class EreaderDigestQuery:
                 ChapterORM.chapter_number,
                 parent.name.label("parent_name"),
                 ChapterDigestORM.summary,
+                ChapterDigestORM.id.label("digest_id"),
                 ChapterDigestORM.keypoints,
-                ChapterDigestORM.questions,
                 ChapterDigestORM.generated_at,
             )
             .join(ChapterDigestORM, ChapterDigestORM.chapter_id == ChapterORM.id)
@@ -72,6 +78,7 @@ class EreaderDigestQuery:
             .order_by(ChapterORM.chapter_number)
         )
         rows = (await self.db.execute(stmt)).all()
+        questions = await self._questions([row.digest_id for row in rows])
         return tuple(
             EreaderChapterDigestView(
                 chapter_id=row.id,
@@ -80,8 +87,22 @@ class EreaderDigestQuery:
                 parent_chapter_name=row.parent_name,
                 summary=row.summary,
                 keypoints=tuple(row.keypoints),
-                questions=tuple(question["question"] for question in row.questions),
+                questions=tuple(questions.get(row.digest_id, ())),
                 generated_at=row.generated_at,
             )
             for row in rows
         )
+
+    async def _questions(self, digest_ids: list[int]) -> dict[int, list[str]]:
+        """Each digest's questions, in order."""
+        if not digest_ids:
+            return {}
+        stmt = (
+            select(ChapterDigestQuestionORM.chapter_digest_id, ChapterDigestQuestionORM.question)
+            .where(ChapterDigestQuestionORM.chapter_digest_id.in_(digest_ids))
+            .order_by(ChapterDigestQuestionORM.position)
+        )
+        questions: dict[int, list[str]] = defaultdict(list)
+        for digest_id, question in await self.db.execute(stmt):
+            questions[digest_id].append(question)
+        return questions

@@ -2,12 +2,13 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class DigestQuestionResponse(BaseModel):
     """Response schema for a digest question/answer pair."""
 
+    id: int
     question: str
     answer: str
     user_answer: str
@@ -16,7 +17,7 @@ class DigestQuestionResponse(BaseModel):
 class DigestAnswerUpdate(BaseModel):
     """Schema for a single answer update."""
 
-    question_index: int
+    question_id: int = Field(gt=0)
     user_answer: str
 
 

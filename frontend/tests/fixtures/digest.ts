@@ -1,8 +1,11 @@
 import type { ChapterDigestResponse, DigestQuestionResponse } from '@/api/generated/model';
 
+let nextQuestionId = 1;
+
 export const aDigestQuestion = (
   overrides: Partial<DigestQuestionResponse> = {}
 ): DigestQuestionResponse => ({
+  id: nextQuestionId++,
   question: 'What makes attention a filter?',
   answer: 'It selects what reaches working memory.',
   user_answer: '',

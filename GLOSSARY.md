@@ -282,6 +282,10 @@ _Avoid_: scanning, browsing, previewing
 An AI-generated condensation of one chapter: a summary, its keypoints, and
 comprehension questions the user can answer. Read before the chapter to support
 Skimming, or after it as review — the artifact is the same either way.
+Each question keeps its identity, when it was generated and when the user last
+changed their answer. Regenerating a digest replaces its summary, keypoints and
+unanswered questions; the questions the user has answered stay, with their
+answers.
 _Avoid_: prereading content, chapter summary, chapter overview
 
 ### Organizing

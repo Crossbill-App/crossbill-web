@@ -61,7 +61,7 @@ class GenerateChapterDigestUseCase:
             logger.error("ai_service_failed", error=str(e))
             raise DomainError(f"Failed to generate digest: {e}") from e
 
-        # 6. Create entity
+        # 6. Create entity, or regenerate the chapter's existing digest from it
         entity = ChapterDigest.create(
             chapter_id=chapter_id,
             summary=ai_result.summary,
@@ -70,6 +70,10 @@ class GenerateChapterDigestUseCase:
             generated_at=datetime.now(UTC),
             ai_model="ai-configured-model",
         )
+        existing = await self.digest_repo.find_by_chapter_id(chapter_id)
+        if existing:
+            existing.regenerate(entity)
+            entity = existing
 
         # 7. Save and return
         logger.info(

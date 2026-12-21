@@ -33,6 +33,7 @@ from src.infrastructure.reading.orm.associations import (
 from src.infrastructure.reading.orm.bookmark_model import Bookmark
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest,
+    ChapterDigestQuestion,
 )
 from src.infrastructure.reading.orm.highlight_label_model import HighlightLabel
 from src.infrastructure.reading.orm.highlight_model import Highlight
@@ -57,6 +58,7 @@ __all__ = [
     "Bookmark",
     "Chapter",
     "ChapterDigest",
+    "ChapterDigestQuestion",
     "Embedding",
     "Flashcard",
     "FlashcardReview",
