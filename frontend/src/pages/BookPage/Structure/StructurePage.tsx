@@ -18,7 +18,7 @@ import { BookDigestBatchToolbar } from './BookDigestBatchToolbar';
 import { ChapterAccordion } from './ChapterAccordion';
 import { ChapterDetailDialog } from './ChapterDetailDialog/ChapterDetailDialog.tsx';
 import { chapterMatchesFromDigests } from './chapterMatches.ts';
-import { isAnswered, type QuestionCount } from './digestQuestions';
+import { isAnswered } from './digestQuestions';
 
 /**
  * Chapter ids along the reading path, walked once over *unfiltered*
@@ -72,16 +72,19 @@ export const StructurePage = () => {
 
   const existingDigestCount = bookDigests?.items.length;
 
-  const questionCountByChapterId = useMemo(() => {
-    const map = new Map<number, QuestionCount>();
-    for (const digest of bookDigests?.items ?? []) {
-      map.set(digest.chapter_id, {
-        answered: digest.questions.filter((question) => isAnswered(question.user_answer)).length,
-        total: digest.questions.length,
-      });
-    }
-    return map;
-  }, [bookDigests]);
+  const answeredChapterIds = useMemo(
+    () =>
+      new Set(
+        (bookDigests?.items ?? [])
+          .filter(
+            ({ questions }) =>
+              questions.length > 0 &&
+              questions.every((question) => isAnswered(question.user_answer))
+          )
+          .map((digest) => digest.chapter_id)
+      ),
+    [bookDigests]
+  );
 
   const { data: gistNotes } = useGetNotesForBook(book.id, {
     kind: 'gist',
@@ -236,7 +239,7 @@ export const StructurePage = () => {
             childrenByParentId={visibleChildrenByParentId}
             gistByChapterId={gistByChapterId}
             noteCountByChapterId={noteCountByChapterId}
-            questionCountByChapterId={questionCountByChapterId}
+            answeredChapterIds={answeredChapterIds}
             bookId={book.id}
             hasLatestReadingOffset={latestReadingOffset != null}
             currentChapterIds={currentChapterIds}

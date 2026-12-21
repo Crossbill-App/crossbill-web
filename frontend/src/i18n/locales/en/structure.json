@@ -8,11 +8,9 @@
   "chapterAccordion": {
     "expand": "Expand {{chapterName}}",
     "collapse": "Collapse {{chapterName}}",
-    "digestQuestions": {
-      "label": "{{chapterName}}: {{status}}",
-      "someAnswered_one": "{{answered}} of {{count}} question answered",
-      "someAnswered_other": "{{answered}} of {{count}} questions answered",
-      "allAnswered": "All questions answered"
+    "digestQuestionsAnswered": {
+      "tooltip": "All questions answered",
+      "label": "{{chapterName}}: All questions answered"
     }
   },
   "chapterReadIndicator": {

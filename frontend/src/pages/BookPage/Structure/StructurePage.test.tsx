@@ -413,7 +413,7 @@ test('a chapter row counts its notes, like the dialog it opens', async () => {
   expect(screen.getByRole('img', { name: '1 note' }).elements()).toHaveLength(0);
 });
 
-test("a chapter row shows whether its digest's questions are answered", async () => {
+test('only a chapter whose digest questions are all answered is marked on its row', async () => {
   worker.use(
     ...bookApi({
       book: aBookDetails({
@@ -446,23 +446,22 @@ test("a chapter row shows whether its digest's questions are answered", async ()
 
   const screen = await renderApp({ path: '/book/1/structure' });
 
+  // The one mark proves the digests rendered, so the absences below are real.
   await expect
-    .element(screen.getByRole('img', { name: 'Half answered: 1 of 2 questions answered' }))
+    .element(screen.getByRole('img', { name: /^All answered: All questions answered/ }))
     .toBeVisible();
-  await expect
-    .element(screen.getByRole('img', { name: 'All answered: All questions answered' }))
-    .toBeVisible();
-  expect(screen.getByRole('img', { name: /^Undigested:.*answered/ }).elements()).toHaveLength(0);
-  expect(screen.getByRole('img', { name: /^Nothing to ask:.*answered/ }).elements()).toHaveLength(
-    0
-  );
+  expect(screen.getByRole('img', { name: /: All questions answered$/ }).elements()).toHaveLength(1);
 });
 
 test("answering a chapter's last unanswered question marks its row answered", async () => {
   const screen = await renderStructureWithOneOpenQuestion();
-  await expect
-    .element(screen.getByRole('img', { name: 'Attention and memory: 0 of 1 question answered' }))
-    .toBeVisible();
+  const answeredMark = screen.getByRole('img', {
+    name: 'Attention and memory: All questions answered',
+  });
+
+  // Enabled once the digests have loaded, so the row has had its chance.
+  await expect.element(screen.getByRole('button', { name: 'More digest actions' })).toBeEnabled();
+  expect(answeredMark.elements()).toHaveLength(0);
 
   await userEvent.click(screen.getByText('Attention and memory'));
   const dialog = screen.getByRole('dialog');
@@ -471,9 +470,7 @@ test("answering a chapter's last unanswered question marks its row answered", as
   await expect.element(dialog.getByText('Saved')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
 
-  await expect
-    .element(screen.getByRole('img', { name: 'Attention and memory: All questions answered' }))
-    .toBeVisible();
+  await expect.element(answeredMark).toBeVisible();
 });
 
 test('the chapter dialog offers a copy-link, with or without AI', async () => {
