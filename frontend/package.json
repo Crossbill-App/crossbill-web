@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tanstack/router-cli": "^1.168.0",
+    "@tanstack/router-cli": "^1.168.2",
     "@types/lodash": "^4.17.28",
     "@types/luxon": "^3.7.6",
     "@types/react": "^19.2.18",
