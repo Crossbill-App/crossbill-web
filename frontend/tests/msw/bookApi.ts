@@ -139,10 +139,10 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
       const body = (await request.json()) as UpdateDigestAnswersRequest;
       const updated: ChapterDigestResponse = {
         ...digest,
-        questions: digest.questions.map((question, index) => ({
+        questions: digest.questions.map((question) => ({
           ...question,
           user_answer:
-            body.answers.find((answer) => answer.question_index === index)?.user_answer ??
+            body.answers.find((answer) => answer.question_id === question.id)?.user_answer ??
             question.user_answer,
         })),
       };

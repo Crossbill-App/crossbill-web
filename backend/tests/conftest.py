@@ -306,7 +306,10 @@ async def create_test_chapter(
 
 def digest_question_rows(*entries: dict[str, str]) -> list[ChapterDigestQuestion]:
     """A digest's question rows, in order, from their ``question``, ``answer`` and ``user_answer``."""
-    return [ChapterDigestQuestion(position=i, **entry) for i, entry in enumerate(entries)]
+    return [
+        ChapterDigestQuestion(position=i, created_at=dt.now(UTC), **entry)
+        for i, entry in enumerate(entries)
+    ]
 
 
 FIRST_TEN_CHARACTERS_START_XPOINT = "/body/DocFragment[1]/body/p[1]/text().0"

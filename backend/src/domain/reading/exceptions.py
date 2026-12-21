@@ -59,6 +59,13 @@ class ChapterDigestNotFoundError(EntityNotFoundError):
         super().__init__("ChapterDigest", chapter_id)
 
 
+class DigestQuestionNotFoundError(EntityNotFoundError):
+    """Raised when a chapter's digest has no question with the given id."""
+
+    def __init__(self, question_id: int) -> None:
+        super().__init__("DigestQuestion", question_id)
+
+
 class TagFromAnotherBookError(BusinessRuleViolationError):
     """Raised when tagging a highlight with a tag of another book."""
 

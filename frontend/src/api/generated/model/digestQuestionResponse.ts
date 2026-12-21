@@ -9,6 +9,7 @@
  * Response schema for a digest question/answer pair.
  */
 export interface DigestQuestionResponse {
+  id: number;
   question: string;
   answer: string;
   user_answer: string;

@@ -11,7 +11,6 @@ import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { recordAnalyticsEvent } from '@/lib/analytics.ts';
 import { Box, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface SaveCallbacks {
@@ -75,11 +74,6 @@ export const ChapterQuestionsSection = ({
   const queryClient = useQueryClient();
   const mutationErrorHandler = useMutationErrorHandler();
 
-  const answers = useMemo<Record<number, string>>(() => {
-    if (!digestSummary) return {};
-    return Object.fromEntries(digestSummary.questions.map((q, index) => [index, q.user_answer]));
-  }, [digestSummary]);
-
   const queryKey = getGetBookDigestsQueryKey(bookId);
 
   const { mutate: saveAnswers } = useUpdateDigestAnswers({
@@ -108,11 +102,11 @@ export const ChapterQuestionsSection = ({
     },
   });
 
-  // The endpoint patches by question index, so one field's save leaves the
+  // The endpoint patches by question id, so one field's save leaves the
   // other answers as they are.
-  const handleAnswerSave = (index: number, answer: string, callbacks: SaveCallbacks) => {
+  const handleAnswerSave = (questionId: number, answer: string, callbacks: SaveCallbacks) => {
     saveAnswers(
-      { chapterId, data: { answers: [{ question_index: index, user_answer: answer }] } },
+      { chapterId, data: { answers: [{ question_id: questionId, user_answer: answer }] } },
       callbacks
     );
   };
@@ -133,14 +127,14 @@ export const ChapterQuestionsSection = ({
 
         {digestSummary && digestSummary.questions.length > 0 && (
           <Stack>
-            {digestSummary.questions.map((q, index) => (
+            {digestSummary.questions.map((q) => (
               <DigestAnswerField
-                // Keyed by chapter as well, so navigating chapters starts the
-                // fields fresh rather than carrying one chapter's text over.
-                key={`${chapterId}-${index}`}
+                // Keyed by question id, so navigating chapters starts the fields
+                // fresh rather than carrying one chapter's text over.
+                key={q.id}
                 question={q.question}
-                savedAnswer={answers[index] ?? ''}
-                onSave={(answer, callbacks) => handleAnswerSave(index, answer, callbacks)}
+                savedAnswer={q.user_answer}
+                onSave={(answer, callbacks) => handleAnswerSave(q.id, answer, callbacks)}
               />
             ))}
           </Stack>

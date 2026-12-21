@@ -1,20 +1,39 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId
+from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId, DigestQuestionId
+from src.domain.reading.exceptions import DigestQuestionNotFoundError
 
 
 @dataclass(frozen=True)
 class DigestQuestion:
+    """A digest's comprehension question, its AI answer and the user's answer.
+
+    ``created_at`` is when it was generated, and ``answered_at`` when the user last
+    changed their answer; it is ``None`` while the question is unanswered, and for
+    answers saved before Crossbill recorded the time.
+    """
+
     question: str
     answer: str
     user_answer: str = ""
+    id: DigestQuestionId = field(default_factory=DigestQuestionId.generate)
+    created_at: datetime | None = None
+    answered_at: datetime | None = None
 
     @property
     def is_answered(self) -> bool:
         return bool(self.user_answer.strip())
+
+    def with_user_answer(self, user_answer: str, answered_at: datetime) -> "DigestQuestion":
+        """This question answered with ``user_answer``, dated if the answer changed."""
+        if not user_answer.strip():
+            return replace(self, user_answer=user_answer, answered_at=None)
+        if user_answer == self.user_answer:
+            return self
+        return replace(self, user_answer=user_answer, answered_at=answered_at)
 
 
 @dataclass
@@ -53,16 +72,22 @@ class ChapterDigest(Entity[ChapterDigestId]):
         if not self.ai_model or not self.ai_model.strip():
             raise DomainError("AI model cannot be empty")
 
-    def update_user_answers(self, answers: dict[int, str]) -> None:
-        """Update user answers by question index. Mutates in place."""
-        for index, answer_text in answers.items():
-            if 0 <= index < len(self.questions):
-                old_q = self.questions[index]
-                self.questions[index] = DigestQuestion(
-                    question=old_q.question,
-                    answer=old_q.answer,
-                    user_answer=answer_text,
-                )
+    def update_user_answers(
+        self, answers: dict[DigestQuestionId, str], answered_at: datetime
+    ) -> None:
+        """Update user answers by question id. Mutates in place.
+
+        Raises:
+            DigestQuestionNotFoundError: If the digest has no question with one of the ids;
+                then no answer is updated.
+        """
+        unknown = answers.keys() - {q.id for q in self.questions}
+        if unknown:
+            raise DigestQuestionNotFoundError(min(question_id.value for question_id in unknown))
+        self.questions = [
+            q.with_user_answer(answers[q.id], answered_at) if q.id in answers else q
+            for q in self.questions
+        ]
 
     def regenerate(self, generated: "ChapterDigest") -> None:
         """Take a newly generated digest's content, keeping every question the user answered.
@@ -97,7 +122,7 @@ class ChapterDigest(Entity[ChapterDigestId]):
             chapter_id=chapter_id,
             summary=summary.strip(),
             keypoints=[kp.strip() for kp in keypoints],
-            questions=questions,
+            questions=[replace(q, created_at=generated_at) for q in questions],
             generated_at=generated_at,
             ai_model=ai_model.strip(),
         )

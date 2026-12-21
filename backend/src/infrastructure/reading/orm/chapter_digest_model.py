@@ -55,6 +55,8 @@ class ChapterDigestQuestion(Base):
     question: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)
     user_answer: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    created_at: Mapped[dt] = mapped_column(DateTime(timezone=True), nullable=False)
+    answered_at: Mapped[dt | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     chapter_digest: Mapped[ChapterDigest] = relationship(back_populates="questions")
 

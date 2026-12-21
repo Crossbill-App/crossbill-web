@@ -378,11 +378,12 @@ class TestDigestGeneration:
     ) -> None:
         """Only summary and keypoints are embedded, so an answer cannot stale it."""
         with embeddings_enabled():
-            await generate_chapter_digest(client, digest_chapter)
+            digest = await generate_chapter_digest(client, digest_chapter)
             job_queue.enqueued.clear()
+            question_id = digest["questions"][0]["id"]
             response = await client.put(
                 f"/api/v1/chapters/{digest_chapter.id}/digest/answers",
-                json={"answers": [{"question_index": 0, "user_answer": "Poverty"}]},
+                json={"answers": [{"question_id": question_id, "user_answer": "Poverty"}]},
             )
 
         assert response.status_code == status.HTTP_200_OK, response.text

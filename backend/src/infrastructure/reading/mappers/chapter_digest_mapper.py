@@ -1,6 +1,6 @@
 """Mapper for ChapterDigest ORM ↔ Domain conversion."""
 
-from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId
+from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId, DigestQuestionId
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
     DigestQuestion,
@@ -23,7 +23,14 @@ class ChapterDigestMapper:
             id=ChapterDigestId(orm.id),
             chapter_id=ChapterId(orm.chapter_id),
             questions=[
-                DigestQuestion(question=q.question, answer=q.answer, user_answer=q.user_answer)
+                DigestQuestion(
+                    id=DigestQuestionId(q.id),
+                    question=q.question,
+                    answer=q.answer,
+                    user_answer=q.user_answer,
+                    created_at=q.created_at,
+                    answered_at=q.answered_at,
+                )
                 for q in orm.questions
             ],
             summary=orm.summary,
@@ -43,12 +50,26 @@ class ChapterDigestMapper:
         orm.chapter_id = entity.chapter_id.value
         orm.summary = entity.summary
         orm.keypoints = entity.keypoints
+        rows = {row.id: row for row in orm.questions}
         orm.questions = [
-            ChapterDigestQuestionORM(
-                position=position, question=q.question, answer=q.answer, user_answer=q.user_answer
-            )
+            self._question_row(rows.get(q.id.value), position, q)
             for position, q in enumerate(entity.questions)
         ]
         orm.generated_at = entity.generated_at
         orm.ai_model = entity.ai_model
         return orm
+
+    def _question_row(
+        self, row: ChapterDigestQuestionORM | None, position: int, question: DigestQuestion
+    ) -> ChapterDigestQuestionORM:
+        """The question's row, updated in place when it has one, so its id stays."""
+        if row is None:
+            row = ChapterDigestQuestionORM()
+        row.position = position
+        row.question = question.question
+        row.answer = question.answer
+        row.user_answer = question.user_answer
+        if question.created_at is not None:
+            row.created_at = question.created_at
+        row.answered_at = question.answered_at
+        return row

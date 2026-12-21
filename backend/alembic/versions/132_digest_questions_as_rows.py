@@ -2,7 +2,9 @@
 
 Each entry of chapter_digests.questions, a JSON list of question, AI answer and user
 answer, becomes a row keyed by its digest and its position in the list. The column
-is then dropped.
+is then dropped. A row records when its question was generated, which for a moved
+question is when its digest was, and when the user last changed its answer, which
+no moved question has: the JSON never recorded it.
 
 Downgrade moves the rows back into the column.
 
@@ -41,6 +43,8 @@ def upgrade() -> None:
         sa.Column("question", sa.Text(), nullable=False),
         sa.Column("answer", sa.Text(), nullable=False),
         sa.Column("user_answer", sa.Text(), nullable=False, server_default=""),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("answered_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_index("ix_chapter_digest_questions_chapter_digest_id", ROWS, ["chapter_digest_id"])
     _move_questions_to_rows(op.get_bind())
@@ -63,7 +67,12 @@ def downgrade() -> None:
 
 
 def _tables() -> tuple[sa.TableClause, sa.TableClause]:
-    digests = sa.table("chapter_digests", sa.column("id"), sa.column("questions", sa.JSON))
+    digests = sa.table(
+        "chapter_digests",
+        sa.column("id"),
+        sa.column("questions", sa.JSON),
+        sa.column("generated_at"),
+    )
     rows = sa.table(
         ROWS,
         sa.column("chapter_digest_id"),
@@ -71,6 +80,7 @@ def _tables() -> tuple[sa.TableClause, sa.TableClause]:
         sa.column("question"),
         sa.column("answer"),
         sa.column("user_answer"),
+        sa.column("created_at"),
     )
     return digests, rows
 
@@ -84,8 +94,11 @@ def _move_questions_to_rows(connection: sa.Connection) -> None:
             "question": entry["question"],
             "answer": entry["answer"],
             "user_answer": entry.get("user_answer") or "",
+            "created_at": generated_at,
         }
-        for digest_id, questions in connection.execute(sa.select(digests.c.id, digests.c.questions))
+        for digest_id, questions, generated_at in connection.execute(
+            sa.select(digests.c.id, digests.c.questions, digests.c.generated_at)
+        )
         for position, entry in enumerate(questions or [])
     ]
     if values:
