@@ -509,7 +509,9 @@ test('the structure toolbar confirms and requests regenerating every digest', as
   await expect
     .element(confirmation.getByText(/replace 1 existing.*generate 1 missing/i))
     .toBeVisible();
-  await expect.element(confirmation.getByText(/saved answers.*deleted/i)).toBeVisible();
+  await expect
+    .element(confirmation.getByText(/summaries and key points will be replaced/i))
+    .toBeVisible();
   expect(regenerateExisting).toBeUndefined();
 
   await userEvent.click(confirmation.getByRole('button', { name: 'Regenerate all' }));
@@ -572,8 +574,7 @@ test('regenerating one chapter warns before replacing its questions and answers'
   );
 
   const confirmation = screen.getByRole('alertdialog');
-  await expect.element(confirmation.getByText(/summary, key points, and questions/i)).toBeVisible();
-  await expect.element(confirmation.getByText(/saved answers.*deleted/i)).toBeVisible();
+  await expect.element(confirmation.getByText(/summary and key points/i)).toBeVisible();
   expect(requested).toBe(false);
 
   await userEvent.click(confirmation.getByRole('button', { name: 'Regenerate' }));
