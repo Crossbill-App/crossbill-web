@@ -27,6 +27,9 @@ from src.application.learning.commands.flashcards.set_flashcard_status_use_case 
 from src.application.learning.commands.flashcards.update_flashcard_use_case import (
     UpdateFlashcardUseCase,
 )
+from src.application.learning.commands.question_discussion.start_question_discussion_use_case import (
+    StartQuestionDiscussionUseCase,
+)
 from src.application.learning.commands.quiz.start_quiz_session_use_case import (
     StartQuizSessionUseCase,
 )
@@ -66,6 +69,7 @@ class LearningContainer(containers.DeclarativeContainer):
     chapter_repository = providers.Dependency()
     ai_service = providers.Dependency()
     ai_chat_session_repository = providers.Dependency()
+    chapter_digest_repository = providers.Dependency()
     note_repository = providers.Dependency()
     review_scheduler = providers.Dependency()
 
@@ -170,6 +174,15 @@ class LearningContainer(containers.DeclarativeContainer):
         ai_chat_session_repository=ai_chat_session_repository,
         chapter_content_reader=chapter_content_reader,
         ai_discussion_service=ai_service,
+    )
+
+    # Question discussion
+    start_question_discussion_use_case = providers.Factory(
+        StartQuestionDiscussionUseCase,
+        ai_chat_session_repository=ai_chat_session_repository,
+        chapter_digest_repository=chapter_digest_repository,
+        chapter_content_reader=chapter_content_reader,
+        ai_question_discussion_service=ai_service,
     )
 
     # Every kind of AI Chat Session

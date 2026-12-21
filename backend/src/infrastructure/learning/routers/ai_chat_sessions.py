@@ -1,4 +1,4 @@
-"""AI Chat Session endpoints: chapter quizzes and open discussions."""
+"""AI Chat Session endpoints: chapter quizzes, open discussions and question discussions."""
 
 from typing import Annotated
 
@@ -8,12 +8,16 @@ from fastapi import APIRouter, Depends, status
 from src.application.learning.commands.discussion.start_discussion_session_use_case import (
     StartDiscussionSessionUseCase,
 )
+from src.application.learning.commands.question_discussion.start_question_discussion_use_case import (
+    StartQuestionDiscussionUseCase,
+)
 from src.application.learning.commands.quiz.start_quiz_session_use_case import (
     StartQuizSessionUseCase,
 )
 from src.application.learning.commands.send_ai_chat_session_message_use_case import (
     SendAIChatSessionMessageUseCase,
 )
+from src.domain.common.value_objects.ids import DigestQuestionId
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
 from src.infrastructure.common.di import inject_use_case
@@ -21,6 +25,7 @@ from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSE
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
     CreateAIChatSessionResponse,
+    CreateQuestionDiscussionResponse,
     SendChatMessageRequest,
     SendChatMessageResponse,
 )
@@ -80,6 +85,43 @@ async def create_discussion_session(
     """
     ai_chat_session_id, first_message = await use_case.start(chapter_id, current_user.id.value)
     return CreateAIChatSessionResponse(ai_chat_session_id=ai_chat_session_id, message=first_message)
+
+
+@router.post(
+    "/digest-questions/{question_id}/discussion-sessions",
+    response_model=CreateQuestionDiscussionResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        **EPUB_UNAVAILABLE_RESPONSES,
+        status.HTTP_409_CONFLICT: {"description": "The user has not answered the question."},
+    },
+)
+@require_ai_enabled
+async def create_question_discussion(
+    question_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    use_case: StartQuestionDiscussionUseCase = Depends(
+        inject_use_case(lambda c: c.learning.start_question_discussion_use_case)
+    ),
+) -> CreateQuestionDiscussionResponse:
+    """Start a discussion of a Chapter Digest question the user has answered.
+
+    The AI Chat Session opens with a fixed message; the response carries the
+    question and the user's answer it was seeded with.
+
+    \f
+    Raises:
+        DigestQuestionNotFoundError: If the user has no such question (answers 404)
+        DigestQuestionUnansweredError: If the user's answer to it is blank (answers 409)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
+    """
+    started = await use_case.start(DigestQuestionId(question_id), current_user.id)
+    return CreateQuestionDiscussionResponse(
+        ai_chat_session_id=started.ai_chat_session_id.value,
+        message=started.opener,
+        question=started.question.question,
+        user_answer=started.question.user_answer,
+    )
 
 
 @router.post(

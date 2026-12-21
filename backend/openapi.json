@@ -3491,6 +3491,60 @@
         }
       }
     },
+    "/api/v1/digest-questions/{question_id}/discussion-sessions": {
+      "post": {
+        "tags": [
+          "ai-chat-sessions"
+        ],
+        "summary": "Create Question Discussion",
+        "description": "Start a discussion of a Chapter Digest question the user has answered.\n\nThe AI Chat Session opens with a fixed message; the response carries the\nquestion and the user's answer it was seeded with.",
+        "operationId": "create_question_discussion",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateQuestionDiscussionResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
+          "409": {
+            "description": "The user has not answered the question."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai-chat-sessions/{ai_chat_session_id}/messages": {
       "post": {
         "tags": [
@@ -5329,7 +5383,8 @@
         "type": "string",
         "enum": [
           "quiz",
-          "discussion"
+          "discussion",
+          "question_discussion"
         ],
         "title": "AIChatSessionKind",
         "description": "Which flow an AI Chat Session follows."
@@ -7203,6 +7258,35 @@
           "message"
         ],
         "title": "CreateAIChatSessionResponse"
+      },
+      "CreateQuestionDiscussionResponse": {
+        "properties": {
+          "ai_chat_session_id": {
+            "type": "integer",
+            "title": "Ai Chat Session Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "user_answer": {
+            "type": "string",
+            "title": "User Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ai_chat_session_id",
+          "message",
+          "question",
+          "user_answer"
+        ],
+        "title": "CreateQuestionDiscussionResponse",
+        "description": "A question discussion's AI Chat Session, with the question and answer it was seeded with."
       },
       "CreatedHighlightResponse": {
         "properties": {

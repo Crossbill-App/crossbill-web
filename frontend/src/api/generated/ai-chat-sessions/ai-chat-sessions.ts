@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import type {
   CreateAIChatSessionResponse,
+  CreateQuestionDiscussionResponse,
   HTTPValidationError,
   SendChatMessageRequest,
   SendChatMessageResponse,
@@ -176,6 +177,93 @@ export const useCreateDiscussionSession = <TError = HTTPValidationError | void, 
   TContext
 > => {
   return useMutation(getCreateDiscussionSessionMutationOptions(options), queryClient);
+};
+/**
+ * Start a discussion of a Chapter Digest question the user has answered.
+ *
+ * The AI Chat Session opens with a fixed message; the response carries the
+ * question and the user's answer it was seeded with.
+ * @summary Create Question Discussion
+ */
+export const createQuestionDiscussion = (questionId: number, signal?: AbortSignal) => {
+  return axiosInstance<CreateQuestionDiscussionResponse>({
+    url: `/api/v1/digest-questions/${questionId}/discussion-sessions`,
+    method: 'POST',
+    signal,
+  });
+};
+
+export const getCreateQuestionDiscussionMutationKey = () => ['createQuestionDiscussion'] as const;
+
+export const getCreateQuestionDiscussionMutationOptions = <
+  TError = void | HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createQuestionDiscussion>>,
+    TError,
+    CreateQuestionDiscussionMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createQuestionDiscussion>>,
+  TError,
+  CreateQuestionDiscussionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateQuestionDiscussionMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createQuestionDiscussion>>,
+    CreateQuestionDiscussionMutationVariables
+  > = (props) => {
+    const { questionId } = props ?? {};
+
+    return createQuestionDiscussion(questionId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateQuestionDiscussionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createQuestionDiscussion>>
+>;
+
+export type CreateQuestionDiscussionMutationError = void | HTTPValidationError;
+export type CreateQuestionDiscussionMutationVariables = { questionId: number };
+
+/**
+ * Start a discussion of a Chapter Digest question the user has answered.
+ *
+ * The AI Chat Session opens with a fixed message; the response carries the
+ * question and the user's answer it was seeded with.
+ * @summary Create Question Discussion
+ */
+export const useCreateQuestionDiscussion = <
+  TError = void | HTTPValidationError,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createQuestionDiscussion>>,
+      TError,
+      CreateQuestionDiscussionMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof createQuestionDiscussion>>,
+  TError,
+  CreateQuestionDiscussionMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateQuestionDiscussionMutationOptions(options), queryClient);
 };
 /**
  * Send a message to an AI Chat Session of any kind and return the assistant's reply.

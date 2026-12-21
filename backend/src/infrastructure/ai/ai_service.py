@@ -20,6 +20,7 @@ from src.application.reading.protocols.ai_digest_service import (
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
+from src.domain.reading.entities.chapter_digest import AnsweredDigestQuestion
 from src.infrastructure.ai.ai_agents import (
     CHAPTER_IDEA_TASK,
     CHAPTER_TERM_TASK,
@@ -28,6 +29,7 @@ from src.infrastructure.ai.ai_agents import (
     get_digest_agent,
     get_discussion_agent,
     get_flashcard_suggestion_agent,
+    get_question_discussion_agent,
     get_quiz_agent,
 )
 
@@ -206,17 +208,36 @@ class AIService:
     def seed_discussion_context(
         self, chapter_content: str, assistant_opener: str, *, chapter_id: int
     ) -> SerializedMessageHistory:
-        """Build an initial message history seeded with the chapter content, without
-        calling the model. The content is stored as the opening user message (paired
-        with the fixed opener as the assistant message) so that later continue_ai_chat_session
-        calls have the chapter in context."""
-        chapter_content = truncate_chapter_content(chapter_content, chapter_id=chapter_id)
-        prompt = f"The reader wants to chat about the contents of this chapter.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"
-        messages: list[ModelMessage] = [
-            ModelRequest(parts=[UserPromptPart(content=prompt)]),
-            ModelResponse(parts=[TextPart(content=assistant_opener)]),
-        ]
-        return to_jsonable_python(messages)
+        """A history that opens a discussion of the chapter, built without calling the model."""
+        prompt = "\n\n".join(
+            [
+                "The reader wants to chat about the contents of this chapter.",
+                _chapter_section(chapter_content, chapter_id=chapter_id),
+            ]
+        )
+        return _seeded_history(prompt, assistant_opener)
+
+    def seed_question_discussion_context(
+        self,
+        chapter_content: str,
+        question: AnsweredDigestQuestion,
+        assistant_opener: str,
+        *,
+        chapter_id: int,
+    ) -> SerializedMessageHistory:
+        """A history that opens a discussion of one answered question, built without the model."""
+        prompt = "\n\n".join(
+            [
+                "The reader wants to discuss their answer to a comprehension question about"
+                " this chapter.",
+                _chapter_section(chapter_content, chapter_id=chapter_id),
+                f"--- QUESTION ---\n{question.question}",
+                f"--- THE READER'S ANSWER ---\n{question.user_answer}",
+                "--- REFERENCE ANSWER, GENERATED TOGETHER WITH THE QUESTION ---\n"
+                f"{question.answer}",
+            ]
+        )
+        return _seeded_history(prompt, assistant_opener)
 
     async def continue_ai_chat_session(
         self,
@@ -240,6 +261,22 @@ def _ai_chat_session_agent(kind: AIChatSessionKind) -> Agent[None, str]:
             return get_quiz_agent()
         case AIChatSessionKind.DISCUSSION:
             return get_discussion_agent()
+        case AIChatSessionKind.QUESTION_DISCUSSION:
+            return get_question_discussion_agent()
+
+
+def _chapter_section(chapter_content: str, *, chapter_id: int) -> str:
+    truncated = truncate_chapter_content(chapter_content, chapter_id=chapter_id)
+    return f"--- CHAPTER CONTENT ---\n{truncated}"
+
+
+def _seeded_history(prompt: str, assistant_opener: str) -> SerializedMessageHistory:
+    """The prompt as the opening user message, answered by the fixed opener."""
+    messages: list[ModelMessage] = [
+        ModelRequest(parts=[UserPromptPart(content=prompt)]),
+        ModelResponse(parts=[TextPart(content=assistant_opener)]),
+    ]
+    return to_jsonable_python(messages)
 
 
 def _suggestions(flashcards: Sequence[QuestionAnswer]) -> list[AIFlashcardSuggestion]:

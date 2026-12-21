@@ -898,6 +898,13 @@ def discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 
 
 @pytest.fixture
+def question_discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``continue_ai_chat_session`` runs for a question discussion."""
+    agent = FakeAgent("Your answer names the gate.")
+    return install_agent(monkeypatch, "get_question_discussion_agent", agent)
+
+
+@pytest.fixture
 def flashcard_suggestion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
     """The agent ``generate_flashcard_suggestions`` runs."""
     agent = FakeAgent(flashcard_output([("Q1", "A1"), ("Q2", "A2")]))

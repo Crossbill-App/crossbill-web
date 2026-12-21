@@ -13,4 +13,5 @@ export type AIChatSessionKind = (typeof AIChatSessionKind)[keyof typeof AIChatSe
 export const AIChatSessionKind = {
   quiz: 'quiz',
   discussion: 'discussion',
+  question_discussion: 'question_discussion',
 } as const;

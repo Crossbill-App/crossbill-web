@@ -402,7 +402,8 @@ _Avoid_: warm-up, recap
 
 **AI Chat Session**:
 A conversation between the user and the assistant about a chapter. Its _kind_
-is a _quiz_ or an open _discussion_.
+is a _quiz_, an open _discussion_, or a _question discussion_ about one Chapter
+Digest question the user has answered.
 _Avoid_: session (bare — see Reading Session), chat, thread
 
 ### Background work

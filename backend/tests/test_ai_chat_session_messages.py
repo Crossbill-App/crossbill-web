@@ -13,6 +13,7 @@ from tests.ai_helpers import FakeAgent, seeded_history
 AGENT_FIXTURES: dict[AIChatSessionKind, str] = {
     AIChatSessionKind.QUIZ: "quiz_agent",
     AIChatSessionKind.DISCUSSION: "discussion_agent",
+    AIChatSessionKind.QUESTION_DISCUSSION: "question_discussion_agent",
 }
 
 

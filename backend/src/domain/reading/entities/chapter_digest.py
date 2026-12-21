@@ -4,7 +4,14 @@ from datetime import datetime
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
 from src.domain.common.value_objects.ids import ChapterDigestId, ChapterId, DigestQuestionId
-from src.domain.reading.exceptions import DigestQuestionNotFoundError
+from src.domain.reading.exceptions import (
+    DigestQuestionNotFoundError,
+    DigestQuestionUnansweredError,
+)
+
+
+def _is_blank(answer: str) -> bool:
+    return not answer.strip()
 
 
 @dataclass(frozen=True)
@@ -25,15 +32,35 @@ class DigestQuestion:
 
     @property
     def is_answered(self) -> bool:
-        return bool(self.user_answer.strip())
+        return not _is_blank(self.user_answer)
+
+    def answered(self) -> "AnsweredDigestQuestion":
+        """This question with the user's answer, raising ``DigestQuestionUnansweredError`` if blank."""
+        return AnsweredDigestQuestion(
+            id=self.id, question=self.question, answer=self.answer, user_answer=self.user_answer
+        )
 
     def with_user_answer(self, user_answer: str, answered_at: datetime) -> "DigestQuestion":
         """This question answered with ``user_answer``, dated if the answer changed."""
-        if not user_answer.strip():
+        if _is_blank(user_answer):
             return replace(self, user_answer=user_answer, answered_at=None)
         if user_answer == self.user_answer:
             return self
         return replace(self, user_answer=user_answer, answered_at=answered_at)
+
+
+@dataclass(frozen=True)
+class AnsweredDigestQuestion:
+    """A digest question the user has answered: its ``user_answer`` is not blank."""
+
+    id: DigestQuestionId
+    question: str
+    answer: str
+    user_answer: str
+
+    def __post_init__(self) -> None:
+        if _is_blank(self.user_answer):
+            raise DigestQuestionUnansweredError(self.id.value)
 
 
 @dataclass
@@ -71,6 +98,13 @@ class ChapterDigest(Entity[ChapterDigestId]):
 
         if not self.ai_model or not self.ai_model.strip():
             raise DomainError("AI model cannot be empty")
+
+    def question(self, question_id: DigestQuestionId) -> DigestQuestion:
+        """The question with ``question_id``, raising ``DigestQuestionNotFoundError`` if absent."""
+        for question in self.questions:
+            if question.id == question_id:
+                return question
+        raise DigestQuestionNotFoundError(question_id.value)
 
     def update_user_answers(
         self, answers: dict[DigestQuestionId, str], answered_at: datetime
