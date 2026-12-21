@@ -1,7 +1,8 @@
+import { ShowMoreButton } from '@/components/buttons/ShowMoreButton.tsx';
+import { useOverflows } from '@/hooks/useOverflows.ts';
 import { markdownStyles } from '@/theme/theme';
-import { Box, Button, useTheme } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Box, useTheme } from '@mui/material';
+import { useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
@@ -21,7 +22,6 @@ const COLLAPSED_LINES = 3;
  * by the reader, so unsanitised raw HTML here would be stored XSS.
  */
 export const BookDescription = ({ description }: BookDescriptionProps) => {
-  const { t } = useTranslation();
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const clamped = useRef<HTMLDivElement>(null);
@@ -58,50 +58,8 @@ export const BookDescription = ({ description }: BookDescriptionProps) => {
         <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]}>{description}</ReactMarkdown>
       </Box>
       {(overflows || expanded) && (
-        <Button
-          variant="text"
-          size="small"
-          sx={{ px: 0 }}
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-        >
-          {expanded ? t('common.actions.showLess') : t('common.actions.showMore')}
-        </Button>
+        <ShowMoreButton expanded={expanded} onToggle={() => setExpanded(!expanded)} />
       )}
     </Box>
   );
-};
-
-const useOverflows = (
-  ref: React.RefObject<HTMLElement | null>,
-  description: string | null,
-  expanded: boolean
-) => {
-  const [overflows, setOverflows] = useState(false);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || expanded) return;
-
-    const measure = () => setOverflows(element.scrollHeight > element.clientHeight);
-    measure();
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-
-    // The clamp pins the element's height, so the box the observer watches
-    // never changes size when a web font swaps in — only the line count does.
-    // Without this the first measurement, taken in the fallback font, stands.
-    let stale = false;
-    void document.fonts.ready.then(() => {
-      if (!stale) measure();
-    });
-
-    return () => {
-      stale = true;
-      observer.disconnect();
-    };
-  }, [ref, description, expanded]);
-
-  return overflows;
 };

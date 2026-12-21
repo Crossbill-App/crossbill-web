@@ -80,6 +80,14 @@ const openChapterDialog = async ({ withDigest = true, savedAnswer = '' }: Chapte
     ...bookApi({ book: aBookDetails({ id: BOOK_ID, chapters: [CHAPTER] }), digests }).handlers,
     http.post('/api/v1/chapters/:chapterId/:kind', () =>
       HttpResponse.json({ ai_chat_session_id: 900, message: ASSISTANTS_OPENING })
+    ),
+    http.post('/api/v1/digest-questions/:questionId/discussion-sessions', () =>
+      HttpResponse.json({
+        ai_chat_session_id: 901,
+        message: ASSISTANTS_OPENING,
+        question: QUESTION,
+        user_answer: savedAnswer,
+      })
     )
   );
   const screen = await renderApp({
@@ -153,9 +161,10 @@ test('a digest answer that fails to save records no answered event', async () =>
 test.each([
   ['Quiz me', 'quiz'],
   ['Discuss the chapter', 'discussion'],
+  ['Discuss this question', 'question_discussion'],
 ] as const)('%s records one AI Chat Session opened event of its kind', async (button, kind) => {
   const api = recordingAnalytics();
-  const { screen, dialog } = await openChapterDialog();
+  const { screen, dialog } = await openChapterDialog({ savedAnswer: ANSWER });
 
   await userEvent.click(dialog.getByRole('button', { name: button }));
 

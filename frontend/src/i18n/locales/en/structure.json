@@ -83,6 +83,7 @@
     "questions": {
       "noQuestions": "No questions generated for this chapter.",
       "answerPlaceholder": "Write your answer...",
+      "discuss": "Discuss this question",
       "errors": {
         "saveAnswer": "Failed to save answer. Please try again."
       }
@@ -95,6 +96,16 @@
       "discussionPlaceholder": "Ask about this chapter...",
       "quizTitle": "Quiz: {{chapterName}}",
       "quizPlaceholder": "Type your answer...",
+      "questionDiscussionTitle": "Discuss question: {{chapterName}}",
+      "questionDiscussionPlaceholder": "Ask about this question...",
+      "answeredQuestion": {
+        "question": "Question",
+        "userAnswer": "Your answer"
+      },
+      "assessAnswer": {
+        "label": "Assess my answer",
+        "message": "Assess my answer against the chapter."
+      },
       "error": "Something went wrong. The AI service may be temporarily unavailable.",
       "saveAsNote": "Save as note"
     }
