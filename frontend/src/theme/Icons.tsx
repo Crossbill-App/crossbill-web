@@ -89,5 +89,8 @@ export { PhonelinkOff as WithheldIcon } from '@mui/icons-material';
 // Reading stage icons
 export { Check as ReadingDoneIcon, Timelapse as ReadingInProgressIcon } from '@mui/icons-material';
 
+// Chapter Digest question icons. Not `QuizIcon`, which starts a quiz AI Chat Session.
+export { PsychologyAlt as DigestQuestionsAnsweredIcon } from '@mui/icons-material';
+
 // Date/Time icons
 export { CalendarMonth as DateIcon } from '@mui/icons-material';

@@ -12,6 +12,7 @@ import { recordAnalyticsEvent } from '@/lib/analytics.ts';
 import { Box, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { isAnswered } from '../digestQuestions';
 
 interface SaveCallbacks {
   onSuccess: () => void;
@@ -80,7 +81,7 @@ export const ChapterQuestionsSection = ({
     mutation: {
       onError: mutationErrorHandler(t('structure.chapterDetail.questions.errors.saveAnswer')),
       onSuccess: (updatedChapter, { chapterId: answeredChapterId, data }) => {
-        if (data.answers.some(({ user_answer }) => user_answer.trim() !== '')) {
+        if (data.answers.some(({ user_answer }) => isAnswered(user_answer))) {
           recordAnalyticsEvent({
             name: 'chapter_digest_question_answered',
             book_id: bookId,

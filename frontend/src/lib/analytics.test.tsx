@@ -141,5 +141,8 @@ test('signing in records the page signed in to, not the sign-in page', async () 
   await userEvent.fill(page.getByLabelText('Password'), 'a-password');
   await userEvent.click(page.getByRole('button', { name: 'Sign in' }));
 
-  await expect.poll(() => routesRecorded(api)).toEqual(['/']);
+  // The event waits on the whole sign-in: the login, the navigation, the
+  // landing page's load, the consent read and the post. On CI that has run
+  // past the default second.
+  await expect.poll(() => routesRecorded(api), { timeout: 5_000 }).toEqual(['/']);
 });

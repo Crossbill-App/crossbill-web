@@ -7,7 +7,11 @@
   },
   "chapterAccordion": {
     "expand": "Expand {{chapterName}}",
-    "collapse": "Collapse {{chapterName}}"
+    "collapse": "Collapse {{chapterName}}",
+    "digestQuestionsAnswered": {
+      "tooltip": "All questions answered",
+      "label": "{{chapterName}}: All questions answered"
+    }
   },
   "chapterReadIndicator": {
     "read": "{{chapterName}}: Read chapter",
