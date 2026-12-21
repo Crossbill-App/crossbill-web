@@ -12,6 +12,10 @@ class DigestQuestion:
     answer: str
     user_answer: str = ""
 
+    @property
+    def is_answered(self) -> bool:
+        return bool(self.user_answer.strip())
+
 
 @dataclass
 class ChapterDigest(Entity[ChapterDigestId]):
@@ -59,6 +63,22 @@ class ChapterDigest(Entity[ChapterDigestId]):
                     answer=old_q.answer,
                     user_answer=answer_text,
                 )
+
+    def regenerate(self, generated: "ChapterDigest") -> None:
+        """Take a newly generated digest's content, keeping every question the user answered.
+
+        The answered questions come first, in their order; the generated questions follow,
+        less any the user has already answered.
+        """
+        answered = [q for q in self.questions if q.is_answered]
+        answered_texts = {q.question for q in answered}
+        self.summary = generated.summary
+        self.keypoints = generated.keypoints
+        self.questions = answered + [
+            q for q in generated.questions if q.question not in answered_texts
+        ]
+        self.generated_at = generated.generated_at
+        self.ai_model = generated.ai_model
 
     # Factory methods
     @classmethod
