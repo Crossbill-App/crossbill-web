@@ -1,8 +1,5 @@
 from dependency_injector import containers, providers
 
-from src.application.learning.commands.discussion.send_discussion_message_use_case import (
-    SendDiscussionMessageUseCase,
-)
 from src.application.learning.commands.discussion.start_discussion_session_use_case import (
     StartDiscussionSessionUseCase,
 )
@@ -30,11 +27,11 @@ from src.application.learning.commands.flashcards.set_flashcard_status_use_case 
 from src.application.learning.commands.flashcards.update_flashcard_use_case import (
     UpdateFlashcardUseCase,
 )
-from src.application.learning.commands.quiz.send_quiz_message_use_case import (
-    SendQuizMessageUseCase,
-)
 from src.application.learning.commands.quiz.start_quiz_session_use_case import (
     StartQuizSessionUseCase,
+)
+from src.application.learning.commands.send_ai_chat_session_message_use_case import (
+    SendAIChatSessionMessageUseCase,
 )
 from src.application.learning.queries.get_chapter_flashcard_suggestions_use_case import (
     GetChapterFlashcardSuggestionsUseCase,
@@ -166,11 +163,6 @@ class LearningContainer(containers.DeclarativeContainer):
         chapter_content_reader=chapter_content_reader,
         ai_quiz_service=ai_service,
     )
-    send_quiz_message_use_case = providers.Factory(
-        SendQuizMessageUseCase,
-        ai_chat_session_repository=ai_chat_session_repository,
-        ai_quiz_service=ai_service,
-    )
 
     # Discussion
     start_discussion_session_use_case = providers.Factory(
@@ -179,8 +171,10 @@ class LearningContainer(containers.DeclarativeContainer):
         chapter_content_reader=chapter_content_reader,
         ai_discussion_service=ai_service,
     )
-    send_discussion_message_use_case = providers.Factory(
-        SendDiscussionMessageUseCase,
+
+    # Every kind of AI Chat Session
+    send_ai_chat_session_message_use_case = providers.Factory(
+        SendAIChatSessionMessageUseCase,
         ai_chat_session_repository=ai_chat_session_repository,
-        ai_discussion_service=ai_service,
+        ai_chat_session_service=ai_service,
     )

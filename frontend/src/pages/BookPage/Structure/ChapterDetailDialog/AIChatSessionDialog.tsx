@@ -1,3 +1,4 @@
+import { useSendAiChatSessionMessage } from '@/api/generated/ai-chat-sessions/ai-chat-sessions';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -77,7 +78,7 @@ const AIChatSessionContent = ({ chapterId, variant, onSaveNote }: AIChatSessionC
     },
   });
 
-  const { mutate: sendMessage, isPending: isSending } = variant.useSendMessage({
+  const { mutate: sendMessage, isPending: isSending } = useSendAiChatSessionMessage({
     mutation: {
       onSuccess: (data) => {
         setError(null);

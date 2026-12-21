@@ -22,6 +22,9 @@ from src.application.jobs.queries.job_batch import JobBatchQueryProtocol
 from src.application.learning.protocols.ai_chat_session_repository import (
     AIChatSessionRepositoryProtocol,
 )
+from src.application.learning.protocols.ai_chat_session_service import (
+    AIChatSessionServiceProtocol,
+)
 from src.application.learning.protocols.ai_discussion_service import AIDiscussionServiceProtocol
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardServiceProtocol
 from src.application.learning.protocols.ai_quiz_service import AIQuizServiceProtocol
@@ -197,12 +200,13 @@ def repositories_satisfy_their_protocols(
 
 
 def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
-    """``AIService`` implements four protocols and is wired through none of them."""
+    """``AIService`` implements five protocols and is wired through none of them."""
     _usage: AIUsageRepositoryProtocol = AIUsageRepository(db=db)
     service = AIService(usage_repository=AIUsageRepository(db=db))
     _digest: AIDigestServiceProtocol = service
     _quiz: AIQuizServiceProtocol = service
     _discussion: AIDiscussionServiceProtocol = service
+    _ai_chat_session: AIChatSessionServiceProtocol = service
     _flashcards: AIFlashcardServiceProtocol = service
 
 

@@ -5,17 +5,14 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, status
 
-from src.application.learning.commands.discussion.send_discussion_message_use_case import (
-    SendDiscussionMessageUseCase,
-)
 from src.application.learning.commands.discussion.start_discussion_session_use_case import (
     StartDiscussionSessionUseCase,
 )
-from src.application.learning.commands.quiz.send_quiz_message_use_case import (
-    SendQuizMessageUseCase,
-)
 from src.application.learning.commands.quiz.start_quiz_session_use_case import (
     StartQuizSessionUseCase,
+)
+from src.application.learning.commands.send_ai_chat_session_message_use_case import (
+    SendAIChatSessionMessageUseCase,
 )
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
@@ -60,25 +57,6 @@ async def create_quiz_session(
 
 
 @router.post(
-    "/quiz-sessions/{ai_chat_session_id}/messages",
-    response_model=SendChatMessageResponse,
-    status_code=status.HTTP_200_OK,
-)
-@require_ai_enabled
-async def send_quiz_message(
-    ai_chat_session_id: int,
-    body: SendChatMessageRequest,
-    current_user: Annotated[User, Depends(get_current_user)],
-    use_case: SendQuizMessageUseCase = Depends(
-        inject_use_case(lambda c: c.learning.send_quiz_message_use_case)
-    ),
-) -> SendChatMessageResponse:
-    """Send a message to an existing quiz session."""
-    ai_response = await use_case.send(ai_chat_session_id, body.message, current_user.id.value)
-    return SendChatMessageResponse(message=ai_response)
-
-
-@router.post(
     "/chapters/{chapter_id}/discussion-sessions",
     response_model=CreateAIChatSessionResponse,
     status_code=status.HTTP_201_CREATED,
@@ -105,19 +83,24 @@ async def create_discussion_session(
 
 
 @router.post(
-    "/discussion-sessions/{ai_chat_session_id}/messages",
+    "/ai-chat-sessions/{ai_chat_session_id}/messages",
     response_model=SendChatMessageResponse,
     status_code=status.HTTP_200_OK,
 )
 @require_ai_enabled
-async def send_discussion_message(
+async def send_ai_chat_session_message(
     ai_chat_session_id: int,
     body: SendChatMessageRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    use_case: SendDiscussionMessageUseCase = Depends(
-        inject_use_case(lambda c: c.learning.send_discussion_message_use_case)
+    use_case: SendAIChatSessionMessageUseCase = Depends(
+        inject_use_case(lambda c: c.learning.send_ai_chat_session_message_use_case)
     ),
 ) -> SendChatMessageResponse:
-    """Send a message to an existing discussion session."""
+    """Send a message to an AI Chat Session of any kind and return the assistant's reply.
+
+    \f
+    Raises:
+        AIChatSessionNotFoundError: If the user has no such AI Chat Session (answers 404)
+    """
     ai_response = await use_case.send(ai_chat_session_id, body.message, current_user.id.value)
     return SendChatMessageResponse(message=ai_response)
