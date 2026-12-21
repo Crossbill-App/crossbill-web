@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.domain.common.value_objects.ids import UserId
 from src.infrastructure.reading.queries.ereader_digest_query import EreaderDigestQuery
 from src.models import Book, Chapter, ChapterDigest, User
-from tests.conftest import create_test_book
+from tests.conftest import create_test_book, digest_question_rows
 from tests.unit.infrastructure.conftest import AddChapter
 
 DEFAULT_USER_ID = 1
@@ -40,10 +40,10 @@ async def add_digest(
         chapter_id=chapter.id,
         summary=summary,
         keypoints=["first point", "second point"],
-        questions=[
+        questions=digest_question_rows(
             {"question": "What is it?", "answer": "This.", "user_answer": "Mine."},
             {"question": "Why?", "answer": "Because.", "user_answer": ""},
-        ],
+        ),
         generated_at=datetime(2024, 5, 1, tzinfo=UTC),
         ai_model="test-model",
     )

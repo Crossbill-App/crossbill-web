@@ -1,6 +1,6 @@
 """Reads a chapter's highlights, gist, digest answers and flashcard questions across modules."""
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.learning.protocols.chapter_generation_context import (
@@ -16,6 +16,9 @@ from src.infrastructure.notes.orm.associations import note_chapters
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.chapter_digest_model import ChapterDigest as ChapterDigestORM
+from src.infrastructure.reading.orm.chapter_digest_model import (
+    ChapterDigestQuestion as ChapterDigestQuestionORM,
+)
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 
 
@@ -58,16 +61,23 @@ class SqlChapterGenerationContext:
         return body if body and body.strip() else None
 
     async def _digest_answers(self, chapter_id: int, user_id: int) -> tuple[DigestAnswer, ...]:
-        questions = await self.db.scalar(
-            select(ChapterDigestORM.questions)
+        rows = await self.db.execute(
+            select(ChapterDigestQuestionORM.question, ChapterDigestQuestionORM.user_answer)
+            .join(
+                ChapterDigestORM, ChapterDigestORM.id == ChapterDigestQuestionORM.chapter_digest_id
+            )
             .join(ChapterORM, ChapterORM.id == ChapterDigestORM.chapter_id)
             .join(BookORM, BookORM.id == ChapterORM.book_id)
-            .where(ChapterDigestORM.chapter_id == chapter_id, BookORM.user_id == user_id)
+            .where(
+                ChapterDigestORM.chapter_id == chapter_id,
+                BookORM.user_id == user_id,
+                func.trim(ChapterDigestQuestionORM.user_answer) != "",
+            )
+            .order_by(ChapterDigestQuestionORM.position)
         )
         return tuple(
-            DigestAnswer(question=q["question"], user_answer=q["user_answer"])
-            for q in questions or []
-            if q.get("user_answer", "").strip()
+            DigestAnswer(question=question, user_answer=user_answer)
+            for question, user_answer in rows
         )
 
     async def _flashcard_questions(self, chapter_id: int, user_id: int) -> tuple[str, ...]:

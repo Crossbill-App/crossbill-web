@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Book, Chapter
 from src.models import ChapterDigest as ChapterDigestORM
-from tests.conftest import create_test_book, create_test_chapter
+from tests.conftest import create_test_book, create_test_chapter, digest_question_rows
 
 
 async def _add_digest(
@@ -22,8 +22,12 @@ async def _add_digest(
         chapter_id=chapter.id,
         summary=summary,
         keypoints=keypoints or ["Keypoint 1"],
-        questions=questions
-        or [{"question": "What is X?", "answer": "It is Y.", "user_answer": "My guess"}],
+        questions=digest_question_rows(
+            *(
+                questions
+                or [{"question": "What is X?", "answer": "It is Y.", "user_answer": "My guess"}]
+            )
+        ),
         generated_at=datetime(2026, 7, 1, tzinfo=UTC),
         ai_model="test-model",
     )

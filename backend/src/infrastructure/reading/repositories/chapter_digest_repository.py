@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from src.domain.common.value_objects.ids import BookId, ChapterDigestId, ChapterId
 from src.domain.reading.entities.chapter_digest import (
@@ -15,6 +16,8 @@ from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest as ChapterDigestORM,
 )
 
+_WITH_QUESTIONS = selectinload(ChapterDigestORM.questions)
+
 
 class ChapterDigestRepository:
     """Repository implementation for chapter digests."""
@@ -25,7 +28,9 @@ class ChapterDigestRepository:
 
     async def find_by_id(self, id: ChapterDigestId) -> ChapterDigest | None:
         """Find a digest by ID."""
-        stmt = select(ChapterDigestORM).where(ChapterDigestORM.id == id.value)
+        stmt = (
+            select(ChapterDigestORM).options(_WITH_QUESTIONS).where(ChapterDigestORM.id == id.value)
+        )
         result = await self.db.execute(stmt)
         orm = result.scalar_one_or_none()
         return self.mapper.to_domain(orm) if orm else None
@@ -34,6 +39,7 @@ class ChapterDigestRepository:
         """Find the digest of every chapter in a book."""
         stmt = (
             select(ChapterDigestORM)
+            .options(_WITH_QUESTIONS)
             .join(ChapterORM, ChapterDigestORM.chapter_id == ChapterORM.id)
             .where(ChapterORM.book_id == book_id.value)
         )
@@ -43,7 +49,11 @@ class ChapterDigestRepository:
 
     async def find_by_chapter_id(self, chapter_id: ChapterId) -> ChapterDigest | None:
         """Find a specific chapter's digest."""
-        stmt = select(ChapterDigestORM).where(ChapterDigestORM.chapter_id == chapter_id.value)
+        stmt = (
+            select(ChapterDigestORM)
+            .options(_WITH_QUESTIONS)
+            .where(ChapterDigestORM.chapter_id == chapter_id.value)
+        )
         result = await self.db.execute(stmt)
         orm = result.scalar_one_or_none()
         return self.mapper.to_domain(orm) if orm else None
@@ -52,12 +62,16 @@ class ChapterDigestRepository:
         """Save or update a digest."""
         existing = None
         if digest.id.value != 0:
-            existing = await self.db.get(ChapterDigestORM, digest.id.value)
+            existing = await self.db.get(
+                ChapterDigestORM, digest.id.value, options=[_WITH_QUESTIONS]
+            )
 
         if not existing:
             # Also check by chapter_id for upsert behavior
-            stmt = select(ChapterDigestORM).where(
-                ChapterDigestORM.chapter_id == digest.chapter_id.value
+            stmt = (
+                select(ChapterDigestORM)
+                .options(_WITH_QUESTIONS)
+                .where(ChapterDigestORM.chapter_id == digest.chapter_id.value)
             )
             result = await self.db.execute(stmt)
             existing = result.scalar_one_or_none()
@@ -65,17 +79,19 @@ class ChapterDigestRepository:
         if existing:
             orm = self.mapper.to_orm(digest, existing)
             await self.db.commit()
-            await self.db.refresh(orm)
+            await self.db.refresh(orm, ["questions"])
             return self.mapper.to_domain(orm)
         orm = self.mapper.to_orm(digest)
         self.db.add(orm)
         await self.db.commit()
-        await self.db.refresh(orm)
+        await self.db.refresh(orm, ["questions"])
         return self.mapper.to_domain(orm)
 
     async def delete(self, id: ChapterDigestId) -> None:
         """Delete a digest by ID."""
-        stmt = select(ChapterDigestORM).where(ChapterDigestORM.id == id.value)
+        stmt = (
+            select(ChapterDigestORM).options(_WITH_QUESTIONS).where(ChapterDigestORM.id == id.value)
+        )
         result = await self.db.execute(stmt)
         orm = result.scalar_one_or_none()
         if orm:
