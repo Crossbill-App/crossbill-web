@@ -104,7 +104,6 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               blurhash={book.cover_blurhash}
               width={BOOK_CARD_WIDTH}
               height={220}
-              objectFit="cover"
               sx={{
                 boxShadow: 3,
                 borderRadius: 1,

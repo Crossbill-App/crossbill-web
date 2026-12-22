@@ -215,6 +215,28 @@ test('a row with a cover renders it as an image from the covers endpoint', async
     .toContain('/api/v1/covers/cover-one.jpg');
 });
 
+test('a row whose cover fails to load shows an icon in its place', async () => {
+  const { handlers } = bookApi({ book: aBookDetails(), notes: [] });
+  worker.use(
+    settingsWithEmbeddings(true),
+    ...handlers,
+    http.get('/api/v1/covers/:file', () => new HttpResponse(null, { status: 404 })),
+    ...globalSearchApi({
+      attention: {
+        highlights: [aHighlightMatch({ id: 300, cover_file: 'missing-cover.jpg' })],
+      },
+    })
+  );
+  const screen = await renderApp({ path: '/book/1' });
+
+  await search(screen, 'attention');
+
+  const row = screen.getByRole('option').first();
+  await expect.element(row).toBeVisible();
+  await expect.element(row.getByRole('img')).not.toBeInTheDocument();
+  expect(row.element().querySelector('.book-cover svg')).not.toBeNull();
+});
+
 test('the initial fetch shows a spinner before any rows arrive', async () => {
   const { handlers } = bookApi({ book: aBookDetails() });
   worker.use(

@@ -74,7 +74,6 @@ export const BookTitle = ({ book }: BookTitleProps) => {
               blurhash={book.cover_blurhash}
               height="100%"
               width="100%"
-              objectFit="cover"
               sx={{
                 boxShadow: 3,
                 borderRadius: 1,

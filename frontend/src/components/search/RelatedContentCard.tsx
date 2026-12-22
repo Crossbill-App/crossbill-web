@@ -64,7 +64,6 @@ export const RelatedContentCard = ({ row }: RelatedContentCardProps) => {
             title={row.bookTitle}
             width={28}
             height={40}
-            objectFit="cover"
             sx={{ borderRadius: 0.5, flexShrink: 0 }}
           />
           <Typography variant="caption" color="text.secondary" sx={clampToLines(2)}>
