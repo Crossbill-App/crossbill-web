@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field, StringConstraints
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
+from src.application.learning.commands.quiz.start_quiz_session_use_case import (
+    QUIZ_DEFAULT_QUESTION_COUNT,
+)
 from src.application.learning.protocols.ai_chat_session_service import (
     AIChatSessionNoteSuggestion,
     NoteSuggestionKind,
@@ -231,7 +234,7 @@ distinctions, causes and effects, and how they connect.
 """
 
 
-QUIZ_INSTRUCTIONS = """
+QUIZ_INSTRUCTIONS = f"""
 You are a reading comprehension tutor. Your goal is to help the reader recall and
 solidify their understanding of a book chapter they have previously read.
 
@@ -260,7 +263,7 @@ QUESTION STYLE:
 FORMAT:
 - Keep responses concise and conversational.
 - Use markdown formatting when helpful (bold for emphasis, lists for summaries).
-- When you ask question N of the total, prefix it with **Question N/{total}:** so the
+- When you ask question N of the total, prefix it with **Question N/{QUIZ_DEFAULT_QUESTION_COUNT}:** so the
   reader knows their progress.
 """
 
