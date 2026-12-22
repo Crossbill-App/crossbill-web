@@ -11,7 +11,13 @@ from starlette import status
 from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.ai.ai_agents import CHAPTER_IDEA_TASK, CHAPTER_TERM_TASK
 from src.models import AIUsageRecord, Book, Chapter, ChapterDigest, Highlight, User
-from tests.ai_helpers import FakeAgent, flashcard_output, user_prompts
+from tests.ai_helpers import (
+    FakeAgent,
+    ScriptedModel,
+    flashcard_output,
+    tool_call_response,
+    user_prompts,
+)
 from tests.conftest import (
     create_test_book,
     create_test_chapter,
@@ -124,6 +130,25 @@ async def test_ideas_are_asked_for_in_the_conversation_the_terms_began(
     term_history, idea_history = chapter_flashcard_suggestion_agent.received_histories
     assert term_history == []
     assert user_prompts(idea_history) == [term_prompt]
+
+
+async def test_both_requests_ask_the_provider_to_cache_the_chapter_for_five_minutes(
+    client: AsyncClient,
+    epub_chapter: Chapter,
+    chapter_content: FakeChapterContent,
+    ai_enabled: None,
+    scripted_model: ScriptedModel,
+) -> None:
+    scripted_model.responses = [
+        tool_call_response("final_result", response=[{"question": "Q?", "answer": "A."}])
+    ]
+
+    await suggest(client, epub_chapter)
+
+    assert [
+        agent_info.model_request_parameters.cache
+        for agent_info in scripted_model.received_agent_infos
+    ] == ["5m", "5m"]
 
 
 async def test_each_kind_is_cut_to_its_first_four_suggestions(

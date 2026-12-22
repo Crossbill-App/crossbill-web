@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.models import AIUsageRecord, Book, Highlight, Note, User
-from tests.ai_helpers import FakeAgent
+from tests.ai_helpers import FakeAgent, ScriptedModel, tool_call_response
 from tests.conftest import create_test_book, plant_highlight, plant_note
 
 
@@ -33,6 +33,24 @@ async def test_returns_the_models_suggestions(
     items = await suggest(client, note)
 
     assert items == [{"question": "Q1", "answer": "A1"}, {"question": "Q2", "answer": "A2"}]
+
+
+async def test_a_single_request_is_not_cached(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_book: Book,
+    ai_enabled: None,
+    scripted_model: ScriptedModel,
+) -> None:
+    note = await plant_note(db_session, test_book, "Raskolnikov")
+    scripted_model.responses = [
+        tool_call_response("final_result", response=[{"question": "Q?", "answer": "A."}])
+    ]
+
+    await suggest(client, note)
+
+    [agent_info] = scripted_model.received_agent_infos
+    assert agent_info.model_request_parameters.cache is False
 
 
 async def test_prompts_with_title_body_and_live_linked_highlights(
