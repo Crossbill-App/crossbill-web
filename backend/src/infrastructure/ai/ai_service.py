@@ -14,18 +14,23 @@ from pydantic_core import to_jsonable_python
 
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
-from src.application.learning.protocols.ai_chat_session_service import AIChatSessionReply
+from src.application.learning.protocols.ai_chat_session_service import (
+    AIChatSessionFlashcardSuggestion,
+    AIChatSessionReply,
+)
 from src.application.learning.protocols.ai_flashcard_service import (
     AIChapterFlashcardSuggestions,
     AIFlashcardSuggestion,
 )
 from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
+from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
     DigestResult,
 )
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
+from src.domain.common.value_objects.ids import ChapterId, HighlightId
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.domain.reading.entities.chapter_digest import AnsweredDigestQuestion
 from src.infrastructure.ai.ai_agents import (
@@ -35,6 +40,7 @@ from src.infrastructure.ai.ai_agents import (
     ChatAgent,
     ChatRunDeps,
     QuestionAnswer,
+    SavableFlashcardSuggestion,
     get_chapter_flashcard_suggestion_agent,
     get_digest_agent,
     get_discussion_agent,
@@ -57,8 +63,7 @@ CHAPTER_ENTITY_TYPE = "chapter"
 def chapter_id_of(usage_context: AIUsageContext) -> int:
     if usage_context.entity_type != CHAPTER_ENTITY_TYPE:
         raise ValueError(
-            f"chapter content truncation needs a {CHAPTER_ENTITY_TYPE} usage context, "
-            f"got {usage_context.entity_type!r}"
+            f"needs a {CHAPTER_ENTITY_TYPE} usage context, got {usage_context.entity_type!r}"
         )
     return usage_context.entity_id
 
@@ -113,8 +118,13 @@ def _bulleted(heading: str, items: Sequence[str]) -> str:
 
 
 class AIService:
-    def __init__(self, usage_repository: AIUsageRepositoryProtocol) -> None:
+    def __init__(
+        self,
+        usage_repository: AIUsageRepositoryProtocol,
+        chapter_material: ChapterMaterialProtocol,
+    ) -> None:
         self.usage_repository = usage_repository
+        self.chapter_material = chapter_material
 
     async def _save_usage(
         self,
@@ -221,7 +231,11 @@ class AIService:
         prompt: str,
         message_history: Sequence[ModelMessage] | None = None,
     ) -> AIChatSessionReply:
-        deps = ChatRunDeps()
+        deps = ChatRunDeps(
+            chapter_id=ChapterId(chapter_id_of(usage_context)),
+            user_id=usage_context.user_id,
+            chapter_material=self.chapter_material,
+        )
         result = await self._run(
             agent.run(
                 prompt,
@@ -233,7 +247,9 @@ class AIService:
         )
         return AIChatSessionReply(
             text=result.output or "",
-            flashcard_suggestions=_suggestions(deps.flashcard_suggestions),
+            flashcard_suggestions=[
+                _ai_chat_session_suggestion(f) for f in deps.flashcard_suggestions
+            ],
             message_history=to_jsonable_python(result.all_messages()),
         )
 
@@ -324,3 +340,15 @@ def _seeded_history(prompt: str, assistant_opener: str) -> SerializedMessageHist
 
 def _suggestions(flashcards: Sequence[QuestionAnswer]) -> list[AIFlashcardSuggestion]:
     return [AIFlashcardSuggestion(question=f.question, answer=f.answer) for f in flashcards]
+
+
+def _ai_chat_session_suggestion(
+    flashcard: SavableFlashcardSuggestion,
+) -> AIChatSessionFlashcardSuggestion:
+    return AIChatSessionFlashcardSuggestion(
+        question=flashcard.question,
+        answer=flashcard.answer,
+        highlight_id=None
+        if flashcard.highlight_id is None
+        else HighlightId(flashcard.highlight_id),
+    )

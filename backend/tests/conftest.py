@@ -397,6 +397,7 @@ async def plant_highlight(
     *,
     deleted: bool = False,
     chapter_id: int | None = None,
+    offsets: CharacterRange = FIRST_TEN_CHARACTERS,
 ) -> Highlight:
     """A highlight owned by the book's owner, deleted if asked."""
     return await create_test_highlight(
@@ -407,6 +408,7 @@ async def plant_highlight(
         datetime_str="2024-01-15 14:30:22",
         chapter_id=chapter_id,
         deleted_at=dt.now(UTC) if deleted else None,
+        offsets=offsets,
     )
 
 

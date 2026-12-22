@@ -6,7 +6,10 @@ from pydantic import BaseModel, Field
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
+from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
+from src.domain.common.value_objects.ids import ChapterId, UserId
 from src.infrastructure.ai.ai_model import get_ai_model
+from src.infrastructure.ai.chapter_material_text import chapter_material_text
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
 
 OutputT = TypeVar("OutputT")
@@ -272,12 +275,23 @@ FORMAT:
 """
 
 
+CHAPTER_MATERIAL_INSTRUCTIONS = """
+THE READER'S OWN MATERIAL:
+- read_chapter_material gives you the reader's highlights, notes and flashcard questions in
+  this chapter. Call it when the reader refers to any of them.
+- If the material was cut and the reader asks for all of it, say that you see only a part.
+"""
+
+
 FLASHCARD_TOOL_INSTRUCTIONS = f"""
 FLASHCARDS:
 - Call draft_flashcards only when the reader asks for flashcards. You may offer to make
   some, in words.
 - Make the flashcards the reader asked for and no others. "That" means what the two of you
   just talked about.
+- Call read_chapter_material first, every time: the reader may have saved flashcards since
+  the last call. Do not repeat or rephrase a flashcard the reader already has.
+- Set highlight_id on a flashcard made from a highlight, and leave it out on any other.
 - The reader sees the flashcards below your reply and saves the ones they want. You are not
   told which ones they save.
 - Do not repeat the questions or answers in your reply. One short sentence is enough.
@@ -288,7 +302,7 @@ FLASHCARDS:
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_MATERIAL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -303,19 +317,34 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_MATERIAL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
+
+
+class SavableFlashcardSuggestion(BaseModel):
+    question: FlashcardText
+    answer: FlashcardText
+    highlight_id: Annotated[
+        int | None, Field(description="The highlight in the chapter the flashcard is made from")
+    ] = None
 
 
 @dataclass
 class ChatRunDeps:
-    """What the tools collect during one run of a chat agent; every run gets its own."""
+    """What the tools of one run read and collect; every run gets its own.
 
-    flashcard_suggestions: list[QuestionAnswer] = field(default_factory=list)
+    The chapter and the user are the AI Chat Session's, so the model cannot name others.
+    """
+
+    chapter_id: ChapterId
+    user_id: UserId
+    chapter_material: ChapterMaterialProtocol
+    flashcard_suggestions: list[SavableFlashcardSuggestion] = field(default_factory=list)
 
 
-class SavableFlashcardSuggestion(QuestionAnswer):
-    question: FlashcardText
-    answer: FlashcardText
+async def read_chapter_material(ctx: RunContext[ChatRunDeps]) -> str:
+    """Read the reader's highlights, notes and flashcard questions in this chapter as of now."""
+    material = await ctx.deps.chapter_material.find(ctx.deps.chapter_id, ctx.deps.user_id)
+    return chapter_material_text(material)
 
 
 async def draft_flashcards(
@@ -323,8 +352,31 @@ async def draft_flashcards(
     flashcards: Annotated[list[SavableFlashcardSuggestion], Field(min_length=1)],
 ) -> str:
     """Show the reader the flashcards they asked for, to save or reject."""
+    await _require_highlights_in_chapter(
+        ctx.deps, [f.highlight_id for f in flashcards if f.highlight_id is not None]
+    )
     ctx.deps.flashcard_suggestions.extend(flashcards)
     return "The reader sees these flashcards below your reply. None of them is saved yet."
+
+
+async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Sequence[int]) -> None:
+    if not highlight_ids:
+        return
+    in_chapter = await deps.chapter_material.find_highlight_ids(deps.chapter_id, deps.user_id)
+    unknown = set(highlight_ids) - {highlight_id.value for highlight_id in in_chapter}
+    if unknown:
+        raise ModelRetry(
+            f"Not the id of a highlight in this chapter: {', '.join(map(str, sorted(unknown)))}."
+            " Take ids from read_chapter_material, or leave highlight_id out."
+        )
+
+
+def _chapter_tools() -> list[Tool[ChatRunDeps]]:
+    # The tools of a run share one database session, which allows one query at a time.
+    return [
+        Tool(read_chapter_material, sequential=True),
+        Tool(draft_flashcards, sequential=True),
+    ]
 
 
 ChatAgent = Agent[ChatRunDeps, str | None]
@@ -368,8 +420,8 @@ def get_quiz_agent() -> ChatAgent:
 
 
 def get_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])
+    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=_chapter_tools())
 
 
 def get_question_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])
+    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=_chapter_tools())

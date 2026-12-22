@@ -20,10 +20,20 @@ class SendChatMessageRequest(BaseModel):
     message: str = Field(..., min_length=1)
 
 
+class AIChatSessionFlashcardSuggestionItem(FlashcardSuggestionItem):
+    """A Flashcard Suggestion made in an AI Chat Session."""
+
+    highlight_id: int | None = Field(
+        ...,
+        description="The highlight in the chapter the suggestion was made from; "
+        "null when it was made from none",
+    )
+
+
 class SendChatMessageResponse(BaseModel):
     """The assistant's reply, with the flashcards it suggested because the user asked for them."""
 
     message: str
-    flashcard_suggestions: list[FlashcardSuggestionItem] = Field(
+    flashcard_suggestions: list[AIChatSessionFlashcardSuggestionItem] = Field(
         ..., description="Not stored; empty unless the message asked for flashcards"
     )

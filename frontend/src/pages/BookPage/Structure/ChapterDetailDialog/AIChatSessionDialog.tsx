@@ -1,4 +1,5 @@
 import { useSendAiChatSessionMessage } from '@/api/generated/ai-chat-sessions/ai-chat-sessions';
+import type { ChapterWithHighlights } from '@/api/generated/model';
 import { Box, Chip } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,8 +19,7 @@ interface AIChatSessionDialogProps<Target> {
   target: Target | null;
   onClose: () => void;
   bookId: number;
-  chapterId: number;
-  chapterName: string;
+  chapter: ChapterWithHighlights;
   variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
 }
@@ -29,8 +29,7 @@ export const AIChatSessionDialog = <Target,>({
   target,
   onClose,
   bookId,
-  chapterId,
-  chapterName,
+  chapter,
   variant,
   onSaveNote,
 }: AIChatSessionDialogProps<Target>) => {
@@ -39,12 +38,12 @@ export const AIChatSessionDialog = <Target,>({
       ? {
           name: 'ai_chat_session_opened',
           book_id: bookId,
-          chapter_id: chapterId,
+          chapter_id: chapter.id,
           kind: variant.kind,
         }
       : null
   );
-  const title = <CommonDialogTitle>{variant.title(chapterName)}</CommonDialogTitle>;
+  const title = <CommonDialogTitle>{variant.title(chapter.name)}</CommonDialogTitle>;
 
   return (
     <CommonDialog open={target !== null} onClose={onClose} maxWidth="md" title={title}>
@@ -52,7 +51,7 @@ export const AIChatSessionDialog = <Target,>({
         <AIChatSessionContent
           target={target}
           bookId={bookId}
-          chapterId={chapterId}
+          chapter={chapter}
           variant={variant}
           onSaveNote={onSaveNote}
         />
@@ -64,7 +63,7 @@ export const AIChatSessionDialog = <Target,>({
 interface AIChatSessionContentProps<Target> {
   target: Target;
   bookId: number;
-  chapterId: number;
+  chapter: ChapterWithHighlights;
   variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
 }
@@ -72,7 +71,7 @@ interface AIChatSessionContentProps<Target> {
 const AIChatSessionContent = <Target,>({
   target,
   bookId,
-  chapterId,
+  chapter,
   variant,
   onSaveNote,
 }: AIChatSessionContentProps<Target>) => {
@@ -167,7 +166,7 @@ const AIChatSessionContent = <Target,>({
       />
       <AIChatMessageList
         bookId={bookId}
-        chapterId={chapterId}
+        chapter={chapter}
         messages={messages}
         isLoading={isSending}
         error={error}

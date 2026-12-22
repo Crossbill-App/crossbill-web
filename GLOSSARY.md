@@ -366,7 +366,9 @@ user saves it, which makes it a Flashcard, or rejects it. A chapter's
 suggestions come in two kinds. A _term_ suggestion asks what a term the chapter
 teaches means, and its answer is the definition. An _idea_ suggestion is about
 the chapter's claims, mechanisms, distinctions, causes and effects. Highlight,
-note and AI Chat Session suggestions have no kind.
+note and AI Chat Session suggestions have no kind. An AI Chat Session suggestion
+may be linked to one highlight in the chapter, and is then saved as that
+highlight's Flashcard.
 _Avoid_: proposal, draft flashcard
 
 **Flashcard Review**:

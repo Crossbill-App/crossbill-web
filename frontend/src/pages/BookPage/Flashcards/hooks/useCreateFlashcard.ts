@@ -10,7 +10,8 @@ import { uniq } from 'lodash';
 import { useTranslation } from 'react-i18next';
 
 export type FlashcardSource =
-  | { kind: 'highlight'; highlight: Highlight }
+  /** `highlight` is missing when the page has not loaded it, such as one made since it was opened. */
+  | { kind: 'highlight'; highlightId: number; highlight?: Highlight }
   | { kind: 'note'; noteId: number }
   | { kind: 'chapter'; chapterId: number }
   | { kind: 'book' };
@@ -41,7 +42,7 @@ export const useCreateFlashcard = (bookId: number) => {
     const data = { ...content, origin };
     switch (source.kind) {
       case 'highlight':
-        return forHighlight.mutateAsync({ highlightId: source.highlight.id, data });
+        return forHighlight.mutateAsync({ highlightId: source.highlightId, data });
       case 'note':
         // A note may link several books; file the flashcard under the one being viewed.
         return forNote.mutateAsync({ noteId: source.noteId, data: { ...data, book_id: bookId } });

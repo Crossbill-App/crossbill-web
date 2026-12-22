@@ -37,6 +37,7 @@ from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRe
 from src.infrastructure.learning.generation.sql_chapter_generation_context import (
     SqlChapterGenerationContext,
 )
+from src.infrastructure.learning.generation.sql_chapter_material import SqlChapterMaterial
 from src.infrastructure.learning.queries.book_flashcard_query import BookFlashcardQuery
 from src.infrastructure.learning.queries.due_flashcard_query import DueFlashcardQuery
 from src.infrastructure.learning.repositories.ai_chat_session_repository import (
@@ -143,7 +144,10 @@ class SharedContainer(containers.DeclarativeContainer):
 
     # AI
     ai_usage_repository = providers.Factory(AIUsageRepository, db=db)
-    ai_service = providers.Factory(AIService, usage_repository=ai_usage_repository)
+    chapter_material = providers.Factory(SqlChapterMaterial, db=db)
+    ai_service = providers.Factory(
+        AIService, usage_repository=ai_usage_repository, chapter_material=chapter_material
+    )
 
     # Infrastructure services (no db dependency)
     epub_parser = providers.Object(library_epub_parser)

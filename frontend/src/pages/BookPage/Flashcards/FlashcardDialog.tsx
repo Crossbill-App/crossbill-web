@@ -46,7 +46,7 @@ interface FlashcardDialogProps {
 
 const sourceHighlight = (target: FlashcardDialogTarget) => {
   if (target.mode === 'edit') return target.flashcard.highlight;
-  return target.source.kind === 'highlight' ? target.source.highlight : null;
+  return target.source.kind === 'highlight' ? (target.source.highlight ?? null) : null;
 };
 
 const sourceHighlightText = (target: FlashcardDialogTarget) =>

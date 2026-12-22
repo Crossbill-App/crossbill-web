@@ -1,4 +1,7 @@
-import type { FlashcardSuggestionItem } from '@/api/generated/model';
+import type {
+  AIChatSessionFlashcardSuggestionItem,
+  ChapterWithHighlights,
+} from '@/api/generated/model';
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
 import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,14 +21,14 @@ interface UserMessage {
 interface AssistantMessage {
   role: 'assistant';
   content: string;
-  flashcardSuggestions: FlashcardSuggestionItem[];
+  flashcardSuggestions: AIChatSessionFlashcardSuggestionItem[];
 }
 
 export type AIChatMessage = UserMessage | AssistantMessage;
 
 interface AIChatMessageListProps {
   bookId: number;
-  chapterId: number;
+  chapter: ChapterWithHighlights;
   messages: AIChatMessage[];
   isLoading: boolean;
   error: string | null;
@@ -51,7 +54,7 @@ export const UserBubble = ({ children }: { children: ReactNode }) => (
 
 export const AIChatMessageList = ({
   bookId,
-  chapterId,
+  chapter,
   messages,
   isLoading,
   error,
@@ -115,7 +118,7 @@ export const AIChatMessageList = ({
             {msg.flashcardSuggestions.length > 0 && (
               <ReplyFlashcardSuggestions
                 bookId={bookId}
-                chapterId={chapterId}
+                chapter={chapter}
                 suggested={msg.flashcardSuggestions}
                 onEmptied={() => listRef.current?.focus({ preventScroll: true })}
               />

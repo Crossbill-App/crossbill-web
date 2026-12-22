@@ -196,6 +196,7 @@ source_modules = [
     "src.infrastructure.ai.ai_agents",
     "src.infrastructure.ai.ai_model",
     "src.infrastructure.ai.ai_service",
+    "src.infrastructure.ai.chapter_material_text",
     "src.infrastructure.*.routers",
     "src.infrastructure.*.schemas",
     "src.infrastructure.*.services",

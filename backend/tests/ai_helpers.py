@@ -8,8 +8,10 @@ from pydantic_ai import ModelMessage, RequestUsage, UsageLimits
 from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
+    ModelResponsePart,
     TextPart,
     ToolCallPart,
+    ToolReturnPart,
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -100,9 +102,19 @@ def tool_call_response(tool_name: str, **arguments: object) -> ModelResponse:
     return _scripted_response(ToolCallPart(tool_name=tool_name, args=arguments))
 
 
-def _scripted_response(part: TextPart | ToolCallPart) -> ModelResponse:
+def in_one_response(*responses: ModelResponse) -> ModelResponse:
+    """The parts of several responses as one, such as tool calls the model makes at once."""
+    return _scripted_response(*(part for response in responses for part in response.parts))
+
+
+def _scripted_response(*parts: ModelResponsePart) -> ModelResponse:
     usage = RequestUsage(input_tokens=SCRIPTED_INPUT_TOKENS, output_tokens=SCRIPTED_OUTPUT_TOKENS)
-    return ModelResponse(parts=[part], usage=usage)
+    return ModelResponse(parts=parts, usage=usage)
+
+
+def tool_returns(message: ModelMessage) -> list[ToolReturnPart]:
+    """What the tools answered in one message to the model."""
+    return [part for part in message.parts if isinstance(part, ToolReturnPart)]
 
 
 def user_prompts(messages: Sequence[ModelMessage]) -> list[str]:

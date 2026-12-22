@@ -1,4 +1,7 @@
-import type { FlashcardSuggestionItem } from '@/api/generated/model';
+import type {
+  AIChatSessionFlashcardSuggestionItem,
+  ChapterWithHighlights,
+} from '@/api/generated/model';
 import { CardList } from '@/components/CardList.tsx';
 import {
   FlashcardDialog,
@@ -22,9 +25,21 @@ import { head, last, pick } from 'lodash';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface ReplySuggestion extends ListedSuggestion {
+interface ReplySuggestion extends AIChatSessionFlashcardSuggestionItem, ListedSuggestion {
   state: FlashcardSuggestionState;
 }
+
+const sourceOf = (
+  { highlight_id: highlightId }: AIChatSessionFlashcardSuggestionItem,
+  { id: chapterId, highlights }: ChapterWithHighlights
+): FlashcardSource =>
+  highlightId === null
+    ? { kind: 'chapter', chapterId }
+    : {
+        kind: 'highlight',
+        highlightId,
+        highlight: highlights.find(({ id }) => id === highlightId),
+      };
 
 /** To the question of a suggestion, the one button it keeps in every state. */
 const focusSuggestion = (id: string) =>
@@ -32,16 +47,16 @@ const focusSuggestion = (id: string) =>
 
 interface ReplyFlashcardSuggestionsProps {
   bookId: number;
-  chapterId: number;
+  chapter: ChapterWithHighlights;
   /** What the reply came with; what becomes of each is this component's state. */
-  suggested: FlashcardSuggestionItem[];
+  suggested: AIChatSessionFlashcardSuggestionItem[];
   /** The last suggestion was rejected, and the focus with it. */
   onEmptied: () => void;
 }
 
 export const ReplyFlashcardSuggestions = ({
   bookId,
-  chapterId,
+  chapter,
   suggested,
   onEmptied,
 }: ReplyFlashcardSuggestionsProps) => {
@@ -53,9 +68,15 @@ export const ReplyFlashcardSuggestions = ({
   const [dialogTarget, setDialogTarget] = useState<FlashcardDialogTarget | null>(null);
   const { createFlashcards } = useCreateFlashcard(bookId);
 
-  const source: FlashcardSource = { kind: 'chapter', chapterId };
   const offered = suggestions.filter(({ state }) => state !== 'saved');
   const isSaving = suggestions.some(({ state }) => state === 'saving');
+
+  const sourceHighlightText = (suggestion: ReplySuggestion) => {
+    const source = sourceOf(suggestion, chapter);
+    return source.kind === 'highlight'
+      ? (source.highlight?.text ?? t('flashcards.aiSuggestions.fromHighlight'))
+      : undefined;
+  };
 
   const change = (id: string, changes: Partial<ReplySuggestion>) =>
     setSuggestions((current) =>
@@ -69,7 +90,7 @@ export const ReplyFlashcardSuggestions = ({
     accepted.forEach(({ id }) => change(id, { state: 'saving' }));
     const created = await createFlashcards(
       accepted.map((suggestion): NewFlashcard => ({
-        source,
+        source: sourceOf(suggestion, chapter),
         content: pick(suggestion, 'question', 'answer'),
         origin: 'generated',
       }))
@@ -82,7 +103,7 @@ export const ReplyFlashcardSuggestions = ({
   const edit = (suggestion: ReplySuggestion) =>
     setDialogTarget({
       mode: 'suggestion',
-      source,
+      source: sourceOf(suggestion, chapter),
       suggestion,
       onSaved: (saved) => {
         focusSuggestion(suggestion.id);
@@ -117,6 +138,7 @@ export const ReplyFlashcardSuggestions = ({
             <FlashcardSuggestionCard
               question={suggestion.question}
               answer={suggestion.answer}
+              sourceHighlightText={sourceHighlightText(suggestion)}
               state={suggestion.state}
               onAccept={() => void save([suggestion])}
               onEdit={() => edit(suggestion)}

@@ -3551,7 +3551,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored. One made\nfrom a highlight in the chapter names that highlight.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {
@@ -5379,6 +5379,40 @@
   },
   "components": {
     "schemas": {
+      "AIChatSessionFlashcardSuggestionItem": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "Suggested question for flashcard"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "Suggested answer for flashcard"
+          },
+          "highlight_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight Id",
+            "description": "The highlight in the chapter the suggestion was made from; null when it was made from none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer",
+          "highlight_id"
+        ],
+        "title": "AIChatSessionFlashcardSuggestionItem",
+        "description": "A Flashcard Suggestion made in an AI Chat Session."
+      },
       "AIChatSessionKind": {
         "type": "string",
         "enum": [
@@ -11365,7 +11399,7 @@
           },
           "flashcard_suggestions": {
             "items": {
-              "$ref": "#/components/schemas/FlashcardSuggestionItem"
+              "$ref": "#/components/schemas/AIChatSessionFlashcardSuggestionItem"
             },
             "type": "array",
             "title": "Flashcard Suggestions",

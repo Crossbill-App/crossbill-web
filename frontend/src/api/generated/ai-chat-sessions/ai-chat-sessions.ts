@@ -269,7 +269,8 @@ export const useCreateQuestionDiscussion = <
  * Send a message to an AI Chat Session of any kind and return the assistant's reply.
  *
  * In a discussion or a question discussion, a message that asks for
- * flashcards also gets Flashcard Suggestions. They are not stored.
+ * flashcards also gets Flashcard Suggestions. They are not stored. One made
+ * from a highlight in the chapter names that highlight.
  * @summary Send Ai Chat Session Message
  */
 export const sendAiChatSessionMessage = (
@@ -337,7 +338,8 @@ export type SendAiChatSessionMessageMutationVariables = {
  * Send a message to an AI Chat Session of any kind and return the assistant's reply.
  *
  * In a discussion or a question discussion, a message that asks for
- * flashcards also gets Flashcard Suggestions. They are not stored.
+ * flashcards also gets Flashcard Suggestions. They are not stored. One made
+ * from a highlight in the chapter names that highlight.
  * @summary Send Ai Chat Session Message
  */
 export const useSendAiChatSessionMessage = <TError = HTTPValidationError, TContext = unknown>(

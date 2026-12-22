@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 export interface FlashcardCardProps {
   question: string;
   answer: string;
-  showSourceHighlight?: boolean;
   sourceHighlightText?: string;
   dimmed?: boolean;
   badge?: ReactNode;
@@ -56,7 +55,6 @@ const ActionButtonsStyled = styled(Box)(() => ({
 export const FlashcardCard = ({
   question,
   answer,
-  showSourceHighlight,
   sourceHighlightText,
   dimmed = false,
   badge,
@@ -95,7 +93,7 @@ export const FlashcardCard = ({
           </Typography>
 
           {/* Source highlight preview */}
-          {showSourceHighlight && sourceHighlightText && (
+          {sourceHighlightText && (
             <Box
               sx={{
                 mt: 2,
