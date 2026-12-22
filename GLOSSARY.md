@@ -301,8 +301,8 @@ A named cluster of a book's tags, used to organize them.
 _Avoid_: category, folder, collection
 
 **Note**:
-A piece of writing the user authored — about a term, a character, a concept,
-the gist of something, or as a reflection. A note always belongs to at least
+A piece of writing the user authored, or saved from a Note Suggestion — about a
+term, a character, a concept, the gist of something, or as a reflection. A note always belongs to at least
 one book, and may link to chapters, highlights and tags.
 _Avoid_: annotation, comment, remark, entry
 
@@ -316,7 +316,8 @@ _Avoid_: note type, category
 A note the assistant wrote at the user's request in an AI Chat Session, not yet
 saved. It has a title, a body and a Note Kind, never _gist_ or _reflection_,
 and may be linked to highlights in the chapter. The user saves it, changed or
-as it is, which makes it a Note linked to the chapter, or rejects it. Contrast
+as it is, which makes it a Note, linked to the chapter unless the user removes
+that link, or rejects it. Contrast
 Flashcard Suggestion, which holds a question and answer.
 _Avoid_: draft note, proposal, generated note
 

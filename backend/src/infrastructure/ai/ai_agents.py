@@ -316,9 +316,10 @@ NOTES:
 - Keep what the reader said themselves close to their own words.
 - The note must make sense without the conversation: do not mention the chat or yourself.
 - Kind: character for a person in the book, term for what a word means, concept for an idea,
-  other for anything else. Use the kind the reader names when it is one of these.
-- Link the highlights the note builds on with highlight_ids. When the reader refers to a
-  highlight or to a note they have, call read_chapter_material first.
+  other for anything else. Use the kind the reader names when it is one of these. If they
+  name another kind, use other and say that they can change it before saving.
+- Link the highlights the note builds on with highlight_ids. The ids come from
+  read_chapter_material.
 - The reader sees the note below your reply and can change it before saving it. You are not
   told whether they save it.
 - Do not repeat the note in your reply. One short sentence is enough.

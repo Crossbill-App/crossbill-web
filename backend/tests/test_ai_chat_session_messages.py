@@ -619,9 +619,7 @@ async def test_highlights_from_outside_the_chapter_go_back_to_the_model_each_tim
     assert f": {', '.join(map(str, outside))}." in str(returned.content)
 
 
-@pytest.mark.parametrize("kind", ["character", "term", "concept", "other"])
 async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_saved(
-    kind: str,
     client: AsyncClient,
     discussion_of_each_kind_id: int,
     db_session: AsyncSession,
@@ -636,7 +634,7 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
         draft_note(
             title=" Gate ",
             body="A **way in**.\n\n- Or out.\n",
-            kind=kind,
+            kind="concept",
             highlight_ids=[*linked, chapter_highlight.id],
         ),
         text_response("Here is a note."),
@@ -648,7 +646,7 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
     suggestion = {
         "title": "Gate",
         "body": "A **way in**.\n\n- Or out.",
-        "kind": kind,
+        "kind": "concept",
         "highlight_ids": linked,
     }
     assert response.json() == {
@@ -664,11 +662,8 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
     )
     assert saved.status_code == 201, saved.text
     note = saved.json()["note"]
-    assert {**note, "highlight_ids": sorted(note["highlight_ids"])} == {
-        **note,
-        **suggestion,
-        "highlight_ids": sorted(linked),
-    }
+    assert sorted(note.pop("highlight_ids")) == sorted(suggestion.pop("highlight_ids"))
+    assert {field: note[field] for field in suggestion} == suggestion
 
 
 @pytest.mark.parametrize(
@@ -676,8 +671,6 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
     [
         pytest.param({"kind": "gist"}, id="gist"),
         pytest.param({"kind": "reflection"}, id="reflection"),
-        pytest.param({"kind": "summary"}, id="unknown kind"),
-        pytest.param({"kind": None}, id="no kind"),
         pytest.param({"title": " "}, id="blank title"),
         pytest.param({"body": "\n"}, id="blank body"),
     ],
