@@ -267,6 +267,21 @@ test('a link straight to a parent chapter opens its dialog', async () => {
     .toBeVisible();
 });
 
+/** The related content of a chapter whose dialog is open, answered with `matches`. */
+const openRelatedStrip = async (matches: Parameters<typeof relatedContentApi>[0]) => {
+  worker.use(
+    settingsWithEmbeddings(true),
+    ...relatedContentApi(matches),
+    ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
+
+  const strip = screen.getByRole('group', { name: 'Related' });
+  await expect.element(strip).toBeVisible();
+  return strip;
+};
+
 /**
  * One strip for the whole chapter, not one per tab.
  *
@@ -277,20 +292,11 @@ test('a link straight to a parent chapter opens its dialog', async () => {
  * dropped — the floor is the endpoint's now, and nothing filters here.
  */
 test('related content renders as one ranking across every content type', async () => {
-  worker.use(
-    settingsWithEmbeddings(true),
-    ...relatedContentApi({
-      highlights: [aHighlightMatch({ score: 0.71, text: 'A related highlight' })],
-      notes: [aNoteMatch({ score: 0.83, title: 'A related note' })],
-      digests: [aDigestMatch({ score: 0.5, chapter_id: 11, summary: 'A related chapter' })],
-    }),
-    ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers
-  );
-
-  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
-
-  const strip = screen.getByRole('group', { name: 'Related' });
-  await expect.element(strip).toBeVisible();
+  const strip = await openRelatedStrip({
+    highlights: [aHighlightMatch({ score: 0.71, text: 'A related highlight' })],
+    notes: [aNoteMatch({ score: 0.83, title: 'A related note' })],
+    digests: [aDigestMatch({ score: 0.5, chapter_id: 11, summary: 'A related chapter' })],
+  });
 
   const cards = strip.getByRole('listitem').elements();
   expect(cards.map((card) => card.textContent)).toEqual([
@@ -301,21 +307,12 @@ test('related content renders as one ranking across every content type', async (
 });
 
 test('related cards line their book info up however short the text is', async () => {
-  worker.use(
-    settingsWithEmbeddings(true),
-    ...relatedContentApi({
-      highlights: [
-        aHighlightMatch({ id: 301, book_title: 'Long', text: 'A long passage. '.repeat(30) }),
-        aHighlightMatch({ id: 302, book_title: 'Short', text: 'A short passage.' }),
-      ],
-    }),
-    ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers
-  );
-
-  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
-
-  const strip = screen.getByRole('group', { name: 'Related' });
-  await expect.element(strip).toBeVisible();
+  const strip = await openRelatedStrip({
+    highlights: [
+      aHighlightMatch({ id: 301, book_title: 'Long', text: 'A long passage. '.repeat(30) }),
+      aHighlightMatch({ id: 302, book_title: 'Short', text: 'A short passage.' }),
+    ],
+  });
   const bottomOf = (book: string) =>
     strip.getByText(book, { exact: false }).element().getBoundingClientRect().bottom;
   expect(bottomOf('Short ·')).toBeCloseTo(bottomOf('Long ·'), 0);
