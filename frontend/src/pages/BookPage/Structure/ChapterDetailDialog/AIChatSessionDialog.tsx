@@ -77,7 +77,7 @@ const AIChatSessionContent = <Target,>({
     onSuccess: (started) => {
       setError(null);
       setAIChatSession(started);
-      setMessages([{ role: 'assistant', content: started.message }]);
+      setMessages(started.message ? [{ role: 'assistant', content: started.message }] : []);
     },
     onError: () => {
       setError(t('structure.chapterDetail.aiChatSession.error'));

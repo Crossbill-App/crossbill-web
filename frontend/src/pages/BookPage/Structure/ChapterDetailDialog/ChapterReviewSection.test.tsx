@@ -217,10 +217,9 @@ test('only an answered question offers to discuss it', async () => {
   expect(dialog.getByRole('button', { name: DISCUSS }).elements()).toHaveLength(1);
 });
 
-test('discussing a question opens with it and its answer above the opener', async () => {
+test('discussing a question opens with it and its answer', async () => {
   const { discussion, api, state } = await openQuestionDiscussion();
 
-  await expect.element(discussion.getByText(OPENER)).toBeVisible();
   const answered = discussion.getByRole('region', { name: 'Question' });
   await expect.element(answered.getByText(THE_FIRST_QUESTION)).toBeVisible();
   await expect.element(answered.getByText(FIRST_ANSWER)).toBeVisible();

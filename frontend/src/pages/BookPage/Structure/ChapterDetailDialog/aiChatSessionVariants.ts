@@ -21,7 +21,8 @@ export interface AnsweredDigestQuestion {
 
 export interface StartedAIChatSession {
   aiChatSessionId: number;
-  message: string;
+  /** The assistant's opening message; a question discussion shows none. */
+  message?: string;
   /** The question a question discussion holds a snapshot of. */
   answeredQuestion?: AnsweredDigestQuestion;
 }
@@ -40,7 +41,7 @@ export interface AIChatSessionVariant<Target> {
   title: (chapterName: string) => string;
   inputPlaceholder: () => string;
   start: (target: Target) => Promise<StartedAIChatSession>;
-  /** Offered under the opener until the user sends their first message. */
+  /** Offered until the user sends their first message. */
   suggestedMessage?: SuggestedMessage;
 }
 
@@ -77,7 +78,7 @@ export const QUESTION_DISCUSSION_VARIANT: AIChatSessionVariant<DigestQuestionTar
   start: async ({ questionId }) => {
     const response = await createQuestionDiscussion(questionId);
     return {
-      ...started(response),
+      aiChatSessionId: response.ai_chat_session_id,
       answeredQuestion: { question: response.question, userAnswer: response.user_answer },
     };
   },
