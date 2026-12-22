@@ -30,9 +30,9 @@ your own words. A **Reflection** note is one of the four answers in a
 While you discuss a chapter or a comprehension question with the assistant, you
 can ask it for a note, for example "save this as a term note". The suggested
 note appears under the reply. Click **Save** to open it in the note editor,
-where you can change anything before saving. The note is linked to the chapter
-and to the highlights it builds on. A suggestion you have not saved is lost when
-you close the discussion.
+where you can change its text, kind, chapters and tags before saving. The note
+is linked to the chapter and to the highlights it builds on. A suggestion you
+have not saved is lost when you close the discussion.
 
 This needs an AI provider. See [Chapter digests](../chapter-digests/).
 
