@@ -2,6 +2,7 @@ import type { ChapterInBook } from '@/api/generated/model';
 import { CollapseChevron } from '@/components/CollapseChevron.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
+import { clampToLines } from '@/utils/clampToLines.ts';
 import { Box, ButtonBase, Collapse, IconButton, Typography, type Theme } from '@mui/material';
 import { sumBy } from 'lodash';
 import { useId, useState } from 'react';
@@ -41,10 +42,7 @@ const GistLine = ({ gist }: { gist: string }) => (
     variant="body2"
     sx={{
       color: 'text.secondary',
-      display: '-webkit-box',
-      WebkitLineClamp: 2,
-      WebkitBoxOrient: 'vertical',
-      overflow: 'hidden',
+      ...clampToLines(2),
     }}
   >
     {gist}

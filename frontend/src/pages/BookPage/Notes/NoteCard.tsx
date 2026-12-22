@@ -5,6 +5,7 @@ import { TagChipList } from '@/components/TagChipList.tsx';
 import { DateIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { markdownStyles } from '@/theme/theme';
+import { clampToLines } from '@/utils/clampToLines.ts';
 import { formatDate } from '@/utils/date.ts';
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactNode } from 'react';
@@ -53,10 +54,7 @@ export const NoteContent = ({ note }: { note: NoteWithLinks }) => {
         <Box
           sx={{
             ...markdownStyles(theme),
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
+            ...clampToLines(3),
           }}
         >
           <ReactMarkdown>{note.body}</ReactMarkdown>

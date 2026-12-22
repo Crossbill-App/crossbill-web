@@ -2,6 +2,7 @@ import { Collapsable } from '@/components/animations/Collapsable';
 import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { HighlightsIcon } from '@/theme/Icons';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
+import { clampToLines } from '@/utils/clampToLines.ts';
 import { Box, ButtonBase, styled, Typography } from '@mui/material';
 import { ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -117,10 +118,7 @@ export const FlashcardCard = ({
                   sx={{
                     color: 'text.disabled',
                     fontStyle: 'italic',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
+                    ...clampToLines(2),
                     lineHeight: 1.4,
                   }}
                 >
