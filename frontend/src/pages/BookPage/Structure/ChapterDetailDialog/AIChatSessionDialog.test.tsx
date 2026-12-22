@@ -8,6 +8,7 @@ import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames, afterTheAnswersRender, framesUntilStill } from '@tests/harness/settle';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { aiChatSessionApi } from '@tests/msw/aiChatSessionApi';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
@@ -573,4 +574,73 @@ test('a user who scrolls while a reply appears is left where they are', async ()
   await sent;
 
   expect(view.scrollTop).toBe(100);
+});
+
+/** Sends a message that fails in a discussion that scrolls, then sends it again. */
+const expectFailureInViewUntilSentAgain = async () => {
+  const { discussion } = await discuss(aReply({ message: LONG_MESSAGE }));
+  await expectShownFromItsBeginning(discussion.getByText('Line 0'), discussion);
+  const input = discussion.getByRole('textbox');
+  const alert = discussion.getByRole('alert');
+
+  await userEvent.fill(input, 'And more');
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(alert).toBeInViewport({ ratio: 1 });
+  await expect.element(input).toHaveValue('And more');
+  await expect.element(input).toBeInViewport({ ratio: 1 });
+  const view = viewOf(discussion);
+  for (const scrollTop of [0, view.scrollHeight]) {
+    view.scrollTop = scrollTop;
+    await afterFrames();
+    await expect.element(alert).toBeInViewport({ ratio: 1 });
+  }
+
+  const hold = aHold();
+  worker.use(
+    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async () => {
+      await hold.released;
+      return HttpResponse.json(aReply({ message: 'Gladly' }));
+    })
+  );
+  await userEvent.click(input);
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(discussion.getByRole('progressbar')).toBeVisible();
+  await expect.element(alert).not.toBeInTheDocument();
+  hold.release();
+  await expect.element(discussion.getByText('Gladly')).toBeVisible();
+};
+
+test('a message that fails to send says so in view until it is sent again', async () => {
+  await expectFailureInViewUntilSentAgain();
+});
+
+test('a message that fails to send says so in view on a small phone', async () => {
+  await atCompactViewport(() => expectFailureInViewUntilSentAgain(), { height: 500 });
+});
+
+test('a discussion that fails to start offers to try again', async () => {
+  const { handlers } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
+  worker.use(
+    settingsWithAi(true),
+    ...handlers,
+    http.post(
+      '/api/v1/chapters/:chapterId/discussion-sessions',
+      () => new HttpResponse(null, { status: 500 }),
+      { once: true }
+    ),
+    ...aiChatSessionApi('discussion', [])
+  );
+  const screen = await renderApp({ path: `/book/1/structure?chapterId=${CHAPTER.id}` });
+  await userEvent.click(screen.getByRole('button', { name: OPENED_WITH.discussion }));
+  const discussion = screen.getByRole('dialog', { name: /^discussion:/i });
+
+  await expect.element(discussion.getByRole('alert')).toBeVisible();
+  expect(discussion.getByRole('alert').elements()).toHaveLength(1);
+  await expect.element(discussion.getByRole('textbox')).toBeDisabled();
+  await userEvent.click(discussion.getByRole('button', { name: 'Try again' }));
+
+  await expect.element(discussion.getByRole('textbox')).toBeEnabled();
+  await expect.element(discussion.getByRole('alert')).not.toBeInTheDocument();
 });
