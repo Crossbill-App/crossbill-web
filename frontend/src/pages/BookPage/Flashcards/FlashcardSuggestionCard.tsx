@@ -1,7 +1,7 @@
 import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip';
 import { FlashcardCard } from '@/pages/BookPage/Flashcards/FlashcardCard.tsx';
-import { AcceptIcon, EditIcon, RejectIcon, SavedIcon } from '@/theme/Icons.tsx';
-import { Chip } from '@mui/material';
+import { SavedChip } from '@/pages/BookPage/common/SavedChip.tsx';
+import { AcceptIcon, EditIcon, RejectIcon } from '@/theme/Icons.tsx';
 import { useTranslation } from 'react-i18next';
 
 export type FlashcardSuggestionState = 'unsaved' | 'saving' | 'saved';
@@ -44,17 +44,7 @@ export const FlashcardSuggestionCard = ({
       question={question}
       answer={answer}
       sourceHighlightText={sourceHighlightText}
-      badge={
-        isSaved && (
-          <Chip
-            size="small"
-            variant="outlined"
-            color="success"
-            icon={<SavedIcon />}
-            label={t('common.status.saved')}
-          />
-        )
-      }
+      badge={isSaved && <SavedChip />}
       renderActions={() =>
         !isSaved && (
           <>

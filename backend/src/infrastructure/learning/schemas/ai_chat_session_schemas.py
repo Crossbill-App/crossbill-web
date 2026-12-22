@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+from src.application.learning.protocols.ai_chat_session_service import NoteSuggestionKind
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardSuggestionItem
 
 
@@ -30,10 +31,24 @@ class AIChatSessionFlashcardSuggestionItem(FlashcardSuggestionItem):
     )
 
 
+class AIChatSessionNoteSuggestionItem(BaseModel):
+    """A Note Suggestion made in an AI Chat Session."""
+
+    title: str
+    body: str = Field(..., description="Markdown body, never blank")
+    kind: NoteSuggestionKind
+    highlight_ids: list[int] = Field(
+        ..., description="The highlights in the chapter the note builds on, each once"
+    )
+
+
 class SendChatMessageResponse(BaseModel):
-    """The assistant's reply, with the flashcards it suggested because the user asked for them."""
+    """The assistant's reply, with the flashcards and notes it suggested when the user asked."""
 
     message: str
     flashcard_suggestions: list[AIChatSessionFlashcardSuggestionItem] = Field(
         ..., description="Not stored; empty unless the message asked for flashcards"
+    )
+    note_suggestions: list[AIChatSessionNoteSuggestionItem] = Field(
+        ..., description="Not stored; empty unless the message asked for a note"
     )

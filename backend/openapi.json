@@ -3551,7 +3551,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored. One made\nfrom a highlight in the chapter names that highlight.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored. One made\nfrom a highlight in the chapter names that highlight. A message that asks\nfor notes gets Note Suggestions in the same way, each naming the highlights\nin the chapter it builds on.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {
@@ -5422,6 +5422,46 @@
         ],
         "title": "AIChatSessionKind",
         "description": "Which flow an AI Chat Session follows."
+      },
+      "AIChatSessionNoteSuggestionItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "description": "Markdown body, never blank"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "character",
+              "term",
+              "concept",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "highlight_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Highlight Ids",
+            "description": "The highlights in the chapter the note builds on, each once"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "body",
+          "kind",
+          "highlight_ids"
+        ],
+        "title": "AIChatSessionNoteSuggestionItem",
+        "description": "A Note Suggestion made in an AI Chat Session."
       },
       "AIChatSessionOpened": {
         "properties": {
@@ -11404,15 +11444,24 @@
             "type": "array",
             "title": "Flashcard Suggestions",
             "description": "Not stored; empty unless the message asked for flashcards"
+          },
+          "note_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AIChatSessionNoteSuggestionItem"
+            },
+            "type": "array",
+            "title": "Note Suggestions",
+            "description": "Not stored; empty unless the message asked for a note"
           }
         },
         "type": "object",
         "required": [
           "message",
-          "flashcard_suggestions"
+          "flashcard_suggestions",
+          "note_suggestions"
         ],
         "title": "SendChatMessageResponse",
-        "description": "The assistant's reply, with the flashcards it suggested because the user asked for them."
+        "description": "The assistant's reply, with the flashcards and notes it suggested when the user asked."
       },
       "StandardPageRange": {
         "properties": {

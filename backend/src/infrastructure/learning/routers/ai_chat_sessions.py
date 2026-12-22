@@ -25,6 +25,7 @@ from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSE
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
     AIChatSessionFlashcardSuggestionItem,
+    AIChatSessionNoteSuggestionItem,
     CreateAIChatSessionResponse,
     CreateQuestionDiscussionResponse,
     SendChatMessageRequest,
@@ -142,7 +143,9 @@ async def send_ai_chat_session_message(
 
     In a discussion or a question discussion, a message that asks for
     flashcards also gets Flashcard Suggestions. They are not stored. One made
-    from a highlight in the chapter names that highlight.
+    from a highlight in the chapter names that highlight. A message that asks
+    for notes gets Note Suggestions in the same way, each naming the highlights
+    in the chapter it builds on.
 
     \f
     Raises:
@@ -158,5 +161,14 @@ async def send_ai_chat_session_message(
                 highlight_id=s.highlight_id.value if s.highlight_id else None,
             )
             for s in reply.flashcard_suggestions
+        ],
+        note_suggestions=[
+            AIChatSessionNoteSuggestionItem(
+                title=s.title,
+                body=s.body,
+                kind=s.kind,
+                highlight_ids=[highlight_id.value for highlight_id in s.highlight_ids],
+            )
+            for s in reply.note_suggestions
         ],
     )

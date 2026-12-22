@@ -9,6 +9,8 @@ export * from './activityBook.ts';
 export * from './addTagRequest.ts';
 export * from './aIChatSessionFlashcardSuggestionItem.ts';
 export * from './aIChatSessionKind.ts';
+export * from './aIChatSessionNoteSuggestionItem.ts';
+export * from './aIChatSessionNoteSuggestionItemKind.ts';
 export * from './aIChatSessionOpened.ts';
 export * from './analyticsConsentResponse.ts';
 export * from './analyticsEventRequest.ts';

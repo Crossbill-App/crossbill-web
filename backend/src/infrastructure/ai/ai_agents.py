@@ -2,15 +2,20 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
+from src.application.learning.protocols.ai_chat_session_service import (
+    AIChatSessionNoteSuggestion,
+    NoteSuggestionKind,
+)
 from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
-from src.domain.common.value_objects.ids import ChapterId, UserId
+from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
 from src.infrastructure.ai.ai_model import get_ai_model
 from src.infrastructure.ai.chapter_material_text import chapter_material_text
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
+from src.infrastructure.notes.schemas.note_schemas import NoteTitle
 
 OutputT = TypeVar("OutputT")
 
@@ -299,10 +304,32 @@ FLASHCARDS:
 {FLASHCARD_PRINCIPLES}"""
 
 
+NOTE_TOOL_INSTRUCTIONS = """
+NOTES:
+- Call draft_note only when the reader asks for a note, or asks you to save or write down
+  something. You may offer to write one, in words.
+- A note keeps a thought in prose for the reader to come back to. A flashcard is a question
+  the reader will be tested on. Make the one the reader asked for, and both only when they
+  ask for both. If you cannot tell which they mean, ask.
+- Write what the reader asked to keep and nothing else, in the language of the conversation.
+  "That" means what the two of you just talked about. Call the tool once for each note.
+- Keep what the reader said themselves close to their own words.
+- The note must make sense without the conversation: do not mention the chat or yourself.
+- Kind: character for a person in the book, term for what a word means, concept for an idea,
+  other for anything else. Use the kind the reader names when it is one of these. If they
+  name another kind, use other and say that they can change it before saving.
+- Link the highlights the note builds on with highlight_ids. The ids come from
+  read_chapter_material.
+- The reader sees the note below your reply and can change it before saving it. You are not
+  told whether they save it.
+- Do not repeat the note in your reply. One short sentence is enough.
+"""
+
+
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-{CHAPTER_MATERIAL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -317,7 +344,7 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-{CHAPTER_MATERIAL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
 
 
 class SavableFlashcardSuggestion(BaseModel):
@@ -339,6 +366,7 @@ class ChatRunDeps:
     user_id: UserId
     chapter_material: ChapterMaterialProtocol
     flashcard_suggestions: list[SavableFlashcardSuggestion] = field(default_factory=list)
+    note_suggestions: list[AIChatSessionNoteSuggestion] = field(default_factory=list)
 
 
 async def read_chapter_material(ctx: RunContext[ChatRunDeps]) -> str:
@@ -359,6 +387,32 @@ async def draft_flashcards(
     return "The reader sees these flashcards below your reply. None of them is saved yet."
 
 
+async def draft_note(
+    ctx: RunContext[ChatRunDeps],
+    title: NoteTitle,
+    body: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1),
+        Field(description="Markdown, without the title"),
+    ],
+    kind: NoteSuggestionKind,
+    highlight_ids: Annotated[
+        tuple[int, ...], Field(description="The highlights in the chapter the note builds on")
+    ] = (),
+) -> str:
+    """Show the reader the note they asked for, to edit and save or to reject."""
+    await _require_highlights_in_chapter(ctx.deps, highlight_ids)
+    ctx.deps.note_suggestions.append(
+        AIChatSessionNoteSuggestion(
+            title=title,
+            body=body,
+            kind=kind,
+            highlight_ids=tuple(HighlightId(id_) for id_ in dict.fromkeys(highlight_ids)),
+        )
+    )
+    return "The reader sees this note below your reply. It is not saved yet."
+
+
 async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Sequence[int]) -> None:
     if not highlight_ids:
         return
@@ -367,7 +421,7 @@ async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Seque
     if unknown:
         raise ModelRetry(
             f"Not the id of a highlight in this chapter: {', '.join(map(str, sorted(unknown)))}."
-            " Take ids from read_chapter_material, or leave highlight_id out."
+            " Take ids from read_chapter_material, or leave them out."
         )
 
 
@@ -376,6 +430,7 @@ def _chapter_tools() -> list[Tool[ChatRunDeps]]:
     return [
         Tool(read_chapter_material, sequential=True),
         Tool(draft_flashcards, sequential=True),
+        Tool(draft_note, sequential=True),
     ]
 
 
@@ -383,7 +438,7 @@ ChatAgent = Agent[ChatRunDeps, str | None]
 
 
 def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None) -> str | None:
-    if not text and not ctx.deps.flashcard_suggestions:
+    if not (text or ctx.deps.flashcard_suggestions or ctx.deps.note_suggestions):
         raise ModelRetry("Reply to the reader.")
     return text
 

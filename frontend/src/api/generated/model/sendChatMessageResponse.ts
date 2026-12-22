@@ -5,12 +5,15 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { AIChatSessionFlashcardSuggestionItem } from './aIChatSessionFlashcardSuggestionItem.ts';
+import type { AIChatSessionNoteSuggestionItem } from './aIChatSessionNoteSuggestionItem.ts';
 
 /**
- * The assistant's reply, with the flashcards it suggested because the user asked for them.
+ * The assistant's reply, with the flashcards and notes it suggested when the user asked.
  */
 export interface SendChatMessageResponse {
   message: string;
   /** Not stored; empty unless the message asked for flashcards */
   flashcard_suggestions: AIChatSessionFlashcardSuggestionItem[];
+  /** Not stored; empty unless the message asked for a note */
+  note_suggestions: AIChatSessionNoteSuggestionItem[];
 }

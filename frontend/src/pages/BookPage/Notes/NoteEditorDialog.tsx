@@ -43,7 +43,9 @@ export const NoteEditorDialog = ({
   return (
     <CommonDialog
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!status.isSaving) onClose();
+      }}
       title={t('notes.noteEditorDialog.title')}
       maxWidth="md"
       isLoading={status.isSaving}

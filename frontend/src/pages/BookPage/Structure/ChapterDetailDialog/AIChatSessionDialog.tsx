@@ -88,7 +88,14 @@ const AIChatSessionContent = <Target,>({
       setAIChatSession(started);
       setMessages(
         started.message
-          ? [{ role: 'assistant', content: started.message, flashcardSuggestions: [] }]
+          ? [
+              {
+                role: 'assistant',
+                content: started.message,
+                flashcardSuggestions: [],
+                noteSuggestions: [],
+              },
+            ]
           : []
       );
     },
@@ -107,6 +114,7 @@ const AIChatSessionContent = <Target,>({
             role: 'assistant',
             content: data.message,
             flashcardSuggestions: data.flashcard_suggestions,
+            noteSuggestions: data.note_suggestions,
           },
         ]);
       },

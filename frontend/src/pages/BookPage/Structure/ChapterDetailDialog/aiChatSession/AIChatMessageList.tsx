@@ -1,5 +1,6 @@
 import type {
   AIChatSessionFlashcardSuggestionItem,
+  AIChatSessionNoteSuggestionItem,
   ChapterWithHighlights,
 } from '@/api/generated/model';
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
@@ -12,6 +13,7 @@ import { NoteAddIcon } from '@/theme/Icons.tsx';
 import { markdownStyles } from '@/theme/theme';
 
 import { ReplyFlashcardSuggestions } from './ReplyFlashcardSuggestions.tsx';
+import { ReplyNoteSuggestions } from './ReplyNoteSuggestions.tsx';
 
 interface UserMessage {
   role: 'user';
@@ -22,6 +24,7 @@ interface AssistantMessage {
   role: 'assistant';
   content: string;
   flashcardSuggestions: AIChatSessionFlashcardSuggestionItem[];
+  noteSuggestions: AIChatSessionNoteSuggestionItem[];
 }
 
 export type AIChatMessage = UserMessage | AssistantMessage;
@@ -69,6 +72,8 @@ export const AIChatMessageList = ({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, error]);
+
+  const focusList = () => listRef.current?.focus({ preventScroll: true });
 
   return (
     <Box
@@ -120,7 +125,14 @@ export const AIChatMessageList = ({
                 bookId={bookId}
                 chapter={chapter}
                 suggested={msg.flashcardSuggestions}
-                onEmptied={() => listRef.current?.focus({ preventScroll: true })}
+                onEmptied={focusList}
+              />
+            )}
+            {msg.noteSuggestions.length > 0 && (
+              <ReplyNoteSuggestions
+                chapter={chapter}
+                suggested={msg.noteSuggestions}
+                onEmptied={focusList}
               />
             )}
           </Fragment>
