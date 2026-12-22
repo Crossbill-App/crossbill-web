@@ -1,14 +1,13 @@
-import { ShowMoreButton } from '@/components/buttons/ShowMoreButton.tsx';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { clampToLines } from '@/utils/clampToLines.ts';
-import { Box, type ButtonProps, type SxProps, type Theme } from '@mui/material';
+import { Box, Button, type ButtonProps } from '@mui/material';
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface ExpandableTextProps {
   text: string;
   lines: number;
   children: ReactNode;
-  sx?: SxProps<Theme>;
   toggleColor?: ButtonProps['color'];
 }
 
@@ -42,28 +41,29 @@ const useOverflows = (ref: RefObject<HTMLElement | null>, text: string, expanded
   return overflows;
 };
 
-export const ExpandableText = ({ text, lines, children, sx, toggleColor }: ExpandableTextProps) => {
+export const ExpandableText = ({ text, lines, children, toggleColor }: ExpandableTextProps) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const clamped = useRef<HTMLDivElement>(null);
   const overflows = useOverflows(clamped, text, expanded);
-  // A route keeps its page mounted across a param change, so new text can
-  // arrive in an expanded instance.
   useResetOnChange([text], () => setExpanded(false));
 
   return (
     <>
-      <Box
-        ref={clamped}
-        sx={[...(Array.isArray(sx) ? sx : [sx]), !expanded && clampToLines(lines)]}
-      >
+      <Box ref={clamped} sx={expanded ? undefined : clampToLines(lines)}>
         {children}
       </Box>
       {(overflows || expanded) && (
-        <ShowMoreButton
+        <Button
+          variant="text"
+          size="small"
           color={toggleColor}
-          expanded={expanded}
-          onToggle={() => setExpanded(!expanded)}
-        />
+          sx={{ px: 0 }}
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+        >
+          {expanded ? t('common.actions.showLess') : t('common.actions.showMore')}
+        </Button>
       )}
     </>
   );

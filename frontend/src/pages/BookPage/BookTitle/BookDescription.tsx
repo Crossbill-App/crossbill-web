@@ -26,12 +26,10 @@ export const BookDescription = ({ description }: BookDescriptionProps) => {
 
   return (
     <Box sx={{ width: '100%', mb: 2 }}>
-      <ExpandableText
-        text={description}
-        lines={COLLAPSED_LINES}
-        sx={{ ...markdownStyles(theme), color: 'text.secondary' }}
-      >
-        <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]}>{description}</ReactMarkdown>
+      <ExpandableText text={description} lines={COLLAPSED_LINES}>
+        <Box sx={{ ...markdownStyles(theme), color: 'text.secondary' }}>
+          <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]}>{description}</ReactMarkdown>
+        </Box>
       </ExpandableText>
     </Box>
   );
