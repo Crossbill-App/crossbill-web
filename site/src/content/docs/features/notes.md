@@ -25,14 +25,14 @@ A **Gist** note is short: one or two sentences about what a chapter says, in
 your own words. A **Reflection** note is one of the four answers in a
 [book reflection](../book-reflections/).
 
-### Notes from a discussion
+### Notes from a discussion or quiz
 
-While you discuss a chapter or a comprehension question with the assistant, you
-can ask it for a note, for example "save this as a term note". The suggested
-note appears under the reply. Click **Save** to open it in the note editor,
-where you can change its text, kind, chapters and tags before saving. The note
-is linked to the chapter and to the highlights it builds on. A suggestion you
-have not saved is lost when you close the discussion.
+While you discuss a chapter or a comprehension question with the assistant, or
+take a quiz, you can ask it for a note, for example "save this as a term note".
+The suggested note appears under the reply. Click **Save** to open it in the
+note editor, where you can change its text, kind, chapters and tags before
+saving. The note is linked to the chapter and to the highlights it builds on. A
+suggestion you have not saved is lost when you close the discussion or quiz.
 
 This needs an AI provider. See [Chapter digests](../chapter-digests/).
 
