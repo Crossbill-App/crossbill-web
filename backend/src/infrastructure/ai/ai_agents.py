@@ -24,8 +24,15 @@ OutputT = TypeVar("OutputT")
 MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 6
 
 
-def _build_agent(output_type: OutputSpec[OutputT], instructions: str) -> Agent[None, OutputT]:
-    return Agent(get_ai_model(), output_type=output_type, instructions=instructions)
+def _build_agent(
+    output_type: OutputSpec[OutputT], instructions: str, *, cache: CacheSetting = False
+) -> Agent[None, OutputT]:
+    return Agent(
+        get_ai_model(),
+        output_type=output_type,
+        instructions=instructions,
+        model_settings=ModelSettings(cache=cache),
+    )
 
 
 class QuestionAnswer(BaseModel):
@@ -518,7 +525,7 @@ def get_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]]:
 
 
 def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]]:
-    return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
+    return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS, cache="5m")
 
 
 def get_quiz_start_agent() -> ChatAgent:
