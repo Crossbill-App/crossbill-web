@@ -13,6 +13,11 @@ export interface ListedSuggestion extends FlashcardSuggestionItem {
   id: string;
 }
 
+export const listedSuggestion = (item: FlashcardSuggestionItem): ListedSuggestion => ({
+  ...item,
+  id: uniqueId('suggestion-'),
+});
+
 /** Suggestions shown together, under their heading if they have one. */
 export interface SuggestionGroup<Suggestion = ListedSuggestion> {
   heading?: ParseKeys;
@@ -49,7 +54,7 @@ export const useAIFlashcardSuggestions = (refetch: () => Promise<SuggestionsResu
         setGroups(
           withoutEmptyGroups(data).map(({ heading, suggestions }) => ({
             heading,
-            suggestions: suggestions.map((item) => ({ ...item, id: uniqueId('suggestion-') })),
+            suggestions: suggestions.map(listedSuggestion),
           }))
         );
       }

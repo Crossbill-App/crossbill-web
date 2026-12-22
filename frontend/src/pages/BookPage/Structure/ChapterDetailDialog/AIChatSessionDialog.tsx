@@ -49,7 +49,13 @@ export const AIChatSessionDialog = <Target,>({
   return (
     <CommonDialog open={target !== null} onClose={onClose} maxWidth="md" title={title}>
       {target !== null && (
-        <AIChatSessionContent target={target} variant={variant} onSaveNote={onSaveNote} />
+        <AIChatSessionContent
+          target={target}
+          bookId={bookId}
+          chapterId={chapterId}
+          variant={variant}
+          onSaveNote={onSaveNote}
+        />
       )}
     </CommonDialog>
   );
@@ -57,12 +63,16 @@ export const AIChatSessionDialog = <Target,>({
 
 interface AIChatSessionContentProps<Target> {
   target: Target;
+  bookId: number;
+  chapterId: number;
   variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
 }
 
 const AIChatSessionContent = <Target,>({
   target,
+  bookId,
+  chapterId,
   variant,
   onSaveNote,
 }: AIChatSessionContentProps<Target>) => {
@@ -77,7 +87,11 @@ const AIChatSessionContent = <Target,>({
     onSuccess: (started) => {
       setError(null);
       setAIChatSession(started);
-      setMessages(started.message ? [{ role: 'assistant', content: started.message }] : []);
+      setMessages(
+        started.message
+          ? [{ role: 'assistant', content: started.message, flashcardSuggestions: [] }]
+          : []
+      );
     },
     onError: () => {
       setError(t('structure.chapterDetail.aiChatSession.error'));
@@ -88,7 +102,14 @@ const AIChatSessionContent = <Target,>({
     mutation: {
       onSuccess: (data) => {
         setError(null);
-        setMessages((prev) => [...prev, { role: 'assistant', content: data.message }]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: data.message,
+            flashcardSuggestions: data.flashcard_suggestions,
+          },
+        ]);
       },
       onError: () => {
         setMessages((prev) => (prev[prev.length - 1]?.role === 'user' ? prev.slice(0, -1) : prev));
@@ -145,6 +166,8 @@ const AIChatSessionContent = <Target,>({
         onRetry={handleRetryCreate}
       />
       <AIChatMessageList
+        bookId={bookId}
+        chapterId={chapterId}
         messages={messages}
         isLoading={isSending}
         error={error}

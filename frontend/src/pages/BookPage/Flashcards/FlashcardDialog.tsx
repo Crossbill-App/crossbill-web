@@ -33,7 +33,7 @@ export type FlashcardDialogTarget =
       mode: 'suggestion';
       source: FlashcardSource;
       suggestion: FlashcardContent;
-      onSaved: () => void;
+      onSaved: (saved: FlashcardContent) => void;
     }
   | { mode: 'edit'; flashcard: EditedFlashcard };
 
@@ -131,7 +131,7 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
         if (await createFlashcard(target.source, content, origin)) {
           // The closing dialog returns focus to its opener, which onSaved may take away.
           flushSync(onClose);
-          target.onSaved();
+          target.onSaved(content);
         }
         break;
       }
