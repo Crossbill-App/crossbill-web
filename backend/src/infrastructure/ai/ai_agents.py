@@ -326,10 +326,15 @@ NOTES:
 """
 
 
+CHAPTER_TOOL_INSTRUCTIONS = (
+    f"{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"
+)
+
+
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_TOOL_INSTRUCTIONS}"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -344,7 +349,31 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
+{CHAPTER_TOOL_INSTRUCTIONS}"""
+
+
+QUIZ_DRAFTING_INSTRUCTIONS = """
+FLASHCARDS AND NOTES DURING THE QUIZ:
+- A request for flashcards or a note does NOT count toward the question total, and it is not
+  an answer to your question.
+- "That" means what you last evaluated or explained, not the question still open. Do not give
+  away the answer to an open question unless the reader asks for a flashcard or note of it.
+- After such a request, go on with the quiz in the same reply, whether or not you made
+  anything. If a question is still open, ask it again with the same number. If the reader has
+  answered it, evaluate the answer if you have not yet, and ask the next one with the next
+  number. Never skip a question. When all questions are answered, ask no more.
+- "The ones I got wrong" means the questions the reader answered incorrectly or partially
+  correctly in this conversation. If there are none, say so and make no flashcards.
+- Flashcards and notes are about the content of the chapter. Do not mention the quiz in them.
+- During the quiz this replaces what is said above about offering: offer nothing before the
+  last question is answered. After that you may offer, in words, to make flashcards of what
+  the reader missed. Do not make them along with the summary unasked.
+"""
+
+
+QUIZ_CONTINUATION_INSTRUCTIONS = (
+    f"{QUIZ_INSTRUCTIONS}{CHAPTER_TOOL_INSTRUCTIONS}{QUIZ_DRAFTING_INSTRUCTIONS}"
+)
 
 
 class SavableFlashcardSuggestion(BaseModel):
@@ -470,8 +499,12 @@ def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]
     return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 
-def get_quiz_agent() -> ChatAgent:
+def get_quiz_start_agent() -> ChatAgent:
     return _build_chat_agent(QUIZ_INSTRUCTIONS)
+
+
+def get_quiz_continuation_agent() -> ChatAgent:
+    return _build_chat_agent(QUIZ_CONTINUATION_INSTRUCTIONS, tools=_chapter_tools())
 
 
 def get_discussion_agent() -> ChatAgent:

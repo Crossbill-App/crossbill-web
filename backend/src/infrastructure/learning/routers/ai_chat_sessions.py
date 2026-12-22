@@ -141,11 +141,10 @@ async def send_ai_chat_session_message(
 ) -> SendChatMessageResponse:
     """Send a message to an AI Chat Session of any kind and return the assistant's reply.
 
-    In a discussion or a question discussion, a message that asks for
-    flashcards also gets Flashcard Suggestions. They are not stored. One made
-    from a highlight in the chapter names that highlight. A message that asks
-    for notes gets Note Suggestions in the same way, each naming the highlights
-    in the chapter it builds on.
+    A message that asks for flashcards also gets Flashcard Suggestions. They
+    are not stored. One made from a highlight in the chapter names that
+    highlight. A message that asks for notes gets Note Suggestions in the same
+    way, each naming the highlights in the chapter it builds on.
 
     \f
     Raises:

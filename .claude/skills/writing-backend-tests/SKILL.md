@@ -52,7 +52,7 @@ pytest's `monkeypatch`:
 - `FakeEmbeddingClient` returns fixed vectors and records `calls`.
 - `FakeChapterContent` + `StubFileRepository` (the `chapter_content` fixture): set `.text`.
 - `FakeAgent` (`tests/ai_helpers.py`) stands in for the pydantic-ai agents via the
-  `digest_agent`/`quiz_agent`/`chat_agent`/`flashcard_agent` fixtures.
+  `digest_agent`/`quiz_start_agent`/`quiz_continuation_agent` and similar fixtures.
 - `ScriptedModel` (the `scripted_model` fixture) runs the real agents, tools included, and
   answers their model requests with the `responses` you set. Use it for what a tool does.
 
