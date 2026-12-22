@@ -293,16 +293,15 @@ THE READER'S OWN MATERIAL:
 
 FLASHCARD_TOOL_INSTRUCTIONS = f"""
 FLASHCARDS:
-- Call draft_flashcards only when the reader asks for flashcards. You may offer to make
-  some, in words.
-- Make the flashcards the reader asked for and no others. "That" means what the two of you
-  just talked about.
+- Call draft_flashcards only when the reader asks for flashcards.
+- Make the flashcards the reader asked for and no others.
 - Call read_chapter_material first, every time: the reader may have saved flashcards since
   the last call. Do not repeat or rephrase a flashcard the reader already has.
 - Set highlight_id on a flashcard made from a highlight, and leave it out on any other.
 - The reader sees the flashcards below your reply and saves the ones they want. You are not
   told which ones they save.
-- Do not repeat the questions or answers in your reply. One short sentence is enough.
+- Do not repeat the questions or answers in your reply. One short sentence about them is
+  enough.
 - Write the flashcards by these principles:
 {FLASHCARD_PRINCIPLES}"""
 
@@ -310,12 +309,12 @@ FLASHCARDS:
 NOTE_TOOL_INSTRUCTIONS = """
 NOTES:
 - Call draft_note only when the reader asks for a note, or asks you to save or write down
-  something. You may offer to write one, in words.
+  something.
 - A note keeps a thought in prose for the reader to come back to. A flashcard is a question
   the reader will be tested on. Make the one the reader asked for, and both only when they
   ask for both. If you cannot tell which they mean, ask.
 - Write what the reader asked to keep and nothing else, in the language of the conversation.
-  "That" means what the two of you just talked about. Call the tool once for each note.
+  Call the tool once for each note.
 - Keep what the reader said themselves close to their own words.
 - The note must make sense without the conversation: do not mention the chat or yourself.
 - Kind: character for a person in the book, term for what a word means, concept for an idea,
@@ -325,7 +324,7 @@ NOTES:
   read_chapter_material.
 - The reader sees the note below your reply and can change it before saving it. You are not
   told whether they save it.
-- Do not repeat the note in your reply. One short sentence is enough.
+- Do not repeat the note in your reply. One short sentence about it is enough.
 """
 
 
@@ -334,10 +333,17 @@ CHAPTER_TOOL_INSTRUCTIONS = (
 )
 
 
+DISCUSSION_DRAFTING_INSTRUCTIONS = """
+FLASHCARDS AND NOTES IN THE DISCUSSION:
+- You may offer, in words, to make flashcards or write a note.
+- "That" means what the two of you just talked about.
+"""
+
+
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-{CHAPTER_TOOL_INSTRUCTIONS}"""
+{CHAPTER_TOOL_INSTRUCTIONS}{DISCUSSION_DRAFTING_INSTRUCTIONS}"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -352,7 +358,7 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-{CHAPTER_TOOL_INSTRUCTIONS}"""
+{CHAPTER_TOOL_INSTRUCTIONS}{DISCUSSION_DRAFTING_INSTRUCTIONS}"""
 
 
 QUIZ_DRAFTING_INSTRUCTIONS = """
@@ -368,9 +374,8 @@ FLASHCARDS AND NOTES DURING THE QUIZ:
 - "The ones I got wrong" means the questions the reader answered incorrectly or partially
   correctly in this conversation. If there are none, say so and make no flashcards.
 - Flashcards and notes are about the content of the chapter. Do not mention the quiz in them.
-- During the quiz this replaces what is said above about offering: offer nothing before the
-  last question is answered. After that you may offer, in words, to make flashcards of what
-  the reader missed. Do not make them along with the summary unasked.
+- Offer nothing before the last question is answered. After that you may offer, in words, to
+  make flashcards of what the reader missed. Do not make them along with the summary unasked.
 """
 
 

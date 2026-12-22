@@ -153,6 +153,49 @@ async def test_each_kind_is_answered_by_its_own_agent(
     )
 
 
+DISCUSSION_RULES = {
+    "You may offer, in words, to make flashcards or write a note.",
+    '"That" means what the two of you just talked about.',
+}
+QUIZ_RULES = {
+    "Offer nothing before the last question is answered.",
+    '"That" means what you last evaluated or explained, not the question still open.',
+}
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected_rules"),
+    [
+        (AIChatSessionKind.DISCUSSION, DISCUSSION_RULES),
+        (AIChatSessionKind.QUESTION_DISCUSSION, DISCUSSION_RULES),
+        (AIChatSessionKind.QUIZ, QUIZ_RULES),
+    ],
+)
+async def test_each_kind_is_told_only_its_own_rules_on_offering_and_on_that(
+    kind: AIChatSessionKind,
+    expected_rules: set[str],
+    client: AsyncClient,
+    ai_enabled: None,
+    db_session: AsyncSession,
+    test_user: User,
+    test_chapter: Chapter,
+    scripted_model: ScriptedModel,
+) -> None:
+    ai_chat_session = await stored_ai_chat_session(db_session, test_chapter, kind, test_user.id)
+    scripted_model.responses = [text_response("A gate is a way in.")]
+
+    response = await send(client, ai_chat_session.id, "What is a gate?")
+
+    assert response.status_code == 200, response.text
+    [agent_info] = scripted_model.received_agent_infos
+    instructions = " ".join((agent_info.instructions or "").split())
+    assert {rule for rule in DISCUSSION_RULES | QUIZ_RULES if rule in instructions} == (
+        expected_rules
+    )
+    assert instructions.lower().count("you may offer") == 1
+    assert instructions.count('"That" means') == 1
+
+
 async def test_another_users_ai_chat_session_is_not_found(
     client: AsyncClient,
     ai_enabled: None,
