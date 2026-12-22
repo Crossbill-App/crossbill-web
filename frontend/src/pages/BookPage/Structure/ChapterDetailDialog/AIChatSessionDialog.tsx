@@ -188,8 +188,6 @@ const AIChatSessionContent = <Target,>({
         bookId={bookId}
         chapter={chapter}
         messages={messages}
-        isLoading={isSending}
-        error={error}
         onSaveNote={onSaveNote}
         lead={
           aiChatSession?.answeredQuestion && (

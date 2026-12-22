@@ -486,3 +486,91 @@ test.each([
     expect(new Set((await frames).map((frame) => frame.belowInput))).toEqual(new Set([belowInput]));
   }
 });
+
+const viewOf = (dialog: Locator) => dialog.element().querySelector('.MuiDialogContent-root')!;
+
+const spaceAround = (shown: Locator, dialog: Locator) => {
+  const [box, view] = [boxOf(shown), viewOf(dialog).getBoundingClientRect()];
+  return { above: box.top - view.top, below: view.bottom - box.bottom };
+};
+
+const expectShownToItsEnd = async (last: Locator, dialog: Locator) => {
+  await expect.element(last).toBeVisible();
+  await expect.poll(() => spaceAround(last, dialog).below).toBeGreaterThan(20);
+};
+
+const expectShownFromItsBeginning = async (first: Locator, dialog: Locator) => {
+  await expect.element(first).toBeVisible();
+  await expect.poll(() => Math.abs(spaceAround(first, dialog).above - 30)).toBeLessThan(30);
+};
+
+/** A chat that already scrolls and gets `reply` next. */
+const discussAtLength = async (reply: Partial<SendChatMessageResponse> = {}) => {
+  const chat = await discuss(aReply({ message: LONG_MESSAGE }), aReply(reply));
+  await expectShownFromItsBeginning(chat.discussion.getByText('Line 0'), chat.discussion);
+  return chat;
+};
+
+test('a new reply is scrolled into view with its suggestions, which then expand in place', async () => {
+  const { discussion, card, noteCard, send } = await discussAtLength({
+    flashcard_suggestions: [GATE, FENCE],
+    note_suggestions: [FENCE_NOTE],
+  });
+
+  await send('And more');
+
+  await expectShownToItsEnd(noteCard(FENCE_NOTE), discussion);
+  expect(spaceAround(discussion.getByText('Here you go'), discussion).above).toBeGreaterThan(0);
+
+  const { scrollTop } = viewOf(discussion);
+  const frames = framesUntilStill(() => ({
+    scrollTop: viewOf(discussion).scrollTop,
+    cardHeight: boxOf(card(GATE)).height,
+  }));
+  await userEvent.click(card(GATE).getByRole('button', { name: GATE.question }));
+  const moved = (await frames).map((frame) => Math.abs(frame.scrollTop - scrollTop));
+  expect(Math.max(...moved)).toBeLessThan(5);
+});
+
+test('a sent message and the wait for its answer are shown, then a tall answer from its beginning', async () => {
+  const { discussion } = await discussAtLength({
+    message: LONG_MESSAGE.replace(/Line/g, 'Verse'),
+    flashcard_suggestions: [GATE],
+  });
+  const hold = aHold();
+  worker.use(
+    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', () =>
+      hold.released.then(() => undefined)
+    )
+  );
+
+  const frames = framesUntilStill(() => viewOf(discussion).scrollTop);
+  await userEvent.fill(discussion.getByRole('textbox'), 'And more');
+  await userEvent.keyboard('{Enter}');
+  await frames;
+
+  await expectShownToItsEnd(discussion.getByRole('progressbar'), discussion);
+  expect(spaceAround(discussion.getByText('And more'), discussion).above).toBeGreaterThan(0);
+
+  const growth = framesUntilStill(() => viewOf(discussion).scrollHeight);
+  hold.release();
+  await growth;
+
+  await expectShownFromItsBeginning(discussion.getByText('Verse 0'), discussion);
+});
+
+test('a user who scrolls while a reply appears is left where they are', async () => {
+  const { discussion, card, send } = await discussAtLength({
+    flashcard_suggestions: [GATE, FENCE, FIELD],
+  });
+  const view = viewOf(discussion);
+
+  const sent = send('And more');
+  while (card(FIELD).elements().length === 0) await afterFrames(1);
+  view.dispatchEvent(new WheelEvent('wheel'));
+  view.scrollTop = 100;
+  await framesUntilStill(() => view.scrollHeight);
+  await sent;
+
+  expect(view.scrollTop).toBe(100);
+});
