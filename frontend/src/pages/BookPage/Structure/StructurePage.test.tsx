@@ -6,6 +6,7 @@ import { aDigestMatch, aHighlightMatch, aNoteMatch } from '@tests/fixtures/searc
 import {
   expectQuestionEditedInTab,
   expectSuggestionAccepted,
+  expectSuggestionSavedFromDialog,
   openFlashcardsTab,
   saveFlashcardDialog,
   suggestFlashcards,
@@ -893,6 +894,28 @@ test('a chapter with no digest suggests flashcards, and an accepted one is saved
   await expectSuggestionAccepted(screen, 'What does attention filter?');
   expect(api.state.book.book_flashcards?.map((flashcard) => flashcard.origin)).toEqual([
     'generated',
+  ]);
+});
+
+test('an edited suggestion for a chapter is saved as manual, under that chapter', async () => {
+  const api = suggestingForTheChapter({
+    terms: [aSuggestion('What does attention filter?')],
+    ideas: [],
+  });
+
+  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
+  await expectSuggestionSavedFromDialog(
+    screen,
+    { question: 'What does attention filter?', answer: 'Yes.' },
+    { answer: 'Noise.' }
+  );
+  expect(api.state.book.book_flashcards).toMatchObject([
+    {
+      question: 'What does attention filter?',
+      answer: 'Noise.',
+      chapter_id: 10,
+      origin: 'manual',
+    },
   ]);
 });
 

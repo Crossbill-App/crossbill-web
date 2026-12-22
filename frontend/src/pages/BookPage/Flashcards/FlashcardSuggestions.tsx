@@ -54,6 +54,7 @@ const passFocusOn = (container: HTMLElement) => {
 
 interface SuggestionActions {
   onAcceptSuggestion: (suggestion: ListedSuggestion) => void;
+  onEditSuggestion: (suggestion: ListedSuggestion) => void;
   onRejectSuggestion: (id: string) => void;
 }
 
@@ -61,7 +62,12 @@ interface SuggestionListProps extends SuggestionActions {
   group: SuggestionGroup;
 }
 
-const SuggestionList = ({ group, onAcceptSuggestion, onRejectSuggestion }: SuggestionListProps) => {
+const SuggestionList = ({
+  group,
+  onAcceptSuggestion,
+  onEditSuggestion,
+  onRejectSuggestion,
+}: SuggestionListProps) => {
   const { t } = useTranslation();
   const headingId = useId();
 
@@ -80,6 +86,7 @@ const SuggestionList = ({ group, onAcceptSuggestion, onRejectSuggestion }: Sugge
                 question={suggestion.question}
                 answer={suggestion.answer}
                 onAccept={() => onAcceptSuggestion(suggestion)}
+                onEdit={() => onEditSuggestion(suggestion)}
                 onReject={() => onRejectSuggestion(suggestion.id)}
               />
             </FadeOnExit>
@@ -99,6 +106,7 @@ export const FlashcardSuggestions = ({
   groups,
   isLoading,
   onAcceptSuggestion,
+  onEditSuggestion,
   onRejectSuggestion,
 }: FlashcardSuggestionsProps) => {
   const { t } = useTranslation();
@@ -132,6 +140,7 @@ export const FlashcardSuggestions = ({
                       <SuggestionList
                         group={group}
                         onAcceptSuggestion={onAcceptSuggestion}
+                        onEditSuggestion={onEditSuggestion}
                         onRejectSuggestion={onRejectSuggestion}
                       />
                     </FadeOnExit>

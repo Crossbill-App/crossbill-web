@@ -47,6 +47,14 @@ export const FlashcardSection = ({
     if (await createFlashcard(source, { question, answer }, 'generated')) suggestionSaved(id);
   };
 
+  const handleEditSuggestion = (suggestion: ListedSuggestion) =>
+    setDialogTarget({
+      mode: 'suggestion',
+      source,
+      suggestion,
+      onSaved: () => suggestionSaved(suggestion.id),
+    });
+
   return (
     <Box>
       {flashcards.length === 0 ? (
@@ -94,6 +102,7 @@ export const FlashcardSection = ({
           groups={groups}
           isLoading={isLoading}
           onAcceptSuggestion={(suggestion) => void handleAcceptSuggestion(suggestion)}
+          onEditSuggestion={handleEditSuggestion}
           onRejectSuggestion={rejectSuggestion}
         />
       </AIFeature>

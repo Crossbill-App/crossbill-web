@@ -21,8 +21,9 @@ note you made it from.
 ### AI suggestions
 
 You can ask the AI to **suggest flashcards** for a highlight or a chapter. You
-go through the suggestions one at a time and accept or reject each. Crossbill
-saves only the cards you accept.
+go through the suggestions one at a time and accept, edit or reject each.
+Editing lets you change the question and answer first. Crossbill saves a
+flashcard only when you accept a suggestion or save it after editing.
 
 AI suggestions need an AI provider. See [Chapter digests](../chapter-digests/).
 
