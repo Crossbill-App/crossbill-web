@@ -4,11 +4,12 @@ import { aNoteMatch } from '@tests/fixtures/search';
 import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
   expectQuestionEditedInTab,
+  expectSuggestionSavedFromDialog,
   openFlashcardsTab,
   saveFlashcardDialog,
 } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { settingsWithEmbeddings } from '@tests/msw/auth';
+import { settingsWithAi, settingsWithEmbeddings } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
 import { globalSearchApi } from '@tests/msw/searchApi';
 import { worker } from '@tests/msw/worker';
@@ -225,6 +226,30 @@ test("editing a flashcard from a note's dialog updates it there", async () => {
 
   const screen = await renderApp({ path: '/book/1/notes?noteId=100' });
   await expectQuestionEditedInTab(screen, 'Who designed it?', 'Who first programmed it?');
+});
+
+test('an edited suggestion for a note is saved as manual, under that note', async () => {
+  const api = bookApi({
+    book: aBookDetails(),
+    notes: [aNote({ id: 100, title: 'Analytical Engine' })],
+  });
+  worker.use(
+    settingsWithAi(true),
+    http.get('/api/v1/notes/:noteId/flashcard_suggestions', () =>
+      HttpResponse.json({ items: [{ question: 'Who designed it?', answer: 'Babbage.' }] })
+    ),
+    ...api.handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/notes?noteId=100' });
+  await expectSuggestionSavedFromDialog(
+    screen,
+    { question: 'Who designed it?', answer: 'Babbage.' },
+    { question: 'Who designed the engine?' }
+  );
+  expect(api.state.notes[0].flashcards).toMatchObject([
+    { question: 'Who designed the engine?', answer: 'Babbage.', note_id: 100, origin: 'manual' },
+  ]);
 });
 
 test('a book with no notes says so, and offers nothing to search or clear', async () => {

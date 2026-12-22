@@ -9,6 +9,8 @@ interface FlashcardText {
   answer?: string;
 }
 
+type SuggestedText = Required<FlashcardText>;
+
 export const openFlashcardsTab = async (screen: Screen) => {
   await userEvent.click(screen.getByRole('tab', { name: /^Flashcards/ }));
   return screen.getByRole('tabpanel');
@@ -62,4 +64,31 @@ export const expectSuggestionAccepted = async (screen: Screen, question: string)
     .element(panel.getByRole('button', { name: 'Accept suggestion' }))
     .not.toBeInTheDocument();
   await expect.element(panel.getByRole('button', { name: question })).toBeVisible();
+};
+
+/** Opens the first suggestion in the dialog and expects it to hold the suggestion's text. */
+export const openFirstSuggestion = async (screen: Screen, { question, answer }: SuggestedText) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Edit suggestion' }).first());
+  const dialog = screen.getByRole('dialog', { name: 'New flashcard' });
+  await expect.element(dialog.getByRole('textbox', { name: 'Question' })).toHaveValue(question);
+  await expect.element(dialog.getByRole('textbox', { name: 'Answer' })).toHaveValue(answer);
+  return dialog;
+};
+
+/** Expects the tab to hold exactly one suggestion. */
+export const expectSuggestionSavedFromDialog = async (
+  screen: Screen,
+  suggestion: SuggestedText,
+  changes: FlashcardText
+) => {
+  const panel = await suggestFlashcards(screen);
+  await openFirstSuggestion(screen, suggestion);
+  await saveFlashcardDialog(screen, 'New flashcard', changes);
+
+  await expect
+    .element(panel.getByRole('button', { name: 'Edit suggestion' }))
+    .not.toBeInTheDocument();
+  await expect
+    .element(panel.getByRole('button', { name: changes.question ?? suggestion.question }))
+    .toBeVisible();
 };

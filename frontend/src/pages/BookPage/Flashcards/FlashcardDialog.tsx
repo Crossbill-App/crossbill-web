@@ -10,6 +10,8 @@ import { HighlightContent, HighlightQuote } from '@/pages/BookPage/common/Highli
 import { NoteContent } from '@/pages/BookPage/Notes/NoteCard.tsx';
 import { DeleteIcon } from '@/theme/Icons.tsx';
 import { Box, Button } from '@mui/material';
+import { isEqual, pick } from 'lodash';
+import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
@@ -26,7 +28,14 @@ interface EditedFlashcard extends Flashcard {
 }
 
 export type FlashcardDialogTarget =
-  { mode: 'create'; source: FlashcardSource } | { mode: 'edit'; flashcard: EditedFlashcard };
+  | { mode: 'create'; source: FlashcardSource }
+  | {
+      mode: 'suggestion';
+      source: FlashcardSource;
+      suggestion: FlashcardContent;
+      onSaved: () => void;
+    }
+  | { mode: 'edit'; flashcard: EditedFlashcard };
 
 interface FlashcardDialogProps {
   bookId: number;
@@ -48,6 +57,22 @@ const required = (message: string) => (value: string) => value.trim().length > 0
 const linkedNoteId = (target: FlashcardDialogTarget) =>
   target.mode === 'edit' ? (target.flashcard.note_id ?? undefined) : sourceNoteId(target.source);
 
+const initialContent = (target: FlashcardDialogTarget): FlashcardContent => {
+  switch (target.mode) {
+    case 'create':
+      return { question: '', answer: '' };
+    case 'suggestion':
+      return pick(target.suggestion, 'question', 'answer');
+    case 'edit':
+      return pick(target.flashcard, 'question', 'answer');
+  }
+};
+
+const trimmed = ({ question, answer }: FlashcardContent): FlashcardContent => ({
+  question: question.trim(),
+  answer: answer.trim(),
+});
+
 const LinkedNote = ({ noteId }: { noteId: number }) => {
   const { data: note } = useGetNoteSuspense(noteId);
   return <NoteContent note={note} />;
@@ -68,7 +93,7 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
     formState: { isDirty, isValid },
   } = useForm<FlashcardContent>({
     mode: 'onChange',
-    defaultValues: { question: editing?.question ?? '', answer: editing?.answer ?? '' },
+    defaultValues: initialContent(target),
   });
 
   const { createFlashcard, isPending: isCreating } = useCreateFlashcard(bookId);
@@ -92,21 +117,36 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
     },
   });
 
+  const isWorthSaving = isDirty || target.mode === 'suggestion';
   const isSaving = isCreating || updateMutation.isPending || isDeleting;
 
   const onSubmit = async (values: FlashcardContent) => {
-    const content = { question: values.question.trim(), answer: values.answer.trim() };
-    if (target.mode === 'edit') {
-      updateMutation.mutate({ flashcardId: target.flashcard.id, data: content });
-    } else if (await createFlashcard(target.source, content)) {
-      onClose();
+    const content = trimmed(values);
+    switch (target.mode) {
+      case 'create':
+        if (await createFlashcard(target.source, content)) onClose();
+        break;
+      case 'suggestion': {
+        const origin = isEqual(content, trimmed(target.suggestion)) ? 'generated' : 'manual';
+        if (await createFlashcard(target.source, content, origin)) {
+          // The closing dialog returns focus to its opener, which onSaved may take away.
+          flushSync(onClose);
+          target.onSaved();
+        }
+        break;
+      }
+      case 'edit':
+        updateMutation.mutate({ flashcardId: target.flashcard.id, data: content });
+        break;
     }
   };
 
   return (
     <CommonDialog
       open
-      onClose={onClose}
+      onClose={() => {
+        if (!isSaving) onClose();
+      }}
       title={editing ? t('flashcards.actions.edit') : t('flashcards.actions.new')}
       maxWidth="md"
       isLoading={isSaving}
@@ -129,7 +169,7 @@ export const FlashcardDialog = ({ bookId, target, onClose, onDeleted }: Flashcar
           <Button
             variant="contained"
             onClick={handleSubmit(onSubmit)}
-            disabled={!isDirty || !isValid || isSaving}
+            disabled={!isWorthSaving || !isValid || isSaving}
           >
             {isSaving ? t('common.status.saving') : t('common.actions.save')}
           </Button>

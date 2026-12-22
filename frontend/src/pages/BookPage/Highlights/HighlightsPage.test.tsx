@@ -4,6 +4,8 @@ import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
   expectQuestionEditedInTab,
   expectSuggestionAccepted,
+  expectSuggestionSavedFromDialog,
+  openFirstSuggestion,
   openFlashcardsTab,
   saveFlashcardDialog,
   suggestFlashcards,
@@ -592,14 +594,20 @@ test("editing a flashcard from a highlight's dialog updates it there", async () 
   await expectQuestionEditedInTab(screen, 'What is attention?', 'What does attention do?');
 });
 
-const openHighlightSuggesting = (questions: string[]) => {
+const suggestingForTheHighlight = (questions: string[]) => {
+  const api = bookApi({ book: aBookWithTwoHighlights() });
   worker.use(
     settingsWithAi(true),
     http.get('/api/v1/highlights/:highlightId/flashcard_suggestions', () =>
       HttpResponse.json({ items: questions.map((question) => ({ question, answer: 'Yes.' })) })
     ),
-    ...bookApi({ book: aBookWithTwoHighlights() }).handlers
+    ...api.handlers
   );
+  return api;
+};
+
+const openHighlightSuggesting = (questions: string[]) => {
+  suggestingForTheHighlight(questions);
   return renderApp({ path: '/book/1/highlights?highlightId=301' });
 };
 
@@ -651,6 +659,106 @@ test('rejecting the last suggested flashcard offers new suggestions again', asyn
 
   await expect.poll(() => suggestion.isConnected).toBe(false);
   await expect.element(panel.getByRole('button', { name: 'Suggest flashcards' })).toBeVisible();
+});
+
+test.for([
+  { edit: 'an unchanged', changes: {}, origin: 'generated' },
+  { edit: 'an edited', changes: { question: 'What is a map?' }, origin: 'manual' },
+])(
+  '$edit suggestion for a highlight is saved from the dialog as $origin',
+  async ({ changes, origin }) => {
+    const api = suggestingForTheHighlight(['Is it a map?']);
+    const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+
+    await expectSuggestionSavedFromDialog(
+      screen,
+      { question: 'Is it a map?', answer: 'Yes.' },
+      changes
+    );
+
+    const flashcards = api.state.book.chapters
+      .flatMap((chapter) => chapter.highlights)
+      .flatMap((highlight) => highlight.flashcards);
+    expect(flashcards).toMatchObject([
+      { question: 'Is it a map?', answer: 'Yes.', ...changes, highlight_id: 301, origin },
+    ]);
+  }
+);
+
+test('cancelling the edit of a suggested flashcard leaves the suggestion as it was', async () => {
+  const screen = await openHighlightSuggesting(['Is it a map?']);
+  const panel = await suggestFlashcards(screen);
+  const dialog = await openFirstSuggestion(screen, { question: 'Is it a map?', answer: 'Yes.' });
+  await userEvent.fill(dialog.getByRole('textbox', { name: 'Question' }), 'What is a map?');
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(panel.getByRole('button', { name: 'Is it a map?' })).toBeVisible();
+  await expect.element(panel.getByRole('button', { name: 'Edit suggestion' })).toHaveFocus();
+});
+
+test('a suggested flashcard that fails to save stays open and on the list', async () => {
+  const screen = await openHighlightSuggesting(['Is it a map?']);
+  worker.use(
+    http.post('/api/v1/highlights/:highlightId/flashcards', () =>
+      HttpResponse.json({ detail: 'Database is on fire' }, { status: 500 })
+    )
+  );
+  const panel = await suggestFlashcards(screen);
+  const dialog = await openFirstSuggestion(screen, { question: 'Is it a map?', answer: 'Yes.' });
+  await userEvent.fill(dialog.getByRole('textbox', { name: 'Question' }), 'What is a map?');
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect
+    .element(dialog.getByRole('textbox', { name: 'Question' }))
+    .toHaveValue('What is a map?');
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+  await expect.element(panel.getByRole('button', { name: 'Is it a map?' })).toBeVisible();
+});
+
+test('the dialog cannot be dismissed while a suggested flashcard is being saved', async () => {
+  const hold = aHold();
+  const screen = await openHighlightSuggesting(['Is it a map?']);
+  worker.use(
+    http.post('/api/v1/highlights/:highlightId/flashcards', async () => {
+      await hold.released;
+      return HttpResponse.json({ detail: 'Database is on fire' }, { status: 500 });
+    })
+  );
+  await suggestFlashcards(screen);
+  const dialog = await openFirstSuggestion(screen, { question: 'Is it a map?', answer: 'Yes.' });
+  await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await expect.element(dialog.getByRole('button', { name: 'Saving...' })).toBeVisible();
+
+  const backdrop = dialog.element().parentElement!;
+  await userEvent.click(backdrop, { position: { x: 5, y: 5 } });
+  hold.release();
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect.element(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+});
+
+test('the keyboard can edit and save one suggested flashcard after another', async () => {
+  const screen = await openHighlightSuggesting(['Is it a map?', 'Is it a road?']);
+  const panel = await suggestFlashcards(screen);
+  const editButtons = panel.getByRole('button', { name: 'Edit suggestion' });
+  await openFirstSuggestion(screen, { question: 'Is it a map?', answer: 'Yes.' });
+
+  await saveFlashcardDialog(screen, 'New flashcard', {});
+
+  await expect.poll(() => editButtons.elements()).toHaveLength(1);
+  await expect.element(editButtons).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect
+    .element(
+      screen
+        .getByRole('dialog', { name: 'New flashcard' })
+        .getByRole('textbox', { name: 'Question' })
+    )
+    .toHaveValue('Is it a road?');
 });
 
 test('a book with no highlights says so, and offers nothing to search, sort or clear', async () => {
