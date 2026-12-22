@@ -3551,7 +3551,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {
@@ -11362,13 +11362,23 @@
           "message": {
             "type": "string",
             "title": "Message"
+          },
+          "flashcard_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/FlashcardSuggestionItem"
+            },
+            "type": "array",
+            "title": "Flashcard Suggestions",
+            "description": "Not stored; empty unless the message asked for flashcards"
           }
         },
         "type": "object",
         "required": [
-          "message"
+          "message",
+          "flashcard_suggestions"
         ],
-        "title": "SendChatMessageResponse"
+        "title": "SendChatMessageResponse",
+        "description": "The assistant's reply, with the flashcards it suggested because the user asked for them."
       },
       "StandardPageRange": {
         "properties": {

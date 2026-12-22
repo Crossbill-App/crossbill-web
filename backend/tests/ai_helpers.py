@@ -4,14 +4,23 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
-from pydantic_ai import ModelMessage
-from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai import ModelMessage, RequestUsage, UsageLimits
+from pydantic_ai.messages import (
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import AIChatSession as AIChatSessionModel
 
 FAKE_MODEL_NAME = "fake-model"
+SCRIPTED_INPUT_TOKENS = 10
+SCRIPTED_OUTPUT_TOKENS = 2
 
 
 class FakeRunResult:
@@ -47,7 +56,12 @@ class FakeAgent:
         self.received_histories: list[list[ModelMessage]] = []
 
     async def run(
-        self, prompt: str, *, message_history: Sequence[ModelMessage] | None = None
+        self,
+        prompt: str,
+        *,
+        message_history: Sequence[ModelMessage] | None = None,
+        deps: object = None,
+        usage_limits: UsageLimits | None = None,
     ) -> FakeRunResult:
         history = list(message_history or [])
         output = self.outputs[min(len(self.received_prompts), len(self.outputs) - 1)]
@@ -56,6 +70,39 @@ class FakeAgent:
         if isinstance(output, BaseException):
             raise output
         return FakeRunResult(prompt, output, history)
+
+
+class ScriptedModel:
+    """The provider behind the real agents: answers each model request from a script.
+
+    Request n is answered with ``responses[n]``, and the last response keeps
+    answering once they run out. An exception as a response is raised instead.
+    """
+
+    def __init__(self) -> None:
+        self.responses: list[ModelResponse | Exception] = []
+        self.received_conversations: list[list[ModelMessage]] = []
+        self.model = FunctionModel(self._answer, model_name=FAKE_MODEL_NAME)
+
+    async def _answer(self, messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        response = self.responses[min(len(self.received_conversations), len(self.responses) - 1)]
+        self.received_conversations.append(list(messages))
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def text_response(text: str) -> ModelResponse:
+    return _scripted_response(TextPart(content=text))
+
+
+def tool_call_response(tool_name: str, **arguments: object) -> ModelResponse:
+    return _scripted_response(ToolCallPart(tool_name=tool_name, args=arguments))
+
+
+def _scripted_response(part: TextPart | ToolCallPart) -> ModelResponse:
+    usage = RequestUsage(input_tokens=SCRIPTED_INPUT_TOKENS, output_tokens=SCRIPTED_OUTPUT_TOKENS)
+    return ModelResponse(parts=[part], usage=usage)
 
 
 def user_prompts(messages: Sequence[ModelMessage]) -> list[str]:

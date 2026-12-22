@@ -92,7 +92,7 @@ from src.models import (
 from src.models import (
     HighlightLabel as HighlightLabelModel,
 )
-from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
+from tests.ai_helpers import FakeAgent, ScriptedModel, digest_output, flashcard_output
 from tests.fakes import (
     Breaks,
     FakeChapterContent,
@@ -884,6 +884,14 @@ def chapter_content(client: AsyncClient) -> Iterator[FakeChapterContent]:
     yield text
     container.shared.book_opener.reset_last_overriding()
     container.shared.file_repository.reset_last_overriding()
+
+
+@pytest.fixture
+def scripted_model(monkeypatch: pytest.MonkeyPatch) -> ScriptedModel:
+    """The model every real agent asks, for tests of the tools and what they return."""
+    scripted = ScriptedModel()
+    monkeypatch.setattr("src.infrastructure.ai.ai_agents.get_ai_model", lambda: scripted.model)
+    return scripted
 
 
 @pytest.fixture

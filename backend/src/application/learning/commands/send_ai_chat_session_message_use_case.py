@@ -6,6 +6,7 @@ from src.application.learning.protocols.ai_chat_session_repository import (
     AIChatSessionRepositoryProtocol,
 )
 from src.application.learning.protocols.ai_chat_session_service import (
+    AIChatSessionReply,
     AIChatSessionServiceProtocol,
 )
 from src.domain.common.value_objects.ids import AIChatSessionId, UserId
@@ -22,7 +23,9 @@ class SendAIChatSessionMessageUseCase:
         self.ai_chat_session_repo = ai_chat_session_repository
         self.ai_chat_session_service = ai_chat_session_service
 
-    async def send(self, ai_chat_session_id: int, user_message: str, user_id: int) -> str:
+    async def send(
+        self, ai_chat_session_id: int, user_message: str, user_id: int
+    ) -> AIChatSessionReply:
         """Send a message to an AI Chat Session and return the assistant's reply."""
         ai_chat_session_id_vo = AIChatSessionId(ai_chat_session_id)
         user_id_vo = UserId(user_id)
@@ -36,11 +39,11 @@ class SendAIChatSessionMessageUseCase:
             entity_type="chapter",
             entity_id=ai_chat_session.chapter_id.value,
         )
-        ai_response, updated_history = await self.ai_chat_session_service.continue_ai_chat_session(
+        reply = await self.ai_chat_session_service.continue_ai_chat_session(
             ai_chat_session.kind, user_message, ai_chat_session.message_history, usage_context
         )
         await self.ai_chat_session_repo.update_message_history(
-            ai_chat_session_id_vo, updated_history
+            ai_chat_session_id_vo, reply.message_history
         )
 
         logger.info(
@@ -49,4 +52,4 @@ class SendAIChatSessionMessageUseCase:
             kind=ai_chat_session.kind.value,
         )
 
-        return ai_response
+        return reply
