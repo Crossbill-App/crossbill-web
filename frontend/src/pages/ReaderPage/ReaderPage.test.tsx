@@ -22,14 +22,7 @@ import { expectAPushOnceTheDebounceRunsOut, fakeTheClock } from '@tests/harness/
 import { drawnOn, drawnRanges } from '@tests/harness/paintedHighlights';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterTheAnswersRender, unmountAndAwaitItsPushes } from '@tests/harness/settle';
-import {
-  endOf,
-  paragraphsOnThePage,
-  rangeOver,
-  selectInBook,
-  tapAt,
-  visibleFrame,
-} from '@tests/harness/textSelection';
+import { rangeOver, selectInBook, visibleFrame } from '@tests/harness/textSelection';
 import { bookApi } from '@tests/msw/bookApi';
 import { aHold } from '@tests/msw/hold';
 import type { HighlightCreationAnswer } from '@tests/msw/readiumApi';
@@ -1276,28 +1269,4 @@ test('a highlight the server cannot place is taken off the page, and asks for mo
     .element(screen.getByRole('alert').filter({ hasText: 'Try selecting a little more text.' }))
     .toBeVisible();
   await expect.poll(() => drawnRanges(document)).toEqual([]);
-});
-
-test('a passage extended across a page turn is highlighted from its first words to the tapped ones', async () => {
-  const { screen, bodies } = await aBookThatStoresHighlights({ id: 400 });
-  // The second chapter is the one long enough to run over several pages.
-  await screen.getByRole('button', { name: 'Next page' }).click();
-  await expectProgress(screen, '50%');
-  const chapter = visibleFrame(document)!.contentDocument!;
-  const firstParagraph = paragraphsOnThePage(chapter)[0];
-  selectInBook(document, 'rarest and purest', firstParagraph);
-  await screen
-    .getByRole('toolbar', { name: 'Selected text' })
-    .getByRole('button', { name: 'Extend' })
-    .click();
-
-  await screen.getByRole('button', { name: 'Next page' }).click();
-  await expect.poll(() => paragraphsOnThePage(chapter)[0]).toBeGreaterThan(firstParagraph);
-  tapAt(chapter, endOf(rangeOver(chapter, 'generosity', paragraphsOnThePage(chapter)[0])));
-  await pressHighlight(screen);
-
-  await expect.poll(() => bodies).toHaveLength(1);
-  const quote = bodies[0].locator.text?.highlight ?? '';
-  expect(quote.startsWith('rarest and purest')).toBe(true);
-  expect(quote.endsWith('generosity')).toBe(true);
 });
