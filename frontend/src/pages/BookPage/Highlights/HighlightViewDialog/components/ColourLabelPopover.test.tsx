@@ -17,6 +17,8 @@ import {
 } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { highlightLabelApi } from '@tests/msw/highlightLabelApi';
+import { worker } from '@tests/msw/worker';
+import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
@@ -107,6 +109,31 @@ test('choosing another colour moves only the highlight it was opened on', async 
   // The colour alone: the server keeps the drawing style the highlight has.
   expect(colourChanges[0].body).toEqual({ color: 'red' });
   expect(relabels).toHaveLength(0);
+});
+
+test('a colour change that landed is marked saved', async () => {
+  aReaderOfTwoYellowHighlights();
+
+  await openTheColourLabelPopover();
+  await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
+
+  await expect.element(page.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('a colour change that failed is reported and not marked saved', async () => {
+  aReaderOfTwoYellowHighlights();
+  worker.use(
+    http.patch(
+      '/api/v1/books/:bookId/highlights/:highlightId/color',
+      () => new HttpResponse(null, { status: 500 })
+    )
+  );
+
+  await openTheColourLabelPopover();
+  await userEvent.click(colourSection().getByRole('button', { name: 'Red' }));
+
+  await expect.element(page.getByRole('alert')).toBeVisible();
+  expect(page.getByText('Saved', { exact: true }).elements()).toHaveLength(0);
 });
 
 test('the colour a highlight already wears is not sent again', async () => {

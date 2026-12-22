@@ -33,16 +33,11 @@ export const ReadingStageChip = ({
 
   const saveStatus = useSaveStatus();
 
-  const { mutate: updateStage, isPending } = useUpdateReadingStage({
+  const { mutateAsync: updateStage, isPending } = useUpdateReadingStage({
     mutation: {
       onSuccess: (_, { data }) => {
-        saveStatus.saved();
         cache.bookChanged(bookId);
         if (data.reading_stage === 'finished' && readingStage !== 'reflected') onFinished();
-      },
-      onError: (error: unknown) => {
-        saveStatus.reset();
-        mutationErrorHandler(t('reflection.errors.updateReadingStage'))(error);
       },
     },
   });
@@ -50,8 +45,9 @@ export const ReadingStageChip = ({
   const handleSelect = (stage: ReadingStageValue | null) => {
     setAnchorEl(null);
     if (stage === readingStage) return;
-    saveStatus.saving();
-    updateStage({ bookId, data: { reading_stage: stage } });
+    void saveStatus
+      .track(updateStage({ bookId, data: { reading_stage: stage } }))
+      .catch(mutationErrorHandler(t('reflection.errors.updateReadingStage')));
   };
 
   const abandoned = readingStage === 'did_not_finish';

@@ -62,10 +62,7 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
 
   const field = useCommitOnBlur({
     saved: savedBody,
-    onCommit: (body) => {
-      saveStatus.saving();
-      return save(body);
-    },
+    onCommit: (body) => save(body),
     onEnter: () =>
       recordAnalyticsEvent({ name: 'gist_editor_opened', book_id: book.id, chapter_id: chapterId }),
     onBlur: () => setIsEditing(false),
@@ -81,33 +78,30 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
 
   const failed = (message: string) => (error: unknown) => {
     mutationErrorHandler(message)(error);
-    saveStatus.reset();
     setSaveFailed(true);
     setIsEditing(true);
   };
 
-  const saved = () => {
+  const landed = () => {
     setSaveFailed(false);
-    saveStatus.saved();
     cache.noteChanged(book.id, gist?.id);
   };
 
   const createMutation = useCreateNote({
     mutation: {
-      onSuccess: saved,
+      onSuccess: landed,
       onError: failed(t('structure.chapterDetail.gist.errors.save')),
     },
   });
   const updateMutation = useUpdateNote({
     mutation: {
-      onSuccess: saved,
+      onSuccess: landed,
       onError: failed(t('structure.chapterDetail.gist.errors.save')),
     },
   });
   const deleteMutation = useDeleteNote({
     mutation: {
       onSuccess: (_data, variables) => {
-        saveStatus.reset();
         cache.noteDeleted(book.id, variables.noteId);
         showSnackbar(t('structure.chapterDetail.gist.deleted'), 'info');
       },
@@ -115,13 +109,23 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
     },
   });
 
+  // A delete shows as saving but is never marked saved: the snackbar reports it.
+  const deleteGist = (noteId: number) => {
+    saveStatus.saving();
+    return deleteMutation.mutateAsync({ noteId }).finally(saveStatus.reset);
+  };
+
   async function save(body: string) {
     if (body.trim() === '') {
-      if (gist) return deleteMutation.mutateAsync({ noteId: gist.id });
+      if (gist) return deleteGist(gist.id);
       field.revert();
       return;
     }
 
+    return saveStatus.track(writeGist(body));
+  }
+
+  function writeGist(body: string) {
     if (gist) {
       // A full replace: everything but the body is carried over, so a gist that
       // was given tags or extra chapters in the note dialog keeps them.
