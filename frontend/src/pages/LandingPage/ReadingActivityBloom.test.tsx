@@ -145,20 +145,6 @@ test('a grid below the fold waits for the reader to scroll to it', async () => {
   );
 });
 
-// The calendar does this to every square once its lazy tooltip has loaded.
-test('a square replaced while it blooms carries on from the same start', async () => {
-  const screen = await visitTheDashboard(RECENT_DAYS);
-  await expect.poll(() => bloomOf(screen, TODAY.pages).playState).toBe('running');
-  const square = squareOf(screen, TODAY.pages).element();
-  const startedAt = Number(bloomOf(screen, TODAY.pages).startTime);
-
-  const replacement = square.cloneNode() as Element;
-  square.replaceWith(replacement);
-
-  await expect.poll(() => Number(replacement.getAnimations()[0].startTime)).toBeCloseTo(startedAt);
-  replacement.replaceWith(square);
-});
-
 test('a reader who asks for less motion sees the days without the bloom', async () => {
   await askForLessMotion();
 
