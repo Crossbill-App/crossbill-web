@@ -5,6 +5,7 @@ from typing import Annotated, TypeVar
 from pydantic import BaseModel, Field, StringConstraints
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
+from pydantic_ai.settings import CacheSetting, ModelSettings
 
 from src.application.learning.protocols.ai_chat_session_service import (
     AIChatSessionNoteSuggestion,
@@ -490,7 +491,9 @@ def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None)
     return text
 
 
-def _build_chat_agent(instructions: str, chapter_tools: ChapterTools = NO_TOOLS) -> ChatAgent:
+def _build_chat_agent(
+    instructions: str, chapter_tools: ChapterTools = NO_TOOLS, *, cache: CacheSetting = "5m"
+) -> ChatAgent:
     """An agent that may leave its reply empty once it has made suggestions."""
     agent: ChatAgent = Agent(
         get_ai_model(),
@@ -498,6 +501,7 @@ def _build_chat_agent(instructions: str, chapter_tools: ChapterTools = NO_TOOLS)
         output_type=str | None,
         instructions=f"{instructions}{chapter_tools.instructions}",
         tools=chapter_tools.tools,
+        model_settings=ModelSettings(cache=cache),
         # Leaves the request cap as the only limit on correcting a refused tool call.
         retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
     )
@@ -518,7 +522,8 @@ def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]
 
 
 def get_quiz_start_agent() -> ChatAgent:
-    return _build_chat_agent(QUIZ_INSTRUCTIONS)
+    # Would never be read back: the continuation agent's prompt starts differently.
+    return _build_chat_agent(QUIZ_INSTRUCTIONS, cache=False)
 
 
 def get_quiz_continuation_agent() -> ChatAgent:

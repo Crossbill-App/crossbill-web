@@ -196,6 +196,18 @@ async def test_each_kind_is_told_only_its_own_rules_on_offering_and_on_that(
     assert instructions.count('"That" means') == 1
 
 
+async def test_each_kind_asks_the_provider_to_cache_the_conversation_for_five_minutes(
+    client: AsyncClient, ai_chat_session_of_each_kind_id: int, scripted_model: ScriptedModel
+) -> None:
+    scripted_model.responses = [text_response("Shepherds.")]
+
+    response = await send(client, ai_chat_session_of_each_kind_id, "Who minds the gate?")
+
+    assert response.status_code == 200, response.text
+    [agent_info] = scripted_model.received_agent_infos
+    assert agent_info.model_request_parameters.cache == "5m"
+
+
 async def test_another_users_ai_chat_session_is_not_found(
     client: AsyncClient,
     ai_enabled: None,
