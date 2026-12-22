@@ -13,8 +13,6 @@ from src.domain.learning.entities.ai_chat_session import AIChatSession, AIChatSe
 
 logger = structlog.get_logger(__name__)
 
-QUIZ_DEFAULT_QUESTION_COUNT = 5
-
 
 class StartQuizSessionUseCase:
     def __init__(
@@ -56,7 +54,6 @@ class StartQuizSessionUseCase:
         )
         first_message, message_history = await self.ai_quiz_service.start_quiz(
             content,
-            QUIZ_DEFAULT_QUESTION_COUNT,
             chapter_id=chapter_id_vo,
             user_id=user_id_vo,
             usage_context=usage_context,

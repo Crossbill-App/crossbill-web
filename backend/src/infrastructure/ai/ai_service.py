@@ -37,6 +37,7 @@ from src.infrastructure.ai.ai_agents import (
     CHAPTER_IDEA_TASK,
     CHAPTER_TERM_TASK,
     MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE,
+    QUIZ_DEFAULT_QUESTION_COUNT,
     ChatAgent,
     ChatRunDeps,
     QuestionAnswer,
@@ -261,7 +262,6 @@ class AIService:
     async def start_quiz(
         self,
         chapter_content: str,
-        question_count: int,
         *,
         chapter_id: ChapterId,
         user_id: UserId,
@@ -269,7 +269,7 @@ class AIService:
     ) -> tuple[str, SerializedMessageHistory]:
         agent = get_quiz_start_agent()
         chapter_content = truncate_chapter_content(chapter_content, chapter_id=chapter_id.value)
-        prompt = f"The reader wants to be quizzed on this chapter. Ask {question_count} questions total.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"
+        prompt = f"The reader wants to be quizzed on this chapter. Ask {QUIZ_DEFAULT_QUESTION_COUNT} questions total.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"
         reply = await self._respond(
             agent, prompt, chapter_id=chapter_id, user_id=user_id, usage_context=usage_context
         )
