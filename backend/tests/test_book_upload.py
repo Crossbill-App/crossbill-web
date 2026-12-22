@@ -1,14 +1,13 @@
 """Tests for creating a book from an EPUB uploaded in the browser."""
 
 import zipfile
-from collections.abc import AsyncIterator
 from contextlib import AbstractContextManager
 from io import BytesIO
 from pathlib import Path
 
 import pytest
 from fastapi import status
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import AsyncClient, Response
 from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +18,6 @@ from src.infrastructure.library.repositories import chapter_repository
 from src.infrastructure.library.repositories.file_repository import FileRepository
 from src.infrastructure.library.routers import epub_upload
 from src.infrastructure.library.services import epub_parser
-from src.main import app
 from tests.conftest import (
     OFFSETS_VERSION,
     build_test_epub,
@@ -94,14 +92,6 @@ def break_cover_storage(monkeypatch: pytest.MonkeyPatch) -> None:
         raise OSError("disk full")
 
     monkeypatch.setattr(FileRepository, "save_cover", unwritable)
-
-
-@pytest.fixture
-async def failing_client(client: AsyncClient) -> AsyncIterator[AsyncClient]:
-    """``client``'s app, answering an unhandled error with its 500 instead of raising it."""
-    transport = ASGITransport(app=app, raise_app_exceptions=False)
-    async with AsyncClient(transport=transport, base_url="http://test") as lenient:
-        yield lenient
 
 
 @pytest.fixture

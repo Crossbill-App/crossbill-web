@@ -679,6 +679,14 @@ async def client(db_session: AsyncSession, test_user: User) -> AsyncGenerator[As
 
 
 @pytest.fixture
+async def failing_client(client: AsyncClient) -> AsyncGenerator[AsyncClient, None]:
+    """``client``'s app, answering an unhandled error with its 500 instead of raising it."""
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as lenient:
+        yield lenient
+
+
+@pytest.fixture
 async def plugin_client(client: AsyncClient) -> AsyncGenerator[AsyncClient, None]:
     """A client announcing a KOReader plugin new enough to pass the version gate."""
     transport = ASGITransport(app=app)
