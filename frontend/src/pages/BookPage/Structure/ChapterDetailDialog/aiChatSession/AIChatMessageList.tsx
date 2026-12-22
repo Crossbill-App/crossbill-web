@@ -4,7 +4,7 @@ import type {
   ChapterWithHighlights,
 } from '@/api/generated/model';
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
-import { Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
@@ -14,6 +14,7 @@ import { markdownStyles } from '@/theme/theme';
 
 import { ReplyFlashcardSuggestions } from './ReplyFlashcardSuggestions.tsx';
 import { ReplyNoteSuggestions } from './ReplyNoteSuggestions.tsx';
+import { useRevealNewest } from './useRevealNewest.ts';
 
 interface UserMessage {
   role: 'user';
@@ -33,8 +34,6 @@ interface AIChatMessageListProps {
   bookId: number;
   chapter: ChapterWithHighlights;
   messages: AIChatMessage[];
-  isLoading: boolean;
-  error: string | null;
   onSaveNote?: (content: string) => void;
   /** Shown above the messages, as the conversation's first entry. */
   lead?: ReactNode;
@@ -59,19 +58,14 @@ export const AIChatMessageList = ({
   bookId,
   chapter,
   messages,
-  isLoading,
-  error,
   onSaveNote,
   lead,
 }: AIChatMessageListProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const listRef = useRef<HTMLDivElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, error]);
+  useRevealNewest(listRef, messages.length);
+  const isAwaitingReply = messages[messages.length - 1]?.role === 'user';
 
   const focusList = () => listRef.current?.focus({ preventScroll: true });
 
@@ -95,7 +89,7 @@ export const AIChatMessageList = ({
             <Typography variant="body1">{msg.content}</Typography>
           </UserBubble>
         ) : (
-          <Fragment key={i}>
+          <Box key={i} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {msg.content.trim() && (
               <Box
                 sx={{
@@ -135,17 +129,15 @@ export const AIChatMessageList = ({
                 onEmptied={focusList}
               />
             )}
-          </Fragment>
+          </Box>
         )
       )}
 
-      {isLoading && (
+      {isAwaitingReply && (
         <Box sx={{ alignSelf: 'flex-start' }}>
           <CircularProgress size={24} />
         </Box>
       )}
-
-      <div ref={messagesEndRef} />
     </Box>
   );
 };

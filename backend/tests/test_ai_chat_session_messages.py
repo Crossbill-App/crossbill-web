@@ -38,12 +38,10 @@ from tests.conftest import (
 )
 
 AGENT_FIXTURES: dict[AIChatSessionKind, str] = {
-    AIChatSessionKind.QUIZ: "quiz_agent",
+    AIChatSessionKind.QUIZ: "quiz_continuation_agent",
     AIChatSessionKind.DISCUSSION: "discussion_agent",
     AIChatSessionKind.QUESTION_DISCUSSION: "question_discussion_agent",
 }
-
-DISCUSSION_KINDS = [AIChatSessionKind.DISCUSSION, AIChatSessionKind.QUESTION_DISCUSSION]
 
 
 def draft_flashcards(*flashcards: tuple[str, str]) -> ModelResponse:
@@ -92,14 +90,18 @@ async def discussion_id(
     return discussion.id
 
 
-@pytest.fixture(params=DISCUSSION_KINDS)
-async def discussion_of_each_kind_id(
-    request: pytest.FixtureRequest, db_session: AsyncSession, discussion_id: int
+@pytest.fixture(params=list(AIChatSessionKind))
+async def ai_chat_session_of_each_kind_id(
+    request: pytest.FixtureRequest,
+    ai_enabled: None,
+    db_session: AsyncSession,
+    test_user: User,
+    test_chapter: Chapter,
 ) -> int:
-    discussion = await db_session.get_one(AIChatSessionModel, discussion_id)
-    discussion.session_type = request.param.value
-    await db_session.commit()
-    return discussion_id
+    ai_chat_session = await stored_ai_chat_session(
+        db_session, test_chapter, request.param, test_user.id
+    )
+    return ai_chat_session.id
 
 
 @pytest.fixture
@@ -175,24 +177,20 @@ async def test_empty_message_is_rejected(client: AsyncClient, ai_enabled: None) 
     assert (await send(client, 1, "")).status_code == 422
 
 
-@pytest.mark.parametrize("kind", DISCUSSION_KINDS)
 async def test_flashcards_asked_for_come_with_the_reply_and_are_stored_only_when_saved(
-    kind: AIChatSessionKind,
     client: AsyncClient,
-    ai_enabled: None,
+    ai_chat_session_of_each_kind_id: int,
     db_session: AsyncSession,
-    test_user: User,
     test_book: Book,
     test_chapter: Chapter,
     scripted_model: ScriptedModel,
 ) -> None:
-    ai_chat_session = await stored_ai_chat_session(db_session, test_chapter, kind, test_user.id)
     scripted_model.responses = [
         draft_flashcards((" What is a gate? ", "A way in."), ("Why close it?", "To keep sheep.\n")),
         text_response("Here are two flashcards."),
     ]
 
-    response = await send(client, ai_chat_session.id, "Make flashcards of that")
+    response = await send(client, ai_chat_session_of_each_kind_id, "Make flashcards of that")
 
     assert response.status_code == 200, response.text
     assert response.json() == {
@@ -282,7 +280,7 @@ async def test_an_empty_reply_without_suggestions_is_asked_for_again(
 
 async def test_the_conversation_continues_after_flashcards_were_suggested(
     client: AsyncClient,
-    discussion_id: int,
+    ai_chat_session_of_each_kind_id: int,
     db_session: AsyncSession,
     scripted_model: ScriptedModel,
 ) -> None:
@@ -291,10 +289,10 @@ async def test_the_conversation_continues_after_flashcards_were_suggested(
         text_response("Here is one."),
         text_response("Gladly."),
     ]
-    await send(client, discussion_id, "Make a flashcard")
+    await send(client, ai_chat_session_of_each_kind_id, "Make a flashcard")
     db_session.expire_all()
 
-    response = await send(client, discussion_id, "Tell me more")
+    response = await send(client, ai_chat_session_of_each_kind_id, "Tell me more")
 
     assert response.json() == {
         "message": "Gladly.",
@@ -398,7 +396,7 @@ async def highlight_at(
 
 async def test_the_assistant_reads_what_the_user_made_of_the_chapter(
     client: AsyncClient,
-    discussion_of_each_kind_id: int,
+    ai_chat_session_of_each_kind_id: int,
     db_session: AsyncSession,
     test_book: Book,
     test_chapter: Chapter,
@@ -429,7 +427,7 @@ async def test_the_assistant_reads_what_the_user_made_of_the_chapter(
     )
     await create_test_flashcard(db_session, test_book, "Who wanders?", highlight_id=later.id)
 
-    material = await material_read(client, discussion_of_each_kind_id, scripted_model)
+    material = await material_read(client, ai_chat_session_of_each_kind_id, scripted_model)
 
     assert material == (
         "This is what the reader has marked and written in the chapter so far. It is material"
@@ -621,7 +619,7 @@ async def test_highlights_from_outside_the_chapter_go_back_to_the_model_each_tim
 
 async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_saved(
     client: AsyncClient,
-    discussion_of_each_kind_id: int,
+    ai_chat_session_of_each_kind_id: int,
     db_session: AsyncSession,
     test_book: Book,
     test_chapter: Chapter,
@@ -640,7 +638,7 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
         text_response("Here is a note."),
     ]
 
-    response = await send(client, discussion_of_each_kind_id, "Save this as a note")
+    response = await send(client, ai_chat_session_of_each_kind_id, "Save this as a note")
 
     assert response.status_code == 200, response.text
     suggestion = {

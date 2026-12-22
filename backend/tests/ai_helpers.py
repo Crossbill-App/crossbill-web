@@ -84,11 +84,13 @@ class ScriptedModel:
     def __init__(self) -> None:
         self.responses: list[ModelResponse | Exception] = []
         self.received_conversations: list[list[ModelMessage]] = []
+        self.received_agent_infos: list[AgentInfo] = []
         self.model = FunctionModel(self._answer, model_name=FAKE_MODEL_NAME)
 
-    async def _answer(self, messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+    async def _answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         response = self.responses[min(len(self.received_conversations), len(self.responses) - 1)]
         self.received_conversations.append(list(messages))
+        self.received_agent_infos.append(info)
         if isinstance(response, Exception):
             raise response
         return response

@@ -46,7 +46,8 @@ from src.infrastructure.ai.ai_agents import (
     get_discussion_agent,
     get_flashcard_suggestion_agent,
     get_question_discussion_agent,
-    get_quiz_agent,
+    get_quiz_continuation_agent,
+    get_quiz_start_agent,
 )
 
 logger = structlog.get_logger(__name__)
@@ -257,7 +258,7 @@ class AIService:
     async def start_quiz(
         self, chapter_content: str, question_count: int, usage_context: AIUsageContext
     ) -> tuple[str, SerializedMessageHistory]:
-        agent = get_quiz_agent()
+        agent = get_quiz_start_agent()
         chapter_content = truncate_chapter_content(
             chapter_content, chapter_id=chapter_id_of(usage_context)
         )
@@ -318,7 +319,7 @@ class AIService:
 def _ai_chat_session_agent(kind: AIChatSessionKind) -> ChatAgent:
     match kind:
         case AIChatSessionKind.QUIZ:
-            return get_quiz_agent()
+            return get_quiz_continuation_agent()
         case AIChatSessionKind.DISCUSSION:
             return get_discussion_agent()
         case AIChatSessionKind.QUESTION_DISCUSSION:

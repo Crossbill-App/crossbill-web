@@ -3551,7 +3551,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nIn a discussion or a question discussion, a message that asks for\nflashcards also gets Flashcard Suggestions. They are not stored. One made\nfrom a highlight in the chapter names that highlight. A message that asks\nfor notes gets Note Suggestions in the same way, each naming the highlights\nin the chapter it builds on.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nA message that asks for flashcards also gets Flashcard Suggestions. They\nare not stored. One made from a highlight in the chapter names that\nhighlight. A message that asks for notes gets Note Suggestions in the same\nway, each naming the highlights in the chapter it builds on.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {

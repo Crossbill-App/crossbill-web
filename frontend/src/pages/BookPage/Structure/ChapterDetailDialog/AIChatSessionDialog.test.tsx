@@ -7,15 +7,15 @@ import type {
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { afterFrames, afterTheAnswersRender } from '@tests/harness/settle';
+import { afterFrames, afterTheAnswersRender, framesUntilStill } from '@tests/harness/settle';
+import { aiChatSessionApi } from '@tests/msw/aiChatSessionApi';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
-import { discussionApi } from '@tests/msw/discussionApi';
 import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { userEvent, type Locator } from 'vitest/browser';
 
 const HIGHLIGHT = aHighlight({ id: 300, text: 'Gates keep the sheep in.' });
 const CHAPTER = aChapter({ id: 10, name: 'Attention and memory', highlights: [HIGHLIGHT] });
@@ -54,30 +54,36 @@ const aReply = (overrides: Partial<SendChatMessageResponse> = {}): SendChatMessa
   ...overrides,
 });
 
-/** A discussion of the chapter in which the first message has been answered. */
-const discuss = async (...replies: SendChatMessageResponse[]) => {
+const OPENED_WITH = { discussion: 'Discuss the chapter', quiz: 'Quiz me' };
+
+/** An AI Chat Session about the chapter in which the first message has been answered. */
+const converse = async (kind: keyof typeof OPENED_WITH, replies: SendChatMessageResponse[]) => {
   const { handlers, state } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
-  worker.use(settingsWithAi(true), ...handlers, ...discussionApi(replies));
+  worker.use(settingsWithAi(true), ...handlers, ...aiChatSessionApi(kind, replies));
 
   const screen = await renderApp({ path: `/book/1/structure?chapterId=${CHAPTER.id}` });
-  await userEvent.click(screen.getByRole('button', { name: 'Discuss the chapter' }));
-  const discussion = screen.getByRole('dialog', { name: /^Discussion/ });
+  await userEvent.click(screen.getByRole('button', { name: OPENED_WITH[kind] }));
+  const dialog = screen.getByRole('dialog', { name: new RegExp(`^${kind}:`, 'i') });
 
   const send = async (message: string) => {
-    await userEvent.fill(discussion.getByRole('textbox'), message);
+    await userEvent.fill(dialog.getByRole('textbox'), message);
     await userEvent.keyboard('{Enter}');
-    await expect.element(discussion.getByText(message)).toBeVisible();
+    await expect.element(dialog.getByText(message)).toBeVisible();
     await afterTheAnswersRender(screen.queryClient);
   };
   await send('Make flashcards of that');
 
   const card = ({ question }: { question: string }) =>
-    discussion.getByRole('listitem').filter({ hasText: question });
+    dialog.getByRole('listitem').filter({ hasText: question });
   const noteCard = ({ title }: { title: string }) =>
-    discussion
+    dialog
       .getByRole('region', { name: 'Suggested notes' })
       .getByRole('listitem')
       .filter({ hasText: title });
+  const accept = async (suggestion: { question: string }) => {
+    await userEvent.click(card(suggestion).getByRole('button', ACCEPT));
+    await expect.element(card(suggestion).getByText('Saved')).toBeVisible();
+  };
   const saveNoteAsItIs = async (note: { title: string }) => {
     await userEvent.click(noteCard(note).getByRole('button', SAVE_NOTE));
     await userEvent.click(
@@ -85,16 +91,17 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
     );
     await expect.element(noteCard(note).getByText('Saved')).toBeVisible();
   };
-  const closeDiscussion = async () => {
-    await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
-    await expect.element(discussion).not.toBeInTheDocument();
+  const closeDialog = async () => {
+    await userEvent.click(dialog.getByRole('button', { name: 'Close dialog' }));
+    await expect.element(dialog).not.toBeInTheDocument();
   };
   return {
     screen,
-    discussion,
+    dialog,
     send,
+    accept,
     saveNoteAsItIs,
-    closeDiscussion,
+    closeDialog,
     card,
     noteCard,
     state,
@@ -104,6 +111,11 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
         .find(({ id }) => id === highlightId)?.flashcards,
     savedFlashcards: () => state.book.book_flashcards ?? [],
   };
+};
+
+const discuss = async (...replies: SendChatMessageResponse[]) => {
+  const { dialog, closeDialog, ...rest } = await converse('discussion', replies);
+  return { discussion: dialog, closeDiscussion: closeDialog, ...rest };
 };
 
 const discussSuggestions = (...flashcard_suggestions: AIChatSessionFlashcardSuggestionItem[]) =>
@@ -416,15 +428,149 @@ test('rejecting the only note keeps the keyboard in the discussion', async () =>
 });
 
 test('a note and a flashcard of one reply without text are each saved', async () => {
-  const { discussion, card, noteCard, state, savedFlashcards, saveNoteAsItIs } = await discuss(
+  const { discussion, accept, noteCard, state, savedFlashcards, saveNoteAsItIs } = await discuss(
     aReply({ message: '', flashcard_suggestions: [GATE], note_suggestions: [FENCE_NOTE] })
   );
   await expect.element(noteCard(FENCE_NOTE)).toBeVisible();
   expect(discussion.getByRole('button', { name: 'Save as note' }).elements()).toHaveLength(1);
 
-  await userEvent.click(card(GATE).getByRole('button', ACCEPT));
-  await expect.element(card(GATE).getByText('Saved')).toBeVisible();
+  await accept(GATE);
   await saveNoteAsItIs(FENCE_NOTE);
   expect(savedFlashcards()).toMatchObject([text(GATE)]);
   expect(state.notes).toMatchObject([{ title: FENCE_NOTE.title, highlight_ids: [] }]);
+});
+
+test('a flashcard and a note asked for in a quiz are each saved, and the quiz goes on', async () => {
+  const { dialog, send, accept, card, state, savedFlashcards, saveNoteAsItIs } = await converse(
+    'quiz',
+    [
+      aReply({ flashcard_suggestions: [GATE], note_suggestions: [FENCE_NOTE] }),
+      aReply({ message: '**Question 2/5:** Who shuts it' }),
+    ]
+  );
+
+  await accept(GATE);
+  await saveNoteAsItIs(FENCE_NOTE);
+  expect(savedFlashcards()).toMatchObject([{ ...text(GATE), chapter_id: CHAPTER.id }]);
+  expect(state.notes).toMatchObject([{ title: FENCE_NOTE.title, chapter_ids: [CHAPTER.id] }]);
+
+  await send('A way in');
+
+  await expect.element(dialog.getByText('Question 2/5:')).toBeVisible();
+  await expect.element(card(GATE).getByText('Saved')).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Save as note' }).elements()).toEqual([]);
+});
+
+const LONG_MESSAGE = Array.from({ length: 40 }, (_, line) => `Line ${line}`).join('\n\n');
+
+const boxOf = (shown: Locator) => shown.element().getBoundingClientRect();
+
+test.each([
+  ['fits in the dialog', 'Here you go'],
+  ['scrolls', LONG_MESSAGE],
+])('the input keeps its place while a suggestion expands in a chat that %s', async (_, message) => {
+  const { discussion, card } = await discuss(aReply({ message, flashcard_suggestions: [GATE] }));
+  const question = card(GATE).getByRole('button', { name: GATE.question });
+  const layout = () => ({
+    cardHeight: boxOf(card(GATE)).height,
+    belowInput: Math.round(
+      boxOf(discussion).bottom - boxOf(discussion.getByRole('textbox')).bottom
+    ),
+  });
+  const { belowInput } = layout();
+
+  for (const expanded of ['true', 'false']) {
+    const frames = framesUntilStill(layout);
+    await userEvent.click(question);
+    await expect.element(question).toHaveAttribute('aria-expanded', expanded);
+    expect(new Set((await frames).map((frame) => frame.belowInput))).toEqual(new Set([belowInput]));
+  }
+});
+
+const viewOf = (dialog: Locator) => dialog.element().querySelector('.MuiDialogContent-root')!;
+
+const spaceAround = (shown: Locator, dialog: Locator) => {
+  const [box, view] = [boxOf(shown), viewOf(dialog).getBoundingClientRect()];
+  return { above: box.top - view.top, below: view.bottom - box.bottom };
+};
+
+const expectShownToItsEnd = async (last: Locator, dialog: Locator) => {
+  await expect.element(last).toBeVisible();
+  await expect.poll(() => spaceAround(last, dialog).below).toBeGreaterThan(20);
+};
+
+const expectShownFromItsBeginning = async (first: Locator, dialog: Locator) => {
+  await expect.element(first).toBeVisible();
+  await expect.poll(() => Math.abs(spaceAround(first, dialog).above - 30)).toBeLessThan(30);
+};
+
+/** A chat that already scrolls and gets `reply` next. */
+const discussAtLength = async (reply: Partial<SendChatMessageResponse> = {}) => {
+  const chat = await discuss(aReply({ message: LONG_MESSAGE }), aReply(reply));
+  await expectShownFromItsBeginning(chat.discussion.getByText('Line 0'), chat.discussion);
+  return chat;
+};
+
+test('a new reply is scrolled into view with its suggestions, which then expand in place', async () => {
+  const { discussion, card, noteCard, send } = await discussAtLength({
+    flashcard_suggestions: [GATE, FENCE],
+    note_suggestions: [FENCE_NOTE],
+  });
+
+  await send('And more');
+
+  await expectShownToItsEnd(noteCard(FENCE_NOTE), discussion);
+  expect(spaceAround(discussion.getByText('Here you go'), discussion).above).toBeGreaterThan(0);
+
+  const { scrollTop } = viewOf(discussion);
+  const frames = framesUntilStill(() => ({
+    scrollTop: viewOf(discussion).scrollTop,
+    cardHeight: boxOf(card(GATE)).height,
+  }));
+  await userEvent.click(card(GATE).getByRole('button', { name: GATE.question }));
+  const moved = (await frames).map((frame) => Math.abs(frame.scrollTop - scrollTop));
+  expect(Math.max(...moved)).toBeLessThan(5);
+});
+
+test('a sent message and the wait for its answer are shown, then a tall answer from its beginning', async () => {
+  const { discussion } = await discussAtLength({
+    message: LONG_MESSAGE.replace(/Line/g, 'Verse'),
+    flashcard_suggestions: [GATE],
+  });
+  const hold = aHold();
+  worker.use(
+    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', () =>
+      hold.released.then(() => undefined)
+    )
+  );
+
+  const frames = framesUntilStill(() => viewOf(discussion).scrollTop);
+  await userEvent.fill(discussion.getByRole('textbox'), 'And more');
+  await userEvent.keyboard('{Enter}');
+  await frames;
+
+  await expectShownToItsEnd(discussion.getByRole('progressbar'), discussion);
+  expect(spaceAround(discussion.getByText('And more'), discussion).above).toBeGreaterThan(0);
+
+  const growth = framesUntilStill(() => viewOf(discussion).scrollHeight);
+  hold.release();
+  await growth;
+
+  await expectShownFromItsBeginning(discussion.getByText('Verse 0'), discussion);
+});
+
+test('a user who scrolls while a reply appears is left where they are', async () => {
+  const { discussion, card, send } = await discussAtLength({
+    flashcard_suggestions: [GATE, FENCE, FIELD],
+  });
+  const view = viewOf(discussion);
+
+  const sent = send('And more');
+  while (card(FIELD).elements().length === 0) await afterFrames(1);
+  view.dispatchEvent(new WheelEvent('wheel'));
+  view.scrollTop = 100;
+  await framesUntilStill(() => view.scrollHeight);
+  await sent;
+
+  expect(view.scrollTop).toBe(100);
 });

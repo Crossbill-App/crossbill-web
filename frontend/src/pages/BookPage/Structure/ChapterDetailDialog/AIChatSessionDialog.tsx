@@ -3,6 +3,7 @@ import type { ChapterWithHighlights } from '@/api/generated/model';
 import { Box, Chip } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
@@ -43,10 +44,17 @@ export const AIChatSessionDialog = <Target,>({
         }
       : null
   );
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
   const title = <CommonDialogTitle>{variant.title(chapter.name)}</CommonDialogTitle>;
 
   return (
-    <CommonDialog open={target !== null} onClose={onClose} maxWidth="md" title={title}>
+    <CommonDialog
+      open={target !== null}
+      onClose={onClose}
+      maxWidth="md"
+      title={title}
+      footerActions={<Box ref={setFooter} sx={{ flex: 1, pt: 1 }} />}
+    >
       {target !== null && (
         <AIChatSessionContent
           target={target}
@@ -54,6 +62,7 @@ export const AIChatSessionDialog = <Target,>({
           chapter={chapter}
           variant={variant}
           onSaveNote={onSaveNote}
+          footer={footer}
         />
       )}
     </CommonDialog>
@@ -66,6 +75,8 @@ interface AIChatSessionContentProps<Target> {
   chapter: ChapterWithHighlights;
   variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
+  /** Where the input goes: outside the content, which scrolls and animates its height. */
+  footer: HTMLElement | null;
 }
 
 const AIChatSessionContent = <Target,>({
@@ -74,6 +85,7 @@ const AIChatSessionContent = <Target,>({
   chapter,
   variant,
   onSaveNote,
+  footer,
 }: AIChatSessionContentProps<Target>) => {
   const { t } = useTranslation();
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
@@ -176,8 +188,6 @@ const AIChatSessionContent = <Target,>({
         bookId={bookId}
         chapter={chapter}
         messages={messages}
-        isLoading={isSending}
-        error={error}
         onSaveNote={onSaveNote}
         lead={
           aiChatSession?.answeredQuestion && (
@@ -195,14 +205,18 @@ const AIChatSessionContent = <Target,>({
           />
         </Box>
       )}
-      <AIChatMessageInput
-        value={input}
-        placeholder={variant.inputPlaceholder()}
-        onChange={setInput}
-        onSend={handleSend}
-        disabled={isSending || isCreating || hasAIChatSessionError}
-        sendDisabled={!input.trim() || isSending || isCreating}
-      />
+      {footer &&
+        createPortal(
+          <AIChatMessageInput
+            value={input}
+            placeholder={variant.inputPlaceholder()}
+            onChange={setInput}
+            onSend={handleSend}
+            disabled={isSending || isCreating || hasAIChatSessionError}
+            sendDisabled={!input.trim() || isSending || isCreating}
+          />,
+          footer
+        )}
     </>
   );
 };

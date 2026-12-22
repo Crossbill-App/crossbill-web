@@ -25,13 +25,18 @@ go through the suggestions one at a time and accept, edit or reject each.
 Editing lets you change the question and answer first. Crossbill saves a
 flashcard only when you accept a suggestion or save it after editing.
 
-You can also ask for flashcards while you discuss a chapter or a comprehension
-question with the assistant, for example "make a flashcard of that" or "make
-flashcards from my highlights". The assistant can read the highlights, notes and
-flashcards you already have in the chapter. The suggestions appear under the
-reply. A suggestion made from a highlight is saved as that highlight's
-flashcard, and the others as the chapter's. Click **Save all** to save them
-together. Suggestions you have not saved are lost when you close the discussion.
+You can also ask the assistant for flashcards while you discuss a chapter or a
+comprehension question, for example "make a flashcard of that" or "make
+flashcards from my highlights". In a quiz you can ask for "flashcards of the
+ones I got wrong". The quiz then continues. The assistant can read the
+highlights, notes and flashcards you already have in the chapter.
+
+The suggestions appear under the reply:
+
+- A suggestion made from a highlight is saved as that highlight's flashcard. The
+  others are saved as the chapter's.
+- Click **Save all** to save them together.
+- Suggestions you have not saved are lost when you close the discussion or quiz.
 
 AI suggestions need an AI provider. See [Chapter digests](../chapter-digests/).
 
