@@ -6,9 +6,6 @@ from pydantic import BaseModel, Field, StringConstraints
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
-from src.application.learning.commands.quiz.start_quiz_session_use_case import (
-    QUIZ_DEFAULT_QUESTION_COUNT,
-)
 from src.application.learning.protocols.ai_chat_session_service import (
     AIChatSessionNoteSuggestion,
     NoteSuggestionKind,
@@ -233,6 +230,8 @@ distinctions, causes and effects, and how they connect.
   sentence to keep it single.
 """
 
+
+QUIZ_DEFAULT_QUESTION_COUNT = 5
 
 QUIZ_INSTRUCTIONS = f"""
 You are a reading comprehension tutor. Your goal is to help the reader recall and

@@ -9,7 +9,6 @@ class AIQuizServiceProtocol(Protocol):
     async def start_quiz(
         self,
         chapter_content: str,
-        question_count: int,
         *,
         chapter_id: ChapterId,
         user_id: UserId,
