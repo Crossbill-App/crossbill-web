@@ -92,6 +92,7 @@ from src.infrastructure.identity.repositories.user_repository import UserReposit
 from src.infrastructure.identity.services.token_service_adapter import TokenServiceAdapter
 from src.infrastructure.jobs.queries.job_batch_query import JobBatchQuery
 from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRepository
+from src.infrastructure.learning.generation.sql_chapter_material import SqlChapterMaterial
 from src.infrastructure.learning.queries.book_flashcard_query import BookFlashcardQuery
 from src.infrastructure.learning.repositories.ai_chat_session_repository import (
     AIChatSessionRepository,
@@ -205,7 +206,9 @@ def repositories_satisfy_their_protocols(
 def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
     """``AIService`` implements six protocols and is wired through none of them."""
     _usage: AIUsageRepositoryProtocol = AIUsageRepository(db=db)
-    service = AIService(usage_repository=AIUsageRepository(db=db))
+    service = AIService(
+        usage_repository=AIUsageRepository(db=db), chapter_material=SqlChapterMaterial(db=db)
+    )
     _digest: AIDigestServiceProtocol = service
     _quiz: AIQuizServiceProtocol = service
     _discussion: AIDiscussionServiceProtocol = service
