@@ -11,7 +11,7 @@ import {
   suggestFlashcards,
 } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { afterFrames } from '@tests/harness/settle';
+import { afterFrames, afterTheAnswersRender } from '@tests/harness/settle';
 import { atCompactViewport } from '@tests/harness/viewport';
 import { settingsWithAi, settingsWithEmbeddings } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
@@ -747,6 +747,63 @@ test('a dialog stacked on the chapter dialog shadows it, and closing it restores
 
   await userEvent.keyboard('{ArrowRight}');
   await expect.element(dialog.getByText('Attention and memory')).toBeVisible();
+});
+
+/**
+ * Start requests of a chapter's AI Chat Sessions of one kind. The nth start
+ * opens with `Opening n`; with `failsFirst`, the first start fails instead.
+ */
+const chapterAIChatSessionStarts = (kind: 'quiz' | 'discussion', { failsFirst = false } = {}) => {
+  const starts = { count: 0 };
+  worker.use(
+    http.post(`/api/v1/chapters/:chapterId/${kind}-sessions`, () => {
+      starts.count += 1;
+      if (failsFirst && starts.count === 1) return new HttpResponse(null, { status: 500 });
+      return HttpResponse.json(
+        { ai_chat_session_id: starts.count, message: `Opening ${starts.count}` },
+        { status: 201 }
+      );
+    })
+  );
+  return starts;
+};
+
+test.each([
+  ['quiz', 'Quiz me'],
+  ['discussion', 'Discuss the chapter'],
+] as const)('each open of a %s starts one AI Chat Session', async (kind, button) => {
+  const starts = chapterAIChatSessionStarts(kind);
+  const { screen, dialog } = await openFirstChapterDialog();
+
+  await userEvent.click(dialog.getByRole('button', { name: button }));
+  const chat = screen.getByRole('dialog').last();
+  await expect.element(chat.getByText(/^Opening \d/)).toBeVisible();
+  await afterTheAnswersRender(screen.queryClient);
+  expect(starts.count).toBe(1);
+
+  await userEvent.click(chat.getByRole('button', { name: 'Close dialog' }));
+  await expect.element(screen.getByText('Opening 1')).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: button }));
+
+  await expect.element(chat.getByText('Opening 2')).toBeVisible();
+  await afterTheAnswersRender(screen.queryClient);
+  expect(starts.count).toBe(2);
+});
+
+test('an AI Chat Session that failed to start starts once more on retry', async () => {
+  const starts = chapterAIChatSessionStarts('quiz', { failsFirst: true });
+  const { screen, dialog } = await openFirstChapterDialog();
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Quiz me' }));
+  const quiz = screen.getByRole('dialog').last();
+  await expect.element(quiz.getByRole('alert')).toBeVisible();
+
+  await userEvent.click(quiz.getByRole('button', { name: 'Try again' }));
+
+  await expect.element(quiz.getByText('Opening 2')).toBeVisible();
+  await afterTheAnswersRender(screen.queryClient);
+  expect(starts.count).toBe(2);
+  expect(quiz.getByRole('alert').elements()).toHaveLength(0);
 });
 
 /**

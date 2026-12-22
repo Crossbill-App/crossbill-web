@@ -1,7 +1,7 @@
 import { useSendAiChatSessionMessage } from '@/api/generated/ai-chat-sessions/ai-chat-sessions';
 import { Box, Chip } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
@@ -97,7 +97,11 @@ const AIChatSessionContent = <Target,>({
     },
   });
 
+  // StrictMode runs mount effects twice in development; the ref keeps one start per open.
+  const hasStarted = useRef(false);
   useEffect(() => {
+    if (hasStarted.current) return;
+    hasStarted.current = true;
     startAIChatSession();
   }, [startAIChatSession]);
 

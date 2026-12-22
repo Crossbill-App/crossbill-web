@@ -205,7 +205,7 @@ const openAnsweredQuestion = async () => {
 const openQuestionDiscussion = async () => {
   const { screen, dialog, state, api } = await openAnsweredQuestion();
   await userEvent.click(dialog.getByRole('button', { name: DISCUSS }));
-  return { discussion: questionDiscussionDialog(screen), api, state };
+  return { screen, dialog, discussion: questionDiscussionDialog(screen), api, state };
 };
 
 test('only an answered question offers to discuss it', async () => {
@@ -222,6 +222,23 @@ test('discussing a question opens with it and its answer', async () => {
   await expect.element(answered.getByText(THE_FIRST_QUESTION)).toBeVisible();
   await expect.element(answered.getByText(FIRST_ANSWER)).toBeVisible();
   expect(api.started).toContain(state.digests[0].questions[0].id);
+});
+
+test('each open of a question discussion starts one AI Chat Session', async () => {
+  const { screen, dialog, discussion, state, api } = await openQuestionDiscussion();
+  const questionId = state.digests[0].questions[0].id;
+
+  await expect.element(discussion.getByRole('region', { name: 'Question' })).toBeVisible();
+  await afterTheAnswersRender(screen.queryClient);
+  expect(api.started).toEqual([questionId]);
+
+  await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
+  await expect.element(discussion).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: DISCUSS }));
+
+  await expect.element(discussion.getByRole('region', { name: 'Question' })).toBeVisible();
+  await afterTheAnswersRender(screen.queryClient);
+  expect(api.started).toEqual([questionId, questionId]);
 });
 
 test('the assess chip sends its message as the user and then goes away', async () => {
