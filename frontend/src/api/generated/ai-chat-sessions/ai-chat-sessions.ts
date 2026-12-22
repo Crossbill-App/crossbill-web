@@ -270,7 +270,9 @@ export const useCreateQuestionDiscussion = <
  *
  * In a discussion or a question discussion, a message that asks for
  * flashcards also gets Flashcard Suggestions. They are not stored. One made
- * from a highlight in the chapter names that highlight.
+ * from a highlight in the chapter names that highlight. A message that asks
+ * for notes gets Note Suggestions in the same way, each naming the highlights
+ * in the chapter it builds on.
  * @summary Send Ai Chat Session Message
  */
 export const sendAiChatSessionMessage = (
@@ -339,7 +341,9 @@ export type SendAiChatSessionMessageMutationVariables = {
  *
  * In a discussion or a question discussion, a message that asks for
  * flashcards also gets Flashcard Suggestions. They are not stored. One made
- * from a highlight in the chapter names that highlight.
+ * from a highlight in the chapter names that highlight. A message that asks
+ * for notes gets Note Suggestions in the same way, each naming the highlights
+ * in the chapter it builds on.
  * @summary Send Ai Chat Session Message
  */
 export const useSendAiChatSessionMessage = <TError = HTTPValidationError, TContext = unknown>(

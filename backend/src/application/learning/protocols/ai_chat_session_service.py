@@ -1,11 +1,15 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.common.value_objects.ids import HighlightId
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
+from src.domain.notes.entities.note import NoteKind
+
+#: A gist is the user's own words, and a reflection belongs to the Book Reflection.
+NoteSuggestionKind = Literal[NoteKind.CHARACTER, NoteKind.TERM, NoteKind.CONCEPT, NoteKind.OTHER]
 
 
 @dataclass(frozen=True)
@@ -16,11 +20,22 @@ class AIChatSessionFlashcardSuggestion(AIFlashcardSuggestion):
 
 
 @dataclass(frozen=True)
+class AIChatSessionNoteSuggestion:
+    """A Note Suggestion, with the highlights in the chapter it builds on."""
+
+    title: str
+    body: str
+    kind: NoteSuggestionKind
+    highlight_ids: tuple[HighlightId, ...]
+
+
+@dataclass(frozen=True)
 class AIChatSessionReply:
     """The assistant's answer to one message, and the message history that now ends in it."""
 
     text: str
     flashcard_suggestions: list[AIChatSessionFlashcardSuggestion]
+    note_suggestions: list[AIChatSessionNoteSuggestion]
     message_history: SerializedMessageHistory
 
 

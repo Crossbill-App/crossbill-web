@@ -15,7 +15,7 @@ from structlog.testing import capture_logs
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.models import AIChatSession as AIChatSessionModel
-from src.models import AIUsageRecord, Book, Chapter, Flashcard, Highlight, User
+from src.models import AIUsageRecord, Book, Chapter, Flashcard, Highlight, Note, User
 from tests.ai_helpers import (
     FAKE_MODEL_NAME,
     SCRIPTED_INPUT_TOKENS,
@@ -59,6 +59,11 @@ def draft_linked_flashcards(*flashcards: tuple[str, int]) -> ModelResponse:
             {"question": q, "answer": "Yes.", "highlight_id": id_} for q, id_ in flashcards
         ],
     )
+
+
+def draft_note(**changes: object) -> ModelResponse:
+    note = {"title": "Gate", "body": "A way in.", "kind": "term", **changes}
+    return tool_call_response("draft_note", **note)
 
 
 def read_chapter_material() -> ModelResponse:
@@ -196,6 +201,7 @@ async def test_flashcards_asked_for_come_with_the_reply_and_are_stored_only_when
             {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None},
             {"question": "Why close it?", "answer": "To keep sheep.", "highlight_id": None},
         ],
+        "note_suggestions": [],
     }
     assert (await db_session.execute(select(Flashcard))).scalars().all() == []
 
@@ -255,6 +261,7 @@ async def test_flashcards_suggested_without_a_reply_text_are_kept(
         "flashcard_suggestions": [
             {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None}
         ],
+        "note_suggestions": [],
     }
     assert (await send(client, discussion_id, "Tell me more")).json()["message"] == "Gladly."
 
@@ -266,7 +273,11 @@ async def test_an_empty_reply_without_suggestions_is_asked_for_again(
 
     response = await send(client, discussion_id, "Tell me more")
 
-    assert response.json() == {"message": "Gladly.", "flashcard_suggestions": []}
+    assert response.json() == {
+        "message": "Gladly.",
+        "flashcard_suggestions": [],
+        "note_suggestions": [],
+    }
 
 
 async def test_the_conversation_continues_after_flashcards_were_suggested(
@@ -285,7 +296,11 @@ async def test_the_conversation_continues_after_flashcards_were_suggested(
 
     response = await send(client, discussion_id, "Tell me more")
 
-    assert response.json() == {"message": "Gladly.", "flashcard_suggestions": []}
+    assert response.json() == {
+        "message": "Gladly.",
+        "flashcard_suggestions": [],
+        "note_suggestions": [],
+    }
     *_, conversation = scripted_model.received_conversations
     assert user_prompts(conversation) == ["Make a flashcard", "Tell me more"]
     assert [part.part_kind for message in conversation for part in message.parts] == [
@@ -604,6 +619,153 @@ async def test_highlights_from_outside_the_chapter_go_back_to_the_model_each_tim
     assert f": {', '.join(map(str, outside))}." in str(returned.content)
 
 
+@pytest.mark.parametrize("kind", ["character", "term", "concept", "other"])
+async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_saved(
+    kind: str,
+    client: AsyncClient,
+    discussion_of_each_kind_id: int,
+    db_session: AsyncSession,
+    test_book: Book,
+    test_chapter: Chapter,
+    chapter_highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    earlier = await highlight_at(db_session, test_book, test_chapter, "Sheep wander.", 1)
+    linked = [chapter_highlight.id, earlier.id]
+    scripted_model.responses = [
+        draft_note(
+            title=" Gate ",
+            body="A **way in**.\n\n- Or out.\n",
+            kind=kind,
+            highlight_ids=[*linked, chapter_highlight.id],
+        ),
+        text_response("Here is a note."),
+    ]
+
+    response = await send(client, discussion_of_each_kind_id, "Save this as a note")
+
+    assert response.status_code == 200, response.text
+    suggestion = {
+        "title": "Gate",
+        "body": "A **way in**.\n\n- Or out.",
+        "kind": kind,
+        "highlight_ids": linked,
+    }
+    assert response.json() == {
+        "message": "Here is a note.",
+        "flashcard_suggestions": [],
+        "note_suggestions": [suggestion],
+    }
+    assert (await db_session.execute(select(Note))).scalars().all() == []
+
+    saved = await client.post(
+        "/api/v1/notes",
+        json={**suggestion, "book_id": test_book.id, "chapter_ids": [test_chapter.id]},
+    )
+    assert saved.status_code == 201, saved.text
+    note = saved.json()["note"]
+    assert {**note, "highlight_ids": sorted(note["highlight_ids"])} == {
+        **note,
+        **suggestion,
+        "highlight_ids": sorted(linked),
+    }
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        pytest.param({"kind": "gist"}, id="gist"),
+        pytest.param({"kind": "reflection"}, id="reflection"),
+        pytest.param({"kind": "summary"}, id="unknown kind"),
+        pytest.param({"kind": None}, id="no kind"),
+        pytest.param({"title": " "}, id="blank title"),
+        pytest.param({"body": "\n"}, id="blank body"),
+    ],
+)
+async def test_a_note_that_is_not_offered_goes_back_to_the_model(
+    refused: dict[str, object],
+    client: AsyncClient,
+    discussion_id: int,
+    scripted_model: ScriptedModel,
+) -> None:
+    scripted_model.responses = [
+        draft_note(**refused),
+        draft_note(),
+        text_response("Here is a note."),
+    ]
+
+    response = await send(client, discussion_id, "Save this as a note")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["note_suggestions"] == [
+        {"title": "Gate", "body": "A way in.", "kind": "term", "highlight_ids": []}
+    ]
+    [returned] = tool_returns(scripted_model.received_conversations[1][-1])
+    assert returned.outcome == "retried"
+    [field] = refused
+    assert field in str(returned.content)
+
+
+async def test_a_note_linked_to_a_highlight_from_outside_the_chapter_goes_back_to_the_model(
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    test_book: Book,
+    chapter_highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    other_chapter = await create_test_chapter(db_session, test_book, "Another chapter")
+    outside = await plant_highlight(
+        db_session, test_book, "Elsewhere.", chapter_id=other_chapter.id
+    )
+    scripted_model.responses = [
+        draft_note(title="Outside", highlight_ids=[chapter_highlight.id, outside.id]),
+        draft_note(title="Inside", highlight_ids=[chapter_highlight.id]),
+        text_response("Here is a note."),
+    ]
+
+    response = await send(client, discussion_id, "Save this as a note")
+
+    assert response.status_code == 200, response.text
+    assert [(s["title"], s["highlight_ids"]) for s in response.json()["note_suggestions"]] == [
+        ("Inside", [chapter_highlight.id])
+    ]
+    [returned] = tool_returns(scripted_model.received_conversations[1][-1])
+    assert returned.outcome == "retried"
+    assert f"in this chapter: {outside.id}." in str(returned.content)
+
+
+async def test_one_message_yields_several_notes_and_flashcards(
+    client: AsyncClient, discussion_id: int, scripted_model: ScriptedModel
+) -> None:
+    scripted_model.responses = [
+        in_one_response(
+            draft_note(title="Gate"),
+            draft_flashcards(("What is a gate?", "A way in.")),
+            draft_note(title="Fence"),
+        ),
+        draft_note(title="Sheep"),
+        text_response("Here they are."),
+    ]
+
+    response = await send(client, discussion_id, "Make three notes and a flashcard of that")
+
+    assert response.status_code == 200, response.text
+    assert [s["title"] for s in response.json()["note_suggestions"]] == ["Gate", "Fence", "Sheep"]
+    assert [s["question"] for s in response.json()["flashcard_suggestions"]] == ["What is a gate?"]
+
+
+async def test_a_note_suggested_without_a_reply_text_is_kept(
+    client: AsyncClient, discussion_id: int, scripted_model: ScriptedModel
+) -> None:
+    scripted_model.responses = [draft_note(), text_response(""), text_response("Unasked.")]
+
+    response = await send(client, discussion_id, "Save this as a note")
+
+    assert response.json()["message"] == ""
+    assert [s["title"] for s in response.json()["note_suggestions"]] == ["Gate"]
+
+
 @pytest.fixture
 def one_query_at_a_time(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fails a query that starts before the last one ended, which SQLite alone would let pass."""
@@ -634,8 +796,9 @@ async def test_tools_called_at_once_each_get_their_answer(
             read_chapter_material(),
             draft_linked_flashcards(("First?", chapter_highlight.id)),
             draft_linked_flashcards(("Second?", chapter_highlight.id)),
+            draft_note(highlight_ids=[chapter_highlight.id]),
         ),
-        text_response("Here are two."),
+        text_response("Here they are."),
     ]
 
     response = await send(client, discussion_id, "Make flashcards from my highlights")
@@ -646,5 +809,5 @@ async def test_tools_called_at_once_each_get_their_answer(
         "Second?",
     ]
     answers = tool_returns(scripted_model.received_conversations[-1][-1])
-    assert [answer.outcome for answer in answers] == ["success"] * 4
+    assert [answer.outcome for answer in answers] == ["success"] * 5
     assert all("Gates keep sheep." in str(answer.content) for answer in answers[:2])

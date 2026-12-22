@@ -250,6 +250,7 @@ class AIService:
             flashcard_suggestions=[
                 _ai_chat_session_suggestion(f) for f in deps.flashcard_suggestions
             ],
+            note_suggestions=deps.note_suggestions,
             message_history=to_jsonable_python(result.all_messages()),
         )
 
