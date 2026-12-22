@@ -190,6 +190,7 @@ const questionDiscussionApi = (digests: () => ChapterDigestResponse[]) => {
       return HttpResponse.json({
         message: 'It names the gate',
         flashcard_suggestions: [],
+        note_suggestions: [],
       } satisfies SendChatMessageResponse);
     })
   );

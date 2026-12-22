@@ -47,6 +47,10 @@
     "unlinkHighlight": "Remove link to this highlight",
     "unlinkChapter": "Remove link to this chapter"
   },
+  "suggestions": {
+    "title": "Suggested notes",
+    "reject": "Reject"
+  },
   "linkedNoteList": {
     "unlink": "Remove link to this note"
   },
