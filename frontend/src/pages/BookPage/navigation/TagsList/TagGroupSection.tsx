@@ -70,10 +70,7 @@ export const TagGroupSection = ({
 
   // The rename commits when the field is left, with nothing else on screen to
   // show it landed.
-  const handleEditSubmit = (value: string) => {
-    saveStatus.saving();
-    onEditSubmit(group.id, value).then(saveStatus.saved, saveStatus.reset);
-  };
+  const handleEditSubmit = (value: string) => saveStatus.track(onEditSubmit(group.id, value));
 
   const handleConfirmDelete = () => {
     setIsDeleteConfirmOpen(false);

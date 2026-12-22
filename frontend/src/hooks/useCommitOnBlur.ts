@@ -4,8 +4,8 @@ import { useResetOnChange } from './useResetOnChange';
 interface UseCommitOnBlurOptions {
   /** The value the server holds. */
   saved: string;
-  /** Called when the field is left carrying a value the server does not have. */
-  onCommit: (value: string) => void;
+  /** Saves a value the server does not have; rejects when the save fails. */
+  onCommit: (value: string) => Promise<unknown>;
   /** Called when the reader enters the field, but not when focus returns with the window. */
   onEnter?: () => void;
   /** Called when the field is left, changed or not. */
@@ -21,10 +21,11 @@ export interface CommitOnBlurField {
   isDirty: boolean;
   /** Drop the local text and show `saved` again. */
   revert: () => void;
-  /** After a failed save: let leaving the field commit the same value again. */
-  allowRecommit: () => void;
-  /** Commit the local text now, as leaving the field would. */
-  commit: () => void;
+  /**
+   * Commit the local text now, as leaving the field would. Resolves once the
+   * save settles, with whether the text reached the server.
+   */
+  flush: () => Promise<boolean>;
   inputProps: {
     value: string;
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
@@ -55,10 +56,9 @@ export const useCommitOnBlur = ({
   // Leaving the window blurs the field but keeps it the active element, and
   // coming back focuses it again: the reader never left it.
   const blurredWithTheWindow = useRef(false);
-  // The value last handed to `onCommit`, so leaving the field again before the
-  // refetch lands does not save it twice — which for a create would mean two
-  // records rather than one.
-  const committed = useRef<string | null>(null);
+  // The value last handed to `onCommit` and its save, so leaving the field again before
+  // the refetch lands does not save it twice: for a create, two records rather than one.
+  const committed = useRef<{ value: string; save: Promise<boolean> } | null>(null);
   // Set by Escape, so the blur it causes does not commit the reverted text.
   const cancelled = useRef(false);
 
@@ -76,20 +76,26 @@ export const useCommitOnBlur = ({
 
   const value = draft ?? saved;
 
-  const commit = () => {
-    if (value === saved || value === committed.current) return;
-    committed.current = value;
-    onCommit(value);
+  const flush = (): Promise<boolean> => {
+    if (committed.current?.value === value) return committed.current.save;
+    if (value === saved) return Promise.resolve(true);
+    const save = onCommit(value).then(
+      () => true,
+      () => {
+        // The save never landed, so leaving the field again retries it.
+        if (committed.current?.save === save) committed.current = null;
+        return false;
+      }
+    );
+    committed.current = { value, save };
+    return save;
   };
 
   return {
     value,
     isDirty: value !== saved,
     revert,
-    allowRecommit: () => {
-      committed.current = null;
-    },
-    commit,
+    flush,
     inputProps: {
       value,
       onChange: (event) => {
@@ -108,7 +114,7 @@ export const useCommitOnBlur = ({
         if (cancelled.current) {
           cancelled.current = false;
         } else {
-          commit();
+          void flush();
         }
         onBlur?.();
       },

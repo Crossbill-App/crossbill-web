@@ -121,16 +121,41 @@ test('clearing the text deletes the gist', async () => {
   expect(state.notes).toHaveLength(0);
 });
 
-test('a failed save keeps the text on screen and says it did not save', async () => {
-  const { dialog } = await openChapterDialog();
-  worker.use(http.post('/api/v1/notes', () => new HttpResponse(null, { status: 500 })));
+/** A new gist written into the chapter dialog whose first create fails, left once it shows the failure. */
+const writeAGistWhoseFirstSaveFails = async (body: string) => {
+  const opened = await openChapterDialog();
+  const creates = { count: 0 };
+  // A handler that answers nothing passes the request on to the stored notes.
+  worker.use(
+    http.post('/api/v1/notes', () => {
+      creates.count += 1;
+      if (creates.count === 1) return new HttpResponse(null, { status: 500 });
+    })
+  );
 
-  await userEvent.fill(dialog.getByPlaceholder(PLACEHOLDER), 'Worth keeping.');
+  await userEvent.fill(opened.dialog.getByPlaceholder(PLACEHOLDER), body);
   await userEvent.tab();
-
   // The failure is on the field the text is still in, not in a snackbar that
   // fades: the editor stays invalid until the save is retried.
-  const editor = dialog.getByPlaceholder(PLACEHOLDER);
+  const editor = opened.dialog.getByPlaceholder(PLACEHOLDER);
+  await expect.element(editor).toHaveAttribute('aria-invalid', 'true');
+
+  return { ...opened, editor, creates };
+};
+
+test('a failed save keeps the text on screen and says it did not save', async () => {
+  const { editor } = await writeAGistWhoseFirstSaveFails('Worth keeping.');
+
   await expect.element(editor).toHaveAttribute('aria-invalid', 'true');
   await expect.element(editor).toHaveValue('Worth keeping.');
+});
+
+test('a failed save is retried when the editor is left again', async () => {
+  const { state, editor, creates } = await writeAGistWhoseFirstSaveFails('Worth keeping.');
+
+  await userEvent.click(editor);
+  await userEvent.tab();
+
+  await expect.poll(() => state.notes.map((note) => note.body)).toEqual(['Worth keeping.']);
+  expect(creates.count).toBe(2);
 });

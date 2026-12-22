@@ -64,7 +64,7 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
     saved: savedBody,
     onCommit: (body) => {
       saveStatus.saving();
-      save(body);
+      return save(body);
     },
     onEnter: () =>
       recordAnalyticsEvent({ name: 'gist_editor_opened', book_id: book.id, chapter_id: chapterId }),
@@ -84,8 +84,6 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
     saveStatus.reset();
     setSaveFailed(true);
     setIsEditing(true);
-    // The save never landed, so leaving the field again should retry it.
-    field.allowRecommit();
   };
 
   const saved = () => {
@@ -117,17 +115,17 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
     },
   });
 
-  function save(body: string) {
+  async function save(body: string) {
     if (body.trim() === '') {
-      if (gist) deleteMutation.mutate({ noteId: gist.id });
-      else field.revert();
+      if (gist) return deleteMutation.mutateAsync({ noteId: gist.id });
+      field.revert();
       return;
     }
 
     if (gist) {
       // A full replace: everything but the body is carried over, so a gist that
       // was given tags or extra chapters in the note dialog keeps them.
-      updateMutation.mutate({
+      return updateMutation.mutateAsync({
         noteId: gist.id,
         data: {
           title: gist.title,
@@ -139,7 +137,7 @@ export const ChapterGistSection = ({ chapterId, chapterName, notes }: ChapterGis
         },
       });
     } else {
-      createMutation.mutate({
+      return createMutation.mutateAsync({
         data: {
           book_id: book.id,
           title: chapterName,
