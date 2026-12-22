@@ -7,7 +7,7 @@ import type {
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { afterTheAnswersRender } from '@tests/harness/settle';
+import { afterFrames, afterTheAnswersRender } from '@tests/harness/settle';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
 import { discussionApi } from '@tests/msw/discussionApi';
@@ -78,10 +78,23 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
       .getByRole('region', { name: 'Suggested notes' })
       .getByRole('listitem')
       .filter({ hasText: title });
+  const saveNoteAsItIs = async (note: { title: string }) => {
+    await userEvent.click(noteCard(note).getByRole('button', SAVE_NOTE));
+    await userEvent.click(
+      screen.getByRole('dialog', { name: 'New note' }).getByRole('button', SAVE_NOTE)
+    );
+    await expect.element(noteCard(note).getByText('Saved')).toBeVisible();
+  };
+  const closeDiscussion = async () => {
+    await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
+    await expect.element(discussion).not.toBeInTheDocument();
+  };
   return {
     screen,
     discussion,
     send,
+    saveNoteAsItIs,
+    closeDiscussion,
     card,
     noteCard,
     state,
@@ -122,7 +135,7 @@ const SAVE_NOTE = { name: 'Save' };
 const REJECT_NOTE = { name: 'Reject' };
 
 test('an accepted suggestion is marked saved and shows up in the chapter flashcards', async () => {
-  const { screen, discussion, card, savedFlashcards } = await discussSuggestions(GATE, FENCE);
+  const { screen, card, savedFlashcards, closeDiscussion } = await discussSuggestions(GATE, FENCE);
   expect(savedFlashcards()).toEqual([]);
 
   await userEvent.click(card(GATE).getByRole('button', ACCEPT));
@@ -138,8 +151,7 @@ test('an accepted suggestion is marked saved and shows up in the chapter flashca
     { ...text(GATE), chapter_id: CHAPTER.id, origin: 'generated' },
   ]);
 
-  await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
-  await expect.element(discussion).not.toBeInTheDocument();
+  await closeDiscussion();
   const tab = await openFlashcardsTab(screen);
   await expect.element(tab.getByRole('button', { name: GATE.question })).toBeVisible();
 });
@@ -248,7 +260,7 @@ test('a rejected suggestion goes away and leaves the keyboard on the next one', 
 });
 
 test('a suggestion made from a highlight shows its passage and is saved to it', async () => {
-  const { screen, discussion, card, highlightFlashcards, savedFlashcards } =
+  const { screen, discussion, card, highlightFlashcards, savedFlashcards, closeDiscussion } =
     await discussSuggestions(SHEEP, GATE);
   await userEvent.click(card(SHEEP).getByRole('button', { name: SHEEP.question }));
   await expect.element(card(SHEEP).getByText(HIGHLIGHT.text)).toBeVisible();
@@ -262,8 +274,7 @@ test('a suggestion made from a highlight shows its passage and is saved to it', 
   ]);
   expect(savedFlashcards()).toMatchObject([{ question: GATE.question, chapter_id: CHAPTER.id }]);
 
-  await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
-  await expect.element(discussion).not.toBeInTheDocument();
+  await closeDiscussion();
   const tab = await openFlashcardsTab(screen);
   await expect.element(tab.getByRole('button', { name: SHEEP.question })).toBeVisible();
 });
@@ -306,7 +317,7 @@ test('a suggestion made from a highlight newer than the page is saved to that hi
 test('a note suggestion is saved as edited, marked saved and listed in the chapter notes', async () => {
   const newerHighlightId = 301;
   const suggestion = { ...GATE_NOTE, highlight_ids: [HIGHLIGHT.id, newerHighlightId] };
-  const { screen, discussion, send, noteCard, state } = await discussNotes(suggestion);
+  const { screen, send, noteCard, state, closeDiscussion } = await discussNotes(suggestion);
   await expect.element(noteCard(GATE_NOTE).getByText('Term')).toBeVisible();
   await expect.element(noteCard(GATE_NOTE).getByText('way in', { exact: true })).toBeVisible();
   await expect.element(noteCard(GATE_NOTE).getByText(HIGHLIGHT.text)).toBeVisible();
@@ -333,8 +344,7 @@ test('a note suggestion is saved as edited, marked saved and listed in the chapt
   await send('Tell me more');
   await expect.element(noteCard(edited).getByText('Saved')).toBeVisible();
 
-  await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
-  await expect.element(discussion).not.toBeInTheDocument();
+  await closeDiscussion();
   await userEvent.click(screen.getByRole('tab', { name: /^Notes/ }));
   await expect
     .element(screen.getByRole('tabpanel').getByRole('button', { name: edited.title }))
@@ -358,20 +368,37 @@ test('closing the editor without saving leaves the note suggestion on offer', as
   await expect.element(editor.getByRole('textbox', { name: 'Title' })).toHaveValue(GATE_NOTE.title);
 });
 
+test('the note editor stays open until its save has ended', async () => {
+  const { screen, noteCard, state } = await discussNotes(GATE_NOTE);
+  const hold = aHold();
+  worker.use(http.post('/api/v1/notes', () => hold.released.then(() => undefined)));
+  await userEvent.click(noteCard(GATE_NOTE).getByRole('button', SAVE_NOTE));
+  const editor = screen.getByRole('dialog', { name: 'New note' });
+
+  await userEvent.click(editor.getByRole('button', SAVE_NOTE));
+  await expect.element(editor.getByRole('button', { name: 'Saving...' })).toBeDisabled();
+  await expect
+    .poll(() => editor.element().parentElement?.contains(document.activeElement))
+    .toBe(true);
+  await userEvent.keyboard('{Escape}');
+  await afterFrames();
+  await expect.element(editor).toBeVisible();
+
+  hold.release();
+
+  await expect.element(noteCard(GATE_NOTE).getByText('Saved')).toBeVisible();
+  expect(state.notes).toHaveLength(1);
+});
+
 test('each note of a reply is saved or rejected on its own', async () => {
-  const { screen, discussion, noteCard, state } = await discussNotes(GATE_NOTE, FENCE_NOTE);
+  const { discussion, noteCard, state, saveNoteAsItIs } = await discussNotes(GATE_NOTE, FENCE_NOTE);
 
   await userEvent.click(noteCard(GATE_NOTE).getByRole('button', REJECT_NOTE));
 
   await expect.element(noteCard(GATE_NOTE)).not.toBeInTheDocument();
   await expect.element(noteCard(FENCE_NOTE)).toHaveFocus();
 
-  await userEvent.click(noteCard(FENCE_NOTE).getByRole('button', SAVE_NOTE));
-  await userEvent.click(
-    screen.getByRole('dialog', { name: 'New note' }).getByRole('button', SAVE_NOTE)
-  );
-
-  await expect.element(noteCard(FENCE_NOTE).getByText('Saved')).toBeVisible();
+  await saveNoteAsItIs(FENCE_NOTE);
   expect(state.notes.map(({ title }) => title)).toEqual([FENCE_NOTE.title]);
   await expect.element(discussion.getByRole('region', { name: 'Suggested notes' })).toBeVisible();
 });
@@ -389,7 +416,7 @@ test('rejecting the only note keeps the keyboard in the discussion', async () =>
 });
 
 test('a note and a flashcard of one reply without text are each saved', async () => {
-  const { screen, discussion, card, noteCard, state, savedFlashcards } = await discuss(
+  const { discussion, card, noteCard, state, savedFlashcards, saveNoteAsItIs } = await discuss(
     aReply({ message: '', flashcard_suggestions: [GATE], note_suggestions: [FENCE_NOTE] })
   );
   await expect.element(noteCard(FENCE_NOTE)).toBeVisible();
@@ -397,12 +424,7 @@ test('a note and a flashcard of one reply without text are each saved', async ()
 
   await userEvent.click(card(GATE).getByRole('button', ACCEPT));
   await expect.element(card(GATE).getByText('Saved')).toBeVisible();
-  await userEvent.click(noteCard(FENCE_NOTE).getByRole('button', SAVE_NOTE));
-  await userEvent.click(
-    screen.getByRole('dialog', { name: 'New note' }).getByRole('button', SAVE_NOTE)
-  );
-
-  await expect.element(noteCard(FENCE_NOTE).getByText('Saved')).toBeVisible();
+  await saveNoteAsItIs(FENCE_NOTE);
   expect(savedFlashcards()).toMatchObject([text(GATE)]);
   expect(state.notes).toMatchObject([{ title: FENCE_NOTE.title, highlight_ids: [] }]);
 });
