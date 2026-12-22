@@ -1,12 +1,12 @@
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
-import { clampToLines } from '@/utils/clampToLines.ts';
+import { clampToLines, type LineCount } from '@/utils/clampToLines.ts';
 import { Box, Button, type ButtonProps } from '@mui/material';
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface ExpandableTextProps {
   text: string;
-  lines: number;
+  lines: LineCount;
   children: ReactNode;
   toggleColor?: ButtonProps['color'];
 }
