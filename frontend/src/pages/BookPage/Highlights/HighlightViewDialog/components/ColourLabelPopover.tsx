@@ -63,16 +63,7 @@ const ColourLabelContent = ({
   const labelSave = useHighlightLabelSave(bookId, saveStatus);
 
   const colorMutation = useChangeHighlightColor({
-    mutation: {
-      onSuccess: () => {
-        saveStatus.saved();
-        cache.highlightColorChanged(bookId);
-      },
-      onError: (error: unknown) => {
-        saveStatus.reset();
-        mutationErrorHandler(t('highlights.colourLabelPopover.errors.changeColour'))(error);
-      },
-    },
+    mutation: { onSuccess: () => cache.highlightColorChanged(bookId) },
   });
 
   const handleLabelSubmit = () => {
@@ -89,9 +80,10 @@ const ColourLabelContent = ({
   const handleColorChange = (swatch: string) => {
     const chosen = LABELABLE_COLOR_OPTIONS.find((option) => option.value === swatch)?.color;
     if (!chosen || chosen === color) return;
-    saveStatus.saving();
     // No drawing style is sent, so the server keeps the one the highlight has.
-    colorMutation.mutate({ bookId, highlightId, data: { color: chosen } });
+    void saveStatus
+      .track(colorMutation.mutateAsync({ bookId, highlightId, data: { color: chosen } }))
+      .catch(mutationErrorHandler(t('highlights.colourLabelPopover.errors.changeColour')));
   };
 
   const labelFor = t('highlights.colourLabelPopover.labelFor', { colour: colorName(color) });

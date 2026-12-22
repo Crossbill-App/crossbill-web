@@ -122,8 +122,7 @@ export const useImmediateTagMutation = ({
 
     if (addedTags.length === 0 && removedTags.length === 0) return;
 
-    saveStatus.saving();
-    try {
+    const applyTagChanges = async () => {
       for (const tagName of addedTags) {
         await addTagToHighlight(tagName);
       }
@@ -131,11 +130,10 @@ export const useImmediateTagMutation = ({
       for (const tag of removedTags) {
         await removeTagFromHighlight(tag.id);
       }
-      saveStatus.saved();
-    } catch {
+    };
+    await saveStatus.track(applyTagChanges()).catch(() => {
       // The mutations' own handlers have already reported it.
-      saveStatus.reset();
-    }
+    });
   };
 
   return {

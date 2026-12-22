@@ -8,7 +8,6 @@ const SAVED_VISIBLE_MS = 2000;
 export interface SaveStatusHandle {
   status: SaveStatus;
   saving: () => void;
-  saved: () => void;
   /** Back to showing nothing — after a failure, or when the edit is dropped. */
   reset: () => void;
   /** Shows `save` as saving until it settles, and hands it back. */
@@ -54,5 +53,5 @@ export const useSaveStatus = (): SaveStatusHandle => {
     [saving, saved, reset]
   );
 
-  return { status, saving, saved, reset, track };
+  return { status, saving, reset, track };
 };

@@ -20,20 +20,15 @@ export interface HighlightLabelSave {
   save: (color: LabelableColor, label: string) => void;
 }
 
-/** What a label write does when it lands or fails, whichever scope it wrote to. */
-const useLabelMutationOptions = (saveStatus: SaveStatusHandle, onSaved: () => void) => {
+/** Shows a label write as saving until it lands, and reports it if it fails. */
+const useLabelWriteTracker = (saveStatus: SaveStatusHandle) => {
   const { t } = useTranslation();
   const mutationErrorHandler = useMutationErrorHandler();
 
-  return {
-    onSuccess: () => {
-      saveStatus.saved();
-      onSaved();
-    },
-    onError: (error: unknown) => {
-      saveStatus.reset();
-      mutationErrorHandler(t('components.highlightLabelSave.failed'))(error);
-    },
+  return (write: Promise<unknown>) => {
+    void saveStatus
+      .track(write)
+      .catch(mutationErrorHandler(t('components.highlightLabelSave.failed')));
   };
 };
 
@@ -43,33 +38,35 @@ export const useHighlightLabelSave = (
   saveStatus: SaveStatusHandle
 ): HighlightLabelSave => {
   const cache = useCacheEvents();
-  const mutation = useLabelMutationOptions(saveStatus, () => cache.highlightLabelsChanged(bookId));
+  const track = useLabelWriteTracker(saveStatus);
+  const mutation = { onSuccess: () => cache.highlightLabelsChanged(bookId) };
   const setLabel = useSetBookHighlightLabel({ mutation });
   const clearLabel = useClearBookHighlightLabel({ mutation });
 
   return {
     isSaving: setLabel.isPending || clearLabel.isPending,
-    save: (color, label) => {
-      saveStatus.saving();
-      if (label) setLabel.mutate({ bookId, color, data: { label } });
-      else clearLabel.mutate({ bookId, color });
-    },
+    save: (color, label) =>
+      track(
+        label
+          ? setLabel.mutateAsync({ bookId, color, data: { label } })
+          : clearLabel.mutateAsync({ bookId, color })
+      ),
   };
 };
 
 /** Saves the global label for a colour: its name in every book that has not named it. */
 export const useGlobalHighlightLabelSave = (saveStatus: SaveStatusHandle): HighlightLabelSave => {
   const cache = useCacheEvents();
-  const mutation = useLabelMutationOptions(saveStatus, cache.globalHighlightLabelsChanged);
+  const track = useLabelWriteTracker(saveStatus);
+  const mutation = { onSuccess: cache.globalHighlightLabelsChanged };
   const setLabel = useSetGlobalHighlightLabel({ mutation });
   const clearLabel = useClearGlobalHighlightLabel({ mutation });
 
   return {
     isSaving: setLabel.isPending || clearLabel.isPending,
-    save: (color, label) => {
-      saveStatus.saving();
-      if (label) setLabel.mutate({ color, data: { label } });
-      else clearLabel.mutate({ color });
-    },
+    save: (color, label) =>
+      track(
+        label ? setLabel.mutateAsync({ color, data: { label } }) : clearLabel.mutateAsync({ color })
+      ),
   };
 };

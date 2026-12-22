@@ -663,3 +663,39 @@ test('a book with no highlights says so, and offers nothing to search, sort or c
   expect(screen.getByRole('button', { name: /oldest|newest/ }).elements()).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Clear filters' }).elements()).toHaveLength(0);
 });
+
+const openAHighlightToTag = async (tagged: () => Response) => {
+  const { handlers } = bookApi({
+    book: aBookDetails({
+      chapters: [aChapter({ id: 10, highlights: [aHighlight({ id: 301, text: A_HIGHLIGHT })] })],
+    }),
+  });
+  worker.use(http.post('/api/v1/books/:bookId/highlight/:highlightId/tag', tagged), ...handlers);
+
+  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog.getByText(A_HIGHLIGHT)).toBeVisible();
+
+  await userEvent.click(dialog.getByPlaceholder('Add tags...'));
+  await userEvent.keyboard('lanterns{Enter}');
+  return { screen, dialog };
+};
+
+test('a tag that landed on the highlight is marked saved', async () => {
+  const { dialog } = await openAHighlightToTag(() =>
+    HttpResponse.json(
+      aHighlight({ id: 301, text: A_HIGHLIGHT, tags: [{ ...CLOSE_READING, name: 'lanterns' }] })
+    )
+  );
+
+  await expect.element(dialog.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('a tag that failed to save is reported and not marked saved', async () => {
+  const { screen, dialog } = await openAHighlightToTag(
+    () => new HttpResponse(null, { status: 500 })
+  );
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  expect(dialog.getByText('Saved', { exact: true }).elements()).toHaveLength(0);
+});

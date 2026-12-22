@@ -1,6 +1,7 @@
 import { aBookDetails, aChapter } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import { renderApp } from '@tests/harness/renderApp';
+import { afterTheAnswersRender } from '@tests/harness/settle';
 import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -158,4 +159,26 @@ test('a failed save is retried when the editor is left again', async () => {
 
   await expect.poll(() => state.notes.map((note) => note.body)).toEqual(['Worth keeping.']);
   expect(creates.count).toBe(2);
+});
+
+test('a gist that landed is marked saved', async () => {
+  const { dialog } = await openChapterDialog();
+
+  await userEvent.fill(dialog.getByPlaceholder(PLACEHOLDER), THE_SAVED_GIST);
+  await userEvent.tab();
+
+  await expect.element(dialog.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('spaces left in an empty gist save nothing and show no save in progress', async () => {
+  const { screen, dialog, state } = await openChapterDialog();
+
+  await userEvent.fill(dialog.getByPlaceholder(PLACEHOLDER), '   ');
+  await userEvent.tab();
+
+  await expect.element(dialog.getByPlaceholder(PLACEHOLDER)).toHaveValue('');
+  await afterTheAnswersRender(screen.queryClient);
+  await expect.element(dialog.getByText(/^Saving/)).not.toBeInTheDocument();
+  expect(dialog.getByText('Saved', { exact: true }).elements()).toHaveLength(0);
+  expect(state.notes).toHaveLength(0);
 });
