@@ -7,7 +7,7 @@ import { formatDay, formatSeconds } from '@/utils/date.ts';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { motion } from 'motion/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useReadingActivity } from './landingQueries.ts';
@@ -113,6 +113,8 @@ const statisticsSummary = (t: TFunction, statistics: LibraryStatistics): StatPro
 
 interface ReadingActivityProps {
   compact?: boolean;
+  /** Whether the page has finished its entrance. */
+  entered: boolean;
 }
 
 /**
@@ -121,13 +123,15 @@ interface ReadingActivityProps {
  * as a year yet to be filled, where a missing section reads as a missing page.
  * The numbers wait until there is something to count.
  */
-export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
+export const ReadingActivity = ({ compact = false, entered }: ReadingActivityProps) => {
   const { t } = useTranslation();
   const { data, isError } = useReadingActivity();
   const activity = data?.activity;
   const statistics = data?.statistics;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
-  const unseenDays = useUnseenReadingDays(activity);
+  const [gridShown, setGridShown] = useState(false);
+  const showGrid = () => setGridShown(true);
+  const unseenDays = useUnseenReadingDays(activity, gridShown);
   const roomy = useMediaQuery(`(min-width: ${ROOMY_VIEWPORT}px)`) && !compact;
   const blockSize = roomy ? ROOMY_BLOCK_SIZE : undefined;
   const beside = useMediaQuery((theme) => theme.breakpoints.up('lg')) && !compact;
@@ -148,7 +152,12 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
           <EmptyStateText>{t('landing.readingActivity.empty')}</EmptyStateText>
 
           <Box sx={{ mt: 3, maxWidth: { lg: `${RECENT_ROW_WIDTH}px` } }}>
-            <ReadingActivityGrid activity={null} blockSize={blockSize} />
+            <ReadingActivityGrid
+              activity={null}
+              blockSize={blockSize}
+              pageEntered={entered}
+              onShown={showGrid}
+            />
           </Box>
         </>
       )}
@@ -176,6 +185,8 @@ export const ReadingActivity = ({ compact = false }: ReadingActivityProps) => {
               activity={activity}
               dayNote={(date) => read.get(date)}
               bloomingDates={unseenDays}
+              pageEntered={entered}
+              onShown={showGrid}
               blockSize={blockSize}
             />
           </Box>

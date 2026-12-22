@@ -2,9 +2,11 @@ import { browserLocale, formatDate } from '@/utils/date.ts';
 import { Box, keyframes, useTheme } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { DateTime, Info } from 'luxon';
+import { useInView } from 'motion/react';
 import {
   cloneElement,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   type CSSProperties,
@@ -36,8 +38,12 @@ interface ReadingActivityGridProps {
   activity: ActivityGridData | null;
   /** What else there is to say about a day, appended to its label. */
   dayNote?: (isoDate: string) => string | undefined;
-  /** Days that bloom into their colour as the grid appears. */
+  /** Days that bloom into their colour once the reader can see the grid. */
   bloomingDates?: readonly string[];
+  /** False while the page's own entrance would drown the bloom. */
+  pageEntered?: boolean;
+  /** Called once most of the grid is on screen and the page has entered. */
+  onShown?: () => void;
   blockSize?: number;
 }
 
@@ -58,6 +64,12 @@ const SCROLL_CONTAINER = 'react-activity-calendar__scroll-container';
 const FOOTER_CAPTION = 'react-activity-calendar__count';
 
 const BLOOMING_CLASS = 'blooming';
+
+/** Milliseconds the eye gets to settle on the grid before the first day blooms. */
+const BLOOM_LEAD_IN = 300;
+
+/** The share of the grid that has to be on screen for it to count as seen. */
+const SHOWN_SHARE = 0.6;
 
 const bloomKeyframes = keyframes`
   0%   { transform: scale(1);    fill: var(--bloom-from); filter: drop-shadow(0 0 0 transparent); }
@@ -113,7 +125,7 @@ const bloomingProps = (block: BlockElement, delay: number) => ({
   style: {
     ...block.props.style,
     '--bloom-to': block.props.fill,
-    animationDelay: `${delay}ms`,
+    animationDelay: `${BLOOM_LEAD_IN + delay}ms`,
   } as CSSProperties,
 });
 
@@ -170,6 +182,8 @@ export const ReadingActivityGrid = ({
   activity,
   dayNote,
   bloomingDates,
+  pageEntered = true,
+  onShown,
   blockSize = DEFAULT_BLOCK_SIZE,
 }: ReadingActivityGridProps) => {
   const { t } = useTranslation();
@@ -180,7 +194,14 @@ export const ReadingActivityGrid = ({
   const data = useMemo(() => withWindowBounds(activityWindow), [activityWindow]);
   const section = useRef<HTMLDivElement>(null);
   const bloom = useMemo(() => planBloom(bloomingDates ?? []), [bloomingDates]);
-  usePinnedBlooms(section, bloom.delays.size > 0);
+  const onScreen = useInView(section, { once: true, amount: SHOWN_SHARE });
+  const shown = onScreen && pageEntered;
+  usePinnedBlooms(section, shown && bloom.delays.size > 0);
+
+  const reportShown = useEffectEvent(() => onShown?.());
+  useEffect(() => {
+    if (shown) reportShown();
+  }, [shown]);
 
   // Opened on the most recent weeks. Reached by class because the component
   // forwards a ref to its outer element only, and a frame late because the
@@ -220,6 +241,8 @@ export const ReadingActivityGrid = ({
             transformBox: 'fill-box',
             transformOrigin: 'center',
             animation: `${bloomKeyframes} ${bloom.duration}ms ease-out both`,
+            // Held on its first frame, the empty square, until it can be seen.
+            animationPlayState: shown ? 'running' : 'paused',
           },
         },
       }}

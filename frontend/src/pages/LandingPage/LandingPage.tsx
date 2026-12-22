@@ -33,6 +33,7 @@ export const LandingPage = () => {
   const loading = [useRecentBooks(), useReadingActivity(), useRecentCaptures(), due].some(
     (query) => query.isLoading
   );
+  const [entered, setEntered] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const anyDue = due.data !== undefined && due.data.items.length > 0;
   // Keeps the last due flashcards on the page until their section has faded out.
@@ -51,14 +52,14 @@ export const LandingPage = () => {
           <Spinner />
         </motion.div>
       ) : (
-        <FadeInOut ekey="landing">
+        <FadeInOut ekey="landing" onEntered={() => setEntered(true)}>
           <RecentBooks />
 
           <MotionConfig reducedMotion="user" transition={{ duration: 0.3, ease: 'easeInOut' }}>
             <DashboardRow
               main={
                 <motion.div layout="position" layoutDependency={roomForDue}>
-                  <ReadingActivity compact={roomForDue} />
+                  <ReadingActivity compact={roomForDue} entered={entered} />
                 </motion.div>
               }
               aside={

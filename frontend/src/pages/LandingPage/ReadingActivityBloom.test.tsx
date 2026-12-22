@@ -5,6 +5,8 @@ import { aYearEndingToday, daysAgo } from '@tests/fixtures/activity';
 import { aUser } from '@tests/fixtures/auth';
 import { aBookCard } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
+import { afterTheAnswersRender } from '@tests/harness/settle';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
 import { afterEach, expect, test } from 'vitest';
@@ -35,6 +37,14 @@ const visitTheDashboard = async (days: LibraryActivity['days']) => {
   await expect.element(squareOf(screen, days[0].pages)).toBeVisible();
   return screen;
 };
+
+const rememberedDay = () => window.localStorage.getItem(lastSeenKey(aUser().id));
+
+/** The grid has been on screen, so its days are remembered as seen. */
+const untilTheGridIsSeen = () => expect.poll(rememberedDay).toBe(daysAgo(0));
+
+const bloomOf = (screen: Screen, pages: number) =>
+  squareOf(screen, pages).element().getAnimations()[0];
 
 const leaveTheDashboard = (screen: Screen) => screen.router.navigate({ to: '/library' });
 
@@ -92,6 +102,7 @@ test('a day read since the grid was seen earlier today does not bloom again', as
 
 test('coming back to the dashboard the same day blooms nothing', async () => {
   const screen = await visitTheDashboard(RECENT_DAYS);
+  await untilTheGridIsSeen();
 
   await leaveTheDashboard(screen);
   await returnToTheDashboard(screen);
@@ -110,11 +121,42 @@ test('another user on the same device sees their own days bloom', async () => {
 test('the bloom sweeps from the oldest day to the newest', async () => {
   const screen = await visitTheDashboard(EVERY_DAY);
 
-  const startOf = (pages: number) =>
-    squareOf(screen, pages).element().getAnimations()[0].effect?.getTiming().delay ?? -1;
-  expect(startOf(A_MONTH_AGO.pages)).toBe(0);
-  expect(startOf(THREE_DAYS_AGO.pages)).toBeGreaterThan(0);
+  const startOf = (pages: number) => bloomOf(screen, pages).effect?.getTiming().delay ?? -1;
+  expect(startOf(THREE_DAYS_AGO.pages)).toBeGreaterThan(startOf(A_MONTH_AGO.pages));
   expect(startOf(TODAY.pages)).toBeGreaterThan(startOf(THREE_DAYS_AGO.pages));
+});
+
+test('a grid below the fold waits for the reader to scroll to it', async () => {
+  await atCompactViewport(
+    async () => {
+      const screen = await visitTheDashboard(RECENT_DAYS);
+      const heading = screen.getByRole('heading', { name: 'Emma' }).element();
+      await expect.poll(() => heading.checkVisibility({ opacityProperty: true })).toBe(true);
+      await afterTheAnswersRender(screen.queryClient);
+      expect(bloomOf(screen, TODAY.pages).playState).toBe('paused');
+      expect(rememberedDay()).toBeNull();
+
+      squareOf(screen, TODAY.pages).element().scrollIntoView({ block: 'center' });
+
+      await expect.poll(() => bloomOf(screen, TODAY.pages).playState).toBe('running');
+      await untilTheGridIsSeen();
+    },
+    { height: 400 }
+  );
+});
+
+// The calendar does this to every square once its lazy tooltip has loaded.
+test('a square replaced while it blooms carries on from the same start', async () => {
+  const screen = await visitTheDashboard(RECENT_DAYS);
+  await expect.poll(() => bloomOf(screen, TODAY.pages).playState).toBe('running');
+  const square = squareOf(screen, TODAY.pages).element();
+  const startedAt = Number(bloomOf(screen, TODAY.pages).startTime);
+
+  const replacement = square.cloneNode() as Element;
+  square.replaceWith(replacement);
+
+  await expect.poll(() => Number(replacement.getAnimations()[0].startTime)).toBeCloseTo(startedAt);
+  replacement.replaceWith(square);
 });
 
 test('a reader who asks for less motion sees the days without the bloom', async () => {
@@ -128,6 +170,7 @@ test('a reader who asks for less motion sees the days without the bloom', async 
 test('a reader who asks for less motion has the days remembered as seen', async () => {
   await askForLessMotion();
   const screen = await visitTheDashboard(RECENT_DAYS);
+  await untilTheGridIsSeen();
   await stopAskingForLessMotion();
 
   await leaveTheDashboard(screen);
