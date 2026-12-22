@@ -48,7 +48,6 @@ export const GlobalSearchResultRow = ({ row, isActive, onSelect }: GlobalSearchR
         title={row.bookTitle}
         width={52}
         height={72}
-        objectFit="cover"
         sx={{ borderRadius: 0.5, flexShrink: 0 }}
       />
       <Stack sx={{ minWidth: 0 }} spacing={0.75}>

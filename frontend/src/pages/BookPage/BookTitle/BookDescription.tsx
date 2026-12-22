@@ -9,7 +9,8 @@ interface BookDescriptionProps {
   description: string | null;
 }
 
-const COLLAPSED_LINES = 3;
+/** From `lg` up the description sits beside the cover, which leaves room for more. */
+const COLLAPSED_LINES = { xs: 3, lg: 5 };
 
 /**
  * The book's description, collapsed to a few lines under the header statistics.

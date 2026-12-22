@@ -12,9 +12,11 @@ interface FadeInOutProps {
    * fades do not stack into a double opacity ramp and a doubled y offset.
    */
   animateOnMount?: boolean;
+  /** Called when the entrance has played to its end. */
+  onEntered?: () => void;
 }
 
-export const FadeInOut = ({ children, ekey, animateOnMount = true }: FadeInOutProps) => {
+export const FadeInOut = ({ children, ekey, animateOnMount = true, onEntered }: FadeInOutProps) => {
   // `ekey` keys the inner motion.div, not this component, so this component
   // survives key changes and can tell the first paint from a later swap.
   const [renderedKey, setRenderedKey] = useState(ekey);
@@ -31,6 +33,7 @@ export const FadeInOut = ({ children, ekey, animateOnMount = true }: FadeInOutPr
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.3 }}
+      onAnimationComplete={onEntered}
     >
       {children}
     </motion.div>

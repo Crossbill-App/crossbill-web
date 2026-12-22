@@ -209,6 +209,22 @@ test('a description renders as markdown and starts collapsed', async () => {
   await expect.element(screen.getByRole('button', { name: 'Show less' })).toBeVisible();
 });
 
+test('a long description fills the room beside the cover without pushing the page down', async () => {
+  const paragraph = 'A long sentence about attention. '.repeat(40);
+  const { handlers } = bookApi({ book: aBookDetails({ description: paragraph }) });
+  worker.use(...handlers);
+  const screen = await renderApp({ path: '/book/1' });
+  const showMore = screen.getByRole('button', { name: 'Show more' });
+  await expect.element(showMore).toBeVisible();
+
+  const statistics = screen.getByRole('separator').first().element().getBoundingClientRect();
+  const stage = screen.getByRole('progressbar').element().getBoundingClientRect();
+  const room = statistics.top - showMore.element().getBoundingClientRect().bottom;
+
+  expect(room).toBeLessThan(60);
+  expect(statistics.top).toBeLessThan(stage.bottom + 20);
+});
+
 test('a description that already fits shows no expand toggle', async () => {
   const { handlers } = bookApi({ book: aBookDetails({ description: SHORT_DESCRIPTION }) });
   worker.use(...handlers);

@@ -26,11 +26,12 @@ const storeLastSeen = (key: string, date: string) => {
 
 /**
  * The days read since this device last showed the grid, all of them if it never
- * has. Remembers today once the activity is in.
+ * has. Remembers today once the grid has been on screen.
  */
 export const useUnseenReadingDays = (
   /** `undefined` while it loads. */
-  activity: LibraryActivity | null | undefined
+  activity: LibraryActivity | null | undefined,
+  gridShown: boolean
 ): readonly string[] => {
   const { user } = useAuth();
   // The dashboard renders only behind the auth gate, which requires a user.
@@ -40,10 +41,10 @@ export const useUnseenReadingDays = (
   const [lastSeen] = useState(() => storedLastSeen(key));
 
   useEffect(() => {
-    if (activity !== undefined) {
+    if (activity !== undefined && gridShown) {
       storeLastSeen(key, DateTime.now().toISODate());
     }
-  }, [key, activity]);
+  }, [key, activity, gridShown]);
 
   return useMemo(
     () =>

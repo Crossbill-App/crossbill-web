@@ -130,7 +130,6 @@ export const BookEditDialog = ({ book, open, onClose }: BookEditDialogProps) => 
             blurhash={book.cover_blurhash}
             width="120px"
             height="180px"
-            objectFit="cover"
             sx={{ borderRadius: 1 }}
           />
           <Box
