@@ -146,6 +146,7 @@ const REJECT = { name: 'Reject suggestion' };
 const SAVE_ALL = { name: 'Save all' };
 const SAVE_NOTE = { name: 'Save' };
 const REJECT_NOTE = { name: 'Reject' };
+const SEND = { name: 'Send message' };
 
 test('an accepted suggestion is marked saved and shows up in the chapter flashcards', async () => {
   const { screen, card, savedFlashcards, closeDiscussion } = await discussSuggestions(GATE, FENCE);
@@ -619,6 +620,98 @@ test('a message that fails to send says so in view until it is sent again', asyn
 test('a message that fails to send says so in view on a small phone', async () => {
   await atCompactViewport(() => expectFailureInViewUntilSentAgain(), { height: 500 });
 });
+
+/** A discussion whose next message is on its way until `answer` lets it through or fails it. */
+const discussWithMessageOnItsWay = async (sendWith: 'Enter' | 'the send button') => {
+  const chat = await discuss(
+    aReply({ flashcard_suggestions: [GATE] }),
+    aReply({ message: 'Gladly' })
+  );
+  const { discussion } = chat;
+  const input = discussion.getByRole('textbox');
+  const hold = aHold();
+  let succeeds = true;
+  worker.use(
+    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async () => {
+      await hold.released;
+      return succeeds ? undefined : new HttpResponse(null, { status: 500 });
+    })
+  );
+
+  await userEvent.fill(input, 'And more');
+  if (sendWith === 'Enter') await userEvent.keyboard('{Enter}');
+  else await userEvent.click(discussion.getByRole('button', SEND));
+  await expect.element(discussion.getByRole('progressbar')).toBeVisible();
+
+  const answer = async (outcome: 'reply' | 'failure') => {
+    succeeds = outcome === 'reply';
+    hold.release();
+    await expect
+      .element(succeeds ? discussion.getByText('Gladly') : discussion.getByRole('alert'))
+      .toBeVisible();
+    await afterTheAnswersRender(chat.screen.queryClient);
+  };
+  return { ...chat, input, answer };
+};
+
+test.each(['Enter', 'the send button'] as const)(
+  'after a reply to a message sent with %s the user types on without a click',
+  async (sendWith) => {
+    const { input, answer } = await discussWithMessageOnItsWay(sendWith);
+
+    await answer('reply');
+    await userEvent.keyboard('One more thing');
+
+    await expect.element(input).toHaveValue('One more thing');
+  }
+);
+
+test.each(['Enter', 'the send button'] as const)(
+  'a message sent with %s that fails goes back into the input, where the user types on',
+  async (sendWith) => {
+    const { input, answer } = await discussWithMessageOnItsWay(sendWith);
+
+    await answer('failure');
+    await expect.element(input).toHaveValue('And more');
+    await userEvent.keyboard(' of it');
+
+    await expect.element(input).toHaveValue('And more of it');
+  }
+);
+
+test('what the user types while a message sends waits for its reply', async () => {
+  const { discussion, input, answer } = await discussWithMessageOnItsWay('Enter');
+
+  await userEvent.keyboard('One more thing{Enter}');
+  await expect.element(input).toHaveValue('One more thing');
+  await expect.element(discussion.getByRole('button', SEND)).toBeDisabled();
+  await answer('reply');
+
+  await expect.element(input).toHaveValue('One more thing');
+  await expect.element(discussion.getByRole('button', SEND)).toBeEnabled();
+});
+
+test('a message that fails goes back before what the user typed meanwhile', async () => {
+  const { input, answer } = await discussWithMessageOnItsWay('Enter');
+
+  await userEvent.keyboard('One more thing');
+  await answer('failure');
+
+  await expect.element(input).toHaveValue('And more\nOne more thing');
+});
+
+test.each(['reply', 'failure'] as const)(
+  'a %s leaves the keyboard where the user moved it meanwhile',
+  async (outcome) => {
+    const { card, answer } = await discussWithMessageOnItsWay('Enter');
+    const question = card(GATE).getByRole('button', { name: GATE.question });
+    await userEvent.click(question);
+
+    await answer(outcome);
+
+    await expect.element(question).toHaveFocus();
+  }
+);
 
 test('a discussion that fails to start offers to try again', async () => {
   const { handlers } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
