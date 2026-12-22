@@ -164,10 +164,12 @@ const AIChatSessionContent = <Target,>({
     [aiChatSession, isSending, sendMessage]
   );
 
-  // A typed message that fails to send goes back into the input to retry.
+  // The input takes text while a message sends, so one that fails goes back before that text.
   const handleSend = useCallback(() => {
     const userMessage = input.trim();
-    if (userMessage && send(userMessage, () => setInput(userMessage))) setInput('');
+    const putBack = () =>
+      setInput((typedSince) => (typedSince.trim() ? `${userMessage}\n${typedSince}` : userMessage));
+    if (userMessage && send(userMessage, putBack)) setInput('');
   }, [input, send]);
 
   const handleRetryCreate = useCallback(() => {
@@ -217,7 +219,7 @@ const AIChatSessionContent = <Target,>({
               placeholder={variant.inputPlaceholder()}
               onChange={setInput}
               onSend={handleSend}
-              disabled={isSending || isCreating || hasAIChatSessionError}
+              disabled={isCreating || hasAIChatSessionError}
               sendDisabled={!input.trim() || isSending || isCreating}
             />
           </>,

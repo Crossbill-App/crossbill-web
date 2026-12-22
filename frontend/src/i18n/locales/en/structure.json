@@ -106,7 +106,8 @@
         "message": "Assess my answer against the chapter."
       },
       "error": "Something went wrong. The AI service may be temporarily unavailable.",
-      "saveAsNote": "Save as note"
+      "saveAsNote": "Save as note",
+      "sendMessage": "Send message"
     }
   }
 }

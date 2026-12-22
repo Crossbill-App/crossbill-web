@@ -1,6 +1,8 @@
+import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip.tsx';
 import { SendIcon } from '@/theme/Icons.tsx';
-import { IconButton, InputAdornment, TextField } from '@mui/material';
-import { useCallback } from 'react';
+import { InputAdornment, TextField } from '@mui/material';
+import { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface AIChatMessageInputProps {
   value: string;
@@ -19,6 +21,9 @@ export const AIChatMessageInput = ({
   disabled,
   sendDisabled,
 }: AIChatMessageInputProps) => {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -29,8 +34,15 @@ export const AIChatMessageInput = ({
     [onSend]
   );
 
+  // Sending disables the button, which would drop the focus the click gave it.
+  const handleSendClick = () => {
+    onSend();
+    inputRef.current?.focus();
+  };
+
   return (
     <TextField
+      inputRef={inputRef}
       fullWidth
       placeholder={placeholder}
       value={value}
@@ -44,9 +56,13 @@ export const AIChatMessageInput = ({
         input: {
           endAdornment: (
             <InputAdornment position="end">
-              <IconButton onClick={onSend} disabled={sendDisabled} color="primary">
-                <SendIcon />
-              </IconButton>
+              <IconButtonWithTooltip
+                label={t('structure.chapterDetail.aiChatSession.sendMessage')}
+                onClick={handleSendClick}
+                disabled={sendDisabled}
+                color="primary"
+                icon={<SendIcon />}
+              />
             </InputAdornment>
           ),
         },
