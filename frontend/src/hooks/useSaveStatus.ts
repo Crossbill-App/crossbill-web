@@ -11,6 +11,8 @@ export interface SaveStatusHandle {
   saved: () => void;
   /** Back to showing nothing — after a failure, or when the edit is dropped. */
   reset: () => void;
+  /** Shows `save` as saving until it settles, and hands it back. */
+  track: <T>(save: Promise<T>) => Promise<T>;
 }
 
 /**
@@ -43,5 +45,14 @@ export const useSaveStatus = (): SaveStatusHandle => {
     setStatus('idle');
   }, []);
 
-  return { status, saving, saved, reset };
+  const track = useCallback(
+    <T>(save: Promise<T>) => {
+      saving();
+      save.then(saved, reset);
+      return save;
+    },
+    [saving, saved, reset]
+  );
+
+  return { status, saving, saved, reset, track };
 };

@@ -68,7 +68,7 @@ export const TagGroupTitle = ({
 interface TagGroupNameEditFormProps {
   initialValue: string;
   isProcessing: boolean;
-  onSubmit: (value: string) => void;
+  onSubmit: (value: string) => Promise<unknown>;
   /** Ends the edit — after Escape, and after leaving the field either way. */
   onClose: () => void;
 }
@@ -109,7 +109,7 @@ interface TagGroupHeaderProps {
   tagCount: number;
   isExpanded: boolean;
   onToggleCollapse: () => void;
-  onEditSubmit: (value: string) => void;
+  onEditSubmit: (value: string) => Promise<unknown>;
   onEditTags: () => void;
   onDelete: () => void;
   isProcessing: boolean;
@@ -139,11 +139,6 @@ export const TagGroupHeader = ({
     transitionDuration: 0.15,
   });
 
-  const handleEditSubmit = (value: string) => {
-    onEditSubmit(value);
-    setIsEditing(false);
-  };
-
   return (
     <Box
       sx={{
@@ -158,7 +153,7 @@ export const TagGroupHeader = ({
         <TagGroupNameEditForm
           initialValue={group.name}
           isProcessing={isProcessing}
-          onSubmit={handleEditSubmit}
+          onSubmit={onEditSubmit}
           onClose={() => setIsEditing(false)}
         />
       ) : (

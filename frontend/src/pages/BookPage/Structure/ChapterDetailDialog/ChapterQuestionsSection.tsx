@@ -14,7 +14,6 @@ import { DiscussionIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { Box, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAnswered } from '../digestQuestions';
 
@@ -33,35 +32,17 @@ const DigestAnswerField = ({
 }: DigestAnswerFieldProps) => {
   const { t } = useTranslation();
   const saveStatus = useSaveStatus();
-  // Whether the question is answered once the save in flight settles; null while none is.
-  const answeredAfterSave = useRef<Promise<boolean> | null>(null);
 
-  function save(answer: string) {
-    saveStatus.saving();
-    const saving = onSave(answer).then(
-      () => {
-        saveStatus.saved();
-        return isAnswered(answer);
-      },
-      () => {
-        saveStatus.reset();
-        field.allowRecommit();
-        return false;
-      }
-    );
-    answeredAfterSave.current = saving;
-    void saving.finally(() => {
-      if (answeredAfterSave.current === saving) answeredAfterSave.current = null;
-    });
-  }
+  const field = useCommitOnBlur({
+    saved: savedAnswer,
+    onCommit: (answer) => saveStatus.track(onSave(answer)),
+    submitOnEnter: false,
+  });
 
-  // Saves an edit no save holds yet, such as one a failed save left, then waits for the save.
   async function discuss() {
-    field.commit();
-    if (await (answeredAfterSave.current ?? true)) onDiscuss();
+    const answer = field.value;
+    if ((await field.flush()) && isAnswered(answer)) onDiscuss();
   }
-
-  const field = useCommitOnBlur({ saved: savedAnswer, onCommit: save, submitOnEnter: false });
 
   return (
     <Box sx={{ pt: 1 }}>
