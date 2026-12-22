@@ -14,7 +14,10 @@ from pydantic_core import to_jsonable_python
 
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.ai.protocols.ai_usage_repository import AIUsageRepositoryProtocol
-from src.application.learning.protocols.ai_chat_session_service import AIChatSessionReply
+from src.application.learning.protocols.ai_chat_session_service import (
+    AIChatSessionFlashcardSuggestion,
+    AIChatSessionReply,
+)
 from src.application.learning.protocols.ai_flashcard_service import (
     AIChapterFlashcardSuggestions,
     AIFlashcardSuggestion,
@@ -27,7 +30,7 @@ from src.application.reading.protocols.ai_digest_service import (
 )
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
-from src.domain.common.value_objects.ids import ChapterId
+from src.domain.common.value_objects.ids import ChapterId, HighlightId
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.domain.reading.entities.chapter_digest import AnsweredDigestQuestion
 from src.infrastructure.ai.ai_agents import (
@@ -37,6 +40,7 @@ from src.infrastructure.ai.ai_agents import (
     ChatAgent,
     ChatRunDeps,
     QuestionAnswer,
+    SavableFlashcardSuggestion,
     get_chapter_flashcard_suggestion_agent,
     get_digest_agent,
     get_discussion_agent,
@@ -243,7 +247,9 @@ class AIService:
         )
         return AIChatSessionReply(
             text=result.output or "",
-            flashcard_suggestions=_suggestions(deps.flashcard_suggestions),
+            flashcard_suggestions=[
+                _ai_chat_session_suggestion(f) for f in deps.flashcard_suggestions
+            ],
             message_history=to_jsonable_python(result.all_messages()),
         )
 
@@ -334,3 +340,15 @@ def _seeded_history(prompt: str, assistant_opener: str) -> SerializedMessageHist
 
 def _suggestions(flashcards: Sequence[QuestionAnswer]) -> list[AIFlashcardSuggestion]:
     return [AIFlashcardSuggestion(question=f.question, answer=f.answer) for f in flashcards]
+
+
+def _ai_chat_session_suggestion(
+    flashcard: SavableFlashcardSuggestion,
+) -> AIChatSessionFlashcardSuggestion:
+    return AIChatSessionFlashcardSuggestion(
+        question=flashcard.question,
+        answer=flashcard.answer,
+        highlight_id=None
+        if flashcard.highlight_id is None
+        else HighlightId(flashcard.highlight_id),
+    )

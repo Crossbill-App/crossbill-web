@@ -79,6 +79,12 @@ class SqlChapterMaterial:
             flashcard_questions=questions[::-1],
         )
 
+    async def find_highlight_ids(
+        self, chapter_id: ChapterId, user_id: UserId
+    ) -> frozenset[HighlightId]:
+        highlights = await highlights_in_chapter(self.db, chapter_id, user_id)
+        return frozenset(highlight.id for highlight in highlights)
+
     async def _notes(self, chapter_id: ChapterId, user_id: UserId) -> tuple[MaterialNote, ...]:
         rows = await self.db.execute(
             select(NoteORM.title, NoteORM.kind, NoteORM.body)

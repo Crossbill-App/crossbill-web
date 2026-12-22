@@ -32,3 +32,7 @@ class ChapterMaterial:
 
 class ChapterMaterialProtocol(Protocol):
     async def find(self, chapter_id: ChapterId, user_id: UserId) -> ChapterMaterial: ...
+
+    async def find_highlight_ids(
+        self, chapter_id: ChapterId, user_id: UserId
+    ) -> frozenset[HighlightId]: ...

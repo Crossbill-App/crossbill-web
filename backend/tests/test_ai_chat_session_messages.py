@@ -53,6 +53,13 @@ def draft_flashcards(*flashcards: tuple[str, str]) -> ModelResponse:
     )
 
 
+def draft_linked_flashcard(question: str, highlight_id: int) -> ModelResponse:
+    return tool_call_response(
+        "draft_flashcards",
+        flashcards=[{"question": question, "answer": "Yes.", "highlight_id": highlight_id}],
+    )
+
+
 def read_chapter_material() -> ModelResponse:
     return tool_call_response("read_chapter_material")
 
@@ -87,6 +94,15 @@ async def discussion_of_each_kind_id(
     discussion.session_type = request.param.value
     await db_session.commit()
     return discussion_id
+
+
+@pytest.fixture
+async def chapter_highlight(
+    db_session: AsyncSession, test_book: Book, test_chapter: Chapter
+) -> Highlight:
+    return await plant_highlight(
+        db_session, test_book, "Gates keep sheep.", chapter_id=test_chapter.id
+    )
 
 
 async def send(client: AsyncClient, ai_chat_session_id: int, message: str) -> Response:
@@ -176,8 +192,8 @@ async def test_flashcards_asked_for_come_with_the_reply_and_are_stored_only_when
     assert response.json() == {
         "message": "Here are two flashcards.",
         "flashcard_suggestions": [
-            {"question": "What is a gate?", "answer": "A way in."},
-            {"question": "Why close it?", "answer": "To keep sheep."},
+            {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None},
+            {"question": "Why close it?", "answer": "To keep sheep.", "highlight_id": None},
         ],
     }
     assert (await db_session.execute(select(Flashcard))).scalars().all() == []
@@ -215,7 +231,7 @@ async def test_flashcards_that_could_not_be_saved_go_back_to_the_model(
 
     assert response.status_code == 200, response.text
     assert response.json()["flashcard_suggestions"] == [
-        {"question": "What is a gate?", "answer": "A way in."}
+        {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None}
     ]
     _, after_unsavable, *_ = scripted_model.received_conversations
     [returned] = after_unsavable[-1].parts
@@ -236,7 +252,9 @@ async def test_flashcards_suggested_without_a_reply_text_are_kept(
 
     assert response.json() == {
         "message": "",
-        "flashcard_suggestions": [{"question": "What is a gate?", "answer": "A way in."}],
+        "flashcard_suggestions": [
+            {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None}
+        ],
     }
     assert (await send(client, discussion_id, "Tell me more")).json()["message"] == "Gladly."
 
@@ -524,6 +542,80 @@ async def test_material_over_the_limits_is_left_out_and_counted(
     assert "(17 more, older, were left out)" in questions
 
 
+async def test_a_flashcard_drafted_from_a_highlight_names_it_and_is_saved_to_it(
+    client: AsyncClient,
+    discussion_id: int,
+    chapter_highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    scripted_model.responses = [
+        read_chapter_material(),
+        draft_linked_flashcard("Do gates keep sheep?", chapter_highlight.id),
+        text_response("Here is one."),
+    ]
+
+    response = await send(client, discussion_id, "Make flashcards from my highlights")
+
+    [suggestion] = response.json()["flashcard_suggestions"]
+    assert suggestion == {
+        "question": "Do gates keep sheep?",
+        "answer": "Yes.",
+        "highlight_id": chapter_highlight.id,
+    }
+    saved = await client.post(
+        f"/api/v1/highlights/{chapter_highlight.id}/flashcards",
+        json={"question": suggestion["question"], "answer": suggestion["answer"]},
+    )
+    assert saved.status_code == 201, saved.text
+    assert "- Do gates keep sheep?" in await material_read(client, discussion_id, scripted_model)
+
+
+@pytest.mark.parametrize(
+    "source", ["other chapter", "other user", "deleted", "unknown", "negative"]
+)
+async def test_a_highlight_from_outside_the_chapter_goes_back_to_the_model(
+    source: str,
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    test_book: Book,
+    test_chapter: Chapter,
+    chapter_highlight: Highlight,
+    other_user: User,
+    scripted_model: ScriptedModel,
+) -> None:
+    other_chapter = await create_test_chapter(db_session, test_book, "Another chapter")
+    their_book = await create_test_book(db_session, other_user.id, title="Theirs")
+    outside = {
+        "other chapter": await plant_highlight(
+            db_session, test_book, "Elsewhere.", chapter_id=other_chapter.id
+        ),
+        "other user": await plant_highlight(
+            db_session, their_book, "Theirs.", chapter_id=test_chapter.id
+        ),
+        "deleted": await plant_highlight(
+            db_session, test_book, "Deleted.", deleted=True, chapter_id=test_chapter.id
+        ),
+    }
+    outside_ids = {source: highlight.id for source, highlight in outside.items()}
+    outside_id = {**outside_ids, "unknown": 10**30, "negative": -1}[source]
+    scripted_model.responses = [
+        draft_linked_flashcard("Outside?", outside_id),
+        draft_linked_flashcard("Inside?", chapter_highlight.id),
+        text_response("Here is one."),
+    ]
+
+    response = await send(client, discussion_id, "Make a flashcard")
+
+    assert response.status_code == 200, response.text
+    assert [
+        (s["question"], s["highlight_id"]) for s in response.json()["flashcard_suggestions"]
+    ] == [("Inside?", chapter_highlight.id)]
+    [returned] = tool_returns(scripted_model.received_conversations[1][-1])
+    assert returned.outcome == "retried"
+    assert str(outside_id) in str(returned.content)
+
+
 @pytest.fixture
 def one_query_at_a_time(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fails a query that starts before the last one ended, which SQLite alone would let pass."""
@@ -545,14 +637,15 @@ async def test_tools_called_at_once_each_get_their_answer(
     one_query_at_a_time: None,
     client: AsyncClient,
     discussion_id: int,
+    chapter_highlight: Highlight,
     scripted_model: ScriptedModel,
 ) -> None:
     scripted_model.responses = [
         in_one_response(
             read_chapter_material(),
             read_chapter_material(),
-            draft_flashcards(("First?", "Yes.")),
-            draft_flashcards(("Second?", "Yes.")),
+            draft_linked_flashcard("First?", chapter_highlight.id),
+            draft_linked_flashcard("Second?", chapter_highlight.id),
         ),
         text_response("Here are two."),
     ]
@@ -566,3 +659,4 @@ async def test_tools_called_at_once_each_get_their_answer(
     ]
     answers = tool_returns(scripted_model.received_conversations[-1][-1])
     assert [answer.outcome for answer in answers] == ["success"] * 4
+    assert all("Gates keep sheep." in str(answer.content) for answer in answers[:2])

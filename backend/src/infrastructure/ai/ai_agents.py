@@ -291,6 +291,7 @@ FLASHCARDS:
   just talked about.
 - Call read_chapter_material first, every time: the reader may have saved flashcards since
   the last call. Do not repeat or rephrase a flashcard the reader already has.
+- Set highlight_id on a flashcard made from a highlight, and leave it out on any other.
 - The reader sees the flashcards below your reply and saves the ones they want. You are not
   told which ones they save.
 - Do not repeat the questions or answers in your reply. One short sentence is enough.
@@ -322,6 +323,9 @@ BEHAVIOR:
 class SavableFlashcardSuggestion(QuestionAnswer):
     question: FlashcardText
     answer: FlashcardText
+    highlight_id: Annotated[
+        int | None, Field(description="The highlight in the chapter the flashcard is made from")
+    ] = None
 
 
 @dataclass
@@ -348,8 +352,23 @@ async def draft_flashcards(
     flashcards: Annotated[list[SavableFlashcardSuggestion], Field(min_length=1)],
 ) -> str:
     """Show the reader the flashcards they asked for, to save or reject."""
+    await _require_highlights_in_chapter(
+        ctx.deps, [f.highlight_id for f in flashcards if f.highlight_id is not None]
+    )
     ctx.deps.flashcard_suggestions.extend(flashcards)
     return "The reader sees these flashcards below your reply. None of them is saved yet."
+
+
+async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Sequence[int]) -> None:
+    if not highlight_ids:
+        return
+    in_chapter = await deps.chapter_material.find_highlight_ids(deps.chapter_id, deps.user_id)
+    unknown = set(highlight_ids) - {highlight_id.value for highlight_id in in_chapter}
+    if unknown:
+        raise ModelRetry(
+            f"Not the id of a highlight in this chapter: {', '.join(map(str, sorted(unknown)))}."
+            " Take ids from read_chapter_material, or leave highlight_id out."
+        )
 
 
 def _chapter_tools() -> list[Tool[ChatRunDeps]]:

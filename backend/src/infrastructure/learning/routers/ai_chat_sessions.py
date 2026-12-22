@@ -24,12 +24,12 @@ from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
+    AIChatSessionFlashcardSuggestionItem,
     CreateAIChatSessionResponse,
     CreateQuestionDiscussionResponse,
     SendChatMessageRequest,
     SendChatMessageResponse,
 )
-from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardSuggestionItem
 
 logger = structlog.get_logger(__name__)
 
@@ -141,7 +141,8 @@ async def send_ai_chat_session_message(
     """Send a message to an AI Chat Session of any kind and return the assistant's reply.
 
     In a discussion or a question discussion, a message that asks for
-    flashcards also gets Flashcard Suggestions. They are not stored.
+    flashcards also gets Flashcard Suggestions. They are not stored. One made
+    from a highlight in the chapter names that highlight.
 
     \f
     Raises:
@@ -151,7 +152,11 @@ async def send_ai_chat_session_message(
     return SendChatMessageResponse(
         message=reply.text,
         flashcard_suggestions=[
-            FlashcardSuggestionItem(question=s.question, answer=s.answer)
+            AIChatSessionFlashcardSuggestionItem(
+                question=s.question,
+                answer=s.answer,
+                highlight_id=s.highlight_id.value if s.highlight_id else None,
+            )
             for s in reply.flashcard_suggestions
         ],
     )
