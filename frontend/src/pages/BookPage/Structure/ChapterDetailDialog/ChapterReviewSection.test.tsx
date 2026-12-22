@@ -217,13 +217,13 @@ test('only an answered question offers to discuss it', async () => {
   expect(dialog.getByRole('button', { name: DISCUSS }).elements()).toHaveLength(1);
 });
 
-test('discussing a question pins it and its answer above the opener', async () => {
+test('discussing a question opens with it and its answer above the opener', async () => {
   const { discussion, api, state } = await openQuestionDiscussion();
 
   await expect.element(discussion.getByText(OPENER)).toBeVisible();
-  const pinned = discussion.getByRole('region', { name: 'Question' });
-  await expect.element(pinned.getByText(THE_FIRST_QUESTION)).toBeVisible();
-  await expect.element(pinned.getByText(FIRST_ANSWER)).toBeVisible();
+  const answered = discussion.getByRole('region', { name: 'Question' });
+  await expect.element(answered.getByText(THE_FIRST_QUESTION)).toBeVisible();
+  await expect.element(answered.getByText(FIRST_ANSWER)).toBeVisible();
   expect(api.started).toContain(state.digests[0].questions[0].id);
 });
 
@@ -254,8 +254,8 @@ test('an edited answer is saved before its discussion starts', async () => {
 
   hold.release();
 
-  const pinned = questionDiscussionDialog(screen).getByRole('region', { name: 'Question' });
-  await expect.element(pinned.getByText('It keeps the gate')).toBeVisible();
+  const answered = questionDiscussionDialog(screen).getByRole('region', { name: 'Question' });
+  await expect.element(answered.getByText('It keeps the gate')).toBeVisible();
   expect(api.started).toContain(state.digests[0].questions[0].id);
 });
 
@@ -281,8 +281,8 @@ test('discussing an answer whose save failed saves it again first', async () => 
 
   await userEvent.click(dialog.getByRole('button', { name: DISCUSS }));
 
-  const pinned = questionDiscussionDialog(screen).getByRole('region', { name: 'Question' });
-  await expect.element(pinned.getByText('It keeps the gate')).toBeVisible();
+  const answered = questionDiscussionDialog(screen).getByRole('region', { name: 'Question' });
+  await expect.element(answered.getByText('It keeps the gate')).toBeVisible();
   expect(saves.count).toBe(2);
   expect(api.started).toContain(state.digests[0].questions[0].id);
 });

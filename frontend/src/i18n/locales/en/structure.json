@@ -99,8 +99,7 @@
       "questionDiscussionTitle": "Discuss question: {{chapterName}}",
       "questionDiscussionPlaceholder": "Ask about this question...",
       "answeredQuestion": {
-        "question": "Question",
-        "userAnswer": "Your answer"
+        "question": "Question"
       },
       "assessAnswer": {
         "label": "Assess my answer",

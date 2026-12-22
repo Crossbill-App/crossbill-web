@@ -11,7 +11,7 @@ import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { AIChatMessageInput } from './aiChatSession/AIChatMessageInput.tsx';
 import { type AIChatMessage, AIChatMessageList } from './aiChatSession/AIChatMessageList.tsx';
 import { AIChatSessionError } from './aiChatSession/AIChatSessionError.tsx';
-import { AnsweredQuestionHeader } from './aiChatSession/AnsweredQuestionHeader.tsx';
+import { AnsweredQuestionBubble } from './aiChatSession/AnsweredQuestionBubble.tsx';
 import type { AIChatSessionVariant, StartedAIChatSession } from './aiChatSessionVariants.ts';
 
 interface AIChatSessionDialogProps<Target> {
@@ -134,9 +134,6 @@ const AIChatSessionContent = <Target,>({
 
   return (
     <>
-      {aiChatSession?.answeredQuestion && (
-        <AnsweredQuestionHeader {...aiChatSession.answeredQuestion} />
-      )}
       <AIChatSessionError
         error={error}
         hasAIChatSession={aiChatSession !== null}
@@ -148,11 +145,16 @@ const AIChatSessionContent = <Target,>({
         isLoading={isSending}
         error={error}
         onSaveNote={onSaveNote}
+        lead={
+          aiChatSession?.answeredQuestion && (
+            <AnsweredQuestionBubble {...aiChatSession.answeredQuestion} />
+          )
+        }
       />
       {showsSuggestedMessage && (
-        <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
           <Chip
-            variant="outlined"
+            variant="filled"
             color="primary"
             label={suggestedMessage.label()}
             onClick={() => send(suggestedMessage.message())}
