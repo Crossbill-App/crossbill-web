@@ -8,9 +8,9 @@ import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames, afterTheAnswersRender } from '@tests/harness/settle';
+import { aiChatSessionApi } from '@tests/msw/aiChatSessionApi';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
-import { discussionApi } from '@tests/msw/discussionApi';
 import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
@@ -54,30 +54,36 @@ const aReply = (overrides: Partial<SendChatMessageResponse> = {}): SendChatMessa
   ...overrides,
 });
 
-/** A discussion of the chapter in which the first message has been answered. */
-const discuss = async (...replies: SendChatMessageResponse[]) => {
+const OPENED_WITH = { discussion: 'Discuss the chapter', quiz: 'Quiz me' };
+
+/** An AI Chat Session about the chapter in which the first message has been answered. */
+const converse = async (kind: keyof typeof OPENED_WITH, replies: SendChatMessageResponse[]) => {
   const { handlers, state } = bookApi({ book: aBookDetails({ chapters: [CHAPTER] }) });
-  worker.use(settingsWithAi(true), ...handlers, ...discussionApi(replies));
+  worker.use(settingsWithAi(true), ...handlers, ...aiChatSessionApi(kind, replies));
 
   const screen = await renderApp({ path: `/book/1/structure?chapterId=${CHAPTER.id}` });
-  await userEvent.click(screen.getByRole('button', { name: 'Discuss the chapter' }));
-  const discussion = screen.getByRole('dialog', { name: /^Discussion/ });
+  await userEvent.click(screen.getByRole('button', { name: OPENED_WITH[kind] }));
+  const dialog = screen.getByRole('dialog', { name: new RegExp(`^${kind}:`, 'i') });
 
   const send = async (message: string) => {
-    await userEvent.fill(discussion.getByRole('textbox'), message);
+    await userEvent.fill(dialog.getByRole('textbox'), message);
     await userEvent.keyboard('{Enter}');
-    await expect.element(discussion.getByText(message)).toBeVisible();
+    await expect.element(dialog.getByText(message)).toBeVisible();
     await afterTheAnswersRender(screen.queryClient);
   };
   await send('Make flashcards of that');
 
   const card = ({ question }: { question: string }) =>
-    discussion.getByRole('listitem').filter({ hasText: question });
+    dialog.getByRole('listitem').filter({ hasText: question });
   const noteCard = ({ title }: { title: string }) =>
-    discussion
+    dialog
       .getByRole('region', { name: 'Suggested notes' })
       .getByRole('listitem')
       .filter({ hasText: title });
+  const accept = async (suggestion: { question: string }) => {
+    await userEvent.click(card(suggestion).getByRole('button', ACCEPT));
+    await expect.element(card(suggestion).getByText('Saved')).toBeVisible();
+  };
   const saveNoteAsItIs = async (note: { title: string }) => {
     await userEvent.click(noteCard(note).getByRole('button', SAVE_NOTE));
     await userEvent.click(
@@ -85,16 +91,17 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
     );
     await expect.element(noteCard(note).getByText('Saved')).toBeVisible();
   };
-  const closeDiscussion = async () => {
-    await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
-    await expect.element(discussion).not.toBeInTheDocument();
+  const closeDialog = async () => {
+    await userEvent.click(dialog.getByRole('button', { name: 'Close dialog' }));
+    await expect.element(dialog).not.toBeInTheDocument();
   };
   return {
     screen,
-    discussion,
+    dialog,
     send,
+    accept,
     saveNoteAsItIs,
-    closeDiscussion,
+    closeDialog,
     card,
     noteCard,
     state,
@@ -104,6 +111,11 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
         .find(({ id }) => id === highlightId)?.flashcards,
     savedFlashcards: () => state.book.book_flashcards ?? [],
   };
+};
+
+const discuss = async (...replies: SendChatMessageResponse[]) => {
+  const { dialog, closeDialog, ...rest } = await converse('discussion', replies);
+  return { discussion: dialog, closeDiscussion: closeDialog, ...rest };
 };
 
 const discussSuggestions = (...flashcard_suggestions: AIChatSessionFlashcardSuggestionItem[]) =>
@@ -416,15 +428,35 @@ test('rejecting the only note keeps the keyboard in the discussion', async () =>
 });
 
 test('a note and a flashcard of one reply without text are each saved', async () => {
-  const { discussion, card, noteCard, state, savedFlashcards, saveNoteAsItIs } = await discuss(
+  const { discussion, accept, noteCard, state, savedFlashcards, saveNoteAsItIs } = await discuss(
     aReply({ message: '', flashcard_suggestions: [GATE], note_suggestions: [FENCE_NOTE] })
   );
   await expect.element(noteCard(FENCE_NOTE)).toBeVisible();
   expect(discussion.getByRole('button', { name: 'Save as note' }).elements()).toHaveLength(1);
 
-  await userEvent.click(card(GATE).getByRole('button', ACCEPT));
-  await expect.element(card(GATE).getByText('Saved')).toBeVisible();
+  await accept(GATE);
   await saveNoteAsItIs(FENCE_NOTE);
   expect(savedFlashcards()).toMatchObject([text(GATE)]);
   expect(state.notes).toMatchObject([{ title: FENCE_NOTE.title, highlight_ids: [] }]);
+});
+
+test('a flashcard and a note asked for in a quiz are each saved, and the quiz goes on', async () => {
+  const { dialog, send, accept, card, state, savedFlashcards, saveNoteAsItIs } = await converse(
+    'quiz',
+    [
+      aReply({ flashcard_suggestions: [GATE], note_suggestions: [FENCE_NOTE] }),
+      aReply({ message: '**Question 2/5:** Who shuts it' }),
+    ]
+  );
+
+  await accept(GATE);
+  await saveNoteAsItIs(FENCE_NOTE);
+  expect(savedFlashcards()).toMatchObject([{ ...text(GATE), chapter_id: CHAPTER.id }]);
+  expect(state.notes).toMatchObject([{ title: FENCE_NOTE.title, chapter_ids: [CHAPTER.id] }]);
+
+  await send('A way in');
+
+  await expect.element(dialog.getByText('Question 2/5:')).toBeVisible();
+  await expect.element(card(GATE).getByText('Saved')).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Save as note' }).elements()).toEqual([]);
 });
