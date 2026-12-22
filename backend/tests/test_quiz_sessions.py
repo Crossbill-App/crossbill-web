@@ -125,6 +125,22 @@ class TestQuizTools:
         assert named_tools(afterwards) == CHAPTER_TOOLS
 
 
+class TestQuizCaching:
+    async def test_only_a_quiz_that_has_started_is_cached(
+        self,
+        client: AsyncClient,
+        ai_enabled: None,
+        epub_chapter: Chapter,
+        chapter_content: FakeChapterContent,
+        scripted_model: ScriptedModel,
+    ) -> None:
+        await start_quiz_and_answer(client, epub_chapter, scripted_model)
+
+        at_start, afterwards = scripted_model.received_agent_infos
+        assert at_start.model_request_parameters.cache is False
+        assert afterwards.model_request_parameters.cache == "5m"
+
+
 class TestQuizQuestionTotal:
     async def test_the_model_is_told_the_total_at_the_start_and_afterwards(
         self,

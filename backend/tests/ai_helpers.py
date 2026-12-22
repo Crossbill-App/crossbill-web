@@ -15,6 +15,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.profiles import ModelProfile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,7 +86,16 @@ class ScriptedModel:
         self.responses: list[ModelResponse | Exception] = []
         self.received_conversations: list[list[ModelMessage]] = []
         self.received_agent_infos: list[AgentInfo] = []
-        self.model = FunctionModel(self._answer, model_name=FAKE_MODEL_NAME)
+        self.model = FunctionModel(
+            self._answer,
+            model_name=FAKE_MODEL_NAME,
+            profile=ModelProfile(
+                supports_json_schema_output=True,
+                supports_json_object_output=True,
+                supports_cache=True,
+                supported_cache_retentions=("5m", "1h"),
+            ),
+        )
 
     async def _answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         response = self.responses[min(len(self.received_conversations), len(self.responses) - 1)]
