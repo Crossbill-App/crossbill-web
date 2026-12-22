@@ -2,7 +2,6 @@ import type {
   AIChatSessionFlashcardSuggestionItem,
   ChapterWithHighlights,
 } from '@/api/generated/model';
-import { CardList } from '@/components/CardList.tsx';
 import {
   FlashcardDialog,
   type FlashcardDialogTarget,
@@ -12,20 +11,19 @@ import {
   type FlashcardSuggestionState,
 } from '@/pages/BookPage/Flashcards/FlashcardSuggestionCard.tsx';
 import {
-  listedSuggestion,
-  type ListedSuggestion,
-} from '@/pages/BookPage/Flashcards/hooks/useAIFlashcardSuggestions.ts';
-import {
   useCreateFlashcard,
   type FlashcardSource,
   type NewFlashcard,
 } from '@/pages/BookPage/Flashcards/hooks/useCreateFlashcard.ts';
-import { Box, Button, Typography } from '@mui/material';
-import { head, last, pick } from 'lodash';
-import { useId, useState } from 'react';
+import { Button } from '@mui/material';
+import { pick } from 'lodash';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface ReplySuggestion extends AIChatSessionFlashcardSuggestionItem, ListedSuggestion {
+import { ReplySuggestionSection } from './ReplySuggestionSection.tsx';
+import { useReplySuggestions } from './useReplySuggestions.ts';
+
+interface ReplySuggestion extends AIChatSessionFlashcardSuggestionItem {
   state: FlashcardSuggestionState;
 }
 
@@ -61,9 +59,9 @@ export const ReplyFlashcardSuggestions = ({
   onEmptied,
 }: ReplyFlashcardSuggestionsProps) => {
   const { t } = useTranslation();
-  const headingId = useId();
-  const [suggestions, setSuggestions] = useState(() =>
-    suggested.map((item): ReplySuggestion => ({ ...listedSuggestion(item), state: 'unsaved' }))
+  const { suggestions, change, reject } = useReplySuggestions<ReplySuggestion>(
+    suggested.map((item) => ({ ...item, state: 'unsaved' })),
+    { focusSuggestion, onEmptied }
   );
   const [dialogTarget, setDialogTarget] = useState<FlashcardDialogTarget | null>(null);
   const { createFlashcards } = useCreateFlashcard(bookId);
@@ -78,14 +76,7 @@ export const ReplyFlashcardSuggestions = ({
       : undefined;
   };
 
-  const change = (id: string, changes: Partial<ReplySuggestion>) =>
-    setSuggestions((current) =>
-      current.map((suggestion) =>
-        suggestion.id === id ? { ...suggestion, ...changes } : suggestion
-      )
-    );
-
-  const save = async (accepted: ReplySuggestion[]) => {
+  const save = async (accepted: typeof suggestions) => {
     focusSuggestion(accepted[0].id);
     accepted.forEach(({ id }) => change(id, { state: 'saving' }));
     const created = await createFlashcards(
@@ -100,7 +91,7 @@ export const ReplyFlashcardSuggestions = ({
     );
   };
 
-  const edit = (suggestion: ReplySuggestion) =>
+  const edit = (suggestion: (typeof suggestions)[number]) =>
     setDialogTarget({
       mode: 'suggestion',
       source: sourceOf(suggestion, chapter),
@@ -111,42 +102,32 @@ export const ReplyFlashcardSuggestions = ({
       },
     });
 
-  const reject = (index: number) => {
-    const neighbour = head(suggestions.slice(index + 1)) ?? last(suggestions.slice(0, index));
-    if (neighbour) focusSuggestion(neighbour.id);
-    else onEmptied();
-    setSuggestions((current) => current.filter(({ id }) => id !== suggestions[index].id));
-  };
-
   if (suggestions.length === 0) return null;
 
   return (
-    <Box component="section" aria-labelledby={headingId}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography id={headingId} variant="subtitle2" sx={{ color: 'text.secondary' }}>
-          {t('flashcards.aiSuggestions.title')}
-        </Typography>
-        {offered.length > 1 && (
+    <ReplySuggestionSection
+      title={t('flashcards.aiSuggestions.title')}
+      action={
+        offered.length > 1 && (
           <Button size="small" onClick={() => void save(offered)} disabled={isSaving}>
             {t('flashcards.aiSuggestions.saveAll')}
           </Button>
-        )}
-      </Box>
-      <CardList>
-        {suggestions.map((suggestion, index) => (
-          <li key={suggestion.id} id={suggestion.id}>
-            <FlashcardSuggestionCard
-              question={suggestion.question}
-              answer={suggestion.answer}
-              sourceHighlightText={sourceHighlightText(suggestion)}
-              state={suggestion.state}
-              onAccept={() => void save([suggestion])}
-              onEdit={() => edit(suggestion)}
-              onReject={() => reject(index)}
-            />
-          </li>
-        ))}
-      </CardList>
+        )
+      }
+    >
+      {suggestions.map((suggestion) => (
+        <li key={suggestion.id} id={suggestion.id}>
+          <FlashcardSuggestionCard
+            question={suggestion.question}
+            answer={suggestion.answer}
+            sourceHighlightText={sourceHighlightText(suggestion)}
+            state={suggestion.state}
+            onAccept={() => void save([suggestion])}
+            onEdit={() => edit(suggestion)}
+            onReject={() => reject(suggestion.id)}
+          />
+        </li>
+      ))}
       {dialogTarget && (
         <FlashcardDialog
           bookId={bookId}
@@ -154,6 +135,6 @@ export const ReplyFlashcardSuggestions = ({
           onClose={() => setDialogTarget(null)}
         />
       )}
-    </Box>
+    </ReplySuggestionSection>
   );
 };

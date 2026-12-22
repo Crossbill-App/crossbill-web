@@ -13,9 +13,7 @@ export interface ListedSuggestion extends FlashcardSuggestionItem {
   id: string;
 }
 
-export const listedSuggestion = <Item extends FlashcardSuggestionItem>(
-  item: Item
-): Item & ListedSuggestion => ({
+const listedSuggestion = (item: FlashcardSuggestionItem): ListedSuggestion => ({
   ...item,
   id: uniqueId('suggestion-'),
 });
