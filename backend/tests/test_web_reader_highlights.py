@@ -473,7 +473,8 @@ async def test_a_selection_of_only_invisible_characters_is_not_a_highlight(
     """Its context alone would place it, as a caret over no characters."""
     response = await post(client, readable_book, selection(CH1_HREF, "\u200b", before=CH1_QUOTE))
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+    # The Locator did place, so this is a bad request, not a passage the book lacks.
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
     assert await stored_highlights(db_session, readable_book) == []
 
 

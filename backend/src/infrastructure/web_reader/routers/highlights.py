@@ -73,7 +73,8 @@ async def create_highlight(
     \f
     Raises:
         BookNotFoundError: If the user has no such book (answers 404)
-        ValidationError: If the locator quotes no text (answers 400)
+        ValidationError: If the locator quotes no text, or only characters that
+            cover no text of the book (answers 400)
         UnplaceableLocatorError: If the book does not hold the selected text, or
             holds it in too many places (answers 422)
         EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
