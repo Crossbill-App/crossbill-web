@@ -4,7 +4,7 @@ from typing import Literal, Protocol
 from src.application.ai.ai_usage_context import AIUsageContext
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
 from src.domain.common.types import SerializedMessageHistory
-from src.domain.common.value_objects.ids import HighlightId
+from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.domain.notes.entities.note import NoteKind
 
@@ -45,5 +45,8 @@ class AIChatSessionServiceProtocol(Protocol):
         kind: AIChatSessionKind,
         user_message: str,
         message_history: SerializedMessageHistory,
+        *,
+        chapter_id: ChapterId,
+        user_id: UserId,
         usage_context: AIUsageContext,
     ) -> AIChatSessionReply: ...
