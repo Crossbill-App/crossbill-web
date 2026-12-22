@@ -60,7 +60,6 @@ async def test_starts_without_a_model_call_and_answers_with_the_seeded_question_
     assert status == 201, data
     ai_chat_session_id = data.pop("ai_chat_session_id")
     assert data == {
-        "message": QUESTION_DISCUSSION_OPENER,
         "question": QUESTION,
         "user_answer": USER_ANSWER,
     }

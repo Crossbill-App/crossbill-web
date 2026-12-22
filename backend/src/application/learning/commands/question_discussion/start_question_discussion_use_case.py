@@ -26,7 +26,6 @@ QUESTION_DISCUSSION_OPENER = "What would you like to discuss about this question
 @dataclass(frozen=True)
 class StartedQuestionDiscussion:
     ai_chat_session_id: AIChatSessionId
-    opener: str
     question: AnsweredDigestQuestion
 
 
@@ -75,6 +74,4 @@ class StartQuestionDiscussionUseCase:
             chapter_id=digest.chapter_id.value,
         )
 
-        return StartedQuestionDiscussion(
-            ai_chat_session_id=saved.id, opener=QUESTION_DISCUSSION_OPENER, question=question
-        )
+        return StartedQuestionDiscussion(ai_chat_session_id=saved.id, question=question)

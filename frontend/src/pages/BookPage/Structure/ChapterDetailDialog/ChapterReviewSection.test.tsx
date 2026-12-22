@@ -163,7 +163,6 @@ test.each([
 
 const DISCUSS = 'Discuss this question';
 const FIRST_ANSWER = 'It gates what is kept.';
-const OPENER = 'Where would you like to begin';
 const ASSESS_MESSAGE = 'Assess my answer against the chapter.';
 
 /** The question discussion endpoints, answering from the digests the book API holds. */
@@ -180,7 +179,6 @@ const questionDiscussionApi = (digests: () => ChapterDigestResponse[]) => {
       return HttpResponse.json(
         {
           ai_chat_session_id: 7,
-          message: OPENER,
           question: question.question,
           user_answer: question.user_answer,
         } satisfies CreateQuestionDiscussionResponse,

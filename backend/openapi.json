@@ -3497,7 +3497,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Create Question Discussion",
-        "description": "Start a discussion of a Chapter Digest question the user has answered.\n\nThe AI Chat Session opens with a fixed message; the response carries the\nquestion and the user's answer it was seeded with.",
+        "description": "Start a discussion of a Chapter Digest question the user has answered.\n\nThe response carries the question and the user's answer the AI Chat\nSession was seeded with; the user writes its first message.",
         "operationId": "create_question_discussion",
         "security": [
           {
@@ -7265,10 +7265,6 @@
             "type": "integer",
             "title": "Ai Chat Session Id"
           },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
           "question": {
             "type": "string",
             "title": "Question"
@@ -7281,7 +7277,6 @@
         "type": "object",
         "required": [
           "ai_chat_session_id",
-          "message",
           "question",
           "user_answer"
         ],

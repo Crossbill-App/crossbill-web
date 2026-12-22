@@ -181,8 +181,8 @@ export const useCreateDiscussionSession = <TError = HTTPValidationError | void, 
 /**
  * Start a discussion of a Chapter Digest question the user has answered.
  *
- * The AI Chat Session opens with a fixed message; the response carries the
- * question and the user's answer it was seeded with.
+ * The response carries the question and the user's answer the AI Chat
+ * Session was seeded with; the user writes its first message.
  * @summary Create Question Discussion
  */
 export const createQuestionDiscussion = (questionId: number, signal?: AbortSignal) => {
@@ -240,8 +240,8 @@ export type CreateQuestionDiscussionMutationVariables = { questionId: number };
 /**
  * Start a discussion of a Chapter Digest question the user has answered.
  *
- * The AI Chat Session opens with a fixed message; the response carries the
- * question and the user's answer it was seeded with.
+ * The response carries the question and the user's answer the AI Chat
+ * Session was seeded with; the user writes its first message.
  * @summary Create Question Discussion
  */
 export const useCreateQuestionDiscussion = <

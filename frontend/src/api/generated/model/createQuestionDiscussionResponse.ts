@@ -10,7 +10,6 @@
  */
 export interface CreateQuestionDiscussionResponse {
   ai_chat_session_id: number;
-  message: string;
   question: string;
   user_answer: string;
 }

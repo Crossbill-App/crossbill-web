@@ -106,8 +106,8 @@ async def create_question_discussion(
 ) -> CreateQuestionDiscussionResponse:
     """Start a discussion of a Chapter Digest question the user has answered.
 
-    The AI Chat Session opens with a fixed message; the response carries the
-    question and the user's answer it was seeded with.
+    The response carries the question and the user's answer the AI Chat
+    Session was seeded with; the user writes its first message.
 
     \f
     Raises:
@@ -118,7 +118,6 @@ async def create_question_discussion(
     started = await use_case.start(DigestQuestionId(question_id), current_user.id)
     return CreateQuestionDiscussionResponse(
         ai_chat_session_id=started.ai_chat_session_id.value,
-        message=started.opener,
         question=started.question.question,
         user_answer=started.question.user_answer,
     )
