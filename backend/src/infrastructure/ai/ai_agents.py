@@ -1,15 +1,18 @@
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, TypeVar
 
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent, RunContext
+from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
 from src.infrastructure.ai.ai_model import get_ai_model
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
 
 OutputT = TypeVar("OutputT")
+
+#: Each round of tool calls costs one request, and so does the reply after the last round.
+MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 6
 
 
 def _build_agent(output_type: OutputSpec[OutputT], instructions: str) -> Agent[None, OutputT]:
@@ -307,34 +310,45 @@ BEHAVIOR:
 class ChatRunDeps:
     """What the tools collect during one run of a chat agent; every run gets its own."""
 
-    flashcards: list[QuestionAnswer] = field(default_factory=list)
+    flashcard_suggestions: list[QuestionAnswer] = field(default_factory=list)
 
 
-ChatTool = Callable[..., Awaitable[str]]
-
-
-class SavableFlashcard(QuestionAnswer):
+class SavableFlashcardSuggestion(QuestionAnswer):
     question: FlashcardText
     answer: FlashcardText
 
 
 async def draft_flashcards(
     ctx: RunContext[ChatRunDeps],
-    flashcards: Annotated[list[SavableFlashcard], Field(min_length=1)],
+    flashcards: Annotated[list[SavableFlashcardSuggestion], Field(min_length=1)],
 ) -> str:
     """Show the reader the flashcards they asked for, to save or reject."""
-    ctx.deps.flashcards.extend(flashcards)
+    ctx.deps.flashcard_suggestions.extend(flashcards)
     return "The reader sees these flashcards below your reply. None of them is saved yet."
 
 
-def _build_chat_agent(instructions: str, tools: Sequence[ChatTool] = ()) -> Agent[ChatRunDeps, str]:
-    return Agent(
+ChatAgent = Agent[ChatRunDeps, str | None]
+
+
+def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None) -> str | None:
+    if not text and not ctx.deps.flashcard_suggestions:
+        raise ModelRetry("Reply to the reader.")
+    return text
+
+
+def _build_chat_agent(instructions: str, tools: Sequence[Tool[ChatRunDeps]] = ()) -> ChatAgent:
+    """An agent that may leave its reply empty once it has made suggestions."""
+    agent: ChatAgent = Agent(
         get_ai_model(),
         deps_type=ChatRunDeps,
-        output_type=str,
+        output_type=str | None,
         instructions=instructions,
         tools=tools,
+        # Leaves the request cap as the only limit on correcting a refused tool call.
+        retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
     )
+    agent.output_validator(_require_text_or_suggestions)
+    return agent
 
 
 def get_digest_agent() -> Agent[None, GeneratedDigest]:
@@ -349,13 +363,13 @@ def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]
     return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 
-def get_quiz_agent() -> Agent[ChatRunDeps, str]:
+def get_quiz_agent() -> ChatAgent:
     return _build_chat_agent(QUIZ_INSTRUCTIONS)
 
 
-def get_discussion_agent() -> Agent[ChatRunDeps, str]:
-    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=[draft_flashcards])
+def get_discussion_agent() -> ChatAgent:
+    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])
 
 
-def get_question_discussion_agent() -> Agent[ChatRunDeps, str]:
-    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=[draft_flashcards])
+def get_question_discussion_agent() -> ChatAgent:
+    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])

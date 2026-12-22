@@ -161,27 +161,6 @@ async def test_flashcards_asked_for_come_with_the_reply_and_are_stored_only_when
         assert saved.status_code == 201, saved.text
 
 
-@pytest.mark.parametrize("kind", DISCUSSION_KINDS)
-async def test_a_message_that_asks_for_no_flashcards_gets_a_plain_reply(
-    kind: AIChatSessionKind,
-    client: AsyncClient,
-    ai_enabled: None,
-    db_session: AsyncSession,
-    test_user: User,
-    test_chapter: Chapter,
-    scripted_model: ScriptedModel,
-) -> None:
-    ai_chat_session = await stored_ai_chat_session(db_session, test_chapter, kind, test_user.id)
-    scripted_model.responses = [text_response("The gate stands for choice.")]
-
-    response = await send(client, ai_chat_session.id, "What does the gate mean?")
-
-    assert response.json() == {
-        "message": "The gate stands for choice.",
-        "flashcard_suggestions": [],
-    }
-
-
 @pytest.mark.parametrize(
     "unsavable",
     [
@@ -198,6 +177,7 @@ async def test_flashcards_that_could_not_be_saved_go_back_to_the_model(
 ) -> None:
     scripted_model.responses = [
         draft_flashcards(*unsavable),
+        draft_flashcards(*unsavable),
         draft_flashcards(("What is a gate?", "A way in.")),
         text_response("Here is one."),
     ]
@@ -208,10 +188,38 @@ async def test_flashcards_that_could_not_be_saved_go_back_to_the_model(
     assert response.json()["flashcard_suggestions"] == [
         {"question": "What is a gate?", "answer": "A way in."}
     ]
-    _, after_unsavable, _ = scripted_model.received_conversations
+    _, after_unsavable, *_ = scripted_model.received_conversations
     [returned] = after_unsavable[-1].parts
     assert isinstance(returned, ToolReturnPart)
     assert returned.outcome == "retried"
+
+
+async def test_flashcards_suggested_without_a_reply_text_are_kept(
+    client: AsyncClient, discussion_id: int, scripted_model: ScriptedModel
+) -> None:
+    scripted_model.responses = [
+        draft_flashcards(("What is a gate?", "A way in.")),
+        text_response(""),
+        text_response("Gladly."),
+    ]
+
+    response = await send(client, discussion_id, "Make a flashcard")
+
+    assert response.json() == {
+        "message": "",
+        "flashcard_suggestions": [{"question": "What is a gate?", "answer": "A way in."}],
+    }
+    assert (await send(client, discussion_id, "Tell me more")).json()["message"] == "Gladly."
+
+
+async def test_an_empty_reply_without_suggestions_is_asked_for_again(
+    client: AsyncClient, discussion_id: int, scripted_model: ScriptedModel
+) -> None:
+    scripted_model.responses = [text_response(""), text_response("Gladly.")]
+
+    response = await send(client, discussion_id, "Tell me more")
+
+    assert response.json() == {"message": "Gladly.", "flashcard_suggestions": []}
 
 
 async def test_the_conversation_continues_after_flashcards_were_suggested(

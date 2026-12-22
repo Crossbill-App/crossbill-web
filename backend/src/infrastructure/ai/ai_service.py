@@ -3,7 +3,6 @@ from datetime import UTC, datetime
 
 import structlog
 from pydantic_ai import (
-    Agent,
     AgentRunError,
     AgentRunResult,
     ModelMessage,
@@ -32,6 +31,8 @@ from src.domain.reading.entities.chapter_digest import AnsweredDigestQuestion
 from src.infrastructure.ai.ai_agents import (
     CHAPTER_IDEA_TASK,
     CHAPTER_TERM_TASK,
+    MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE,
+    ChatAgent,
     ChatRunDeps,
     QuestionAnswer,
     get_chapter_flashcard_suggestion_agent,
@@ -48,8 +49,6 @@ MAX_CHAPTER_CONTEXT_CHARS = 10000
 MAX_CHAPTER_GENERATION_CHARS = 120000
 #: The tasks ask for at most four, which the model does not always hold to.
 MAX_CHAPTER_SUGGESTIONS_PER_KIND = 4
-#: Each round of tool calls costs one request, and so does the reply after the last round.
-MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 6
 
 #: The one ``AIUsageContext.entity_type`` whose ``entity_id`` names a chapter.
 CHAPTER_ENTITY_TYPE = "chapter"
@@ -217,7 +216,7 @@ class AIService:
 
     async def _respond(
         self,
-        agent: Agent[ChatRunDeps, str],
+        agent: ChatAgent,
         usage_context: AIUsageContext,
         prompt: str,
         message_history: Sequence[ModelMessage] | None = None,
@@ -233,8 +232,8 @@ class AIService:
             usage_context,
         )
         return AIChatSessionReply(
-            text=result.output,
-            flashcard_suggestions=_suggestions(deps.flashcards),
+            text=result.output or "",
+            flashcard_suggestions=_suggestions(deps.flashcard_suggestions),
             message_history=to_jsonable_python(result.all_messages()),
         )
 
@@ -299,7 +298,7 @@ class AIService:
         )
 
 
-def _ai_chat_session_agent(kind: AIChatSessionKind) -> Agent[ChatRunDeps, str]:
+def _ai_chat_session_agent(kind: AIChatSessionKind) -> ChatAgent:
     match kind:
         case AIChatSessionKind.QUIZ:
             return get_quiz_agent()
