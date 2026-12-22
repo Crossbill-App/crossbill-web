@@ -233,16 +233,14 @@ export const ChapterDetailDialog = ({
         target={quizOpen ? { chapterId: chapter.id } : null}
         onClose={() => setQuizOpen(false)}
         bookId={bookId}
-        chapterId={chapter.id}
-        chapterName={chapter.name}
+        chapter={chapter}
         variant={QUIZ_VARIANT}
       />
       <AIChatSessionDialog
         target={discussionOpen ? { chapterId: chapter.id } : null}
         onClose={() => setDiscussionOpen(false)}
         bookId={bookId}
-        chapterId={chapter.id}
-        chapterName={chapter.name}
+        chapter={chapter}
         variant={DISCUSSION_VARIANT}
         onSaveNote={(content) => setDiscussionNoteBody(content)}
       />
@@ -250,8 +248,7 @@ export const ChapterDetailDialog = ({
         target={discussedQuestion}
         onClose={() => setDiscussedQuestion(null)}
         bookId={bookId}
-        chapterId={chapter.id}
-        chapterName={chapter.name}
+        chapter={chapter}
         variant={QUESTION_DISCUSSION_VARIANT}
         onSaveNote={(content) => setDiscussionNoteBody(content)}
       />

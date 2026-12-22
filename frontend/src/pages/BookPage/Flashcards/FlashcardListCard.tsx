@@ -56,8 +56,7 @@ export const FlashcardListCard = ({
       <FlashcardCard
         question={flashcard.question}
         answer={flashcard.answer}
-        showSourceHighlight={showSourceHighlight}
-        sourceHighlightText={flashcard.highlight?.text}
+        sourceHighlightText={showSourceHighlight ? flashcard.highlight?.text : undefined}
         dimmed={isSuspended}
         badge={isSuspended && <SuspendedChip />}
         renderActions={() => (

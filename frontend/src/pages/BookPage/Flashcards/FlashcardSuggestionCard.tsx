@@ -9,6 +9,7 @@ export type FlashcardSuggestionState = 'unsaved' | 'saving' | 'saved';
 export interface FlashcardSuggestionCardProps {
   question: string;
   answer: string;
+  sourceHighlightText?: string;
   state?: FlashcardSuggestionState;
   onAccept: () => void;
   onEdit: () => void;
@@ -18,6 +19,7 @@ export interface FlashcardSuggestionCardProps {
 export const FlashcardSuggestionCard = ({
   question,
   answer,
+  sourceHighlightText,
   state = 'unsaved',
   onAccept,
   onEdit,
@@ -41,6 +43,7 @@ export const FlashcardSuggestionCard = ({
     <FlashcardCard
       question={question}
       answer={answer}
+      sourceHighlightText={sourceHighlightText}
       badge={
         isSaved && (
           <Chip

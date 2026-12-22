@@ -1,5 +1,9 @@
-import type { FlashcardCreateRequest, SendChatMessageResponse } from '@/api/generated/model';
-import { aBookDetails, aChapter } from '@tests/fixtures/book';
+import type {
+  AIChatSessionFlashcardSuggestionItem,
+  FlashcardCreateRequest,
+  SendChatMessageResponse,
+} from '@/api/generated/model';
+import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterTheAnswersRender } from '@tests/harness/settle';
@@ -12,10 +16,22 @@ import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-const CHAPTER = aChapter({ id: 10, name: 'Attention and memory' });
-const GATE = { question: 'What is a gate?', answer: 'A way in.' };
-const FENCE = { question: 'What is a fence?', answer: 'A way to keep out.' };
-const FIELD = { question: 'What is a field?', answer: 'What the fence is around.' };
+const HIGHLIGHT = aHighlight({ id: 300, text: 'Gates keep the sheep in.' });
+const CHAPTER = aChapter({ id: 10, name: 'Attention and memory', highlights: [HIGHLIGHT] });
+const GATE = { question: 'What is a gate?', answer: 'A way in.', highlight_id: null };
+const FENCE = { question: 'What is a fence?', answer: 'A way to keep out.', highlight_id: null };
+const FIELD = {
+  question: 'What is a field?',
+  answer: 'What the fence is around.',
+  highlight_id: null,
+};
+const SHEEP = {
+  question: 'What keeps the sheep in?',
+  answer: 'Gates.',
+  highlight_id: HIGHLIGHT.id,
+};
+
+const text = ({ question, answer }: AIChatSessionFlashcardSuggestionItem) => ({ question, answer });
 
 const aReply = (overrides: Partial<SendChatMessageResponse> = {}): SendChatMessageResponse => ({
   message: 'Here you go',
@@ -47,11 +63,16 @@ const discuss = async (...replies: SendChatMessageResponse[]) => {
     discussion,
     send,
     card,
+    state,
+    highlightFlashcards: (highlightId: number) =>
+      state.book.chapters
+        .flatMap(({ highlights }) => highlights)
+        .find(({ id }) => id === highlightId)?.flashcards,
     savedFlashcards: () => state.book.book_flashcards ?? [],
   };
 };
 
-const discussSuggestions = (...flashcard_suggestions: (typeof GATE)[]) =>
+const discussSuggestions = (...flashcard_suggestions: AIChatSessionFlashcardSuggestionItem[]) =>
   discuss(aReply({ flashcard_suggestions }), aReply({ message: 'Gladly' }));
 
 /** Lets a flashcard through to the book API once `succeeds` agrees, and fails it otherwise. */
@@ -88,7 +109,7 @@ test('an accepted suggestion is marked saved and shows up in the chapter flashca
   ).toHaveLength(0);
   await expect.element(card(FENCE).getByRole('button', ACCEPT)).toBeEnabled();
   expect(savedFlashcards()).toMatchObject([
-    { ...GATE, chapter_id: CHAPTER.id, origin: 'generated' },
+    { ...text(GATE), chapter_id: CHAPTER.id, origin: 'generated' },
   ]);
 
   await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
@@ -178,8 +199,8 @@ test('an edited suggestion shows the text it was saved with, also after later me
   await expect.element(card(edited).getByText('Saved')).toBeVisible();
   await expect.element(card(FENCE).getByText('Saved')).toBeVisible();
   expect(savedFlashcards()).toMatchObject([
-    { ...GATE, ...edited, origin: 'manual' },
-    { ...FENCE, origin: 'generated' },
+    { ...text(GATE), ...edited, origin: 'manual' },
+    { ...text(FENCE), origin: 'generated' },
   ]);
 });
 
@@ -198,4 +219,60 @@ test('a rejected suggestion goes away and leaves the keyboard on the next one', 
     .not.toBeInTheDocument();
   expect(discussion.element().contains(document.activeElement)).toBe(true);
   expect(savedFlashcards()).toEqual([]);
+});
+
+test('a suggestion made from a highlight shows its passage and is saved to it', async () => {
+  const { screen, discussion, card, highlightFlashcards, savedFlashcards } =
+    await discussSuggestions(SHEEP, GATE);
+  await userEvent.click(card(SHEEP).getByRole('button', { name: SHEEP.question }));
+  await expect.element(card(SHEEP).getByText(HIGHLIGHT.text)).toBeVisible();
+
+  await userEvent.click(discussion.getByRole('button', SAVE_ALL));
+
+  await expect.element(card(SHEEP).getByText('Saved')).toBeVisible();
+  await expect.element(card(GATE).getByText('Saved')).toBeVisible();
+  expect(highlightFlashcards(HIGHLIGHT.id)).toMatchObject([
+    { question: SHEEP.question, answer: SHEEP.answer, origin: 'generated' },
+  ]);
+  expect(savedFlashcards()).toMatchObject([{ question: GATE.question, chapter_id: CHAPTER.id }]);
+
+  await userEvent.click(discussion.getByRole('button', { name: 'Close dialog' }));
+  await expect.element(discussion).not.toBeInTheDocument();
+  const tab = await openFlashcardsTab(screen);
+  await expect.element(tab.getByRole('button', { name: SHEEP.question })).toBeVisible();
+});
+
+test('an edited suggestion made from a highlight is saved to it', async () => {
+  const { screen, card, highlightFlashcards, savedFlashcards } = await discussSuggestions(SHEEP);
+  const edited = { question: 'What holds the sheep?' };
+
+  await userEvent.click(card(SHEEP).getByRole('button', EDIT));
+  await expect
+    .element(screen.getByRole('dialog', { name: 'New flashcard' }).getByText(HIGHLIGHT.text))
+    .toBeVisible();
+  await saveFlashcardDialog(screen, 'New flashcard', edited);
+
+  await expect.element(card(edited).getByText('Saved')).toBeVisible();
+  expect(highlightFlashcards(HIGHLIGHT.id)).toMatchObject([{ ...edited, origin: 'manual' }]);
+  expect(savedFlashcards()).toEqual([]);
+});
+
+test('a suggestion made from a highlight newer than the page is saved to that highlight', async () => {
+  const newer = aHighlight({ id: 301, text: 'Sheep jump low fences.' });
+  const suggestion = { ...FENCE, highlight_id: newer.id };
+  const { card, state, highlightFlashcards, savedFlashcards } =
+    await discussSuggestions(suggestion);
+  state.book = {
+    ...state.book,
+    chapters: [{ ...CHAPTER, highlights: [HIGHLIGHT, newer] }],
+  };
+  await userEvent.click(card(suggestion).getByRole('button', { name: suggestion.question }));
+  await expect.element(card(suggestion).getByText('From a highlight')).toBeVisible();
+
+  await userEvent.click(card(suggestion).getByRole('button', ACCEPT));
+
+  await expect.element(card(suggestion).getByText('Saved')).toBeVisible();
+  expect(highlightFlashcards(newer.id)).toMatchObject([{ question: suggestion.question }]);
+  expect(savedFlashcards()).toEqual([]);
+  await expect.element(card(suggestion).getByText(newer.text)).toBeVisible();
 });

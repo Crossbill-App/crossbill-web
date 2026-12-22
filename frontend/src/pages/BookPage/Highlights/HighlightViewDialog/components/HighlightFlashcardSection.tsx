@@ -35,7 +35,7 @@ export const HighlightFlashcardSection = ({
     <FlashcardSection
       flashcards={flashcardsWithContext}
       bookId={bookId}
-      source={{ kind: 'highlight', highlight }}
+      source={{ kind: 'highlight', highlightId: highlight.id, highlight }}
       disabled={disabled}
       refetchSuggestions={refetch}
     />
