@@ -328,11 +328,6 @@ NOTES:
 """
 
 
-CHAPTER_TOOL_INSTRUCTIONS = (
-    f"{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"
-)
-
-
 DISCUSSION_DRAFTING_INSTRUCTIONS = """
 FLASHCARDS AND NOTES IN THE DISCUSSION:
 - You may offer, in words, to make flashcards or write a note.
@@ -343,7 +338,7 @@ FLASHCARDS AND NOTES IN THE DISCUSSION:
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-{CHAPTER_TOOL_INSTRUCTIONS}{DISCUSSION_DRAFTING_INSTRUCTIONS}"""
+"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -358,7 +353,7 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-{CHAPTER_TOOL_INSTRUCTIONS}{DISCUSSION_DRAFTING_INSTRUCTIONS}"""
+"""
 
 
 QUIZ_DRAFTING_INSTRUCTIONS = """
@@ -377,11 +372,6 @@ FLASHCARDS AND NOTES DURING THE QUIZ:
 - Offer nothing before the last question is answered. After that you may offer, in words, to
   make flashcards of what the reader missed. Do not make them along with the summary unasked.
 """
-
-
-QUIZ_CONTINUATION_INSTRUCTIONS = (
-    f"{QUIZ_INSTRUCTIONS}{CHAPTER_TOOL_INSTRUCTIONS}{QUIZ_DRAFTING_INSTRUCTIONS}"
-)
 
 
 class SavableFlashcardSuggestion(BaseModel):
@@ -462,13 +452,34 @@ async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Seque
         )
 
 
-def _chapter_tools() -> list[Tool[ChatRunDeps]]:
-    # The tools of a run share one database session, which allows one query at a time.
-    return [
-        Tool(read_chapter_material, sequential=True),
-        Tool(draft_flashcards, sequential=True),
-        Tool(draft_note, sequential=True),
-    ]
+@dataclass(frozen=True)
+class ChapterTools:
+    """Tools and the instructions on using them, which an agent gets together or not at all.
+
+    Not a ``FunctionToolset``: the providers get its instructions apart from the agent's, for
+    example in a second system message.
+    """
+
+    instructions: str
+    tools: Sequence[Tool[ChatRunDeps]]
+
+
+NO_TOOLS = ChapterTools(instructions="", tools=())
+
+
+def _chapter_tools(drafting_instructions: str) -> ChapterTools:
+    return ChapterTools(
+        instructions=(
+            f"{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}"
+            f"{FLASHCARD_TOOL_INSTRUCTIONS}{drafting_instructions}"
+        ),
+        # The tools of a run share one database session, which allows one query at a time.
+        tools=[
+            Tool(read_chapter_material, sequential=True),
+            Tool(draft_flashcards, sequential=True),
+            Tool(draft_note, sequential=True),
+        ],
+    )
 
 
 ChatAgent = Agent[ChatRunDeps, str | None]
@@ -480,14 +491,14 @@ def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None)
     return text
 
 
-def _build_chat_agent(instructions: str, tools: Sequence[Tool[ChatRunDeps]] = ()) -> ChatAgent:
+def _build_chat_agent(instructions: str, chapter_tools: ChapterTools = NO_TOOLS) -> ChatAgent:
     """An agent that may leave its reply empty once it has made suggestions."""
     agent: ChatAgent = Agent(
         get_ai_model(),
         deps_type=ChatRunDeps,
         output_type=str | None,
-        instructions=instructions,
-        tools=tools,
+        instructions=f"{instructions}{chapter_tools.instructions}",
+        tools=chapter_tools.tools,
         # Leaves the request cap as the only limit on correcting a refused tool call.
         retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
     )
@@ -512,12 +523,16 @@ def get_quiz_start_agent() -> ChatAgent:
 
 
 def get_quiz_continuation_agent() -> ChatAgent:
-    return _build_chat_agent(QUIZ_CONTINUATION_INSTRUCTIONS, tools=_chapter_tools())
+    return _build_chat_agent(QUIZ_INSTRUCTIONS, _chapter_tools(QUIZ_DRAFTING_INSTRUCTIONS))
 
 
 def get_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=_chapter_tools())
+    return _build_chat_agent(
+        DISCUSSION_INSTRUCTIONS, _chapter_tools(DISCUSSION_DRAFTING_INSTRUCTIONS)
+    )
 
 
 def get_question_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=_chapter_tools())
+    return _build_chat_agent(
+        QUESTION_DISCUSSION_INSTRUCTIONS, _chapter_tools(DISCUSSION_DRAFTING_INSTRUCTIONS)
+    )

@@ -30,7 +30,7 @@ from src.application.reading.protocols.ai_digest_service import (
 )
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
-from src.domain.common.value_objects.ids import ChapterId, HighlightId
+from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.domain.reading.entities.chapter_digest import AnsweredDigestQuestion
 from src.infrastructure.ai.ai_agents import (
@@ -228,13 +228,16 @@ class AIService:
     async def _respond(
         self,
         agent: ChatAgent,
-        usage_context: AIUsageContext,
         prompt: str,
+        *,
+        chapter_id: ChapterId,
+        user_id: UserId,
+        usage_context: AIUsageContext,
         message_history: Sequence[ModelMessage] | None = None,
     ) -> AIChatSessionReply:
         deps = ChatRunDeps(
-            chapter_id=ChapterId(chapter_id_of(usage_context)),
-            user_id=usage_context.user_id,
+            chapter_id=chapter_id,
+            user_id=user_id,
             chapter_material=self.chapter_material,
         )
         result = await self._run(
@@ -256,14 +259,20 @@ class AIService:
         )
 
     async def start_quiz(
-        self, chapter_content: str, question_count: int, usage_context: AIUsageContext
+        self,
+        chapter_content: str,
+        question_count: int,
+        *,
+        chapter_id: ChapterId,
+        user_id: UserId,
+        usage_context: AIUsageContext,
     ) -> tuple[str, SerializedMessageHistory]:
         agent = get_quiz_start_agent()
-        chapter_content = truncate_chapter_content(
-            chapter_content, chapter_id=chapter_id_of(usage_context)
-        )
+        chapter_content = truncate_chapter_content(chapter_content, chapter_id=chapter_id.value)
         prompt = f"The reader wants to be quizzed on this chapter. Ask {question_count} questions total.\n\n--- CHAPTER CONTENT ---\n{chapter_content}"
-        reply = await self._respond(agent, usage_context, prompt=prompt)
+        reply = await self._respond(
+            agent, prompt, chapter_id=chapter_id, user_id=user_id, usage_context=usage_context
+        )
         return reply.text, reply.message_history
 
     def seed_discussion_context(
@@ -305,13 +314,18 @@ class AIService:
         kind: AIChatSessionKind,
         user_message: str,
         message_history: SerializedMessageHistory,
+        *,
+        chapter_id: ChapterId,
+        user_id: UserId,
         usage_context: AIUsageContext,
     ) -> AIChatSessionReply:
         restored = ModelMessagesTypeAdapter.validate_python(message_history)
         return await self._respond(
             _ai_chat_session_agent(kind),
-            usage_context,
-            prompt=user_message,
+            user_message,
+            chapter_id=chapter_id,
+            user_id=user_id,
+            usage_context=usage_context,
             message_history=restored,
         )
 

@@ -55,7 +55,11 @@ class StartQuizSessionUseCase:
             entity_id=chapter_id,
         )
         first_message, message_history = await self.ai_quiz_service.start_quiz(
-            content, QUIZ_DEFAULT_QUESTION_COUNT, usage_context
+            content,
+            QUIZ_DEFAULT_QUESTION_COUNT,
+            chapter_id=chapter_id_vo,
+            user_id=user_id_vo,
+            usage_context=usage_context,
         )
 
         # 5. Persist the AI Chat Session with its message history
