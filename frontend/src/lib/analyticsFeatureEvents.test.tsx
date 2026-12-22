@@ -1,4 +1,4 @@
-import type { FeatureFlags } from '@/api/generated/model';
+import type { CreateQuestionDiscussionResponse, FeatureFlags } from '@/api/generated/model';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
 import { aBookCard, aBookDetails, aChapter } from '@tests/fixtures/book';
 import { aChapterDigest, aDigestQuestion } from '@tests/fixtures/digest';
@@ -84,10 +84,9 @@ const openChapterDialog = async ({ withDigest = true, savedAnswer = '' }: Chapte
     http.post('/api/v1/digest-questions/:questionId/discussion-sessions', () =>
       HttpResponse.json({
         ai_chat_session_id: 901,
-        message: ASSISTANTS_OPENING,
         question: QUESTION,
         user_answer: savedAnswer,
-      })
+      } satisfies CreateQuestionDiscussionResponse)
     )
   );
   const screen = await renderApp({
@@ -158,22 +157,28 @@ test('a digest answer that fails to save records no answered event', async () =>
   await expectFeatureEvents(screen, api, [digestOpened]);
 });
 
+const theOpening = (screen: Screen) => screen.getByText(ASSISTANTS_OPENING);
+const theAnsweredQuestion = (screen: Screen) => screen.getByRole('region', { name: 'Question' });
+
 test.each([
-  ['Quiz me', 'quiz'],
-  ['Discuss the chapter', 'discussion'],
-  ['Discuss this question', 'question_discussion'],
-] as const)('%s records one AI Chat Session opened event of its kind', async (button, kind) => {
-  const api = recordingAnalytics();
-  const { screen, dialog } = await openChapterDialog({ savedAnswer: ANSWER });
+  ['Quiz me', 'quiz', theOpening],
+  ['Discuss the chapter', 'discussion', theOpening],
+  ['Discuss this question', 'question_discussion', theAnsweredQuestion],
+] as const)(
+  '%s records one AI Chat Session opened event of its kind',
+  async (button, kind, startedShows) => {
+    const api = recordingAnalytics();
+    const { screen, dialog } = await openChapterDialog({ savedAnswer: ANSWER });
 
-  await userEvent.click(dialog.getByRole('button', { name: button }));
+    await userEvent.click(dialog.getByRole('button', { name: button }));
 
-  await expect.element(screen.getByText(ASSISTANTS_OPENING)).toBeVisible();
-  await expectFeatureEvents(screen, api, [
-    digestOpened,
-    { name: 'ai_chat_session_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id, kind },
-  ]);
-});
+    await expect.element(startedShows(screen)).toBeVisible();
+    await expectFeatureEvents(screen, api, [
+      digestOpened,
+      { name: 'ai_chat_session_opened', book_id: BOOK_ID, chapter_id: CHAPTER.id, kind },
+    ]);
+  }
+);
 
 const GIST_PLACEHOLDER = 'What was this chapter about?';
 const A_GIST = 'Attention is a filter, not a spotlight.';
