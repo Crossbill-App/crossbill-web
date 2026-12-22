@@ -23,6 +23,8 @@ export interface CommitOnBlurField {
   revert: () => void;
   /** After a failed save: let leaving the field commit the same value again. */
   allowRecommit: () => void;
+  /** Commit the local text now, as leaving the field would. */
+  commit: () => void;
   inputProps: {
     value: string;
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
@@ -87,6 +89,7 @@ export const useCommitOnBlur = ({
     allowRecommit: () => {
       committed.current = null;
     },
+    commit,
     inputProps: {
       value,
       onChange: (event) => {

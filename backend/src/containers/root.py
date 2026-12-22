@@ -131,6 +131,7 @@ class RootContainer(containers.DeclarativeContainer):
         chapter_content_reader=shared.chapter_content_reader,
         ai_service=shared.ai_service,
         ai_chat_session_repository=shared.ai_chat_session_repository,
+        chapter_digest_repository=shared.chapter_digest_repository,
         note_repository=shared.note_repository,
         book_flashcard_query=shared.book_flashcard_query,
         due_flashcard_query=shared.due_flashcard_query,

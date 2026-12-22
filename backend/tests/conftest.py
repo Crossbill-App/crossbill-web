@@ -886,15 +886,22 @@ def digest_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
 
 @pytest.fixture
 def quiz_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
-    """The agent ``start_quiz`` and ``continue_quiz`` run."""
+    """The agent ``start_quiz`` runs, and ``continue_ai_chat_session`` for a quiz."""
     agent = FakeAgent("**Question 1/5:** What is the main topic?")
     return install_agent(monkeypatch, "get_quiz_agent", agent)
 
 
 @pytest.fixture
 def discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
-    """The agent ``continue_discussion`` runs."""
+    """The agent ``continue_ai_chat_session`` runs for a discussion."""
     return install_agent(monkeypatch, "get_discussion_agent", FakeAgent("Tell me more."))
+
+
+@pytest.fixture
+def question_discussion_agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    """The agent ``continue_ai_chat_session`` runs for a question discussion."""
+    agent = FakeAgent("Your answer names the gate.")
+    return install_agent(monkeypatch, "get_question_discussion_agent", agent)
 
 
 @pytest.fixture

@@ -3440,64 +3440,6 @@
         }
       }
     },
-    "/api/v1/quiz-sessions/{ai_chat_session_id}/messages": {
-      "post": {
-        "tags": [
-          "ai-chat-sessions"
-        ],
-        "summary": "Send Quiz Message",
-        "description": "Send a message to an existing quiz session.",
-        "operationId": "send_quiz_message",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "ai_chat_session_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Ai Chat Session Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendChatMessageRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SendChatMessageResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/chapters/{chapter_id}/discussion-sessions": {
       "post": {
         "tags": [
@@ -3549,14 +3491,68 @@
         }
       }
     },
-    "/api/v1/discussion-sessions/{ai_chat_session_id}/messages": {
+    "/api/v1/digest-questions/{question_id}/discussion-sessions": {
       "post": {
         "tags": [
           "ai-chat-sessions"
         ],
-        "summary": "Send Discussion Message",
-        "description": "Send a message to an existing discussion session.",
-        "operationId": "send_discussion_message",
+        "summary": "Create Question Discussion",
+        "description": "Start a discussion of a Chapter Digest question the user has answered.\n\nThe response carries the question and the user's answer the AI Chat\nSession was seeded with; the user writes its first message.",
+        "operationId": "create_question_discussion",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateQuestionDiscussionResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
+          "409": {
+            "description": "The user has not answered the question."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-chat-sessions/{ai_chat_session_id}/messages": {
+      "post": {
+        "tags": [
+          "ai-chat-sessions"
+        ],
+        "summary": "Send Ai Chat Session Message",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.",
+        "operationId": "send_ai_chat_session_message",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -5387,7 +5383,8 @@
         "type": "string",
         "enum": [
           "quiz",
-          "discussion"
+          "discussion",
+          "question_discussion"
         ],
         "title": "AIChatSessionKind",
         "description": "Which flow an AI Chat Session follows."
@@ -7261,6 +7258,30 @@
           "message"
         ],
         "title": "CreateAIChatSessionResponse"
+      },
+      "CreateQuestionDiscussionResponse": {
+        "properties": {
+          "ai_chat_session_id": {
+            "type": "integer",
+            "title": "Ai Chat Session Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "user_answer": {
+            "type": "string",
+            "title": "User Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ai_chat_session_id",
+          "question",
+          "user_answer"
+        ],
+        "title": "CreateQuestionDiscussionResponse",
+        "description": "A question discussion's AI Chat Session, with the question and answer it was seeded with."
       },
       "CreatedHighlightResponse": {
         "properties": {

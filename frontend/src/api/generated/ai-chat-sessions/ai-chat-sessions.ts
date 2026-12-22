@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import type {
   CreateAIChatSessionResponse,
+  CreateQuestionDiscussionResponse,
   HTTPValidationError,
   SendChatMessageRequest,
   SendChatMessageResponse,
@@ -100,93 +101,6 @@ export const useCreateQuizSession = <TError = HTTPValidationError | void, TConte
   return useMutation(getCreateQuizSessionMutationOptions(options), queryClient);
 };
 /**
- * Send a message to an existing quiz session.
- * @summary Send Quiz Message
- */
-export const sendQuizMessage = (
-  aiChatSessionId: number,
-  sendChatMessageRequest: SendChatMessageRequest,
-  signal?: AbortSignal
-) => {
-  return axiosInstance<SendChatMessageResponse>({
-    url: `/api/v1/quiz-sessions/${aiChatSessionId}/messages`,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    data: sendChatMessageRequest,
-    signal,
-  });
-};
-
-export const getSendQuizMessageMutationKey = () => ['sendQuizMessage'] as const;
-
-export const getSendQuizMessageMutationOptions = <
-  TError = HTTPValidationError,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof sendQuizMessage>>,
-    TError,
-    SendQuizMessageMutationVariables,
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof sendQuizMessage>>,
-  TError,
-  SendQuizMessageMutationVariables,
-  TContext
-> => {
-  const mutationKey = getSendQuizMessageMutationKey();
-  const { mutation: mutationOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof sendQuizMessage>>,
-    SendQuizMessageMutationVariables
-  > = (props) => {
-    const { aiChatSessionId, data } = props ?? {};
-
-    return sendQuizMessage(aiChatSessionId, data);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type SendQuizMessageMutationResult = NonNullable<
-  Awaited<ReturnType<typeof sendQuizMessage>>
->;
-export type SendQuizMessageMutationBody = SendChatMessageRequest;
-export type SendQuizMessageMutationError = HTTPValidationError;
-export type SendQuizMessageMutationVariables = {
-  aiChatSessionId: number;
-  data: SendChatMessageRequest;
-};
-
-/**
- * Send a message to an existing quiz session.
- * @summary Send Quiz Message
- */
-export const useSendQuizMessage = <TError = HTTPValidationError, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof sendQuizMessage>>,
-      TError,
-      SendQuizMessageMutationVariables,
-      TContext
-    >;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof sendQuizMessage>>,
-  TError,
-  SendQuizMessageMutationVariables,
-  TContext
-> => {
-  return useMutation(getSendQuizMessageMutationOptions(options), queryClient);
-};
-/**
  * Start a discussion session for a chapter.
  * @summary Create Discussion Session
  */
@@ -265,42 +179,39 @@ export const useCreateDiscussionSession = <TError = HTTPValidationError | void, 
   return useMutation(getCreateDiscussionSessionMutationOptions(options), queryClient);
 };
 /**
- * Send a message to an existing discussion session.
- * @summary Send Discussion Message
+ * Start a discussion of a Chapter Digest question the user has answered.
+ *
+ * The response carries the question and the user's answer the AI Chat
+ * Session was seeded with; the user writes its first message.
+ * @summary Create Question Discussion
  */
-export const sendDiscussionMessage = (
-  aiChatSessionId: number,
-  sendChatMessageRequest: SendChatMessageRequest,
-  signal?: AbortSignal
-) => {
-  return axiosInstance<SendChatMessageResponse>({
-    url: `/api/v1/discussion-sessions/${aiChatSessionId}/messages`,
+export const createQuestionDiscussion = (questionId: number, signal?: AbortSignal) => {
+  return axiosInstance<CreateQuestionDiscussionResponse>({
+    url: `/api/v1/digest-questions/${questionId}/discussion-sessions`,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    data: sendChatMessageRequest,
     signal,
   });
 };
 
-export const getSendDiscussionMessageMutationKey = () => ['sendDiscussionMessage'] as const;
+export const getCreateQuestionDiscussionMutationKey = () => ['createQuestionDiscussion'] as const;
 
-export const getSendDiscussionMessageMutationOptions = <
-  TError = HTTPValidationError,
+export const getCreateQuestionDiscussionMutationOptions = <
+  TError = void | HTTPValidationError,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof sendDiscussionMessage>>,
+    Awaited<ReturnType<typeof createQuestionDiscussion>>,
     TError,
-    SendDiscussionMessageMutationVariables,
+    CreateQuestionDiscussionMutationVariables,
     TContext
   >;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof sendDiscussionMessage>>,
+  Awaited<ReturnType<typeof createQuestionDiscussion>>,
   TError,
-  SendDiscussionMessageMutationVariables,
+  CreateQuestionDiscussionMutationVariables,
   TContext
 > => {
-  const mutationKey = getSendDiscussionMessageMutationKey();
+  const mutationKey = getCreateQuestionDiscussionMutationKey();
   const { mutation: mutationOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -308,46 +219,136 @@ export const getSendDiscussionMessageMutationOptions = <
     : { mutation: { mutationKey } };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof sendDiscussionMessage>>,
-    SendDiscussionMessageMutationVariables
+    Awaited<ReturnType<typeof createQuestionDiscussion>>,
+    CreateQuestionDiscussionMutationVariables
   > = (props) => {
-    const { aiChatSessionId, data } = props ?? {};
+    const { questionId } = props ?? {};
 
-    return sendDiscussionMessage(aiChatSessionId, data);
+    return createQuestionDiscussion(questionId);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type SendDiscussionMessageMutationResult = NonNullable<
-  Awaited<ReturnType<typeof sendDiscussionMessage>>
+export type CreateQuestionDiscussionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createQuestionDiscussion>>
 >;
-export type SendDiscussionMessageMutationBody = SendChatMessageRequest;
-export type SendDiscussionMessageMutationError = HTTPValidationError;
-export type SendDiscussionMessageMutationVariables = {
-  aiChatSessionId: number;
-  data: SendChatMessageRequest;
-};
+
+export type CreateQuestionDiscussionMutationError = void | HTTPValidationError;
+export type CreateQuestionDiscussionMutationVariables = { questionId: number };
 
 /**
- * Send a message to an existing discussion session.
- * @summary Send Discussion Message
+ * Start a discussion of a Chapter Digest question the user has answered.
+ *
+ * The response carries the question and the user's answer the AI Chat
+ * Session was seeded with; the user writes its first message.
+ * @summary Create Question Discussion
  */
-export const useSendDiscussionMessage = <TError = HTTPValidationError, TContext = unknown>(
+export const useCreateQuestionDiscussion = <
+  TError = void | HTTPValidationError,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof sendDiscussionMessage>>,
+      Awaited<ReturnType<typeof createQuestionDiscussion>>,
       TError,
-      SendDiscussionMessageMutationVariables,
+      CreateQuestionDiscussionMutationVariables,
       TContext
     >;
   },
   queryClient?: QueryClient
 ): UseMutationResult<
-  Awaited<ReturnType<typeof sendDiscussionMessage>>,
+  Awaited<ReturnType<typeof createQuestionDiscussion>>,
   TError,
-  SendDiscussionMessageMutationVariables,
+  CreateQuestionDiscussionMutationVariables,
   TContext
 > => {
-  return useMutation(getSendDiscussionMessageMutationOptions(options), queryClient);
+  return useMutation(getCreateQuestionDiscussionMutationOptions(options), queryClient);
+};
+/**
+ * Send a message to an AI Chat Session of any kind and return the assistant's reply.
+ * @summary Send Ai Chat Session Message
+ */
+export const sendAiChatSessionMessage = (
+  aiChatSessionId: number,
+  sendChatMessageRequest: SendChatMessageRequest,
+  signal?: AbortSignal
+) => {
+  return axiosInstance<SendChatMessageResponse>({
+    url: `/api/v1/ai-chat-sessions/${aiChatSessionId}/messages`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: sendChatMessageRequest,
+    signal,
+  });
+};
+
+export const getSendAiChatSessionMessageMutationKey = () => ['sendAiChatSessionMessage'] as const;
+
+export const getSendAiChatSessionMessageMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendAiChatSessionMessage>>,
+    TError,
+    SendAiChatSessionMessageMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendAiChatSessionMessage>>,
+  TError,
+  SendAiChatSessionMessageMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendAiChatSessionMessageMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendAiChatSessionMessage>>,
+    SendAiChatSessionMessageMutationVariables
+  > = (props) => {
+    const { aiChatSessionId, data } = props ?? {};
+
+    return sendAiChatSessionMessage(aiChatSessionId, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendAiChatSessionMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendAiChatSessionMessage>>
+>;
+export type SendAiChatSessionMessageMutationBody = SendChatMessageRequest;
+export type SendAiChatSessionMessageMutationError = HTTPValidationError;
+export type SendAiChatSessionMessageMutationVariables = {
+  aiChatSessionId: number;
+  data: SendChatMessageRequest;
+};
+
+/**
+ * Send a message to an AI Chat Session of any kind and return the assistant's reply.
+ * @summary Send Ai Chat Session Message
+ */
+export const useSendAiChatSessionMessage = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendAiChatSessionMessage>>,
+      TError,
+      SendAiChatSessionMessageMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendAiChatSessionMessage>>,
+  TError,
+  SendAiChatSessionMessageMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendAiChatSessionMessageMutationOptions(options), queryClient);
 };

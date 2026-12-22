@@ -248,19 +248,39 @@ FORMAT:
 """
 
 
-DISCUSSION_INSTRUCTIONS = """
+TUTOR_INSTRUCTIONS = """
 You are a reading comprehension tutor. Your goal is to help the reader to understand and
 deepen their understanding of a book chapter they have previously read.
 
-BEHAVIOR:
-- You will receive the chapter content as your first message. Read it carefully.
-- Answer reader's questions about the chapter
-- Ground your answer to the chapter contents whenever possible. However it is acceptable to refer to outside literature if it makes sense.
-- If the reader asks for clarification or a follow-up question, answer helpfully.
+You will receive the chapter content as your first message. Read it carefully. Ground your
+answers in the chapter contents whenever possible. However it is acceptable to refer to
+outside literature if it makes sense. If the reader asks for clarification or a follow-up
+question, answer helpfully.
 
 FORMAT:
 - Keep responses concise and conversational.
 - Use markdown formatting when helpful (bold for emphasis, lists for summaries).
+"""
+
+
+DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
+BEHAVIOR:
+- Answer the reader's questions about the chapter.
+"""
+
+
+QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
+BEHAVIOR:
+- Besides the chapter, your first message holds a comprehension question about it, the
+  reader's answer to that question, and a reference answer that was generated together
+  with the question. Discuss the question and the reader's answer with them.
+- The chapter text is the authority on what is right. The reference answer is not: where it
+  disagrees with the chapter, say so and follow the chapter.
+- Give the reader credit for valid points in their answer, including points the reference
+  answer misses.
+- Do not score or grade the reader's answer and do not give it a verdict. This is a
+  discussion, not a grading: talk through what the answer captures, what it leaves out and
+  why, as the chapter shows it.
 """
 
 
@@ -282,3 +302,7 @@ def get_quiz_agent() -> Agent[None, str]:
 
 def get_discussion_agent() -> Agent[None, str]:
     return _build_agent(str, DISCUSSION_INSTRUCTIONS)
+
+
+def get_question_discussion_agent() -> Agent[None, str]:
+    return _build_agent(str, QUESTION_DISCUSSION_INSTRUCTIONS)

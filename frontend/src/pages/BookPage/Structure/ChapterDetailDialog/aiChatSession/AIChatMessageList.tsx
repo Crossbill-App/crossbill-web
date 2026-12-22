@@ -1,5 +1,5 @@
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
@@ -17,13 +17,31 @@ interface AIChatMessageListProps {
   isLoading: boolean;
   error: string | null;
   onSaveNote?: (content: string) => void;
+  /** Shown above the messages, as the conversation's first entry. */
+  lead?: ReactNode;
 }
+
+export const UserBubble = ({ children }: { children: ReactNode }) => (
+  <Box
+    sx={{
+      alignSelf: 'flex-end',
+      maxWidth: '80%',
+      p: 1.5,
+      borderRadius: 2,
+      bgcolor: 'primary.main',
+      color: 'primary.contrastText',
+    }}
+  >
+    {children}
+  </Box>
+);
 
 export const AIChatMessageList = ({
   messages,
   isLoading,
   error,
   onSaveNote,
+  lead,
 }: AIChatMessageListProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -43,38 +61,38 @@ export const AIChatMessageList = ({
         mb: 2,
       }}
     >
-      {messages.map((msg, i) => (
-        <Box
-          key={i}
-          sx={{
-            alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-            maxWidth: '80%',
-            p: 1.5,
-            borderRadius: 2,
-            bgcolor: msg.role === 'user' ? 'primary.main' : theme.customColors.backgrounds.subtle,
-            color: msg.role === 'user' ? 'primary.contrastText' : 'text.primary',
-          }}
-        >
-          {msg.role === 'assistant' ? (
-            <>
-              <Box sx={markdownStyles(theme)}>
-                <ReactMarkdown>{msg.content}</ReactMarkdown>
-              </Box>
-              {onSaveNote && (
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
-                  <IconButtonWithTooltip
-                    label={t('structure.chapterDetail.aiChatSession.saveAsNote')}
-                    onClick={() => onSaveNote(msg.content)}
-                    icon={<NoteAddIcon fontSize="small" />}
-                  />
-                </Box>
-              )}
-            </>
-          ) : (
+      {lead}
+      {messages.map((msg, i) =>
+        msg.role === 'user' ? (
+          <UserBubble key={i}>
             <Typography variant="body1">{msg.content}</Typography>
-          )}
-        </Box>
-      ))}
+          </UserBubble>
+        ) : (
+          <Box
+            key={i}
+            sx={{
+              alignSelf: 'flex-start',
+              maxWidth: '80%',
+              p: 1.5,
+              borderRadius: 2,
+              bgcolor: theme.customColors.backgrounds.subtle,
+            }}
+          >
+            <Box sx={markdownStyles(theme)}>
+              <ReactMarkdown>{msg.content}</ReactMarkdown>
+            </Box>
+            {onSaveNote && (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
+                <IconButtonWithTooltip
+                  label={t('structure.chapterDetail.aiChatSession.saveAsNote')}
+                  onClick={() => onSaveNote(msg.content)}
+                  icon={<NoteAddIcon fontSize="small" />}
+                />
+              </Box>
+            )}
+          </Box>
+        )
+      )}
 
       {isLoading && (
         <Box sx={{ alignSelf: 'flex-start' }}>

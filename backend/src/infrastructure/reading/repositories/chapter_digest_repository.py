@@ -4,16 +4,26 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.domain.common.value_objects.ids import BookId, ChapterDigestId, ChapterId
+from src.domain.common.value_objects.ids import (
+    BookId,
+    ChapterDigestId,
+    ChapterId,
+    DigestQuestionId,
+    UserId,
+)
 from src.domain.reading.entities.chapter_digest import (
     ChapterDigest,
 )
+from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.reading.mappers.chapter_digest_mapper import (
     ChapterDigestMapper,
 )
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest as ChapterDigestORM,
+)
+from src.infrastructure.reading.orm.chapter_digest_model import (
+    ChapterDigestQuestion as ChapterDigestQuestionORM,
 )
 
 _WITH_QUESTIONS = selectinload(ChapterDigestORM.questions)
@@ -30,6 +40,28 @@ class ChapterDigestRepository:
         """Find a digest by ID."""
         stmt = (
             select(ChapterDigestORM).options(_WITH_QUESTIONS).where(ChapterDigestORM.id == id.value)
+        )
+        result = await self.db.execute(stmt)
+        orm = result.scalar_one_or_none()
+        return self.mapper.to_domain(orm) if orm else None
+
+    async def find_by_question_id(
+        self, question_id: DigestQuestionId, user_id: UserId
+    ) -> ChapterDigest | None:
+        """Find the digest holding a question, if the user owns its book."""
+        stmt = (
+            select(ChapterDigestORM)
+            .options(_WITH_QUESTIONS)
+            .join(
+                ChapterDigestQuestionORM,
+                ChapterDigestQuestionORM.chapter_digest_id == ChapterDigestORM.id,
+            )
+            .join(ChapterORM, ChapterDigestORM.chapter_id == ChapterORM.id)
+            .join(BookORM, ChapterORM.book_id == BookORM.id)
+            .where(
+                ChapterDigestQuestionORM.id == question_id.value,
+                BookORM.user_id == user_id.value,
+            )
         )
         result = await self.db.execute(stmt)
         orm = result.scalar_one_or_none()

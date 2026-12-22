@@ -3,50 +3,83 @@ import type {
   ChapterDigestResponse,
   CollectionResponseChapterDigestResponse,
 } from '@/api/generated/model';
+import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip.tsx';
 import { AIFeature } from '@/components/features/AIFeature.tsx';
 import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useCommitOnBlur } from '@/hooks/useCommitOnBlur.ts';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { recordAnalyticsEvent } from '@/lib/analytics.ts';
+import { DiscussionIcon } from '@/theme/Icons.tsx';
+import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { Box, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAnswered } from '../digestQuestions';
-
-interface SaveCallbacks {
-  onSuccess: () => void;
-  onError: () => void;
-}
 
 interface DigestAnswerFieldProps {
   question: string;
   savedAnswer: string;
-  onSave: (answer: string, callbacks: SaveCallbacks) => void;
+  onSave: (answer: string) => Promise<unknown>;
+  onDiscuss: () => void;
 }
 
-const DigestAnswerField = ({ question, savedAnswer, onSave }: DigestAnswerFieldProps) => {
+const DigestAnswerField = ({
+  question,
+  savedAnswer,
+  onSave,
+  onDiscuss,
+}: DigestAnswerFieldProps) => {
   const { t } = useTranslation();
   const saveStatus = useSaveStatus();
+  // Whether the question is answered once the save in flight settles; null while none is.
+  const answeredAfterSave = useRef<Promise<boolean> | null>(null);
 
   function save(answer: string) {
     saveStatus.saving();
-    onSave(answer, {
-      onSuccess: saveStatus.saved,
-      onError: () => {
+    const saving = onSave(answer).then(
+      () => {
+        saveStatus.saved();
+        return isAnswered(answer);
+      },
+      () => {
         saveStatus.reset();
         field.allowRecommit();
-      },
+        return false;
+      }
+    );
+    answeredAfterSave.current = saving;
+    void saving.finally(() => {
+      if (answeredAfterSave.current === saving) answeredAfterSave.current = null;
     });
+  }
+
+  // Saves an edit no save holds yet, such as one a failed save left, then waits for the save.
+  async function discuss() {
+    field.commit();
+    if (await (answeredAfterSave.current ?? true)) onDiscuss();
   }
 
   const field = useCommitOnBlur({ saved: savedAnswer, onCommit: save, submitOnEnter: false });
 
   return (
     <Box sx={{ pt: 1 }}>
-      <Typography variant="body2" sx={{ fontWeight: 600, mb: 1.5 }}>
-        {question}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 1.5 }}>
+        <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
+          {question}
+        </Typography>
+        {isAnswered(savedAnswer) && (
+          <IconButtonWithTooltip
+            label={t('structure.chapterDetail.questions.discuss')}
+            onClick={() => void discuss()}
+            icon={<DiscussionIcon sx={{ fontSize: ICON_SIZE.ui }} />}
+            size="small"
+            edge="end"
+            sx={{ my: -0.75 }}
+          />
+        )}
+      </Box>
       <TextField
         multiline
         minRows={2}
@@ -64,12 +97,14 @@ interface ChapterQuestionsSectionProps {
   chapterId: number;
   bookId: number;
   digestSummary?: ChapterDigestResponse;
+  onDiscussQuestion: (questionId: number) => void;
 }
 
 export const ChapterQuestionsSection = ({
   chapterId,
   bookId,
   digestSummary,
+  onDiscussQuestion,
 }: ChapterQuestionsSectionProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -77,7 +112,7 @@ export const ChapterQuestionsSection = ({
 
   const queryKey = getGetBookDigestsQueryKey(bookId);
 
-  const { mutate: saveAnswers } = useUpdateDigestAnswers({
+  const { mutateAsync: saveAnswers } = useUpdateDigestAnswers({
     mutation: {
       onError: mutationErrorHandler(t('structure.chapterDetail.questions.errors.saveAnswer')),
       onSuccess: (updatedChapter, { chapterId: answeredChapterId, data }) => {
@@ -105,12 +140,11 @@ export const ChapterQuestionsSection = ({
 
   // The endpoint patches by question id, so one field's save leaves the
   // other answers as they are.
-  const handleAnswerSave = (questionId: number, answer: string, callbacks: SaveCallbacks) => {
-    saveAnswers(
-      { chapterId, data: { answers: [{ question_id: questionId, user_answer: answer }] } },
-      callbacks
-    );
-  };
+  const handleAnswerSave = (questionId: number, answer: string) =>
+    saveAnswers({
+      chapterId,
+      data: { answers: [{ question_id: questionId, user_answer: answer }] },
+    });
 
   return (
     <>
@@ -135,7 +169,8 @@ export const ChapterQuestionsSection = ({
                 key={q.id}
                 question={q.question}
                 savedAnswer={q.user_answer}
-                onSave={(answer, callbacks) => handleAnswerSave(q.id, answer, callbacks)}
+                onSave={(answer) => handleAnswerSave(q.id, answer)}
+                onDiscuss={() => onDiscussQuestion(q.id)}
               />
             ))}
           </Stack>

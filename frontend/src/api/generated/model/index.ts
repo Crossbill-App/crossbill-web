@@ -59,6 +59,7 @@ export * from './collectionResponseTag.ts';
 export * from './contentType.ts';
 export * from './createAIChatSessionResponse.ts';
 export * from './createdHighlightResponse.ts';
+export * from './createQuestionDiscussionResponse.ts';
 export * from './digestAnswerUpdate.ts';
 export * from './digestQuestionResponse.ts';
 export * from './digestSearchMatch.ts';

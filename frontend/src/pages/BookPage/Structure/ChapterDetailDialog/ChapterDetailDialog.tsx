@@ -22,7 +22,12 @@ import { sumBy } from 'lodash';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AIChatSessionDialog } from './AIChatSessionDialog.tsx';
-import { DISCUSSION_VARIANT, QUIZ_VARIANT } from './aiChatSessionVariants.ts';
+import {
+  DISCUSSION_VARIANT,
+  QUESTION_DISCUSSION_VARIANT,
+  QUIZ_VARIANT,
+  type DigestQuestionTarget,
+} from './aiChatSessionVariants.ts';
 import { ChapterGistSection } from './ChapterGistSection.tsx';
 import { ChapterQuestionsSection } from './ChapterQuestionsSection.tsx';
 import { ChapterToolbar } from './ChapterToolbar.tsx';
@@ -49,6 +54,7 @@ interface ChapterDetailContentProps extends Omit<
   onTabChange: (index: number) => void;
   onStartQuiz: () => void;
   onStartDiscussion: () => void;
+  onDiscussQuestion: (questionId: number) => void;
 }
 
 /** Everything that reads chapter data, so its loading suspends inside the dialog. */
@@ -63,6 +69,7 @@ const ChapterDetailContent = ({
   onTabChange,
   onStartQuiz,
   onStartDiscussion,
+  onDiscussQuestion,
 }: ChapterDetailContentProps) => {
   const { t } = useTranslation();
   useRecordAnalyticsEventOnShow(
@@ -92,6 +99,7 @@ const ChapterDetailContent = ({
           chapterId={chapter.id}
           bookId={bookId}
           digestSummary={digestSummary}
+          onDiscussQuestion={onDiscussQuestion}
         />
       ),
     },
@@ -170,6 +178,7 @@ export const ChapterDetailDialog = ({
 }: ChapterDetailDialogProps) => {
   const [quizOpen, setQuizOpen] = useState(false);
   const [discussionOpen, setDiscussionOpen] = useState(false);
+  const [discussedQuestion, setDiscussedQuestion] = useState<DigestQuestionTarget | null>(null);
   // Lifted out of DialogTabs so the active tab survives chapter navigation
   // (the tab content remounts inside the chapter-keyed FadeInOut).
   const [activeTab, setActiveTab] = useState(0);
@@ -216,11 +225,12 @@ export const ChapterDetailDialog = ({
             onTabChange={setActiveTab}
             onStartQuiz={() => setQuizOpen(true)}
             onStartDiscussion={() => setDiscussionOpen(true)}
+            onDiscussQuestion={(questionId) => setDiscussedQuestion({ questionId })}
           />
         </FadeInOut>
       </CommonDialog>
       <AIChatSessionDialog
-        open={quizOpen}
+        target={quizOpen ? { chapterId: chapter.id } : null}
         onClose={() => setQuizOpen(false)}
         bookId={bookId}
         chapterId={chapter.id}
@@ -228,12 +238,21 @@ export const ChapterDetailDialog = ({
         variant={QUIZ_VARIANT}
       />
       <AIChatSessionDialog
-        open={discussionOpen}
+        target={discussionOpen ? { chapterId: chapter.id } : null}
         onClose={() => setDiscussionOpen(false)}
         bookId={bookId}
         chapterId={chapter.id}
         chapterName={chapter.name}
         variant={DISCUSSION_VARIANT}
+        onSaveNote={(content) => setDiscussionNoteBody(content)}
+      />
+      <AIChatSessionDialog
+        target={discussedQuestion}
+        onClose={() => setDiscussedQuestion(null)}
+        bookId={bookId}
+        chapterId={chapter.id}
+        chapterName={chapter.name}
+        variant={QUESTION_DISCUSSION_VARIANT}
         onSaveNote={(content) => setDiscussionNoteBody(content)}
       />
       <NoteEditorDialog

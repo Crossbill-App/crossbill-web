@@ -66,6 +66,15 @@ class DigestQuestionNotFoundError(EntityNotFoundError):
         super().__init__("DigestQuestion", question_id)
 
 
+class DigestQuestionUnansweredError(ConflictError):
+    """Raised when something needs the user's answer to a digest question they left blank."""
+
+    def __init__(self, question_id: int) -> None:
+        super().__init__(
+            f"DigestQuestion {question_id} is unanswered", {"question_id": question_id}
+        )
+
+
 class TagFromAnotherBookError(BusinessRuleViolationError):
     """Raised when tagging a highlight with a tag of another book."""
 

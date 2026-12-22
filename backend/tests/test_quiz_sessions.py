@@ -4,9 +4,8 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.infrastructure.ai.ai_service import MAX_CHAPTER_CONTEXT_CHARS
-from src.models import AIChatSession as AIChatSessionModel
-from src.models import Book, Chapter
-from tests.ai_helpers import FakeAgent, seeded_history, stored_kind
+from src.models import Chapter
+from tests.ai_helpers import FakeAgent, stored_kind
 from tests.fakes import FakeChapterContent
 
 
@@ -54,52 +53,3 @@ class TestCreateQuizSession:
     ) -> None:
         response = await client.post("/api/v1/chapters/99999/quiz-sessions")
         assert response.status_code == 404
-
-
-class TestSendQuizMessage:
-    async def test_send_message_ai_chat_session_not_found(
-        self, client: AsyncClient, ai_enabled: None
-    ) -> None:
-        response = await client.post(
-            "/api/v1/quiz-sessions/99999/messages",
-            json={"message": "My answer"},
-        )
-        assert response.status_code == 404
-
-    async def test_send_empty_message_rejected(self, client: AsyncClient, ai_enabled: None) -> None:
-        response = await client.post(
-            "/api/v1/quiz-sessions/1/messages",
-            json={"message": ""},
-        )
-        assert response.status_code == 422
-
-    async def test_send_message_success(
-        self,
-        client: AsyncClient,
-        ai_enabled: None,
-        db_session: AsyncSession,
-        test_book: Book,
-        epub_chapter: Chapter,
-        quiz_agent: FakeAgent,
-    ) -> None:
-        ai_chat_session = AIChatSessionModel(
-            user_id=1,
-            chapter_id=epub_chapter.id,
-            session_type="quiz",
-            message_history=[],
-        )
-        db_session.add(ai_chat_session)
-        await db_session.commit()
-        await db_session.refresh(ai_chat_session)
-
-        quiz_agent.outputs = ["Good answer! **Question 2/5:** What happened next?"]
-
-        response = await client.post(
-            f"/api/v1/quiz-sessions/{ai_chat_session.id}/messages",
-            json={"message": "The main topic is testing"},
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert "Question 2/5" in data["message"]
-        assert quiz_agent.received_prompts == ["The main topic is testing"]
-        assert "The main topic is testing" in await seeded_history(db_session, ai_chat_session.id)

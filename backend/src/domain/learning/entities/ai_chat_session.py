@@ -12,6 +12,7 @@ class AIChatSessionKind(StrEnum):
 
     QUIZ = "quiz"
     DISCUSSION = "discussion"
+    QUESTION_DISCUSSION = "question_discussion"
 
 
 @dataclass

@@ -1,3 +1,6 @@
+import { useSendAiChatSessionMessage } from '@/api/generated/ai-chat-sessions/ai-chat-sessions';
+import { Box, Chip } from '@mui/material';
+import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,30 +11,31 @@ import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { AIChatMessageInput } from './aiChatSession/AIChatMessageInput.tsx';
 import { type AIChatMessage, AIChatMessageList } from './aiChatSession/AIChatMessageList.tsx';
 import { AIChatSessionError } from './aiChatSession/AIChatSessionError.tsx';
-import type { AIChatSessionVariant } from './aiChatSessionVariants.ts';
+import { AnsweredQuestionBubble } from './aiChatSession/AnsweredQuestionBubble.tsx';
+import type { AIChatSessionVariant, StartedAIChatSession } from './aiChatSessionVariants.ts';
 
-interface AIChatSessionDialogProps {
-  open: boolean;
+interface AIChatSessionDialogProps<Target> {
+  target: Target | null;
   onClose: () => void;
   bookId: number;
   chapterId: number;
   chapterName: string;
-  variant: AIChatSessionVariant;
+  variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
 }
 
 /** Wrapper that remounts inner content each time the dialog opens, giving fresh state. */
-export const AIChatSessionDialog = ({
-  open,
+export const AIChatSessionDialog = <Target,>({
+  target,
   onClose,
   bookId,
   chapterId,
   chapterName,
   variant,
   onSaveNote,
-}: AIChatSessionDialogProps) => {
+}: AIChatSessionDialogProps<Target>) => {
   useRecordAnalyticsEventOnShow(
-    open
+    target !== null
       ? {
           name: 'ai_chat_session_opened',
           book_id: bookId,
@@ -43,88 +47,96 @@ export const AIChatSessionDialog = ({
   const title = <CommonDialogTitle>{variant.title(chapterName)}</CommonDialogTitle>;
 
   return (
-    <CommonDialog open={open} onClose={onClose} maxWidth="md" title={title}>
-      {open && (
-        <AIChatSessionContent chapterId={chapterId} variant={variant} onSaveNote={onSaveNote} />
+    <CommonDialog open={target !== null} onClose={onClose} maxWidth="md" title={title}>
+      {target !== null && (
+        <AIChatSessionContent target={target} variant={variant} onSaveNote={onSaveNote} />
       )}
     </CommonDialog>
   );
 };
 
-interface AIChatSessionContentProps {
-  chapterId: number;
-  variant: AIChatSessionVariant;
+interface AIChatSessionContentProps<Target> {
+  target: Target;
+  variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
 }
 
-const AIChatSessionContent = ({ chapterId, variant, onSaveNote }: AIChatSessionContentProps) => {
+const AIChatSessionContent = <Target,>({
+  target,
+  variant,
+  onSaveNote,
+}: AIChatSessionContentProps<Target>) => {
   const { t } = useTranslation();
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [aiChatSessionId, setAIChatSessionId] = useState<number | null>(null);
+  const [aiChatSession, setAIChatSession] = useState<StartedAIChatSession | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { mutate: createAIChatSession, isPending: isCreating } = variant.useCreateAIChatSession({
-    mutation: {
-      onSuccess: (data) => {
-        setError(null);
-        setAIChatSessionId(data.ai_chat_session_id);
-        setMessages([{ role: 'assistant', content: data.message }]);
-      },
-      onError: () => {
-        setError(t('structure.chapterDetail.aiChatSession.error'));
-      },
+  const { mutate: startAIChatSession, isPending: isCreating } = useMutation({
+    mutationFn: () => variant.start(target),
+    onSuccess: (started) => {
+      setError(null);
+      setAIChatSession(started);
+      setMessages(started.message ? [{ role: 'assistant', content: started.message }] : []);
+    },
+    onError: () => {
+      setError(t('structure.chapterDetail.aiChatSession.error'));
     },
   });
 
-  const { mutate: sendMessage, isPending: isSending } = variant.useSendMessage({
+  const { mutate: sendMessage, isPending: isSending } = useSendAiChatSessionMessage({
     mutation: {
       onSuccess: (data) => {
         setError(null);
         setMessages((prev) => [...prev, { role: 'assistant', content: data.message }]);
       },
       onError: () => {
-        // Remove the optimistically-added user message and restore it to input
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          if (last.role === 'user') {
-            setInput(last.content);
-            return prev.slice(0, -1);
-          }
-          return prev;
-        });
+        setMessages((prev) => (prev[prev.length - 1]?.role === 'user' ? prev.slice(0, -1) : prev));
         setError(t('structure.chapterDetail.aiChatSession.error'));
       },
     },
   });
 
   useEffect(() => {
-    createAIChatSession({ chapterId });
-  }, [createAIChatSession, chapterId]);
+    startAIChatSession();
+  }, [startAIChatSession]);
 
+  const send = useCallback(
+    (userMessage: string, onFailure?: () => void) => {
+      if (!aiChatSession || isSending) return false;
+
+      setError(null);
+      setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+      sendMessage(
+        { aiChatSessionId: aiChatSession.aiChatSessionId, data: { message: userMessage } },
+        { onError: onFailure }
+      );
+      return true;
+    },
+    [aiChatSession, isSending, sendMessage]
+  );
+
+  // A typed message that fails to send goes back into the input to retry.
   const handleSend = useCallback(() => {
-    if (!input.trim() || !aiChatSessionId || isSending) return;
-
-    setError(null);
     const userMessage = input.trim();
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
-    setInput('');
-
-    sendMessage({ aiChatSessionId, data: { message: userMessage } });
-  }, [input, aiChatSessionId, isSending, sendMessage]);
+    if (userMessage && send(userMessage, () => setInput(userMessage))) setInput('');
+  }, [input, send]);
 
   const handleRetryCreate = useCallback(() => {
     setError(null);
-    createAIChatSession({ chapterId });
-  }, [createAIChatSession, chapterId]);
+    startAIChatSession();
+  }, [startAIChatSession]);
 
-  const hasAIChatSessionError = !!(error && !aiChatSessionId);
+  const hasAIChatSessionError = !!(error && !aiChatSession);
+  const { suggestedMessage } = variant;
+  const showsSuggestedMessage =
+    suggestedMessage && aiChatSession && !messages.some((message) => message.role === 'user');
 
   return (
     <>
       <AIChatSessionError
         error={error}
-        hasAIChatSession={aiChatSessionId !== null}
+        hasAIChatSession={aiChatSession !== null}
         isCreating={isCreating}
         onRetry={handleRetryCreate}
       />
@@ -133,7 +145,22 @@ const AIChatSessionContent = ({ chapterId, variant, onSaveNote }: AIChatSessionC
         isLoading={isSending}
         error={error}
         onSaveNote={onSaveNote}
+        lead={
+          aiChatSession?.answeredQuestion && (
+            <AnsweredQuestionBubble {...aiChatSession.answeredQuestion} />
+          )
+        }
       />
+      {showsSuggestedMessage && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+          <Chip
+            variant="filled"
+            color="primary"
+            label={suggestedMessage.label()}
+            onClick={() => send(suggestedMessage.message())}
+          />
+        </Box>
+      )}
       <AIChatMessageInput
         value={input}
         placeholder={variant.inputPlaceholder()}
