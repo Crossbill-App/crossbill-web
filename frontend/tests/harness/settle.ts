@@ -56,3 +56,18 @@ export const unmountAndAwaitItsPushes = async (unmount: () => void = cleanup) =>
   }
   await Promise.allSettled(sent);
 };
+
+/** `read` in every frame, until its result has changed and then stayed the same for ten. */
+export const framesUntilStill = async <T>(read: () => T): Promise<T[]> => {
+  const frames = [read()];
+  const isStill = () => {
+    const [last, ...before] = frames.map((frame) => JSON.stringify(frame)).reverse();
+    const changedAt = before.findIndex((frame) => frame !== last);
+    return changedAt >= 10;
+  };
+  while (!isStill()) {
+    await afterFrames(1);
+    frames.push(read());
+  }
+  return frames;
+};

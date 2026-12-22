@@ -1,5 +1,5 @@
 import { SendIcon } from '@/theme/Icons.tsx';
-import { Box, IconButton, InputAdornment, TextField } from '@mui/material';
+import { IconButton, InputAdornment, TextField } from '@mui/material';
 import { useCallback } from 'react';
 
 interface AIChatMessageInputProps {
@@ -30,29 +30,27 @@ export const AIChatMessageInput = ({
   );
 
   return (
-    <Box sx={{ position: 'sticky', bottom: 0, pt: 1 }}>
-      <TextField
-        fullWidth
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={disabled}
-        multiline
-        maxRows={3}
-        sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'background.default' } }}
-        slotProps={{
-          input: {
-            endAdornment: (
-              <InputAdornment position="end">
-                <IconButton onClick={onSend} disabled={sendDisabled} color="primary">
-                  <SendIcon />
-                </IconButton>
-              </InputAdornment>
-            ),
-          },
-        }}
-      />
-    </Box>
+    <TextField
+      fullWidth
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={handleKeyDown}
+      disabled={disabled}
+      multiline
+      maxRows={3}
+      sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'background.default' } }}
+      slotProps={{
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              <IconButton onClick={onSend} disabled={sendDisabled} color="primary">
+                <SendIcon />
+              </IconButton>
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
   );
 };

@@ -7,7 +7,7 @@ import type {
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
-import { afterFrames, afterTheAnswersRender } from '@tests/harness/settle';
+import { afterFrames, afterTheAnswersRender, framesUntilStill } from '@tests/harness/settle';
 import { aiChatSessionApi } from '@tests/msw/aiChatSessionApi';
 import { settingsWithAi } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
@@ -15,7 +15,7 @@ import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { userEvent, type Locator } from 'vitest/browser';
 
 const HIGHLIGHT = aHighlight({ id: 300, text: 'Gates keep the sheep in.' });
 const CHAPTER = aChapter({ id: 10, name: 'Attention and memory', highlights: [HIGHLIGHT] });
@@ -459,4 +459,30 @@ test('a flashcard and a note asked for in a quiz are each saved, and the quiz go
   await expect.element(dialog.getByText('Question 2/5:')).toBeVisible();
   await expect.element(card(GATE).getByText('Saved')).toBeVisible();
   expect(dialog.getByRole('button', { name: 'Save as note' }).elements()).toEqual([]);
+});
+
+const LONG_MESSAGE = Array.from({ length: 40 }, (_, line) => `Line ${line}`).join('\n\n');
+
+const boxOf = (shown: Locator) => shown.element().getBoundingClientRect();
+
+test.each([
+  ['fits in the dialog', 'Here you go'],
+  ['scrolls', LONG_MESSAGE],
+])('the input keeps its place while a suggestion expands in a chat that %s', async (_, message) => {
+  const { discussion, card } = await discuss(aReply({ message, flashcard_suggestions: [GATE] }));
+  const question = card(GATE).getByRole('button', { name: GATE.question });
+  const layout = () => ({
+    cardHeight: boxOf(card(GATE)).height,
+    belowInput: Math.round(
+      boxOf(discussion).bottom - boxOf(discussion.getByRole('textbox')).bottom
+    ),
+  });
+  const { belowInput } = layout();
+
+  for (const expanded of ['true', 'false']) {
+    const frames = framesUntilStill(layout);
+    await userEvent.click(question);
+    await expect.element(question).toHaveAttribute('aria-expanded', expanded);
+    expect(new Set((await frames).map((frame) => frame.belowInput))).toEqual(new Set([belowInput]));
+  }
 });
