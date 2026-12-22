@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
+import { FormErrorAlert } from '@/components/FormErrorAlert.tsx';
 import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 
 import { AIChatMessageInput } from './aiChatSession/AIChatMessageInput.tsx';
@@ -75,7 +76,10 @@ interface AIChatSessionContentProps<Target> {
   chapter: ChapterWithHighlights;
   variant: AIChatSessionVariant<Target>;
   onSaveNote?: (content: string) => void;
-  /** Where the input goes: outside the content, which scrolls and animates its height. */
+  /**
+   * Where the input goes, below the error of a message that failed to send: outside the
+   * content, which scrolls and animates its height.
+   */
   footer: HTMLElement | null;
 }
 
@@ -179,8 +183,7 @@ const AIChatSessionContent = <Target,>({
   return (
     <>
       <AIChatSessionError
-        error={error}
-        hasAIChatSession={aiChatSession !== null}
+        error={hasAIChatSessionError ? error : null}
         isCreating={isCreating}
         onRetry={handleRetryCreate}
       />
@@ -207,14 +210,17 @@ const AIChatSessionContent = <Target,>({
       )}
       {footer &&
         createPortal(
-          <AIChatMessageInput
-            value={input}
-            placeholder={variant.inputPlaceholder()}
-            onChange={setInput}
-            onSend={handleSend}
-            disabled={isSending || isCreating || hasAIChatSessionError}
-            sendDisabled={!input.trim() || isSending || isCreating}
-          />,
+          <>
+            {aiChatSession && <FormErrorAlert message={error ?? undefined} />}
+            <AIChatMessageInput
+              value={input}
+              placeholder={variant.inputPlaceholder()}
+              onChange={setInput}
+              onSend={handleSend}
+              disabled={isSending || isCreating || hasAIChatSessionError}
+              sendDisabled={!input.trim() || isSending || isCreating}
+            />
+          </>,
           footer
         )}
     </>

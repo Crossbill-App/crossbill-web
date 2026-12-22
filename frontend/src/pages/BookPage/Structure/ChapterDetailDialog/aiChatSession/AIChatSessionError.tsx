@@ -4,17 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 interface AIChatSessionErrorProps {
   error: string | null;
-  hasAIChatSession: boolean;
   isCreating: boolean;
   onRetry: () => void;
 }
 
-export const AIChatSessionError = ({
-  error,
-  hasAIChatSession,
-  isCreating,
-  onRetry,
-}: AIChatSessionErrorProps) => {
+export const AIChatSessionError = ({ error, isCreating, onRetry }: AIChatSessionErrorProps) => {
   const { t } = useTranslation();
 
   if (isCreating) {
@@ -25,7 +19,7 @@ export const AIChatSessionError = ({
     );
   }
 
-  if (error && !hasAIChatSession) {
+  if (error) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, gap: 2 }}>
         <Alert severity="error" sx={{ width: '100%', maxWidth: 400 }}>
@@ -35,14 +29,6 @@ export const AIChatSessionError = ({
           {t('common.actions.tryAgain')}
         </Button>
       </Box>
-    );
-  }
-
-  if (error && hasAIChatSession) {
-    return (
-      <Alert severity="error" sx={{ alignSelf: 'flex-start', maxWidth: '80%' }}>
-        {error}
-      </Alert>
     );
   }
 
