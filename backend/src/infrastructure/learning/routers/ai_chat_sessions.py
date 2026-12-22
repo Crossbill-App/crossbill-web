@@ -29,6 +29,7 @@ from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
     SendChatMessageRequest,
     SendChatMessageResponse,
 )
+from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardSuggestionItem
 
 logger = structlog.get_logger(__name__)
 
@@ -139,9 +140,18 @@ async def send_ai_chat_session_message(
 ) -> SendChatMessageResponse:
     """Send a message to an AI Chat Session of any kind and return the assistant's reply.
 
+    In a discussion or a question discussion, a message that asks for
+    flashcards also gets Flashcard Suggestions. They are not stored.
+
     \f
     Raises:
         AIChatSessionNotFoundError: If the user has no such AI Chat Session (answers 404)
     """
-    ai_response = await use_case.send(ai_chat_session_id, body.message, current_user.id.value)
-    return SendChatMessageResponse(message=ai_response)
+    reply = await use_case.send(ai_chat_session_id, body.message, current_user.id.value)
+    return SendChatMessageResponse(
+        message=reply.text,
+        flashcard_suggestions=[
+            FlashcardSuggestionItem(question=s.question, answer=s.answer)
+            for s in reply.flashcard_suggestions
+        ],
+    )

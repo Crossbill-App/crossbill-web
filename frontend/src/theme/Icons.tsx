@@ -67,6 +67,7 @@ export {
   Refresh as RegenerateIcon,
   Close as RejectIcon,
   Replay as RetryIcon,
+  Check as SavedIcon,
   Check as SelectedIcon,
   Send as SendIcon,
   TextDecrease as SmallerTextIcon,

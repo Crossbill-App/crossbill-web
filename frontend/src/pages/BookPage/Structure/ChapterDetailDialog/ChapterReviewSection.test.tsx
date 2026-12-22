@@ -187,7 +187,10 @@ const questionDiscussionApi = (digests: () => ChapterDigestResponse[]) => {
     }),
     http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async ({ request }) => {
       sent.push(((await request.json()) as SendChatMessageRequest).message);
-      return HttpResponse.json({ message: 'It names the gate' } satisfies SendChatMessageResponse);
+      return HttpResponse.json({
+        message: 'It names the gate',
+        flashcard_suggestions: [],
+      } satisfies SendChatMessageResponse);
     })
   );
   return { started, sent };

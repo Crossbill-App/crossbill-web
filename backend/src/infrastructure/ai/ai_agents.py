@@ -1,12 +1,18 @@
-from typing import TypeVar
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Annotated, TypeVar
 
-from pydantic import BaseModel
-from pydantic_ai import Agent
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
 
 from src.infrastructure.ai.ai_model import get_ai_model
+from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
 
 OutputT = TypeVar("OutputT")
+
+#: Each round of tool calls costs one request, and so does the reply after the last round.
+MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 6
 
 
 def _build_agent(output_type: OutputSpec[OutputT], instructions: str) -> Agent[None, OutputT]:
@@ -133,7 +139,10 @@ AVOID:
 * Overly broad questions covering many details
 * Pattern-matchable cloze deletions from long passages
 * Flashcards about trivial/obvious information for the target audience
+"""
 
+
+FLASHCARD_OUTPUT_FORMAT = """
 Format output into list of question and answer fields where:
 question: [Standalone question with minimal wording not referring to the text directly!]
 answer: [Precise answer]
@@ -142,7 +151,7 @@ answer: [Precise answer]
 
 FLASHCARD_INSTRUCTIONS = f"""
 Generate Anki flashcards from the provided text using these evidence-based principles:
-{FLASHCARD_PRINCIPLES}
+{FLASHCARD_PRINCIPLES}{FLASHCARD_OUTPUT_FORMAT}
 HOW MANY:
 * Default to MORE flashcards rather than fewer (flashcards are cheap, ~10-30 seconds/year)
 * When uncertain about importance, include it anyway
@@ -154,7 +163,7 @@ Now generate about five flashcards from this text:
 CHAPTER_FLASHCARD_INSTRUCTIONS = f"""
 Generate Anki flashcards about one book chapter the reader has just read, using
 these evidence-based principles:
-{FLASHCARD_PRINCIPLES}
+{FLASHCARD_PRINCIPLES}{FLASHCARD_OUTPUT_FORMAT}
 THE CONVERSATION:
 The first message contains the chapter content. It may also contain the
 passages the reader highlighted, their own gist of the chapter, their answers
@@ -263,10 +272,23 @@ FORMAT:
 """
 
 
+FLASHCARD_TOOL_INSTRUCTIONS = f"""
+FLASHCARDS:
+- Call draft_flashcards only when the reader asks for flashcards. You may offer to make
+  some, in words.
+- Make the flashcards the reader asked for and no others. "That" means what the two of you
+  just talked about.
+- The reader sees the flashcards below your reply and saves the ones they want. You are not
+  told which ones they save.
+- Do not repeat the questions or answers in your reply. One short sentence is enough.
+- Write the flashcards by these principles:
+{FLASHCARD_PRINCIPLES}"""
+
+
 DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
 BEHAVIOR:
 - Answer the reader's questions about the chapter.
-"""
+{FLASHCARD_TOOL_INSTRUCTIONS}"""
 
 
 QUESTION_DISCUSSION_INSTRUCTIONS = f"""{TUTOR_INSTRUCTIONS}
@@ -281,7 +303,52 @@ BEHAVIOR:
 - Do not score or grade the reader's answer and do not give it a verdict. This is a
   discussion, not a grading: talk through what the answer captures, what it leaves out and
   why, as the chapter shows it.
-"""
+{FLASHCARD_TOOL_INSTRUCTIONS}"""
+
+
+@dataclass
+class ChatRunDeps:
+    """What the tools collect during one run of a chat agent; every run gets its own."""
+
+    flashcard_suggestions: list[QuestionAnswer] = field(default_factory=list)
+
+
+class SavableFlashcardSuggestion(QuestionAnswer):
+    question: FlashcardText
+    answer: FlashcardText
+
+
+async def draft_flashcards(
+    ctx: RunContext[ChatRunDeps],
+    flashcards: Annotated[list[SavableFlashcardSuggestion], Field(min_length=1)],
+) -> str:
+    """Show the reader the flashcards they asked for, to save or reject."""
+    ctx.deps.flashcard_suggestions.extend(flashcards)
+    return "The reader sees these flashcards below your reply. None of them is saved yet."
+
+
+ChatAgent = Agent[ChatRunDeps, str | None]
+
+
+def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None) -> str | None:
+    if not text and not ctx.deps.flashcard_suggestions:
+        raise ModelRetry("Reply to the reader.")
+    return text
+
+
+def _build_chat_agent(instructions: str, tools: Sequence[Tool[ChatRunDeps]] = ()) -> ChatAgent:
+    """An agent that may leave its reply empty once it has made suggestions."""
+    agent: ChatAgent = Agent(
+        get_ai_model(),
+        deps_type=ChatRunDeps,
+        output_type=str | None,
+        instructions=instructions,
+        tools=tools,
+        # Leaves the request cap as the only limit on correcting a refused tool call.
+        retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
+    )
+    agent.output_validator(_require_text_or_suggestions)
+    return agent
 
 
 def get_digest_agent() -> Agent[None, GeneratedDigest]:
@@ -296,13 +363,13 @@ def get_chapter_flashcard_suggestion_agent() -> Agent[None, list[QuestionAnswer]
     return _build_agent(list[QuestionAnswer], CHAPTER_FLASHCARD_INSTRUCTIONS)
 
 
-def get_quiz_agent() -> Agent[None, str]:
-    return _build_agent(str, QUIZ_INSTRUCTIONS)
+def get_quiz_agent() -> ChatAgent:
+    return _build_chat_agent(QUIZ_INSTRUCTIONS)
 
 
-def get_discussion_agent() -> Agent[None, str]:
-    return _build_agent(str, DISCUSSION_INSTRUCTIONS)
+def get_discussion_agent() -> ChatAgent:
+    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])
 
 
-def get_question_discussion_agent() -> Agent[None, str]:
-    return _build_agent(str, QUESTION_DISCUSSION_INSTRUCTIONS)
+def get_question_discussion_agent() -> ChatAgent:
+    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, tools=[Tool(draft_flashcards)])

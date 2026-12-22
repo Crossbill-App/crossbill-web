@@ -4,7 +4,13 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { FlashcardSuggestionItem } from './flashcardSuggestionItem.ts';
 
+/**
+ * The assistant's reply, with the flashcards it suggested because the user asked for them.
+ */
 export interface SendChatMessageResponse {
   message: string;
+  /** Not stored; empty unless the message asked for flashcards */
+  flashcard_suggestions: FlashcardSuggestionItem[];
 }

@@ -92,7 +92,7 @@ from src.models import (
 from src.models import (
     HighlightLabel as HighlightLabelModel,
 )
-from tests.ai_helpers import FakeAgent, digest_output, flashcard_output
+from tests.ai_helpers import FakeAgent, ScriptedModel, digest_output, flashcard_output
 from tests.fakes import (
     Breaks,
     FakeChapterContent,
@@ -679,6 +679,14 @@ async def client(db_session: AsyncSession, test_user: User) -> AsyncGenerator[As
 
 
 @pytest.fixture
+async def failing_client(client: AsyncClient) -> AsyncGenerator[AsyncClient, None]:
+    """``client``'s app, answering an unhandled error with its 500 instead of raising it."""
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as lenient:
+        yield lenient
+
+
+@pytest.fixture
 async def plugin_client(client: AsyncClient) -> AsyncGenerator[AsyncClient, None]:
     """A client announcing a KOReader plugin new enough to pass the version gate."""
     transport = ASGITransport(app=app)
@@ -876,6 +884,14 @@ def chapter_content(client: AsyncClient) -> Iterator[FakeChapterContent]:
     yield text
     container.shared.book_opener.reset_last_overriding()
     container.shared.file_repository.reset_last_overriding()
+
+
+@pytest.fixture
+def scripted_model(monkeypatch: pytest.MonkeyPatch) -> ScriptedModel:
+    """The model every real agent asks, for tests of the tools and what they return."""
+    scripted = ScriptedModel()
+    monkeypatch.setattr("src.infrastructure.ai.ai_agents.get_ai_model", lambda: scripted.model)
+    return scripted
 
 
 @pytest.fixture

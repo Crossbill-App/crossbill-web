@@ -1,8 +1,19 @@
+from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.ai.ai_usage_context import AIUsageContext
+from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
+
+
+@dataclass(frozen=True)
+class AIChatSessionReply:
+    """The assistant's answer to one message, and the message history that now ends in it."""
+
+    text: str
+    flashcard_suggestions: list[AIFlashcardSuggestion]
+    message_history: SerializedMessageHistory
 
 
 class AIChatSessionServiceProtocol(Protocol):
@@ -12,4 +23,4 @@ class AIChatSessionServiceProtocol(Protocol):
         user_message: str,
         message_history: SerializedMessageHistory,
         usage_context: AIUsageContext,
-    ) -> tuple[str, SerializedMessageHistory]: ...
+    ) -> AIChatSessionReply: ...

@@ -43,11 +43,13 @@
     "accept": "Accept suggestion",
     "edit": "Edit suggestion",
     "reject": "Reject suggestion",
+    "saveAll": "Save all",
     "terms": "Terms",
     "ideas": "Ideas"
   },
   "errors": {
-    "create": "Failed to create flashcard. Please try again.",
+    "create_one": "Failed to create flashcard. Please try again.",
+    "create_other": "Failed to create {{count}} flashcards. Please try again.",
     "delete": "Failed to delete flashcard. Please try again.",
     "saveSessionStartReview": "Failed to save the setting. Please try again.",
     "unsuspend": "Failed to unsuspend flashcard. Please try again.",

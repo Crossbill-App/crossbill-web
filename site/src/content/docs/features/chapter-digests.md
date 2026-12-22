@@ -46,3 +46,7 @@ digests to your e-reader, so you can read them next to the chapter.
 Crossbill supports Ollama, OpenAI, Anthropic and Gemini. Set the provider with
 `AI_PROVIDER` and its API key. The AI features appear in the app only after you
 set a provider.
+
+Set the model with `AI_MODEL_NAME`. The model must support **tool calling**.
+The assistant uses it when you discuss a chapter. If the model does not support
+it, your message gets an error and the server log shows the reason.
