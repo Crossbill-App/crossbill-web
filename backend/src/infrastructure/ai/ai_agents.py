@@ -320,7 +320,7 @@ BEHAVIOR:
 {CHAPTER_MATERIAL_INSTRUCTIONS}{FLASHCARD_TOOL_INSTRUCTIONS}"""
 
 
-class SavableFlashcardSuggestion(QuestionAnswer):
+class SavableFlashcardSuggestion(BaseModel):
     question: FlashcardText
     answer: FlashcardText
     highlight_id: Annotated[

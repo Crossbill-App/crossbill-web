@@ -11,7 +11,7 @@ from src.application.learning.protocols.chapter_material import (
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
 from src.domain.notes.entities.note import NoteKind
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
-from src.infrastructure.notes.orm.associations import note_chapters
+from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -37,10 +37,9 @@ async def highlights_in_chapter(
 
 
 def note_in_chapter(chapter_id: ChapterId, user_id: UserId) -> ColumnElement[bool]:
-    linked_note_ids = select(note_chapters.c.note_id).where(
-        note_chapters.c.chapter_id == chapter_id.value
+    return and_(
+        NoteORM.user_id == user_id.value, NoteORM.chapters.any(ChapterORM.id == chapter_id.value)
     )
-    return and_(NoteORM.user_id == user_id.value, NoteORM.id.in_(linked_note_ids))
 
 
 async def flashcard_questions_in_chapter(

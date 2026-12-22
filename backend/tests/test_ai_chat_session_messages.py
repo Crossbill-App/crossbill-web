@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from httpx import AsyncClient, Response
 from pydantic_ai import ModelHTTPError
-from pydantic_ai.messages import ModelResponse, ToolReturnPart
+from pydantic_ai.messages import ModelResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -33,7 +33,6 @@ from tests.conftest import (
     create_test_book,
     create_test_chapter,
     create_test_flashcard,
-    create_test_highlight,
     plant_highlight,
     plant_note,
 )
@@ -53,10 +52,12 @@ def draft_flashcards(*flashcards: tuple[str, str]) -> ModelResponse:
     )
 
 
-def draft_linked_flashcard(question: str, highlight_id: int) -> ModelResponse:
+def draft_linked_flashcards(*flashcards: tuple[str, int]) -> ModelResponse:
     return tool_call_response(
         "draft_flashcards",
-        flashcards=[{"question": question, "answer": "Yes.", "highlight_id": highlight_id}],
+        flashcards=[
+            {"question": q, "answer": "Yes.", "highlight_id": id_} for q, id_ in flashcards
+        ],
     )
 
 
@@ -234,8 +235,7 @@ async def test_flashcards_that_could_not_be_saved_go_back_to_the_model(
         {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None}
     ]
     _, after_unsavable, *_ = scripted_model.received_conversations
-    [returned] = after_unsavable[-1].parts
-    assert isinstance(returned, ToolReturnPart)
+    [returned] = tool_returns(after_unsavable[-1])
     assert returned.outcome == "retried"
 
 
@@ -377,15 +377,8 @@ async def material_read(
 async def highlight_at(
     db_session: AsyncSession, book: Book, chapter: Chapter, text: str, offset: int
 ) -> Highlight:
-    return await create_test_highlight(
-        db_session,
-        book,
-        book.user_id,
-        text,
-        "2024-01-15 14:30:22",
-        chapter_id=chapter.id,
-        offsets=CharacterRange(CharacterOffset(offset), CharacterOffset(offset + 1)),
-    )
+    offsets = CharacterRange(CharacterOffset(offset), CharacterOffset(offset + 1))
+    return await plant_highlight(db_session, book, text, chapter_id=chapter.id, offsets=offsets)
 
 
 async def test_the_assistant_reads_what_the_user_made_of_the_chapter(
@@ -550,7 +543,7 @@ async def test_a_flashcard_drafted_from_a_highlight_names_it_and_is_saved_to_it(
 ) -> None:
     scripted_model.responses = [
         read_chapter_material(),
-        draft_linked_flashcard("Do gates keep sheep?", chapter_highlight.id),
+        draft_linked_flashcards(("Do gates keep sheep?", chapter_highlight.id)),
         text_response("Here is one."),
     ]
 
@@ -570,11 +563,7 @@ async def test_a_flashcard_drafted_from_a_highlight_names_it_and_is_saved_to_it(
     assert "- Do gates keep sheep?" in await material_read(client, discussion_id, scripted_model)
 
 
-@pytest.mark.parametrize(
-    "source", ["other chapter", "other user", "deleted", "unknown", "negative"]
-)
-async def test_a_highlight_from_outside_the_chapter_goes_back_to_the_model(
-    source: str,
+async def test_highlights_from_outside_the_chapter_go_back_to_the_model_each_time(
     client: AsyncClient,
     discussion_id: int,
     db_session: AsyncSession,
@@ -586,22 +575,21 @@ async def test_a_highlight_from_outside_the_chapter_goes_back_to_the_model(
 ) -> None:
     other_chapter = await create_test_chapter(db_session, test_book, "Another chapter")
     their_book = await create_test_book(db_session, other_user.id, title="Theirs")
-    outside = {
-        "other chapter": await plant_highlight(
-            db_session, test_book, "Elsewhere.", chapter_id=other_chapter.id
-        ),
-        "other user": await plant_highlight(
-            db_session, their_book, "Theirs.", chapter_id=test_chapter.id
-        ),
-        "deleted": await plant_highlight(
-            db_session, test_book, "Deleted.", deleted=True, chapter_id=test_chapter.id
-        ),
-    }
-    outside_ids = {source: highlight.id for source, highlight in outside.items()}
-    outside_id = {**outside_ids, "unknown": 10**30, "negative": -1}[source]
+    elsewhere = await plant_highlight(
+        db_session, test_book, "Elsewhere.", chapter_id=other_chapter.id
+    )
+    theirs = await plant_highlight(db_session, their_book, "Theirs.", chapter_id=test_chapter.id)
+    deleted = await plant_highlight(
+        db_session, test_book, "Deleted.", deleted=True, chapter_id=test_chapter.id
+    )
+    outside = [-1, elsewhere.id, theirs.id, deleted.id, 10**30]
+    draft = draft_linked_flashcards(
+        ("Inside?", chapter_highlight.id), *(("Outside?", id_) for id_ in outside)
+    )
     scripted_model.responses = [
-        draft_linked_flashcard("Outside?", outside_id),
-        draft_linked_flashcard("Inside?", chapter_highlight.id),
+        draft,
+        draft,
+        draft_linked_flashcards(("Corrected?", chapter_highlight.id)),
         text_response("Here is one."),
     ]
 
@@ -610,10 +598,10 @@ async def test_a_highlight_from_outside_the_chapter_goes_back_to_the_model(
     assert response.status_code == 200, response.text
     assert [
         (s["question"], s["highlight_id"]) for s in response.json()["flashcard_suggestions"]
-    ] == [("Inside?", chapter_highlight.id)]
+    ] == [("Corrected?", chapter_highlight.id)]
     [returned] = tool_returns(scripted_model.received_conversations[1][-1])
     assert returned.outcome == "retried"
-    assert str(outside_id) in str(returned.content)
+    assert f": {', '.join(map(str, outside))}." in str(returned.content)
 
 
 @pytest.fixture
@@ -644,8 +632,8 @@ async def test_tools_called_at_once_each_get_their_answer(
         in_one_response(
             read_chapter_material(),
             read_chapter_material(),
-            draft_linked_flashcard("First?", chapter_highlight.id),
-            draft_linked_flashcard("Second?", chapter_highlight.id),
+            draft_linked_flashcards(("First?", chapter_highlight.id)),
+            draft_linked_flashcards(("Second?", chapter_highlight.id)),
         ),
         text_response("Here are two."),
     ]
