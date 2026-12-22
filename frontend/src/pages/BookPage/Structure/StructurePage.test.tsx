@@ -299,6 +299,27 @@ test('related content renders as one ranking across every content type', async (
   ]);
 });
 
+test('related cards line their book info up however short the text is', async () => {
+  worker.use(
+    settingsWithEmbeddings(true),
+    ...relatedContentApi({
+      highlights: [
+        aHighlightMatch({ id: 301, book_title: 'Long', text: 'A long passage. '.repeat(30) }),
+        aHighlightMatch({ id: 302, book_title: 'Short', text: 'A short passage.' }),
+      ],
+    }),
+    ...bookApi({ book: aStructuredBook(), digests: [aChapterDigest({ chapter_id: 10 })] }).handlers
+  );
+
+  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
+
+  const strip = screen.getByRole('group', { name: 'Related' });
+  await expect.element(strip).toBeVisible();
+  const bottomOf = (book: string) =>
+    strip.getByText(book, { exact: false }).element().getBoundingClientRect().bottom;
+  expect(bottomOf('Short ·')).toBeCloseTo(bottomOf('Long ·'), 0);
+});
+
 /**
  * A chapter dialog lives in a search param, and closes itself with
  * `history.back()`. The router renders that popstate like any other

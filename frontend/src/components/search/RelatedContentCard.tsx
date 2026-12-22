@@ -42,7 +42,8 @@ export const RelatedContentCard = ({ row }: RelatedContentCardProps) => {
         boxShadow: 1,
       }}
     >
-      <Stack spacing={1} sx={{ width: '100%', minWidth: 0 }}>
+      {/* Flex gap, because the margins `spacing` sets would override the footer's `auto`. */}
+      <Stack spacing={1} useFlexGap sx={{ width: '100%', minWidth: 0 }}>
         <Box>
           <Chip label={t(SEARCH_ROW_TYPE_LABEL_KEYS[row.type])} variant="outlined" />
         </Box>
