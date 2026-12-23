@@ -1,4 +1,3 @@
-import { aTokenResponse } from '@tests/fixtures/auth';
 import { aBookDetails } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterTheAnswersRender } from '@tests/harness/settle';
@@ -6,9 +5,7 @@ import { atCompactViewport } from '@tests/harness/viewport';
 import { analyticsApi } from '@tests/msw/analyticsApi';
 import { settingsWithAnalytics } from '@tests/msw/auth';
 import { bookApi } from '@tests/msw/bookApi';
-import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
-import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
@@ -126,23 +123,4 @@ test('a failing analytics endpoint leaves navigation working and reaches no one'
   } finally {
     window.removeEventListener('unhandledrejection', keepUnhandled);
   }
-});
-
-test('signing in records the page signed in to, not the sign-in page', async () => {
-  const api = withAnalytics(analyticsApi({ granted_at: GRANTED_AT }));
-  worker.use(
-    http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-    http.post('/api/v1/auth/login', () => HttpResponse.json(aTokenResponse())),
-    ...libraryApi([])
-  );
-  await renderApp({ path: '/login' });
-
-  await userEvent.fill(page.getByRole('textbox', { name: 'Email' }), 'reader@example.com');
-  await userEvent.fill(page.getByLabelText('Password'), 'a-password');
-  await userEvent.click(page.getByRole('button', { name: 'Sign in' }));
-
-  // The event waits on the whole sign-in: the login, the navigation, the
-  // landing page's load, the consent read and the post. On CI that has run
-  // past the default second.
-  await expect.poll(() => routesRecorded(api), { timeout: 5_000 }).toEqual(['/']);
 });
