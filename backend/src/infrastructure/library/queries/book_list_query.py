@@ -7,9 +7,7 @@ render a dozen columns. Queries select, join, filter, order and group; they
 never decide anything.
 """
 
-from datetime import datetime
-
-from sqlalchemy import ColumnElement, Select, case, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
@@ -105,14 +103,11 @@ class BookListQuery:
         return PaginatedBookList(books=await self._fetch(stmt), total=total)
 
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:
-        """Return the books last opened or synced, most recent of the two first."""
+        """Return the books last viewed or synced, most recent first."""
         stmt = (
             _book_rows()
-            .where(
-                BookORM.user_id == user_id.value,
-                or_(BookORM.last_viewed.isnot(None), BookORM.last_synced.isnot(None)),
-            )
-            .order_by(_recency().desc())
+            .where(BookORM.user_id == user_id.value, BookORM.last_active.isnot(None))
+            .order_by(BookORM.last_active.desc())
             .limit(limit)
         )
         return await self._fetch(stmt)
@@ -126,20 +121,6 @@ class BookListQuery:
             _book_view(book, highlight_count, flashcard_count, note_count)
             for book, highlight_count, flashcard_count, note_count in rows
         )
-
-
-def _recency() -> ColumnElement[datetime | None]:
-    """The later of a book's two activity stamps, which the recent list orders by.
-
-    Spelled as a ``CASE`` rather than ``GREATEST``: that function is Postgres-only,
-    and the tests run on SQLite, where two-argument ``MAX`` means something else.
-    """
-    return case(
-        (BookORM.last_viewed.is_(None), BookORM.last_synced),
-        (BookORM.last_synced.is_(None), BookORM.last_viewed),
-        (BookORM.last_viewed > BookORM.last_synced, BookORM.last_viewed),
-        else_=BookORM.last_synced,
-    )
 
 
 def _filters(

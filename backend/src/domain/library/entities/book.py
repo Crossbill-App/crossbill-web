@@ -61,6 +61,8 @@ class Book(Entity[BookId]):
     cover_blurhash: str | None = None
     last_viewed: datetime | None = None
     last_synced: datetime | None = None
+    # The later of last_viewed and last_synced, which orders the recent-books list.
+    last_active: datetime | None = None
     # The counting rule every Character Offset of the book was last computed by;
     # None means the book awaits an offsets recompute.
     offsets_version: int | None = None
@@ -83,7 +85,7 @@ class Book(Entity[BookId]):
     # Command methods
     def mark_as_viewed(self) -> None:
         """Update last viewed timestamp to now."""
-        self.last_viewed = datetime.now(UTC)
+        self.last_viewed = self.last_active = datetime.now(UTC)
 
     def mark_as_synced(self) -> None:
         """Record that an e-reader has just sent this book's data.
@@ -92,7 +94,7 @@ class Book(Entity[BookId]):
         and a wrong one would pin the book to an end of the recent-books list
         with no way to correct it.
         """
-        self.last_synced = datetime.now(UTC)
+        self.last_synced = self.last_active = datetime.now(UTC)
 
     def set_reading_stage(self, reading_stage: ReadingStage | None) -> None:
         """Set the manual reading stage."""
@@ -145,6 +147,7 @@ class Book(Entity[BookId]):
             updated_at=now,
             last_viewed=None,
             last_synced=None,
+            last_active=None,
             total_characters=total_characters,
             offsets_version=offsets_version,
             reading_stage=reading_stage,
@@ -170,6 +173,7 @@ class Book(Entity[BookId]):
         cover_blurhash: str | None = None,
         last_viewed: datetime | None = None,
         last_synced: datetime | None = None,
+        last_active: datetime | None = None,
         offsets_version: int | None = None,
         reading_stage: ReadingStage | None = None,
         review_at_session_start: bool = False,
@@ -192,6 +196,7 @@ class Book(Entity[BookId]):
             updated_at=updated_at,
             last_viewed=last_viewed,
             last_synced=last_synced,
+            last_active=last_active,
             total_characters=total_characters,
             offsets_version=offsets_version,
             reading_stage=reading_stage,
