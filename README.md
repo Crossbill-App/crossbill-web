@@ -185,3 +185,7 @@ Contributions are welcome. Few guide lines:
 - Check if there is an issue you would like to work on and comment on it to discuss
 - Add first issue about the feature etc. you'd like to see in the application (and work on if possible!)
 - AI-assisted coding is welcome as long as you review your contributions before submitting them to the review.
+
+## License
+
+Crossbill is licensed under the [GNU Affero General Public License v3](LICENSE). Code contributed before the project moved from MIT to AGPL stays available under the [MIT license](LICENSE-MIT).
