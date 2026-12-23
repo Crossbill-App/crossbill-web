@@ -26,8 +26,8 @@ from tests.conftest import (
     store_epub,
 )
 from tests.fakes import ObservedReadiumBookOpener
+from tests.minimal_epub import CH1_P4_SELECTOR
 from tests.readium_helpers import another_users_book, fixture_bytes
-from tests.test_locator_ingest import CH1_P4_SELECTOR
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
 CH2_HREF = "resources/OEBPS/chapter2.xhtml"

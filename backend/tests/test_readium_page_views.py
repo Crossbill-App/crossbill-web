@@ -32,8 +32,9 @@ from src.infrastructure.web_reader.services.publication_token_service import (
 from src.main import app
 from tests.conftest import create_test_book, create_test_reading_session, store_epub
 from tests.fakes import ObservedReadiumBookOpener
+from tests.minimal_epub import NOT_WELL_FORMED_EPUB
+from tests.push_helpers import refusals_of_page_views
 from tests.readium_helpers import another_users_book, present
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB, refusals_of_page_views
 from tests.test_reading_sessions import highlights_starting_at, session_highlights
 
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"

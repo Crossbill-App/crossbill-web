@@ -23,9 +23,10 @@ from tests.conftest import (
     create_test_reading_session,
     recorded_statements,
 )
+from tests.minimal_epub import CH1_P1, PLACEABLE_END
+from tests.push_helpers import page_view
 from tests.semantic_helpers import embed_highlight, plant_embedded_highlight, push_highlights
 from tests.test_book_upload import upload
-from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1

@@ -16,8 +16,7 @@ from starlette import status
 from src import models
 from tests.conftest import create_test_highlight
 from tests.fakes import ObservedReadiumBookOpener
-from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
-from tests.test_locator_ingest import (
+from tests.minimal_epub import (
     ACROSS_DOCUMENTS_TEXT,
     CH1_P4,
     CH2_P1,
@@ -28,6 +27,7 @@ from tests.test_locator_ingest import (
     PLACEABLE_START,
     PLACEABLE_TEXT,
 )
+from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
 
 SECOND_QUOTE = "Morning arrived without ceremony"
 
