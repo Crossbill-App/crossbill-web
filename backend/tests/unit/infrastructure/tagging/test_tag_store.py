@@ -8,8 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, TagGroupId, TagId, UserId
-from src.domain.tagging.entities.tag import Tag
-from src.domain.tagging.entities.tag_group import TagGroup
+from src.domain.tagging.entities import Tag, TagGroup
 from src.infrastructure.tagging.repositories.tag_store import TagStore
 from src.models import Book
 from src.models import Tag as TagORM

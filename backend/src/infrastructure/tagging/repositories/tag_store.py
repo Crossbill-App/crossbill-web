@@ -2,7 +2,6 @@
 
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import raiseload
 
 from src.domain.common.value_objects.ids import BookId, TagGroupId, TagId, UserId
 from src.domain.tagging.entities.tag import Tag
@@ -19,8 +18,6 @@ from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
 _mapper = TagMapper()
 _group_mapper = TagGroupMapper()
-# The domain tag carries no highlights; raiseload keeps a read from loading them.
-_UNLOADED_HIGHLIGHTS = raiseload(TagORM.highlights)
 
 
 class TagStore:
@@ -33,9 +30,7 @@ class TagStore:
 
     async def find_by_id(self, tag_id: TagId, /, user_id: UserId) -> Tag | None:
         orm_model = await self.db.scalar(
-            select(TagORM)
-            .where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
-            .options(_UNLOADED_HIGHLIGHTS)
+            select(TagORM).where(TagORM.id == tag_id.value, TagORM.user_id == user_id.value)
         )
         return _mapper.to_domain(orm_model) if orm_model else None
 
@@ -43,9 +38,7 @@ class TagStore:
         if not tag_ids:
             return []
         orm_models = await self.db.scalars(
-            select(TagORM)
-            .where(TagORM.id.in_(tag_ids), TagORM.user_id == user_id.value)
-            .options(_UNLOADED_HIGHLIGHTS)
+            select(TagORM).where(TagORM.id.in_(tag_ids), TagORM.user_id == user_id.value)
         )
         return [_mapper.to_domain(orm) for orm in orm_models]
 
@@ -53,13 +46,11 @@ class TagStore:
         self, book_id: BookId, name: str, user_id: UserId
     ) -> Tag | None:
         orm_model = await self.db.scalar(
-            select(TagORM)
-            .where(
+            select(TagORM).where(
                 TagORM.book_id == book_id.value,
                 TagORM.name == name,
                 TagORM.user_id == user_id.value,
             )
-            .options(_UNLOADED_HIGHLIGHTS)
         )
         return _mapper.to_domain(orm_model) if orm_model else None
 
@@ -84,7 +75,6 @@ class TagStore:
                 or_(has_active_highlight, has_note),
             )
             .order_by(TagORM.name)
-            .options(_UNLOADED_HIGHLIGHTS)
         )
         return [_mapper.to_domain(orm) for orm in orm_models]
 
@@ -95,13 +85,12 @@ class TagStore:
         return _mapper.to_domain(orm_model)
 
     async def update(self, tag: Tag, /) -> Tag:
-        """populate_existing makes the returned row, with the group it is in now, the answer."""
+        """populate_existing makes the returned row, not a copy already in the session, the answer."""
         orm_model = await self.db.scalar(
             update(TagORM)
             .where(TagORM.id == tag.id.value, TagORM.user_id == tag.user_id.value)
             .values(name=tag.name, tag_group_id=tag.tag_group_id)
-            .returning(TagORM)
-            .options(_UNLOADED_HIGHLIGHTS),
+            .returning(TagORM),
             execution_options={"populate_existing": True},
         )
         if orm_model is None:

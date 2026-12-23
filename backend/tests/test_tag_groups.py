@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from tests.conftest import create_test_book, create_test_highlight
+from tests.conftest import create_test_book, create_test_highlight, recorded_statements
 
 
 class TestCreateTagGroup:
@@ -358,6 +358,18 @@ class TestUpdateTag:
         await db_session.refresh(grouped_tag)
         assert grouped_tag.name == "Renamed"
         assert grouped_tag.tag_group_id == test_tag_group.id
+
+    async def test_renaming_a_grouped_tag_takes_two_reads_and_the_update(
+        self, client: AsyncClient, db_session: AsyncSession, grouped_tag: models.Tag
+    ) -> None:
+        with recorded_statements(db_session) as statements:
+            response = await client.post(
+                f"/api/v1/books/{grouped_tag.book_id}/tag/{grouped_tag.id}",
+                json={"name": "Renamed"},
+            )
+
+        assert response.json()["name"] == "Renamed"
+        assert [statement.split()[0] for statement in statements] == ["SELECT", "SELECT", "UPDATE"]
 
     async def test_an_update_naming_nothing_leaves_the_tag_as_it_is(
         self,

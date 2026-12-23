@@ -46,9 +46,9 @@ class Tag(Base):
     # Relationships
     user: Mapped["User"] = relationship(back_populates="tags")
     book: Mapped["Book"] = relationship(back_populates="tags")
-    tag_group: Mapped["TagGroup | None"] = relationship(back_populates="tags", lazy="selectin")
+    tag_group: Mapped["TagGroup | None"] = relationship(back_populates="tags", lazy="raise")
     highlights: Mapped[list["Highlight"]] = relationship(
-        secondary=highlight_tags, back_populates="tags", lazy="selectin"
+        secondary=highlight_tags, back_populates="tags", lazy="raise"
     )
 
     # Unique constraint: tag names are unique within a book per user

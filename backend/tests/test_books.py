@@ -175,6 +175,27 @@ class TestDeleteBook:
         highlights = result.scalars().all()
         assert len(highlights) == 0
 
+    async def test_deleting_a_book_takes_its_tags_and_their_links(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+        test_tag_group: models.TagGroup,
+    ) -> None:
+        await db_session.refresh(test_highlight, ["tags"])
+        test_highlight.tags.append(test_tag)
+        test_tag.tag_group_id = test_tag_group.id
+        await db_session.commit()
+        db_session.expunge_all()
+
+        response = await client.delete(f"/api/v1/books/{test_tag.book_id}")
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert (await db_session.execute(select(models.highlight_tags))).all() == []
+        assert (await db_session.scalars(select(models.Tag))).all() == []
+        assert (await db_session.scalars(select(models.TagGroup))).all() == []
+
     async def test_delete_book_cascades_to_its_embeddings_only(
         self,
         client: AsyncClient,
