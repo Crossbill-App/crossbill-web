@@ -8,7 +8,12 @@ import type {
   WebPublicationManifest,
 } from '@/api/generated/model';
 import { delay, http, HttpResponse } from 'msw';
-import { aManifest, aPositionList, noReadingPosition } from '../fixtures/publication';
+import {
+  aHighlightLocator,
+  aManifest,
+  aPositionList,
+  noReadingPosition,
+} from '../fixtures/publication';
 import { aHold } from './hold';
 
 const MANIFEST_PATH = '/api/v1/readium/books/:bookId/manifest.json';
@@ -163,9 +168,10 @@ export const highlightLocatorsApi = (
  */
 export const highlightLocatorApi = (
   items: HighlightLocatorResponse[],
-  { delayMs }: { delayMs?: number } = {}
+  { delayMs, onRequest }: { delayMs?: number; onRequest?: () => void } = {}
 ) => [
   http.get(HIGHLIGHT_LOCATOR_PATH, async ({ params }) => {
+    onRequest?.();
     const highlightId = Number(params.highlightId);
     if (delayMs) await delay(delayMs);
     const item = items.find((candidate) => candidate.highlight_id === highlightId);
@@ -181,7 +187,10 @@ export interface HighlightCreationAnswer {
   until?: Promise<void>;
 }
 
-/** Register these after `readiumApi()`, which MSW resolves newest first. */
+/**
+ * A 201 carries the new highlight's Locator; a 200, for a passage already stored, does
+ * not. Register these after `readiumApi()`, which MSW resolves newest first.
+ */
 export const highlightCreationApi = (
   answers: HighlightCreationAnswer[],
   { onCreated }: { onCreated?: (id: number) => void } = {}
@@ -210,6 +219,7 @@ export const highlightCreationApi = (
           start_xpoint: '/body/DocFragment[1]/body/p[1]/text().0',
           end_xpoint: '/body/DocFragment[1]/body/p[1]/text().10',
           datetime: '2026-09-15 12:00:00',
+          locator: status === 201 ? aHighlightLocator(id).locator : null,
         } satisfies CreatedHighlightResponse,
         { status }
       );

@@ -197,7 +197,7 @@ async def test_a_selection_reads_the_book_once(
     readable_book: models.Book,
     observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
-    """The xpoints and the Character Offsets come from one placement."""
+    """What places the selection also derives the highlight's Locator."""
     await created(client, readable_book)
 
     assert observed_book_opener.opens == 1
@@ -232,10 +232,10 @@ async def test_a_timestamp_without_an_offset_is_refused(
     assert [error["loc"][-1] for error in response.json()["detail"]] == ["datetime"]
 
 
-async def test_a_selections_locator_is_served_as_derived_from_its_xpoints(
+async def test_a_new_highlights_locator_is_answered_as_derived_from_its_xpoints(
     client: AsyncClient, readable_book: models.Book
 ) -> None:
-    """The selection's own Locator only places it: the one served is derived again."""
+    """The selection's own Locator only places it, so its selector is not echoed."""
     body = await created(
         client,
         readable_book,
@@ -247,13 +247,30 @@ async def test_a_selections_locator_is_served_as_derived_from_its_xpoints(
         ),
     )
 
-    response = await client.get(f"/api/v1/highlights/{body['id']}/locator")
-
-    assert response.status_code == status.HTTP_200_OK, response.text
-    locator = response.json()["locator"]
+    locator = body["locator"]
     assert locator["href"] == CH1_HREF
     assert locator["text"]["highlight"] == CH1_QUOTE
     assert locator["locations"]["cssSelector"] == CH1_P4_SELECTOR
+
+    response = await client.get(f"/api/v1/highlights/{body['id']}/locator")
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert response.json()["locator"] == locator
+
+
+async def test_a_locator_that_cannot_be_derived_leaves_no_highlight_behind(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    readable_book: models.Book,
+    broken_locators: ObservedReadiumBookOpener,
+) -> None:
+    with pytest.raises(RuntimeError, match="the locators broke"):
+        await post(client, readable_book)
+
+    # The request shares this session, so what it left uncommitted is still in it.
+    await db_session.rollback()
+    await db_session.refresh(readable_book)
+    assert await stored_highlights(db_session, readable_book) == []
 
 
 async def test_a_selection_is_attributed_to_the_chapter_whose_range_holds_it(
@@ -354,7 +371,10 @@ async def test_a_colour_outside_the_nine_or_a_drawing_style_without_one_is_refus
 
 
 async def test_the_same_passage_marked_twice_stays_one_highlight(
-    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+    client: AsyncClient,
+    db_session: AsyncSession,
+    readable_book: models.Book,
+    observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
     first = await created(client, readable_book)
 
@@ -363,6 +383,9 @@ async def test_the_same_passage_marked_twice_stays_one_highlight(
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json()["id"] == first["id"]
     assert len(await stored_highlights(db_session, readable_book)) == 1
+    # The second selection is answered without the EPUB, and so without a Locator.
+    assert response.json()["locator"] is None
+    assert observed_book_opener.opens == 1
 
 
 async def test_a_new_highlight_is_looked_for_among_the_stored_ones_once(
@@ -380,6 +403,7 @@ async def test_a_passage_stored_while_the_selection_is_placed_is_answered_as_sto
     db_session: AsyncSession,
     readable_book: models.Book,
     monkeypatch: pytest.MonkeyPatch,
+    observed_book_opener: ObservedReadiumBookOpener,
 ) -> None:
     get_epub = FileRepository.get_epub
 
@@ -393,7 +417,8 @@ async def test_a_passage_stored_while_the_selection_is_placed_is_answered_as_sto
 
     assert response.status_code == status.HTTP_200_OK, response.text
     [row] = await stored_highlights(db_session, readable_book)
-    assert response.json()["id"] == row.id
+    assert (response.json()["id"], response.json()["locator"]) == (row.id, None)
+    assert observed_book_opener.locator_calls == 0
 
 
 async def test_marking_a_passage_again_brings_back_the_highlight_that_was_deleted(

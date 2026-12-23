@@ -4,6 +4,7 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { LocatorSchema } from './locatorSchema.ts';
 
 /**
  * The highlight that is now stored for the selected passage.
@@ -25,4 +26,6 @@ export interface CreatedHighlightResponse {
   end_xpoint: string;
   /** When the highlight was made, as a wall clock with no offset -- the same convention an e-reader's own timestamp arrives in. */
   datetime: string;
+  /** Where a highlight this request created is in the EPUB, derived from its xpoints: what `GET /highlights/{id}/locator` answers for it. Null when the book already held the passage, and that endpoint is then the one to ask. Null too when the highlight's range has no single locator. */
+  locator?: LocatorSchema | null;
 }

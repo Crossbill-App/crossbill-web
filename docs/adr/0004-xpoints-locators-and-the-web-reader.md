@@ -51,7 +51,7 @@ book's offsets are all written. A Chapter or Stop the EPUB no longer places is a
 fault: the recompute logs it (`chapter_not_placed`, `reading_session_not_placed`)
 and leaves its offset as it was.
 
-## §3 Locators are derived on read and never stored
+## §3 Locators are derived when served and never stored
 
 No table stores a Locator derived from an xpoint. The highlight Locator reads
 (`GET /books/{book_id}/highlight-locators` and
@@ -61,10 +61,18 @@ latest Stop (§15). A Web Reader highlight's Locator is
 derived like any other: the one the Web Reader sent places the selection and is
 then discarded.
 
-A missing Locator has one meaning: the range has no single Locator. Either its
-ends lie in two spine documents, and a Readium Locator names one `href`, or it
-names no place in the book. The response carries none. A derivation that raises
-is a defect and fails the read.
+Creating a highlight in the Web Reader (`POST /books/{book_id}/highlights`) has
+already opened the EPUB to place the selection, so a 201 answers with the new
+highlight's Locator, derived from its xpoints in that same open. A 200, for a
+passage the book already held, carries none, because the EPUB need not be read to
+answer it. The Web Reader then asks `GET /highlights/{highlight_id}/locator`.
+
+In a read, a missing Locator has one meaning: the range has no single Locator.
+Either its ends lie in two spine documents, and a Readium Locator names one
+`href`, or it names no place in the book. The response carries none. In the
+create response a missing Locator says nothing about the range: the read does. A
+derivation that raises is a defect. It fails the read, and it fails the creation
+before anything is stored.
 
 Rejected: **storing derived Locators.** It needs a whole-book backfill whenever
 the counting rule changes, Locators written in several commits, and a Stop's
@@ -79,7 +87,8 @@ cheap.
   Locator about 2 ms median and 15 ms at worst (159 highlights). The fetch from
   storage is not measured. If the cost is felt, the fix is a cache owned by
   `web_reader`, behind the same query ports.
-- A defect in the derivation breaks the Web Reader's drawing for that book.
+- A defect in the derivation breaks the Web Reader's drawing for that book, and
+  making highlights there.
 
 ## §4 crossbill-location converts, behind two ports
 

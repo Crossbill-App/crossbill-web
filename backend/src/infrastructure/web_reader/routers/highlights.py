@@ -12,10 +12,10 @@ from fastapi import APIRouter, Depends, Response
 from starlette import status
 
 from src.application.web_reader.commands.create_highlight_from_locator_use_case import (
+    CreatedHighlight,
     CreateHighlightFromLocatorUseCase,
 )
 from src.domain.identity import User
-from src.domain.reading.entities.highlight import Highlight
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.epub_unavailable import EPUB_UNAVAILABLE_RESPONSES
 from src.infrastructure.identity.dependencies import get_current_user
@@ -23,7 +23,10 @@ from src.infrastructure.web_reader.schemas.highlight_schemas import (
     CreatedHighlightResponse,
     SelectionHighlightCreate,
 )
-from src.infrastructure.web_reader.schemas.locator_builders import container_locator
+from src.infrastructure.web_reader.schemas.locator_builders import (
+    container_locator,
+    served_locator_schema,
+)
 
 router = APIRouter(tags=["highlights"])
 
@@ -60,12 +63,16 @@ async def create_highlight(
     stored is an ordinary highlight, so it reaches the e-reader through the sync
     that already exists and shows up in every view that renders one.
 
+    A new highlight is answered with its ``locator``, so the reader can draw it without
+    a second request.
+
     The same passage marked twice is one highlight: a selection whose text the book
     already holds answers **200** with the stored highlight instead of 201, and one
     the reader had deleted comes back rather than being stored again. That stored
-    highlight may sit at another occurrence of the same words, so a reader that
-    needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
-    than assume it is where this selection was.
+    highlight may sit at another occurrence of the same words, and is answered without
+    a ``locator``, so a reader that needs to draw it should ask
+    ``GET /highlights/{id}/locator`` where it is rather than assume it is where this
+    selection was.
 
     A selection may name a ``color``, one of the nine KOReader colours, and
     is then drawn in it and wears the label that colour has in the book.
@@ -89,11 +96,12 @@ async def create_highlight(
     )
     if not result.created:
         response.status_code = status.HTTP_200_OK
-    return _created_highlight(result.highlight)
+    return _created_highlight(result)
 
 
-def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
+def _created_highlight(result: CreatedHighlight) -> CreatedHighlightResponse:
     """Render the stored highlight as the Web Reader gets it back."""
+    highlight = result.highlight
     return CreatedHighlightResponse(
         id=highlight.id.value,
         book_id=highlight.book_id.value,
@@ -104,4 +112,5 @@ def _created_highlight(highlight: Highlight) -> CreatedHighlightResponse:
         start_xpoint=highlight.placement.xpoints.start.to_string(),
         end_xpoint=highlight.placement.xpoints.end.to_string(),
         datetime=highlight.datetime,
+        locator=served_locator_schema(result.locator) if result.locator else None,
     )

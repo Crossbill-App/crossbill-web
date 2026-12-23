@@ -1,5 +1,6 @@
 """Store a highlight a reader made by selecting text in the Web Reader."""
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -38,10 +39,15 @@ class CreatedHighlight:
 
     ``created`` is false when the book already held the selected text: the same
     passage marked twice is one highlight, so the stored one is the answer.
+
+    ``locator`` is where a highlight this call stored is in the EPUB, in *container*
+    coordinates. It is ``None`` for one the book already held, whose Locator was not
+    derived, and for one whose range has no single Locator.
     """
 
     highlight: Highlight
     created: bool
+    locator: Locator | None
 
 
 class CreateHighlightFromLocatorUseCase:
@@ -54,8 +60,8 @@ class CreateHighlightFromLocatorUseCase:
     an e-reader Push writes, wearing the web reader's device id -- which is what
     lets it reach the e-reader through the pull that already exists.
 
-    The locator only places the selection and is not stored: the one the reader is
-    served is derived from the stored xpoints, as every highlight's is.
+    The locator only places the selection and is not stored: the one a new highlight
+    is answered with is derived from its xpoints, as every highlight's is.
     """
 
     def __init__(
@@ -152,9 +158,17 @@ class CreateHighlightFromLocatorUseCase:
                 highlight_note=highlight_note or None,
             ),
         )
-        return await self._finish(recorded, user_id)
+        derived: Locator | None = None
+        if recorded.created:
+            # Before the commit, so that a derivation that raises leaves no highlight behind.
+            derived = await asyncio.to_thread(
+                opened_book.locator_of, recorded.highlight.placement.xpoints
+            )
+        return await self._finish(recorded, user_id, derived)
 
-    async def _finish(self, recorded: RecordedHighlight, user_id: int) -> CreatedHighlight:
+    async def _finish(
+        self, recorded: RecordedHighlight, user_id: int, locator: Locator | None = None
+    ) -> CreatedHighlight:
         """Commit what the Recorder wrote, enqueue the embeddings it calls for, and answer."""
         await self.transaction.commit()
         for highlight_id in recorded.to_embed:
@@ -169,4 +183,4 @@ class CreateHighlightFromLocatorUseCase:
                 highlight_id=highlight.id.value,
                 chapter_id=highlight.chapter_id.value if highlight.chapter_id else None,
             )
-        return CreatedHighlight(highlight, recorded.created)
+        return CreatedHighlight(highlight, recorded.created, locator)
