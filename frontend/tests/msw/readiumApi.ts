@@ -67,6 +67,33 @@ const hostileChapter = () =>
   </body>
 </html>`;
 
+/**
+ * A chapter whose DOCTYPE, once serialised, closes early: the markup inside its
+ * system identifier becomes the document, and the real one a trailing comment.
+ */
+const doctypeBreakoutChapter = () =>
+  `<!DOCTYPE html SYSTEM 'x"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>a</title><script>parent.document.body.setAttribute("data-pwned", "doctype")</script></head><body><h1>On Attention</h1></body></html><?x '>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>On Attention</title></head>
+  <body><h1>On Attention</h1></body>
+</html><?y ?>`;
+
+/** A chapter whose nested frame comes before the head a policy would go in. */
+const lateHeadChapter = () =>
+  `<html xmlns="http://www.w3.org/1999/xhtml">
+  <body>
+    <h1>On Attention</h1>
+    <iframe srcdoc="&lt;script>parent.parent.document.body.setAttribute('data-pwned', 'srcdoc')&lt;/script>"></iframe>
+  </body>
+  <head><title>On Attention</title></head>
+</html>`;
+
+const HOSTILE_CHAPTERS = {
+  scripts: hostileChapter,
+  'doctype breakout': doctypeBreakoutChapter,
+  'late head': lateHeadChapter,
+};
+
 /** The names of the two links in the first chapter `readiumApi({ withLinks: true })` serves. */
 export const LINK_INTO_THE_BOOK = 'the second half';
 export const LINK_OUT_OF_THE_BOOK = 'the web';
@@ -234,7 +261,9 @@ interface ReadiumApiOptions {
   /** Seconds of life the Readium session endpoint claims for the publication cookie. */
   expiresIn?: number;
   /** Serve the first chapter as a book that attacks the page that opened it. */
-  hostile?: boolean;
+  hostile?: keyof typeof HOSTILE_CHAPTERS;
+  /** The `Content-Type` a first chapter these options replace is served under. */
+  firstChapterContentType?: string;
   /** Serve the first chapter with a link into the second and one out of the book. */
   withLinks?: boolean;
   /** Serve the first chapter as pages of words each different from the rest. */
@@ -255,7 +284,8 @@ export const readiumApi = ({
   manifest,
   positions,
   expiresIn = 900,
-  hostile = false,
+  hostile,
+  firstChapterContentType = 'application/xhtml+xml',
   withLinks = false,
   counting = false,
   picture = false,
@@ -287,14 +317,14 @@ export const readiumApi = ({
     onRequest(request);
     const path = String(params[0]);
     const firstChapter = [
-      hostile && hostileChapter(),
+      hostile && HOSTILE_CHAPTERS[hostile](),
       withLinks && linkingChapter(),
       counting && countingChapter(),
       picture && pictureChapter(),
     ].find(Boolean);
     const rewritten =
       firstChapter && path === 'OEBPS/chapter1.xhtml'
-        ? { body: firstChapter, type: 'application/xhtml+xml' }
+        ? { body: firstChapter, type: firstChapterContentType }
         : undefined;
     const resource = rewritten ?? RESOURCES[path];
     if (!resource) return new HttpResponse(null, { status: 404 });

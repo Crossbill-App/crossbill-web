@@ -7,24 +7,18 @@
  * they are `blob:` URLs — and nothing else; removing `allow-scripts` would kill
  * those injectables too.
  */
+import { HttpFetcher, type Fetcher, type MediaType } from '@readium/shared';
 
 // `child-src`/`object-src` are closed because a nested browsing context loaded
 // from the API origin would be a fresh same-origin document carrying no policy.
 const CONTENT_POLICY = ['script-src blob:', "object-src 'none'", "child-src 'none'"].join('; ');
-
-const parserTypeFor = (contentType: string): DOMParserSupportedType | null => {
-  const type = contentType.split(';')[0].trim().toLowerCase();
-  if (type === 'application/xhtml+xml') return 'application/xhtml+xml';
-  if (type === 'text/html') return 'text/html';
-  return null;
-};
 
 const isEventHandler = (name: string) => name.toLowerCase().startsWith('on');
 
 const isJavascriptUrl = (value: string) => /^\s*javascript:/i.test(value);
 
 const disarm = (doc: Document): void => {
-  doc.querySelectorAll('script').forEach((script) => script.remove());
+  doc.querySelectorAll('script, iframe').forEach((element) => element.remove());
 
   // A declarative refresh resolves against the base Readium injects and lands
   // the frame on a plain API response: no blob, no policy, never sanitised.
@@ -52,35 +46,65 @@ const parse = (text: string, parserType: DOMParserSupportedType): Document => {
   return failed ? parser.parseFromString(text, 'text/html') : doc;
 };
 
-// XHTML, unlike the HTML parser, does not invent a head the book left out.
-const headOf = (doc: Document): HTMLHeadElement => {
-  const existing = doc.head as HTMLHeadElement | null;
-  if (existing) return existing;
-  const head = doc.createElement('head');
+// XHTML, unlike the HTML parser, does not invent a head the book left out, and
+// leaves one written after the body there, where a policy would come too late.
+const leadingHeadOf = (doc: Document): HTMLHeadElement => {
+  const head = (doc.head as HTMLHeadElement | null) ?? doc.createElement('head');
   doc.documentElement.prepend(head);
   return head;
+};
+
+// What precedes the root can undo the rest. `XMLSerializer` writes a DOCTYPE's
+// identifiers unescaped, so one holding `">` would let markup after it into the
+// document, and WebKit runs an `xml-stylesheet` whose XSLT rewrites the page.
+const resetProlog = (doc: Document): void => {
+  Array.from(doc.childNodes)
+    .filter((node) => node !== doc.documentElement)
+    .forEach((node) => node.remove());
+  doc.prepend(doc.implementation.createDocumentType('html', '', ''));
 };
 
 const sanitize = (text: string, parserType: DOMParserSupportedType): string => {
   const doc = parse(text, parserType);
   disarm(doc);
+  resetProlog(doc);
 
   const meta = doc.createElement('meta');
   meta.setAttribute('http-equiv', 'Content-Security-Policy');
   meta.setAttribute('content', CONTENT_POLICY);
-  headOf(doc).prepend(meta);
+  leadingHeadOf(doc).prepend(meta);
 
   return new XMLSerializer().serializeToString(doc);
 };
 
-/** Returns the response with any markup document in it disarmed; anything else untouched. */
-export const sanitizeResponse = async (response: Response): Promise<Response> => {
-  const parserType = parserTypeFor(response.headers.get('content-type') ?? '');
-  if (!response.ok || parserType === null) return response;
+/**
+ * Returns the response with any markup document in it disarmed; anything else untouched.
+ *
+ * `mediaType` is the manifest's, because Readium frames a document by that one and
+ * never reads the `Content-Type`: going by the header would let a book whose two
+ * types differ through unsanitised.
+ */
+export const sanitizeResponse = async (
+  response: Response,
+  mediaType: MediaType
+): Promise<Response> => {
+  if (!response.ok || !mediaType.isHTML) return response;
 
+  const parserType = mediaType.essence as DOMParserSupportedType;
   return new Response(sanitize(await response.text(), parserType), {
     status: response.status,
     statusText: response.statusText,
     headers: response.headers,
   });
 };
+
+/** Fetches a publication's files for Readium, every markup document in them disarmed. */
+export const sanitizingFetcher = (baseUrl: string): Fetcher => ({
+  links: () => [],
+  get: (link) =>
+    new HttpFetcher(
+      async (input, init) => sanitizeResponse(await fetch(input, init), link.mediaType),
+      baseUrl
+    ).get(link),
+  close: () => {},
+});

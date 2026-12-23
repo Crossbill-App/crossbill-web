@@ -1,7 +1,9 @@
 import { sanitizeResponse } from '@/components/reader/engine/readium/sanitizeResponse.ts';
+import { MediaType } from '@readium/shared';
 import { expect, test } from 'vitest';
 
 const A_HOSTILE_CHAPTER = `<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/xsl" href="rewrite.xsl"?>
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <title>On Attention</title>
@@ -13,9 +15,10 @@ const A_HOSTILE_CHAPTER = `<?xml version="1.0" encoding="utf-8"?>
   </body>
 </html>`;
 
-const sanitizedText = async (body: string, contentType: string, status = 200) => {
+const sanitizedText = async (body: string, mediaType: string, status = 200) => {
   const response = await sanitizeResponse(
-    new Response(body, { status, headers: { 'Content-Type': contentType } })
+    new Response(body, { status, headers: { 'Content-Type': 'application/octet-stream' } }),
+    MediaType.parse({ mediaType })
   );
   return response.text();
 };
@@ -27,6 +30,7 @@ test('a chapter arrives with no way left to name executable code', async () => {
   expect(sanitized).not.toContain('onload=');
   expect(sanitized).not.toContain('javascript:');
   expect(sanitized).not.toContain('refresh');
+  expect(sanitized).not.toContain('xml-stylesheet');
 });
 
 test('a chapter arrives under a policy that allows only the navigator its scripts', async () => {

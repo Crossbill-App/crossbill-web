@@ -1064,17 +1064,37 @@ test('an arrow key pressed inside the book asks for a page turn', async () => {
   await expect.poll(() => recorded.turns).toEqual(['next']);
 });
 
-test('a book cannot run its own scripts against the page that opened it', async () => {
-  worker.use(...readiumApi({ hostile: true }));
+test.each([
+  { attack: 'scripts', declared: 'application/xhtml+xml', served: 'application/xhtml+xml' },
+  {
+    attack: 'scripts',
+    declared: 'application/xhtml+xml; charset=utf-8',
+    served: 'application/octet-stream',
+  },
+  {
+    attack: 'doctype breakout',
+    declared: 'application/xhtml+xml',
+    served: 'application/xhtml+xml',
+  },
+  { attack: 'late head', declared: 'application/xhtml+xml', served: 'application/xhtml+xml' },
+] as const)(
+  'a book cannot run its own scripts: $attack, declared $declared, served $served',
+  async ({ attack, declared, served }) => {
+    const manifest = aManifest();
+    manifest.readingOrder[0].type = declared;
+    worker.use(...readiumApi({ hostile: attack, firstChapterContentType: served, manifest }));
 
-  // Unsanitised, the chapter's meta refresh navigates the frame away and the
-  // open never settles; the assertions below are what has to report that.
-  void openTheBook().catch(() => undefined);
-  await expect.poll(visibleFrameText, { timeout: 5_000 }).toContain('On Attention');
+    // Unsanitised, a chapter's meta refresh navigates the frame away and the open
+    // never settles, so the text is waited for first: that is what has to report it.
+    const opening = openTheBook();
+    opening.catch(() => undefined);
+    await expect.poll(visibleFrameText, { timeout: 5_000 }).toContain('On Attention');
+    await opening;
 
-  expect(document.body.getAttribute('data-pwned')).toBeNull();
-  expect(frame()!.contentWindow!.location.href).toMatch(/^blob:/);
-});
+    expect(document.body.getAttribute('data-pwned')).toBeNull();
+    expect(frame()!.contentWindow!.location.href).toMatch(/^blob:/);
+  }
+);
 
 test('destroy removes the book from the page and can be called twice', async () => {
   worker.use(...readiumApi());

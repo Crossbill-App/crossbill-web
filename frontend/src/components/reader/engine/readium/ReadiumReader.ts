@@ -29,19 +29,12 @@ import {
   resourceLayoutIn,
   tocEntryIdsIn,
 } from '@/components/reader/engine/readium/pagesLeftInChapter.ts';
-import { sanitizeResponse } from '@/components/reader/engine/readium/sanitizeResponse.ts';
+import { sanitizingFetcher } from '@/components/reader/engine/readium/sanitizeResponse.ts';
 import { pageViewIn } from '@/components/reader/engine/readium/screenEdges.ts';
 import { type EbookResource } from '@/components/reader/engine/readium/selectionLocator.ts';
 import { SelectionTracker } from '@/components/reader/engine/readium/SelectionTracker.ts';
 import { EpubNavigator, type EpubNavigatorListeners } from '@readium/navigator';
-import {
-  HttpFetcher,
-  Layout,
-  Manifest,
-  Publication,
-  type Locator,
-  type TimelineItem,
-} from '@readium/shared';
+import { Layout, Manifest, Publication, type Locator, type TimelineItem } from '@readium/shared';
 
 const DESTROY_TIMEOUT_MS = 2000;
 
@@ -433,12 +426,7 @@ export class ReadiumReader implements EbookReader {
     // The self link is the publication's base URL, which Readium injects as
     // `<base href>` into every chapter, so the book's own relative URLs are ours.
     manifest.setSelfLink(manifestUrl);
-    const fetchSanitized: typeof fetch = async (input, init) =>
-      sanitizeResponse(await fetch(input, init));
-    return new Publication({
-      manifest,
-      fetcher: new HttpFetcher(fetchSanitized, manifestUrl),
-    });
+    return new Publication({ manifest, fetcher: sanitizingFetcher(manifestUrl) });
   }
 
   private navigatorListeners(): EpubNavigatorListeners {
