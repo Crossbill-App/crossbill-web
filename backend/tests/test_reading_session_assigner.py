@@ -11,7 +11,7 @@ from src.application.library.protocols.book_opener import OpenedBook
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
 from src.application.web_reader.services.reading_session_assigner import ReadingSessionAssigner
 from src.domain.common.time import as_aware
-from src.domain.common.value_objects import BookId, Placement, UserId, XPoint, XPointRange
+from src.domain.common.value_objects import BookId, UserId, XPointRange
 from src.domain.reading.value_objects.page_view import PageView
 from src.infrastructure.library.repositories.book_row_lock import BookRowLock
 from src.infrastructure.library.services.crossbill_location_book_opener import (
@@ -22,13 +22,10 @@ from src.infrastructure.reading.orm.reading_session_model import ReadingSession 
 from src.infrastructure.reading.repositories.reading_session_store import ReadingSessionStore
 from src.models import Book
 from tests.conftest import MINIMAL_EPUB
+from tests.page_view_builders import build_page_view, paragraph
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 IDLE_GAP = timedelta(minutes=30)
-
-
-def paragraph(number: int) -> XPoint:
-    return XPoint.parse(f"/body/DocFragment[1]/body/div/p[{number}]/text().0")
 
 
 @pytest.fixture
@@ -45,15 +42,10 @@ def assigner(db_session: AsyncSession) -> ReadingSessionAssigner:
 
 
 def shown(opened_book: OpenedBook, page: int, at_minute: float) -> PageView:
-    """The Page View from paragraph ``page`` to the next, shown for a minute."""
-    xpoints = XPointRange(paragraph(page), paragraph(page + 1))
-    offsets = opened_book.range_of(xpoints)
+    """The Page View of ``page``, shown for a minute, at its real offsets in the book."""
+    offsets = opened_book.range_of(XPointRange(paragraph(page), paragraph(page + 1)))
     assert offsets is not None
-    return PageView(
-        placement=Placement(xpoints, offsets),
-        shown_at=STARTED + timedelta(minutes=at_minute),
-        duration_ms=60_000,
-    )
+    return build_page_view(page, STARTED + timedelta(minutes=at_minute), offsets=offsets)
 
 
 async def stored_sessions(db_session: AsyncSession) -> list[ReadingSessionORM]:

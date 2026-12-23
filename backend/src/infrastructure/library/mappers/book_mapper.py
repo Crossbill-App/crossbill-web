@@ -26,6 +26,7 @@ class BookMapper:
             cover_blurhash=orm_model.cover_blurhash,
             last_viewed=orm_model.last_viewed,
             last_synced=orm_model.last_synced,
+            last_active=orm_model.last_active,
             total_characters=orm_model.total_characters,
             offsets_version=orm_model.offsets_version,
             reading_stage=ReadingStage(orm_model.reading_stage)
@@ -54,6 +55,7 @@ class BookMapper:
         orm_model.cover_blurhash = domain_entity.cover_blurhash
         orm_model.last_viewed = domain_entity.last_viewed
         orm_model.last_synced = domain_entity.last_synced
+        orm_model.last_active = domain_entity.last_active
         orm_model.total_characters = domain_entity.total_characters
         orm_model.offsets_version = domain_entity.offsets_version
         orm_model.reading_stage = (

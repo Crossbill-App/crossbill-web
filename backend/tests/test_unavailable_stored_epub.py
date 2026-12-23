@@ -15,13 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src import models
-from tests.test_locator_ingest import (
+from tests.minimal_epub import (
     CH1_P4,
     CH1_P4_END,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
     PLACEABLE_START,
     PLACEABLE_TEXT,
+)
+from tests.push_helpers import (
     highlight,
     push_ereader_highlights,
     push_ereader_sessions,

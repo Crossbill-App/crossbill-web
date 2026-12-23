@@ -38,6 +38,7 @@ class PageViewPushUseCase:
 
     def __init__(
         self,
+        *,
         book_repository: BookRepositoryProtocol,
         reading_session_assigner: ReadingSessionAssigner,
         transaction: Transaction,

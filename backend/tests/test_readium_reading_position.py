@@ -18,14 +18,8 @@ from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from tests.conftest import create_test_reading_session
 from tests.fakes import ObservedReadiumBookOpener
+from tests.minimal_epub import CH1_P4, CH1_P4_SELECTOR, CH2_P1, CH2_P1_SELECTOR, UNPLACEABLE_START
 from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
-from tests.test_locator_ingest import (
-    CH1_P4,
-    CH1_P4_SELECTOR,
-    CH2_P1,
-    CH2_P1_SELECTOR,
-    UNPLACEABLE_START,
-)
 
 MEDIA_TYPE = "application/xhtml+xml"
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"

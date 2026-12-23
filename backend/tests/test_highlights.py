@@ -20,6 +20,7 @@ from tests.conftest import (
     create_test_chapter,
     create_test_highlight,
     device_datetime,
+    plant_highlight,
 )
 
 
@@ -1396,6 +1397,37 @@ class TestHighlightPushWithholding:
         assert result["highlights_withheld"] == 0
         await db_session.refresh(theirs)
         assert theirs.withheld_at is None
+
+    async def test_a_highlight_of_another_book_is_left_alone(
+        self,
+        plugin_client: AsyncClient,
+        db_session: AsyncSession,
+        test_user: models.User,
+        pushed_book: tuple[models.Book, dict[str, int]],
+    ) -> None:
+        """Withholding must not cross books of one user."""
+        other_book = await create_test_book(
+            db_session=db_session, user_id=test_user.id, title="Another Book"
+        )
+        elsewhere = await plant_highlight(db_session, other_book, "In another book")
+
+        result = await push(plugin_client, ids_to_withhold=[elsewhere.id])
+
+        assert result["highlights_withheld"] == 0
+        await db_session.refresh(elsewhere)
+        assert elsewhere.withheld_at is None
+
+    async def test_ids_already_withheld_do_not_stop_the_others(
+        self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
+    ) -> None:
+        """An id the plugin resends rides along with one deleted on the e-reader since."""
+        _, ids = pushed_book
+        await push(plugin_client, ids_to_withhold=[ids["Deleted on the device"]])
+
+        result = await push(plugin_client, ids_to_withhold=list(ids.values()))
+
+        assert result["highlights_withheld"] == 1
+        assert await pulled_texts(plugin_client) == []
 
     async def test_push_without_ids_to_withhold_withholds_nothing(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]

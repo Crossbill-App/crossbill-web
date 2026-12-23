@@ -22,7 +22,7 @@ from tests.conftest import (
     create_test_page_view,
     create_test_reading_session,
 )
-from tests.test_locator_ingest import (
+from tests.minimal_epub import (
     CH1_P1,
     CH1_P4,
     CH1_P4_END,
@@ -31,8 +31,8 @@ from tests.test_locator_ingest import (
     PLACEABLE_START,
     UNPLACEABLE_END,
     UNPLACEABLE_START,
-    page_view,
 )
+from tests.push_helpers import page_view
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1

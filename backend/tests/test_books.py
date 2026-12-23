@@ -23,9 +23,10 @@ from tests.conftest import (
     create_test_reading_session,
     recorded_statements,
 )
-from tests.semantic_helpers import embed_highlight, plant_embedded_highlight
+from tests.minimal_epub import CH1_P1, PLACEABLE_END
+from tests.push_helpers import page_view
+from tests.semantic_helpers import embed_highlight, plant_embedded_highlight, push_highlights
 from tests.test_book_upload import upload
-from tests.test_locator_ingest import CH1_P1, PLACEABLE_END, page_view
 
 # Default user ID used by services (matches conftest default user)
 DEFAULT_USER_ID = 1
@@ -1267,63 +1268,93 @@ class TestRecentBooks:
         db_session: AsyncSession,
         title: str,
         user_id: int,
-        viewed: datetime | None = None,
-        synced: datetime | None = None,
+        last_active: datetime | None = None,
     ) -> models.Book:
-        """Create a book with a chosen pair of activity stamps."""
+        """Create a book last viewed or synced at a chosen time."""
         book = await create_test_book(db_session=db_session, user_id=user_id, title=title)
-        book.last_viewed = viewed
-        book.last_synced = synced
+        book.last_active = last_active
         await db_session.commit()
         return book
 
-    async def test_orders_views_and_syncs_by_the_later_stamp(
-        self, client: AsyncClient, db_session: AsyncSession
+    async def _view(self, client: AsyncClient, book: models.Book) -> None:
+        """Open a book's page, which stamps it as viewed."""
+        response = await client.get(f"/api/v1/books/{book.id}")
+        assert response.status_code == status.HTTP_200_OK
+
+    async def _recent_titles(self, client: AsyncClient, limit: int = 10) -> list[str]:
+        response = await client.get("/api/v1/books/recent", params={"limit": limit})
+        assert response.status_code == status.HTTP_200_OK
+        return [item["title"] for item in response.json()["items"]]
+
+    async def test_orders_views_and_syncs_on_one_timeline(
+        self, client: AsyncClient, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
         """One row: a sync and a view compete on the same timeline."""
-        await self._book(db_session, "Older sync", DEFAULT_USER_ID, synced=STAMPS[0])
-        await self._book(db_session, "Newest view", DEFAULT_USER_ID, viewed=STAMPS[2])
-        await self._book(db_session, "Middle view", DEFAULT_USER_ID, viewed=STAMPS[1])
+        await create_book({"ereader_book_id": "middle", "title": "Synced second"})
+        newest = await create_book({"ereader_book_id": "newest", "title": "Viewed last"})
+        oldest = await create_book({"ereader_book_id": "oldest", "title": "Viewed first"})
 
-        response = await client.get("/api/v1/books/recent")
+        await self._view(client, oldest)
+        await push_highlights(plugin_client, "middle")
+        await self._view(client, newest)
 
-        assert response.status_code == status.HTTP_200_OK
-        titles = [item["title"] for item in response.json()["items"]]
-        assert titles == ["Newest view", "Middle view", "Older sync"]
+        assert await self._recent_titles(client) == ["Viewed last", "Synced second", "Viewed first"]
 
-    async def test_a_book_with_both_stamps_appears_once(
-        self, client: AsyncClient, db_session: AsyncSession
+    async def test_a_book_viewed_then_synced_appears_once_at_its_sync(
+        self, client: AsyncClient, plugin_client: AsyncClient, create_book: CreateBookFunc
     ) -> None:
-        """Viewing and syncing the same book earns it one slot, not two."""
-        await self._book(db_session, "Both", DEFAULT_USER_ID, viewed=STAMPS[0], synced=STAMPS[2])
-        await self._book(db_session, "Other", DEFAULT_USER_ID, viewed=STAMPS[1])
+        both = await create_book({"ereader_book_id": "both", "title": "Both"})
+        other = await create_book({"ereader_book_id": "other", "title": "Other"})
 
-        response = await client.get("/api/v1/books/recent")
+        await self._view(client, both)
+        await self._view(client, other)
+        await push_highlights(plugin_client, "both")
 
-        titles = [item["title"] for item in response.json()["items"]]
-        assert titles == ["Both", "Other"]
+        assert await self._recent_titles(client) == ["Both", "Other"]
+
+    async def test_a_book_synced_then_viewed_appears_once_at_its_view(
+        self, client: AsyncClient, plugin_client: AsyncClient, create_book: CreateBookFunc
+    ) -> None:
+        both = await create_book({"ereader_book_id": "both", "title": "Both"})
+        other = await create_book({"ereader_book_id": "other", "title": "Other"})
+
+        await push_highlights(plugin_client, "both")
+        await self._view(client, other)
+        await self._view(client, both)
+
+        assert await self._recent_titles(client) == ["Both", "Other"]
+
+    async def test_changing_a_books_settings_keeps_its_place(
+        self, client: AsyncClient, create_book: CreateBookFunc
+    ) -> None:
+        """Saving a book for another reason carries its recency along."""
+        older = await create_book({"title": "Older"})
+        newer = await create_book({"title": "Newer"})
+        await self._view(client, older)
+        await self._view(client, newer)
+
+        response = await client.patch(
+            f"/api/v1/books/{older.id}", json={"review_at_session_start": True}
+        )
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert await self._recent_titles(client) == ["Newer", "Older"]
 
     async def test_omits_books_neither_opened_nor_synced(
         self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
         """A book nothing has happened to has nothing to say here."""
-        await self._book(db_session, "Synced", DEFAULT_USER_ID, synced=STAMPS[0])
+        await self._book(db_session, "Active", DEFAULT_USER_ID, last_active=STAMPS[0])
         await self._book(db_session, "Untouched", DEFAULT_USER_ID)
 
-        response = await client.get("/api/v1/books/recent")
-
-        titles = [item["title"] for item in response.json()["items"]]
-        assert titles == ["Synced"]
+        assert await self._recent_titles(client) == ["Active"]
 
     async def test_limit_caps_the_list(self, client: AsyncClient, db_session: AsyncSession) -> None:
         """The carousel asks for a handful, not the whole library."""
         for index, stamp in enumerate(STAMPS):
-            await self._book(db_session, f"Book {index}", DEFAULT_USER_ID, viewed=stamp)
+            await self._book(db_session, f"Book {index}", DEFAULT_USER_ID, last_active=stamp)
 
-        response = await client.get("/api/v1/books/recent?limit=2")
-
-        titles = [item["title"] for item in response.json()["items"]]
-        assert titles == ["Book 2", "Book 1"]
+        assert await self._recent_titles(client, limit=2) == ["Book 2", "Book 1"]
 
     async def test_never_returns_another_users_books(
         self, client: AsyncClient, db_session: AsyncSession
@@ -1333,19 +1364,19 @@ class TestRecentBooks:
         db_session.add(stranger)
         await db_session.commit()
         await db_session.refresh(stranger)
-        await self._book(db_session, "Theirs", stranger.id, synced=STAMPS[2])
-        await self._book(db_session, "Mine", DEFAULT_USER_ID, viewed=STAMPS[0])
+        await self._book(db_session, "Theirs", stranger.id, last_active=STAMPS[2])
+        await self._book(db_session, "Mine", DEFAULT_USER_ID, last_active=STAMPS[0])
 
-        response = await client.get("/api/v1/books/recent")
-
-        titles = [item["title"] for item in response.json()["items"]]
-        assert titles == ["Mine"]
+        assert await self._recent_titles(client) == ["Mine"]
 
     async def test_includes_both_stamps(
         self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
-        """The row carries the timestamps it was ordered by."""
-        await self._book(db_session, "Stamped", DEFAULT_USER_ID, viewed=STAMPS[0], synced=STAMPS[1])
+        """The row carries when the book was last viewed and last synced."""
+        book = await self._book(db_session, "Stamped", DEFAULT_USER_ID, last_active=STAMPS[1])
+        book.last_viewed = STAMPS[0]
+        book.last_synced = STAMPS[1]
+        await db_session.commit()
 
         response = await client.get("/api/v1/books/recent")
 

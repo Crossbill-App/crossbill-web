@@ -6,7 +6,7 @@ authors = [{ name = "User", email = "user@example.com" }]
 readme = "README.md"
 requires-python = ">=3.12,<4.0"
 dependencies = [
-  "fastapi>=0.139.0,<0.168.0",
+  "fastapi>=0.139.0,<0.169.0",
   "uvicorn[standard]>=0.44.0,<0.57.0",
   "sqlalchemy[asyncio]>=2.0.44,<3.0.0",
   "alembic>=1.17.1,<2.0.0",
@@ -124,6 +124,7 @@ ignore = [
   "ANN001",   # Missing type annotation for function argument
   "PLR2004",  # Magic value in comparison
   "PT019",    # Fixture without value injected as parameter
+  "PLR0917",  # pytest passes fixtures by name
   "ASYNC240", # pathlib.Path.read_bytes() in async tests is acceptable
 ]
 "tests/unit/infrastructure/**/*.py" = [
@@ -131,6 +132,7 @@ ignore = [
 ]
 "src/**/routers/*.py" = [
   "B008", # FastAPI Depends() in argument defaults is intentional
+  "PLR0917", # FastAPI passes endpoint parameters by name
 ]
 
 [tool.ruff.format]
@@ -258,6 +260,7 @@ source_modules = [
     "src.application.ai",
     "src.application.analytics",
     "src.application.common",
+    "src.application.identity",
     "src.application.jobs",
     "src.application.learning",
     "src.application.library",

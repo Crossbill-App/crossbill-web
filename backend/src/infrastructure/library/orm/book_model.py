@@ -33,12 +33,11 @@ class Book(Base):
             postgresql_where=text("ereader_book_id IS NOT NULL"),
             sqlite_where=text("ereader_book_id IS NOT NULL"),
         ),
+        Index("ix_books_user_id_last_active", "user_id", "last_active"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
-    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     authors: Mapped[str | None] = mapped_column(String(500), nullable=True)
     isbn: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -64,6 +63,7 @@ class Book(Base):
     last_synced: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
+    last_active: Mapped[dt | None] = mapped_column(DateTime(timezone=True), nullable=True)
     total_characters: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     # The counting rule that last recomputed every offset of the book; see
     # RecomputeBookOffsetsUseCase. NULL requests a recompute.

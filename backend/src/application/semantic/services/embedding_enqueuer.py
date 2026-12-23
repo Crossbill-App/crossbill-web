@@ -74,7 +74,7 @@ class EmbeddingEnqueuer:
 
         try:
             batch = await enqueue_embedding_batch(
-                [(content_type, content_slice) for content_slice in slice_ids(content_ids)],
+                slices=[(content_type, content_slice) for content_slice in slice_ids(content_ids)],
                 user_id=UserId(user_id),
                 reference_id=reference_id,
                 batch_type=JobBatchType.CONTENT_EMBEDDING,

@@ -84,6 +84,7 @@ class RefreshToken(Entity[RefreshTokenId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: RefreshTokenId,
         jti: str,
         user_id: UserId,

@@ -143,6 +143,7 @@ class ChapterDigest(Entity[ChapterDigestId]):
     @classmethod
     def create(
         cls,
+        *,
         chapter_id: ChapterId,
         summary: str,
         keypoints: list[str],
@@ -164,6 +165,7 @@ class ChapterDigest(Entity[ChapterDigestId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: ChapterDigestId,
         chapter_id: ChapterId,
         summary: str,

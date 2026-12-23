@@ -35,6 +35,7 @@ def parse_note_kind(kind: str | None) -> NoteKind | None:
 
 
 async def validate_link_targets(
+    *,
     user_id: UserId,
     allowed_book_ids: set[int],
     chapter_ids: list[int],

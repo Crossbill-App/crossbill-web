@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import and_, delete, insert, inspect, select, update
+from sqlalchemy import ColumnElement, and_, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, raiseload
 
@@ -82,20 +82,42 @@ class HighlightStore:
     async def find_by_content_hashes(
         self, user_id: UserId, book_id: BookId, hashes: Collection[ContentHash]
     ) -> list[Highlight]:
-        """populate_existing, so a row a bulk UPDATE changed earlier in the request is
-        read as it now is."""
         if not hashes:
             return []
+        return await self._lock_in_book(
+            user_id, book_id, HighlightORM.content_hash.in_([h.value for h in hashes])
+        )
 
+    async def find_by_ids_in_book(
+        self, user_id: UserId, book_id: BookId, highlight_ids: Collection[HighlightId]
+    ) -> list[Highlight]:
+        if not highlight_ids:
+            return []
+        return await self._lock_in_book(
+            user_id, book_id, HighlightORM.id.in_([hid.value for hid in highlight_ids])
+        )
+
+    async def _lock_in_book(
+        self, user_id: UserId, book_id: BookId, condition: ColumnElement[bool]
+    ) -> list[Highlight]:
+        """The book's highlights that meet the condition, locked in id order so that two
+        of these reads cannot deadlock each other.
+
+        key_share, so an insert that references a highlight, such as a flashcard's,
+        does not wait for the lock.
+
+        populate_existing, so a row a bulk UPDATE changed earlier in the request is
+        read as it now is."""
         result = await self.db.scalars(
             select(HighlightORM)
             .where(
                 HighlightORM.user_id == user_id.value,
                 HighlightORM.book_id == book_id.value,
-                HighlightORM.content_hash.in_([h.value for h in hashes]),
+                condition,
             )
+            .order_by(HighlightORM.id)
             .options(*_UNLOADED_COLLECTIONS)
-            .with_for_update(),
+            .with_for_update(key_share=True),
             execution_options={"populate_existing": True},
         )
         return [_mapper.to_domain(orm) for orm in result.all()]
@@ -124,29 +146,6 @@ class HighlightStore:
 
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
         return [await _update_highlight(self.db, highlight) for highlight in highlights]
-
-    async def withhold(
-        self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
-    ) -> list[HighlightId]:
-        """One UPDATE ... RETURNING holds the eligibility check, so of two concurrent
-        calls withholding one highlight only the first reports it."""
-        if not highlight_ids:
-            return []
-
-        marked = await self.db.scalars(
-            update(HighlightORM)
-            .where(
-                HighlightORM.id.in_([hid.value for hid in highlight_ids]),
-                HighlightORM.book_id == book_id.value,
-                HighlightORM.user_id == user_id.value,
-                HighlightORM.deleted_at.is_(None),
-                HighlightORM.withheld_at.is_(None),
-            )
-            .values(withheld_at=datetime.now(UTC))
-            .returning(HighlightORM.id)
-            .execution_options(synchronize_session=False)
-        )
-        return [HighlightId(hid) for hid in marked.all()]
 
     async def apply_ereader_edits(self, edits: Sequence[EreaderEdit]) -> None:
         if not edits:
