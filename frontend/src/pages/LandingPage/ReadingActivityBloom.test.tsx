@@ -40,8 +40,11 @@ const visitTheDashboard = async (days: LibraryActivity['days']) => {
 
 const rememberedDay = () => window.localStorage.getItem(lastSeenKey(aUser().id));
 
-/** The grid has been on screen, so its days are remembered as seen. */
-const untilTheGridIsSeen = () => expect.poll(rememberedDay).toBe(daysAgo(0));
+/**
+ * The grid has been on screen, so its days are remembered as seen. That waits on
+ * the page's entrance, which on CI has run past the default second.
+ */
+const untilTheGridIsSeen = () => expect.poll(rememberedDay, { timeout: 5_000 }).toBe(daysAgo(0));
 
 const bloomOf = (screen: Screen, pages: number) =>
   squareOf(screen, pages).element().getAnimations()[0];
