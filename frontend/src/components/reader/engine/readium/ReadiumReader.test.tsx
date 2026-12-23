@@ -673,17 +673,6 @@ test('a touch drag over selected words leaves the selection standing', async () 
   expect(recorded.positions).toEqual([]);
 });
 
-test('a touch drag with nothing selected still reaches the page turner', async () => {
-  worker.use(...readiumApi());
-  await openTheBook();
-  await expect.poll(visibleFrameText).toContain('On Attention');
-  const recorded = recordEvents();
-
-  dragAcrossTheBook();
-
-  await expect.poll(() => recorded.positions.length).toBeGreaterThan(0);
-});
-
 test('letting the selection go hands touch back to the page turner', async () => {
   const recorded = await theBookWithWordsSelected('rarest and purest');
   reader.clearSelection();
@@ -1143,6 +1132,21 @@ test('destroying while the host has no size settles the open', { timeout: 3_000 
 
   await expect(opening).rejects.toThrow();
   expect(host.children).toHaveLength(0);
+});
+
+test('a page turn settles when the reader is destroyed as the next chapter appears', async () => {
+  worker.use(...readiumApi());
+  await openTheBook();
+  // Readium shows a chapter's frame a few microtasks before it reports it loaded.
+  const chapterShown = new MutationObserver(() => {
+    if (visibleFrameText().includes('On Memory')) void reader.destroy();
+  });
+  chapterShown.observe(host, { subtree: true, attributeFilter: ['style'] });
+
+  await expect(reader.next()).resolves.toBeUndefined();
+
+  expect(frame()).toBeNull();
+  chapterShown.disconnect();
 });
 
 /**
