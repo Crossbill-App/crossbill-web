@@ -7,11 +7,19 @@ render a dozen columns. Queries select, join, filter, order and group; they
 never decide anything.
 """
 
+from typing import Any
+
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from src.application.library.queries.book_list import BookWithCountsView, PaginatedBookList
+from src.application.library.queries.book_list import (
+    BookListCriteria,
+    BookSort,
+    BookWithCountsView,
+    PaginatedBookList,
+    SortOrder,
+)
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import ReadingStage
 from src.domain.notes.entities.note import UNCOUNTED_NOTE_KINDS
@@ -90,16 +98,21 @@ class BookListQuery:
         user_id: UserId,
         offset: int,
         limit: int,
-        include_only_with_flashcards: bool,
-        search_text: str | None,
+        criteria: BookListCriteria,
     ) -> PaginatedBookList:
-        """Return a page of the user's books ordered by title, plus the total."""
-        filters = _filters(user_id, include_only_with_flashcards, search_text)
+        """Return a page of the user's books that meet the criteria, plus the total."""
+        filters = _filters(user_id, criteria)
 
         total_stmt = select(func.count(BookORM.id)).where(*filters)
         total = (await self.db.execute(total_stmt)).scalar() or 0
 
-        stmt = _book_rows().where(*filters).order_by(BookORM.title).offset(offset).limit(limit)
+        stmt = (
+            _book_rows()
+            .where(*filters)
+            .order_by(*_ordering(criteria.sort, criteria.order))
+            .offset(offset)
+            .limit(limit)
+        )
         return PaginatedBookList(books=await self._fetch(stmt), total=total)
 
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:
@@ -123,23 +136,45 @@ class BookListQuery:
         )
 
 
-def _filters(
-    user_id: UserId, include_only_with_flashcards: bool, search_text: str | None
-) -> list[ColumnElement[bool]]:
+def _filters(user_id: UserId, criteria: BookListCriteria) -> list[ColumnElement[bool]]:
     """Build the predicates shared by the page query and its total count."""
     filters: list[ColumnElement[bool]] = [BookORM.user_id == user_id.value]
 
-    if search_text:
-        pattern = f"%{escape_like_pattern(search_text)}%"
+    if criteria.search_text:
+        pattern = f"%{escape_like_pattern(criteria.search_text)}%"
         filters.append(
             BookORM.title.ilike(pattern, escape=LIKE_ESCAPE_CHAR)
             | BookORM.authors.ilike(pattern, escape=LIKE_ESCAPE_CHAR)
         )
 
-    if include_only_with_flashcards:
+    if criteria.include_only_with_flashcards:
         filters.append(select(1).where(FlashcardORM.book_id == BookORM.id).exists())
 
+    if criteria.reading_stages:
+        # NULL is never IN a list, so a book with no stage needs its own test.
+        named = [stage.value for stage in criteria.reading_stages if stage is not None]
+        at_stage = BookORM.reading_stage.in_(named)
+        filters.append(
+            or_(at_stage, BookORM.reading_stage.is_(None))
+            if None in criteria.reading_stages
+            else at_stage
+        )
+
     return filters
+
+
+def _ordering(sort: BookSort, order: SortOrder) -> list[ColumnElement[Any]]:
+    """Order by the chosen field, then by title and id so that paging is stable."""
+    title = func.lower(BookORM.title)
+    keys: dict[BookSort, ColumnElement[Any]] = {
+        BookSort.TITLE: title,
+        BookSort.AUTHOR: func.lower(BookORM.authors),
+        BookSort.DATE_ADDED: BookORM.created_at.expression,
+        BookSort.RECENT_ACTIVITY: BookORM.last_active.expression,
+    }
+    key = keys[sort]
+    directed = key.desc() if order is SortOrder.DESC else key.asc()
+    return [directed.nulls_last(), title, BookORM.id.asc()]
 
 
 def _book_view(

@@ -2,7 +2,8 @@
   "libraryPage": {
     "searchPlaceholder": "Search books by title or author...",
     "loadFailed": "Failed to load books. Please try again later.",
-    "noSearchMatches": "No books match your search."
+    "noSearchMatches": "No books match your search.",
+    "noFilterMatches": "No books match your filters."
   },
   "uploadEpubFab": {
     "label": "Upload EPUB",
@@ -12,5 +13,31 @@
     "notEpub": "Only EPUB files can be uploaded.",
     "tooLarge": "That file is over the 50 MB limit.",
     "failed": "Failed to upload the book. Please try again."
+  },
+  "listControls": {
+    "stage": "Reading stage",
+    "stageButton": "Stage",
+    "noStage": "No stage",
+    "sortBy": "Sort by",
+    "sortButton": "Sort by: {{field}}, {{direction}}",
+    "sortButtonText": "{{field}} ({{direction}})",
+    "direction": "Direction",
+    "filterAndSort": "Filter and sort",
+    "sorts": {
+      "title": "Title",
+      "author": "Author",
+      "date_added": "Date added",
+      "recent_activity": "Recent activity"
+    },
+    "directions": {
+      "text": {
+        "asc": "A to Z",
+        "desc": "Z to A"
+      },
+      "date": {
+        "asc": "Oldest first",
+        "desc": "Newest first"
+      }
+    }
   }
 }

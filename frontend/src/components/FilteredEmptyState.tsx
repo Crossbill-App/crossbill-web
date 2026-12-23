@@ -9,7 +9,7 @@ interface FilteredEmptyStateProps {
 }
 
 /**
- * What a book tab says when its search and filters exclude everything, and the
+ * What a list says when its search and filters exclude everything, and the
  * control that undoes them. Without it the only way back is to find and unset
  * each chip, across a sidebar and a drawer.
  */
@@ -20,7 +20,7 @@ export const FilteredEmptyState = ({ message, onClearFilters }: FilteredEmptySta
     <Box sx={{ py: 4, textAlign: 'center' }}>
       <EmptyStateText>{message}</EmptyStateText>
       <Button size="small" onClick={onClearFilters} sx={{ mt: 1 }}>
-        {t('book.common.filteredEmptyState.clearFilters')}
+        {t('components.filteredEmptyState.clearFilters')}
       </Button>
     </Box>
   );

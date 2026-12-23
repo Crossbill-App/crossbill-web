@@ -59,7 +59,11 @@ export const SearchBar = ({
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
         sx={sx}
-        onBlur={handleCommit}
+        onBlur={() => {
+          // Only a changed query: a blur is often a click on the control next
+          // door, and committing the same text again would race its navigation.
+          if (searchInput !== initialValue) handleCommit();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             handleClear();

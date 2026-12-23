@@ -7,12 +7,46 @@ The library list and the recent-books list render the same response schema,
 so they share one DTO and one port with a method each.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Protocol
 
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import ReadingStage
+
+
+class BookSort(StrEnum):
+    """What the library list can be ordered by."""
+
+    TITLE = "title"
+    AUTHOR = "author"
+    DATE_ADDED = "date_added"
+    RECENT_ACTIVITY = "recent_activity"
+
+
+class SortOrder(StrEnum):
+    """Which end of a sort comes first."""
+
+    ASC = "asc"
+    DESC = "desc"
+
+
+@dataclass(frozen=True)
+class BookListCriteria:
+    """Which books the library list keeps, and in what order.
+
+    ``reading_stages`` keeps the books at any of the given stages, where
+    ``None`` stands for a book with no stage set; empty keeps every book.
+    A book without the value it is sorted by comes last in either order.
+    """
+
+    include_only_with_flashcards: bool = False
+    search_text: str | None = None
+    reading_stages: Collection[ReadingStage | None] = ()
+    sort: BookSort = BookSort.TITLE
+    order: SortOrder = SortOrder.ASC
 
 
 @dataclass(frozen=True)
@@ -55,10 +89,9 @@ class BookListQueryProtocol(Protocol):
         user_id: UserId,
         offset: int,
         limit: int,
-        include_only_with_flashcards: bool,
-        search_text: str | None,
+        criteria: BookListCriteria,
     ) -> PaginatedBookList:
-        """Return a page of the user's books ordered by title, plus the total."""
+        """Return a page of the user's books that meet the criteria, plus the total."""
         ...
 
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:

@@ -13,6 +13,8 @@ interface PageHeaderProps {
   search?: ReactNode;
   /** This page's ordering control, if it has one. Usually a `SortToggle`. */
   sort?: ReactNode;
+  /** Filters that need a row of their own, under the search field. */
+  filters?: ReactNode;
   /**
    * What this page is showing, and what to call it — `{ value: 42, unit:
    * 'highlights' }`. One number, never a `shown of total` pair: on a book tab
@@ -42,7 +44,7 @@ interface PageHeaderProps {
  * Render it unconditionally, above any spinner or empty state, so the title
  * never disappears from under the reader while a page loads.
  */
-export const PageHeader = ({ title, search, sort, count, action }: PageHeaderProps) => (
+export const PageHeader = ({ title, search, sort, filters, count, action }: PageHeaderProps) => (
   <>
     <Box
       sx={{
@@ -60,10 +62,12 @@ export const PageHeader = ({ title, search, sort, count, action }: PageHeaderPro
     </Box>
 
     {(search || sort) && (
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: filters ? 1.5 : 3 }}>
         <Box sx={{ flexGrow: 1 }}>{search}</Box>
         {sort}
       </Box>
     )}
+
+    {filters && <Box sx={{ mb: 3 }}>{filters}</Box>}
   </>
 );

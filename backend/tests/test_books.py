@@ -1507,3 +1507,101 @@ class TestBookCounts:
         response = await client.get(f"/api/v1/books/{test_book.id}")
 
         assert response.json()["highlight_count"] == 1
+
+
+class TestLibraryFilterAndSort:
+    """Filtering the library list by reading stage, and ordering it."""
+
+    @pytest.fixture
+    async def library(self, db_session: AsyncSession) -> None:
+        """Four books whose order differs under every sort field."""
+        rows = [
+            ("banana", "Zola", "reading", 3, 1),
+            ("Apple", None, "to_read", 1, None),
+            ("Cherry", "adams", "skimming", 2, 3),
+            ("Damson", "Brontë", None, 4, 2),
+        ]
+        for title, authors, stage, added_day, active_day in rows:
+            book = await create_test_book(
+                db_session=db_session, user_id=DEFAULT_USER_ID, title=title, authors=authors
+            )
+            book.reading_stage = stage
+            book.created_at = datetime(2024, 1, added_day, tzinfo=UTC)
+            if active_day is not None:
+                book.last_active = datetime(2024, 2, active_day, tzinfo=UTC)
+        await db_session.commit()
+
+    async def _titles(self, client: AsyncClient, query: str) -> list[str]:
+        response = await client.get(f"/api/v1/books/?{query}")
+        assert response.status_code == status.HTTP_200_OK
+        return [book["title"] for book in response.json()["items"]]
+
+    @pytest.mark.parametrize(
+        ("query", "titles"),
+        [
+            ("reading_stage=reading", ["banana"]),
+            ("reading_stage=reading&reading_stage=skimming", ["banana", "Cherry"]),
+            ("reading_stage=no_stage", ["Damson"]),
+            ("reading_stage=no_stage&reading_stage=to_read", ["Apple", "Damson"]),
+            ("reading_stage=reading&reading_stage=skimming&search=cherry", ["Cherry"]),
+            ("reading_stage=reflected", []),
+        ],
+    )
+    async def test_filters_by_reading_stage(
+        self, client: AsyncClient, library: None, query: str, titles: list[str]
+    ) -> None:
+        response = await client.get(f"/api/v1/books/?{query}")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert [book["title"] for book in response.json()["items"]] == titles
+        assert response.json()["total"] == len(titles)
+
+    @pytest.mark.parametrize(
+        ("query", "titles"),
+        [
+            ("", ["Apple", "banana", "Cherry", "Damson"]),
+            ("sort=title&order=desc", ["Damson", "Cherry", "banana", "Apple"]),
+            ("sort=author", ["Cherry", "Damson", "banana", "Apple"]),
+            ("sort=author&order=desc", ["banana", "Damson", "Cherry", "Apple"]),
+            ("sort=date_added", ["Apple", "Cherry", "banana", "Damson"]),
+            ("sort=date_added&order=desc", ["Damson", "banana", "Cherry", "Apple"]),
+            ("sort=recent_activity", ["banana", "Damson", "Cherry", "Apple"]),
+            ("sort=recent_activity&order=desc", ["Cherry", "Damson", "banana", "Apple"]),
+        ],
+    )
+    async def test_sorts_with_missing_values_last(
+        self, client: AsyncClient, library: None, query: str, titles: list[str]
+    ) -> None:
+        assert await self._titles(client, query) == titles
+
+    async def test_pages_continue_the_sort_through_ties(
+        self, client: AsyncClient, db_session: AsyncSession
+    ) -> None:
+        for title in ("C", "A", "D", "B"):
+            await create_test_book(
+                db_session=db_session, user_id=DEFAULT_USER_ID, title=title, authors="Same"
+            )
+
+        first = await self._titles(client, "sort=author&order=desc&limit=2")
+        second = await self._titles(client, "sort=author&order=desc&limit=2&offset=2")
+
+        assert first + second == ["A", "B", "C", "D"]
+
+    async def test_no_stage_filter_never_returns_another_users_books(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        other_user: models.User,
+    ) -> None:
+        await create_test_book(db_session=db_session, user_id=other_user.id, title="Not mine")
+
+        titles = await self._titles(client, "reading_stage=no_stage&reading_stage=reading")
+
+        assert titles == [test_book.title]
+
+    @pytest.mark.parametrize("query", ["reading_stage=shelved", "sort=isbn", "order=sideways"])
+    async def test_unknown_values_are_rejected(self, client: AsyncClient, query: str) -> None:
+        response = await client.get(f"/api/v1/books/?{query}")
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

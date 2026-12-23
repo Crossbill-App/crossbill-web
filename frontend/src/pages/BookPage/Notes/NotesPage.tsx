@@ -1,6 +1,7 @@
 import type { GetNotesForBookParams } from '@/api/generated/model';
 import { useGetNotesForBook } from '@/api/generated/notes/notes.ts';
 import { CardList } from '@/components/CardList.tsx';
+import { FilteredEmptyState } from '@/components/FilteredEmptyState.tsx';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { EmbeddingFeature } from '@/components/features/EmbeddingFeature.tsx';
@@ -8,7 +9,6 @@ import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { GlobalSearchField } from '@/components/search/GlobalSearchField.tsx';
 import { useGlobalSearch } from '@/components/search/useGlobalSearch.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
-import { FilteredEmptyState } from '@/pages/BookPage/common/FilteredEmptyState.tsx';
 import { useBookTabFilters } from '@/pages/BookPage/common/useBookTabFilters.ts';
 import { AddIcon } from '@/theme/Icons.tsx';
 import { Alert, Divider, IconButton } from '@mui/material';

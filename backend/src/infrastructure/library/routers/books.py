@@ -19,7 +19,12 @@ from src.application.library.queries.book_details import (
     BookDetailsView,
     ChapterWithHighlightsView,
 )
-from src.application.library.queries.book_list import BookWithCountsView
+from src.application.library.queries.book_list import (
+    BookListCriteria,
+    BookSort,
+    BookWithCountsView,
+    SortOrder,
+)
 from src.application.library.queries.get_book_details_use_case import GetBookDetailsUseCase
 from src.application.library.queries.get_books_with_counts_use_case import (
     GetBooksWithCountsUseCase,
@@ -28,6 +33,7 @@ from src.application.library.queries.get_recent_books_use_case import (
     GetRecentBooksUseCase,
 )
 from src.domain.identity import User
+from src.domain.library.entities.book import ReadingStage
 from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import CollectionResponse, PaginatedResponse
 from src.infrastructure.identity.dependencies import get_current_user
@@ -40,6 +46,7 @@ from src.infrastructure.library.schemas.book_schemas import (
     Book,
     BookReadingStageUpdateRequest,
     BookUpdateRequest,
+    ReadingStageFilter,
 )
 from src.infrastructure.reading.schemas import (
     BookDetails,
@@ -165,9 +172,19 @@ async def get_books(
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of books to return"),
     only_with_flashcards: bool = Query(False, description="Return only books with flashcards"),
     search: str | None = Query(None, description="Search text to filter books by title or author"),
+    reading_stage: list[ReadingStageFilter] = Query(
+        [],
+        description="Return only books at any of these reading stages; "
+        "no_stage matches books with none set",
+    ),
+    sort: BookSort = Query(BookSort.TITLE, description="Field to order the books by"),
+    order: SortOrder = Query(
+        SortOrder.ASC,
+        description="Direction of the order; books without the sorted field come last in both",
+    ),
 ) -> PaginatedResponse[BookWithHighlightCount]:
     """
-    Get all books with their highlight counts, sorted alphabetically by title.
+    Get all books with their highlight counts, sorted alphabetically by title by default.
 
     \f
     Args:
@@ -176,12 +193,26 @@ async def get_books(
         limit: Maximum number of books to return (for pagination)
         only_with_flashcards: Whether to return only books that have flashcards
         search: Optional search text to filter books by title or author
+        reading_stage: Reading stages to keep; empty keeps every book
+        sort: Field to order the books by
+        order: Direction of the order
 
     Returns:
         PaginatedResponse with list of books and pagination info
     """
     page = await use_case.get_books_with_counts(
-        current_user.id.value, offset, limit, only_with_flashcards, search
+        user_id=current_user.id.value,
+        offset=offset,
+        limit=limit,
+        criteria=BookListCriteria(
+            include_only_with_flashcards=only_with_flashcards,
+            search_text=search,
+            reading_stages=[
+                None if stage == "no_stage" else ReadingStage(stage) for stage in reading_stage
+            ],
+            sort=sort,
+            order=order,
+        ),
     )
 
     return PaginatedResponse[BookWithHighlightCount](

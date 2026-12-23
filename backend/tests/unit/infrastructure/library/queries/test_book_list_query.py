@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.library.queries.book_list import BookListCriteria
 from src.domain.common.value_objects.ids import UserId
 from src.infrastructure.library.queries.book_list_query import BookListQuery
 from src.models import Book, Flashcard, User
@@ -65,8 +66,7 @@ async def test_books_are_ordered_by_title_with_zero_counts(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=False,
-        search_text=None,
+        criteria=BookListCriteria(),
     )
 
     assert [(b.title, b.highlight_count, b.flashcard_count) for b in page.books] == [
@@ -85,8 +85,7 @@ async def test_counts_exclude_deleted_highlights(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=False,
-        search_text=None,
+        criteria=BookListCriteria(),
     )
 
     assert [(b.highlight_count, b.flashcard_count) for b in page.books] == [(1, 1)]
@@ -101,8 +100,7 @@ async def test_another_users_books_are_invisible(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=False,
-        search_text=None,
+        criteria=BookListCriteria(),
     )
 
     assert [b.title for b in page.books] == [test_book.title]
@@ -119,8 +117,7 @@ async def test_total_counts_every_match_while_the_page_is_limited(
         user_id=UserId(DEFAULT_USER_ID),
         offset=1,
         limit=1,
-        include_only_with_flashcards=False,
-        search_text=None,
+        criteria=BookListCriteria(),
     )
 
     assert [b.title for b in page.books] == ["B"]
@@ -142,8 +139,7 @@ async def test_search_matches_title_or_author_case_insensitively(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=False,
-        search_text="DUNE",
+        criteria=BookListCriteria(search_text="DUNE"),
     )
 
     assert [b.title for b in page.books] == ["Dune", "Emma"]
@@ -161,8 +157,7 @@ async def test_search_treats_wildcards_as_literal_text(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=False,
-        search_text="0%",
+        criteria=BookListCriteria(search_text="0%"),
     )
 
     assert [b.title for b in page.books] == ["100% Cotton"]
@@ -182,8 +177,7 @@ async def test_flashcard_filter_keeps_only_books_with_flashcards(
         user_id=UserId(DEFAULT_USER_ID),
         offset=0,
         limit=100,
-        include_only_with_flashcards=True,
-        search_text=None,
+        criteria=BookListCriteria(include_only_with_flashcards=True),
     )
 
     assert [b.title for b in page.books] == ["Has cards"]

@@ -4,6 +4,8 @@
  * crossbill API
  * OpenAPI spec version: 0.0.0
  */
+import type { BookSort } from './bookSort.ts';
+import type { SortOrder } from './sortOrder.ts';
 
 export type GetBooksParams = {
   /**
@@ -21,4 +23,12 @@ export type GetBooksParams = {
   only_with_flashcards?: boolean;
   /** Search text to filter books by title or author */
   search?: string | null;
+  /** Return only books at any of these reading stages; no_stage matches books with none set */
+  reading_stage?: (
+    'to_read' | 'skimming' | 'reading' | 'finished' | 'reflected' | 'did_not_finish' | 'no_stage'
+  )[];
+  /** Field to order the books by */
+  sort?: BookSort;
+  /** Direction of the order; books without the sorted field come last in both */
+  order?: SortOrder;
 };
