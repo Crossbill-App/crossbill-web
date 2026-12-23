@@ -34,6 +34,11 @@ updates:
       production-minors:
         dependency-type: "production"
         update-types: ["minor"]
+    # The root TypeScript stays on 6 for typescript-eslint, which refuses 7:
+    # typescript-eslint/typescript-eslint#10940.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # "uv", not "pip": pip edits pyproject.toml but leaves uv.lock stale, and CI
   # then fails on `uv lock --check`.
