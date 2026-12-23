@@ -258,6 +258,7 @@ source_modules = [
     "src.application.ai",
     "src.application.analytics",
     "src.application.common",
+    "src.application.identity",
     "src.application.jobs",
     "src.application.learning",
     "src.application.library",
