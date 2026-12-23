@@ -515,7 +515,6 @@ dependencies = [
 dev = [
     { name = "aiosqlite" },
     { name = "ebooklib" },
-    { name = "httpx" },
     { name = "import-linter" },
     { name = "lxml-stubs" },
     { name = "mutmut" },
@@ -559,7 +558,6 @@ requires-dist = [
 dev = [
     { name = "aiosqlite", specifier = ">=0.22.1" },
     { name = "ebooklib", specifier = ">=0.20,<1.0" },
-    { name = "httpx", specifier = ">=0.28.1" },
     { name = "import-linter", specifier = ">=2.11" },
     { name = "lxml-stubs", specifier = ">=0.5.1" },
     { name = "mutmut", specifier = ">=3.6.0" },

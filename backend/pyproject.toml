@@ -45,7 +45,6 @@ dev = [
   "ebooklib>=0.20,<1.0",
   "pytest>=9.0.3",
   "pytest-asyncio>=1.2.0",
-  "httpx>=0.28.1",
   "pyright>=1.1.398",
   "lxml-stubs>=0.5.1",
   "aiosqlite>=0.22.1",
