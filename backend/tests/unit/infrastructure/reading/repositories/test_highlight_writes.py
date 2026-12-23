@@ -92,6 +92,32 @@ async def test_an_insert_returns_the_stored_highlights_in_the_order_given(
         assert asdict(stored) == asdict(highlight)
 
 
+async def test_an_insert_unless_stored_returns_the_highlight_as_stored(
+    db_session: AsyncSession, store: HighlightStore, test_book: Book
+) -> None:
+    saved = await store.insert_unless_stored(a_highlight(test_book, 1))
+
+    assert saved is not None
+    assert (saved.text, saved.highlight_note) == ("Paragraph 1", "Note 1")
+    db_session.expire_all()
+    stored = await store.find_by_id(saved.id, READER)
+    assert stored is not None
+    assert asdict(stored) == asdict(saved)
+
+
+async def test_an_insert_unless_stored_leaves_the_stored_highlight_of_a_passage_as_it_is(
+    db_session: AsyncSession, store: HighlightStore, highlight: Highlight, test_book: Book
+) -> None:
+    again = replace(a_highlight(test_book, 1), highlight_note="Another note")
+
+    assert await store.insert_unless_stored(again) is None
+
+    db_session.expire_all()
+    stored = await store.find_by_id(highlight.id, READER)
+    assert stored is not None
+    assert asdict(stored) == asdict(highlight)
+
+
 @pytest.fixture
 async def highlight(
     db_session: AsyncSession,
@@ -168,8 +194,10 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     await db_session.commit()
     book_id = BookId(test_book.id)
     third = a_highlight(test_book, 3)
+    fourth = a_highlight(test_book, 4)
 
     await store.insert([third])
+    await store.insert_unless_stored(fourth)
     second.delete()
     first.withhold()
     await store.save_all([first, second])
@@ -180,7 +208,8 @@ async def test_the_store_leaves_every_write_for_its_caller_to_commit(
     await db_session.rollback()
 
     db_session.expire_all()
-    assert await store.find_by_content_hashes(READER, book_id, [third.content_hash]) == []
+    unsaved = [third.content_hash, fourth.content_hash]
+    assert await store.find_by_content_hashes(READER, book_id, unsaved) == []
     for highlight in (first, second):
         stored = await store.find_by_id(highlight.id, READER)
         assert stored is not None

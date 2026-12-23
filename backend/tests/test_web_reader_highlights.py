@@ -18,11 +18,14 @@ from starlette import status
 from src import models
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.common.value_objects import CharacterOffset
+from src.infrastructure.library.repositories.file_repository import FileRepository
 from tests.conftest import (
     chapter_row,
     create_test_book,
     create_test_highlight,
     create_test_highlight_label,
+    plant_highlight,
+    recorded_statements,
     store_epub,
 )
 from tests.fakes import ObservedReadiumBookOpener
@@ -360,6 +363,37 @@ async def test_the_same_passage_marked_twice_stays_one_highlight(
     assert response.status_code == status.HTTP_200_OK, response.text
     assert response.json()["id"] == first["id"]
     assert len(await stored_highlights(db_session, readable_book)) == 1
+
+
+async def test_a_new_highlight_is_looked_for_among_the_stored_ones_once(
+    client: AsyncClient, db_session: AsyncSession, readable_book: models.Book
+) -> None:
+    with recorded_statements(db_session) as statements:
+        await created(client, readable_book)
+
+    lookups = [s for s in statements if "FROM highlights" in s and "content_hash IN" in s]
+    assert len(lookups) == 1
+
+
+async def test_a_passage_stored_while_the_selection_is_placed_is_answered_as_stored(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    readable_book: models.Book,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    get_epub = FileRepository.get_epub
+
+    async def get_epub_after_another_request(self: FileRepository, filename: str) -> bytes:
+        await plant_highlight(db_session, readable_book, CH1_QUOTE)
+        return await get_epub(self, filename)
+
+    monkeypatch.setattr(FileRepository, "get_epub", get_epub_after_another_request)
+
+    response = await post(client, readable_book)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    [row] = await stored_highlights(db_session, readable_book)
+    assert response.json()["id"] == row.id
 
 
 async def test_marking_a_passage_again_brings_back_the_highlight_that_was_deleted(
