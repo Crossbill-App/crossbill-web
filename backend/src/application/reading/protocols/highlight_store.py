@@ -42,6 +42,16 @@ class HighlightStoreProtocol(Protocol):
         """
         ...
 
+    async def find_by_ids_in_book(
+        self, user_id: UserId, book_id: BookId, highlight_ids: Collection[HighlightId]
+    ) -> list[Highlight]:
+        """The book's highlights among these ids in every state, locked until the commit.
+
+        The lock makes two concurrent calls withhold one highlight once. The ids are
+        unverified caller input; those of no highlight in this user's book are left out.
+        """
+        ...
+
     async def insert(self, highlights: Sequence[Highlight]) -> list[Highlight]:
         """Insert new highlights, returned as stored in the order given."""
         ...
@@ -51,16 +61,6 @@ class HighlightStoreProtocol(Protocol):
 
         Raises:
             HighlightNotFoundError: If a highlight's user owns no highlight with its id
-        """
-        ...
-
-    async def withhold(
-        self, highlight_ids: Collection[HighlightId], user_id: UserId, book_id: BookId
-    ) -> list[HighlightId]:
-        """Withhold the given highlights from every e-reader, keeping them on the web.
-
-        The ids are unverified caller input; only the returned ones belonged to this
-        user's book and were neither deleted nor withheld already.
         """
         ...
 

@@ -207,7 +207,12 @@ class HighlightPushUseCase:
             dict.fromkeys(HighlightId(highlight_id) for highlight_id in ids_to_withhold)
         )
 
-        withheld = await self.highlight_store.withhold(unique_ids, user_id, book_id)
+        found = await self.highlight_store.find_by_ids_in_book(user_id, book_id, unique_ids)
+        # An e-reader resends ids already Withheld, and one deleted in Crossbill stays as it is.
+        to_withhold = [highlight for highlight in found if not highlight.is_revivable()]
+        for highlight in to_withhold:
+            highlight.withhold()
+        withheld = await self.highlight_store.save_all(to_withhold)
 
         logger.info(
             "highlights_withheld",
