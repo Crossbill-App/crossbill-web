@@ -8,7 +8,10 @@ export const READING_STAGE_PROGRESSION = [
   'reflected',
 ] as const;
 
-export type ReadingStageValue = (typeof READING_STAGE_PROGRESSION)[number] | 'did_not_finish';
+/** Every stage a book can be at, the abandoned one last. */
+export const READING_STAGES = [...READING_STAGE_PROGRESSION, 'did_not_finish'] as const;
+
+export type ReadingStageValue = (typeof READING_STAGES)[number];
 
 // Getters, so each read resolves the copy in the current language rather than
 // freezing whatever it was when this module loaded.

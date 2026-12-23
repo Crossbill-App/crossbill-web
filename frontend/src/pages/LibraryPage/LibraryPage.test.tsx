@@ -2,12 +2,14 @@ import type { Book } from '@/api/generated/model';
 import { aBookCard, aBookDetails } from '@tests/fixtures/book';
 import { fakeTheClock } from '@tests/harness/fakeClock';
 import { renderApp } from '@tests/harness/renderApp';
+import { atCompactViewport } from '@tests/harness/viewport';
 import { bookApi } from '@tests/msw/bookApi';
+import { aHold } from '@tests/msw/hold';
 import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 const SEARCH_PLACEHOLDER = 'Search books by title or author...';
 
@@ -198,4 +200,204 @@ test('a file that is not an EPUB is rejected without being sent', async () => {
 
   await expect.element(screen.getByRole('alert')).toBeVisible();
   expect(posts).toBe(0);
+});
+
+const SHELF = [
+  aBookCard({
+    id: 1,
+    title: 'Alpha',
+    reading_stage: 'reading',
+    created_at: '2026-01-02T00:00:00Z',
+  }),
+  aBookCard({
+    id: 2,
+    title: 'Beta',
+    reading_stage: 'finished',
+    created_at: '2026-01-03T00:00:00Z',
+  }),
+  aBookCard({ id: 3, title: 'Gamma', reading_stage: null, created_at: '2026-01-01T00:00:00Z' }),
+];
+
+/** Answers the list the way the backend does for the queries these tests make. */
+const aFilterableLibrary = (
+  beforeAnswer: (query: URLSearchParams) => Promise<void> | void = () => {}
+) => [
+  http.get('/api/v1/books/', async ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    await beforeAnswer(query);
+    const stages = query.getAll('reading_stage');
+    const field = query.get('sort') === 'date_added' ? 'created_at' : 'title';
+    const books = SHELF.filter(
+      (book) => stages.length === 0 || stages.includes(book.reading_stage ?? 'no_stage')
+    ).sort((a, b) => a[field].localeCompare(b[field]));
+    if (query.get('order') === 'desc') books.reverse();
+    const offset = Number(query.get('offset'));
+    return HttpResponse.json({
+      items: books.slice(offset),
+      total: books.length,
+      offset,
+      limit: 32,
+    });
+  }),
+  ...libraryApi([]),
+];
+
+// Hidden ones too: an open popover or drawer hides the page behind it from assistive technology.
+const expectTitles = (titles: string[]) =>
+  expect
+    .poll(() =>
+      page
+        .getByRole('heading', { level: 3, includeHidden: true })
+        .elements()
+        .map((heading) => heading.textContent)
+    )
+    .toEqual(titles);
+
+const chooseInSortMenu = async (name: string) => {
+  await userEvent.click(page.getByRole('button', { name: /^Sort by/ }));
+  await userEvent.click(page.getByRole('menuitemradio', { name }));
+};
+
+const openStageOptions = async () => {
+  await userEvent.click(page.getByRole('button', { name: 'Stage' }));
+  return page.getByRole('group', { name: 'Reading stage' });
+};
+
+const openTheLibrary = async () => {
+  const screen = await renderApp({ path: '/library' });
+  await expectTitles(['Alpha', 'Beta', 'Gamma']);
+  return screen;
+};
+
+test('picking stages narrows the library, and dropping one narrows it further', async () => {
+  worker.use(...aFilterableLibrary());
+  const screen = await openTheLibrary();
+
+  const options = await openStageOptions();
+  await userEvent.click(options.getByRole('button', { name: 'Reading' }));
+  await expectTitles(['Alpha']);
+  await userEvent.click(options.getByRole('button', { name: 'No stage' }));
+  await expectTitles(['Alpha', 'Gamma']);
+  await expect.element(screen.getByText('2 books')).toBeVisible();
+
+  await userEvent.click(options.getByRole('button', { name: 'Reading' }));
+  await expectTitles(['Gamma']);
+});
+
+test('a selected stage is dropped from its pill', async () => {
+  worker.use(...aFilterableLibrary());
+  const screen = await renderApp({ path: '/library?stages=["reading","finished"]' });
+  await expectTitles(['Alpha', 'Beta']);
+
+  // The pill takes the key; its cross is decoration to assistive technology.
+  screen.getByRole('button', { name: 'Finished' }).element().focus();
+  await userEvent.keyboard('{Delete}');
+
+  await expectTitles(['Alpha']);
+});
+
+test('a date sort starts with the newest and can be reversed', async () => {
+  worker.use(...aFilterableLibrary());
+  await openTheLibrary();
+
+  await chooseInSortMenu('Date added');
+  await expectTitles(['Beta', 'Alpha', 'Gamma']);
+
+  await chooseInSortMenu('Oldest first');
+  await expectTitles(['Gamma', 'Alpha', 'Beta']);
+});
+
+test('changing the sort goes back to the first page', async () => {
+  worker.use(...aFilterableLibrary());
+  await renderApp({ path: '/library?page=2' });
+
+  await chooseInSortMenu('Z to A');
+
+  await expectTitles(['Gamma', 'Beta', 'Alpha']);
+});
+
+test('clearing filters that match no book keeps the sort', async () => {
+  worker.use(...aFilterableLibrary());
+  const screen = await renderApp({ path: '/library?stages=["skimming"]&sort=date_added' });
+
+  await expect.element(screen.getByRole('status')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+  await expectTitles(['Beta', 'Alpha', 'Gamma']);
+});
+
+test('the books stay on screen while a filter loads', async () => {
+  const answer = aHold();
+  worker.use(
+    ...aFilterableLibrary((query) => (query.has('reading_stage') ? answer.released : undefined))
+  );
+  await openTheLibrary();
+
+  const options = await openStageOptions();
+  await userEvent.click(options.getByRole('button', { name: 'Reading' }));
+
+  await expect.poll(() => window.location.search).toContain('reading');
+  await expectTitles(['Alpha', 'Beta', 'Gamma']);
+  answer.release();
+  await expectTitles(['Alpha']);
+});
+
+test('a phone filters and sorts from one drawer', async () => {
+  await atCompactViewport(async () => {
+    worker.use(...aFilterableLibrary());
+    const screen = await openTheLibrary();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter and sort' }));
+    const options = screen.getByRole('group', { name: 'Reading stage' });
+    await userEvent.click(options.getByRole('button', { name: 'Reading' }));
+    await userEvent.click(options.getByRole('button', { name: 'Finished' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Date added' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
+
+    await expectTitles(['Beta', 'Alpha']);
+  });
+});
+
+test('two stages picked before the page has rendered both count', async () => {
+  worker.use(...aFilterableLibrary());
+  await openTheLibrary();
+  const options = await openStageOptions();
+  const reading = options.getByRole('button', { name: 'Reading' }).element() as HTMLElement;
+  const finished = options.getByRole('button', { name: 'Finished' }).element() as HTMLElement;
+
+  reading.click();
+  finished.click();
+
+  await expectTitles(['Alpha', 'Beta']);
+});
+
+test('a page the list no longer reaches falls back to the last one', async () => {
+  worker.use(...aFilterableLibrary());
+
+  await renderApp({ path: '/library?stages=["reading"]&page=4' });
+
+  await expectTitles(['Alpha']);
+});
+
+test('a book moved to another stage leaves the list filtered by the old one', async () => {
+  const { handlers, state } = bookApi({
+    book: aBookDetails({ id: 1, title: 'Alpha', reading_stage: 'reading' }),
+  });
+  worker.use(
+    http.get('/api/v1/books/', () => {
+      const books = state.book.reading_stage === 'reading' ? [SHELF[0]] : [];
+      return HttpResponse.json({ items: books, total: books.length, offset: 0, limit: 32 });
+    }),
+    ...handlers
+  );
+  const screen = await renderApp({ path: '/library?stages=["reading"]' });
+  await userEvent.click(screen.getByRole('heading', { name: 'Alpha' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Reading' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Did not finish' }));
+  await expect.element(screen.getByRole('button', { name: 'Did not finish' })).toBeVisible();
+
+  // Back to the same filtered list, which is the one still cached.
+  window.history.back();
+  await expect.poll(() => window.location.pathname).toBe('/library');
+  await expect.element(screen.getByRole('status')).toBeVisible();
 });
