@@ -92,5 +92,8 @@
   },
   "commonDialog": {
     "loadError": "This couldn't be loaded."
+  },
+  "filteredEmptyState": {
+    "clearFilters": "Clear filters"
   }
 }

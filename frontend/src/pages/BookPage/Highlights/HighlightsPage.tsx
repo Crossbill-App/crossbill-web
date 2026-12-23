@@ -9,11 +9,11 @@ import type {
 import { useGetTags } from '@/api/generated/tags/tags.ts';
 import { scrollToElementWithHighlight } from '@/components/animations/scrollUtils';
 import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
+import { FilteredEmptyState } from '@/components/FilteredEmptyState.tsx';
 import { SearchBar } from '@/components/inputs/SearchBar.tsx';
 import { PageHeader } from '@/components/layout/PageHeader.tsx';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { useBookPage } from '@/pages/BookPage/BookPageContext';
-import { FilteredEmptyState } from '@/pages/BookPage/common/FilteredEmptyState.tsx';
 import {
   filterChaptersByHighlightDate,
   parseDateSearchParam,

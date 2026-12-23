@@ -36,9 +36,6 @@
       "openSidebar": "Open sidebar",
       "openSidebarActive": "Open sidebar ({{activeCount}} filters active)"
     },
-    "filteredEmptyState": {
-      "clearFilters": "Clear filters"
-    },
     "labelIndicator": {
       "changeColour": "Change highlight colour"
     },
