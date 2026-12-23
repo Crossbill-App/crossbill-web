@@ -54,7 +54,12 @@ export const getCover = (filename: string, signal?: AbortSignal) => {
 };
 
 export const getGetCoverQueryKey = (filename: string) => {
-  return [`/api/v1/covers/${filename}`] as const;
+  const queryKey = [`/api/v1/covers/${filename}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCover>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetCoverQueryOptions = <
@@ -79,7 +84,7 @@ export const getGetCoverQueryOptions = <
     enabled: filename !== null && filename !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
   };
 };
 
@@ -110,7 +115,9 @@ export function useGetCover<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -135,7 +142,9 @@ export function useGetCover<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -152,7 +161,9 @@ export function useGetCover<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -169,11 +180,13 @@ export function useGetCover<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+} {
   const queryOptions = getGetCoverQueryOptions(filename, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -200,7 +213,7 @@ export const getGetCoverSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -225,7 +238,9 @@ export function useGetCoverSuspense<
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -242,7 +257,9 @@ export function useGetCoverSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -259,7 +276,9 @@ export function useGetCoverSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+};
 /**
  * Get a book cover image by filename.
  *
@@ -276,13 +295,15 @@ export function useGetCoverSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCover>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError>;
+} {
   const queryOptions = getGetCoverSuspenseQueryOptions(filename, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCover>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

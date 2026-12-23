@@ -63,7 +63,12 @@ export const getAnalyticsConsent = (signal?: AbortSignal) => {
 };
 
 export const getGetAnalyticsConsentQueryKey = () => {
-  return [`/api/v1/analytics/consent`] as const;
+  const queryKey = [`/api/v1/analytics/consent`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getAnalyticsConsent>>,
+    unknown
+  >;
 };
 
 export const getGetAnalyticsConsentQueryOptions = <
@@ -83,7 +88,7 @@ export const getGetAnalyticsConsentQueryOptions = <
     Awaited<ReturnType<typeof getAnalyticsConsent>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError> };
 };
 
 export type GetAnalyticsConsentQueryResult = NonNullable<
@@ -113,7 +118,9 @@ export function useGetAnalyticsConsent<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -136,7 +143,9 @@ export function useGetAnalyticsConsent<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -151,7 +160,9 @@ export function useGetAnalyticsConsent<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -166,11 +177,13 @@ export function useGetAnalyticsConsent<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+} {
   const queryOptions = getGetAnalyticsConsentQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -196,7 +209,7 @@ export const getGetAnalyticsConsentSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAnalyticsConsent>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -221,7 +234,9 @@ export function useGetAnalyticsConsentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -236,7 +251,9 @@ export function useGetAnalyticsConsentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -251,7 +268,9 @@ export function useGetAnalyticsConsentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+};
 /**
  * Return the User's Analytics Consent; `granted_at` is null until they grant it.
  * @summary Get Analytics Consent
@@ -266,13 +285,15 @@ export function useGetAnalyticsConsentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError>;
+} {
   const queryOptions = getGetAnalyticsConsentSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAnalyticsConsent>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -145,7 +145,12 @@ export const getActiveBookDigestBatch = (bookId: number, signal?: AbortSignal) =
 };
 
 export const getGetActiveBookDigestBatchQueryKey = (bookId: number) => {
-  return [`/api/v1/jobs/books/${bookId}/digests`] as const;
+  const queryKey = [`/api/v1/jobs/books/${bookId}/digests`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetActiveBookDigestBatchQueryOptions = <
@@ -173,7 +178,7 @@ export const getGetActiveBookDigestBatchQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
   };
 };
 
@@ -205,7 +210,9 @@ export function useGetActiveBookDigestBatch<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -229,7 +236,9 @@ export function useGetActiveBookDigestBatch<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -245,7 +254,9 @@ export function useGetActiveBookDigestBatch<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -261,11 +272,13 @@ export function useGetActiveBookDigestBatch<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+} {
   const queryOptions = getGetActiveBookDigestBatchQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -298,7 +311,9 @@ export const getGetActiveBookDigestBatchSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getActiveBookDigestBatch>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -323,7 +338,9 @@ export function useGetActiveBookDigestBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -339,7 +356,9 @@ export function useGetActiveBookDigestBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -355,7 +374,9 @@ export function useGetActiveBookDigestBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+};
 /**
  * Get the active book digest batch for a book, if any.
  * @summary Get Active Book Digest Batch
@@ -371,13 +392,15 @@ export function useGetActiveBookDigestBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError>;
+} {
   const queryOptions = getGetActiveBookDigestBatchSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBookDigestBatch>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -395,7 +418,12 @@ export const getJobBatch = (batchId: number, signal?: AbortSignal) => {
 };
 
 export const getGetJobBatchQueryKey = (batchId: number) => {
-  return [`/api/v1/jobs/batches/${batchId}`] as const;
+  const queryKey = [`/api/v1/jobs/batches/${batchId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getJobBatch>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetJobBatchQueryOptions = <
@@ -420,7 +448,7 @@ export const getGetJobBatchQueryOptions = <
     enabled: batchId !== null && batchId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
   };
 };
 
@@ -448,7 +476,9 @@ export function useGetJobBatch<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -470,7 +500,9 @@ export function useGetJobBatch<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -484,7 +516,9 @@ export function useGetJobBatch<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -498,11 +532,13 @@ export function useGetJobBatch<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+} {
   const queryOptions = getGetJobBatchQueryOptions(batchId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -531,7 +567,7 @@ export const getGetJobBatchSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -553,7 +589,9 @@ export function useGetJobBatchSuspense<
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getJobBatch>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -569,7 +607,9 @@ export function useGetJobBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -585,7 +625,9 @@ export function useGetJobBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+};
 /**
  * Get job batch status.
  * @summary Get Job Batch
@@ -601,13 +643,15 @@ export function useGetJobBatchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError>;
+} {
   const queryOptions = getGetJobBatchSuspenseQueryOptions(batchId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJobBatch>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

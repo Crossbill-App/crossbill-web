@@ -64,7 +64,12 @@ export const getChapterDigest = (chapterId: number, signal?: AbortSignal) => {
 };
 
 export const getGetChapterDigestQueryKey = (chapterId: number) => {
-  return [`/api/v1/chapters/${chapterId}/digest`] as const;
+  const queryKey = [`/api/v1/chapters/${chapterId}/digest`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getChapterDigest>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetChapterDigestQueryOptions = <
@@ -89,7 +94,7 @@ export const getGetChapterDigestQueryOptions = <
     enabled: chapterId !== null && chapterId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
   };
 };
 
@@ -117,7 +122,9 @@ export function useGetChapterDigest<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -139,7 +146,9 @@ export function useGetChapterDigest<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -153,7 +162,9 @@ export function useGetChapterDigest<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -167,11 +178,13 @@ export function useGetChapterDigest<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+} {
   const queryOptions = getGetChapterDigestQueryOptions(chapterId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -200,7 +213,7 @@ export const getGetChapterDigestSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterDigest>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -226,7 +239,9 @@ export function useGetChapterDigestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -242,7 +257,9 @@ export function useGetChapterDigestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -258,7 +275,9 @@ export function useGetChapterDigestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+};
 /**
  * Get a chapter's existing digest.
  * @summary Get Chapter Digest
@@ -274,13 +293,15 @@ export function useGetChapterDigestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError>;
+} {
   const queryOptions = getGetChapterDigestSuspenseQueryOptions(chapterId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterDigest>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -463,7 +484,12 @@ export const getBookDigests = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetBookDigestsQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/digests`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/digests`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookDigests>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookDigestsQueryOptions = <
@@ -488,7 +514,7 @@ export const getGetBookDigestsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
   };
 };
 
@@ -516,7 +542,9 @@ export function useGetBookDigests<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -538,7 +566,9 @@ export function useGetBookDigests<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -552,7 +582,9 @@ export function useGetBookDigests<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -566,11 +598,13 @@ export function useGetBookDigests<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+} {
   const queryOptions = getGetBookDigestsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -599,7 +633,7 @@ export const getGetBookDigestsSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookDigests>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -625,7 +659,9 @@ export function useGetBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -641,7 +677,9 @@ export function useGetBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -657,7 +695,9 @@ export function useGetBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+};
 /**
  * Get the digest of every chapter in a book.
  * @summary Get Book Digests
@@ -673,13 +713,15 @@ export function useGetBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError>;
+} {
   const queryOptions = getGetBookDigestsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookDigests>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

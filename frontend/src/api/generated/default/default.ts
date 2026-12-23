@@ -54,7 +54,8 @@ export const health = (signal?: AbortSignal) => {
 };
 
 export const getHealthQueryKey = () => {
-  return [`/health`] as const;
+  const queryKey = [`/health`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof health>>, unknown>;
 };
 
 export const getHealthQueryOptions = <
@@ -73,7 +74,7 @@ export const getHealthQueryOptions = <
     Awaited<ReturnType<typeof health>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> };
 };
 
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<typeof health>>>;
@@ -99,7 +100,9 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -120,7 +123,9 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -131,7 +136,9 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -142,11 +149,13 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
 export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = unknown>(
   options?: { query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>> },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+} {
   const queryOptions = getHealthQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -169,7 +178,7 @@ export const getHealthSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -190,7 +199,9 @@ export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TE
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -203,7 +214,9 @@ export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TE
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -216,7 +229,9 @@ export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TE
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+};
 /**
  * Health check endpoint. Exempt from rate limit so probes never trip it.
  *
@@ -229,13 +244,15 @@ export function useHealthSuspense<TData = Awaited<ReturnType<typeof health>>, TE
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof health>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError>;
+} {
   const queryOptions = getHealthSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof health>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -249,7 +266,8 @@ export const apiRoot = (signal?: AbortSignal) => {
 };
 
 export const getApiRootQueryKey = () => {
-  return [`/api/v1/`] as const;
+  const queryKey = [`/api/v1/`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof apiRoot>>, unknown>;
 };
 
 export const getApiRootQueryOptions = <
@@ -269,7 +287,7 @@ export const getApiRootQueryOptions = <
     Awaited<ReturnType<typeof apiRoot>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError> };
 };
 
 export type ApiRootQueryResult = NonNullable<Awaited<ReturnType<typeof apiRoot>>>;
@@ -292,7 +310,9 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -310,7 +330,9 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -320,7 +342,9 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -330,11 +354,13 @@ export function useApiRoot<TData = Awaited<ReturnType<typeof apiRoot>>, TError =
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+} {
   const queryOptions = getApiRootQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -358,7 +384,7 @@ export const getApiRootSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -376,7 +402,9 @@ export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, 
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -386,7 +414,9 @@ export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, 
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -396,7 +426,9 @@ export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, 
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+};
 /**
  * API root endpoint.
  * @summary Api Root
@@ -406,13 +438,15 @@ export function useApiRootSuspense<TData = Awaited<ReturnType<typeof apiRoot>>, 
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof apiRoot>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError>;
+} {
   const queryOptions = getApiRootSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof apiRoot>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

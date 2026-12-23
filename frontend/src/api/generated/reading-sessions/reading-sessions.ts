@@ -162,7 +162,15 @@ export const getGetBookReadingSessionsQueryKey = (
   bookId: number,
   params?: GetBookReadingSessionsParams
 ) => {
-  return [`/api/v1/books/${bookId}/reading_sessions`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/books/${bookId}/reading_sessions`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookReadingSessions>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookReadingSessionsQueryOptions = <
@@ -190,7 +198,7 @@ export const getGetBookReadingSessionsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookReadingSessions>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
   };
 };
 
@@ -225,7 +233,9 @@ export function useGetBookReadingSessions<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -252,7 +262,9 @@ export function useGetBookReadingSessions<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -271,7 +283,9 @@ export function useGetBookReadingSessions<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -290,11 +304,13 @@ export function useGetBookReadingSessions<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+} {
   const queryOptions = getGetBookReadingSessionsQueryOptions(bookId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -327,7 +343,9 @@ export const getGetBookReadingSessionsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getBookReadingSessions>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -355,7 +373,9 @@ export function useGetBookReadingSessionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -374,7 +394,9 @@ export function useGetBookReadingSessionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -393,7 +415,9 @@ export function useGetBookReadingSessionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+};
 /**
  * Get Reading Sessions for a specific book.
  *
@@ -412,13 +436,15 @@ export function useGetBookReadingSessionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError>;
+} {
   const queryOptions = getGetBookReadingSessionsSuspenseQueryOptions(bookId, params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReadingSessions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

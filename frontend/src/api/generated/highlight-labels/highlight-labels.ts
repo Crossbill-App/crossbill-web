@@ -69,7 +69,12 @@ export const getBookHighlightLabels = (bookId: number, signal?: AbortSignal) => 
 };
 
 export const getGetBookHighlightLabelsQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/highlight-labels`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/highlight-labels`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookHighlightLabels>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookHighlightLabelsQueryOptions = <
@@ -96,7 +101,7 @@ export const getGetBookHighlightLabelsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLabels>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
   };
 };
 
@@ -131,7 +136,9 @@ export function useGetBookHighlightLabels<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -158,7 +165,9 @@ export function useGetBookHighlightLabels<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -177,7 +186,9 @@ export function useGetBookHighlightLabels<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -196,11 +207,13 @@ export function useGetBookHighlightLabels<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+} {
   const queryOptions = getGetBookHighlightLabelsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -232,7 +245,9 @@ export const getGetBookHighlightLabelsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getBookHighlightLabels>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -260,7 +275,9 @@ export function useGetBookHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -279,7 +296,9 @@ export function useGetBookHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -298,7 +317,9 @@ export function useGetBookHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+};
 /**
  * List the colours the book's highlights are drawn in.
  *
@@ -317,13 +338,15 @@ export function useGetBookHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError>;
+} {
   const queryOptions = getGetBookHighlightLabelsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLabels>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -516,7 +539,12 @@ export const getGlobalHighlightLabels = (signal?: AbortSignal) => {
 };
 
 export const getGetGlobalHighlightLabelsQueryKey = () => {
-  return [`/api/v1/highlight-labels`] as const;
+  const queryKey = [`/api/v1/highlight-labels`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
+    unknown
+  >;
 };
 
 export const getGetGlobalHighlightLabelsQueryOptions = <
@@ -539,7 +567,7 @@ export const getGetGlobalHighlightLabelsQueryOptions = <
     Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError> };
 };
 
 export type GetGlobalHighlightLabelsQueryResult = NonNullable<
@@ -569,7 +597,9 @@ export function useGetGlobalHighlightLabels<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -592,7 +622,9 @@ export function useGetGlobalHighlightLabels<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -607,7 +639,9 @@ export function useGetGlobalHighlightLabels<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -622,11 +656,13 @@ export function useGetGlobalHighlightLabels<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+} {
   const queryOptions = getGetGlobalHighlightLabelsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -656,7 +692,9 @@ export const getGetGlobalHighlightLabelsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getGlobalHighlightLabels>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -680,7 +718,9 @@ export function useGetGlobalHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -695,7 +735,9 @@ export function useGetGlobalHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -710,7 +752,9 @@ export function useGetGlobalHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+};
 /**
  * List the labelable colours, each with the global label given to it, if any.
  * @summary Get Global Highlight Labels
@@ -725,13 +769,15 @@ export function useGetGlobalHighlightLabelsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError>;
+} {
   const queryOptions = getGetGlobalHighlightLabelsSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGlobalHighlightLabels>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

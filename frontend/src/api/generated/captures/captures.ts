@@ -64,7 +64,12 @@ export const getRecentCaptures = (params?: GetRecentCapturesParams, signal?: Abo
 };
 
 export const getGetRecentCapturesQueryKey = (params?: GetRecentCapturesParams) => {
-  return [`/api/v1/captures/recent`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/captures/recent`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getRecentCaptures>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetRecentCapturesQueryOptions = <
@@ -87,7 +92,7 @@ export const getGetRecentCapturesQueryOptions = <
     Awaited<ReturnType<typeof getRecentCaptures>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError> };
 };
 
 export type GetRecentCapturesQueryResult = NonNullable<
@@ -120,7 +125,9 @@ export function useGetRecentCaptures<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -146,7 +153,9 @@ export function useGetRecentCaptures<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -164,7 +173,9 @@ export function useGetRecentCaptures<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -182,11 +193,13 @@ export function useGetRecentCaptures<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+} {
   const queryOptions = getGetRecentCapturesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -215,7 +228,7 @@ export const getGetRecentCapturesSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRecentCaptures>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -245,7 +258,9 @@ export function useGetRecentCapturesSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -265,7 +280,9 @@ export function useGetRecentCapturesSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -285,7 +302,9 @@ export function useGetRecentCapturesSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+};
 /**
  * Get the reader's most recent highlights and notes, newest first.
  *
@@ -305,13 +324,15 @@ export function useGetRecentCapturesSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError>;
+} {
   const queryOptions = getGetRecentCapturesSuspenseQueryOptions(params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecentCaptures>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

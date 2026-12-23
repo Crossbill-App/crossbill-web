@@ -62,7 +62,12 @@ export const getBookReflection = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetBookReflectionQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/reflection`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/reflection`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookReflection>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookReflectionQueryOptions = <
@@ -87,7 +92,7 @@ export const getGetBookReflectionQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookReflection>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
   };
 };
 
@@ -114,7 +119,9 @@ export function useGetBookReflection<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -133,7 +140,9 @@ export function useGetBookReflection<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -144,7 +153,9 @@ export function useGetBookReflection<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookReflection>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflection<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -155,11 +166,13 @@ export function useGetBookReflection<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookReflection>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+} {
   const queryOptions = getGetBookReflectionQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -188,7 +201,7 @@ export const getGetBookReflectionSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookReflection>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -211,7 +224,9 @@ export function useGetBookReflectionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -224,7 +239,9 @@ export function useGetBookReflectionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -237,7 +254,9 @@ export function useGetBookReflectionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+};
 /** @summary Get Book Reflection */
 export function useGetBookReflectionSuspense<
   TData = Awaited<ReturnType<typeof getBookReflection>>,
@@ -250,13 +269,15 @@ export function useGetBookReflectionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError>;
+} {
   const queryOptions = getGetBookReflectionSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookReflection>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

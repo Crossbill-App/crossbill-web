@@ -1,5 +1,5 @@
 import { getGetBookDetailsQueryKey } from '@/api/generated/books/books.ts';
-import { TagInBook } from '@/api/generated/model';
+import { BookDetails, TagInBook } from '@/api/generated/model';
 import {
   UpdateTagMutationVariables,
   useCreateOrUpdateTagGroup,
@@ -20,14 +20,14 @@ export const useTagMutations = (bookId: number) => {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const replaceBookTag = (tagId: number, update: (tag: TagInBook) => TagInBook) => {
-    queryClient.setQueryData(getGetBookDetailsQueryKey(bookId), (old: unknown) => {
-      if (!old || typeof old !== 'object') return old;
-      const bookData = old as { tags: TagInBook[] };
-      return {
-        ...bookData,
-        tags: bookData.tags.map((tag) => (tag.id === tagId ? update(tag) : tag)),
-      };
-    });
+    queryClient.setQueryData(
+      getGetBookDetailsQueryKey(bookId),
+      (old) =>
+        old && {
+          ...old,
+          tags: old.tags.map((tag) => (tag.id === tagId ? update(tag) : tag)),
+        }
+    );
   };
 
   const updateTagMutation = useUpdateTag({
@@ -49,7 +49,7 @@ export const useTagMutations = (bookId: number) => {
       onError: (
         error: unknown,
         _variables: unknown,
-        context: { previousBook: unknown } | undefined
+        context: { previousBook: BookDetails | undefined } | undefined
       ) => {
         if (context?.previousBook) {
           queryClient.setQueryData(getGetBookDetailsQueryKey(bookId), context.previousBook);

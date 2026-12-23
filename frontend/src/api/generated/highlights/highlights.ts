@@ -189,7 +189,12 @@ export const getSearchBookHighlightsQueryKey = (
   bookId: number,
   params?: SearchBookHighlightsParams
 ) => {
-  return [`/api/v1/books/${bookId}/highlights`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/books/${bookId}/highlights`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchBookHighlights>>,
+    HTTPValidationError
+  >;
 };
 
 export const getSearchBookHighlightsQueryOptions = <
@@ -217,7 +222,7 @@ export const getSearchBookHighlightsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
   };
 };
 
@@ -253,7 +258,9 @@ export function useSearchBookHighlights<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -281,7 +288,9 @@ export function useSearchBookHighlights<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -301,7 +310,9 @@ export function useSearchBookHighlights<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -321,11 +332,13 @@ export function useSearchBookHighlights<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+} {
   const queryOptions = getSearchBookHighlightsQueryOptions(bookId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -355,7 +368,7 @@ export const getSearchBookHighlightsSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof searchBookHighlights>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -385,7 +398,9 @@ export function useSearchBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -405,7 +420,9 @@ export function useSearchBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -425,7 +442,9 @@ export function useSearchBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+};
 /**
  * Search for highlights in book using full-text search.
  *
@@ -445,13 +464,15 @@ export function useSearchBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError>;
+} {
   const queryOptions = getSearchBookHighlightsSuspenseQueryOptions(bookId, params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchBookHighlights>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -781,7 +802,12 @@ export const getBookHighlightLocators = (bookId: number, signal?: AbortSignal) =
 };
 
 export const getGetBookHighlightLocatorsQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/highlight-locators`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/highlight-locators`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookHighlightLocators>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetBookHighlightLocatorsQueryOptions = <
@@ -809,7 +835,7 @@ export const getGetBookHighlightLocatorsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookHighlightLocators>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
   };
 };
 
@@ -849,7 +875,9 @@ export function useGetBookHighlightLocators<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -881,7 +909,9 @@ export function useGetBookHighlightLocators<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -905,7 +935,9 @@ export function useGetBookHighlightLocators<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -929,11 +961,13 @@ export function useGetBookHighlightLocators<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+} {
   const queryOptions = getGetBookHighlightLocatorsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -966,7 +1000,9 @@ export const getGetBookHighlightLocatorsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getBookHighlightLocators>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -999,7 +1035,9 @@ export function useGetBookHighlightLocatorsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -1023,7 +1061,9 @@ export function useGetBookHighlightLocatorsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -1047,7 +1087,9 @@ export function useGetBookHighlightLocatorsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+};
 /**
  * Get where every one of a book's live highlights is in its EPUB.
  *
@@ -1071,13 +1113,15 @@ export function useGetBookHighlightLocatorsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError>;
+} {
   const queryOptions = getGetBookHighlightLocatorsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookHighlightLocators>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1101,7 +1145,12 @@ export const getHighlightLocator = (highlightId: number, signal?: AbortSignal) =
 };
 
 export const getGetHighlightLocatorQueryKey = (highlightId: number) => {
-  return [`/api/v1/highlights/${highlightId}/locator`] as const;
+  const queryKey = [`/api/v1/highlights/${highlightId}/locator`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getHighlightLocator>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetHighlightLocatorQueryOptions = <
@@ -1128,7 +1177,7 @@ export const getGetHighlightLocatorQueryOptions = <
     enabled: highlightId !== null && highlightId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
   };
 };
 
@@ -1166,7 +1215,9 @@ export function useGetHighlightLocator<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1196,7 +1247,9 @@ export function useGetHighlightLocator<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1218,7 +1271,9 @@ export function useGetHighlightLocator<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1240,11 +1295,13 @@ export function useGetHighlightLocator<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+} {
   const queryOptions = getGetHighlightLocatorQueryOptions(highlightId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -1273,7 +1330,7 @@ export const getGetHighlightLocatorSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHighlightLocator>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -1305,7 +1362,9 @@ export function useGetHighlightLocatorSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1327,7 +1386,9 @@ export function useGetHighlightLocatorSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1349,7 +1410,9 @@ export function useGetHighlightLocatorSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+};
 /**
  * Get where one highlight is in its book's EPUB, for opening the reader at it.
  *
@@ -1371,13 +1434,15 @@ export function useGetHighlightLocatorSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError>;
+} {
   const queryOptions = getGetHighlightLocatorSuspenseQueryOptions(highlightId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHighlightLocator>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

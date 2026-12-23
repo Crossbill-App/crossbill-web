@@ -54,7 +54,8 @@ export const getAppSettings = (signal?: AbortSignal) => {
 };
 
 export const getGetAppSettingsQueryKey = () => {
-  return [`/api/v1/settings`] as const;
+  const queryKey = [`/api/v1/settings`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAppSettings>>, unknown>;
 };
 
 export const getGetAppSettingsQueryOptions = <
@@ -74,7 +75,7 @@ export const getGetAppSettingsQueryOptions = <
     Awaited<ReturnType<typeof getAppSettings>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError> };
 };
 
 export type GetAppSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAppSettings>>>;
@@ -103,7 +104,9 @@ export function useGetAppSettings<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -127,7 +130,9 @@ export function useGetAppSettings<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -143,7 +148,9 @@ export function useGetAppSettings<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppSettings>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -159,11 +166,13 @@ export function useGetAppSettings<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppSettings>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+} {
   const queryOptions = getGetAppSettingsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -189,7 +198,7 @@ export const getGetAppSettingsSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAppSettings>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -217,7 +226,9 @@ export function useGetAppSettingsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -235,7 +246,9 @@ export function useGetAppSettingsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -253,7 +266,9 @@ export function useGetAppSettingsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+};
 /**
  * Get public application settings.
  *
@@ -271,13 +286,15 @@ export function useGetAppSettingsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError>;
+} {
   const queryOptions = getGetAppSettingsSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAppSettings>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

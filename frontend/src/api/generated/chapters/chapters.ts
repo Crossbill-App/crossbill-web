@@ -55,7 +55,12 @@ export const getChapterContent = (chapterId: number, signal?: AbortSignal) => {
 };
 
 export const getGetChapterContentQueryKey = (chapterId: number) => {
-  return [`/api/v1/chapters/${chapterId}/content`] as const;
+  const queryKey = [`/api/v1/chapters/${chapterId}/content`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getChapterContent>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetChapterContentQueryOptions = <
@@ -80,7 +85,7 @@ export const getGetChapterContentQueryOptions = <
     enabled: chapterId !== null && chapterId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
   };
 };
 
@@ -110,7 +115,9 @@ export function useGetChapterContent<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -132,7 +139,9 @@ export function useGetChapterContent<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -146,7 +155,9 @@ export function useGetChapterContent<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -160,11 +171,13 @@ export function useGetChapterContent<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+} {
   const queryOptions = getGetChapterContentQueryOptions(chapterId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -193,7 +206,7 @@ export const getGetChapterContentSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getChapterContent>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -219,7 +232,9 @@ export function useGetChapterContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -235,7 +250,9 @@ export function useGetChapterContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -251,7 +268,9 @@ export function useGetChapterContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content
@@ -267,13 +286,15 @@ export function useGetChapterContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError>;
+} {
   const queryOptions = getGetChapterContentSuspenseQueryOptions(chapterId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getChapterContent>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

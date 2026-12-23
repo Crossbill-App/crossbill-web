@@ -154,7 +154,12 @@ export const getBookmarks = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetBookmarksQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/bookmarks`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/bookmarks`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookmarks>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookmarksQueryOptions = <
@@ -179,7 +184,7 @@ export const getGetBookmarksQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
   };
 };
 
@@ -209,7 +214,9 @@ export function useGetBookmarks<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -233,7 +240,9 @@ export function useGetBookmarks<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -249,7 +258,9 @@ export function useGetBookmarks<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -265,11 +276,13 @@ export function useGetBookmarks<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+} {
   const queryOptions = getGetBookmarksQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -298,7 +311,7 @@ export const getGetBookmarksSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookmarks>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -324,7 +337,9 @@ export function useGetBookmarksSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -342,7 +357,9 @@ export function useGetBookmarksSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -360,7 +377,9 @@ export function useGetBookmarksSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+};
 /**
  * Get all bookmarks for a book.
  *
@@ -378,13 +397,15 @@ export function useGetBookmarksSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError>;
+} {
   const queryOptions = getGetBookmarksSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookmarks>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
