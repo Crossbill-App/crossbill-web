@@ -91,11 +91,6 @@ RESOURCE_CACHE_CONTROL = "private"
 # scripts, no forms and no top-level navigation.
 RESOURCE_CONTENT_SECURITY_POLICY = "sandbox"
 
-# A plain `type/subtype`, no parameters, and deliberately narrower than RFC 9110
-# §8.3.1's `token` -- which an EPUB's package document has no use for.
-_MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*")
-FALLBACK_MEDIA_TYPE = "application/octet-stream"
-
 # An entity-tag as RFC 9110 §8.8.3 spells one: an optionally `W/`-prefixed
 # quoted string, whose content is any visible character but the quote itself.
 # The comparison for a GET is weak, so the prefix is read and discarded.
@@ -405,8 +400,9 @@ async def get_readium_resource(
     # Content-Type is a raw header rather than `media_type`, which would append
     # `; charset=utf-8` to every `text/*` type. The bytes go out unchanged and an
     # EPUB's documents declare their own encoding.
-    content_type = _servable_media_type(resource.media_type)
-    return Response(content=resource.content, headers=headers | {"Content-Type": content_type})
+    return Response(
+        content=resource.content, headers=headers | {"Content-Type": resource.media_type}
+    )
 
 
 def _known_versions(if_none_match: str | None) -> frozenset[str] | None:
@@ -428,15 +424,6 @@ def _known_versions(if_none_match: str | None) -> frozenset[str] | None:
         return None
     parsed = (_ENTITY_TAG.fullmatch(tag.strip()) for tag in if_none_match.split(","))
     return frozenset(tag.group("version") for tag in parsed if tag is not None)
-
-
-def _servable_media_type(declared: str) -> str:
-    """Keep a package document's media type out of the response unless it is one.
-
-    The value is copied from a file the user uploaded: one carrying a newline
-    would smuggle a second header, one outside Latin-1 would fail to encode.
-    """
-    return declared if _MEDIA_TYPE.fullmatch(declared) else FALLBACK_MEDIA_TYPE
 
 
 def _self_href(request: Request) -> str:

@@ -13,11 +13,13 @@ from urllib.parse import quote
 from lxml import etree
 
 from src.application.web_reader.publications import (
+    FALLBACK_MEDIA_TYPE,
     ParsedPublication,
     PublicationLayout,
     PublicationMetadata,
     PublicationResource,
     epub_content_hash,
+    plain_media_type,
 )
 from src.domain.library.exceptions import InvalidEpubError
 from src.infrastructure.common.memory import trims_memory
@@ -47,7 +49,6 @@ _LAYOUT_BY_ITEMREF_PROPERTY = {
     "rendition:layout-reflowable": PublicationLayout.REFLOWABLE,
 }
 
-_FALLBACK_MEDIA_TYPE = "application/octet-stream"
 # Publishers write this one often enough that every reader corrects it.
 _MEDIA_TYPE_CORRECTIONS = {"image/jpg": "image/jpeg"}
 
@@ -152,8 +153,9 @@ def _spine_layouts(
 
 def _media_type(declared: str | None, file_name: str) -> str:
     if declared:
-        return _MEDIA_TYPE_CORRECTIONS.get(declared, declared)
-    return mimetypes.guess_type(file_name.lower())[0] or _FALLBACK_MEDIA_TYPE
+        media_type = plain_media_type(declared)
+        return _MEDIA_TYPE_CORRECTIONS.get(media_type, media_type)
+    return plain_media_type(mimetypes.guess_type(file_name.lower())[0] or FALLBACK_MEDIA_TYPE)
 
 
 def _resources(

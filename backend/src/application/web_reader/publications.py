@@ -15,10 +15,34 @@ renders these values as a manifest.
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 
 from src.application.library.parsed_epub import TocEntry
+
+FALLBACK_MEDIA_TYPE = "application/octet-stream"
+
+# A plain `type/subtype`, deliberately narrower than RFC 9110 §8.3.1's `token`.
+_MEDIA_TYPE = re.compile(r"[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*")
+
+# Every JavaScript MIME type a browser runs a `<script src>` under has one of these.
+_SCRIPT_SUBTYPE = re.compile(r"(java|ecma|live|j)script")
+
+
+def plain_media_type(declared: str) -> str:
+    """The lower-case ``type/subtype`` of a media type a package document declares.
+
+    The manifest and the resource's ``Content-Type`` must both say this one value:
+    the Web Reader decides by it whether a document is markup to sanitize. A value
+    that is no media type becomes ``application/octet-stream``, since it comes from
+    a file the user uploaded and ends up in a header. So does a script's: served as
+    one from the app's own origin, it would satisfy ``script-src 'self'``.
+    """
+    essence = declared.partition(";")[0].strip().lower()
+    if not _MEDIA_TYPE.fullmatch(essence) or _SCRIPT_SUBTYPE.search(essence):
+        return FALLBACK_MEDIA_TYPE
+    return essence
 
 
 def epub_content_hash(content: bytes) -> str:
@@ -68,7 +92,8 @@ class PublicationResource:
     Attributes:
         href: The file's path inside the EPUB container, relative to the
             container root and percent-encoded.
-        media_type: The media type the package document declares for it.
+        media_type: The media type the package document declares for it, as
+            ``plain_media_type`` reduces it.
         size: The uncompressed size the archive declares for the member, in
             bytes. The position list is computed from it.
         layout: The Readium layout, for reading-order items that state one.

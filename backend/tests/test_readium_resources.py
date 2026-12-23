@@ -14,6 +14,7 @@ publication, and the endpoint must not serve them.
 """
 
 import zipfile
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 
@@ -42,6 +43,7 @@ CHAPTER_1 = "EPUB/text/chapter%201.xhtml"
 CHAPTER_AANI = "EPUB/text/luku-%C3%A4%C3%A4ni.xhtml"
 STYLESHEET = "EPUB/styles/main.css"
 COVER_ART = "EPUB/images/cover%20art.png"
+XHTML = "application/xhtml+xml"
 
 
 def resource_url(book_id: int, href: str) -> str:
@@ -335,14 +337,7 @@ class TestOnlyPublicationFilesAreReachable:
             db_session,
             test_book,
             storage_dir,
-            build_epub(
-                manifest_items=(
-                    '<item id="c1" href="c1.xhtml" media-type="text/html&#10;Set-Cookie: pwned=1"/>'
-                ),
-                spine='<itemref idref="c1"/>',
-                nav_links='<li><a href="c1.xhtml">One</a></li>',
-                files=("c1.xhtml",),
-            ),
+            one_chapter_epub(media_type="text/html&#10;Set-Cookie: pwned=1"),
         )
 
         response = await client.get(resource_url(test_book.id, "c1.xhtml"))
@@ -350,15 +345,75 @@ class TestOnlyPublicationFilesAreReachable:
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.headers["content-type"] == "application/octet-stream"
 
+    async def test_a_declared_media_type_with_parameters_is_served_as_the_manifest_states_it(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        storage_dir: Path,
+    ) -> None:
+        """Should give one plain media type in both places the Web Reader meets it."""
+        content = one_chapter_epub(media_type="Application/XHTML+XML; charset=utf-8")
+        await store_indexed_epub(db_session, test_book, storage_dir, content)
 
-def one_chapter_epub(toc_title: str) -> bytes:
+        assert await chapter_media_types(client, test_book.id) == (XHTML, XHTML)
+
+    async def test_an_index_stored_with_media_type_parameters_is_served_without_them(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        storage_dir: Path,
+    ) -> None:
+        """Should cover a book whose index was stored before media types were reduced."""
+        content = one_chapter_epub()
+        await store_epub(db_session, test_book, storage_dir, content, "book.epub")
+        publication = parse_publication(content)
+        chapter = replace(publication.reading_order[0], media_type=f"{XHTML}; charset=utf-8")
+        await store_publication(
+            db_session, test_book, replace(publication, reading_order=(chapter,)), "book.epub"
+        )
+
+        assert await chapter_media_types(client, test_book.id) == (XHTML, XHTML)
+
+    @pytest.mark.parametrize(
+        "media_type", ["text/javascript", "application/ecmascript", "text/JavaScript1.5"]
+    )
+    async def test_a_books_script_is_not_served_as_one(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        storage_dir: Path,
+        media_type: str,
+    ) -> None:
+        """Should leave a browser no script to run from the app's own origin."""
+        content = one_chapter_epub(media_type=media_type)
+        await store_indexed_epub(db_session, test_book, storage_dir, content)
+
+        response = await client.get(resource_url(test_book.id, "c1.xhtml"))
+
+        assert response.headers["content-type"] == "application/octet-stream"
+        assert response.headers["x-content-type-options"] == "nosniff"
+
+
+async def chapter_media_types(client: AsyncClient, book_id: int) -> tuple[str, str]:
+    """The media type of ``c1.xhtml`` in the manifest, and the one it is served under."""
+    return next(
+        (link["type"], response.headers["content-type"])
+        for link, response in await serve_every_manifest_href(client, book_id)
+        if link["href"].endswith("c1.xhtml")
+    )
+
+
+def one_chapter_epub(toc_title: str = "One", media_type: str = XHTML) -> bytes:
     """A publication whose one chapter is fixed and whose book's bytes are not.
 
     The chapter is identical across titles, so a reader holding it is only
     re-served if the tag follows the book rather than the member.
     """
     return build_epub(
-        manifest_items='<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>',
+        manifest_items=f'<item id="c1" href="c1.xhtml" media-type="{media_type}"/>',
         spine='<itemref idref="c1"/>',
         nav_links=f'<li><a href="c1.xhtml">{toc_title}</a></li>',
         files=("c1.xhtml",),

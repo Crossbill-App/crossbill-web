@@ -16,6 +16,7 @@ from src.application.web_reader.publications import (
     PublicationLayout,
     PublicationMetadata,
     PublicationResource,
+    plain_media_type,
 )
 
 
@@ -75,7 +76,8 @@ def _resource_from_json(payload: dict[str, Any]) -> PublicationResource:
     layout = payload.get("layout")
     return PublicationResource(
         href=payload["href"],
-        media_type=payload["media_type"],
+        # Rows stored before the parser reduced media types hold them as declared.
+        media_type=plain_media_type(payload["media_type"]),
         size=payload["size"],
         layout=PublicationLayout(layout) if layout is not None else None,
     )
