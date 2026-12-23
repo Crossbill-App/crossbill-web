@@ -29,7 +29,6 @@ class Tag(Entity[TagId]):
     book_id: BookId
     name: str
     tag_group_id: int | None = None
-    group_name: str | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -50,10 +49,6 @@ class Tag(Entity[TagId]):
             raise DomainError("Tag name cannot be empty")
 
         self.name = new_name.strip()
-
-    def set_group(self, group_name: str | None) -> None:
-        """Set or clear the group for this tag."""
-        self.group_name = group_name.strip() if group_name else None
 
     def update_group(self, group_id: TagGroupId | None) -> None:
         """
@@ -105,7 +100,6 @@ class Tag(Entity[TagId]):
         book_id: BookId,
         name: str,
         tag_group_id: int | None = None,
-        group_name: str | None = None,
     ) -> "Tag":
         """
         Reconstitute a tag from persistence.
@@ -116,7 +110,6 @@ class Tag(Entity[TagId]):
             book_id: ID of the book this tag belongs to
             name: Name of the tag
             tag_group_id: Optional group ID
-            group_name: Optional group name
 
         Returns:
             Reconstituted Tag instance
@@ -127,5 +120,4 @@ class Tag(Entity[TagId]):
             book_id=book_id,
             name=name,
             tag_group_id=tag_group_id,
-            group_name=group_name,
         )

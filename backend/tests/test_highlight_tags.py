@@ -163,6 +163,31 @@ class TestTagHighlight:
         assert [tag["name"] for tag in response.json()["tags"]] == ["Test Tag"]
         assert await _tag_ids_of(db_session, test_highlight) == [test_tag.id]
 
+    async def test_a_tag_costs_the_same_reads_however_much_it_is_used(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_book: models.Book,
+        test_highlight: models.Highlight,
+        test_tag: models.Tag,
+        test_tag_group: models.TagGroup,
+    ) -> None:
+        async def statements_to_tag(highlight: models.Highlight) -> list[str]:
+            with recorded_statements(db_session) as statements:
+                response = await client.post(
+                    f"/api/v1/books/{test_book.id}/highlight/{highlight.id}/tag",
+                    json={"tag_id": test_tag.id},
+                )
+            assert [tag["id"] for tag in response.json()["tags"]] == [test_tag.id]
+            return statements
+
+        other_highlight = await plant_highlight(db_session, test_book, "Another passage")
+        unused = await statements_to_tag(test_highlight)
+        test_tag.tag_group_id = test_tag_group.id
+        await db_session.commit()
+
+        assert await statements_to_tag(other_highlight) == unused
+
     async def test_a_tag_given_by_id_outlasts_the_request(
         self,
         client: AsyncClient,
