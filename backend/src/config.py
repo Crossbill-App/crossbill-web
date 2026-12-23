@@ -474,7 +474,7 @@ def configure_sentry(settings: Settings) -> None:
     chain, which groups by event name (``embedding_job_failed``). The stdlib
     integration is told ``event_level=None`` so it does not file a second,
     per-rendered-line issue for the same record; it still forwards breadcrumbs
-    and, via ``enable_logs``, the log stream itself.
+    and the log stream itself.
     """
     if not settings.SENTRY_DSN or os.getenv("TESTING"):
         return
@@ -483,8 +483,12 @@ def configure_sentry(settings: Settings) -> None:
         dsn=settings.SENTRY_DSN,
         environment=settings.ENVIRONMENT,
         release=settings.VERSION,
-        send_default_pii=True,
-        enable_logs=True,
+        # Sentry collects both of these in full by default. SQL parameters hold the
+        # user's own notes and highlights, and local variables hold passwords.
+        data_collection={
+            "database_query_data": False,
+            "stack_frame_variables": {"mode": "denylist"},
+        },
         traces_sample_rate=1.0,  # or lower in production
         integrations=[
             FastApiIntegration(),
