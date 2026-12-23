@@ -4,36 +4,18 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from src.application.web_reader.services.reading_session_assigner import assign
-from src.domain.common.value_objects import (
-    BookId,
-    CharacterOffset,
-    CharacterRange,
-    Placement,
-    UserId,
-    XPoint,
-    XPointRange,
-)
+from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.entities.reading_session import ReadingSession
 from src.domain.reading.value_objects.page_view import PageView
+from tests.page_view_builders import build_page_view
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 IDLE_GAP = timedelta(minutes=30)
 
 
-def shown(at_minute: float, minutes: float = 1) -> PageView:
-    """A Page View shown ``at_minute`` minutes after ``STARTED``, for ``minutes``."""
-    page = round(at_minute)
-    return PageView(
-        placement=Placement(
-            xpoints=XPointRange(
-                XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 1}]"),
-                XPoint.parse(f"/body/DocFragment[1]/body/p[{page + 2}]"),
-            ),
-            offsets=CharacterRange(CharacterOffset(page * 100), CharacterOffset(page * 100 + 100)),
-        ),
-        shown_at=STARTED + timedelta(minutes=at_minute),
-        duration_ms=round(minutes * 60_000),
-    )
+def shown(at_minute: float) -> PageView:
+    """A Page View shown ``at_minute`` minutes after ``STARTED``, for a minute."""
+    return build_page_view(round(at_minute) + 1, STARTED + timedelta(minutes=at_minute))
 
 
 def session_of(*page_views: PageView) -> ReadingSession:

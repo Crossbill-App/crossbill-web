@@ -5,46 +5,22 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from src.domain.common.exceptions import DomainError
-from src.domain.common.value_objects import (
-    BookId,
-    Caret,
-    CharacterOffset,
-    CharacterRange,
-    Placement,
-    UserId,
-    XPoint,
-    XPointRange,
-)
+from src.domain.common.value_objects import BookId, Caret, UserId
 from src.domain.reading.entities.reading_session import ReadingSession, ReadingSessionRefusal
 from src.domain.reading.value_objects.page_view import PageView
+from tests.page_view_builders import build_page_view, offset_of, paragraph
 
 STARTED = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 LATER = STARTED + timedelta(minutes=10)
 MINIMUM = timedelta(minutes=2)
 
 
-def a_page(number: int) -> XPoint:
-    return XPoint.parse(f"/body/DocFragment[{number}]/body/div[1]/p[1]")
-
-
-def offset_of(number: int) -> CharacterOffset:
-    return CharacterOffset(number * 100)
-
-
 def reaching(number: int) -> Caret:
-    return Caret(a_page(number), offset=offset_of(number))
+    return Caret(paragraph(number), offset=offset_of(number))
 
 
 def shown(number: int, seconds: float, at: datetime = STARTED) -> PageView:
-    """A Page View of the page ``number``, shown at ``at`` for ``seconds``."""
-    return PageView(
-        placement=Placement(
-            xpoints=XPointRange(start=a_page(number), end=a_page(number + 1)),
-            offsets=CharacterRange(offset_of(number), offset_of(number + 1)),
-        ),
-        shown_at=at,
-        duration_ms=round(seconds * 1000),
-    )
+    return build_page_view(number, at, seconds)
 
 
 def created_from(
