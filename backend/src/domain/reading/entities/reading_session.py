@@ -68,6 +68,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         book_id: BookId,
         start_time: datetime,
@@ -121,6 +122,7 @@ class ReadingSession(AggregateRoot[ReadingSessionId]):
     @classmethod
     def _new(
         cls,
+        *,
         user_id: UserId,
         book_id: BookId,
         start_time: datetime,

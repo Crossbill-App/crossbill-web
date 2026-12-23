@@ -22,6 +22,7 @@ class NoteRepositoryProtocol(Protocol):
 
     async def find_by_book(
         self,
+        *,
         book_id: BookId,
         user_id: UserId,
         kind: NoteKind | None = None,

@@ -23,6 +23,7 @@ class GetNotesByBookUseCase:
 
     async def get_notes(
         self,
+        *,
         book_id: int,
         user_id: int,
         kind: str | None = None,
@@ -42,8 +43,8 @@ class GetNotesByBookUseCase:
         await require_book(self.book_repository, book_id_vo, user_id_vo)
 
         return await self.note_query.list_for_book(
-            book_id_vo,
-            user_id_vo,
+            book_id=book_id_vo,
+            user_id=user_id_vo,
             kind=parse_note_kind(kind),
             chapter_id=ChapterId(chapter_id) if chapter_id is not None else None,
             highlight_id=HighlightId(highlight_id) if highlight_id is not None else None,

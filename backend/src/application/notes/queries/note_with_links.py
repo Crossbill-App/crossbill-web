@@ -87,6 +87,7 @@ class NoteQueryProtocol(Protocol):
 
     async def list_for_book(
         self,
+        *,
         book_id: BookId,
         user_id: UserId,
         kind: NoteKind | None = None,

@@ -99,6 +99,7 @@ class Tag(Entity[TagId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: TagId,
         user_id: UserId,
         book_id: BookId,

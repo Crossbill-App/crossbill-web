@@ -62,6 +62,7 @@ class Chapter(Entity[ChapterId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: ChapterId,
         book_id: BookId,
         name: str,

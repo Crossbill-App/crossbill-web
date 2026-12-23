@@ -115,7 +115,9 @@ class TestNoteRepositoryFind:
         test_book: models.Book,
         test_user: models.User,
     ) -> None:
-        notes = await note_repository.find_by_book(BookId(test_book.id), UserId(test_user.id))
+        notes = await note_repository.find_by_book(
+            book_id=BookId(test_book.id), user_id=UserId(test_user.id)
+        )
         assert [n.id for n in notes] == [saved_note.id]
 
     async def test_find_by_book_orders_by_title_case_insensitive(
@@ -132,7 +134,9 @@ class TestNoteRepositoryFind:
                     book_ids=[test_book.id],
                 )
             )
-        notes = await note_repository.find_by_book(BookId(test_book.id), UserId(test_user.id))
+        notes = await note_repository.find_by_book(
+            book_id=BookId(test_book.id), user_id=UserId(test_user.id)
+        )
         assert [n.title for n in notes] == ["Apple", "banana", "cherry"]
 
     async def test_find_by_book_filters_by_kind(
@@ -143,10 +147,10 @@ class TestNoteRepositoryFind:
         test_user: models.User,
     ) -> None:
         matching = await note_repository.find_by_book(
-            BookId(test_book.id), UserId(test_user.id), kind=NoteKind.CHARACTER
+            book_id=BookId(test_book.id), user_id=UserId(test_user.id), kind=NoteKind.CHARACTER
         )
         empty = await note_repository.find_by_book(
-            BookId(test_book.id), UserId(test_user.id), kind=NoteKind.TERM
+            book_id=BookId(test_book.id), user_id=UserId(test_user.id), kind=NoteKind.TERM
         )
         assert len(matching) == 1
         assert empty == []
@@ -160,10 +164,12 @@ class TestNoteRepositoryFind:
         test_user: models.User,
     ) -> None:
         matching = await note_repository.find_by_book(
-            BookId(test_book.id), UserId(test_user.id), chapter_id=ChapterId(test_chapter.id)
+            book_id=BookId(test_book.id),
+            user_id=UserId(test_user.id),
+            chapter_id=ChapterId(test_chapter.id),
         )
         empty = await note_repository.find_by_book(
-            BookId(test_book.id), UserId(test_user.id), chapter_id=ChapterId(99999)
+            book_id=BookId(test_book.id), user_id=UserId(test_user.id), chapter_id=ChapterId(99999)
         )
         assert len(matching) == 1
         assert empty == []
@@ -184,12 +190,14 @@ class TestNoteRepositoryFind:
         saved = await note_repository.save(note)
 
         matching = await note_repository.find_by_book(
-            BookId(test_book.id),
-            UserId(test_user.id),
+            book_id=BookId(test_book.id),
+            user_id=UserId(test_user.id),
             highlight_id=HighlightId(test_highlight.id),
         )
         empty = await note_repository.find_by_book(
-            BookId(test_book.id), UserId(test_user.id), highlight_id=HighlightId(99999)
+            book_id=BookId(test_book.id),
+            user_id=UserId(test_user.id),
+            highlight_id=HighlightId(99999),
         )
         assert [n.id for n in matching] == [saved.id]
         assert empty == []
@@ -210,13 +218,13 @@ class TestNoteRepositoryFind:
         saved = await note_repository.save(note)
 
         matching = await note_repository.find_by_book(
-            BookId(test_book.id),
-            UserId(test_user.id),
+            book_id=BookId(test_book.id),
+            user_id=UserId(test_user.id),
             tag_id=TagId(test_tag.id),
         )
         empty = await note_repository.find_by_book(
-            BookId(test_book.id),
-            UserId(test_user.id),
+            book_id=BookId(test_book.id),
+            user_id=UserId(test_user.id),
             tag_id=TagId(99999),
         )
         assert [n.id for n in matching] == [saved.id]

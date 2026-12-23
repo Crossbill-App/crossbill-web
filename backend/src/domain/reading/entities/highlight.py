@@ -172,6 +172,7 @@ class Highlight(AggregateRoot[HighlightId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         book_id: BookId,
         text: str,
@@ -234,6 +235,7 @@ class Highlight(AggregateRoot[HighlightId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: HighlightId,
         user_id: UserId,
         book_id: BookId,

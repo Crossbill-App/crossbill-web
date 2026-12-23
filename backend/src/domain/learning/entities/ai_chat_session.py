@@ -46,6 +46,7 @@ class AIChatSession(Entity[AIChatSessionId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: AIChatSessionId,
         user_id: UserId,
         chapter_id: ChapterId,

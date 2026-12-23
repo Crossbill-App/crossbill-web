@@ -115,6 +115,7 @@ class Book(Entity[BookId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         title: str,
         total_characters: CharacterOffset,
@@ -156,6 +157,7 @@ class Book(Entity[BookId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: BookId,
         user_id: UserId,
         title: str,

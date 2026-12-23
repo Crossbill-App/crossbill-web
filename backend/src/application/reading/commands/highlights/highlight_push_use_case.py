@@ -61,6 +61,7 @@ class HighlightPushUseCase:
 
     def __init__(
         self,
+        *,
         highlight_recorder: HighlightRecorder,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,

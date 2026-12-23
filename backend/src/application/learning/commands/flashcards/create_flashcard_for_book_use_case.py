@@ -30,6 +30,7 @@ class CreateFlashcardForBookUseCase:
 
     async def create_flashcard(
         self,
+        *,
         book_id: int,
         user_id: int,
         question: str,

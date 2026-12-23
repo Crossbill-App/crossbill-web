@@ -281,7 +281,9 @@ class TestListForBook:
         for title in ("banana", "Apple", "cherry"):
             await add_note(test_book, title=title)
 
-        views = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
+        views = await query.list_for_book(
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID)
+        )
 
         assert [v.title for v in views] == ["Apple", "banana", "cherry"]
 
@@ -300,7 +302,9 @@ class TestListForBook:
         )
         await add_note(another_book, title="Other book")
 
-        views = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
+        views = await query.list_for_book(
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID)
+        )
 
         assert [v.title for v in views] == ["Mine"]
 
@@ -315,7 +319,9 @@ class TestListForBook:
         await add_flashcard(db_session, test_book, second.id, "Second's card")
         await add_flashcard(db_session, test_book, None, "Book-level card")
 
-        views = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
+        views = await query.list_for_book(
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID)
+        )
 
         assert [[f.question for f in v.flashcards] for v in views] == [
             ["First's card"],
@@ -325,7 +331,9 @@ class TestListForBook:
     async def test_another_users_flashcard_is_invisible_in_the_list(
         self, query: NoteQuery, test_book: Book, note_with_another_users_flashcard: Note
     ) -> None:
-        (view,) = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
+        (view,) = await query.list_for_book(
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID)
+        )
 
         assert view.flashcards == ()
 
@@ -336,7 +344,7 @@ class TestListForBook:
         await add_note(test_book, title="A term", kind=NoteKind.TERM)
 
         views = await query.list_for_book(
-            BookId(test_book.id), UserId(DEFAULT_USER_ID), kind=NoteKind.CHARACTER
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID), kind=NoteKind.CHARACTER
         )
 
         assert [v.title for v in views] == ["A character"]
@@ -354,7 +362,9 @@ class TestListForBook:
         await add_note(test_book, title="Unlinked", chapters=[other_chapter])
 
         views = await query.list_for_book(
-            BookId(test_book.id), UserId(DEFAULT_USER_ID), chapter_id=ChapterId(test_chapter.id)
+            book_id=BookId(test_book.id),
+            user_id=UserId(DEFAULT_USER_ID),
+            chapter_id=ChapterId(test_chapter.id),
         )
 
         assert [v.title for v in views] == ["Linked"]
@@ -370,8 +380,8 @@ class TestListForBook:
         await add_note(test_book, title="Unlinked")
 
         views = await query.list_for_book(
-            BookId(test_book.id),
-            UserId(DEFAULT_USER_ID),
+            book_id=BookId(test_book.id),
+            user_id=UserId(DEFAULT_USER_ID),
             highlight_id=HighlightId(test_highlight.id),
         )
 
@@ -384,7 +394,7 @@ class TestListForBook:
         await add_note(test_book, title="Unlinked")
 
         views = await query.list_for_book(
-            BookId(test_book.id), UserId(DEFAULT_USER_ID), tag_id=TagId(test_tag.id)
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID), tag_id=TagId(test_tag.id)
         )
 
         assert [v.title for v in views] == ["Linked"]
@@ -401,7 +411,9 @@ class TestListForBook:
         await add_note(test_book, title="First", chapters=[test_chapter])
         await add_note(test_book, title="Second", chapters=[second_chapter])
 
-        views = await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID))
+        views = await query.list_for_book(
+            book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID)
+        )
 
         assert [[c.name for c in v.chapters] for v in views] == [
             [test_chapter.name],
@@ -409,4 +421,7 @@ class TestListForBook:
         ]
 
     async def test_no_notes_yields_an_empty_result(self, query: NoteQuery, test_book: Book) -> None:
-        assert await query.list_for_book(BookId(test_book.id), UserId(DEFAULT_USER_ID)) == ()
+        assert (
+            await query.list_for_book(book_id=BookId(test_book.id), user_id=UserId(DEFAULT_USER_ID))
+            == ()
+        )

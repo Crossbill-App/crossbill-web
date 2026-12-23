@@ -22,6 +22,7 @@ class AIUsageRecord(Entity[AIUsageRecordId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         task_type: str,
         entity_type: str,
