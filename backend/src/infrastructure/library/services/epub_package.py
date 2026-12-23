@@ -5,7 +5,7 @@
 import logging
 import posixpath
 import zipfile
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from io import BytesIO
 from typing import NamedTuple, cast
@@ -72,7 +72,7 @@ class _NavigationSource(NamedTuple):
 
 
 @contextmanager
-def open_epub(epub_content: bytes) -> Iterator[zipfile.ZipFile]:
+def open_epub(epub_content: bytes) -> Generator[zipfile.ZipFile]:
     """Open the EPUB's archive, any failure to read it raising ``InvalidEpubError``."""
     try:
         with zipfile.ZipFile(BytesIO(epub_content)) as archive:

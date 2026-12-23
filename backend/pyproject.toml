@@ -103,6 +103,7 @@ ignore = [
   "E501",    # Line too long (handled by formatter)
   "S101",    # Use of assert detected (ok in tests)
   "PLR0913", # Too many arguments in function definitions (api endpoints might have more)
+  "PLR0917", # Too many positional arguments: the same rule, counting positional ones
   # PEP 695 type parameters (`class Entity[T]:` over `Generic[T]`). Unlocked by
   # the 3.12 floor, but rewriting Entity, AggregateRoot, BaseRepository and the
   # pydantic response wrappers is a migration of its own -- type parameters are

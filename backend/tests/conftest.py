@@ -15,7 +15,7 @@ os.environ.setdefault(
 )
 os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, timedelta
 from datetime import datetime as dt
@@ -109,7 +109,7 @@ logging.getLogger("aiosqlite").setLevel(logging.WARNING)
 
 
 @contextmanager
-def recorded_statements(db_session: AsyncSession) -> Iterator[list[str]]:
+def recorded_statements(db_session: AsyncSession) -> Generator[list[str]]:
     """The SQL statements the session's engine runs inside the block."""
     statements: list[str] = []
 
@@ -525,7 +525,7 @@ async def create_paged_reading_session(
 
 
 @contextmanager
-def readers_today(day: date) -> Iterator[None]:
+def readers_today(day: date) -> Generator[None]:
     """Pin the day an activity window ends on, so a test asserts on a fixed grid."""
     app.dependency_overrides[reader_today] = lambda: day
     try:
@@ -535,7 +535,7 @@ def readers_today(day: date) -> Iterator[None]:
 
 
 @contextmanager
-def readers_now(moment: dt) -> Iterator[None]:
+def readers_now(moment: dt) -> Generator[None]:
     """Pin the moment it is on the server's clock, so a test asserts on a fixed schedule."""
     app.dependency_overrides[reader_now] = lambda: moment
     try:
@@ -616,7 +616,7 @@ async def test_user(db_session: AsyncSession) -> User:
 
 
 @contextmanager
-def app_test_wiring(db_session: AsyncSession) -> Iterator[None]:
+def app_test_wiring(db_session: AsyncSession) -> Generator[None]:
     """Point the app at the test session, the local file store and a fake queue."""
 
     async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -852,7 +852,7 @@ async def epub_chapter(db_session: AsyncSession, test_book: Book) -> Chapter:
 @contextmanager
 def observing_book_opener(
     opener: ObservedReadiumBookOpener,
-) -> Iterator[ObservedReadiumBookOpener]:
+) -> Generator[ObservedReadiumBookOpener]:
     """Serve every request's Readium book opener from ``opener``."""
     container.shared.readium_book_opener.override(opener)
     try:

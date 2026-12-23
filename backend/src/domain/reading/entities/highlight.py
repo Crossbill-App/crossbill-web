@@ -6,9 +6,9 @@ Encapsulates all business rules for managing highlights.
 
 from __future__ import annotations
 
-import datetime as dt_module
 from dataclasses import dataclass, field
 from datetime import UTC
+from datetime import datetime as dt
 from typing import Final
 
 from src.domain.common.aggregate_root import AggregateRoot
@@ -66,16 +66,16 @@ class Highlight(AggregateRoot[HighlightId]):
     # Metadata
     # Reader-local wall clock with no offset: the e-reader does not send one, so
     # none is invented here. Ordering across timezones is approximate.
-    datetime: dt_module.datetime = field(kw_only=True)
-    ereader_updated_at: dt_module.datetime | None = None  # Last edit on the e-reader
+    datetime: dt = field(kw_only=True)
+    ereader_updated_at: dt | None = None  # Last edit on the e-reader
     highlight_note: str | None = None
     origin_device_id: str | None = None  # Device the highlight was made on
-    created_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
-    updated_at: dt_module.datetime = field(default_factory=lambda: dt_module.datetime.now(UTC))
-    deleted_at: dt_module.datetime | None = None
+    created_at: dt = field(default_factory=lambda: dt.now(UTC))
+    updated_at: dt = field(default_factory=lambda: dt.now(UTC))
+    deleted_at: dt | None = None
     # Set when the user deleted the highlight on an e-reader: it stays on the web,
     # with its flashcards and bookmarks, but is withheld from every e-reader's pull.
-    withheld_at: dt_module.datetime | None = None
+    withheld_at: dt | None = None
 
     # Relationships
     _tag_ids: list[int] = field(default_factory=list, repr=False)
@@ -115,7 +115,7 @@ class Highlight(AggregateRoot[HighlightId]):
         if self.is_deleted():
             raise DomainError(f"Highlight {self.id} is already deleted")
 
-        self.deleted_at = dt_module.datetime.now(UTC)
+        self.deleted_at = dt.now(UTC)
 
     def withhold(self) -> None:
         """
@@ -127,7 +127,7 @@ class Highlight(AggregateRoot[HighlightId]):
         if self.is_withheld():
             raise DomainError(f"Highlight {self.id} is already Withheld")
 
-        self.withheld_at = dt_module.datetime.now(UTC)
+        self.withheld_at = dt.now(UTC)
 
     def revive(self) -> None:
         """
@@ -151,7 +151,7 @@ class Highlight(AggregateRoot[HighlightId]):
         self.color = color.value
         if drawing_style is not None:
             self.drawing_style = drawing_style
-        self.updated_at = dt_module.datetime.now(UTC)
+        self.updated_at = dt.now(UTC)
 
     def add_tag(self, tag_book_id: BookId) -> None:
         """
@@ -175,12 +175,12 @@ class Highlight(AggregateRoot[HighlightId]):
         user_id: UserId,
         book_id: BookId,
         text: str,
-        device_datetime: dt_module.datetime,
+        device_datetime: dt,
         placement: Placement,
         chapter_id: ChapterId | None = None,
         color: str | None = None,
         drawing_style: str | None = None,
-        ereader_updated_at: dt_module.datetime | None = None,
+        ereader_updated_at: dt | None = None,
         highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:
@@ -210,7 +210,7 @@ class Highlight(AggregateRoot[HighlightId]):
             ValueError: If text is invalid
         """
         highlight_text = text
-        now = dt_module.datetime.now(UTC)
+        now = dt.now(UTC)
 
         return cls(
             id=HighlightId.generate(),  # Generate new ID
@@ -238,16 +238,16 @@ class Highlight(AggregateRoot[HighlightId]):
         user_id: UserId,
         book_id: BookId,
         text: str,
-        device_datetime: dt_module.datetime,
-        created_at: dt_module.datetime,
-        updated_at: dt_module.datetime,
+        device_datetime: dt,
+        created_at: dt,
+        updated_at: dt,
         placement: Placement,
         color: str,
         drawing_style: str,
         chapter_id: ChapterId | None = None,
-        deleted_at: dt_module.datetime | None = None,
-        withheld_at: dt_module.datetime | None = None,
-        ereader_updated_at: dt_module.datetime | None = None,
+        deleted_at: dt | None = None,
+        withheld_at: dt | None = None,
+        ereader_updated_at: dt | None = None,
         highlight_note: str | None = None,
         origin_device_id: str | None = None,
     ) -> Highlight:

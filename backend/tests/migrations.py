@@ -1,7 +1,7 @@
 """Loading an Alembic migration module in a test, and the connections to run its steps on."""
 
 import importlib.util
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType
@@ -23,7 +23,7 @@ def load_migration(filename: str) -> ModuleType:
 
 
 @contextmanager
-def connection_to_schema(metadata: sa.MetaData) -> Iterator[sa.Connection]:
+def connection_to_schema(metadata: sa.MetaData) -> Generator[sa.Connection]:
     """A connection to an empty in-memory database holding every table of ``metadata``."""
     engine = sa.create_engine("sqlite://")
     metadata.create_all(engine)
@@ -32,7 +32,7 @@ def connection_to_schema(metadata: sa.MetaData) -> Iterator[sa.Connection]:
 
 
 @contextmanager
-def connection_to(table: sa.Table) -> Iterator[sa.Connection]:
+def connection_to(table: sa.Table) -> Generator[sa.Connection]:
     """A connection to an empty in-memory database holding only ``table``."""
     with connection_to_schema(table.metadata) as connection:
         yield connection
