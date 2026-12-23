@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from src.domain.reading.entities.highlight import DEFAULT_COLOR, DEFAULT_DRAWING_STYLE
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.reading.schemas.highlight_schemas import EreaderName
+from src.infrastructure.web_reader.schemas.locator_schemas import LocatorSchema
 from src.infrastructure.web_reader.schemas.reading_position_schemas import WebReaderLocatorSchema
 
 
@@ -98,4 +99,13 @@ class CreatedHighlightResponse(BaseModel):
             "When the highlight was made, as a wall clock with no offset -- the same "
             "convention an e-reader's own timestamp arrives in."
         )
+    )
+    locator: LocatorSchema | None = Field(
+        None,
+        description=(
+            "Where a highlight this request created is in the EPUB, derived from its "
+            "xpoints: what `GET /highlights/{id}/locator` answers for it. Null when the "
+            "book already held the passage, and that endpoint is then the one to ask. Null "
+            "too when the highlight's range has no single locator."
+        ),
     )

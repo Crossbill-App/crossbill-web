@@ -486,12 +486,16 @@ export function useSearchBookHighlightsSuspense<
  * stored is an ordinary highlight, so it reaches the e-reader through the sync
  * that already exists and shows up in every view that renders one.
  *
+ * A new highlight is answered with its ``locator``, so the reader can draw it without
+ * a second request.
+ *
  * The same passage marked twice is one highlight: a selection whose text the book
  * already holds answers **200** with the stored highlight instead of 201, and one
  * the reader had deleted comes back rather than being stored again. That stored
- * highlight may sit at another occurrence of the same words, so a reader that
- * needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
- * than assume it is where this selection was.
+ * highlight may sit at another occurrence of the same words, and is answered without
+ * a ``locator``, so a reader that needs to draw it should ask
+ * ``GET /highlights/{id}/locator`` where it is rather than assume it is where this
+ * selection was.
  *
  * A selection may name a ``color``, one of the nine KOReader colours, and
  * is then drawn in it and wears the label that colour has in the book.
@@ -561,12 +565,16 @@ export type CreateHighlightMutationVariables = { bookId: number; data: Selection
  * stored is an ordinary highlight, so it reaches the e-reader through the sync
  * that already exists and shows up in every view that renders one.
  *
+ * A new highlight is answered with its ``locator``, so the reader can draw it without
+ * a second request.
+ *
  * The same passage marked twice is one highlight: a selection whose text the book
  * already holds answers **200** with the stored highlight instead of 201, and one
  * the reader had deleted comes back rather than being stored again. That stored
- * highlight may sit at another occurrence of the same words, so a reader that
- * needs to draw it should ask ``GET /highlights/{id}/locator`` where it is rather
- * than assume it is where this selection was.
+ * highlight may sit at another occurrence of the same words, and is answered without
+ * a ``locator``, so a reader that needs to draw it should ask
+ * ``GET /highlights/{id}/locator`` where it is rather than assume it is where this
+ * selection was.
  *
  * A selection may name a ``color``, one of the nine KOReader colours, and
  * is then drawn in it and wears the label that colour has in the book.

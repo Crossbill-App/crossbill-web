@@ -1,4 +1,4 @@
-"""Pydantic shapes for a derived Readium Locator, as a read model serves one.
+"""Pydantic shapes for a derived Readium Locator, as the API serves one.
 
 Deliberately not the ``ReadiumLocator`` of ``readium_schemas``: a position list
 always carries a position, a progression and a total progression, so those three

@@ -6,6 +6,7 @@ import {
 } from '@/api/generated/highlights/highlights.ts';
 import type {
   CollectionResponseHighlightLocatorResponse,
+  CreatedHighlightResponse,
   HighlightLocatorResponse,
 } from '@/api/generated/model';
 import type { EbookDecoration, EbookLocator } from '@/components/reader/engine/EbookReader.ts';
@@ -45,9 +46,10 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
   const [standIns, setStandIns] = useState<EbookDecoration[]>([]);
   const sequence = useRef(0);
 
-  const placeLocator = async (highlightId: number) => {
+  const placeLocator = async ({ id, locator }: CreatedHighlightResponse) => {
     try {
-      const item = await getHighlightLocator(highlightId);
+      // The response has no Locator for a passage the book already held.
+      const item = locator ? { highlight_id: id, locator } : await getHighlightLocator(id);
       const loaded = await queryClient.ensureQueryData(
         getGetBookHighlightLocatorsQueryOptions(bookId, { query: LOCATORS_QUERY })
       );
@@ -73,7 +75,7 @@ export const useHighlightCreation = (bookId: number): HighlightCreation => {
           datetime: madeAt,
           color: option.color,
         });
-        await placeLocator(created.id);
+        await placeLocator(created);
         // Awaited so the stand-in stays until the saved highlight can be drawn.
         await highlightCreated(bookId);
       } catch (error) {

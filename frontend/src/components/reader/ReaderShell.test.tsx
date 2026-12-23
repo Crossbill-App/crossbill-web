@@ -45,6 +45,7 @@ import {
 import { visibleFrame } from '@tests/harness/textSelection';
 import { bookApi } from '@tests/msw/bookApi';
 import { aHold } from '@tests/msw/hold';
+import type { HighlightCreationAnswer } from '@tests/msw/readiumApi';
 import {
   aHeldReadiumSession,
   highlightCreationApi,
@@ -1971,7 +1972,6 @@ test('two highlights made before either is answered are each settled on their ow
     ]).handlers
   );
   const screen = await aBookWithASelection();
-  worker.use(...highlightLocatorApi([aHighlightLocator(400)]));
   await pressHighlight();
   readers[0].select({
     ...A_SELECTION,
@@ -1989,8 +1989,8 @@ test('two highlights made before either is answered are each settled on their ow
   expect(screen.getByRole('alert').filter({ hasText: 'Failed' }).query()).toBeNull();
 });
 
-test('a saved highlight whose Locator cannot be fetched raises no error', async () => {
-  worker.use(...highlightCreationApi([{ id: 400, delayMs: 300 }]).handlers);
+test('a stored highlight whose Locator cannot be fetched raises no error', async () => {
+  worker.use(...highlightCreationApi([{ status: 200, id: 400, delayMs: 300 }]).handlers);
   const screen = await aBookWithASelection();
   worker.use(...highlightLocatorApi([]));
   await pressHighlight();
@@ -2082,18 +2082,20 @@ test('a passage the browser no longer shows as selected is drawn, and Highlight 
   await expect.poll(drawnIds).toEqual(['selection-1']);
 });
 
-/** Highlight 400 served with its Locator once made, over the handlers given, with a selection up. */
-const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.use>) => {
+/** Highlight 400 stored with this answer, over the handlers given, with a selection up. */
+const aSelectionOverTheDetails = async (
+  answer: HighlightCreationAnswer,
+  ...handlers: Parameters<typeof worker.use>
+) => {
   worker.use(...readiumApi());
   const details = bookApi();
   worker.use(...details.handlers);
-  worker.use(...highlightLocatorApi([aHighlightLocator(400)]));
   const storeIt = (id: number) => {
     details.state.book = aBookDetails({
       chapters: [aChapter({ highlights: [aHighlight({ id })] })],
     });
   };
-  worker.use(...highlightCreationApi([{ id: 400 }], { onCreated: storeIt }).handlers);
+  worker.use(...highlightCreationApi([{ id: 400, ...answer }], { onCreated: storeIt }).handlers);
   worker.use(...handlers);
   const screen = await renderShell();
   await expect.poll(() => readers.length).toBe(1);
@@ -2102,22 +2104,28 @@ const aSelectionOverTheDetails = async (...handlers: Parameters<typeof worker.us
   return screen;
 };
 
-test('a highlight made while the highlight Locators are still loading is drawn', async () => {
-  const placing = aHold();
-  let isItsPlaceAnswered = false;
-  const screen = await aSelectionOverTheDetails(
-    ...highlightLocatorsApi([], { until: placing.released }),
-    http.get(HIGHLIGHT_LOCATOR_PATH, () => {
-      isItsPlaceAnswered = true;
-      return HttpResponse.json(aHighlightLocator(400));
-    })
-  );
+test.each([
+  { passage: 'a new passage', status: 201, asksForItsPlace: 0 },
+  { passage: 'a passage already stored', status: 200, asksForItsPlace: 1 },
+])(
+  'a highlight of $passage, made while the highlight Locators are still loading, is drawn',
+  async ({ status, asksForItsPlace }) => {
+    const placing = aHold();
+    let asked = 0;
+    const screen = await aSelectionOverTheDetails(
+      { status },
+      ...highlightLocatorsApi([], { until: placing.released }),
+      ...highlightLocatorApi([aHighlightLocator(400)], { onRequest: () => (asked += 1) })
+    );
 
-  await pressHighlight();
-  // Its own place in first, so the list landing after it would overwrite it.
-  await expect.poll(() => isItsPlaceAnswered).toBe(true);
-  await afterTheAnswersRender(screen.queryClient, { held: 1 });
-  placing.release();
+    await pressHighlight();
+    await expect.poll(() => standIns().length).toBe(1);
+    // Its own place in first, so the list landing after it would overwrite it.
+    await afterTheAnswersRender(screen.queryClient, { held: 1 });
+    expect(standIns()).toHaveLength(1);
+    placing.release();
 
-  await expect.poll(drawnIds).toContain('highlight-400');
-});
+    await expect.poll(drawnIds).toEqual(['highlight-400']);
+    expect(asked).toBe(asksForItsPlace);
+  }
+);

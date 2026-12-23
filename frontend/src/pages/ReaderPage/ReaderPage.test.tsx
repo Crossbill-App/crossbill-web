@@ -1190,7 +1190,6 @@ const aBookThatStoresHighlights = async (answer: HighlightCreationAnswer) => {
   worker.use(...readiumApi());
   let locatorListRequests = 0;
   worker.use(...highlightLocatorsApi([], { onRequest: () => (locatorListRequests += 1) }));
-  worker.use(...highlightLocatorApi([aHighlightLocator(400)]));
   const created: number[] = [];
   const creation = highlightCreationApi([answer], {
     onCreated: (id) => {

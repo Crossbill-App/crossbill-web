@@ -1052,7 +1052,7 @@
           "highlights"
         ],
         "summary": "Create Highlight",
-        "description": "Store a passage the reader selected in the Web Reader.\n\nThe selection is placed as the canonical KOReader xpoints before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, so a reader that\nneeds to draw it should ask ``GET /highlights/{id}/locator`` where it is rather\nthan assume it is where this selection was.\n\nA selection may name a ``color``, one of the nine KOReader colours, and\nis then drawn in it and wears the label that colour has in the book.",
+        "description": "Store a passage the reader selected in the Web Reader.\n\nThe selection is placed as the canonical KOReader xpoints before anything\nis stored and refused with 422 if the book does not hold the selected text, or\nholds it in so many places that which one was meant cannot be said. What is\nstored is an ordinary highlight, so it reaches the e-reader through the sync\nthat already exists and shows up in every view that renders one.\n\nA new highlight is answered with its ``locator``, so the reader can draw it without\na second request.\n\nThe same passage marked twice is one highlight: a selection whose text the book\nalready holds answers **200** with the stored highlight instead of 201, and one\nthe reader had deleted comes back rather than being stored again. That stored\nhighlight may sit at another occurrence of the same words, and is answered without\na ``locator``, so a reader that needs to draw it should ask\n``GET /highlights/{id}/locator`` where it is rather than assume it is where this\nselection was.\n\nA selection may name a ``color``, one of the nine KOReader colours, and\nis then drawn in it and wears the label that colour has in the book.",
         "operationId": "create_highlight",
         "security": [
           {
@@ -7416,6 +7416,17 @@
             "format": "date-time",
             "title": "Datetime",
             "description": "When the highlight was made, as a wall clock with no offset -- the same convention an e-reader's own timestamp arrives in."
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocatorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a highlight this request created is in the EPUB, derived from its xpoints: what `GET /highlights/{id}/locator` answers for it. Null when the book already held the passage, and that endpoint is then the one to ask. Null too when the highlight's range has no single locator."
           }
         },
         "type": "object",
