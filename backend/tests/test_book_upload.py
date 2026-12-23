@@ -32,8 +32,8 @@ from tests.epub_builders import (
     build_epub,
     nav_document,
 )
+from tests.minimal_epub import NOT_WELL_FORMED_EPUB
 from tests.readium_helpers import manifest_url
-from tests.test_locator_ingest import NOT_WELL_FORMED_EPUB
 
 # md5(b"Uploaded Book|"), as the plugin hashes an authorless book.
 UPLOADED_BOOK_ID = "1a302e17f7c2524b5565b2b24adc7cae"

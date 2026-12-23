@@ -14,7 +14,7 @@ from starlette import status
 
 from src import models
 from src.domain.common.value_objects import CharacterOffset
-from tests.test_locator_ingest import (
+from tests.minimal_epub import (
     CH1_P1,
     CH1_P4,
     CH1_P4_END,
@@ -24,6 +24,8 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
+)
+from tests.push_helpers import (
     at,
     highlight,
     offsets,

@@ -45,7 +45,7 @@ from tests.conftest import (
     upload_epub,
 )
 from tests.fakes import Breaks, EpubsByName, ObservedBookOpener
-from tests.test_locator_ingest import (
+from tests.minimal_epub import (
     CH1_P1,
     CH2_P1,
     NOT_WELL_FORMED_EPUB,
@@ -55,9 +55,8 @@ from tests.test_locator_ingest import (
     UNPLACEABLE_END,
     UNPLACEABLE_START,
     UNPLACEABLE_TEXT,
-    at,
-    offsets,
 )
+from tests.push_helpers import at, offsets
 
 EPUB_FILE = "minimal.epub"
 BROKEN_FILE = "broken.epub"

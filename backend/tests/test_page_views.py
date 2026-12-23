@@ -17,10 +17,8 @@ from structlog.testing import capture_logs
 from src import models
 from src.domain.common.value_objects import CharacterOffset
 from tests.conftest import MINIMUM_READING_TIME_SECONDS
-from tests.test_locator_ingest import (
-    CH1_P1,
-    NOT_WELL_FORMED_EPUB,
-    UNPLACEABLE_START,
+from tests.minimal_epub import CH1_P1, NOT_WELL_FORMED_EPUB, UNPLACEABLE_START
+from tests.push_helpers import (
     page_view,
     push_ereader_sessions,
     reading_session,
