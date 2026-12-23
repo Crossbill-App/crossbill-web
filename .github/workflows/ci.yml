@@ -164,3 +164,44 @@ jobs:
       - name: Check frontend duplication
         working-directory: frontend
         run: npm run duplication-check
+
+  # Merges patch updates and minor updates of dev tooling. A PR that a person
+  # pushed to waits for a person.
+  dependabot-merge:
+    name: Merge Dependabot PR
+    needs: [frontend, backend, duplication]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Read what the PR updates
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      # update-type leaves out a dependency whose level is unknown, hence the
+      # last condition.
+      - name: Merge
+        if: >-
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' &&
+          steps.metadata.outputs.dependency-type == 'direct:development')) &&
+          !contains(steps.metadata.outputs.updated-dependencies-json, '"updateType":""')
+        # CI does not check site/ or mcp-server/. The branch name does not tell:
+        # one security PR can change several directories.
+        run: |
+          files=$(gh pr view "$PR_URL" --json files --jq '.files[].path')
+          if grep -qvE '^(frontend/|backend/|package(-lock)?\.json$)' <<< "$files"; then
+            echo "Changes files that CI does not check, so a person has to merge it."
+            exit 0
+          fi
+          gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

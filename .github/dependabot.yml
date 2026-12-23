@@ -17,8 +17,22 @@ updates:
     labels:
       - "dependencies"
       - "frontend"
+    # Time for a bad release to be pulled before it merges itself.
+    cooldown:
+      default-days: 5
+    groups:
+      dev-tooling:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+        # Changes the generated client, so it needs `make api-client`.
+        exclude-patterns: ["orval"]
+      production-patches:
+        dependency-type: "production"
+        update-types: ["patch"]
 
-  - package-ecosystem: "pip"
+  # "uv", not "pip": pip edits pyproject.toml but leaves uv.lock stale, and CI
+  # then fails on `uv lock --check`.
+  - package-ecosystem: "uv"
     directory: "/backend"
     schedule:
       interval: "weekly"
@@ -27,3 +41,12 @@ updates:
     labels:
       - "dependencies"
       - "backend"
+    cooldown:
+      default-days: 5
+    groups:
+      dev-tooling:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+      production-patches:
+        dependency-type: "production"
+        update-types: ["patch"]
