@@ -443,7 +443,9 @@ export class ReadiumReader implements EbookReader {
 
   private navigatorListeners(): EpubNavigatorListeners {
     return {
-      frameLoaded: (frame) => {
+      // Readium types this as `Window`, but reports late: the frame or the reader may be gone.
+      frameLoaded: (frame: Window | null) => {
+        if (!frame || this.isDestroyed) return;
         // Before the tracker, which asks it about the tap it is being handed.
         this.gestures.watch(frame);
         this.selection.watch(frame);
