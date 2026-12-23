@@ -194,13 +194,54 @@ async def test_reviving_the_stored_highlight_of_a_passage_answers_with_it_revive
 ) -> None:
     stored = await stored_highlight(db_session, test_book, deleted=deleted, withheld=withheld)
 
-    matched = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
+    recorded = await recorder.revive_stored_highlight_of(*ids_of(test_book), PASSAGE)
 
-    assert matched is not None
-    assert matched.highlight.id.value == stored.id
-    assert (matched.highlight.is_deleted(), matched.highlight.is_withheld()) == (False, False)
+    assert recorded is not None
+    assert (recorded.highlight.id.value, recorded.created) == (stored.id, False)
+    assert (recorded.highlight.is_deleted(), recorded.highlight.is_withheld()) == (False, False)
     row = await reread(db_session, stored)
     assert (row.deleted_at, row.withheld_at) == (None, None)
+
+
+async def test_a_passage_the_book_does_not_hold_is_created_and_embedded(
+    recorder: HighlightRecorder, test_book: models.Book
+) -> None:
+    recorded = await recorder.create_or_revive(*ids_of(test_book), made(revive=True))
+
+    assert (recorded.highlight.text, recorded.created) == (PASSAGE, True)
+    assert recorded.to_embed == [recorded.highlight.id]
+
+
+async def test_creating_the_highlight_of_a_passage_stored_meanwhile_answers_with_that_one(
+    db_session: AsyncSession,
+    recorder: HighlightRecorder,
+    test_book: models.Book,
+    gone: tuple[models.Highlight, bool, bool],
+) -> None:
+    row, deleted, _ = gone
+
+    recorded = await recorder.create_or_revive(*ids_of(test_book), made(revive=True))
+
+    assert (recorded.highlight.id.value, recorded.created) == (row.id, False)
+    assert recorded.to_embed == ([recorded.highlight.id] if deleted else [])
+    stored = await reread(db_session, row)
+    assert (stored.deleted_at, stored.withheld_at) == (None, None)
+
+
+async def test_a_passage_stored_meanwhile_is_not_revived_without_intent(
+    db_session: AsyncSession, recorder: HighlightRecorder, test_book: models.Book
+) -> None:
+    gone = await stored_highlight(db_session, test_book, deleted=True, withheld=True)
+
+    recorded = await recorder.create_or_revive(*ids_of(test_book), made(revive=False))
+
+    assert (recorded.highlight.id.value, recorded.created, recorded.to_embed) == (
+        gone.id,
+        False,
+        [],
+    )
+    assert recorded.highlight.is_deleted()
+    assert recorded.highlight.is_withheld()
 
 
 # chapter one's fourth paragraph of minimal.epub, which holds this sentence once.

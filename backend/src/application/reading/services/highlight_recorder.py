@@ -62,11 +62,13 @@ class RecordedHighlights:
 
 
 @dataclass(frozen=True)
-class MatchedHighlight:
-    """The stored highlight a Duplicate matched, as it is after any revival."""
+class RecordedHighlight:
+    """The highlight created, or the stored one its Duplicate matched, as it is after any
+    revival."""
 
     highlight: Highlight
-    # Holds the highlight when the revival undid a delete in Crossbill, which took its embedding.
+    created: bool
+    # Holds the highlight when it was created, or revived after a delete in Crossbill.
     to_embed: list[HighlightId]
 
 
@@ -118,15 +120,37 @@ class HighlightRecorder:
 
     async def revive_stored_highlight_of(
         self, book_id: BookId, user_id: UserId, text: str
-    ) -> MatchedHighlight | None:
-        """The book's stored highlight of this text, revived, or ``None`` if it has none."""
+    ) -> RecordedHighlight | None:
+        """The book's stored highlight of this text, revived, or ``None`` if it has none.
+
+        After ``None``, ``create_or_revive`` stores the highlight without looking again.
+        """
         content_hash = Highlight.content_hash_of(text)
         stored = await self.store.find_by_content_hashes(user_id, book_id, [content_hash])
         if not stored:
             return None
-        revival = await self._revive(book_id, stored, {content_hash})
+        return await self._matched(book_id, stored, {content_hash})
+
+    async def create_or_revive(
+        self, book_id: BookId, user_id: UserId, made: PlacedHighlight
+    ) -> RecordedHighlight:
+        """Store a highlight the book was found not to hold.
+
+        One another request stored since then is the answer, revived if ``made`` asks for it.
+        """
+        [new] = await self._created(book_id, user_id, [made])
+        created = await self.store.insert_unless_stored(new)
+        if created is not None:
+            return RecordedHighlight(highlight=created, created=True, to_embed=[created.id])
+        stored = await self.store.find_by_content_hashes(user_id, book_id, [made.content_hash])
+        return await self._matched(book_id, stored, {made.content_hash} if made.revive else set())
+
+    async def _matched(
+        self, book_id: BookId, stored: list[Highlight], wanted: Collection[ContentHash]
+    ) -> RecordedHighlight:
+        revival = await self._revive(book_id, stored, wanted)
         [highlight] = revival.highlights
-        return MatchedHighlight(highlight=highlight, to_embed=revival.deleted)
+        return RecordedHighlight(highlight=highlight, created=False, to_embed=revival.deleted)
 
     async def _created(
         self, book_id: BookId, user_id: UserId, placed: Sequence[PlacedHighlight]

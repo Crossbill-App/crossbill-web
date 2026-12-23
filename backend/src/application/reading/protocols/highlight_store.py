@@ -56,6 +56,11 @@ class HighlightStoreProtocol(Protocol):
         """Insert new highlights, returned as stored in the order given."""
         ...
 
+    async def insert_unless_stored(self, highlight: Highlight) -> Highlight | None:
+        """Insert a new highlight, returned as stored, or ``None`` if the book already
+        holds one of its passage in any state."""
+        ...
+
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
         """Write changes to stored highlights, returned as stored in the order given.
 

@@ -144,6 +144,16 @@ class HighlightStore:
             for h in highlights
         ]
 
+    async def insert_unless_stored(self, highlight: Highlight) -> Highlight | None:
+        row = await self.db.scalar(
+            dialect_insert(self.db, HighlightORM)
+            .values(_insert_values(highlight))
+            .on_conflict_do_nothing(index_elements=["user_id", "book_id", "content_hash"])
+            .returning(HighlightORM)
+            .options(*_UNLOADED_COLLECTIONS)
+        )
+        return _mapper.to_domain(row) if row else None
+
     async def save_all(self, highlights: Sequence[Highlight]) -> list[Highlight]:
         return [await _update_highlight(self.db, highlight) for highlight in highlights]
 
