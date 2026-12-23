@@ -37,6 +37,7 @@ class UpdateNoteUseCase:
 
     async def update_note(
         self,
+        *,
         note_id: int,
         user_id: int,
         title: str,

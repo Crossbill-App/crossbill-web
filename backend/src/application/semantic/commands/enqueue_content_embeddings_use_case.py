@@ -62,7 +62,7 @@ class EnqueueContentEmbeddingsUseCase:
 
         reference_id = str(book_id.value) if book_id else f"user:{user_id.value}"
         batch = await enqueue_embedding_batch(
-            _slices(pending),
+            slices=_slices(pending),
             user_id=user_id,
             reference_id=reference_id,
             batch_type=JobBatchType.CONTENT_EMBEDDING_BACKFILL,

@@ -35,6 +35,7 @@ def slice_ids(content_ids: list[int]) -> list[list[int]]:
 
 
 async def enqueue_embedding_batch(
+    *,
     slices: list[tuple[ContentType, list[int]]],
     user_id: UserId,
     reference_id: str,

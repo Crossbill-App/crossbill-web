@@ -27,6 +27,7 @@ class CreateFlashcardForNoteUseCase:
 
     async def create_flashcard(
         self,
+        *,
         note_id: int,
         user_id: int,
         question: str,

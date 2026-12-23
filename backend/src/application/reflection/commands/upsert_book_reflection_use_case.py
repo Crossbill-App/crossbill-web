@@ -66,7 +66,7 @@ class UpsertBookReflectionUseCase:
         """Reject any requested note that is not one of this book's own notes."""
         if not note_ids:
             return
-        book_notes = await self.note_repository.find_by_book(book_id, user_id)
+        book_notes = await self.note_repository.find_by_book(book_id=book_id, user_id=user_id)
         valid_ids = {note.id for note in book_notes}
         for note_id in note_ids:
             if note_id not in valid_ids:

@@ -97,6 +97,7 @@ class Note(AggregateRoot[NoteId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         title: str,
         book_ids: list[int],
@@ -122,6 +123,7 @@ class Note(AggregateRoot[NoteId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: NoteId,
         user_id: UserId,
         title: str,

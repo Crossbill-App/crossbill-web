@@ -62,6 +62,7 @@ class BookReflection(AggregateRoot[BookReflectionId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: BookReflectionId,
         user_id: UserId,
         book_id: BookId,

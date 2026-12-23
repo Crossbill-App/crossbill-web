@@ -25,7 +25,7 @@ Usage: ``uv run python scripts/check_schema_drift.py`` (or ``make schema-drift-c
 
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -181,7 +181,7 @@ def drift_problems(
 
 
 @contextmanager
-def _connection(url: sa.URL, isolation_level: str | None = None) -> Iterator[sa.Connection]:
+def _connection(url: sa.URL, isolation_level: str | None = None) -> Generator[sa.Connection]:
     engine = sa.create_engine(url, isolation_level=isolation_level)
     try:
         with engine.begin() as connection:
@@ -192,7 +192,7 @@ def _connection(url: sa.URL, isolation_level: str | None = None) -> Iterator[sa.
 
 
 @contextmanager
-def _scratch_database(server_url: sa.URL, name: str) -> Iterator[sa.URL]:
+def _scratch_database(server_url: sa.URL, name: str) -> Generator[sa.URL]:
     """Create an empty database on the server and drop it on the way out."""
     drop = sa.text(f'DROP DATABASE IF EXISTS "{name}"')
     with _connection(server_url, "AUTOCOMMIT") as admin:

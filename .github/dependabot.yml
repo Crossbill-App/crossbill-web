@@ -24,11 +24,16 @@ updates:
       dev-tooling:
         dependency-type: "development"
         update-types: ["minor", "patch"]
-        # Changes the generated client, so it needs `make api-client`.
-        exclude-patterns: ["orval"]
+        # orval changes the generated client, so it needs `make api-client`. A new
+        # jscpd can count more duplicates and exceed the thresholds.
+        exclude-patterns: ["orval", "jscpd"]
       production-patches:
         dependency-type: "production"
         update-types: ["patch"]
+      # Merged by hand: the merge job in ci.yml takes only production patches.
+      production-minors:
+        dependency-type: "production"
+        update-types: ["minor"]
 
   # "uv", not "pip": pip edits pyproject.toml but leaves uv.lock stale, and CI
   # then fails on `uv lock --check`.
@@ -50,3 +55,6 @@ updates:
       production-patches:
         dependency-type: "production"
         update-types: ["patch"]
+      production-minors:
+        dependency-type: "production"
+        update-types: ["minor"]

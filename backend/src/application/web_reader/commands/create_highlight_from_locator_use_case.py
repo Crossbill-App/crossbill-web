@@ -59,6 +59,7 @@ class CreateHighlightFromLocatorUseCase:
 
     def __init__(
         self,
+        *,
         book_repository: BookRepositoryProtocol,
         highlight_recorder: HighlightRecorder,
         transaction: Transaction,
@@ -75,6 +76,7 @@ class CreateHighlightFromLocatorUseCase:
 
     async def create_highlight(
         self,
+        *,
         book_id: int,
         user_id: int,
         locator: Locator,

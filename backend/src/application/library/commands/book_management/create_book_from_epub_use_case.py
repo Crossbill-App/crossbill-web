@@ -50,6 +50,7 @@ class CreateBookFromEpubUseCase:
 
     def __init__(
         self,
+        *,
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
         epub_parser: EpubParserProtocol,

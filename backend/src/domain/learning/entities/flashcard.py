@@ -131,6 +131,7 @@ class Flashcard(Entity[FlashcardId]):
     @classmethod
     def create(
         cls,
+        *,
         user_id: UserId,
         book_id: BookId,
         question: str,
@@ -156,6 +157,7 @@ class Flashcard(Entity[FlashcardId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: FlashcardId,
         user_id: UserId,
         book_id: BookId,

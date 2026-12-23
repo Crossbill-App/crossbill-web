@@ -24,6 +24,7 @@ class CreateNoteUseCase:
 
     def __init__(
         self,
+        *,
         note_repository: NoteRepositoryProtocol,
         book_repository: BookRepositoryProtocol,
         chapter_repository: ChapterRepositoryProtocol,
@@ -40,6 +41,7 @@ class CreateNoteUseCase:
 
     async def create_note(
         self,
+        *,
         user_id: int,
         title: str,
         body: str,

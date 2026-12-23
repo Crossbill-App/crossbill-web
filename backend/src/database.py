@@ -1,6 +1,6 @@
 """Database configuration and session management."""
 
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Annotated
@@ -97,7 +97,7 @@ _request_db_session: ContextVar[AsyncSession] = ContextVar("request_db_session")
 
 
 @contextmanager
-def bind_db_session(session: AsyncSession) -> Iterator[None]:
+def bind_db_session(session: AsyncSession) -> Generator[None]:
     """Bind a database session for the duration of the block."""
     token = _request_db_session.set(session)
     try:

@@ -7,7 +7,7 @@ here stops the two files repeating each other -- and stops them drifting on what
 """
 
 import hashlib
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
 from typing import Any
@@ -43,7 +43,7 @@ TEST_MODEL_NAME = "test-embedding-model"
 
 
 @contextmanager
-def _embedding_provider(provider: str | None) -> Iterator[None]:
+def _embedding_provider(provider: str | None) -> Generator[None]:
     """Force the embedding feature gate on or off for the duration of the block.
 
     Production reads the flag through two doors, and this closes both. The

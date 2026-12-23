@@ -137,6 +137,7 @@ class JobBatch(Entity[JobBatchId]):
     @classmethod
     def create_with_id(
         cls,
+        *,
         id: JobBatchId,
         user_id: UserId,
         batch_type: JobBatchType,

@@ -124,6 +124,7 @@ ignore = [
   "ANN001",   # Missing type annotation for function argument
   "PLR2004",  # Magic value in comparison
   "PT019",    # Fixture without value injected as parameter
+  "PLR0917",  # pytest passes fixtures by name
   "ASYNC240", # pathlib.Path.read_bytes() in async tests is acceptable
 ]
 "tests/unit/infrastructure/**/*.py" = [
@@ -131,6 +132,7 @@ ignore = [
 ]
 "src/**/routers/*.py" = [
   "B008", # FastAPI Depends() in argument defaults is intentional
+  "PLR0917", # FastAPI passes endpoint parameters by name
 ]
 
 [tool.ruff.format]
