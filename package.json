@@ -14,7 +14,7 @@
   "devDependencies": {
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   },
   "lint-staged": {
     "frontend/**/*.{ts,tsx}": [
