@@ -11,7 +11,7 @@
           "books"
         ],
         "summary": "Get Books",
-        "description": "Get all books with their highlight counts, sorted alphabetically by title.",
+        "description": "Get all books with their highlight counts, sorted alphabetically by title by default.",
         "operationId": "get_books",
         "security": [
           {
@@ -75,6 +75,59 @@
               "title": "Search"
             },
             "description": "Search text to filter books by title or author"
+          },
+          {
+            "name": "reading_stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "to_read",
+                      "skimming",
+                      "reading",
+                      "finished",
+                      "reflected",
+                      "did_not_finish"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "no_stage",
+                    "type": "string"
+                  }
+                ]
+              },
+              "description": "Return only books at any of these reading stages; no_stage matches books with none set",
+              "default": [],
+              "title": "Reading Stage"
+            },
+            "description": "Return only books at any of these reading stages; no_stage matches books with none set"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BookSort",
+              "description": "Field to order the books by",
+              "default": "title"
+            },
+            "description": "Field to order the books by"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "description": "Direction of the order; books without the sorted field come last in both",
+              "default": "asc"
+            },
+            "description": "Direction of the order; books without the sorted field come last in both"
           }
         ],
         "responses": {
@@ -6539,6 +6592,17 @@
         "title": "BookSearchMatch",
         "description": "A book matched by its own title or author, so it carries no score."
       },
+      "BookSort": {
+        "type": "string",
+        "enum": [
+          "title",
+          "author",
+          "date_added",
+          "recent_activity"
+        ],
+        "title": "BookSort",
+        "description": "What the library list can be ordered by."
+      },
       "BookUpdateRequest": {
         "properties": {
           "description": {
@@ -11462,6 +11526,15 @@
         ],
         "title": "SendChatMessageResponse",
         "description": "The assistant's reply, with the flashcards and notes it suggested when the user asked."
+      },
+      "SortOrder": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder",
+        "description": "Which end of a sort comes first."
       },
       "StandardPageRange": {
         "properties": {

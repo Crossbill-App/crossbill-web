@@ -1,6 +1,6 @@
 """Read use case for global search: ranked content plus books matched by name."""
 
-from src.application.library.queries.book_list import BookListQueryProtocol
+from src.application.library.queries.book_list import BookListCriteria, BookListQueryProtocol
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.semantic.queries.ranked_content import (
@@ -84,8 +84,7 @@ class GlobalSearchUseCase:
             user_id=UserId(user_id),
             offset=0,
             limit=MAX_BOOK_MATCHES,
-            include_only_with_flashcards=False,
-            search_text=query_text,
+            criteria=BookListCriteria(search_text=query_text),
         )
         return tuple(
             BookSearchView(

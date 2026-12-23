@@ -1,6 +1,7 @@
 """Pydantic schemas for Book API request/response validation."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
@@ -11,6 +12,8 @@ from src.domain.library.entities.book import (
     MAX_TITLE_LENGTH,
 )
 from src.infrastructure.reading.schemas.highlight_schemas import ReadingStageLiteral
+
+ReadingStageFilter = ReadingStageLiteral | Literal["no_stage"]
 
 
 class BookReadingStageUpdateRequest(BaseModel):

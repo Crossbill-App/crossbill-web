@@ -7,6 +7,8 @@ export const AXIOS_INSTANCE = Axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // Repeat the key for a list (`a=1&a=2`), as FastAPI reads one; axios would write `a[]=1`.
+  paramsSerializer: { indexes: null },
   withCredentials: true, // Enable cookie handling for refresh tokens
 });
 

@@ -58,7 +58,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export const getBooks = (params?: GetBooksParams, signal?: AbortSignal) => {
@@ -106,7 +106,7 @@ export type GetBooksQueryResult = NonNullable<Awaited<ReturnType<typeof getBooks
 export type GetBooksQueryError = HTTPValidationError;
 
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooks<
@@ -130,7 +130,7 @@ export function useGetBooks<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooks<
@@ -154,7 +154,7 @@ export function useGetBooks<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooks<
@@ -170,7 +170,7 @@ export function useGetBooks<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooks<
@@ -225,7 +225,7 @@ export type GetBooksSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetBooksSuspenseQueryError = HTTPValidationError;
 
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooksSuspense<
@@ -241,7 +241,7 @@ export function useGetBooksSuspense<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooksSuspense<
@@ -257,7 +257,7 @@ export function useGetBooksSuspense<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooksSuspense<
@@ -273,7 +273,7 @@ export function useGetBooksSuspense<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooks>>, TError>;
 };
 /**
- * Get all books with their highlight counts, sorted alphabetically by title.
+ * Get all books with their highlight counts, sorted alphabetically by title by default.
  * @summary Get Books
  */
 export function useGetBooksSuspense<
