@@ -161,7 +161,12 @@ export const getActiveBackfill = (signal?: AbortSignal) => {
 };
 
 export const getGetActiveBackfillQueryKey = () => {
-  return [`/api/v1/semantic/backfill/active`] as const;
+  const queryKey = [`/api/v1/semantic/backfill/active`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getActiveBackfill>>,
+    unknown
+  >;
 };
 
 export const getGetActiveBackfillQueryOptions = <
@@ -181,7 +186,7 @@ export const getGetActiveBackfillQueryOptions = <
     Awaited<ReturnType<typeof getActiveBackfill>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError> };
 };
 
 export type GetActiveBackfillQueryResult = NonNullable<
@@ -209,7 +214,9 @@ export function useGetActiveBackfill<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -230,7 +237,9 @@ export function useGetActiveBackfill<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -243,7 +252,9 @@ export function useGetActiveBackfill<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -256,11 +267,13 @@ export function useGetActiveBackfill<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+} {
   const queryOptions = getGetActiveBackfillQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -286,7 +299,7 @@ export const getGetActiveBackfillSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getActiveBackfill>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -311,7 +324,9 @@ export function useGetActiveBackfillSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -326,7 +341,9 @@ export function useGetActiveBackfillSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -341,7 +358,9 @@ export function useGetActiveBackfillSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+};
 /**
  * Get the user's running backfill, if any -- what a 409 from POST refers to.
  * @summary Get Active Backfill
@@ -356,13 +375,15 @@ export function useGetActiveBackfillSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError>;
+} {
   const queryOptions = getGetActiveBackfillSuspenseQueryOptions(options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveBackfill>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -393,7 +414,12 @@ export const relatedContent = (params: RelatedContentParams, signal?: AbortSigna
 };
 
 export const getRelatedContentQueryKey = (params?: RelatedContentParams) => {
-  return [`/api/v1/semantic/related`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/semantic/related`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof relatedContent>>,
+    HTTPValidationError
+  >;
 };
 
 export const getRelatedContentQueryOptions = <
@@ -416,7 +442,7 @@ export const getRelatedContentQueryOptions = <
     Awaited<ReturnType<typeof relatedContent>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError> };
 };
 
 export type RelatedContentQueryResult = NonNullable<Awaited<ReturnType<typeof relatedContent>>>;
@@ -455,7 +481,9 @@ export function useRelatedContent<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -489,7 +517,9 @@ export function useRelatedContent<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -515,7 +545,9 @@ export function useRelatedContent<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -541,11 +573,13 @@ export function useRelatedContent<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+} {
   const queryOptions = getRelatedContentQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -574,7 +608,7 @@ export const getRelatedContentSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof relatedContent>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -612,7 +646,9 @@ export function useRelatedContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -640,7 +676,9 @@ export function useRelatedContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -668,7 +706,9 @@ export function useRelatedContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+};
 /**
  * Rank the user's embedded content by similarity to one already-embedded content unit, its subject.
  *
@@ -696,13 +736,15 @@ export function useRelatedContentSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError>;
+} {
   const queryOptions = getRelatedContentSuspenseQueryOptions(params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof relatedContent>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

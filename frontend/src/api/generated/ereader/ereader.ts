@@ -164,7 +164,12 @@ export const getBookMetadata = (ereaderBookId: string, signal?: AbortSignal) => 
 };
 
 export const getGetBookMetadataQueryKey = (ereaderBookId: string) => {
-  return [`/api/v1/ereader/books/${ereaderBookId}`] as const;
+  const queryKey = [`/api/v1/ereader/books/${ereaderBookId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBookMetadata>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetBookMetadataQueryOptions = <
@@ -189,7 +194,7 @@ export const getGetBookMetadataQueryOptions = <
     enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
   };
 };
 
@@ -217,7 +222,9 @@ export function useGetBookMetadata<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -239,7 +246,9 @@ export function useGetBookMetadata<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -253,7 +262,9 @@ export function useGetBookMetadata<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -267,11 +278,13 @@ export function useGetBookMetadata<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+} {
   const queryOptions = getGetBookMetadataQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -300,7 +313,7 @@ export const getGetBookMetadataSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBookMetadata>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -326,7 +339,9 @@ export function useGetBookMetadataSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -342,7 +357,9 @@ export function useGetBookMetadataSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -358,7 +375,9 @@ export function useGetBookMetadataSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+};
 /**
  * Get basic book metadata by its E-reader Book ID for ereader operations.
  * @summary Get Book Metadata
@@ -374,13 +393,15 @@ export function useGetBookMetadataSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError>;
+} {
   const queryOptions = getGetBookMetadataSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBookMetadata>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -402,7 +423,12 @@ export const getEreaderBookDigests = (ereaderBookId: string, signal?: AbortSigna
 };
 
 export const getGetEreaderBookDigestsQueryKey = (ereaderBookId: string) => {
-  return [`/api/v1/ereader/books/${ereaderBookId}/digests`] as const;
+  const queryKey = [`/api/v1/ereader/books/${ereaderBookId}/digests`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getEreaderBookDigests>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetEreaderBookDigestsQueryOptions = <
@@ -429,7 +455,7 @@ export const getGetEreaderBookDigestsQueryOptions = <
     enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookDigests>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
   };
 };
 
@@ -465,7 +491,9 @@ export function useGetEreaderBookDigests<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -493,7 +521,9 @@ export function useGetEreaderBookDigests<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -513,7 +543,9 @@ export function useGetEreaderBookDigests<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -533,11 +565,13 @@ export function useGetEreaderBookDigests<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+} {
   const queryOptions = getGetEreaderBookDigestsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -569,7 +603,7 @@ export const getGetEreaderBookDigestsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getEreaderBookDigests>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError> } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -598,7 +632,9 @@ export function useGetEreaderBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -618,7 +654,9 @@ export function useGetEreaderBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -638,7 +676,9 @@ export function useGetEreaderBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+};
 /**
  * Get every chapter digest for a book by its E-reader Book ID.
  *
@@ -658,13 +698,15 @@ export function useGetEreaderBookDigestsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError>;
+} {
   const queryOptions = getGetEreaderBookDigestsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookDigests>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -687,7 +729,12 @@ export const getEreaderBookHighlights = (ereaderBookId: string, signal?: AbortSi
 };
 
 export const getGetEreaderBookHighlightsQueryKey = (ereaderBookId: string) => {
-  return [`/api/v1/ereader/books/${ereaderBookId}/highlights`] as const;
+  const queryKey = [`/api/v1/ereader/books/${ereaderBookId}/highlights`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getEreaderBookHighlights>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetEreaderBookHighlightsQueryOptions = <
@@ -715,7 +762,7 @@ export const getGetEreaderBookHighlightsQueryOptions = <
     enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
   };
 };
 
@@ -752,7 +799,9 @@ export function useGetEreaderBookHighlights<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -781,7 +830,9 @@ export function useGetEreaderBookHighlights<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -802,7 +853,9 @@ export function useGetEreaderBookHighlights<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -823,11 +876,13 @@ export function useGetEreaderBookHighlights<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+} {
   const queryOptions = getGetEreaderBookHighlightsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -860,7 +915,9 @@ export const getGetEreaderBookHighlightsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getEreaderBookHighlights>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -890,7 +947,9 @@ export function useGetEreaderBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -911,7 +970,9 @@ export function useGetEreaderBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -932,7 +993,9 @@ export function useGetEreaderBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+};
 /**
  * Get every highlight of a book by its E-reader Book ID.
  *
@@ -953,13 +1016,15 @@ export function useGetEreaderBookHighlightsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError>;
+} {
   const queryOptions = getGetEreaderBookHighlightsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookHighlights>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -980,7 +1045,12 @@ export const getEreaderBookFlashcards = (ereaderBookId: string, signal?: AbortSi
 };
 
 export const getGetEreaderBookFlashcardsQueryKey = (ereaderBookId: string) => {
-  return [`/api/v1/ereader/books/${ereaderBookId}/flashcards`] as const;
+  const queryKey = [`/api/v1/ereader/books/${ereaderBookId}/flashcards`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetEreaderBookFlashcardsQueryOptions = <
@@ -1008,7 +1078,7 @@ export const getGetEreaderBookFlashcardsQueryOptions = <
     enabled: ereaderBookId !== null && ereaderBookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
   };
 };
 
@@ -1043,7 +1113,9 @@ export function useGetEreaderBookFlashcards<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1070,7 +1142,9 @@ export function useGetEreaderBookFlashcards<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1089,7 +1163,9 @@ export function useGetEreaderBookFlashcards<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1108,11 +1184,13 @@ export function useGetEreaderBookFlashcards<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+} {
   const queryOptions = getGetEreaderBookFlashcardsQueryOptions(ereaderBookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -1145,7 +1223,9 @@ export const getGetEreaderBookFlashcardsSuspenseQueryOptions = <
     Awaited<ReturnType<typeof getEreaderBookFlashcards>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+  } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
 };
@@ -1173,7 +1253,9 @@ export function useGetEreaderBookFlashcardsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1192,7 +1274,9 @@ export function useGetEreaderBookFlashcardsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1211,7 +1295,9 @@ export function useGetEreaderBookFlashcardsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+};
 /**
  * Every active flashcard of a book, for the e-reader to review as a Reading Session starts.
  *
@@ -1230,13 +1316,15 @@ export function useGetEreaderBookFlashcardsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError>;
+} {
   const queryOptions = getGetEreaderBookFlashcardsSuspenseQueryOptions(ereaderBookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEreaderBookFlashcards>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -76,7 +76,12 @@ export const globalSearch = (params: GlobalSearchParams, signal?: AbortSignal) =
 };
 
 export const getGlobalSearchQueryKey = (params?: GlobalSearchParams) => {
-  return [`/api/v1/search`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/search`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof globalSearch>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGlobalSearchQueryOptions = <
@@ -99,7 +104,7 @@ export const getGlobalSearchQueryOptions = <
     Awaited<ReturnType<typeof globalSearch>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError> };
 };
 
 export type GlobalSearchQueryResult = NonNullable<Awaited<ReturnType<typeof globalSearch>>>;
@@ -146,7 +151,9 @@ export function useGlobalSearch<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -188,7 +195,9 @@ export function useGlobalSearch<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -222,7 +231,9 @@ export function useGlobalSearch<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -256,11 +267,13 @@ export function useGlobalSearch<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+} {
   const queryOptions = getGlobalSearchQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -289,7 +302,7 @@ export const getGlobalSearchSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof globalSearch>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -333,7 +346,9 @@ export function useGlobalSearchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -369,7 +384,9 @@ export function useGlobalSearchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -405,7 +422,9 @@ export function useGlobalSearchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+};
 /**
  * Search the user's library, grouped by content type.
  *
@@ -441,13 +460,15 @@ export function useGlobalSearchSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError>;
+} {
   const queryOptions = getGlobalSearchSuspenseQueryOptions(params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof globalSearch>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

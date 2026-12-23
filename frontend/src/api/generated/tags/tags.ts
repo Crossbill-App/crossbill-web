@@ -230,7 +230,12 @@ export const getTags = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetTagsQueryKey = (bookId: number) => {
-  return [`/api/v1/books/${bookId}/tags`] as const;
+  const queryKey = [`/api/v1/books/${bookId}/tags`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTags>>,
+    HTTPValidationError
+  >;
 };
 
 export const getGetTagsQueryOptions = <
@@ -253,7 +258,7 @@ export const getGetTagsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
   };
 };
 
@@ -281,7 +286,9 @@ export function useGetTags<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -303,7 +310,9 @@ export function useGetTags<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -317,7 +326,9 @@ export function useGetTags<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -331,11 +342,13 @@ export function useGetTags<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+} {
   const queryOptions = getGetTagsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -362,7 +375,7 @@ export const getGetTagsSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -384,7 +397,9 @@ export function useGetTagsSuspense<
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -398,7 +413,9 @@ export function useGetTagsSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -412,7 +429,9 @@ export function useGetTagsSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+};
 /**
  * Get all tags for a book.
  * @summary Get Tags
@@ -426,13 +445,15 @@ export function useGetTagsSuspense<
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTags>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError>;
+} {
   const queryOptions = getGetTagsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTags>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -150,7 +150,12 @@ export const getReadiumManifest = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetReadiumManifestQueryKey = (bookId: number) => {
-  return [`/api/v1/readium/books/${bookId}/manifest.json`] as const;
+  const queryKey = [`/api/v1/readium/books/${bookId}/manifest.json`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getReadiumManifest>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetReadiumManifestQueryOptions = <
@@ -175,7 +180,7 @@ export const getGetReadiumManifestQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
   };
 };
 
@@ -205,7 +210,9 @@ export function useGetReadiumManifest<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -229,7 +236,9 @@ export function useGetReadiumManifest<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -243,7 +252,9 @@ export function useGetReadiumManifest<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -257,11 +268,13 @@ export function useGetReadiumManifest<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+} {
   const queryOptions = getGetReadiumManifestQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -290,7 +303,7 @@ export const getGetReadiumManifestSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumManifest>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -316,7 +329,9 @@ export function useGetReadiumManifestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -332,7 +347,9 @@ export function useGetReadiumManifestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -348,7 +365,9 @@ export function useGetReadiumManifestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+};
 /**
  * Get the Readium Web Publication Manifest for a book's EPUB.
  * @summary Get Readium Manifest
@@ -364,13 +383,15 @@ export function useGetReadiumManifestSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError>;
+} {
   const queryOptions = getGetReadiumManifestSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumManifest>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -392,7 +413,12 @@ export const getReadiumPositions = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetReadiumPositionsQueryKey = (bookId: number) => {
-  return [`/api/v1/readium/books/${bookId}/positions.json`] as const;
+  const queryKey = [`/api/v1/readium/books/${bookId}/positions.json`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getReadiumPositions>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetReadiumPositionsQueryOptions = <
@@ -419,7 +445,7 @@ export const getGetReadiumPositionsQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getReadiumPositions>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
   };
 };
 
@@ -455,7 +481,9 @@ export function useGetReadiumPositions<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -483,7 +511,9 @@ export function useGetReadiumPositions<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -503,7 +533,9 @@ export function useGetReadiumPositions<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -523,11 +555,13 @@ export function useGetReadiumPositions<
     >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+} {
   const queryOptions = getGetReadiumPositionsQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -556,7 +590,7 @@ export const getGetReadiumPositionsSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumPositions>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -586,7 +620,9 @@ export function useGetReadiumPositionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -606,7 +642,9 @@ export function useGetReadiumPositionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -626,7 +664,9 @@ export function useGetReadiumPositionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+};
 /**
  * Get the Readium position list for a book's EPUB.
  *
@@ -646,13 +686,15 @@ export function useGetReadiumPositionsSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError>;
+} {
   const queryOptions = getGetReadiumPositionsSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumPositions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -679,7 +721,12 @@ export const getReadingPosition = (bookId: number, signal?: AbortSignal) => {
 };
 
 export const getGetReadingPositionQueryKey = (bookId: number) => {
-  return [`/api/v1/readium/books/${bookId}/reading-position`] as const;
+  const queryKey = [`/api/v1/readium/books/${bookId}/reading-position`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getReadingPosition>>,
+    HTTPValidationError | void
+  >;
 };
 
 export const getGetReadingPositionQueryOptions = <
@@ -704,7 +751,7 @@ export const getGetReadingPositionQueryOptions = <
     enabled: bookId !== null && bookId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
   };
 };
 
@@ -743,7 +790,9 @@ export function useGetReadingPosition<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -776,7 +825,9 @@ export function useGetReadingPosition<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -799,7 +850,9 @@ export function useGetReadingPosition<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -822,11 +875,13 @@ export function useGetReadingPosition<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+} {
   const queryOptions = getGetReadingPositionQueryOptions(bookId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -855,7 +910,7 @@ export const getGetReadingPositionSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadingPosition>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -890,7 +945,9 @@ export function useGetReadingPositionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -915,7 +972,9 @@ export function useGetReadingPositionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -940,7 +999,9 @@ export function useGetReadingPositionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+};
 /**
  * Get where the Web Reader should open this book, whichever device was there last.
  *
@@ -965,13 +1026,15 @@ export function useGetReadingPositionSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError>;
+} {
   const queryOptions = getGetReadingPositionSuspenseQueryOptions(bookId, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1084,7 +1147,12 @@ export const getReadiumResource = (bookId: number, path: string, signal?: AbortS
 };
 
 export const getGetReadiumResourceQueryKey = (bookId: number, path: string) => {
-  return [`/api/v1/readium/books/${bookId}/resources/${path}`] as const;
+  const queryKey = [`/api/v1/readium/books/${bookId}/resources/${path}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getReadiumResource>>,
+    void | HTTPValidationError
+  >;
 };
 
 export const getGetReadiumResourceQueryOptions = <
@@ -1110,7 +1178,7 @@ export const getGetReadiumResourceQueryOptions = <
     enabled: bookId !== null && bookId !== undefined && path !== null && path !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
   };
 };
 
@@ -1145,7 +1213,9 @@ export function useGetReadiumResource<
       >;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1174,7 +1244,9 @@ export function useGetReadiumResource<
       >;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1193,7 +1265,9 @@ export function useGetReadiumResource<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1212,11 +1286,13 @@ export function useGetReadiumResource<
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData>>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+} {
   const queryOptions = getGetReadiumResourceQueryOptions(bookId, path, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -1246,7 +1322,7 @@ export const getGetReadiumResourceSuspenseQueryOptions = <
     ...queryOptions,
     queryFn: queryOptions?.queryFn ?? queryFn,
   }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReadiumResource>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
   } & {
     throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
   };
@@ -1277,7 +1353,9 @@ export function useGetReadiumResourceSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1298,7 +1376,9 @@ export function useGetReadiumResourceSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1319,7 +1399,9 @@ export function useGetReadiumResourceSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+};
 /**
  * Get one file of a book's publication, unchanged.
  *
@@ -1340,13 +1422,15 @@ export function useGetReadiumResourceSuspense<
     >;
   },
   queryClient?: QueryClient
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError>;
+} {
   const queryOptions = getGetReadiumResourceSuspenseQueryOptions(bookId, path, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadiumResource>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
