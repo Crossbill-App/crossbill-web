@@ -11,3 +11,6 @@ You are welcome to contribute! You can pick some of the issues or if you have id
 - Follow hexagonal architecture style in the backend
 - Write or have AI to write unit tests or api tests for the new backend functionality
 - Passing linter, tests and strong typing are must!
+
+## License
+By contributing, you agree that your contribution is licensed under the [GNU Affero General Public License v3](LICENSE).
