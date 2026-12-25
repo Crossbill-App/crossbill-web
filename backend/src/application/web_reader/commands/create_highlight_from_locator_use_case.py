@@ -28,7 +28,6 @@ from src.domain.common.exceptions import ValidationError
 from src.domain.common.value_objects import BookId, UserId
 from src.domain.reading.entities.highlight import Highlight
 from src.domain.reading.value_objects.highlight_label import LabelableColor
-from src.domain.web_reader.exceptions import UnplaceableLocatorError
 
 logger = structlog.get_logger(__name__)
 
@@ -117,8 +116,8 @@ class CreateHighlightFromLocatorUseCase:
 
         Raises:
             BookNotFoundError: If the user has no such book.
-            ValidationError: If the locator quotes no text, so there is nothing to
-                highlight.
+            ValidationError: If the locator quotes no text, or only characters that
+                cover no text of the book, so there is nothing to highlight.
             UnplaceableLocatorError: If the EPUB does not hold the selected text,
                 or holds it in too many places to say which was meant.
             EpubUnavailableError: If the book's stored EPUB is missing or cannot be read.
@@ -140,8 +139,11 @@ class CreateHighlightFromLocatorUseCase:
         opened_book = await read_stored_epub(book, self.file_repository, self.book_opener)
         placement = await place_or_refuse(opened_book, locator, ACCEPTED_FOR_HIGHLIGHT, book_id_vo)
         if placement.offsets.start == placement.offsets.end:
-            # A quote of only invisible characters places as a caret, by its context.
-            raise UnplaceableLocatorError("The selection covers no text of the book")
+            # A quote of only invisible characters places as a caret, by its context:
+            # the Locator did place, so this is bad input, like a quote of nothing.
+            raise ValidationError(
+                "The selection covers no text of the book", field="locator.text.highlight"
+            )
 
         recorded = await self.highlight_recorder.create_or_revive(
             book_id_vo,
