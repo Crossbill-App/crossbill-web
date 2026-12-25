@@ -1,0 +1,91 @@
+{
+  "appName": "Crossbill",
+  "actions": {
+    "add": "新增",
+    "back": "返回",
+    "cancel": "取消",
+    "close": "關閉",
+    "collapse": "收合",
+    "confirm": "確認",
+    "delete": "刪除",
+    "done": "完成",
+    "edit": "編輯",
+    "expand": "展開",
+    "more": "更多",
+    "next": "下一步",
+    "previous": "上一步",
+    "save": "儲存",
+    "search": "搜尋",
+    "showLess": "顯示較少",
+    "showMore": "顯示更多",
+    "closeDialog": "關閉對話框",
+    "tryAgain": "再試一次"
+  },
+  "status": {
+    "deleting": "刪除中...",
+    "saved": "已儲存",
+    "saving": "儲存中..."
+  },
+  "entities": {
+    "bookmarks": "書籤",
+    "chapters": "章節",
+    "flashcards": "字卡",
+    "highlight": "標示",
+    "highlights": "標示",
+    "note": "筆記",
+    "notes": "筆記",
+    "reflection": "反思",
+    "readingSessions": "閱讀時段",
+    "tags": "標籤"
+  },
+  "fallbacks": {
+    "unknownAuthor": "未知作者",
+    "unknownChapter": "未知章節",
+    "untitled": "無標題"
+  },
+  "fields": {
+    "email": "電子郵件",
+    "password": "密碼"
+  },
+  "validation": {
+    "emailRequired": "請輸入電子郵件",
+    "passwordRequired": "請輸入密碼",
+    "passwordsDoNotMatch": "兩次輸入的密碼不一致"
+  },
+  "counts": {
+    "books_one": "{{count}} 本書",
+    "books_other": "{{count}} 本書",
+    "pages_one": "{{count}} 頁",
+    "pages_other": "{{count}} 頁",
+    "highlights_one": "{{count}} 個標示",
+    "highlights_other": "{{count}} 個標示",
+    "notes_one": "{{count}} 則筆記",
+    "notes_other": "{{count}} 則筆記",
+    "flashcards_one": "{{count}} 張字卡",
+    "flashcards_other": "{{count}} 張字卡",
+    "bookmarks_one": "{{count}} 個書籤",
+    "bookmarks_other": "{{count}} 個書籤",
+    "readingSessions_one": "{{count}} 個閱讀時段",
+    "readingSessions_other": "{{count}} 個閱讀時段",
+    "days_one": "{{count}} 天",
+    "days_other": "{{count}} 天"
+  },
+  "labels": {
+    "lastRead": "上次閱讀",
+    "highlightColour": "標示顏色"
+  },
+  "nav": {
+    "library": "書庫",
+    "settings": "設定"
+  },
+  "placeholders": {
+    "labelName": "標籤名稱...",
+    "search": "搜尋..."
+  },
+  "emptyStates": {
+    "noBooks": "尚無書籍。上傳 EPUB 或從電子書閱讀器同步，即可開始。"
+  },
+  "errors": {
+    "fetchFlashcardSuggestions": "無法取得建議，請再試一次。"
+  }
+}

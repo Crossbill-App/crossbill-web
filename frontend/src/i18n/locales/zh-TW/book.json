@@ -1,0 +1,145 @@
+{
+  "shared": {
+    "manageBook": "管理書籍"
+  },
+  "page": {
+    "loadError": "無法載入書籍詳細資料，請稍後再試。"
+  },
+  "title": {
+    "progress": "進度 {{progress}}%"
+  },
+  "statisticsStrip": {
+    "added": "於 {{date}} 加入",
+    "lastRead": "上次閱讀 {{date}}"
+  },
+  "editDialog": {
+    "isbn": "ISBN：{{isbn}}",
+    "description": {
+      "label": "簡介",
+      "helper": "支援 Markdown，顯示於書名下方。",
+      "helperShortened": "已縮短至 {{limit}} 個字元上限，支援 Markdown。"
+    },
+    "deleteConfirm": {
+      "message": "要刪除《{{title}}》嗎？其中的標示也會一併刪除。"
+    },
+    "errors": {
+      "deleteBook": "無法刪除書籍，請再試一次。",
+      "saveDescription": "無法儲存簡介，請再試一次。"
+    }
+  },
+  "common": {
+    "chapterGroupedList": {
+      "noChapters": "找不到章節。",
+      "searching": "搜尋中..."
+    },
+    "sidebarFab": {
+      "openSidebar": "開啟側邊欄",
+      "openSidebarActive": "開啟側邊欄（{{activeCount}} 個篩選條件已啟用）"
+    },
+    "labelIndicator": {
+      "changeColour": "變更標示顏色"
+    },
+    "withheld": {
+      "tooltip": "已在電子書閱讀器上刪除。"
+    },
+    "sortToggle": {
+      "oldestFirst": "最舊優先顯示",
+      "newestFirst": "最新優先顯示"
+    }
+  },
+  "navigation": {
+    "tabs": {
+      "structure": "結構",
+      "read": "閱讀",
+      "statistics": "統計"
+    },
+    "sidebarSection": {
+      "collapse": "收合{{section}}",
+      "expand": "展開{{section}}"
+    },
+    "chapters": {
+      "sectionLabel": "章節清單"
+    },
+    "bookmarks": {
+      "sectionLabel": "書籤清單",
+      "emptyFiltered": "沒有符合目前篩選條件的書籤。",
+      "empty": "尚無書籤。"
+    },
+    "labels": {
+      "title": "標籤",
+      "editLabels": "編輯標籤"
+    },
+    "labelsDialog": {
+      "title": "標示標籤",
+      "nameFor": "{{colour}}的名稱"
+    },
+    "tags": {
+      "addGroup": "新增群組",
+      "empty": "尚無已標記的標示。",
+      "groupNamePlaceholder": "群組名稱...",
+      "ungrouped": "未分組",
+      "groupHeader": {
+        "groupName": "群組名稱",
+        "editTags": "編輯標籤",
+        "renameGroup": "重新命名群組",
+        "deleteGroup": "刪除群組"
+      },
+      "groupSection": {
+        "emptyGroup": "尚無標籤 — 點按以新增",
+        "deleteConfirm": {
+          "message": "要刪除群組「{{name}}」嗎？",
+          "messageWithTags_one": "要刪除群組「{{name}}」嗎？其中的 {{count}} 個標籤會保留在標示上，並移至「未分組」。",
+          "messageWithTags_other": "要刪除群組「{{name}}」嗎？其中的 {{count}} 個標籤會保留在標示上，並移至「未分組」。"
+        }
+      },
+      "groupTagsDialog": {
+        "title": "「{{name}}」中的標籤",
+        "saveWithChanges": "儲存 ({{changes}})",
+        "searchPlaceholder": "搜尋標籤...",
+        "inGroup": "在「{{name}}」中",
+        "noMatches": "沒有符合的標籤。"
+      },
+      "moveMenu": {
+        "moveTo": "移至「{{name}}」",
+        "removeFromGroup": "從群組移除"
+      },
+      "errors": {
+        "deleteTagGroup": "無法刪除標籤群組，請再試一次。",
+        "moveTag": "無法移動標籤，請再試一次。",
+        "saveTagGroup": "無法儲存標籤群組，請再試一次。",
+        "updateTags": "無法更新標籤，請再試一次。"
+      }
+    }
+  },
+  "statistics": {
+    "loadError": "無法載入閱讀統計。",
+    "progress": {
+      "percent": "{{percent}}%",
+      "throughTheBook": "全書進度",
+      "ariaLabel": "閱讀進度"
+    },
+    "statistics": {
+      "timeRead": "閱讀時間",
+      "averageReadingSession": "平均閱讀時段",
+      "readingSpan": "閱讀期間"
+    },
+    "readingSessions": {
+      "loadError": "無法載入閱讀時段，請稍後再試。",
+      "empty": "尚無閱讀時段。",
+      "listLabel": "閱讀時段"
+    },
+    "readingSessionCard": {
+      "title": "{{date}} {{time}} 的閱讀時段",
+      "pagesRead": "已讀 {{pages}}",
+      "pagesReadIn": "{{pagesRead}} · {{ranges}}",
+      "pageRange": "{{first}} – {{last}}",
+      "readingTime": "閱讀時間 {{readingTime}}"
+    }
+  },
+  "finished": {
+    "title": "你讀完了！",
+    "message": "趁記憶猶新，來反思這本書吧。",
+    "reflect": "反思這本書",
+    "later": "稍後再說"
+  }
+}
