@@ -1,0 +1,72 @@
+{
+  "emailForm": {
+    "title": "個人檔案",
+    "updated": "電子郵件已更新。",
+    "updateFailed": "無法更新電子郵件",
+    "emailEmpty": "電子郵件不可為空",
+    "save": "儲存電子郵件"
+  },
+  "passwordForm": {
+    "title": "變更密碼",
+    "description": "更新密碼以確保帳號安全",
+    "updated": "密碼已更新，正在登出。",
+    "updateFailed": "無法更新密碼，請確認目前的密碼。",
+    "currentPassword": {
+      "label": "目前的密碼",
+      "required": "請輸入目前的密碼"
+    },
+    "newPassword": {
+      "label": "新密碼",
+      "required": "請輸入新密碼",
+      "minLength": "新密碼至少須為 8 個字元",
+      "helper": "至少 8 個字元"
+    },
+    "confirmPassword": {
+      "label": "確認新密碼",
+      "required": "請再次輸入新密碼"
+    },
+    "save": "儲存密碼"
+  },
+  "embeddingBackfill": {
+    "title": "語意搜尋",
+    "description": "將書庫嵌入向量以進行語意搜尋。只會處理尚未嵌入的內容。",
+    "start": "嵌入書庫",
+    "starting": "開始中...",
+    "progress": "嵌入中 ({{done}}/{{total}})",
+    "cancel": "取消嵌入",
+    "completed": "書庫嵌入完成。",
+    "completedWithErrors": "已嵌入 {{completed}}/{{total}} 個項目，部分失敗。",
+    "failed": "嵌入失敗。",
+    "cancelled": "嵌入已取消。",
+    "alreadyEmbedded": "書庫中的所有內容都已嵌入。",
+    "alreadyRunning": "嵌入作業正在進行中。",
+    "startFailed": "無法開始嵌入。"
+  },
+  "highlightLabels": {
+    "title": "標示標籤",
+    "description": "書庫中標示顏色的預設標籤。",
+    "nameFor": "{{colour}}的標籤",
+    "loadFailed": "無法載入標示標籤。"
+  },
+  "analytics": {
+    "title": "使用分析",
+    "description": "將應用程式使用分析記錄到本機 Crossbill 執行個體的資料庫。",
+    "switchLabel": "記錄使用分析",
+    "loadFailed": "無法載入使用分析的開啟狀態。",
+    "grantFailed": "無法開啟使用分析。",
+    "withdrawFailed": "無法關閉使用分析。",
+    "withdrawConfirm": {
+      "message": "要關閉使用分析嗎？目前為止為你記錄的分析事件將會被刪除。",
+      "confirm": "關閉"
+    }
+  },
+  "about": {
+    "title": "關於",
+    "version": "版本",
+    "unknownVersion": "未知",
+    "documentation": "說明文件",
+    "documentationLink": "crossbill-app.github.io/crossbill-web",
+    "sourceCode": "原始碼",
+    "sourceCodeLink": "github.com/Crossbill-App/crossbill-web"
+  }
+}

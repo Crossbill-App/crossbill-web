@@ -1,0 +1,83 @@
+{
+  "shared": {
+    "addNote": "新增筆記",
+    "editNote": "編輯筆記",
+    "linkExistingNote": "連結現有筆記",
+    "linkRemoved": "連結已移除。",
+    "none": "無",
+    "title": "標題",
+    "kinds": "類型"
+  },
+  "kinds": {
+    "character": "人物",
+    "term": "術語",
+    "concept": "概念",
+    "gist": "要旨",
+    "reflection": "反思",
+    "other": "其他"
+  },
+  "notesPage": {
+    "searchPlaceholder": "依語意搜尋筆記...",
+    "searchFailed": "搜尋失敗，顯示所有筆記。",
+    "loadFailed": "無法載入筆記。",
+    "empty": "尚無筆記。",
+    "filteredEmpty": "沒有符合目前篩選條件的筆記。"
+  },
+  "noteEditorDialog": {
+    "title": "新筆記"
+  },
+  "noteEditorForm": {
+    "kindLabel": "類型",
+    "bodyLabel": "筆記 (Markdown)",
+    "gistPrompt": "用 1–2 句話，以你自己的話說明這一章在談什麼？"
+  },
+  "noteViewDialog": {
+    "copied": "筆記已複製到剪貼簿。",
+    "notFound": "找不到這則筆記，可能已被刪除。",
+    "deleteConfirm": "要刪除筆記「{{title}}」嗎？"
+  },
+  "noteToolbar": {
+    "copyLink": "複製筆記連結",
+    "copyContent": "複製筆記內容",
+    "delete": "刪除筆記"
+  },
+  "noteTabs": {
+    "noHighlights": "沒有標示連結到這則筆記。",
+    "noChapters": "沒有章節連結到這則筆記。",
+    "unlinkHighlight": "移除與此標示的連結",
+    "unlinkChapter": "移除與此章節的連結"
+  },
+  "suggestions": {
+    "title": "建議筆記",
+    "reject": "拒絕"
+  },
+  "linkedNoteList": {
+    "unlink": "移除與這則筆記的連結"
+  },
+  "linkedNotesSection": {
+    "empty": {
+      "highlight": "沒有筆記連結到這個標示。",
+      "chapter": "沒有筆記連結到這個章節。"
+    }
+  },
+  "notePickerDialog": {
+    "title": "連結筆記",
+    "subtitle": {
+      "highlight": "選擇要連結到這個標示的筆記。",
+      "chapter": "選擇要連結到這個章節的筆記。",
+      "reflection": "選擇要連結到這個反思的筆記。"
+    },
+    "empty": "這本書尚無筆記。"
+  },
+  "noteLinks": {
+    "highlightAdded": "標示已加入筆記。",
+    "chapterAdded": "章節已加入筆記。"
+  },
+  "errors": {
+    "createNote": "無法建立筆記，請再試一次。",
+    "createTag": "無法建立標籤，請再試一次。",
+    "deleteNote": "無法刪除筆記，請再試一次。",
+    "updateNote": "無法更新筆記，請再試一次。",
+    "updateNoteLinks": "無法更新筆記連結，請再試一次。"
+  }
+}

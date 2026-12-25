@@ -1,0 +1,43 @@
+{
+  "libraryPage": {
+    "searchPlaceholder": "依書名或作者搜尋書籍...",
+    "loadFailed": "無法載入書籍，請稍後再試。",
+    "noSearchMatches": "沒有符合搜尋條件的書籍。",
+    "noFilterMatches": "沒有符合篩選條件的書籍。"
+  },
+  "uploadEpubFab": {
+    "label": "上傳 EPUB",
+    "added": "已將《{{title}}》加入書庫。",
+    "alreadyInLibrary": "這本書已在你的書庫中。",
+    "invalidEpub": "該檔案不是有效的 EPUB。",
+    "notEpub": "只能上傳 EPUB 檔案。",
+    "tooLarge": "該檔案超過 50 MB 上限。",
+    "failed": "無法上傳書籍，請再試一次。"
+  },
+  "listControls": {
+    "stage": "閱讀階段",
+    "stageButton": "階段",
+    "noStage": "無階段",
+    "sortBy": "排序方式",
+    "sortButton": "排序方式：{{field}}，{{direction}}",
+    "sortButtonText": "{{field}} ({{direction}})",
+    "direction": "方向",
+    "filterAndSort": "篩選與排序",
+    "sorts": {
+      "title": "書名",
+      "author": "作者",
+      "date_added": "加入日期",
+      "recent_activity": "最近活動"
+    },
+    "directions": {
+      "text": {
+        "asc": "A 至 Z",
+        "desc": "Z 至 A"
+      },
+      "date": {
+        "asc": "最舊優先",
+        "desc": "最新優先"
+      }
+    }
+  }
+}

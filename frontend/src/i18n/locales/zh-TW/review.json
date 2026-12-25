@@ -1,0 +1,45 @@
+{
+  "actions": {
+    "open": "複習 ({{count}})"
+  },
+  "dialog": {
+    "title": "複習",
+    "position": "第 {{position}} 張，共 {{total}} 張",
+    "loadError": "無法載入待複習的字卡。"
+  },
+  "flashcard": {
+    "context": "{{book}} · {{chapter}}",
+    "showAnswer": "顯示答案",
+    "suspend": "暫停"
+  },
+  "ratings": {
+    "again": "重來",
+    "hard": "困難",
+    "good": "良好",
+    "easy": "簡單"
+  },
+  "interval": {
+    "minutes": "{{count}} 分鐘",
+    "hours": "{{count}} 小時",
+    "days": "{{count}} 天",
+    "months": "{{count}} 個月",
+    "years": "{{count}} 年"
+  },
+  "done": {
+    "title": "全部複習完畢",
+    "message": "目前沒有待複習的字卡。"
+  },
+  "finished": {
+    "title": "你做到了！",
+    "message": "所有待複習的字卡都已複習完畢。",
+    "ratings": "你的評分"
+  },
+  "suspended": {
+    "message": "字卡已暫停",
+    "undo": "復原"
+  },
+  "errors": {
+    "rating": "無法儲存評分，請再試一次。",
+    "suspend": "無法暫停字卡，請再試一次。"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "recentBooks": {
+    "title": "最近閱讀的書籍",
+    "loadError": "無法載入最近閱讀的書籍。"
+  },
+  "readingActivity": {
+    "title": "閱讀活動",
+    "loadError": "無法載入閱讀活動。",
+    "empty": "尚無閱讀紀錄。同步電子書閱讀器後，閱讀日期會顯示在這裡。",
+    "booksAndMore_one": "{{titles}} 及另外 {{count}} 本",
+    "booksAndMore_other": "{{titles}} 及另外 {{count}} 本",
+    "statistics": {
+      "timeReadToday": "今日閱讀時間",
+      "currentStreak": "目前連續閱讀天數",
+      "daysRead": "閱讀天數",
+      "booksRead": "已讀書籍",
+      "totalTimeRead": "總閱讀時間"
+    }
+  },
+  "dueForReview": {
+    "title": "待複習",
+    "count_one": "張字卡待複習",
+    "count_other": "張字卡待複習",
+    "nextUp": "下一張",
+    "start": "開始複習"
+  },
+  "recentCaptures": {
+    "title": "最近的標示與筆記",
+    "loadError": "無法載入最近的標示與筆記。",
+    "empty": "尚無標示或筆記。同步電子書閱讀器後會顯示在這裡。"
+  },
+  "captureEntry": {
+    "moreInBook_one": "當天在《{{book}}》中還有 +{{count}} 則",
+    "moreInBook_other": "當天在《{{book}}》中還有 +{{count}} 則"
+  }
+}

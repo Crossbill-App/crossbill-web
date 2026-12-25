@@ -1,0 +1,99 @@
+{
+  "shared": {
+    "labelWithCount": "{{label}} ({{total}})"
+  },
+  "bookCover": {
+    "alt": "《{{title}}》封面"
+  },
+  "openInReaderButton": {
+    "book": "在閱讀器中開啟",
+    "chapter": "在閱讀器中開啟章節"
+  },
+  "scrollToTopButton": {
+    "label": "捲動至頂部"
+  },
+  "carousel": {
+    "scrollBack": "向後捲動",
+    "scrollForward": "向前捲動"
+  },
+  "searchBar": {
+    "clear": "清除搜尋"
+  },
+  "tagInput": {
+    "placeholder": "新增標籤...",
+    "chipAriaDescription": "已選取的標籤，點按即可移除"
+  },
+  "readingActivityGrid": {
+    "window": "{{start}} – {{end}}",
+    "legend": {
+      "less": "較少",
+      "more": "較多"
+    },
+    "totalCount": {
+      "pages": "{{window}} · 已讀頁數",
+      "empty": "{{window}} · 尚未閱讀"
+    },
+    "dayLabel": {
+      "pages_zero": "{{date}} 讀了不到半頁",
+      "pages_one": "{{date}} 讀了 {{count}} 頁",
+      "pages_other": "{{date}} 讀了 {{count}} 頁",
+      "empty": "{{date}} 未閱讀",
+      "withNote": "{{reading}} — {{note}}"
+    }
+  },
+  "readingStage": {
+    "labels": {
+      "toRead": "待閱讀",
+      "skimming": "略讀中",
+      "reading": "閱讀中",
+      "finished": "已讀完",
+      "reflected": "已反思",
+      "didNotFinish": "未讀完"
+    },
+    "hints": {
+      "skimming": "略讀之後，試著說出這本書的主題。",
+      "finished": "你已讀完這本書 — 正是思考「我同意嗎？」的好時機",
+      "reflected": "你已反思這本書 — 之後隨時可以重溫你的答案。"
+    }
+  },
+  "highlightLabelSave": {
+    "failed": "無法更新標籤，請再試一次。"
+  },
+  "labelNameField": {
+    "inherited": "沿用你的全域標籤",
+    "notLabelable": "只有 KOReader 的九種顏色可以加上標籤"
+  },
+  "colors": {
+    "yellow": "黃色",
+    "orange": "橘色",
+    "red": "紅色",
+    "pink": "粉紅色",
+    "purple": "紫色",
+    "indigo": "靛藍色",
+    "blue": "藍色",
+    "cyan": "青色",
+    "teal": "藍綠色",
+    "green": "綠色",
+    "olive": "橄欖綠",
+    "emerald": "翠綠色",
+    "gray": "灰色",
+    "slate": "石板灰"
+  },
+  "jobBatchProgress": {
+    "cancelFailed": "無法取消批次作業。"
+  },
+  "date": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "duration": {
+      "hoursMinutes": "{{hours}} 小時 {{minutes}} 分鐘",
+      "minutes": "{{minutes}} 分鐘"
+    }
+  },
+  "commonDialog": {
+    "loadError": "無法載入此內容。"
+  },
+  "filteredEmptyState": {
+    "clearFilters": "清除篩選條件"
+  }
+}
