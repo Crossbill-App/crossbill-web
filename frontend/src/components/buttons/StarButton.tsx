@@ -30,9 +30,7 @@ export const StarButton = ({ bookId, starred, onStar, onUnstar, disabled }: Star
       label={starred ? t('common.actions.unstar') : t('common.actions.star')}
       onClick={() => toggle()}
       disabled={disabled || isPending}
-      icon={
-        starred ? <StarredIcon sx={{ color: (theme) => theme.customColors.star }} /> : <StarIcon />
-      }
+      icon={starred ? <StarredIcon /> : <StarIcon />}
     />
   );
 };

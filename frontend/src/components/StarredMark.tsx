@@ -11,7 +11,7 @@ export const StarredMark = () => {
       titleAccess={t('common.labels.starred')}
       sx={{
         fontSize: ICON_SIZE.ui,
-        color: (theme) => theme.customColors.star,
+        color: 'text.secondary',
         flexShrink: 0,
         verticalAlign: 'text-bottom',
       }}
