@@ -24,3 +24,7 @@ class ChapterRepositoryProtocol(Protocol):
     async def add_chapters(self, book_id: BookId, chapters: list[TocChapter]) -> None:
         """Insert a book's table of contents in order, all chapters or none."""
         ...
+
+    async def save_star(self, chapter: Chapter) -> None:
+        """Store whether, and since when, the chapter is starred."""
+        ...

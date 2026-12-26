@@ -196,6 +196,16 @@ class CrossbillClient:
             "DELETE", f"/api/v1/books/{book_id}/highlights/{highlight_id}/star"
         )
 
+    # --- Chapter endpoints ---
+
+    async def star_chapter(self, chapter_id: int) -> None:
+        """Star a chapter."""
+        await self._request("PUT", f"/api/v1/chapters/{chapter_id}/star")
+
+    async def unstar_chapter(self, chapter_id: int) -> None:
+        """Unstar a chapter."""
+        await self._request("DELETE", f"/api/v1/chapters/{chapter_id}/star")
+
     # --- Flashcard endpoints ---
 
     async def get_flashcards(self, book_id: int) -> dict:

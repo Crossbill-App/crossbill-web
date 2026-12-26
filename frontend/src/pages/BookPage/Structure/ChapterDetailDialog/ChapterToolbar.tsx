@@ -1,7 +1,9 @@
+import { starChapter, unstarChapter } from '@/api/generated/chapters/chapters.ts';
 import { useGenerateChapterDigest } from '@/api/generated/digest/digest';
 import { AIActionButton } from '@/components/buttons/AIActionButton.tsx';
 import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip.tsx';
 import { OpenInReaderButton } from '@/components/buttons/OpenInReaderButton.tsx';
+import { StarButton } from '@/components/buttons/StarButton.tsx';
 import { ConfirmationDialog } from '@/components/dialogs/ConfirmationDialog.tsx';
 import { DialogToolbar } from '@/components/dialogs/DialogToolbar.tsx';
 import { AIFeature } from '@/components/features/AIFeature.tsx';
@@ -16,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 interface ChapterToolbarProps {
   chapterId: number;
   bookId: number;
+  starred: boolean;
   hasDigest: boolean;
   onStartQuiz: () => void;
   onStartDiscussion: () => void;
@@ -24,6 +27,7 @@ interface ChapterToolbarProps {
 export const ChapterToolbar = ({
   chapterId,
   bookId,
+  starred,
   hasDigest,
   onStartQuiz,
   onStartDiscussion,
@@ -82,6 +86,12 @@ export const ChapterToolbar = ({
           label={t('structure.chapterDetail.toolbar.copyLink')}
           onClick={() => void handleCopyLink()}
           icon={<LinkIcon />}
+        />
+        <StarButton
+          bookId={bookId}
+          starred={starred}
+          onStar={() => starChapter(chapterId)}
+          onUnstar={() => unstarChapter(chapterId)}
         />
         <AIFeature>
           <AIActionButton

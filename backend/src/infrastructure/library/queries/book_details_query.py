@@ -253,6 +253,7 @@ def _chapter_view(
         parent_id=chapter.parent_id,
         start_offset=chapter.start_offset,
         read_state=read_state,
+        starred=chapter.starred_at is not None,
         highlights=tuple(highlight_row(row, labels) for row in highlights),
         created_at=chapter.created_at,
         updated_at=chapter.updated_at,

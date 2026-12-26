@@ -67,6 +67,7 @@ def _build_chapter_schema(chapter: ChapterWithHighlightsView) -> ChapterInBook:
         parent_id=chapter.parent_id,
         start_offset=chapter.start_offset.value,
         read_state=chapter.read_state.value,
+        starred=chapter.starred,
         highlights=[build_highlight_schema(highlight) for highlight in chapter.highlights],
         created_at=chapter.created_at,
         updated_at=chapter.updated_at,

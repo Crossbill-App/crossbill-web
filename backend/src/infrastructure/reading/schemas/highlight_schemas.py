@@ -246,7 +246,7 @@ class ChapterWithHighlights(BaseModel):
 
 
 class ChapterInBook(ChapterWithHighlights):
-    """A chapter on the book-details page, with whether it has been read."""
+    """A chapter on the book-details page, with whether it has been read and is starred."""
 
     start_offset: int = Field(
         ..., description="Character Offset where the chapter's own text starts"
@@ -255,6 +255,7 @@ class ChapterInBook(ChapterWithHighlights):
         ...,
         description="Read Chapter state; unmeasurable when the chapter has no text of its own",
     )
+    starred: bool = Field(..., description="Whether the user has starred this chapter")
 
 
 ReadingStageLiteral = Literal[

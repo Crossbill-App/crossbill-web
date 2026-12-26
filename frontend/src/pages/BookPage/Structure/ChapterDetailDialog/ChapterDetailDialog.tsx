@@ -1,6 +1,6 @@
 import type {
   ChapterDigestResponse,
-  ChapterWithHighlights,
+  ChapterInBook,
   Flashcard,
   TagInBook,
 } from '@/api/generated/model';
@@ -35,7 +35,7 @@ import { FlashcardsSection } from './FlashcardsSection.tsx';
 import { HighlightsSection } from './HighlightsSection.tsx';
 
 interface ChapterDetailDialogProps {
-  controller: UrlEntityDialogController<ChapterWithHighlights>;
+  controller: UrlEntityDialogController<ChapterInBook>;
   bookId: number;
   digestByChapterId: Record<number, ChapterDigestResponse | undefined>;
   availableTags: TagInBook[];
@@ -46,7 +46,7 @@ interface ChapterDetailContentProps extends Omit<
   ChapterDetailDialogProps,
   'controller' | 'digestByChapterId'
 > {
-  chapter: ChapterWithHighlights;
+  chapter: ChapterInBook;
   digestSummary: ChapterDigestResponse | undefined;
   activeTab: number;
   onTabChange: (index: number) => void;
@@ -140,6 +140,7 @@ const ChapterDetailContent = ({
           <ChapterToolbar
             chapterId={chapter.id}
             bookId={bookId}
+            starred={chapter.starred}
             hasDigest={!!digestSummary}
             onStartQuiz={onStartQuiz}
             onStartDiscussion={onStartDiscussion}

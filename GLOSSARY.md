@@ -81,10 +81,11 @@ like.
 _Avoid_: category, tag, name, highlight style
 
 **Star**:
-The user's mark on a Highlight they found more interesting than average, so
-that it stands out. A highlight is _starred_ or it is not: a star has no levels
-and gives no reason. It is set by hand, never inferred. Deleting the highlight
-in Crossbill takes its star away.
+The user's mark on a Highlight or a Chapter they found more interesting than
+average, so that it stands out. Either is _starred_ or it is not: a star has no
+levels and gives no reason. It is set by hand, never inferred, and a chapter's
+star says nothing of its sub-chapters or highlights. Deleting a highlight in
+Crossbill takes its star away.
 _Avoid_: favourite, bookmark, like, pin
 
 ### Places in a book

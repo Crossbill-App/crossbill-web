@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from src.domain.common.entity import Entity
 from src.domain.common.exceptions import DomainError
@@ -50,6 +50,7 @@ class Chapter(Entity[ChapterId]):
     # Optional fields
     parent_id: ChapterId | None = None
     end_xpoint: str | None = None
+    starred_at: datetime | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -58,6 +59,13 @@ class Chapter(Entity[ChapterId]):
 
         if self.chapter_number < 1:
             raise DomainError("Chapter number must be at least 1")
+
+    def set_starred(self, starred: bool) -> None:
+        """Star or unstar this chapter; one already starred keeps the time it was starred."""
+        if not starred:
+            self.starred_at = None
+        elif self.starred_at is None:
+            self.starred_at = datetime.now(UTC)
 
     @classmethod
     def create_with_id(
@@ -72,6 +80,7 @@ class Chapter(Entity[ChapterId]):
         created_at: datetime,
         parent_id: ChapterId | None = None,
         end_xpoint: str | None = None,
+        starred_at: datetime | None = None,
     ) -> "Chapter":
         """Factory for reconstituting chapter from persistence."""
         return cls(
@@ -84,4 +93,5 @@ class Chapter(Entity[ChapterId]):
             end_xpoint=end_xpoint,
             offsets=offsets,
             created_at=created_at,
+            starred_at=starred_at,
         )

@@ -439,6 +439,86 @@
         }
       }
     },
+    "/api/v1/chapters/{chapter_id}/star": {
+      "put": {
+        "tags": [
+          "chapters"
+        ],
+        "summary": "Star Chapter",
+        "description": "Star a chapter. Starring a starred chapter changes nothing.",
+        "operationId": "star_chapter",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chapters"
+        ],
+        "summary": "Unstar Chapter",
+        "description": "Unstar a chapter. Unstarring one that is not starred changes nothing.",
+        "operationId": "unstar_chapter",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ereader/books": {
       "post": {
         "tags": [
@@ -6971,6 +7051,11 @@
             ],
             "title": "Read State",
             "description": "Read Chapter state; unmeasurable when the chapter has no text of its own"
+          },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred",
+            "description": "Whether the user has starred this chapter"
           }
         },
         "type": "object",
@@ -6982,10 +7067,11 @@
           "created_at",
           "updated_at",
           "start_offset",
-          "read_state"
+          "read_state",
+          "starred"
         ],
         "title": "ChapterInBook",
-        "description": "A chapter on the book-details page, with whether it has been read."
+        "description": "A chapter on the book-details page, with whether it has been read and is starred."
       },
       "ChapterWithHighlights": {
         "properties": {

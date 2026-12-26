@@ -34,6 +34,7 @@ class ChapterWithHighlightsView:
     parent_id: int | None
     start_offset: CharacterOffset
     read_state: ChapterReadState
+    starred: bool
     highlights: tuple[HighlightRow, ...]
     created_at: dt
     updated_at: dt

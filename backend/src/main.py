@@ -58,6 +58,7 @@ from src.infrastructure.learning.routers import (
 from src.infrastructure.learning.routers import book_flashcards as learning_books
 from src.infrastructure.learning.routers import ereader_flashcards as learning_ereader
 from src.infrastructure.library.routers import books as library_books
+from src.infrastructure.library.routers import chapters as library_chapters
 from src.infrastructure.library.routers import covers as library_covers
 from src.infrastructure.library.routers import ereader as library_ereader
 from src.infrastructure.notes.routers import notes as notes_router
@@ -449,6 +450,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 # Library
 app.include_router(library_books.router, prefix=settings.API_V1_PREFIX)
+app.include_router(library_chapters.router, prefix=settings.API_V1_PREFIX)
 app.include_router(library_ereader.router, prefix=settings.API_V1_PREFIX)
 app.include_router(learning_ereader.router, prefix=settings.API_V1_PREFIX)
 app.include_router(library_covers.router, prefix=settings.API_V1_PREFIX)
