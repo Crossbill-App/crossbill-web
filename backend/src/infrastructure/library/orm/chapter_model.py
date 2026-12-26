@@ -34,6 +34,7 @@ class Chapter(Base):
     end_xpoint: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
     end_offset: Mapped[CharacterOffset] = mapped_column(CharacterOffsetType, nullable=False)
+    starred_at: Mapped[dt | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[dt] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

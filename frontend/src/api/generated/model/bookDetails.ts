@@ -5,7 +5,6 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BookDetailsReadingStage } from './bookDetailsReadingStage.ts';
-import type { Bookmark } from './bookmark.ts';
 import type { ChapterInBook } from './chapterInBook.ts';
 import type { Flashcard } from './flashcard.ts';
 import type { TagGroupInBook } from './tagGroupInBook.ts';
@@ -35,8 +34,6 @@ export interface BookDetails {
   tags: TagInBook[];
   /** List of tag groups for this book */
   tag_groups: TagGroupInBook[];
-  /** List of bookmarks for this book */
-  bookmarks: Bookmark[];
   /** Book-level flashcards not associated with any highlight */
   book_flashcards?: Flashcard[];
   /** List of chapters with highlights */

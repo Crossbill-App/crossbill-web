@@ -16,6 +16,8 @@
     "previous": "Previous",
     "save": "Save",
     "search": "Search",
+    "star": "Star",
+    "unstar": "Unstar",
     "showLess": "Show less",
     "showMore": "Show more",
     "closeDialog": "Close dialog",
@@ -27,7 +29,6 @@
     "saving": "Saving..."
   },
   "entities": {
-    "bookmarks": "Bookmarks",
     "chapters": "Chapters",
     "flashcards": "Flashcards",
     "highlight": "Highlight",
@@ -63,8 +64,6 @@
     "notes_other": "{{count}} notes",
     "flashcards_one": "{{count}} flashcard",
     "flashcards_other": "{{count}} flashcards",
-    "bookmarks_one": "{{count}} bookmark",
-    "bookmarks_other": "{{count}} bookmarks",
     "readingSessions_one": "{{count}} session",
     "readingSessions_other": "{{count}} sessions",
     "days_one": "{{count}} day",
@@ -72,6 +71,7 @@
   },
   "labels": {
     "lastRead": "Last read",
+    "starred": "Starred",
     "highlightColour": "Highlight colour"
   },
   "nav": {
@@ -86,6 +86,7 @@
     "noBooks": "No books yet. Upload an EPUB or sync from your e-reader to get started."
   },
   "errors": {
-    "fetchFlashcardSuggestions": "Failed to fetch suggestions. Please try again."
+    "fetchFlashcardSuggestions": "Failed to fetch suggestions. Please try again.",
+    "saveStar": "Failed to save the star. Please try again."
   }
 }

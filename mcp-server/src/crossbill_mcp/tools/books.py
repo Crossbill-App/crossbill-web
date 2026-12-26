@@ -74,6 +74,32 @@ def register_book_tools(server: FastMCP, client: CrossbillClient) -> None:
             return f"Cleared the manual reading stage of book {book_id}."
         return f"Set the reading stage of book {book_id} to {reading_stage}."
 
+    @server.tool()
+    async def star_chapter(chapter_id: int) -> str:
+        """Star a chapter the user finds more interesting than average.
+
+        Its sub-chapters and highlights keep their own stars. Starring a
+        chapter that is already starred changes nothing. get_book shows which
+        chapters are starred.
+
+        Args:
+            chapter_id: The ID of the chapter
+        """
+        await client.star_chapter(chapter_id)
+        return f"Starred chapter {chapter_id}."
+
+    @server.tool()
+    async def unstar_chapter(chapter_id: int) -> str:
+        """Take the star away from a chapter.
+
+        Unstarring a chapter that is not starred changes nothing.
+
+        Args:
+            chapter_id: The ID of the chapter
+        """
+        await client.unstar_chapter(chapter_id)
+        return f"Unstarred chapter {chapter_id}."
+
     @server.tool(
         annotations=ToolAnnotations(destructiveHint=True, readOnlyHint=False),
         meta=REQUIRES_USER_INTERACTION,

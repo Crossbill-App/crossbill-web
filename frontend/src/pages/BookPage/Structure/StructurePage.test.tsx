@@ -503,6 +503,23 @@ test('the chapter dialog offers a copy-link, with or without AI', async () => {
   expect(dialog.getByRole('button', { name: /Generate digest/ }).elements()).toHaveLength(0);
 });
 
+test('starring a part from its dialog marks its row alone, and unstarring clears it', async () => {
+  worker.use(...bookApi({ book: aStructuredBook() }).handlers);
+  const screen = await renderApp({ path: '/book/1/structure?chapterId=10' });
+  const dialog = screen.getByRole('dialog');
+  const starredRows = screen.getByRole('button', { name: /Starred/, includeHidden: true });
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Star', exact: true }));
+
+  await expect.element(dialog.getByRole('button', { name: 'Unstar' })).toBeEnabled();
+  await expect.element(starredRows).toMatchTextContent('Part One');
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Unstar' }));
+
+  await expect.element(dialog.getByRole('button', { name: 'Star', exact: true })).toBeEnabled();
+  expect(starredRows.elements()).toHaveLength(0);
+});
+
 test('the chapter dialog offers the reader, opened at the chapter', async () => {
   worker.use(...bookApi({ book: aStructuredBook() }).handlers);
 

@@ -104,17 +104,17 @@ The server uses MCP over stdio, so after it starts it waits for a client.
 
 ## Deleting data
 
-Seven tools delete data. Five of them delete things you can create again:
-`delete_note`, `delete_flashcard`, `delete_tag`, `delete_tag_group` and
-`delete_bookmark`. The other two delete more:
+Six tools delete data. Four of them delete things you can create again:
+`delete_note`, `delete_flashcard`, `delete_tag` and `delete_tag_group`. The
+other two delete more:
 
 - **`delete_book`** removes a book with all its chapters and highlights. Syncing
   the book from an e-reader again recreates it, but the notes, flashcards, tags and
   digests Crossbill kept alongside it are gone.
 - **`delete_highlights`** removes highlights from a book with their
-  flashcards and bookmarks. Syncing the book again does not restore them. If
+  flashcards and stars. Syncing the book again does not restore them. If
   you highlight a passage again on the e-reader, the highlight comes back
-  without its flashcards and bookmarks.
+  without its flashcards and star.
 
 Before either of these runs, the server asks you to confirm through MCP
 elicitation. The prompt shows what will be deleted: the book's title with its
@@ -161,12 +161,12 @@ The server registers 50 tools. Full descriptions and arguments are in
 ### Books
 
 `list_books`, `get_book`, `get_recent_books`, `set_reading_stage`,
-`delete_book`
+`star_chapter`, `unstar_chapter`, `delete_book`
 
 ### Highlights
 
 `get_highlights`, `update_highlight_note`, `tag_highlight`, `untag_highlight`,
-`delete_highlights`
+`star_highlight`, `unstar_highlight`, `delete_highlights`
 
 ### Highlight labels
 
@@ -204,10 +204,6 @@ only when you pass it to `create_flashcard`.
 `generate_book_digests` queues the whole book as a job batch for the
 [background worker](../../getting-started/optional-components/#background-worker). Check its
 progress with `get_digest_generation_status`.
-
-### Bookmarks
-
-`list_bookmarks`, `create_bookmark`, `delete_bookmark`
 
 ### Reading
 

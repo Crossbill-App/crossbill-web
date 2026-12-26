@@ -1,4 +1,4 @@
-import type { Bookmark, ChapterWithHighlights, TagInBook } from '@/api/generated/model';
+import type { ChapterWithHighlights, TagInBook } from '@/api/generated/model';
 import { CardList } from '@/components/CardList.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { HighlightCard } from '@/components/cards/HighlightCard.tsx';
@@ -10,16 +10,10 @@ import { useTranslation } from 'react-i18next';
 interface HighlightsSectionProps {
   chapter: ChapterWithHighlights;
   bookId: number;
-  bookmarksByHighlightId: Record<number, Bookmark>;
   availableTags: TagInBook[];
 }
 
-export const HighlightsSection = ({
-  chapter,
-  bookId,
-  bookmarksByHighlightId,
-  availableTags,
-}: HighlightsSectionProps) => {
+export const HighlightsSection = ({ chapter, bookId, availableTags }: HighlightsSectionProps) => {
   const { t } = useTranslation();
   const highlights = chapter.highlights;
   const noteCountByHighlightId = useNoteCountsByHighlight();
@@ -41,7 +35,6 @@ export const HighlightsSection = ({
           <li key={highlight.id}>
             <HighlightCard
               highlight={highlight}
-              bookmark={bookmarksByHighlightId[highlight.id]}
               noteCount={noteCountByHighlightId[highlight.id]}
               onOpenModal={highlightDialog.open}
             />
@@ -54,7 +47,6 @@ export const HighlightsSection = ({
           controller={highlightDialog}
           bookId={bookId}
           availableTags={availableTags}
-          bookmarksByHighlightId={bookmarksByHighlightId}
         />
       )}
     </>

@@ -122,6 +122,23 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
       flashcard,
     } satisfies FlashcardCreateResponse);
 
+  const setHighlightStarred = (highlightId: number, starred: boolean) => {
+    mapHighlights((highlight) =>
+      highlight.id === highlightId ? { ...highlight, starred } : highlight
+    );
+    return new HttpResponse(null, { status: 204 });
+  };
+
+  const setChapterStarred = (chapterId: number, starred: boolean) => {
+    state.book = {
+      ...state.book,
+      chapters: state.book.chapters.map((chapter) =>
+        chapter.id === chapterId ? { ...chapter, starred } : chapter
+      ),
+    };
+    return new HttpResponse(null, { status: 204 });
+  };
+
   const handlers = [
     http.get('/api/v1/books/:bookId', () => HttpResponse.json(state.book)),
     nothingDue,
@@ -206,6 +223,19 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
         deleted_count,
       } satisfies HighlightDeleteResponse);
     }),
+
+    http.put('/api/v1/books/:bookId/highlights/:highlightId/star', ({ params }) =>
+      setHighlightStarred(Number(params.highlightId), true)
+    ),
+    http.delete('/api/v1/books/:bookId/highlights/:highlightId/star', ({ params }) =>
+      setHighlightStarred(Number(params.highlightId), false)
+    ),
+    http.put('/api/v1/chapters/:chapterId/star', ({ params }) =>
+      setChapterStarred(Number(params.chapterId), true)
+    ),
+    http.delete('/api/v1/chapters/:chapterId/star', ({ params }) =>
+      setChapterStarred(Number(params.chapterId), false)
+    ),
 
     http.post('/api/v1/books/:bookId/flashcards', async ({ request }) => {
       const body = (await request.json()) as FlashcardCreateRequest;

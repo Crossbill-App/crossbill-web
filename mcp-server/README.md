@@ -9,7 +9,7 @@ Model Context Protocol (MCP) server that exposes the Crossbill reading companion
 - Search and annotate highlights
 - Tag highlights, and manage a book's tags and tag groups
 - Create, update, and delete flashcards
-- Manage bookmarks
+- Star highlights and chapters
 - View reading sessions
 - Track a book's reading stage and its four-question reflection
 - Search the library: highlights, notes, and chapter digests by meaning, books by name
@@ -100,7 +100,7 @@ Neither one deletes anything on the assistant's say-so. Before touching the API,
 
 The prompt comes from the server, not from the assistant, so it cannot be talked around. If your MCP client does not support elicitation, the deletion is refused outright and you are pointed at the Crossbill web UI instead — a client that cannot ask you is a client that cannot delete.
 
-Every deletion tool in the server (these two plus `delete_note`, `delete_flashcard`, `delete_tag`, `delete_tag_group` and `delete_bookmark`) is annotated `destructiveHint: true`, which clients can use to treat them differently from the rest. If you allowlist the whole Crossbill server in Claude Code, keep the delete tools behind a prompt:
+Every deletion tool in the server (these two plus `delete_note`, `delete_flashcard`, `delete_tag` and `delete_tag_group`) is annotated `destructiveHint: true`, which clients can use to treat them differently from the rest. If you allowlist the whole Crossbill server in Claude Code, keep the delete tools behind a prompt:
 
 ```json
 {
@@ -118,6 +118,8 @@ Every deletion tool in the server (these two plus `delete_note`, `delete_flashca
 - **get_book** - Get detailed book info with chapters and highlights
 - **get_recent_books** - Get the books last opened or synced, most recent first
 - **set_reading_stage** - Set a book's manual reading stage (`to_read`, `skimming`, `reading`, `finished`, `reflected`, `did_not_finish`), or clear it so the book has no stage
+- **star_chapter** - Star a chapter
+- **unstar_chapter** - Unstar a chapter
 - **delete_book** - Delete a book with all its chapters and highlights, after asking you to confirm (see [Deleting data](#deleting-data))
 
 ### Highlights
@@ -126,6 +128,8 @@ Every deletion tool in the server (these two plus `delete_note`, `delete_flashca
 - **update_highlight_note** - Add or update a note on a highlight, or clear it by omitting the note
 - **tag_highlight** - Add a tag to a highlight
 - **untag_highlight** - Remove a tag from a highlight
+- **star_highlight** - Star a highlight
+- **unstar_highlight** - Unstar a highlight
 - **delete_highlights** - Delete one or more highlights from a book, after asking you to confirm (see [Deleting data](#deleting-data))
 
 ### Highlight Labels
@@ -165,12 +169,6 @@ A digest is an AI-written study aid for one chapter: a summary, a list of keypoi
 - **get_digest_generation_status** - Get the active book digest batch for a book, for polling progress
 - **get_job_batch** - Get any job batch by ID, with its status and progress counts
 - **cancel_job_batch** - Cancel a job batch and abort the jobs in it that have not run yet
-
-### Bookmarks
-
-- **list_bookmarks** - Get every bookmark in a book
-- **create_bookmark** - Bookmark a highlight
-- **delete_bookmark** - Delete a bookmark
 
 ### Search
 

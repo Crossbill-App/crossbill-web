@@ -1,17 +1,15 @@
 """What a delete through ``BaseRepository`` costs and whom it spares.
 
 That the row and its links are gone is covered through the endpoints; these pin
-the statement count, which no endpoint can observe, and the ownership scope of
-a bookmark, which is reached through its highlight.
+the statement count, which no endpoint can observe, and the ownership scope.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import models
-from src.domain.common.value_objects.ids import BookmarkId, FlashcardId, UserId
+from src.domain.common.value_objects.ids import FlashcardId, UserId
 from src.infrastructure.learning.repositories.flashcard_repository import FlashcardRepository
-from src.infrastructure.reading.repositories.bookmark_repository import BookmarkRepository
-from tests.conftest import OTHER_USER_ID, create_bookmark, recorded_statements
+from tests.conftest import OTHER_USER_ID, recorded_statements
 
 
 async def test_deleting_a_loaded_row_takes_one_statement(
@@ -30,15 +28,13 @@ async def test_deleting_a_loaded_row_takes_one_statement(
     assert await flashcards.find_by_id(flashcard_id, owner) is None
 
 
-async def test_a_bookmark_is_deleted_only_by_its_highlights_owner(
-    db_session: AsyncSession, test_highlight: models.Highlight, test_user: models.User
+async def test_a_row_is_deleted_only_by_its_owner(
+    db_session: AsyncSession, test_flashcard: models.Flashcard, test_user: models.User
 ) -> None:
-    bookmark = await create_bookmark(db_session, test_highlight)
-    bookmarks = BookmarkRepository(db_session)
-    bookmark_id = BookmarkId(bookmark.id)
+    flashcards = FlashcardRepository(db_session)
+    flashcard_id = FlashcardId(test_flashcard.id)
 
-    by_stranger = await bookmarks.delete(bookmark_id, UserId(OTHER_USER_ID))
-    by_owner = await bookmarks.delete(bookmark_id, UserId(test_user.id))
+    by_stranger = await flashcards.delete(flashcard_id, UserId(OTHER_USER_ID))
+    by_owner = await flashcards.delete(flashcard_id, UserId(test_user.id))
 
     assert (by_stranger, by_owner) == (False, True)
-    assert await db_session.get(models.Bookmark, bookmark.id, populate_existing=True) is None

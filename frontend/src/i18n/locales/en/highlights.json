@@ -31,13 +31,7 @@
   "toolbar": {
     "copyLink": "Copy link to highlight",
     "copyContent": "Copy highlight content",
-    "addBookmark": "Add bookmark",
-    "removeBookmark": "Remove bookmark",
-    "deleteHighlight": "Delete highlight",
-    "errors": {
-      "createBookmark": "Failed to create bookmark. Please try again.",
-      "deleteBookmark": "Failed to delete bookmark. Please try again."
-    }
+    "deleteHighlight": "Delete highlight"
   },
   "colourLabelPopover": {
     "title": "Highlight label",

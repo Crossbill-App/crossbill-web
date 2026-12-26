@@ -6,6 +6,7 @@ import {
 import { getGetBookDigestsQueryKey } from '@/api/generated/digest/digest.ts';
 import { getGetDueFlashcardsQueryKey } from '@/api/generated/flashcards/flashcards.ts';
 import { getGetBookHighlightLabelsQueryKey } from '@/api/generated/highlight-labels/highlight-labels.ts';
+import { getSearchBookHighlightsQueryKey } from '@/api/generated/highlights/highlights.ts';
 import { getGetActiveBookDigestBatchQueryKey } from '@/api/generated/jobs/jobs.ts';
 import { getGetNoteQueryKey, getGetNotesForBookQueryKey } from '@/api/generated/notes/notes.ts';
 import {
@@ -170,6 +171,18 @@ export const useCacheEvents = () => {
        */
       highlightColorChanged: (bookId: number) =>
         invalidate(getGetBookDetailsQueryKey(bookId), getGetBookHighlightLabelsQueryKey(bookId)),
+
+      /**
+       * A highlight or a chapter was starred or unstarred. Search results show Stars too.
+       *
+       * Resolves once what is on screen has refetched, so the star button can
+       * stay disabled until it shows the new state.
+       */
+      starChanged: (bookId: number) =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: getGetBookDetailsQueryKey(bookId) }),
+          queryClient.invalidateQueries({ queryKey: getSearchBookHighlightsQueryKey(bookId) }),
+        ]),
     };
   }, [queryClient]);
 };

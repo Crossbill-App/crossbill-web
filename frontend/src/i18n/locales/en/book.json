@@ -60,10 +60,10 @@
     "chapters": {
       "sectionLabel": "chapters list"
     },
-    "bookmarks": {
-      "sectionLabel": "bookmark list",
-      "emptyFiltered": "No bookmarks match the active filters.",
-      "empty": "No bookmarks yet."
+    "starredHighlights": {
+      "sectionLabel": "starred highlights list",
+      "emptyFiltered": "No starred highlights match the active filters.",
+      "empty": "No starred highlights yet."
     },
     "labels": {
       "title": "Labels",

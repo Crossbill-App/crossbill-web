@@ -30,7 +30,7 @@ highlight's note or colour wins.
 If you delete a highlight on the e-reader:
 
 - Crossbill removes it from all your devices on the next sync.
-- The web app keeps it, with its notes, flashcards, tags and bookmarks, and
+- The web app keeps it, with its notes, flashcards, tags and star, and
   marks it **Deleted on the e-reader**.
 
 To delete a highlight from Crossbill and all devices, delete it in the web app.
@@ -50,10 +50,10 @@ deleted it:
 
 | Deleted on        | Restored with                     |
 | ----------------- | --------------------------------- |
-| The e-reader      | Tags, flashcards and bookmarks    |
+| The e-reader      | Tags, flashcards and star         |
 | The web app       | Tags only                         |
 
-Flashcards and bookmarks of a highlight deleted in the web app are deleted for
+The flashcards and star of a highlight deleted in the web app are deleted for
 good.
 
 Restoring works from the second sync of a book on a device. On the first sync,

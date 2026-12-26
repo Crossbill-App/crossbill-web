@@ -6,14 +6,12 @@ id, and delete by id (scoped to the user). ``BaseRepository`` provides those
 three operations plus ``find_by_ids`` so concrete repositories only implement the
 queries that are genuinely bespoke.
 
-Ownership scoping varies between tables — most carry a ``user_id`` column, but a
-few enforce ownership through a relationship (e.g. bookmarks via their highlight).
-The overridable ``_scope_to_user`` hook accommodates both.
+Ownership is scoped by the table's ``user_id`` column.
 """
 
 from typing import Any, Generic, Protocol, TypeVar
 
-from sqlalchemy import ColumnElement, Select, delete, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.entity import EntityId
@@ -53,11 +51,7 @@ class BaseRepository(Generic[TDomain, TOrm]):
         self._mapper = mapper
 
     def _scope_to_user(self, stmt: Select[Any], user_id: UserId) -> Select[Any]:
-        """Restrict a query to the rows that belong to ``user_id``.
-
-        The default assumes the table has a ``user_id`` column. Repositories
-        whose ownership is enforced through a relationship override this hook.
-        """
+        """Restrict a query to the rows that belong to ``user_id``."""
         return stmt.where(self._orm_class.user_id == user_id.value)
 
     async def find_by_id(self, entity_id: EntityId, user_id: UserId) -> TDomain | None:
@@ -96,16 +90,14 @@ class BaseRepository(Generic[TDomain, TOrm]):
         await self.db.refresh(existing)
         return self._mapper.to_domain(existing)
 
-    async def delete(
-        self, entity_id: EntityId, user_id: UserId, *criteria: ColumnElement[bool]
-    ) -> bool:
+    async def delete(self, entity_id: EntityId, user_id: UserId) -> bool:
         """Delete one of the user's rows by id, returning whether a row was removed.
 
-        ``criteria`` narrow the match further. The row's dependents go by the
-        foreign keys' ``ON DELETE`` rules, not ORM cascades.
+        The row's dependents go by the foreign keys' ``ON DELETE`` rules, not
+        ORM cascades.
         """
         matching_id = self._scope_to_user(select(self._orm_class.id), user_id).where(
-            self._orm_class.id == entity_id.value, *criteria
+            self._orm_class.id == entity_id.value
         )
         stmt = (
             delete(self._orm_class)

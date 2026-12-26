@@ -72,6 +72,7 @@ def _build_reading_session_schema(view: ReadingSessionView) -> ReadingSession:
                 if highlight.label
                 else None,
                 withheld=highlight.withheld,
+                starred=highlight.starred,
                 chapter=None,
                 chapter_number=None,
                 tags=[],

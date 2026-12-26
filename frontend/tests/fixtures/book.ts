@@ -1,6 +1,5 @@
 import type {
   BookDetails,
-  Bookmark,
   BookWithHighlightCount,
   ChapterInBook,
   Flashcard,
@@ -36,16 +35,9 @@ export const aHighlight = (overrides: Partial<Highlight> = {}): Highlight => ({
   datetime: '2026-01-01T00:00:00',
   tags: [],
   flashcards: [],
+  starred: false,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
-  ...overrides,
-});
-
-export const aBookmark = (overrides: Partial<Bookmark> = {}): Bookmark => ({
-  id: 900,
-  book_id: 1,
-  highlight_id: 300,
-  created_at: '2026-07-06T00:00:00Z',
   ...overrides,
 });
 
@@ -72,6 +64,7 @@ export const aChapter = (overrides: Partial<ChapterInBook> = {}): ChapterInBook 
   parent_id: null,
   start_offset: 0,
   read_state: 'not_read',
+  starred: false,
   highlights: [],
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
@@ -96,7 +89,6 @@ export const aBookDetails = (overrides: Partial<BookDetails> = {}): BookDetails 
     review_at_session_start: false,
     tags: [],
     tag_groups: [],
-    bookmarks: [],
     book_flashcards: [],
     chapters: [aChapter()],
     latest_reading_offset: null,

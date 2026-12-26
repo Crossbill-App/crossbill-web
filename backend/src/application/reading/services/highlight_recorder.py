@@ -167,7 +167,7 @@ class HighlightRecorder:
     ) -> _Revival:
         """Revive the stored highlights of the wanted hashes that are deleted or withheld.
 
-        What a delete in Crossbill cascaded away -- flashcards, bookmarks, the embedding -- stays
+        What a delete in Crossbill took with it -- flashcards, the Star, the embedding -- stays
         gone; the highlight's own place in the book is left as it was stored.
         """
         due = [

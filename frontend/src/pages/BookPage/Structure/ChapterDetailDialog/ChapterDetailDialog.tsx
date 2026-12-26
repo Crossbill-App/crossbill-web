@@ -1,7 +1,6 @@
 import type {
-  Bookmark,
   ChapterDigestResponse,
-  ChapterWithHighlights,
+  ChapterInBook,
   Flashcard,
   TagInBook,
 } from '@/api/generated/model';
@@ -36,10 +35,9 @@ import { FlashcardsSection } from './FlashcardsSection.tsx';
 import { HighlightsSection } from './HighlightsSection.tsx';
 
 interface ChapterDetailDialogProps {
-  controller: UrlEntityDialogController<ChapterWithHighlights>;
+  controller: UrlEntityDialogController<ChapterInBook>;
   bookId: number;
   digestByChapterId: Record<number, ChapterDigestResponse | undefined>;
-  bookmarksByHighlightId: Record<number, Bookmark>;
   availableTags: TagInBook[];
   bookFlashcards?: Flashcard[];
 }
@@ -48,7 +46,7 @@ interface ChapterDetailContentProps extends Omit<
   ChapterDetailDialogProps,
   'controller' | 'digestByChapterId'
 > {
-  chapter: ChapterWithHighlights;
+  chapter: ChapterInBook;
   digestSummary: ChapterDigestResponse | undefined;
   activeTab: number;
   onTabChange: (index: number) => void;
@@ -62,7 +60,6 @@ const ChapterDetailContent = ({
   chapter,
   bookId,
   digestSummary,
-  bookmarksByHighlightId,
   availableTags,
   bookFlashcards,
   activeTab,
@@ -120,12 +117,7 @@ const ChapterDetailContent = ({
       label: t('common.entities.highlights'),
       count: highlightCount,
       content: (
-        <HighlightsSection
-          chapter={chapter}
-          bookId={bookId}
-          bookmarksByHighlightId={bookmarksByHighlightId}
-          availableTags={availableTags}
-        />
+        <HighlightsSection chapter={chapter} bookId={bookId} availableTags={availableTags} />
       ),
     },
     {
@@ -148,6 +140,7 @@ const ChapterDetailContent = ({
           <ChapterToolbar
             chapterId={chapter.id}
             bookId={bookId}
+            starred={chapter.starred}
             hasDigest={!!digestSummary}
             onStartQuiz={onStartQuiz}
             onStartDiscussion={onStartDiscussion}
@@ -172,7 +165,6 @@ export const ChapterDetailDialog = ({
   controller,
   bookId,
   digestByChapterId,
-  bookmarksByHighlightId,
   availableTags,
   bookFlashcards,
 }: ChapterDetailDialogProps) => {
@@ -218,7 +210,6 @@ export const ChapterDetailDialog = ({
             chapter={chapter}
             bookId={bookId}
             digestSummary={digestSummary}
-            bookmarksByHighlightId={bookmarksByHighlightId}
             availableTags={availableTags}
             bookFlashcards={bookFlashcards}
             activeTab={activeTab}

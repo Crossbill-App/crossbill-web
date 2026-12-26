@@ -9,7 +9,7 @@ from datetime import datetime as dt
 from typing import Protocol
 
 from src.application.common.queries.highlight_row import HighlightRow
-from src.application.common.queries.refs import BookmarkView, FlashcardRef, TagRef
+from src.application.common.queries.refs import FlashcardRef, TagRef
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 from src.domain.library.entities.book import ReadingStage
@@ -34,6 +34,7 @@ class ChapterWithHighlightsView:
     parent_id: int | None
     start_offset: CharacterOffset
     read_state: ChapterReadState
+    starred: bool
     highlights: tuple[HighlightRow, ...]
     created_at: dt
     updated_at: dt
@@ -57,7 +58,6 @@ class BookDetailsView:
     review_at_session_start: bool
     tags: tuple[TagRef, ...]
     tag_groups: tuple[TagGroupRef, ...]
-    bookmarks: tuple[BookmarkView, ...]
     book_flashcards: tuple[FlashcardRef, ...]
     chapters: tuple[ChapterWithHighlightsView, ...]
     highlight_count: int

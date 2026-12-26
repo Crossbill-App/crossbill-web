@@ -8,7 +8,6 @@ import { HighlightViewDialog } from '@/pages/BookPage/Highlights/HighlightViewDi
 import { useHighlightDialog } from '@/pages/BookPage/Highlights/hooks/useHighlightDialog.ts';
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { keyBy } from 'lodash';
 import { useEffect, useMemo, useState } from 'react';
 
 export const ReaderPage = () => {
@@ -19,10 +18,6 @@ export const ReaderPage = () => {
   const { data: book } = useGetBookDetails(Number(bookId));
   const { data: tagsResponse } = useGetTags(Number(bookId));
   const highlights = useMemo(() => book?.chapters.flatMap((chapter) => chapter.highlights), [book]);
-  const bookmarksByHighlightId = useMemo(
-    () => keyBy(book?.bookmarks ?? [], 'highlight_id'),
-    [book]
-  );
   // `isMobile` only scrolls a list back to the highlight on close, and there is no list here.
   const highlightDialog = useHighlightDialog({ allHighlights: highlights ?? [], isMobile: false });
   const theme = useTheme();
@@ -53,7 +48,6 @@ export const ReaderPage = () => {
             controller={highlightDialog}
             bookId={Number(bookId)}
             availableTags={tagsResponse?.items ?? []}
-            bookmarksByHighlightId={bookmarksByHighlightId}
           />
         </BookPageProvider>
       )}

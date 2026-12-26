@@ -184,6 +184,28 @@ class CrossbillClient:
         )
         return response.json()
 
+    async def star_highlight(self, book_id: int, highlight_id: int) -> None:
+        """Star a highlight."""
+        await self._request(
+            "PUT", f"/api/v1/books/{book_id}/highlights/{highlight_id}/star"
+        )
+
+    async def unstar_highlight(self, book_id: int, highlight_id: int) -> None:
+        """Unstar a highlight."""
+        await self._request(
+            "DELETE", f"/api/v1/books/{book_id}/highlights/{highlight_id}/star"
+        )
+
+    # --- Chapter endpoints ---
+
+    async def star_chapter(self, chapter_id: int) -> None:
+        """Star a chapter."""
+        await self._request("PUT", f"/api/v1/chapters/{chapter_id}/star")
+
+    async def unstar_chapter(self, chapter_id: int) -> None:
+        """Unstar a chapter."""
+        await self._request("DELETE", f"/api/v1/chapters/{chapter_id}/star")
+
     # --- Flashcard endpoints ---
 
     async def get_flashcards(self, book_id: int) -> dict:
@@ -272,29 +294,6 @@ class CrossbillClient:
         """Get AI flashcard suggestions for a note."""
         response = await self._request(
             "GET", f"/api/v1/notes/{note_id}/flashcard_suggestions"
-        )
-        return response.json()
-
-    # --- Bookmark endpoints ---
-
-    async def get_bookmarks(self, book_id: int) -> dict:
-        """Get all bookmarks for a book."""
-        response = await self._request("GET", f"/api/v1/books/{book_id}/bookmarks")
-        return response.json()
-
-    async def create_bookmark(self, book_id: int, highlight_id: int) -> dict:
-        """Create a bookmark for a highlight."""
-        response = await self._request(
-            "POST",
-            f"/api/v1/books/{book_id}/bookmarks",
-            json={"highlight_id": highlight_id},
-        )
-        return response.json()
-
-    async def delete_bookmark(self, book_id: int, bookmark_id: int) -> dict:
-        """Delete a bookmark."""
-        response = await self._request(
-            "DELETE", f"/api/v1/books/{book_id}/bookmarks/{bookmark_id}"
         )
         return response.json()
 

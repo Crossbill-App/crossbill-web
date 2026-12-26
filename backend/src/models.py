@@ -30,7 +30,6 @@ from src.infrastructure.reading.orm.associations import (
     highlight_tags,
     reading_session_highlights,
 )
-from src.infrastructure.reading.orm.bookmark_model import Bookmark
 from src.infrastructure.reading.orm.chapter_digest_model import (
     ChapterDigest,
     ChapterDigestQuestion,
@@ -55,7 +54,6 @@ __all__ = [
     "Book",
     "BookPublication",
     "BookReflection",
-    "Bookmark",
     "Chapter",
     "ChapterDigest",
     "ChapterDigestQuestion",

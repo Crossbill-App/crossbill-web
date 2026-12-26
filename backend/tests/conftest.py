@@ -77,7 +77,6 @@ from src.infrastructure.web_reader.dependencies import get_publication_reader
 from src.main import app
 from src.models import (
     Book,
-    Bookmark,
     Chapter,
     ChapterDigestQuestion,
     Flashcard,
@@ -410,15 +409,6 @@ async def plant_highlight(
         deleted_at=dt.now(UTC) if deleted else None,
         offsets=offsets,
     )
-
-
-async def create_bookmark(db_session: AsyncSession, highlight: Highlight) -> Bookmark:
-    """Pin a bookmark to a highlight."""
-    bookmark = Bookmark(highlight_id=highlight.id)
-    db_session.add(bookmark)
-    await db_session.commit()
-    await db_session.refresh(bookmark)
-    return bookmark
 
 
 async def plant_note(

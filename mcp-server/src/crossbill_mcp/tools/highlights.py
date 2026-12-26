@@ -71,6 +71,33 @@ def register_highlight_tools(server: FastMCP, client: CrossbillClient) -> None:
         result = await client.untag_highlight(book_id, highlight_id, tag_id)
         return json.dumps(result, indent=2, default=str)
 
+    @server.tool()
+    async def star_highlight(book_id: int, highlight_id: int) -> str:
+        """Star a highlight the user finds more interesting than average.
+
+        Starring a highlight that is already starred changes nothing.
+        get_highlights shows which highlights are starred.
+
+        Args:
+            book_id: The ID of the book
+            highlight_id: The ID of the highlight
+        """
+        await client.star_highlight(book_id, highlight_id)
+        return f"Starred highlight {highlight_id}."
+
+    @server.tool()
+    async def unstar_highlight(book_id: int, highlight_id: int) -> str:
+        """Take the star away from a highlight.
+
+        Unstarring a highlight that is not starred changes nothing.
+
+        Args:
+            book_id: The ID of the book
+            highlight_id: The ID of the highlight
+        """
+        await client.unstar_highlight(book_id, highlight_id)
+        return f"Unstarred highlight {highlight_id}."
+
     @server.tool(
         annotations=ToolAnnotations(destructiveHint=True, readOnlyHint=False),
         meta=REQUIRES_USER_INTERACTION,
