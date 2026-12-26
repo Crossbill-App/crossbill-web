@@ -50,6 +50,7 @@ const Footer = ({ highlight, noteCount }: FooterProps) => {
           variant="caption"
           items={[
             formatDate(highlight.datetime),
+            highlight.starred && <StarredMark size="inline" />,
             !!noteCount && <CountWithIcon icon={NotesIcon} count={noteCount} unit="notes" />,
             !!highlight.flashcards.length && (
               <CountWithIcon
@@ -107,13 +108,10 @@ export const HighlightCard = memo(function HighlightCard({
             variant="body1"
             sx={{
               color: 'text.primary',
-              flex: 1,
-              minWidth: 0,
             }}
           >
             {previewText}
           </Typography>
-          {highlight.starred && <StarredMark />}
         </Box>
 
         <Footer highlight={highlight} noteCount={noteCount} />
