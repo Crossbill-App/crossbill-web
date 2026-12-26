@@ -1320,7 +1320,7 @@ class TestHighlightPushWithholding:
         }
         assert await pulled_texts(plugin_client) == ["Kept on the device"]
 
-    async def test_flashcards_and_bookmarks_of_a_withheld_highlight_survive(
+    async def test_flashcards_and_star_of_a_withheld_highlight_survive(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]
     ) -> None:
         """The reason a device deletion cannot become a real delete."""
@@ -1332,10 +1332,8 @@ class TestHighlightPushWithholding:
             json={"question": "Why keep it?", "answer": "The flashcard hangs off it"},
         )
         assert flashcard.status_code == status.HTTP_201_CREATED
-        bookmark = await plugin_client.post(
-            f"/api/v1/books/{book.id}/bookmarks", json={"highlight_id": withheld_id}
-        )
-        assert bookmark.status_code == status.HTTP_201_CREATED
+        star = await plugin_client.put(f"/api/v1/books/{book.id}/highlights/{withheld_id}/star")
+        assert star.status_code == status.HTTP_204_NO_CONTENT
 
         assert (await push(plugin_client, ids_to_withhold=[withheld_id]))[
             "highlights_withheld"
@@ -1344,9 +1342,7 @@ class TestHighlightPushWithholding:
         details = await plugin_client.get(f"/api/v1/books/{book.id}")
         highlights = {h["id"]: h for c in details.json()["chapters"] for h in c["highlights"]}
         assert [f["question"] for f in highlights[withheld_id]["flashcards"]] == ["Why keep it?"]
-
-        bookmarks = await plugin_client.get(f"/api/v1/books/{book.id}/bookmarks")
-        assert [b["highlight_id"] for b in bookmarks.json()["items"]] == [withheld_id]
+        assert highlights[withheld_id]["starred"] is True
 
     async def test_resending_the_same_ids_to_withhold_changes_nothing(
         self, plugin_client: AsyncClient, pushed_book: tuple[models.Book, dict[str, int]]

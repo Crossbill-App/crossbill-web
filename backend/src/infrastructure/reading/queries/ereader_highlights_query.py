@@ -27,7 +27,7 @@ class EreaderHighlightsQuery:
         """Return the book's e-reader-visible highlights, in the order they sit in the book.
 
         Two states leave a highlight out here. A deleted one is gone from the web as
-        well; a Withheld one stays on the web, with its flashcards and bookmarks,
+        well; a Withheld one stays on the web, with its flashcards and Star,
         and only stops reaching e-readers.
 
         The statement is built here rather than at module scope: adapters are

@@ -29,6 +29,7 @@ class ReadingSessionHighlightView:
     datetime: dt
     label: HighlightLabelView | None
     withheld: bool
+    starred: bool
     created_at: dt
     updated_at: dt
 

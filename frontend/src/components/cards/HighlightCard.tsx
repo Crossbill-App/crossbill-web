@@ -1,17 +1,12 @@
-import type { Bookmark, Highlight } from '@/api/generated/model';
+import type { Highlight } from '@/api/generated/model';
 import { HoverableCardActionArea } from '@/components/cards/HoverableCardActionArea';
 import { MetadataRow } from '@/components/cards/MetadataRow.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
+import { StarredMark } from '@/components/StarredMark.tsx';
 import { TagChipList } from '@/components/TagChipList.tsx';
 import { LabelIndicator } from '@/pages/BookPage/common/LabelIndicator.tsx';
 import { WithheldChip } from '@/pages/BookPage/common/WithheldChip.tsx';
-import {
-  BookmarkFilledIcon,
-  DateIcon,
-  FlashcardsIcon,
-  HighlightsIcon,
-  NotesIcon,
-} from '@/theme/Icons.tsx';
+import { DateIcon, FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { formatDate } from '@/utils/date.ts';
 import { buildPreviewText } from '@/utils/highlightPreview.ts';
@@ -20,7 +15,6 @@ import { memo, useMemo } from 'react';
 
 export interface HighlightCardProps {
   highlight: Highlight;
-  bookmark?: Bookmark;
   /** Notes linked to this highlight. Not on the payload — see `useNoteCountsByHighlight`. */
   noteCount?: number;
   onOpenModal?: (highlightId: number) => void;
@@ -28,13 +22,10 @@ export interface HighlightCardProps {
 
 interface FooterProps {
   highlight: Highlight;
-  bookmark?: Bookmark;
   noteCount: number;
 }
 
-const Footer = ({ highlight, bookmark, noteCount }: FooterProps) => {
-  const hasBookmark = !!bookmark;
-
+const Footer = ({ highlight, noteCount }: FooterProps) => {
   return (
     <Box
       sx={{
@@ -59,11 +50,7 @@ const Footer = ({ highlight, bookmark, noteCount }: FooterProps) => {
           variant="caption"
           items={[
             formatDate(highlight.datetime),
-            hasBookmark && (
-              <BookmarkFilledIcon
-                sx={{ fontSize: ICON_SIZE.inline, verticalAlign: 'middle', ml: 1, mt: -0.5 }}
-              />
-            ),
+            highlight.starred && <StarredMark size="inline" />,
             !!noteCount && <CountWithIcon icon={NotesIcon} count={noteCount} unit="notes" />,
             !!highlight.flashcards.length && (
               <CountWithIcon
@@ -88,7 +75,6 @@ const Footer = ({ highlight, bookmark, noteCount }: FooterProps) => {
  */
 export const HighlightCard = memo(function HighlightCard({
   highlight,
-  bookmark,
   noteCount = 0,
   onOpenModal,
 }: HighlightCardProps) {
@@ -128,7 +114,7 @@ export const HighlightCard = memo(function HighlightCard({
           </Typography>
         </Box>
 
-        <Footer highlight={highlight} bookmark={bookmark} noteCount={noteCount} />
+        <Footer highlight={highlight} noteCount={noteCount} />
       </Box>
     </HoverableCardActionArea>
   );

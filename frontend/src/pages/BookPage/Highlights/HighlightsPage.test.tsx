@@ -1,4 +1,4 @@
-import { aBookDetails, aBookmark, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
+import { aBookDetails, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
@@ -35,7 +35,6 @@ const expectHighlightInChapter = async (screen: Screen, chapter: string, highlig
 
 const aDateRangeBook = () =>
   aBookDetails({
-    bookmarks: [aBookmark({ highlight_id: 304 })],
     chapters: [
       aChapter({
         id: 10,
@@ -54,6 +53,7 @@ const aDateRangeBook = () =>
             id: 304,
             chapter_id: 20,
             text: 'Before the range',
+            starred: true,
             datetime: '2026-07-04T23:59:59',
           }),
         ],
@@ -61,20 +61,16 @@ const aDateRangeBook = () =>
     ],
   });
 
-test('bookmarks are listed in book order, however the list is sorted', async () => {
+test('starred highlights are listed in book order, however the list is sorted', async () => {
   const { handlers } = bookApi({
     book: aBookDetails({
-      bookmarks: [
-        aBookmark({ id: 901, highlight_id: 402 }),
-        aBookmark({ id: 902, highlight_id: 401 }),
-      ],
       chapters: [
         aChapter({
           id: 10,
           name: 'Opening',
           highlights: [
-            aHighlight({ id: 401, text: 'Opening passage' }),
-            aHighlight({ id: 402, text: 'Later passage' }),
+            aHighlight({ id: 401, text: 'Opening passage', starred: true }),
+            aHighlight({ id: 402, text: 'Later passage', starred: true }),
           ],
         }),
       ],
@@ -84,7 +80,7 @@ test('bookmarks are listed in book order, however the list is sorted', async () 
 
   const screen = await renderApp({ path: '/book/1/highlights' });
 
-  const rail = screen.getByRole('list', { name: 'Bookmarks' });
+  const rail = screen.getByRole('list', { name: 'Starred' });
   await expect.element(rail).toBeVisible();
   const expectBookOrder = () => {
     const [first, second] = rail.getByRole('button').elements();
@@ -96,6 +92,63 @@ test('bookmarks are listed in book order, however the list is sorted', async () 
   await userEvent.click(screen.getByRole('button', { name: 'Show newest first' }));
   await expect.element(screen.getByRole('button', { name: 'Show oldest first' })).toBeVisible();
   expectBookOrder();
+});
+
+test('starring a highlight from its dialog marks its card and lists it, and unstarring undoes both', async () => {
+  worker.use(...bookApi({ book: aBookWithTwoHighlights() }).handlers);
+  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+  const dialog = screen.getByRole('dialog');
+  const starredList = screen.getByRole('list', { name: 'Starred', includeHidden: true });
+  const starredCards = screen
+    .getByRole('list', { name: /^Highlights in/, includeHidden: true })
+    .getByRole('img', { name: 'Starred', includeHidden: true });
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Star', exact: true }));
+
+  await expect.element(dialog.getByRole('button', { name: 'Unstar' })).toBeEnabled();
+  await expect.element(starredList).toMatchTextContent(A_HIGHLIGHT.split(' ')[1]);
+  expect(starredCards.elements()).toHaveLength(1);
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Unstar' }));
+
+  await expect.element(dialog.getByRole('button', { name: 'Star', exact: true })).toBeEnabled();
+  expect(starredList.elements()).toHaveLength(0);
+  expect(starredCards.elements()).toHaveLength(0);
+});
+
+test('a highlight starred from the search results shows its star there', async () => {
+  const { handlers, state } = bookApi({ book: aBookWithTwoHighlights() });
+  worker.use(
+    ...handlers,
+    http.get('/api/v1/books/:bookId/highlights', () =>
+      HttpResponse.json({ chapters: state.book.chapters, total: 2 })
+    )
+  );
+  const screen = await renderApp({
+    path: '/book/1/highlights?queryText=map&highlightId=301',
+  });
+  const dialog = screen.getByRole('dialog');
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Star', exact: true }));
+
+  await expect.element(dialog.getByRole('button', { name: 'Unstar' })).toBeVisible();
+});
+
+test('a star that fails to save is reported and the highlight stays unstarred', async () => {
+  worker.use(
+    http.put(
+      '/api/v1/books/:bookId/highlights/:highlightId/star',
+      () => new HttpResponse(null, { status: 500 })
+    ),
+    ...bookApi({ book: aBookWithTwoHighlights() }).handlers
+  );
+  const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
+  const dialog = screen.getByRole('dialog');
+
+  await userEvent.click(dialog.getByRole('button', { name: 'Star', exact: true }));
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect.element(dialog.getByRole('button', { name: 'Star', exact: true })).toBeEnabled();
 });
 
 test('hydrates an inclusive range from the URL and clears each bound independently', async () => {
@@ -110,9 +163,9 @@ test('hydrates an inclusive range from the URL and clears each bound independent
   await expect.element(screen.getByText('Late that night')).toBeVisible();
   expect(screen.getByText('The next day').elements()).toHaveLength(0);
   expect(screen.getByText('Filtered chapter').elements()).toHaveLength(0);
-  // The one bookmark is on a highlight outside the range, so the rail has
+  // The one starred highlight is outside the range, so the rail has
   // nothing left to list.
-  expect(screen.getByRole('list', { name: 'Bookmarks' }).elements()).toHaveLength(0);
+  expect(screen.getByRole('list', { name: 'Starred' }).elements()).toHaveLength(0);
   await expect.element(screen.getByRole('group', { name: 'From' })).toBeVisible();
   await expect.element(screen.getByRole('group', { name: 'To' })).toBeVisible();
 
@@ -135,9 +188,9 @@ test('hydrates an inclusive range from the URL and clears each bound independent
   await userEvent.click(toField.getByRole('button', { name: 'Clear' }));
 
   await expect.element(screen.getByText('The next day')).toBeVisible();
-  // Both bounds gone, so the bookmarked highlight is back in range and the
+  // Both bounds gone, so the starred highlight is back in range and the
   // rail lists it again.
-  await expect.element(screen.getByRole('list', { name: 'Bookmarks' })).toBeVisible();
+  await expect.element(screen.getByRole('list', { name: 'Starred' })).toBeVisible();
   await expectHighlightInChapter(screen, 'Filtered chapter', 'Before the range');
   expect(window.location.search).not.toContain('from=');
   expect(window.location.search).not.toContain('to=');

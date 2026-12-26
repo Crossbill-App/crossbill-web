@@ -8,7 +8,7 @@ import type { ChapterInBookReadState } from './chapterInBookReadState.ts';
 import type { Highlight } from './highlight.ts';
 
 /**
- * A chapter on the book-details page, with whether it has been read.
+ * A chapter on the book-details page, with whether it has been read and is starred.
  */
 export interface ChapterInBook {
   id: number;
@@ -25,4 +25,6 @@ export interface ChapterInBook {
   start_offset: number;
   /** Read Chapter state; unmeasurable when the chapter has no text of its own */
   read_state: ChapterInBookReadState;
+  /** Whether the user has starred this chapter */
+  starred: boolean;
 }

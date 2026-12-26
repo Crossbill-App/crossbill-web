@@ -9,7 +9,6 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_
 from src.domain.common.devices import WEB_READER_DEVICE_ID
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 from src.infrastructure.common.ereader_book_id import EreaderBookIdField
-from src.infrastructure.reading.schemas.bookmark_schemas import Bookmark
 from src.infrastructure.tagging.schemas.tag_schemas import (
     TagGroupInBook,
     TagInBook,
@@ -187,6 +186,7 @@ from src.infrastructure.learning.schemas.flashcard_schemas import Flashcard  # n
 class Highlight(HighlightResponseBase):
     """Schema for Highlight response with flashcards."""
 
+    starred: bool = Field(..., description="Whether the user has starred this highlight")
     flashcards: list[Flashcard] = Field(..., description="List of flashcards for this highlight")
 
 
@@ -246,7 +246,7 @@ class ChapterWithHighlights(BaseModel):
 
 
 class ChapterInBook(ChapterWithHighlights):
-    """A chapter on the book-details page, with whether it has been read."""
+    """A chapter on the book-details page, with whether it has been read and is starred."""
 
     start_offset: int = Field(
         ..., description="Character Offset where the chapter's own text starts"
@@ -255,6 +255,7 @@ class ChapterInBook(ChapterWithHighlights):
         ...,
         description="Read Chapter state; unmeasurable when the chapter has no text of its own",
     )
+    starred: bool = Field(..., description="Whether the user has starred this chapter")
 
 
 ReadingStageLiteral = Literal[
@@ -283,7 +284,6 @@ class BookDetails(BaseModel):
     )
     tags: list[TagInBook] = Field(..., description="List of tags for this book")
     tag_groups: list[TagGroupInBook] = Field(..., description="List of tag groups for this book")
-    bookmarks: list[Bookmark] = Field(..., description="List of bookmarks for this book")
     book_flashcards: list[Flashcard] = Field(
         default_factory=list,
         description="Book-level flashcards not associated with any highlight",

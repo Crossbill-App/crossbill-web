@@ -5,11 +5,6 @@ from src.infrastructure.reading.schemas.book_statistics_schemas import (
     BookActivityDay,
     BookReadingStatistics,
 )
-from src.infrastructure.reading.schemas.bookmark_schemas import (
-    Bookmark,
-    BookmarkBase,
-    BookmarkCreateRequest,
-)
 from src.infrastructure.reading.schemas.highlight_schemas import (
     BookDetails,
     BookHighlightSearchResponse,
@@ -52,9 +47,6 @@ __all__ = [
     "BookDetails",
     "BookHighlightSearchResponse",
     "BookReadingStatistics",
-    "Bookmark",
-    "BookmarkBase",
-    "BookmarkCreateRequest",
     "ChapterInBook",
     "ChapterWithHighlights",
     "Highlight",

@@ -11,7 +11,6 @@ import { useBookPage } from '@/pages/BookPage/BookPageContext';
 import { useBookTabFilters } from '@/pages/BookPage/common/useBookTabFilters.ts';
 import { BOOK_PAGE_LABELS } from '@/pages/BookPage/navigation/bookPageRoutes.ts';
 import { Alert } from '@mui/material';
-import { keyBy } from 'lodash';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookDigestBatchToolbar } from './BookDigestBatchToolbar';
@@ -153,12 +152,6 @@ export const StructurePage = () => {
     items: chaptersInDocumentOrder,
   });
 
-  // Compute bookmarks map
-  const bookmarksByHighlightId = useMemo(
-    () => keyBy(book.bookmarks, 'highlight_id'),
-    [book.bookmarks]
-  );
-
   const { queryText, handleSearch } = useBookTabFilters('/book/$bookId/structure');
   const search = useGlobalSearch({ queryText, bookId: book.id });
 
@@ -254,7 +247,6 @@ export const StructurePage = () => {
           controller={chapterDialog}
           bookId={book.id}
           digestByChapterId={digestByChapterId}
-          bookmarksByHighlightId={bookmarksByHighlightId}
           availableTags={book.tags}
           bookFlashcards={book.book_flashcards}
         />

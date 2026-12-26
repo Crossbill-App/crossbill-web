@@ -36,6 +36,7 @@ class HighlightRow:
     datetime: dt
     label: HighlightLabelView | None
     withheld: bool
+    starred: bool
     tags: tuple[TagRef, ...]
     flashcards: tuple[FlashcardRef, ...]
     created_at: dt

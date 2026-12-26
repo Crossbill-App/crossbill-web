@@ -179,6 +179,7 @@ def _highlight_view(row: HighlightORM, labels: dict[str, str]) -> ReadingSession
         datetime=row.datetime,
         label=label_view(row.color, labels),
         withheld=row.withheld_at is not None,
+        starred=row.starred_at is not None,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )

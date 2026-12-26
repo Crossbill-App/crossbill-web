@@ -14,7 +14,7 @@ file uploaded.
 
 Open a book's **Structure** tab. It shows the chapters as a tree. Each chapter
 shows its highlight and flashcard counts, whether you have read it, and its gist
-if you wrote one.
+if you wrote one. To mark a chapter you find interesting, open it and star it.
 
 - To generate a digest, open a chapter and choose **Generate digest**. The
   summary and key points appear in the chapter with the date they were made.

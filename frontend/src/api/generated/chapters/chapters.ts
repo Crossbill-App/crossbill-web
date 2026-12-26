@@ -8,10 +8,13 @@ import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
   UseSuspenseQueryOptions,
@@ -19,6 +22,7 @@ import type {
 } from '@tanstack/react-query';
 import {
   queryOptions as queryOptionsBuilder,
+  useMutation,
   useQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -42,6 +46,154 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * Star a chapter. Starring a starred chapter changes nothing.
+ * @summary Star Chapter
+ */
+export const starChapter = (chapterId: number, signal?: AbortSignal) => {
+  return axiosInstance<void>({ url: `/api/v1/chapters/${chapterId}/star`, method: 'PUT', signal });
+};
+
+export const getStarChapterMutationKey = () => ['starChapter'] as const;
+
+export const getStarChapterMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof starChapter>>,
+    TError,
+    StarChapterMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof starChapter>>,
+  TError,
+  StarChapterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStarChapterMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof starChapter>>,
+    StarChapterMutationVariables
+  > = (props) => {
+    const { chapterId } = props ?? {};
+
+    return starChapter(chapterId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StarChapterMutationResult = NonNullable<Awaited<ReturnType<typeof starChapter>>>;
+
+export type StarChapterMutationError = HTTPValidationError;
+export type StarChapterMutationVariables = { chapterId: number };
+
+/**
+ * Star a chapter. Starring a starred chapter changes nothing.
+ * @summary Star Chapter
+ */
+export const useStarChapter = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof starChapter>>,
+      TError,
+      StarChapterMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof starChapter>>,
+  TError,
+  StarChapterMutationVariables,
+  TContext
+> => {
+  return useMutation(getStarChapterMutationOptions(options), queryClient);
+};
+/**
+ * Unstar a chapter. Unstarring one that is not starred changes nothing.
+ * @summary Unstar Chapter
+ */
+export const unstarChapter = (chapterId: number, signal?: AbortSignal) => {
+  return axiosInstance<void>({
+    url: `/api/v1/chapters/${chapterId}/star`,
+    method: 'DELETE',
+    signal,
+  });
+};
+
+export const getUnstarChapterMutationKey = () => ['unstarChapter'] as const;
+
+export const getUnstarChapterMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unstarChapter>>,
+    TError,
+    UnstarChapterMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unstarChapter>>,
+  TError,
+  UnstarChapterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnstarChapterMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unstarChapter>>,
+    UnstarChapterMutationVariables
+  > = (props) => {
+    const { chapterId } = props ?? {};
+
+    return unstarChapter(chapterId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnstarChapterMutationResult = NonNullable<Awaited<ReturnType<typeof unstarChapter>>>;
+
+export type UnstarChapterMutationError = HTTPValidationError;
+export type UnstarChapterMutationVariables = { chapterId: number };
+
+/**
+ * Unstar a chapter. Unstarring one that is not starred changes nothing.
+ * @summary Unstar Chapter
+ */
+export const useUnstarChapter = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unstarChapter>>,
+      TError,
+      UnstarChapterMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof unstarChapter>>,
+  TError,
+  UnstarChapterMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnstarChapterMutationOptions(options), queryClient);
+};
 /**
  * Get the full text content of a chapter from the EPUB file.
  * @summary Get Chapter Content

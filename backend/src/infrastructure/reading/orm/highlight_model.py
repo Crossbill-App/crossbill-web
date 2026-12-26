@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from src.infrastructure.learning.orm.flashcard_model import Flashcard
     from src.infrastructure.library.orm.book_model import Book
     from src.infrastructure.library.orm.chapter_model import Chapter
-    from src.infrastructure.reading.orm.bookmark_model import Bookmark
     from src.infrastructure.reading.orm.reading_session_model import ReadingSession
     from src.infrastructure.tagging.orm.tag_model import Tag
 
@@ -77,6 +76,7 @@ class Highlight(RangeColumns, Base):
     withheld_at: Mapped[dt | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
+    starred_at: Mapped[dt | None] = mapped_column(DateTime(timezone=True), nullable=True)
     text_search_vector: Mapped[str | None] = mapped_column(
         Text().with_variant(TSVECTOR, "postgresql"), nullable=True
     )
@@ -87,9 +87,6 @@ class Highlight(RangeColumns, Base):
     chapter: Mapped["Chapter | None"] = relationship(back_populates="highlights")
     tags: Mapped[list["Tag"]] = relationship(
         secondary=highlight_tags, back_populates="highlights", lazy="selectin"
-    )
-    bookmarks: Mapped[list["Bookmark"]] = relationship(
-        back_populates="highlight", cascade="all, delete-orphan"
     )
     flashcards: Mapped[list["Flashcard"]] = relationship(
         back_populates="highlight", cascade="all, delete-orphan"

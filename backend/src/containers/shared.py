@@ -59,7 +59,6 @@ from src.infrastructure.library.services.crossbill_location_book_opener import (
 from src.infrastructure.notes.queries.note_query import NoteQuery
 from src.infrastructure.notes.repositories.note_repository import NoteRepository
 from src.infrastructure.reading.queries.book_statistics_query import BookStatisticsQuery
-from src.infrastructure.reading.queries.bookmark_query import BookmarkQuery
 from src.infrastructure.reading.queries.chapter_coverage_query import ChapterCoverageQuery
 from src.infrastructure.reading.queries.ereader_digest_query import EreaderDigestQuery
 from src.infrastructure.reading.queries.ereader_highlights_query import EreaderHighlightsQuery
@@ -72,7 +71,6 @@ from src.infrastructure.reading.queries.library_reading_activity_query import (
 from src.infrastructure.reading.queries.reading_session_query import ReadingSessionQuery
 from src.infrastructure.reading.queries.recent_captures_query import RecentCapturesQuery
 from src.infrastructure.reading.repositories import (
-    BookmarkRepository,
     HighlightLabelRepository,
 )
 from src.infrastructure.reading.repositories.chapter_digest_repository import (
@@ -116,7 +114,6 @@ class SharedContainer(containers.DeclarativeContainer):
 
     # Repositories
     book_repository = providers.Factory(BookRepository, db=db)
-    bookmark_repository = providers.Factory(BookmarkRepository, db=db)
     highlight_store = providers.Factory(HighlightStore, db=db)
     tag_store = providers.Factory(TagStore, db=db)
     chapter_repository = providers.Factory(ChapterRepository, db=db)
@@ -232,7 +229,6 @@ class SharedContainer(containers.DeclarativeContainer):
         db=db,
         label_resolution_service=label_resolution_service,
     )
-    bookmark_query = providers.Factory(BookmarkQuery, db=db)
     ereader_digest_query = providers.Factory(EreaderDigestQuery, db=db)
     ereader_highlights_query = providers.Factory(EreaderHighlightsQuery, db=db)
     highlight_label_query = providers.Factory(HighlightLabelQuery, db=db)
