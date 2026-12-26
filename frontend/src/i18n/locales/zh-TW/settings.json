@@ -27,6 +27,9 @@
     },
     "save": "儲存密碼"
   },
+  "language": {
+    "title": "語言"
+  },
   "embeddingBackfill": {
     "title": "語意搜尋",
     "description": "將書庫嵌入向量以進行語意搜尋。只會處理尚未嵌入的內容。",

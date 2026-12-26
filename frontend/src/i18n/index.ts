@@ -1,22 +1,16 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { DEFAULT_LANGUAGE, initialLanguage, type Language } from './languages';
 import { en } from './locales/en';
 import { zhTW } from './locales/zh-TW';
 
-/**
- * Pick the initial language from the browser: Traditional Chinese
- * (`zh-TW`, `zh-Hant`, `zh-HK`, `zh-MO`) gets the zh-TW copy, everything
- * else falls back to English. There is no language switcher yet.
- */
-function initialLanguage(): string {
-  const preferred =
-    typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language];
-  return preferred.some((language) => /^zh-(tw|hant|hk|mo)\b/i.test(language))
-    ? 'zh-TW'
-    : 'en';
-}
-
 export const defaultNS = 'translation';
+
+// The page names its language, so that screen readers pronounce it and the
+// browser picks its glyphs accordingly. Unit tests run without a document.
+i18n.on('languageChanged', (language) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+});
 
 /**
  * Every piece of user-facing copy lives in `./locales/<language>/`. Components
@@ -28,9 +22,12 @@ export const defaultNS = 'translation';
  */
 void i18n.use(initReactI18next).init({
   lng: initialLanguage(),
-  fallbackLng: 'en',
+  fallbackLng: DEFAULT_LANGUAGE,
   defaultNS,
-  resources: { en: { [defaultNS]: en }, 'zh-TW': { [defaultNS]: zhTW } },
+  resources: {
+    en: { [defaultNS]: en },
+    'zh-TW': { [defaultNS]: zhTW },
+  } satisfies Record<Language, object>,
   interpolation: {
     // React escapes rendered strings itself.
     escapeValue: false,
