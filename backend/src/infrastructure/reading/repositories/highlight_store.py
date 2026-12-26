@@ -16,7 +16,6 @@ from src.infrastructure.common.sql import dialect_insert
 from src.infrastructure.learning.orm.flashcard_model import Flashcard as FlashcardORM
 from src.infrastructure.reading.mappers.highlight_mapper import HighlightMapper
 from src.infrastructure.reading.orm.associations import highlight_tags
-from src.infrastructure.reading.orm.bookmark_model import Bookmark as BookmarkORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
 from src.infrastructure.tagging.orm.tag_model import Tag as TagORM
 
@@ -184,7 +183,7 @@ class HighlightStore:
         """
         Delete highlights by IDs with value objects.
 
-        Cascades to delete bookmarks and flashcards.
+        Deletes their flashcards and takes their Stars away.
 
         Args:
             highlight_ids: List of highlight IDs to delete
@@ -213,9 +212,6 @@ class HighlightStore:
         if not valid_ids:
             return []
 
-        # Bulk delete all bookmarks for valid highlights
-        await self.db.execute(delete(BookmarkORM).where(BookmarkORM.highlight_id.in_(valid_ids)))
-
         # Bulk delete all flashcards for valid highlights
         await self.db.execute(delete(FlashcardORM).where(FlashcardORM.highlight_id.in_(valid_ids)))
 
@@ -223,7 +219,7 @@ class HighlightStore:
         stmt_delete = (
             update(HighlightORM)
             .where(HighlightORM.id.in_(valid_ids))
-            .values(deleted_at=datetime.now(UTC))
+            .values(deleted_at=datetime.now(UTC), starred_at=None)
         )
         await self.db.execute(stmt_delete)
         return [HighlightId(hid) for hid in valid_ids]

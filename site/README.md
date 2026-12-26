@@ -44,4 +44,4 @@ repository's Pages source must be set to **GitHub Actions**.
 
 Use the project's ubiquitous language from `GLOSSARY.md` at the repository root —
 Highlight, Tag, Label, Chapter Digest, Note, Book Reflection, Flashcard, Reading
-Stage, Reading Session, Bookmark. Do not describe features that do not exist.
+Stage, Reading Session, Star. Do not describe features that do not exist.

@@ -28,8 +28,6 @@ export {
 // Content icons
 export {
   MenuBook as BookCoverIcon,
-  Bookmark as BookmarkFilledIcon,
-  BookmarkBorder as BookmarkIcon,
   CalendarMonthRounded as CalendarIcon,
   List as ChapterListIcon,
   StyleOutlined as FlashcardsIcon,
@@ -72,6 +70,8 @@ export {
   Send as SendIcon,
   TextDecrease as SmallerTextIcon,
   SwapVert as SortIcon,
+  StarBorder as StarIcon,
+  Star as StarredIcon,
   PauseCircleOutlined as SuspendIcon,
   PlayCircleOutlined as UnsuspendIcon,
   UploadFile as UploadIcon,

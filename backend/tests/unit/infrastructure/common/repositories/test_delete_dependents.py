@@ -38,7 +38,7 @@ def dependents_the_database_would_leave(orm_class: type[DeclarativeBase]) -> lis
 def test_every_model_is_cleaned_up_after_by_the_database() -> None:
     every_model = {mapper.class_ for mapper in Base.registry.mappers}
 
-    assert {models.Tag, models.TagGroup, models.Bookmark} <= every_model
+    assert {models.Tag, models.TagGroup, models.Highlight} <= every_model
     assert {
         model.__name__: dependents_the_database_would_leave(model) for model in every_model
     } == {model.__name__: [] for model in every_model}

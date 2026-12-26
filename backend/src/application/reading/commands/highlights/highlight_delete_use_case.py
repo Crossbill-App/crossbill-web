@@ -32,8 +32,8 @@ class HighlightDeleteUseCase:
         A Push does not recreate a deleted highlight unless it flags it new, so
         the user's deletion persists across Syncs.
 
-        Also cascades to delete all bookmarks and flashcards associated with
-        the deleted highlights.
+        Also deletes the flashcards of the deleted highlights and takes their
+        Stars away.
 
         Args:
             book_id: ID of the book
@@ -51,7 +51,7 @@ class HighlightDeleteUseCase:
         user_id_vo = UserId(user_id)
         highlight_ids_vo = [HighlightId(hid) for hid in highlight_ids]
 
-        # Delete highlights (cascades to bookmarks and flashcards). A user's highlight
+        # Delete highlights (with their flashcards and Stars). A user's highlight
         # is only ever in one of their books, so a hit needs no book check.
         deleted_ids = await self.highlight_store.delete_by_ids(
             highlight_ids=highlight_ids_vo,

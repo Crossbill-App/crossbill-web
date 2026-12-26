@@ -1,6 +1,5 @@
 import { useSearchBookHighlights } from '@/api/generated/highlights/highlights.ts';
 import type {
-  Bookmark,
   ChapterWithHighlights,
   Highlight,
   TagGroupInBook,
@@ -26,15 +25,15 @@ import { BOOK_PAGE_LABELS } from '@/pages/BookPage/navigation/bookPageRoutes.ts'
 import { useNoteCountsByHighlight } from '@/pages/BookPage/Notes/hooks/useNoteCountsByHighlight.ts';
 import { Box, Divider } from '@mui/material';
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
-import { keyBy, sumBy } from 'lodash';
+import { sumBy } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SidebarFab } from '../common/SidebarFab.tsx';
-import { BookmarkList } from '../navigation/BookmarkList.tsx';
 import { ChapterNav, type ChapterNavigationData } from '../navigation/ChapterNav.tsx';
 import { HighlightLabelsList } from '../navigation/HighlightLabelsList.tsx';
 import { SidebarDrawer, type SidebarTab } from '../navigation/SidebarDrawer.tsx';
+import { StarredHighlightList } from '../navigation/StarredHighlightList.tsx';
 import { TagsList } from '../navigation/TagsList/TagsList.tsx';
 import { HighlightDateFilter } from './HighlightDateFilter.tsx';
 import { HighlightsList, type ChapterData } from './HighlightsList.tsx';
@@ -113,7 +112,7 @@ export const HighlightsPage = () => {
     [navigate]
   );
 
-  const handleBookmarkClick = useCallback(
+  const handleStarredHighlightClick = useCallback(
     (highlightId: number) => {
       if (urlQueryText) {
         navigate({
@@ -129,11 +128,6 @@ export const HighlightsPage = () => {
   const bookSearch = useBookSearch(book.id, queryText);
 
   const noteCountByHighlightId = useNoteCountsByHighlight();
-
-  const bookmarksByHighlightId = useMemo(
-    () => keyBy(book.bookmarks, 'highlight_id'),
-    [book.bookmarks]
-  );
 
   const chaptersInBookOrder: ChapterData[] = useMemo(() => {
     const toFilter = bookSearch.showSearchResults
@@ -207,7 +201,6 @@ export const HighlightsPage = () => {
     tags,
     tagGroups: book.tag_groups,
     bookId: book.id,
-    bookmarks: book.bookmarks,
     allHighlights: highlightsInBookOrder,
     selectedTagId,
     selectedLabelColor,
@@ -215,7 +208,7 @@ export const HighlightsPage = () => {
     handleChapterClick,
     handleTagClick,
     handleLabelClick,
-    handleBookmarkClick,
+    handleStarredHighlightClick,
     setSidebarDrawerOpen,
   });
 
@@ -262,7 +255,6 @@ export const HighlightsPage = () => {
       {/* Content */}
       <HighlightsList
         chapters={chapters}
-        bookmarksByHighlightId={bookmarksByHighlightId}
         noteCountByHighlightId={noteCountByHighlightId}
         isLoading={bookSearch.isSearching}
         emptyState={emptyState}
@@ -273,10 +265,9 @@ export const HighlightsPage = () => {
         ? rightSidebarEl &&
           createPortal(
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <BookmarkList
-                bookmarks={book.bookmarks}
+              <StarredHighlightList
                 allHighlights={highlightsInBookOrder}
-                onBookmarkClick={handleBookmarkClick}
+                onHighlightClick={handleStarredHighlightClick}
                 filterActive={listFilterActive}
               />
               <Divider />
@@ -314,7 +305,6 @@ export const HighlightsPage = () => {
           controller={highlightDialog}
           bookId={book.id}
           availableTags={tagsResponse?.items || []}
-          bookmarksByHighlightId={bookmarksByHighlightId}
         />
       )}
     </>
@@ -375,7 +365,6 @@ interface UseHighlightsSidebarTabsParams {
   tags: TagInBook[];
   tagGroups: TagGroupInBook[];
   bookId: number;
-  bookmarks: Bookmark[];
   allHighlights: Highlight[];
   selectedTagId: number | undefined;
   selectedLabelColor: string | undefined;
@@ -383,7 +372,7 @@ interface UseHighlightsSidebarTabsParams {
   handleChapterClick: (chapterId: number) => void;
   handleTagClick: (tagId: number | null) => void;
   handleLabelClick: (color: string | null) => void;
-  handleBookmarkClick: (highlightId: number) => void;
+  handleStarredHighlightClick: (highlightId: number) => void;
   setSidebarDrawerOpen: (open: boolean) => void;
 }
 
@@ -392,7 +381,6 @@ const useHighlightsSidebarTabs = ({
   tags,
   tagGroups,
   bookId,
-  bookmarks,
   allHighlights,
   selectedTagId,
   selectedLabelColor,
@@ -400,7 +388,7 @@ const useHighlightsSidebarTabs = ({
   handleChapterClick,
   handleTagClick,
   handleLabelClick,
-  handleBookmarkClick,
+  handleStarredHighlightClick,
   setSidebarDrawerOpen,
 }: UseHighlightsSidebarTabsParams): SidebarTab[] => {
   const { t } = useTranslation();
@@ -448,14 +436,13 @@ const useHighlightsSidebarTabs = ({
         ),
       },
       {
-        label: t('common.entities.bookmarks'),
+        label: t('common.labels.starred'),
         content: (
-          <BookmarkList
-            bookmarks={bookmarks}
+          <StarredHighlightList
             allHighlights={allHighlights}
             filterActive={filterActive}
-            onBookmarkClick={(id) => {
-              handleBookmarkClick(id);
+            onHighlightClick={(id) => {
+              handleStarredHighlightClick(id);
               setSidebarDrawerOpen(false);
             }}
             hideTitle
@@ -469,14 +456,13 @@ const useHighlightsSidebarTabs = ({
       tags,
       tagGroups,
       bookId,
-      bookmarks,
       selectedTagId,
       handleTagClick,
       selectedLabelColor,
       filterActive,
       handleLabelClick,
       allHighlights,
-      handleBookmarkClick,
+      handleStarredHighlightClick,
       setSidebarDrawerOpen,
       t,
     ]

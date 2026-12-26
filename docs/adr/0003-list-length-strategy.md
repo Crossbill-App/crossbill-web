@@ -142,7 +142,7 @@ and **does nothing at all if the element is absent**:
 | --- | --- | --- |
 | Chapter sidebar click | `#chapter-<id>` | `common/useBookTabFilters.ts` |
 | Mobile dialog close, scrolling back | `#highlight-<id>` | `hooks/useHighlightDialog.ts` |
-| Bookmark sidebar jump | `#highlight-<id>` | `Highlights/HighlightsPage.tsx` |
+| Starred sidebar jump | `#highlight-<id>` | `Highlights/HighlightsPage.tsx` |
 
 Four further obstacles: rows are variable-height (1–40 words of text, a footer
 that wraps at `sm`, an unbounded tag-chip list), the page scrolls the window

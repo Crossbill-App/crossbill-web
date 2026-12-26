@@ -1,4 +1,4 @@
-import type { Bookmark, Highlight } from '@/api/generated/model';
+import type { Highlight } from '@/api/generated/model';
 import { HighlightCard } from '@/components/cards/HighlightCard.tsx';
 import { ChapterGroupedList } from '@/pages/BookPage/common/ChapterGroupedList.tsx';
 import { Typography } from '@mui/material';
@@ -13,7 +13,6 @@ export interface ChapterData {
 
 interface ChapterListProps {
   chapters: ChapterData[];
-  bookmarksByHighlightId: Record<number, Bookmark>;
   noteCountByHighlightId: Record<number, number>;
   isLoading?: boolean;
   emptyState?: ReactNode;
@@ -22,7 +21,6 @@ interface ChapterListProps {
 
 export const HighlightsList = ({
   chapters,
-  bookmarksByHighlightId,
   noteCountByHighlightId,
   isLoading,
   emptyState,
@@ -43,7 +41,6 @@ export const HighlightsList = ({
       renderItem={(highlight) => (
         <HighlightCard
           highlight={highlight}
-          bookmark={bookmarksByHighlightId[highlight.id]}
           noteCount={noteCountByHighlightId[highlight.id]}
           onOpenModal={onOpenHighlight}
         />

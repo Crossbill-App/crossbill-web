@@ -7,7 +7,6 @@ import sys
 from mcp.server.fastmcp import FastMCP
 
 from crossbill_mcp.client import CrossbillClient
-from crossbill_mcp.tools.bookmarks import register_bookmark_tools
 from crossbill_mcp.tools.books import register_book_tools
 from crossbill_mcp.tools.digests import register_digest_tools
 from crossbill_mcp.tools.flashcards import register_flashcard_tools
@@ -45,7 +44,6 @@ def create_server() -> tuple[FastMCP, CrossbillClient]:
     register_highlight_label_tools(server, client)
     register_flashcard_tools(server, client)
     register_reading_tools(server, client)
-    register_bookmark_tools(server, client)
     register_search_tools(server, client)
     register_notes_tools(server, client)
     register_digest_tools(server, client)

@@ -1,10 +1,11 @@
 import { Collapsable } from '@/components/animations/Collapsable.tsx';
 import { MetadataRow } from '@/components/cards/MetadataRow.tsx';
 import { ChapterListIcon } from '@/theme/Icons.tsx';
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SidebarListButton } from './SidebarListButton.tsx';
 import { SidebarSectionHeader } from './SidebarSectionHeader.tsx';
 
 export interface ChapterNavigationData {
@@ -69,28 +70,7 @@ export const ChapterNav = ({ chapters, onChapterClick, hideTitle }: ChapterNavPr
         >
           {chapters.map((chapter) => (
             <Box component="li" key={chapter.id}>
-              <Button
-                fullWidth
-                disableRipple
-                onClick={() => onChapterClick(chapter.id)}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'start',
-                  justifyContent: 'flex-start',
-                  textAlign: 'left',
-                  gap: 1,
-                  py: 0.75,
-                  px: 0.5,
-                  borderRadius: 0.5,
-                  cursor: 'pointer',
-                  transition: 'background-color 0.2s ease',
-                  '@media (hover: hover)': {
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                    },
-                  },
-                }}
-              >
+              <SidebarListButton onClick={() => onChapterClick(chapter.id)}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography
                     variant="body2"
@@ -119,7 +99,7 @@ export const ChapterNav = ({ chapters, onChapterClick, hideTitle }: ChapterNavPr
                     sx={{ fontSize: '0.75rem', mt: 0.25, display: 'block' }}
                   />
                 </Box>
-              </Button>
+              </SidebarListButton>
             </Box>
           ))}
         </Box>

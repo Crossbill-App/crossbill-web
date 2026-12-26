@@ -1,6 +1,7 @@
 import type { ChapterInBook } from '@/api/generated/model';
 import { CollapseChevron } from '@/components/CollapseChevron.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
+import { StarredMark } from '@/components/StarredMark.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
 import { clampToLines } from '@/utils/clampToLines.ts';
 import { Box, ButtonBase, Collapse, IconButton, Typography, type Theme } from '@mui/material';
@@ -74,7 +75,7 @@ const ChapterLabel = ({
     )}
     <Box sx={{ minWidth: 0, textAlign: 'left' }}>
       <Typography variant="body1" sx={{ fontWeight: 600 }}>
-        {chapter.name}
+        {chapter.name} {chapter.starred && <StarredMark />}
       </Typography>
       {gist && <GistLine gist={gist} />}
     </Box>

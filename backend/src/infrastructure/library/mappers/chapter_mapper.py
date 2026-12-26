@@ -18,5 +18,6 @@ class ChapterMapper:
             parent_id=ChapterId(orm_model.parent_id) if orm_model.parent_id else None,
             start_xpoint=orm_model.start_xpoint,
             end_xpoint=orm_model.end_xpoint,
+            starred_at=orm_model.starred_at,
             offsets=CharacterRange(orm_model.start_offset, orm_model.end_offset),
         )

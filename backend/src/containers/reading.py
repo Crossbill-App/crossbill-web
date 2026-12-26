@@ -1,11 +1,5 @@
 from dependency_injector import containers, providers
 
-from src.application.reading.commands.bookmarks.create_bookmark_use_case import (
-    CreateBookmarkUseCase,
-)
-from src.application.reading.commands.bookmarks.delete_bookmark_use_case import (
-    DeleteBookmarkUseCase,
-)
 from src.application.reading.commands.chapter_digest.generate_chapter_digest_use_case import (
     GenerateChapterDigestUseCase,
 )
@@ -31,6 +25,9 @@ from src.application.reading.commands.highlights.highlight_delete_use_case impor
     HighlightDeleteUseCase,
 )
 from src.application.reading.commands.highlights.highlight_push_use_case import HighlightPushUseCase
+from src.application.reading.commands.highlights.star_highlight_use_case import (
+    StarHighlightUseCase,
+)
 from src.application.reading.commands.reading_sessions.reading_session_push_use_case import (
     ReadingSessionPushUseCase,
 )
@@ -48,9 +45,6 @@ from src.application.reading.queries.get_book_reading_sessions_use_case import (
 )
 from src.application.reading.queries.get_book_statistics_use_case import (
     GetBookStatisticsUseCase,
-)
-from src.application.reading.queries.get_bookmarks_use_case import (
-    GetBookmarksUseCase,
 )
 from src.application.reading.queries.get_chapter_digest_use_case import (
     GetChapterDigestUseCase,
@@ -79,7 +73,6 @@ class ReadingContainer(containers.DeclarativeContainer):
 
     # Dependencies from shared
     book_repository = providers.Dependency()
-    bookmark_repository = providers.Dependency()
     tag_store = providers.Dependency()
     chapter_repository = providers.Dependency()
     highlight_recorder = providers.Dependency()
@@ -100,30 +93,12 @@ class ReadingContainer(containers.DeclarativeContainer):
     book_statistics_query = providers.Dependency()
     library_reading_activity_query = providers.Dependency()
     recent_captures_query = providers.Dependency()
-    bookmark_query = providers.Dependency()
     highlight_label_query = providers.Dependency()
     highlight_search_query = providers.Dependency()
     highlight_query = providers.Dependency()
     reading_session_query = providers.Dependency()
     ereader_digest_query = providers.Dependency()
     ereader_highlights_query = providers.Dependency()
-
-    # Bookmarks
-    create_bookmark_use_case = providers.Factory(
-        CreateBookmarkUseCase,
-        book_repository=book_repository,
-        bookmark_repository=bookmark_repository,
-        highlight_store=highlight_store,
-    )
-    delete_bookmark_use_case = providers.Factory(
-        DeleteBookmarkUseCase,
-        book_repository=book_repository,
-        bookmark_repository=bookmark_repository,
-    )
-    get_bookmarks_use_case = providers.Factory(
-        GetBookmarksUseCase,
-        bookmark_query=bookmark_query,
-    )
 
     # Highlights
     highlight_search_use_case = providers.Factory(
@@ -133,6 +108,11 @@ class ReadingContainer(containers.DeclarativeContainer):
     get_highlight_use_case = providers.Factory(
         GetHighlightUseCase,
         highlight_query=highlight_query,
+    )
+    star_highlight_use_case = providers.Factory(
+        StarHighlightUseCase,
+        highlight_store=highlight_store,
+        transaction=transaction,
     )
     change_highlight_color_use_case = providers.Factory(
         ChangeHighlightColorUseCase,

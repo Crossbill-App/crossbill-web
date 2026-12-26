@@ -34,6 +34,8 @@ export interface Highlight {
   tags: TagInBook[];
   created_at: string;
   updated_at: string;
+  /** Whether the user has starred this highlight */
+  starred: boolean;
   /** List of flashcards for this highlight */
   flashcards: Flashcard[];
 }

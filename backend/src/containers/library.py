@@ -21,6 +21,7 @@ from src.application.library.commands.book_management.update_book_use_case impor
 from src.application.library.commands.book_management.update_reading_stage_use_case import (
     UpdateReadingStageUseCase,
 )
+from src.application.library.commands.chapters.star_chapter_use_case import StarChapterUseCase
 from src.application.library.queries.get_book_details_use_case import GetBookDetailsUseCase
 from src.application.library.queries.get_books_with_counts_use_case import (
     GetBooksWithCountsUseCase,
@@ -92,6 +93,12 @@ class LibraryContainer(containers.DeclarativeContainer):
     update_book_use_case = providers.Factory(
         UpdateBookUseCase,
         book_repository=book_repository,
+    )
+
+    # Chapters
+    star_chapter_use_case = providers.Factory(
+        StarChapterUseCase,
+        chapter_repository=chapter_repository,
     )
 
     # Read models

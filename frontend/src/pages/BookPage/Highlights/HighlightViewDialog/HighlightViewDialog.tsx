@@ -1,5 +1,5 @@
 import { useDeleteHighlights } from '@/api/generated/highlights/highlights.ts';
-import type { Bookmark, TagInBook } from '@/api/generated/model';
+import type { TagInBook } from '@/api/generated/model';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
@@ -24,14 +24,12 @@ interface HighlightViewDialogProps {
   controller: HighlightDialogController;
   bookId: number;
   availableTags: TagInBook[];
-  bookmarksByHighlightId: Record<number, Bookmark>;
 }
 
 export const HighlightViewDialog = ({
   controller,
   bookId,
   availableTags,
-  bookmarksByHighlightId,
 }: HighlightViewDialogProps) => {
   const { t } = useTranslation();
   const cache = useCacheEvents();
@@ -43,8 +41,6 @@ export const HighlightViewDialog = ({
   // Callers render this dialog only while a highlight is active
   const highlight = controller.activeItem!;
   const open = controller.activeId !== null;
-
-  const currentBookmark = bookmarksByHighlightId[highlight.id] ?? undefined;
 
   const { isProcessing, saveStatus, currentTags, updateTagList } = useImmediateTagMutation({
     bookId,
@@ -145,7 +141,7 @@ export const HighlightViewDialog = ({
               highlightId={highlight.id}
               bookId={bookId}
               highlightText={highlight.text}
-              bookmark={currentBookmark}
+              starred={highlight.starred}
               onDelete={handleDelete}
               disabled={isLoading}
             />

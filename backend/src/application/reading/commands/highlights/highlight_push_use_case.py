@@ -187,7 +187,7 @@ class HighlightPushUseCase:
         Withhold from every e-reader the highlights deleted on one of them.
 
         The e-reader cannot delete a highlight outright: the reader's
-        flashcards, bookmarks and notes hang off it, so a deletion on the e-reader
+        flashcards, Star and notes hang off it, so a deletion on the e-reader
         only marks the highlight withheld and leaves the web copy whole. This is
         deliberately not the web's delete cascade.
 

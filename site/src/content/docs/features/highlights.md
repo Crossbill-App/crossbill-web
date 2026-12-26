@@ -1,6 +1,6 @@
 ---
 title: Highlights
-description: How highlights get into Crossbill, and how you browse, filter, label and bookmark them.
+description: How highlights get into Crossbill, and how you browse, filter, label and star them.
 ---
 
 A **highlight** is a passage you marked in the [web reader](../web-reader/) or
@@ -20,9 +20,9 @@ If you delete a highlight on the e-reader, Crossbill keeps it and marks it
 it in Crossbill, it is removed from Crossbill and all devices.
 
 If you highlight the same passage again on the e-reader, Crossbill restores the
-old highlight with its tags. It also restores flashcards and bookmarks if you
+old highlight with its tags. It also restores its flashcards and star if you
 deleted the highlight on the e-reader. Deleting a highlight in Crossbill deletes
-its flashcards and bookmarks for good.
+its flashcards and star for good.
 
 ## Browsing a book's highlights
 
@@ -36,7 +36,7 @@ You can:
 - **Filter** by one tag and one highlight label at a time. Click a chip again to
   clear the filter.
 - On a phone, use the filter button at the bottom of the screen to reach
-  chapters, tags and bookmarks.
+  chapters, tags and starred highlights.
 
 Click a highlight to open it. In the highlight dialog you can:
 
@@ -76,8 +76,8 @@ You can also set global labels with the `set_highlight_label` tool of the
 Labels work differently from [tags](../tags-and-organization/). You add tags
 yourself, and a highlight can have many of them.
 
-## Bookmarks
+## Stars
 
-You can bookmark a highlight from its dialog. Bookmarks have
-their own list, in book order, so you can quickly return to passages you use
-often. Bookmarks do not affect reading progress.
+Star a highlight from its dialog when you find it more interesting than the
+rest. The Highlights tab lists starred highlights on their own, in book order,
+so you can quickly return to them.

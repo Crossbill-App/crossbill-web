@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.common.value_objects.ids import BookId, ChapterId, UserId
@@ -67,6 +67,15 @@ class ChapterRepository:
         except Exception:
             await self.db.rollback()
             raise
+
+    async def save_star(self, chapter: Chapter) -> None:
+        """Store whether, and since when, the chapter is starred."""
+        await self.db.execute(
+            update(ChapterORM)
+            .where(ChapterORM.id == chapter.id.value)
+            .values(starred_at=chapter.starred_at)
+        )
+        await self.db.commit()
 
 
 def _parent_id(chapter: TocChapter, earlier: list[ChapterORM]) -> int | None:
