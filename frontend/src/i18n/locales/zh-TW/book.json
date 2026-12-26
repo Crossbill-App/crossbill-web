@@ -60,10 +60,10 @@
     "chapters": {
       "sectionLabel": "章節清單"
     },
-    "bookmarks": {
-      "sectionLabel": "書籤清單",
-      "emptyFiltered": "沒有符合目前篩選條件的書籤。",
-      "empty": "尚無書籤。"
+    "starredHighlights": {
+      "sectionLabel": "已加星號的標示清單",
+      "emptyFiltered": "沒有符合目前篩選條件的已加星號標示。",
+      "empty": "尚無已加星號的標示。"
     },
     "labels": {
       "title": "標籤",

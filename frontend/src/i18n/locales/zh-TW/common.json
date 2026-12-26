@@ -16,6 +16,8 @@
     "previous": "上一步",
     "save": "儲存",
     "search": "搜尋",
+    "star": "加上星號",
+    "unstar": "移除星號",
     "showLess": "顯示較少",
     "showMore": "顯示更多",
     "closeDialog": "關閉對話框",
@@ -27,7 +29,6 @@
     "saving": "儲存中..."
   },
   "entities": {
-    "bookmarks": "書籤",
     "chapters": "章節",
     "flashcards": "字卡",
     "highlight": "標示",
@@ -63,8 +64,6 @@
     "notes_other": "{{count}} 則筆記",
     "flashcards_one": "{{count}} 張字卡",
     "flashcards_other": "{{count}} 張字卡",
-    "bookmarks_one": "{{count}} 個書籤",
-    "bookmarks_other": "{{count}} 個書籤",
     "readingSessions_one": "{{count}} 個閱讀時段",
     "readingSessions_other": "{{count}} 個閱讀時段",
     "days_one": "{{count}} 天",
@@ -72,6 +71,7 @@
   },
   "labels": {
     "lastRead": "上次閱讀",
+    "starred": "已加星號",
     "highlightColour": "標示顏色"
   },
   "nav": {
@@ -86,6 +86,7 @@
     "noBooks": "尚無書籍。上傳 EPUB 或從電子書閱讀器同步，即可開始。"
   },
   "errors": {
-    "fetchFlashcardSuggestions": "無法取得建議，請再試一次。"
+    "fetchFlashcardSuggestions": "無法取得建議，請再試一次。",
+    "saveStar": "無法儲存星號，請再試一次。"
   }
 }

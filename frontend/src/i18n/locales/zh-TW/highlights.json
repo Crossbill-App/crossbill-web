@@ -31,13 +31,7 @@
   "toolbar": {
     "copyLink": "複製標示連結",
     "copyContent": "複製標示內容",
-    "addBookmark": "新增書籤",
-    "removeBookmark": "移除書籤",
-    "deleteHighlight": "刪除標示",
-    "errors": {
-      "createBookmark": "無法建立書籤，請再試一次。",
-      "deleteBookmark": "無法刪除書籤，請再試一次。"
-    }
+    "deleteHighlight": "刪除標示"
   },
   "colourLabelPopover": {
     "title": "標示標籤",
