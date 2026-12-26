@@ -1,5 +1,4 @@
 import type {
-  Bookmark,
   ChapterDigestResponse,
   ChapterWithHighlights,
   Flashcard,
@@ -39,7 +38,6 @@ interface ChapterDetailDialogProps {
   controller: UrlEntityDialogController<ChapterWithHighlights>;
   bookId: number;
   digestByChapterId: Record<number, ChapterDigestResponse | undefined>;
-  bookmarksByHighlightId: Record<number, Bookmark>;
   availableTags: TagInBook[];
   bookFlashcards?: Flashcard[];
 }
@@ -62,7 +60,6 @@ const ChapterDetailContent = ({
   chapter,
   bookId,
   digestSummary,
-  bookmarksByHighlightId,
   availableTags,
   bookFlashcards,
   activeTab,
@@ -120,12 +117,7 @@ const ChapterDetailContent = ({
       label: t('common.entities.highlights'),
       count: highlightCount,
       content: (
-        <HighlightsSection
-          chapter={chapter}
-          bookId={bookId}
-          bookmarksByHighlightId={bookmarksByHighlightId}
-          availableTags={availableTags}
-        />
+        <HighlightsSection chapter={chapter} bookId={bookId} availableTags={availableTags} />
       ),
     },
     {
@@ -172,7 +164,6 @@ export const ChapterDetailDialog = ({
   controller,
   bookId,
   digestByChapterId,
-  bookmarksByHighlightId,
   availableTags,
   bookFlashcards,
 }: ChapterDetailDialogProps) => {
@@ -218,7 +209,6 @@ export const ChapterDetailDialog = ({
             chapter={chapter}
             bookId={bookId}
             digestSummary={digestSummary}
-            bookmarksByHighlightId={bookmarksByHighlightId}
             availableTags={availableTags}
             bookFlashcards={bookFlashcards}
             activeTab={activeTab}

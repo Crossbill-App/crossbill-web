@@ -40,13 +40,3 @@ class FlashcardRef:
     origin: FlashcardOrigin
     due: dt | None
     last_review: dt | None
-
-
-@dataclass(frozen=True)
-class BookmarkView:
-    """A bookmark pinned to one of a book's highlights."""
-
-    id: int
-    book_id: int
-    highlight_id: int
-    created_at: dt

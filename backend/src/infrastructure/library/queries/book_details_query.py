@@ -36,7 +36,6 @@ from src.infrastructure.learning.orm.flashcard_model import Flashcard as Flashca
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
 from src.infrastructure.notes.orm.associations import note_tags
-from src.infrastructure.reading.book_bookmarks import bookmarks_in_book
 from src.infrastructure.reading.highlight_order import BOOK_ORDER
 from src.infrastructure.reading.latest_reading_offset import latest_reading_offset_of
 from src.infrastructure.reading.orm.associations import highlight_tags
@@ -83,7 +82,6 @@ class BookDetailsQuery:
             review_at_session_start=book.review_at_session_start,
             tags=await self._fetch_tags(book_id, user_id),
             tag_groups=await self._fetch_tag_groups(book_id),
-            bookmarks=await bookmarks_in_book(self.db, book_id),
             book_flashcards=await self._fetch_book_flashcards(book_id, user_id),
             chapters=await self._fetch_chapters(book_id, user_id, highlights, labels),
             highlight_count=len(highlights),

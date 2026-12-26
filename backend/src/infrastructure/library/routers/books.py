@@ -50,7 +50,6 @@ from src.infrastructure.library.schemas.book_schemas import (
 )
 from src.infrastructure.reading.schemas import (
     BookDetails,
-    Bookmark,
     ChapterInBook,
 )
 from src.infrastructure.reading.schemas.highlight_builders import build_highlight_schema
@@ -135,15 +134,6 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
                 name=group.name,
             )
             for group in view.tag_groups
-        ],
-        bookmarks=[
-            Bookmark(
-                id=b.id,
-                book_id=b.book_id,
-                highlight_id=b.highlight_id,
-                created_at=b.created_at,
-            )
-            for b in view.bookmarks
         ],
         book_flashcards=[Flashcard.model_validate(f) for f in view.book_flashcards],
         chapters=[_build_chapter_schema(chapter) for chapter in view.chapters],

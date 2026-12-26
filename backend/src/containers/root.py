@@ -53,7 +53,6 @@ class RootContainer(containers.DeclarativeContainer):
     reading = providers.Container(
         ReadingContainer,
         book_repository=shared.book_repository,
-        bookmark_repository=shared.bookmark_repository,
         tag_store=shared.tag_store,
         chapter_repository=shared.chapter_repository,
         highlight_recorder=shared.highlight_recorder,
@@ -70,7 +69,6 @@ class RootContainer(containers.DeclarativeContainer):
         book_statistics_query=shared.book_statistics_query,
         library_reading_activity_query=shared.library_reading_activity_query,
         recent_captures_query=shared.recent_captures_query,
-        bookmark_query=shared.bookmark_query,
         highlight_label_query=shared.highlight_label_query,
         highlight_search_query=shared.highlight_search_query,
         highlight_query=shared.highlight_query,

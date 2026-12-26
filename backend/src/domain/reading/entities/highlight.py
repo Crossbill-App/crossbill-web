@@ -42,6 +42,7 @@ class Highlight(AggregateRoot[HighlightId]):
     - Content hash is computed from text (for deduplication)
     - Deleting sets deleted_at and keeps the row
     - Withholding is separate: the highlight stays on the web
+    - Deleting takes the Star away; withholding keeps it
     - Tags can be added/removed
     """
 
@@ -74,8 +75,9 @@ class Highlight(AggregateRoot[HighlightId]):
     updated_at: dt = field(default_factory=lambda: dt.now(UTC))
     deleted_at: dt | None = None
     # Set when the user deleted the highlight on an e-reader: it stays on the web,
-    # with its flashcards and bookmarks, but is withheld from every e-reader's pull.
+    # with its flashcards and Star, but is withheld from every e-reader's pull.
     withheld_at: dt | None = None
+    starred_at: dt | None = None
 
     # Relationships
     _tag_ids: list[int] = field(default_factory=list, repr=False)
@@ -116,6 +118,7 @@ class Highlight(AggregateRoot[HighlightId]):
             raise DomainError(f"Highlight {self.id} is already deleted")
 
         self.deleted_at = dt.now(UTC)
+        self.starred_at = None
 
     def withhold(self) -> None:
         """
@@ -152,6 +155,13 @@ class Highlight(AggregateRoot[HighlightId]):
         if drawing_style is not None:
             self.drawing_style = drawing_style
         self.updated_at = dt.now(UTC)
+
+    def set_starred(self, starred: bool) -> None:
+        """Star or unstar this highlight; one already starred keeps the time it was starred."""
+        if not starred:
+            self.starred_at = None
+        elif self.starred_at is None:
+            self.starred_at = dt.now(UTC)
 
     def add_tag(self, tag_book_id: BookId) -> None:
         """
@@ -249,6 +259,7 @@ class Highlight(AggregateRoot[HighlightId]):
         chapter_id: ChapterId | None = None,
         deleted_at: dt | None = None,
         withheld_at: dt | None = None,
+        starred_at: dt | None = None,
         ereader_updated_at: dt | None = None,
         highlight_note: str | None = None,
         origin_device_id: str | None = None,
@@ -275,5 +286,6 @@ class Highlight(AggregateRoot[HighlightId]):
             updated_at=updated_at,
             deleted_at=deleted_at,
             withheld_at=withheld_at,
+            starred_at=starred_at,
             _tag_ids=[],
         )

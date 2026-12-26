@@ -1169,7 +1169,7 @@
           "highlights"
         ],
         "summary": "Delete Highlights",
-        "description": "Delete highlights from a book.\n\nThis marks the highlights as deleted and keeps their rows, and\ndeletes their bookmarks and flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``revive``, which brings the\nhighlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and\nleft out of the count.",
+        "description": "Delete highlights from a book.\n\nThis marks the highlights as deleted and keeps their rows, takes their\nStars away and deletes their flashcards. A Push does not recreate a deleted\nhighlight unless the e-reader sends it flagged ``revive``, which brings the\nhighlight back without its Star and flashcards. IDs that name no live\nhighlight of the book are skipped and left out of the count.",
         "operationId": "delete_highlights",
         "security": [
           {
@@ -1274,6 +1274,104 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{book_id}/highlights/{highlight_id}/star": {
+      "put": {
+        "tags": [
+          "highlights"
+        ],
+        "summary": "Star Highlight",
+        "description": "Star a highlight. Starring a starred highlight changes nothing.",
+        "operationId": "star_highlight",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "highlight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Highlight Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "highlights"
+        ],
+        "summary": "Unstar Highlight",
+        "description": "Unstar a highlight. Unstarring one that is not starred changes nothing.",
+        "operationId": "unstar_highlight",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "highlight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Highlight Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -2049,165 +2147,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/CollectionResponse_RecentCapture_"
                 }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/books/{book_id}/bookmarks": {
-      "post": {
-        "tags": [
-          "bookmarks"
-        ],
-        "summary": "Create Bookmark",
-        "description": "Create a bookmark for a highlight in a book.\n\nA bookmark saves the highlight into the book's index so the user can jump\nback to it. Bookmarks say nothing about reading progress.",
-        "operationId": "create_bookmark",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "book_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Book Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BookmarkCreateRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Bookmark"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "bookmarks"
-        ],
-        "summary": "Get Bookmarks",
-        "description": "Get all bookmarks for a book.\n\nReturns all bookmarks ordered by creation date (newest first).",
-        "operationId": "get_bookmarks",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "book_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Book Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse_Bookmark_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/books/{book_id}/bookmarks/{bookmark_id}": {
-      "delete": {
-        "tags": [
-          "bookmarks"
-        ],
-        "summary": "Delete Bookmark",
-        "description": "Delete a bookmark from a book.\n\nThis operation is idempotent - calling it on a non-existent bookmark\nwill succeed and return 200 without error. A bookmark that is in another\nbook is not deleted and answers 404.",
-        "operationId": "delete_bookmark",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "book_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Book Id"
-            }
-          },
-          {
-            "name": "bookmark_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Bookmark Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
               }
             }
           },
@@ -6163,14 +6102,6 @@
             "title": "Tag Groups",
             "description": "List of tag groups for this book"
           },
-          "bookmarks": {
-            "items": {
-              "$ref": "#/components/schemas/Bookmark"
-            },
-            "type": "array",
-            "title": "Bookmarks",
-            "description": "List of bookmarks for this book"
-          },
           "book_flashcards": {
             "items": {
               "$ref": "#/components/schemas/Flashcard"
@@ -6250,7 +6181,6 @@
           "review_at_session_start",
           "tags",
           "tag_groups",
-          "bookmarks",
           "chapters",
           "created_at",
           "updated_at"
@@ -6818,52 +6748,6 @@
         "title": "BookWithHighlightCount",
         "description": "Schema for Book with highlight, flashcard and note counts."
       },
-      "Bookmark": {
-        "properties": {
-          "highlight_id": {
-            "type": "integer",
-            "title": "Highlight Id",
-            "description": "ID of the highlight to bookmark"
-          },
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "book_id": {
-            "type": "integer",
-            "title": "Book Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "highlight_id",
-          "id",
-          "book_id",
-          "created_at"
-        ],
-        "title": "Bookmark",
-        "description": "Schema for Bookmark response."
-      },
-      "BookmarkCreateRequest": {
-        "properties": {
-          "highlight_id": {
-            "type": "integer",
-            "title": "Highlight Id",
-            "description": "ID of the highlight to bookmark"
-          }
-        },
-        "type": "object",
-        "required": [
-          "highlight_id"
-        ],
-        "title": "BookmarkCreateRequest",
-        "description": "Schema for creating a new bookmark."
-      },
       "ChapterContentResponse": {
         "properties": {
           "chapter_id": {
@@ -7176,22 +7060,6 @@
           "items"
         ],
         "title": "CollectionResponse[BookWithHighlightCount]"
-      },
-      "CollectionResponse_Bookmark_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Bookmark"
-            },
-            "type": "array",
-            "title": "Items"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "CollectionResponse[Bookmark]"
       },
       "CollectionResponse_ChapterDigestResponse_": {
         "properties": {
@@ -8920,6 +8788,11 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred",
+            "description": "Whether the user has starred this highlight"
+          },
           "flashcards": {
             "items": {
               "$ref": "#/components/schemas/Flashcard"
@@ -8939,6 +8812,7 @@
           "tags",
           "created_at",
           "updated_at",
+          "starred",
           "flashcards"
         ],
         "title": "Highlight",

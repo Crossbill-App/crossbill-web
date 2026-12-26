@@ -14,6 +14,9 @@ from src.application.reading.commands.highlights.highlight_push_use_case import 
     HighlightPushUseCase,
     PushedHighlight,
 )
+from src.application.reading.commands.highlights.star_highlight_use_case import (
+    StarHighlightUseCase,
+)
 from src.application.reading.queries.highlight_search import (
     SearchChapterView,
 )
@@ -192,11 +195,11 @@ async def delete_highlights(
     """
     Delete highlights from a book.
 
-    This marks the highlights as deleted and keeps their rows, and
-    deletes their bookmarks and flashcards. A Push does not recreate a deleted
+    This marks the highlights as deleted and keeps their rows, takes their
+    Stars away and deletes their flashcards. A Push does not recreate a deleted
     highlight unless the e-reader sends it flagged ``revive``, which brings the
-    highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
-    left out of the count.
+    highlight back without its Star and flashcards. IDs that name no live
+    highlight of the book are skipped and left out of the count.
 
     \f
     Args:
@@ -263,3 +266,47 @@ async def change_highlight_color(
     return HighlightLabel(
         color=highlight.color, text=label, color_code=color_code_for(highlight.color)
     )
+
+
+@router.put(
+    "/books/{book_id}/highlights/{highlight_id}/star",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def star_highlight(
+    book_id: int,
+    highlight_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    use_case: StarHighlightUseCase = Depends(
+        inject_use_case(lambda c: c.reading.star_highlight_use_case)
+    ),
+) -> None:
+    """Star a highlight. Starring a starred highlight changes nothing.
+
+    \f
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
+        HighlightNotFoundError: If the book holds no such live highlight (answers 404)
+    """
+    await use_case.set_starred(book_id, highlight_id, current_user.id.value, starred=True)
+
+
+@router.delete(
+    "/books/{book_id}/highlights/{highlight_id}/star",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def unstar_highlight(
+    book_id: int,
+    highlight_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    use_case: StarHighlightUseCase = Depends(
+        inject_use_case(lambda c: c.reading.star_highlight_use_case)
+    ),
+) -> None:
+    """Unstar a highlight. Unstarring one that is not starred changes nothing.
+
+    \f
+    Raises:
+        BookNotFoundError: If the book is not found (answers 404)
+        HighlightNotFoundError: If the book holds no such live highlight (answers 404)
+    """
+    await use_case.set_starred(book_id, highlight_id, current_user.id.value, starred=False)

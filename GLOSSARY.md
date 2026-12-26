@@ -80,10 +80,12 @@ its label. Contrast Tag, which the user adds to single highlights, as many as th
 like.
 _Avoid_: category, tag, name, highlight style
 
-**Bookmark**:
-A highlight saved into a book's index so the user can jump back to it. A book
-has many. Bookmarks say nothing about reading progress.
-_Avoid_: favourite, star, progress marker
+**Star**:
+The user's mark on a Highlight they found more interesting than average, so
+that it stands out. A highlight is _starred_ or it is not: a star has no levels
+and gives no reason. It is set by hand, never inferred. Deleting the highlight
+in Crossbill takes its star away.
+_Avoid_: favourite, bookmark, like, pin
 
 ### Places in a book
 
@@ -258,7 +260,7 @@ _Avoid_: skipped, repeat, copy
 
 **Withheld**:
 A Highlight the user deleted on an e-reader. Crossbill keeps it on the web,
-with its notes, flashcards and bookmarks, and sends it to no e-reader again
+with its notes, flashcards and Star, and sends it to no e-reader again
 unless it is revived. Deleting a highlight in Crossbill removes it from the web
 as well.
 _Avoid_: removed from devices, not on device, hidden
@@ -266,7 +268,7 @@ _Avoid_: removed from devices, not on device, hidden
 **Revive**:
 To bring back a Highlight that is Withheld or was deleted in Crossbill, because
 the user marked the same Passage again on purpose. What a delete in Crossbill
-took with it, such as flashcards and bookmarks, stays gone.
+took with it, such as flashcards and the Star, stays gone.
 _Avoid_: restore, undelete, resurrect
 
 ### Chapter digests

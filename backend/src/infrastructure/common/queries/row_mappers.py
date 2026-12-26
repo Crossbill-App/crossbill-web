@@ -74,6 +74,7 @@ def highlight_row(row: HighlightORM, labels: Mapping[str, str]) -> HighlightRow:
         datetime=row.datetime,
         label=label_view(row.color, labels),
         withheld=row.withheld_at is not None,
+        starred=row.starred_at is not None,
         tags=tuple(tag_ref(tag) for tag in row.tags),
         flashcards=tuple(flashcard_ref(flashcard) for flashcard in row.flashcards),
         created_at=row.created_at,

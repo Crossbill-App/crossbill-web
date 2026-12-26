@@ -122,6 +122,15 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
       flashcard,
     } satisfies FlashcardCreateResponse);
 
+  const setHighlightStarred = (starred: boolean) => (highlightId: number) => {
+    mapHighlights((highlight) =>
+      highlight.id === highlightId ? { ...highlight, starred } : highlight
+    );
+    return new HttpResponse(null, { status: 204 });
+  };
+  const starHighlight = setHighlightStarred(true);
+  const unstarHighlight = setHighlightStarred(false);
+
   const handlers = [
     http.get('/api/v1/books/:bookId', () => HttpResponse.json(state.book)),
     nothingDue,
@@ -206,6 +215,13 @@ export function bookApi(initial: Partial<BookApiState> = {}) {
         deleted_count,
       } satisfies HighlightDeleteResponse);
     }),
+
+    http.put('/api/v1/books/:bookId/highlights/:highlightId/star', ({ params }) =>
+      starHighlight(Number(params.highlightId))
+    ),
+    http.delete('/api/v1/books/:bookId/highlights/:highlightId/star', ({ params }) =>
+      unstarHighlight(Number(params.highlightId))
+    ),
 
     http.post('/api/v1/books/:bookId/flashcards', async ({ request }) => {
       const body = (await request.json()) as FlashcardCreateRequest;

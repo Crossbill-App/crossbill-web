@@ -63,7 +63,6 @@ from src.infrastructure.library.routers import ereader as library_ereader
 from src.infrastructure.notes.routers import notes as notes_router
 from src.infrastructure.reading.routers import (
     book_statistics,
-    bookmarks,
     chapter_content,
     chapter_digest,
     highlight_labels,
@@ -461,7 +460,6 @@ app.include_router(reading_sessions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(book_statistics.router, prefix=settings.API_V1_PREFIX)
 app.include_router(library_reading_activity.router, prefix=settings.API_V1_PREFIX)
 app.include_router(recent_captures.router, prefix=settings.API_V1_PREFIX)
-app.include_router(bookmarks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chapter_digest.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chapter_digest.book_digests_router, prefix=settings.API_V1_PREFIX)
 app.include_router(chapter_content.router, prefix=settings.API_V1_PREFIX)

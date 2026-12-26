@@ -5,11 +5,13 @@ import structlog
 from src.application.common.ownership import require_book
 from src.application.common.transaction import Transaction
 from src.application.library.protocols.book_repository import BookRepositoryProtocol
+from src.application.reading.commands.highlight_in_book import (
+    require_live_highlight_for_update,
+)
 from src.application.reading.protocols.highlight_store import HighlightStoreProtocol
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.domain.common.value_objects import BookId, HighlightId, UserId
 from src.domain.reading.entities.highlight import Highlight
-from src.domain.reading.exceptions import HighlightNotFoundError
 from src.domain.reading.value_objects.highlight_label import LabelableColor
 
 logger = structlog.get_logger(__name__)
@@ -63,11 +65,9 @@ class ChangeHighlightColorUseCase:
         book = BookId(book_id)
         await require_book(self.book_repository, book, user)
 
-        highlight = await self.highlight_store.find_by_id(HighlightId(highlight_id), user)
-        # A highlight of another book is as good as missing: from here the two
-        # are indistinguishable, which is the answer a wrong book_id deserves.
-        if highlight is None or highlight.book_id != book or highlight.is_deleted():
-            raise HighlightNotFoundError(highlight_id)
+        highlight = await require_live_highlight_for_update(
+            self.highlight_store, book, HighlightId(highlight_id), user
+        )
 
         highlight.change_color(color, drawing_style)
         [saved] = await self.highlight_store.save_all([highlight])

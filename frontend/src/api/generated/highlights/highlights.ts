@@ -601,11 +601,11 @@ export const useCreateHighlight = <TError = void, TContext = unknown>(
 /**
  * Delete highlights from a book.
  *
- * This marks the highlights as deleted and keeps their rows, and
- * deletes their bookmarks and flashcards. A Push does not recreate a deleted
+ * This marks the highlights as deleted and keeps their rows, takes their
+ * Stars away and deletes their flashcards. A Push does not recreate a deleted
  * highlight unless the e-reader sends it flagged ``revive``, which brings the
- * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
- * left out of the count.
+ * highlight back without its Star and flashcards. IDs that name no live
+ * highlight of the book are skipped and left out of the count.
  * @summary Delete Highlights
  */
 export const deleteHighlights = (
@@ -669,11 +669,11 @@ export type DeleteHighlightsMutationVariables = { bookId: number; data: Highligh
 /**
  * Delete highlights from a book.
  *
- * This marks the highlights as deleted and keeps their rows, and
- * deletes their bookmarks and flashcards. A Push does not recreate a deleted
+ * This marks the highlights as deleted and keeps their rows, takes their
+ * Stars away and deletes their flashcards. A Push does not recreate a deleted
  * highlight unless the e-reader sends it flagged ``revive``, which brings the
- * highlight back without its deleted bookmarks and flashcards. IDs that name no live highlight of the book are skipped and
- * left out of the count.
+ * highlight back without its Star and flashcards. IDs that name no live
+ * highlight of the book are skipped and left out of the count.
  * @summary Delete Highlights
  */
 export const useDeleteHighlights = <TError = HTTPValidationError, TContext = unknown>(
@@ -788,6 +788,160 @@ export const useChangeHighlightColor = <TError = HTTPValidationError, TContext =
   TContext
 > => {
   return useMutation(getChangeHighlightColorMutationOptions(options), queryClient);
+};
+/**
+ * Star a highlight. Starring a starred highlight changes nothing.
+ * @summary Star Highlight
+ */
+export const starHighlight = (bookId: number, highlightId: number, signal?: AbortSignal) => {
+  return axiosInstance<void>({
+    url: `/api/v1/books/${bookId}/highlights/${highlightId}/star`,
+    method: 'PUT',
+    signal,
+  });
+};
+
+export const getStarHighlightMutationKey = () => ['starHighlight'] as const;
+
+export const getStarHighlightMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof starHighlight>>,
+    TError,
+    StarHighlightMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof starHighlight>>,
+  TError,
+  StarHighlightMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStarHighlightMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof starHighlight>>,
+    StarHighlightMutationVariables
+  > = (props) => {
+    const { bookId, highlightId } = props ?? {};
+
+    return starHighlight(bookId, highlightId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StarHighlightMutationResult = NonNullable<Awaited<ReturnType<typeof starHighlight>>>;
+
+export type StarHighlightMutationError = HTTPValidationError;
+export type StarHighlightMutationVariables = { bookId: number; highlightId: number };
+
+/**
+ * Star a highlight. Starring a starred highlight changes nothing.
+ * @summary Star Highlight
+ */
+export const useStarHighlight = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof starHighlight>>,
+      TError,
+      StarHighlightMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof starHighlight>>,
+  TError,
+  StarHighlightMutationVariables,
+  TContext
+> => {
+  return useMutation(getStarHighlightMutationOptions(options), queryClient);
+};
+/**
+ * Unstar a highlight. Unstarring one that is not starred changes nothing.
+ * @summary Unstar Highlight
+ */
+export const unstarHighlight = (bookId: number, highlightId: number, signal?: AbortSignal) => {
+  return axiosInstance<void>({
+    url: `/api/v1/books/${bookId}/highlights/${highlightId}/star`,
+    method: 'DELETE',
+    signal,
+  });
+};
+
+export const getUnstarHighlightMutationKey = () => ['unstarHighlight'] as const;
+
+export const getUnstarHighlightMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unstarHighlight>>,
+    TError,
+    UnstarHighlightMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unstarHighlight>>,
+  TError,
+  UnstarHighlightMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnstarHighlightMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unstarHighlight>>,
+    UnstarHighlightMutationVariables
+  > = (props) => {
+    const { bookId, highlightId } = props ?? {};
+
+    return unstarHighlight(bookId, highlightId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnstarHighlightMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unstarHighlight>>
+>;
+
+export type UnstarHighlightMutationError = HTTPValidationError;
+export type UnstarHighlightMutationVariables = { bookId: number; highlightId: number };
+
+/**
+ * Unstar a highlight. Unstarring one that is not starred changes nothing.
+ * @summary Unstar Highlight
+ */
+export const useUnstarHighlight = <TError = HTTPValidationError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unstarHighlight>>,
+      TError,
+      UnstarHighlightMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof unstarHighlight>>,
+  TError,
+  UnstarHighlightMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnstarHighlightMutationOptions(options), queryClient);
 };
 /**
  * Get where every one of a book's live highlights is in its EPUB.

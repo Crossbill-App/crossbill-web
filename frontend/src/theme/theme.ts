@@ -34,6 +34,10 @@ const customColors = {
     light: 'rgba(25, 118, 210, 0.08)', // Light blue for highlight effect (BookPage)
   },
 
+  // A Star, wherever one shows. Dark enough to stand out on white, and apart from
+  // the yellow a highlight can be drawn in.
+  star: '#C27803',
+
   // Translucent whites, for the one place they belong: over the amber app bar,
   // where what sits behind them is known and fixed.
   whiteOverlay: {
