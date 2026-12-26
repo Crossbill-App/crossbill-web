@@ -111,7 +111,6 @@ class ReadingContainer(containers.DeclarativeContainer):
     )
     star_highlight_use_case = providers.Factory(
         StarHighlightUseCase,
-        book_repository=book_repository,
         highlight_store=highlight_store,
         transaction=transaction,
     )

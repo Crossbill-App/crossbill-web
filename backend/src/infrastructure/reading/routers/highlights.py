@@ -284,7 +284,6 @@ async def star_highlight(
 
     \f
     Raises:
-        BookNotFoundError: If the book is not found (answers 404)
         HighlightNotFoundError: If the book holds no such live highlight (answers 404)
     """
     await use_case.set_starred(book_id, highlight_id, current_user.id.value, starred=True)
@@ -306,7 +305,6 @@ async def unstar_highlight(
 
     \f
     Raises:
-        BookNotFoundError: If the book is not found (answers 404)
         HighlightNotFoundError: If the book holds no such live highlight (answers 404)
     """
     await use_case.set_starred(book_id, highlight_id, current_user.id.value, starred=False)

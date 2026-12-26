@@ -2,9 +2,7 @@
 
 import structlog
 
-from src.application.common.ownership import require_book
 from src.application.common.transaction import Transaction
-from src.application.library.protocols.book_repository import BookRepositoryProtocol
 from src.application.reading.commands.highlight_in_book import (
     require_live_highlight_for_update,
 )
@@ -19,11 +17,9 @@ class StarHighlightUseCase:
 
     def __init__(
         self,
-        book_repository: BookRepositoryProtocol,
         highlight_store: HighlightStoreProtocol,
         transaction: Transaction,
     ) -> None:
-        self.book_repository = book_repository
         self.highlight_store = highlight_store
         self.transaction = transaction
 
@@ -33,15 +29,10 @@ class StarHighlightUseCase:
         """Star or unstar the highlight; one already so stays as it is.
 
         Raises:
-            BookNotFoundError: If the user has no such book.
-            HighlightNotFoundError: If the book holds no such live highlight.
+            HighlightNotFoundError: If the user has no such live highlight in the book.
         """
-        user = UserId(user_id)
-        book = BookId(book_id)
-        await require_book(self.book_repository, book, user)
-
         highlight = await require_live_highlight_for_update(
-            self.highlight_store, book, HighlightId(highlight_id), user
+            self.highlight_store, BookId(book_id), HighlightId(highlight_id), UserId(user_id)
         )
         highlight.set_starred(starred)
         await self.highlight_store.save_all([highlight])
