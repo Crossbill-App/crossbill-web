@@ -34,8 +34,8 @@
     "deleteHighlight": "刪除標示"
   },
   "colourLabelPopover": {
-    "title": "標示標籤",
-    "labelFor": "{{colour}}的標籤",
+    "title": "標示顏色名稱",
+    "labelFor": "{{colour}}的名稱",
     "errors": {
       "changeColour": "無法變更標示顏色，請再試一次。"
     }

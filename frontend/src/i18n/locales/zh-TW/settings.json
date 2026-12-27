@@ -46,10 +46,10 @@
     "startFailed": "無法開始嵌入。"
   },
   "highlightLabels": {
-    "title": "標示標籤",
-    "description": "書庫中標示顏色的預設標籤。",
-    "nameFor": "{{colour}}的標籤",
-    "loadFailed": "無法載入標示標籤。"
+    "title": "標示顏色名稱",
+    "description": "書庫中標示顏色的預設名稱。",
+    "nameFor": "{{colour}}的名稱",
+    "loadFailed": "無法載入標示顏色名稱。"
   },
   "analytics": {
     "title": "使用分析",

@@ -62,15 +62,15 @@
     },
     "starredHighlights": {
       "sectionLabel": "已加星號的標示清單",
-      "emptyFiltered": "沒有符合目前篩選條件的已加星號標示。",
+      "emptyFiltered": "沒有已加星號的標示符合目前篩選條件。",
       "empty": "尚無已加星號的標示。"
     },
     "labels": {
-      "title": "標籤",
-      "editLabels": "編輯標籤"
+      "title": "顏色名稱",
+      "editLabels": "編輯顏色名稱"
     },
     "labelsDialog": {
-      "title": "標示標籤",
+      "title": "標示顏色名稱",
       "nameFor": "{{colour}}的名稱"
     },
     "tags": {

@@ -57,11 +57,11 @@
     }
   },
   "highlightLabelSave": {
-    "failed": "無法更新標籤，請再試一次。"
+    "failed": "無法更新顏色名稱，請再試一次。"
   },
   "labelNameField": {
-    "inherited": "沿用你的全域標籤",
-    "notLabelable": "只有 KOReader 的九種顏色可以加上標籤"
+    "inherited": "沿用你的全域顏色名稱",
+    "notLabelable": "只有 KOReader 的九種顏色可以設定名稱"
   },
   "colors": {
     "yellow": "黃色",
