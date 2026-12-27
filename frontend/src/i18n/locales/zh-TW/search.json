@@ -1,0 +1,13 @@
+{
+  "rowTypes": {
+    "chapterDigest": "章節",
+    "book": "書籍"
+  },
+  "globalSearchResults": {
+    "failed": "搜尋失敗，請再試一次。",
+    "searching": "搜尋中",
+    "noMatches": "沒有符合的結果",
+    "listLabel": "搜尋結果",
+    "showingTop": "顯示前 {{max}} 項"
+  }
+}

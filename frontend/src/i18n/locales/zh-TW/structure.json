@@ -1,0 +1,113 @@
+{
+  "page": {
+    "searchPlaceholder": "依語意搜尋章節...",
+    "searchFailed": "搜尋失敗，顯示所有章節。",
+    "noStructure": "這本書沒有章節結構。",
+    "noMatches": "沒有章節符合「{{query}}」。"
+  },
+  "chapterAccordion": {
+    "expand": "展開「{{chapterName}}」",
+    "collapse": "收合「{{chapterName}}」",
+    "digestQuestionsAnswered": {
+      "tooltip": "所有問題都已回答",
+      "label": "{{chapterName}}：所有問題都已回答"
+    }
+  },
+  "chapterReadIndicator": {
+    "read": "{{chapterName}}：已讀章節",
+    "current": "{{chapterName}}：目前章節",
+    "not_read": "{{chapterName}}：未讀章節"
+  },
+  "digestBody": {
+    "generating": "產生摘要中...",
+    "keyPoints": "重點：",
+    "generatedOn": "產生於 {{date}}"
+  },
+  "bookDigestBatchToolbar": {
+    "actionsLabel": "摘要產生動作",
+    "generateMissing": "產生缺少的摘要",
+    "moreActions": "更多摘要動作",
+    "regenerateAll": "重新產生所有摘要",
+    "updating": "更新摘要中...",
+    "updatingProgress": "更新摘要中 ({{completed}}/{{total}})",
+    "cancelUpdate": "取消摘要更新",
+    "regenerateConfirm": {
+      "confirm": "全部重新產生",
+      "message": "這將取代 {{existing}}，並產生 {{missing}}。",
+      "existingDigests_one": "{{count}} 份現有摘要",
+      "existingDigests_other": "{{count}} 份現有摘要",
+      "missingDigests_one": "{{count}} 份缺少的摘要",
+      "missingDigests_other": "{{count}} 份缺少的摘要",
+      "warning": "目前的摘要與重點將會被取代。"
+    },
+    "snackbar": {
+      "completed": "所有章節摘要都已是最新狀態。",
+      "completedWithErrors": "已更新 {{completed}}/{{total}} 份摘要，部分章節失敗。",
+      "failed": "摘要更新失敗。",
+      "cancelled": "摘要更新已取消，已完成的變更已保留。",
+      "startFailed": "無法開始摘要更新。"
+    }
+  },
+  "chapterDetail": {
+    "related": "相關",
+    "tabs": {
+      "questions": "問題"
+    },
+    "gist": {
+      "heading": "要旨",
+      "placeholder": "這一章在談什麼？",
+      "deleted": "要旨已刪除。",
+      "notSaved": "尚未儲存 — 請再試一次。",
+      "errors": {
+        "delete": "無法刪除要旨，請再試一次。",
+        "save": "無法儲存要旨，請再試一次。"
+      }
+    },
+    "digest": {
+      "title": "章節摘要",
+      "empty": "沒有可用的章節摘要"
+    },
+    "toolbar": {
+      "copyLink": "複製章節連結",
+      "quizMe": "考考我",
+      "discussChapter": "討論這一章",
+      "generateDigest": "產生摘要",
+      "regenerateDigest": "重新產生摘要",
+      "regenerateConfirm": {
+        "confirm": "重新產生",
+        "message": "重新產生這一章會取代其摘要與重點。"
+      },
+      "generateDigestFailed": "無法產生摘要，請再試一次。",
+      "chapterTooShort": "這一章太短，無法摘要。"
+    },
+    "questions": {
+      "noQuestions": "這一章尚未產生任何問題。",
+      "answerPlaceholder": "寫下你的答案...",
+      "discuss": "討論這個問題",
+      "errors": {
+        "saveAnswer": "無法儲存答案，請再試一次。"
+      }
+    },
+    "highlights": {
+      "empty": "這一章尚無標示。"
+    },
+    "aiChatSession": {
+      "discussionTitle": "討論：{{chapterName}}",
+      "discussionPlaceholder": "詢問有關這一章的問題...",
+      "quizTitle": "測驗：{{chapterName}}",
+      "quizPlaceholder": "輸入你的答案...",
+      "questionDiscussionTitle": "討論問題：{{chapterName}}",
+      "questionDiscussionPlaceholder": "詢問有關這個問題的問題...",
+      "answeredQuestion": {
+        "question": "問題"
+      },
+      "assessAnswer": {
+        "label": "評估我的答案",
+        "message": "根據這一章評估我的答案。"
+      },
+      "error": "發生錯誤，AI 服務可能暫時無法使用。",
+      "saveAsNote": "儲存為筆記",
+      "sendMessage": "傳送訊息"
+    }
+  }
+}

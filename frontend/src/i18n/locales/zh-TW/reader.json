@@ -1,0 +1,98 @@
+{
+  "shared": {
+    "appearance": "外觀",
+    "contents": "目錄"
+  },
+  "shell": {
+    "oneChapterOnly": "標示必須位於單一章節內。",
+    "readiumSessionFailed": "閱讀器無法為這本書開始工作階段，請稍後再試。",
+    "openFailed": "無法開啟這本書，請稍後再試。",
+    "openTimedOut": "無法在閱讀器中開啟這本書。"
+  },
+  "message": {
+    "backToBook": "返回書籍"
+  },
+  "toolbar": {
+    "closeReader": "關閉閱讀器"
+  },
+  "readingSurface": {
+    "previousPage": "上一頁",
+    "nextPage": "下一頁",
+    "reconnecting": "重新連線中…",
+    "loading": "載入書籍中"
+  },
+  "footer": {
+    "pagesLeftInChapter": "本章剩餘頁數",
+    "readOfBook": "全書已讀進度"
+  },
+  "tocDrawer": {
+    "navigationLabel": "目錄",
+    "close": "關閉目錄",
+    "empty": "這本書沒有目錄。"
+  },
+  "selectionPopover": {
+    "toolbarLabel": "已選取的文字",
+    "highlight": "標示",
+    "extend": "延伸"
+  },
+  "extensionBar": {
+    "label": "延伸標示範圍",
+    "hint": "點按標示結束的位置"
+  },
+  "preferences": {
+    "default": "預設",
+    "fontSize": {
+      "heading": "字型大小",
+      "smaller": "較小文字",
+      "larger": "較大文字",
+      "inputLabel": "字型大小（百分比）"
+    },
+    "typeface": {
+      "heading": "字體",
+      "oldStyle": "舊式襯線體",
+      "modern": "現代襯線體",
+      "sans": "無襯線體",
+      "humanist": "人文無襯線體",
+      "libron": "Libron",
+      "openDyslexic": "OpenDyslexic"
+    },
+    "alignment": {
+      "heading": "文字對齊",
+      "left": "靠左",
+      "justified": "左右對齊"
+    },
+    "hyphenation": {
+      "heading": "斷字",
+      "on": "開啟",
+      "off": "關閉"
+    },
+    "spacing": {
+      "heading": "間距",
+      "tight": "緊密",
+      "loose": "寬鬆"
+    },
+    "columns": {
+      "heading": "欄位",
+      "single": "1 欄",
+      "auto": "自動"
+    },
+    "pageColor": {
+      "heading": "頁面顏色",
+      "light": "淺色",
+      "dark": "深色"
+    }
+  },
+  "highlightCreation": {
+    "passageNotFound": "找不到這段文字在書中的位置，因此未加以標示。請試著選取多一點文字。",
+    "fileUnreadable": "無法讀取書籍檔案，因此標示未儲存。",
+    "failed": "無法儲存標示，請再試一次。"
+  },
+  "opening": {
+    "positionLost": "無法在你上次離開的位置開啟這本書，因此從開頭開啟。",
+    "missedJump": {
+      "highlightChapter": "找不到這個標示的確切位置，因此從其章節開頭開啟這本書。",
+      "highlightStart": "找不到這個標示的位置，因此從開頭開啟這本書。",
+      "chapterStart": "在書中找不到這個章節，因此從開頭開啟。"
+    }
+  }
+}

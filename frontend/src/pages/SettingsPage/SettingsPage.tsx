@@ -15,6 +15,7 @@ import { AboutSection } from './AboutSection.tsx';
 import { AnalyticsSection } from './AnalyticsSection.tsx';
 import { EmbeddingBackfillSection } from './EmbeddingBackfillSection.tsx';
 import { HighlightLabelsSection } from './HighlightLabelsSection.tsx';
+import { LanguageSection } from './LanguageSection.tsx';
 
 interface EmailFormValues {
   email: string;
@@ -198,6 +199,8 @@ export const SettingsPage = () => {
 
       <EmailForm />
       <PasswordForm />
+
+      <LanguageSection />
 
       <HighlightLabelsSection />
 

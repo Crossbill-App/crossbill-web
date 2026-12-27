@@ -1,0 +1,49 @@
+{
+  "page": {
+    "searchPlaceholder": "搜尋標示...",
+    "empty": "尚無標示。",
+    "filteredEmpty": "沒有符合目前篩選條件的標示。"
+  },
+  "list": {
+    "chapterAriaLabel": "「{{chapter}}」中的標示",
+    "emptyChapter": "本章找不到標示。"
+  },
+  "dateFilter": {
+    "title": "日期",
+    "from": "從",
+    "to": "至",
+    "lastSevenDays": "最近 7 天",
+    "errors": {
+      "fromAfterTo": "起始日期必須早於或等於結束日期。",
+      "toBeforeFrom": "結束日期必須晚於或等於起始日期。",
+      "outOfRange": "請輸入允許範圍內的日期。",
+      "invalid": "請輸入有效的日期。"
+    }
+  },
+  "viewDialog": {
+    "deleteConfirm": {
+      "message": "要刪除這個標示嗎？"
+    },
+    "errors": {
+      "deleteHighlight": "無法刪除標示，請再試一次。"
+    }
+  },
+  "toolbar": {
+    "copyLink": "複製標示連結",
+    "copyContent": "複製標示內容",
+    "deleteHighlight": "刪除標示"
+  },
+  "colourLabelPopover": {
+    "title": "標示顏色名稱",
+    "labelFor": "{{colour}}的名稱",
+    "errors": {
+      "changeColour": "無法變更標示顏色，請再試一次。"
+    }
+  },
+  "tagMutation": {
+    "errors": {
+      "addTag": "無法新增標籤，請再試一次。",
+      "removeTag": "無法移除標籤，請再試一次。"
+    }
+  }
+}

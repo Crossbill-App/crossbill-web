@@ -5,6 +5,7 @@
     "**/node_modules/**",
     "src/api/generated/**",
     "src/routeTree.gen.ts",
+    "src/i18n/locales/**",
     "tests/public/**"
   ],
   "format": ["typescript", "tsx"],

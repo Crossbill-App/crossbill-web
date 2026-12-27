@@ -1,0 +1,32 @@
+{
+  "reflectionPage": {
+    "answer": "答案",
+    "editAnswer": "編輯答案"
+  },
+  "questions": {
+    "whatIsItAbout": {
+      "title": "這本書在談什麼？",
+      "guide": "用一句話說明整本書的主題。接著概述其主要部分，並指出作者試圖解決的問題。"
+    },
+    "whatDoesItSay": {
+      "title": "它詳細說了什麼？",
+      "guide": "作者的關鍵術語、最重要的主張，以及背後的論證。在下方連結你的術語與概念筆記 — 這正是你與作者達成共識的方式。"
+    },
+    "doIAgree": {
+      "title": "我同意嗎？",
+      "guide": "評判這本書。作者是資訊不足（遺漏了重要內容）、資訊錯誤（基於錯誤的前提），還是不合邏輯（推理站不住腳）？如果都不適用，你就必須同意 — 請明說。"
+    },
+    "soWhat": {
+      "title": "然後呢？",
+      "guide": "如果這本書所說為真，會帶來什麼結果？你會採取什麼不同的行動或想法？它與你讀過的其他書有什麼關聯？"
+    }
+  },
+  "readingStageChip": {
+    "setStage": "設定階段",
+    "clearStage": "清除階段"
+  },
+  "errors": {
+    "saveReflection": "無法儲存反思，請再試一次。",
+    "updateReadingStage": "無法更新閱讀階段，請再試一次。"
+  }
+}

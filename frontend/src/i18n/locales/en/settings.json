@@ -27,6 +27,9 @@
     },
     "save": "Save password"
   },
+  "language": {
+    "title": "Language"
+  },
   "embeddingBackfill": {
     "title": "Semantic search",
     "description": "Embed your library for semantic search. Only content that has not been embedded yet is processed.",

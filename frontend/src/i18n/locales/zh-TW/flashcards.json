@@ -1,0 +1,59 @@
+{
+  "fields": {
+    "question": "問題",
+    "answer": "答案"
+  },
+  "actions": {
+    "new": "新增字卡",
+    "edit": "編輯字卡",
+    "delete": "刪除字卡",
+    "unsuspend": "取消暫停字卡",
+    "viewLinkedNote": "檢視已連結的筆記"
+  },
+  "card": {
+    "suspended": "已暫停"
+  },
+  "page": {
+    "searchPlaceholder": "搜尋字卡...",
+    "notInAChapter": "不屬於任何章節",
+    "notInAChapterListLabel": "不屬於任何章節的字卡",
+    "filteredEmpty": "沒有符合目前篩選條件的字卡。"
+  },
+  "settings": {
+    "title": "設定",
+    "reviewAtSessionStart": "開始閱讀時複習待複習的字卡"
+  },
+  "chapterList": {
+    "listLabel": "「{{chapter}}」中的字卡",
+    "emptyState": "找不到字卡。"
+  },
+  "shared": {
+    "deleteConfirm": "要刪除這張字卡嗎？",
+    "empty": "尚無字卡。"
+  },
+  "dialog": {
+    "validation": {
+      "questionRequired": "請輸入問題",
+      "answerRequired": "請輸入答案"
+    }
+  },
+  "aiSuggestions": {
+    "title": "建議字卡",
+    "suggest": "建議字卡",
+    "accept": "接受建議",
+    "edit": "編輯建議",
+    "reject": "拒絕建議",
+    "saveAll": "全部儲存",
+    "fromHighlight": "來自標示",
+    "terms": "術語",
+    "ideas": "想法"
+  },
+  "errors": {
+    "create_one": "無法建立字卡，請再試一次。",
+    "create_other": "無法建立 {{count}} 張字卡，請再試一次。",
+    "delete": "無法刪除字卡，請再試一次。",
+    "saveSessionStartReview": "無法儲存設定，請再試一次。",
+    "unsuspend": "無法取消暫停字卡，請再試一次。",
+    "update": "無法更新字卡，請再試一次。"
+  }
+}

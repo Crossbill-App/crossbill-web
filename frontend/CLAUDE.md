@@ -95,3 +95,6 @@ JSX tags and literal `aria-label`/`title`/`placeholder`/`label`/`alt`/
   contain markup in `<Trans>`.
 - **Keys are typed** (`src/i18n/i18next.d.ts`): a missing or misspelled key
   fails `npm run type-check`. A dynamic key must be a union of literal keys.
+- **Other languages** mirror the English files in `src/i18n/locales/<language>/`
+  and are listed in `src/i18n/languages.ts`. A key a language lacks falls back to
+  English, so a rename or removal in `en/` is made in every language.

@@ -1,0 +1,18 @@
+{
+  "appBar": {
+    "openNavigation": "開啟導覽",
+    "account": "帳號"
+  },
+  "accountMenu": {
+    "logOut": "登出"
+  },
+  "globalNavigation": {
+    "ariaLabel": "全域導覽"
+  },
+  "appRoutes": {
+    "home": "首頁"
+  },
+  "pullToRefresh": {
+    "refreshing": "重新整理中"
+  }
+}
