@@ -22,6 +22,10 @@ export const settingsWithEmbeddings = (enabled: boolean) =>
 /** Settings with the AI feature flag forced on or off. */
 export const settingsWithAi = (enabled: boolean) => settingsWithFlags({ ai: enabled });
 
+/** Settings with the user registrations feature flag forced on or off. */
+export const settingsWithUserRegistrations = (enabled: boolean) =>
+  settingsWithFlags({ user_registrations: enabled });
+
 /** Settings with the analytics feature flag forced on or off. */
 export const settingsWithAnalytics = (enabled: boolean) =>
   settingsWithFlags({ analytics: enabled });

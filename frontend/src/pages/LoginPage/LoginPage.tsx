@@ -49,7 +49,7 @@ export const LoginPage = () => {
             <Trans
               i18nKey="auth.login.noAccount"
               components={{
-                link: <Link component={RouterLink} to="/register" underline="hover" />,
+                authLink: <Link component={RouterLink} to="/register" underline="hover" />,
               }}
             />
           </AuthFormFooter>
