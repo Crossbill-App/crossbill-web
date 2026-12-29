@@ -73,7 +73,7 @@ const popoverRect = () => document.querySelector('.MuiPopover-paper')!.getBoundi
  * `aria-hidden` while it is up.
  */
 const theLabelHasBecomeAChip = () =>
-  document.querySelector('[aria-label="Change highlight colour"]') === null;
+  document.querySelector('[aria-label^="Change highlight colour"]') === null;
 
 /** Where a swatch's name is showing, if it is showing anywhere but beside it. */
 const strayTooltip = (): string | null => {
@@ -87,11 +87,13 @@ const strayTooltip = (): string | null => {
 };
 
 /** Opens the colour and label popover on the second highlight. */
-const openTheColourLabelPopover = async () => {
+const openTheColourLabelPopover = async (colour = 'Yellow') => {
   const screen = await renderApp({ path: '/book/1/highlights?highlightId=301' });
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog.getByText('Morning arrived without ceremony')).toBeVisible();
-  await userEvent.click(dialog.getByRole('button', { name: 'Change highlight colour' }));
+  await userEvent.click(
+    dialog.getByRole('button', { name: `Change highlight colour from ${colour}` })
+  );
   return screen;
 };
 
@@ -202,7 +204,7 @@ test("a highlight in a colour outside KOReader's nine takes no label, and says w
     })
   );
 
-  await openTheColourLabelPopover();
+  await openTheColourLabelPopover('magenta');
 
   const field = page.getByLabelText('Label for magenta');
   await expect.element(field).toBeDisabled();

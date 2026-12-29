@@ -37,7 +37,7 @@
       "openSidebarActive": "開啟側邊欄（{{activeCount}} 個篩選條件已啟用）"
     },
     "labelIndicator": {
-      "changeColour": "變更標示顏色"
+      "changeColour": "變更標示顏色（目前為{{color}}）"
     },
     "withheld": {
       "tooltip": "已在電子書閱讀器上刪除。"

@@ -37,7 +37,7 @@
       "openSidebarActive": "Open sidebar ({{activeCount}} filters active)"
     },
     "labelIndicator": {
-      "changeColour": "Change highlight colour"
+      "changeColour": "Change highlight colour from {{color}}"
     },
     "withheld": {
       "tooltip": "Deleted on the e-reader."
