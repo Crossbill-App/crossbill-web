@@ -4,6 +4,7 @@ import { PullToRefresh } from '@/components/layout/PullToRefresh';
 import { useAnalyticsRecording } from '@/lib/analytics';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Outlet, createRootRoute, useLocation } from '@tanstack/react-router';
+import { MotionConfig } from 'motion/react';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { SettingsProvider, useSettings } from '../context/SettingsContext';
 
@@ -56,11 +57,13 @@ function AuthenticatedRoutes() {
 
 function RootComponent() {
   return (
-    <SettingsProvider>
-      <AuthProvider>
-        <AuthenticatedRoutes />
-      </AuthProvider>
-    </SettingsProvider>
+    <MotionConfig reducedMotion="user">
+      <SettingsProvider>
+        <AuthProvider>
+          <AuthenticatedRoutes />
+        </AuthProvider>
+      </SettingsProvider>
+    </MotionConfig>
   );
 }
 

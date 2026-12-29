@@ -55,7 +55,7 @@ export const LandingPage = () => {
         <FadeInOut ekey="landing" onEntered={() => setEntered(true)}>
           <RecentBooks />
 
-          <MotionConfig reducedMotion="user" transition={{ duration: 0.3, ease: 'easeInOut' }}>
+          <MotionConfig transition={{ duration: 0.3, ease: 'easeInOut' }}>
             <DashboardRow
               main={
                 <motion.div layout="position" layoutDependency={roomForDue}>

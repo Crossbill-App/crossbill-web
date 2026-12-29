@@ -193,6 +193,7 @@ declare module '@mui/material/Typography' {
 
 export const theme = createTheme({
   customColors,
+  motion: { reducedMotion: 'system' },
   palette: {
     mode: 'light',
     primary: {
@@ -327,6 +328,13 @@ export const theme = createTheme({
         // the page belongs to the pull-to-refresh gesture alone.
         'html, body': {
           overscrollBehaviorY: 'contain',
+        },
+        // Outranks every sx transition, so hover rises and rotations land at once.
+        '@media (prefers-reduced-motion: reduce)': {
+          '*, *::before, *::after': {
+            transitionDuration: '0s !important',
+            transitionDelay: '0s !important',
+          },
         },
       },
     },

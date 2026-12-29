@@ -1,6 +1,6 @@
 import { leavingProps } from '@/components/animations/leavingProps.ts';
 import { Box } from '@mui/material';
-import { AnimatePresence, motion, MotionConfig, useIsPresent } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import {
   useLayoutEffect,
   useRef,
@@ -64,14 +64,12 @@ export const ReviewStage = ({ stepKey, children }: ReviewStageProps) => {
   const [tallest, setTallest] = useState(START_HEIGHT);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Box sx={{ position: 'relative' }}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <Step key={stepKey} tallest={tallest} setTallest={setTallest}>
-            {children}
-          </Step>
-        </AnimatePresence>
-      </Box>
-    </MotionConfig>
+    <Box sx={{ position: 'relative' }}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <Step key={stepKey} tallest={tallest} setTallest={setTallest}>
+          {children}
+        </Step>
+      </AnimatePresence>
+    </Box>
   );
 };

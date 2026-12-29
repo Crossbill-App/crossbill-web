@@ -6,7 +6,7 @@ import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { tabularNums } from '@/theme/theme.ts';
 import { Box, Typography } from '@mui/material';
 import { countBy } from 'lodash';
-import { MotionConfig, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoneButton } from './DoneButton.tsx';
@@ -29,68 +29,66 @@ export const ReviewFinished = ({ ratings, onDone }: ReviewFinishedProps) => {
   const burst = useReducedMotion() ? 0 : BURST_SECONDS;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 3,
+        textAlign: 'center',
+      }}
+    >
+      <Box sx={{ width: '80%', maxWidth: 256, aspectRatio: '1200 / 960' }}>
+        <OptionalContent>
+          <Suspense fallback={null}>
+            <CrossbillPinecone />
+          </Suspense>
+        </OptionalContent>
+      </Box>
+
+      <Box>
+        <PopIn delay={burst}>
+          <Typography variant="pageTitle">{t('review.finished.title')}</Typography>
+        </PopIn>
+        <PopIn delay={burst + 0.1}>
+          <EmptyStateText>{t('review.finished.message')}</EmptyStateText>
+        </PopIn>
+      </Box>
+
       <Box
+        component="ul"
+        aria-label={t('review.finished.ratings')}
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 3,
-          textAlign: 'center',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          listStyle: 'none',
+          m: 0,
+          p: 0,
+          width: '100%',
+          maxWidth: 360,
         }}
       >
-        <Box sx={{ width: '80%', maxWidth: 256, aspectRatio: '1200 / 960' }}>
-          <OptionalContent>
-            <Suspense fallback={null}>
-              <CrossbillPinecone />
-            </Suspense>
-          </OptionalContent>
-        </Box>
-
-        <Box>
-          <PopIn delay={burst}>
-            <Typography variant="pageTitle">{t('review.finished.title')}</Typography>
-          </PopIn>
-          <PopIn delay={burst + 0.1}>
-            <EmptyStateText>{t('review.finished.message')}</EmptyStateText>
-          </PopIn>
-        </Box>
-
-        <Box
-          component="ul"
-          aria-label={t('review.finished.ratings')}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            listStyle: 'none',
-            m: 0,
-            p: 0,
-            width: '100%',
-            maxWidth: 360,
-          }}
-        >
-          {RATINGS.map(({ rating }, index) => (
-            <li key={rating}>
-              <PopIn delay={burst + 0.2 + index * 0.05}>
-                <Typography
-                  variant="h1"
-                  component="div"
-                  sx={{ color: 'primary.main', ...tabularNums }}
-                >
-                  {counts[rating] ?? 0}
-                </Typography>
-                <Eyebrow>{t(`review.ratings.${rating}`)}</Eyebrow>
-              </PopIn>
-            </li>
-          ))}
-        </Box>
-
-        <Box sx={{ width: '100%', mt: 1 }}>
-          <PopIn delay={burst + 0.3}>
-            <DoneButton onClick={onDone} />
-          </PopIn>
-        </Box>
+        {RATINGS.map(({ rating }, index) => (
+          <li key={rating}>
+            <PopIn delay={burst + 0.2 + index * 0.05}>
+              <Typography
+                variant="h1"
+                component="div"
+                sx={{ color: 'primary.main', ...tabularNums }}
+              >
+                {counts[rating] ?? 0}
+              </Typography>
+              <Eyebrow>{t(`review.ratings.${rating}`)}</Eyebrow>
+            </PopIn>
+          </li>
+        ))}
       </Box>
-    </MotionConfig>
+
+      <Box sx={{ width: '100%', mt: 1 }}>
+        <PopIn delay={burst + 0.3}>
+          <DoneButton onClick={onDone} />
+        </PopIn>
+      </Box>
+    </Box>
   );
 };

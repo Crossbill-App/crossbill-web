@@ -4,13 +4,7 @@ import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { FlashcardSuggestionCard } from '@/pages/BookPage/Flashcards/FlashcardSuggestionCard.tsx';
 import { Box, CircularProgress, Stack, Typography } from '@mui/material';
 import { last } from 'lodash';
-import {
-  AnimatePresence,
-  motion,
-  MotionConfig,
-  useIsPresent,
-  type HTMLMotionProps,
-} from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, type HTMLMotionProps } from 'motion/react';
 import { useId, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListedSuggestion, SuggestionGroup } from './hooks/useAIFlashcardSuggestions.ts';
@@ -125,32 +119,30 @@ export const FlashcardSuggestions = ({
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Box ref={container} sx={{ position: 'relative' }}>
-        <AnimatePresence mode="popLayout">
-          {groups.length > 0 && (
-            <FadeOnExit key="suggestions">
-              <Typography variant="subtitle2" gutterBottom sx={{ color: 'text.secondary', pt: 2 }}>
-                {t('flashcards.aiSuggestions.title')}
-              </Typography>
-              <Stack sx={{ position: 'relative', gap: 3 }}>
-                <AnimatePresence mode="popLayout">
-                  {groups.map((group) => (
-                    <FadeOnExit key={group.heading ?? 'ungrouped'} layout="position">
-                      <SuggestionList
-                        group={group}
-                        onAcceptSuggestion={onAcceptSuggestion}
-                        onEditSuggestion={onEditSuggestion}
-                        onRejectSuggestion={onRejectSuggestion}
-                      />
-                    </FadeOnExit>
-                  ))}
-                </AnimatePresence>
-              </Stack>
-            </FadeOnExit>
-          )}
-        </AnimatePresence>
-      </Box>
-    </MotionConfig>
+    <Box ref={container} sx={{ position: 'relative' }}>
+      <AnimatePresence mode="popLayout">
+        {groups.length > 0 && (
+          <FadeOnExit key="suggestions">
+            <Typography variant="subtitle2" gutterBottom sx={{ color: 'text.secondary', pt: 2 }}>
+              {t('flashcards.aiSuggestions.title')}
+            </Typography>
+            <Stack sx={{ position: 'relative', gap: 3 }}>
+              <AnimatePresence mode="popLayout">
+                {groups.map((group) => (
+                  <FadeOnExit key={group.heading ?? 'ungrouped'} layout="position">
+                    <SuggestionList
+                      group={group}
+                      onAcceptSuggestion={onAcceptSuggestion}
+                      onEditSuggestion={onEditSuggestion}
+                      onRejectSuggestion={onRejectSuggestion}
+                    />
+                  </FadeOnExit>
+                ))}
+              </AnimatePresence>
+            </Stack>
+          </FadeOnExit>
+        )}
+      </AnimatePresence>
+    </Box>
   );
 };
