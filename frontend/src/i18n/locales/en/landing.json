@@ -1,12 +1,13 @@
 {
   "recentBooks": {
     "title": "Recent books",
-    "loadError": "Failed to load recent books."
+    "loadError": "Failed to load recent books.",
+    "empty": "No books yet. Upload an EPUB on the <libraryLink>library page</libraryLink> or sync from your e-reader to get started."
   },
   "readingActivity": {
     "title": "Reading activity",
     "loadError": "Failed to load reading activity.",
-    "empty": "No reading recorded yet. Your reading days fill in here once you sync your e-reader.",
+    "empty": "No reading recorded yet. Your reading days fill in here once you read in the web reader or sync your e-reader.",
     "booksAndMore_one": "{{titles}} and {{count}} more",
     "booksAndMore_other": "{{titles}} and {{count}} more",
     "statistics": {
@@ -23,7 +24,7 @@
   "recentCaptures": {
     "title": "Recent highlights and notes",
     "loadError": "Failed to load recent highlights and notes.",
-    "empty": "No highlights or notes yet. They appear here once you sync your e-reader."
+    "empty": "No highlights or notes yet. They appear here once you highlight a passage in the web reader or sync your e-reader."
   },
   "captureEntry": {
     "moreInBook_one": "+{{count}} more in {{book}} that day",

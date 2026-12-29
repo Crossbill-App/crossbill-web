@@ -210,6 +210,15 @@ test('a reader who has captured nothing is told what will fill the feed', async 
   await expect.element(emptyBandOf(screen, 'Recent highlights and notes')).toBeVisible();
 });
 
+test('a user with no books can follow a link to the library page', async () => {
+  worker.use(...libraryApi([], []));
+
+  const screen = await renderApp({ path: '/' });
+  await emptyBandOf(screen, 'Recent books').getByRole('link', { name: 'library page' }).click();
+
+  await expect.element(screen.getByRole('button', { name: 'Upload EPUB' })).toBeVisible();
+});
+
 test('a first-time reader gets every section, each saying what will fill it', async () => {
   worker.use(...libraryApi([], []));
 
