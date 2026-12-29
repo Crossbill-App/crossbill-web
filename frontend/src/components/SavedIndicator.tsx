@@ -45,6 +45,7 @@ export const SavedIndicator = ({ status, sx }: SavedIndicatorProps) => {
           minHeight: LINE_HEIGHT,
           lineHeight: LINE_HEIGHT,
           fontSize: '0.75rem',
+          color: 'text.secondary',
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
@@ -58,10 +59,7 @@ export const SavedIndicator = ({ status, sx }: SavedIndicatorProps) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}
           >
-            <Typography
-              variant="caption"
-              sx={{ display: 'block', lineHeight: LINE_HEIGHT, color: 'text.secondary' }}
-            >
+            <Typography variant="caption" sx={{ display: 'block', lineHeight: LINE_HEIGHT }}>
               {t(LABEL_KEYS[status])}
             </Typography>
           </motion.div>
