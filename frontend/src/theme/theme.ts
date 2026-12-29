@@ -260,6 +260,9 @@ export const theme = createTheme({
       lineHeight: 1.6,
       letterSpacing: '0.01em',
     },
+    button: {
+      textTransform: 'none',
+    },
     pageTitle: {
       fontFamily: FONT_FAMILY,
       fontSize: '1.5rem',
@@ -341,7 +344,6 @@ export const theme = createTheme({
       defaultProps: { disableFocusRipple: true },
       styleOverrides: {
         root: {
-          textTransform: 'none',
           borderRadius: 24,
           fontWeight: 500,
         },

@@ -20,7 +20,7 @@
   },
   "digestBody": {
     "generating": "Generating digest...",
-    "keyPoints": "Key Points:",
+    "keyPoints": "Key points:",
     "generatedOn": "Generated on {{date}}"
   },
   "bookDigestBatchToolbar": {

@@ -12,7 +12,7 @@
     "title": "Date",
     "from": "From",
     "to": "To",
-    "lastSevenDays": "Last 7 Days",
+    "lastSevenDays": "Last 7 days",
     "errors": {
       "fromAfterTo": "From must be on or before To.",
       "toBeforeFrom": "To must be on or after From.",
