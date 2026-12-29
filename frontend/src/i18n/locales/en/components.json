@@ -29,6 +29,9 @@
   },
   "readingActivityGrid": {
     "window": "{{start}} – {{end}}",
+    "summary_zero": "Reading activity, {{window}}: nothing read yet",
+    "summary_one": "Reading activity, {{window}}: read on {{count}} day",
+    "summary_other": "Reading activity, {{window}}: read on {{count}} days",
     "legend": {
       "less": "Less",
       "more": "More"

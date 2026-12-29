@@ -58,7 +58,7 @@ test('a day says how much was read and which books it was spent on', async () =>
   const screen = await renderApp({ path: '/' });
 
   await expect
-    .element(screen.getByRole('img', { name: /^40 pages on .+ — Emma, Dune$/ }))
+    .element(screen.getByRole('option', { name: /^40 pages on .+ — Emma, Dune$/ }))
     .toBeVisible();
 });
 
@@ -70,7 +70,7 @@ test('a day spent grazing counts the books it does not name', async () => {
   const screen = await renderApp({ path: '/' });
 
   await expect
-    .element(screen.getByRole('img', { name: /Emma, Dune, Ulysses and 1 more$/ }))
+    .element(screen.getByRole('option', { name: /Emma, Dune, Ulysses and 1 more$/ }))
     .toBeVisible();
 });
 
@@ -112,7 +112,7 @@ test('a reader with nothing on the grid is shown the year empty', async () => {
 
   // A year of uncoloured squares rather than no grid: the section says what
   // will fill it instead of leaving a heading out of the dashboard.
-  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(365);
+  expect(screen.getByRole('option', { name: /^Nothing read on / }).elements()).toHaveLength(365);
 });
 
 test('an empty grid counts nothing beside it', async () => {
@@ -254,7 +254,8 @@ const reviewTheOnlyOne = async (screen: Screen) => {
   await userEvent.click(doneButton(screen));
 };
 
-const aDaySquare = (screen: Screen) => screen.getByRole('img', { name: /^40 pages on / }).element();
+const aDaySquare = (screen: Screen) =>
+  screen.getByRole('option', { name: /^40 pages on / }).element();
 
 const squareSize = (screen: Screen) => Number(aDaySquare(screen).getAttribute('width'));
 

@@ -29,7 +29,7 @@ const EVERY_DAY = [A_MONTH_AGO, THREE_DAYS_AGO, TODAY];
 const RECENT_DAYS = [THREE_DAYS_AGO, TODAY];
 
 const squareOf = (screen: Screen, pages: number) =>
-  screen.getByRole('img', { name: new RegExp(`^${pages} pages on `) });
+  screen.getByRole('option', { name: new RegExp(`^${pages} pages on `) });
 
 const visitTheDashboard = async (days: LibraryActivity['days']) => {
   worker.use(...libraryApi([], [aBookCard({ title: 'Emma' })], aYearEndingToday(days)));

@@ -78,12 +78,11 @@ const customColors = {
     subtle: 'rgba(0, 0, 0, 0.05)', // Very subtle background (dialog ProgressBar track, markdown code blocks, AI Chat Session message bubbles)
   },
 
-  // The reading-activity grid's two ends. Every shade between them is
-  // interpolated, so a day the book was not opened and the reader's best day
-  // are the only two colours stated here.
+  // The reading-activity grid's scale. The lightest reading day stands out from
+  // the page at 3:1, and each level from the next by an even step in lightness.
   activityGrid: {
     empty: colors.stone[100], // A day with no reading
-    full: colors.amber[700], // The book's heaviest reading days, as primary.main
+    levels: ['#ab835a', '#8a653e', '#674a2b', colors.amber[700]], // Lightest to heaviest reading
   },
 
   // The only colours in the app that leave it: the reader hands them to the
