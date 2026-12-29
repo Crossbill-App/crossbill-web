@@ -74,6 +74,13 @@ const controlSx = (bleed: Spacing): SxProps<Theme> => ({
   [TOUCH_POINTER_QUERY]: { display: 'none' },
 });
 
+const headingControlsSx: SxProps<Theme> = {
+  display: 'flex',
+  // Keeps the row at the height of its heading, so it does not grow with the buttons.
+  my: -1,
+  [TOUCH_POINTER_QUERY]: { display: 'none' },
+};
+
 export interface CarouselProps {
   children: ReactNode;
   'aria-label': string;
@@ -91,6 +98,11 @@ export interface CarouselProps {
    * centered on. Without it they are centered on the whole item.
    */
   controlsHeight?: number;
+  /**
+   * The strip's heading. With one, the paging buttons sit at the end of its row
+   * instead of over the items, for items whose text they would cover.
+   */
+  heading?: ReactNode;
   sx?: SxProps<Theme>;
 }
 
@@ -108,6 +120,7 @@ export const Carousel = ({
   gap = 2,
   bleed = 0,
   controlsHeight,
+  heading,
   sx,
 }: CarouselProps) => {
   const { t } = useTranslation();
@@ -116,7 +129,7 @@ export const Carousel = ({
 
   const canScroll = { back: canScrollBack, forward: canScrollForward };
 
-  return (
+  const strip = (
     <Box
       sx={[
         { position: 'relative', my: -OVERFLOW_PADDING, mx: negate(bleed) },
@@ -151,27 +164,55 @@ export const Carousel = ({
         </Box>
       </Box>
 
-      <AnimatePresence>
-        {CONTROLS.filter((control) => canScroll[control.key]).map(
-          ({ key, side, labelKey, direction, Icon }) => (
-            <Box
-              component={motion.div}
-              key={key}
-              {...CONTROL_FADE}
-              transition={CONTROL_TRANSITION}
-              sx={controlWrapperSx(side, controlsHeight)}
-            >
+      {!heading && (
+        <AnimatePresence>
+          {CONTROLS.filter((control) => canScroll[control.key]).map(
+            ({ key, side, labelKey, direction, Icon }) => (
+              <Box
+                component={motion.div}
+                key={key}
+                {...CONTROL_FADE}
+                transition={CONTROL_TRANSITION}
+                sx={controlWrapperSx(side, controlsHeight)}
+              >
+                <IconButton
+                  aria-label={t(labelKey)}
+                  onClick={() => scrollByPage(direction)}
+                  sx={controlSx(bleed)}
+                >
+                  <Icon />
+                </IconButton>
+              </Box>
+            )
+          )}
+        </AnimatePresence>
+      )}
+    </Box>
+  );
+
+  if (!heading) return strip;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {heading}
+        {isOverflowing && (
+          <Box sx={headingControlsSx}>
+            {CONTROLS.map(({ key, labelKey, direction, Icon }) => (
               <IconButton
+                key={key}
+                size="small"
                 aria-label={t(labelKey)}
+                disabled={!canScroll[key]}
                 onClick={() => scrollByPage(direction)}
-                sx={controlSx(bleed)}
               >
                 <Icon />
               </IconButton>
-            </Box>
-          )
+            ))}
+          </Box>
         )}
-      </AnimatePresence>
+      </Box>
+      {strip}
     </Box>
   );
 };
