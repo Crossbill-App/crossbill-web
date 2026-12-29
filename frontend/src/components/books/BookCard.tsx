@@ -5,6 +5,7 @@ import { BookRating } from '@/components/bookRating/BookRating.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { ReadingStageIcon } from '@/components/readingStage/ReadingStageIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
+import { clampToLines } from '@/utils/clampToLines.ts';
 import { Box, Typography, useTheme } from '@mui/material';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -70,11 +71,6 @@ const BookCounts = ({ book }: BookCardProps) => {
   );
 };
 
-const truncateText = (text: string, maxLength: number) => {
-  if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + '...';
-};
-
 export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -137,10 +133,12 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               color: 'text.primary',
               mt: 1.5,
               maxWidth: BOOK_CARD_WIDTH,
+              overflowWrap: 'anywhere',
+              ...clampToLines(2),
             }}
             title={book.title}
           >
-            {truncateText(book.title, 50)}
+            {book.title}
           </Typography>
 
           {/* Book authors */}
@@ -151,9 +149,11 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               color: 'text.secondary',
               maxWidth: BOOK_CARD_WIDTH,
               mt: 0.5,
+              overflowWrap: 'anywhere',
+              ...clampToLines(2),
             }}
           >
-            {truncateText(authors, 30)}
+            {authors}
           </Typography>
 
           {book.rating != null && (

@@ -86,6 +86,18 @@ test('a card shows the rating of a rated book only', async () => {
   expect(screen.getByRole('img', { name: /stars?$/ }).elements()).toHaveLength(1);
 });
 
+test('the link of a book carries its full title and authors, however long', async () => {
+  const title = 'How to Read a Book: The Classic Guide to Intelligent Reading';
+  const authors = 'Mortimer J. Adler, Charles Van Doren';
+  worker.use(...libraryApi([aBookCard({ title, authors })]));
+
+  const screen = await renderApp({ path: '/library' });
+
+  const link = screen.getByRole('link', { name: title });
+  await expect.element(link).toBeVisible();
+  await expect.element(link).toHaveAccessibleName(expect.stringContaining(authors));
+});
+
 test('a link to the old all-books page still finds the books it searched for', async () => {
   worker.use(...libraryApi([aBookCard({ title: 'The Pragmatic Reader' })]));
 
