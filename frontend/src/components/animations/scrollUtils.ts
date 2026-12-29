@@ -1,3 +1,7 @@
+/** `behavior`, or a plain jump for a reader who asks for less motion. */
+export const reducibleScroll = (behavior: ScrollBehavior): ScrollBehavior =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior;
+
 /**
  * Scrolls to an element and applies a brief highlight effect
  * @param elementId - The ID of the element to scroll to
@@ -24,7 +28,7 @@ export const scrollToElementWithHighlight = (
   setTimeout(() => {
     const element = document.getElementById(elementId);
     if (element) {
-      element.scrollIntoView({ behavior, block });
+      element.scrollIntoView({ behavior: reducibleScroll(behavior), block });
       // Add a brief highlight effect
       element.style.transition = 'background-color 0.3s ease';
       element.style.backgroundColor = highlightColor;

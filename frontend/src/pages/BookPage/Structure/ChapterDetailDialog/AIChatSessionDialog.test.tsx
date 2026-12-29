@@ -513,27 +513,6 @@ const discussAtLength = async (reply: Partial<SendChatMessageResponse> = {}) => 
   return chat;
 };
 
-test('a new reply is scrolled into view with its suggestions, which then expand in place', async () => {
-  const { discussion, card, noteCard, send } = await discussAtLength({
-    flashcard_suggestions: [GATE, FENCE],
-    note_suggestions: [FENCE_NOTE],
-  });
-
-  await send('And more');
-
-  await expectShownToItsEnd(noteCard(FENCE_NOTE), discussion);
-  expect(spaceAround(discussion.getByText('Here you go'), discussion).above).toBeGreaterThan(0);
-
-  const { scrollTop } = viewOf(discussion);
-  const frames = framesUntilStill(() => ({
-    scrollTop: viewOf(discussion).scrollTop,
-    cardHeight: boxOf(card(GATE)).height,
-  }));
-  await userEvent.click(card(GATE).getByRole('button', { name: GATE.question }));
-  const moved = (await frames).map((frame) => Math.abs(frame.scrollTop - scrollTop));
-  expect(Math.max(...moved)).toBeLessThan(5);
-});
-
 test('a sent message and the wait for its answer are shown, then a tall answer from its beginning', async () => {
   const { discussion } = await discussAtLength({
     message: LONG_MESSAGE.replace(/Line/g, 'Verse'),

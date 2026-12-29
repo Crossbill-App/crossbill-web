@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'motion/react';
+import { reducibleScroll } from '@/components/animations/scrollUtils.ts';
 import { useEffect, useRef } from 'react';
 
 interface TabContentSnapOptions {
@@ -19,7 +19,6 @@ interface TabContentSnapOptions {
 export const useTabContentSnap = ({ enabled, bookId, pathname }: TabContentSnapOptions) => {
   const contentRef = useRef<HTMLElement | null>(null);
   const previous = useRef({ bookId, pathname });
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const { bookId: previousBookId, pathname: previousPathname } = previous.current;
@@ -35,12 +34,12 @@ export const useTabContentSnap = ({ enabled, bookId, pathname }: TabContentSnapO
     // navigation, and the later scroll is the one that sticks.
     const frame = requestAnimationFrame(() => {
       content.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        behavior: reducibleScroll('smooth'),
         block: 'start',
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [enabled, bookId, pathname, prefersReducedMotion]);
+  }, [enabled, bookId, pathname]);
 
   return contentRef;
 };

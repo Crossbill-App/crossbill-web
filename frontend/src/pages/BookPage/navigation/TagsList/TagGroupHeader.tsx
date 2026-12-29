@@ -51,13 +51,10 @@ export const TagGroupTitle = ({
         isExpanded={isExpanded}
         sx={{ fontSize: ICON_SIZE.inline, color: 'text.secondary' }}
       />
-      <Eyebrow>
+      <Eyebrow sx={{ color: 'secondary.dark' }}>
         {title}
         {/* Not part of the name, so it drops the caps tracking the name wears. */}
-        <Box
-          component="span"
-          sx={{ fontWeight: 400, letterSpacing: 'normal', color: 'text.disabled', ml: 0.5 }}
-        >
+        <Box component="span" sx={{ fontWeight: 400, letterSpacing: 'normal', ml: 0.5 }}>
           ({count})
         </Box>
       </Eyebrow>
@@ -167,7 +164,7 @@ export const TagGroupHeader = ({
       )}
       {!isEditing && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <SavedIndicator status={saveStatus} sx={{ minHeight: 0 }} />
+          <SavedIndicator status={saveStatus} sx={{ minHeight: 0, color: 'secondary.dark' }} />
           <Box
             className="group-actions"
             sx={{

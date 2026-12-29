@@ -193,6 +193,7 @@ declare module '@mui/material/Typography' {
 
 export const theme = createTheme({
   customColors,
+  motion: { reducedMotion: 'system' },
   palette: {
     mode: 'light',
     primary: {
@@ -260,6 +261,9 @@ export const theme = createTheme({
       lineHeight: 1.6,
       letterSpacing: '0.01em',
     },
+    button: {
+      textTransform: 'none',
+    },
     pageTitle: {
       fontFamily: FONT_FAMILY,
       fontSize: '1.5rem',
@@ -325,6 +329,13 @@ export const theme = createTheme({
         'html, body': {
           overscrollBehaviorY: 'contain',
         },
+        // Outranks every sx transition, so hover rises and rotations land at once.
+        '@media (prefers-reduced-motion: reduce)': {
+          '*, *::before, *::after': {
+            transitionDuration: '0s !important',
+            transitionDelay: '0s !important',
+          },
+        },
       },
     },
     MuiButtonBase: {
@@ -341,7 +352,6 @@ export const theme = createTheme({
       defaultProps: { disableFocusRipple: true },
       styleOverrides: {
         root: {
-          textTransform: 'none',
           borderRadius: 24,
           fontWeight: 500,
         },

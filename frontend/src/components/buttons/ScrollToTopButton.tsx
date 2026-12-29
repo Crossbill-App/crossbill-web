@@ -1,3 +1,4 @@
+import { reducibleScroll } from '@/components/animations/scrollUtils.ts';
 import { ScrollToTopIcon } from '@/theme/Icons.tsx';
 import { Fab, Zoom } from '@mui/material';
 import { useEffect, useState } from 'react';
@@ -39,7 +40,7 @@ export const ScrollToTopButton = ({
   const handleClick = () => {
     window.scrollTo({
       top: 0,
-      behavior: scrollBehavior,
+      behavior: reducibleScroll(scrollBehavior),
     });
   };
 

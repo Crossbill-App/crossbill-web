@@ -17,7 +17,7 @@ export const SourceHighlight = ({ text }: { text: string }) => (
     <Typography
       variant="caption"
       sx={{
-        color: 'text.disabled',
+        color: 'text.secondary',
         fontStyle: 'italic',
         ...clampToLines(2),
         lineHeight: 1.4,

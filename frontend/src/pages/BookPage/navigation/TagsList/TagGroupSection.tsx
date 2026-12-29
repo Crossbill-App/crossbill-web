@@ -128,7 +128,7 @@ export const TagGroupSection = ({
               <Typography
                 variant="body2"
                 sx={{
-                  color: 'text.secondary',
+                  color: 'secondary.dark',
                   textAlign: 'center',
                   fontSize: '0.75rem',
                   fontStyle: 'italic',
