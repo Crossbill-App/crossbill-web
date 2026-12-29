@@ -75,6 +75,22 @@ def register_book_tools(server: FastMCP, client: CrossbillClient) -> None:
         return f"Set the reading stage of book {book_id} to {reading_stage}."
 
     @server.tool()
+    async def set_book_rating(book_id: int, rating: float | None = None) -> str:
+        """Set the user's Book Rating, in stars.
+
+        The rating is 0.5 to 5 in steps of 0.5. Omitting it clears the rating,
+        leaving the book not rated. A book can be rated at any Reading Stage.
+
+        Args:
+            book_id: The ID of the book
+            rating: 0.5 to 5 in steps of 0.5; omit to clear the rating
+        """
+        await client.set_book_rating(book_id, rating=rating)
+        if rating is None:
+            return f"Cleared the rating of book {book_id}."
+        return f"Set the rating of book {book_id} to {rating} out of 5."
+
+    @server.tool()
     async def star_chapter(chapter_id: int) -> str:
         """Star a chapter the user finds more interesting than average.
 

@@ -130,6 +130,12 @@ class CrossbillClient:
             json={"reading_stage": reading_stage},
         )
 
+    async def set_book_rating(self, book_id: int, rating: float | None = None) -> None:
+        """Set a book's rating, or clear it when given None."""
+        await self._request(
+            "PATCH", f"/api/v1/books/{book_id}", json={"rating": rating}
+        )
+
     async def delete_book(self, book_id: int) -> None:
         """Hard-delete a book with all of its chapters and highlights."""
         await self._request("DELETE", f"/api/v1/books/{book_id}")

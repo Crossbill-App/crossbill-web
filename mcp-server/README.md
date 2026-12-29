@@ -118,6 +118,7 @@ Every deletion tool in the server (these two plus `delete_note`, `delete_flashca
 - **get_book** - Get detailed book info with chapters and highlights
 - **get_recent_books** - Get the books last opened or synced, most recent first
 - **set_reading_stage** - Set a book's manual reading stage (`to_read`, `skimming`, `reading`, `finished`, `reflected`, `did_not_finish`), or clear it so the book has no stage
+- **set_book_rating** - Rate a book from 0.5 to 5 stars in half steps, or clear its rating
 - **star_chapter** - Star a chapter
 - **unstar_chapter** - Unstar a chapter
 - **delete_book** - Delete a book with all its chapters and highlights, after asking you to confirm (see [Deleting data](#deleting-data))
