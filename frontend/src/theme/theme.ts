@@ -348,6 +348,17 @@ export const theme = createTheme({
         }),
       },
     },
+    // A descendant rule, so menus and drawers the bar opens keep the dark
+    // outline: they are portaled out of it, onto light surfaces.
+    MuiAppBar: {
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          '& .MuiButtonBase-root:focus-visible': {
+            outlineColor: t.palette.primary.contrastText,
+          },
+        }),
+      },
+    },
     MuiButton: {
       defaultProps: { disableFocusRipple: true },
       styleOverrides: {
