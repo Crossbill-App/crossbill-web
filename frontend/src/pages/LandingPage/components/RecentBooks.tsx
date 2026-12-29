@@ -1,4 +1,4 @@
-import { BOOK_CARD_WIDTH, BookCard } from '@/components/books/BookCard.tsx';
+import { BOOK_CARD_WIDTH, BOOK_COVER_HEIGHT, BookCard } from '@/components/books/BookCard.tsx';
 import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
 import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
@@ -53,6 +53,7 @@ export const RecentBooks = () => {
           aria-label={t('landing.recentBooks.title')}
           gap={CAROUSEL_GAP}
           bleed={PAGE_GUTTER}
+          controlsHeight={BOOK_COVER_HEIGHT}
         >
           {books.map((book) => (
             <CarouselItem key={book.id}>

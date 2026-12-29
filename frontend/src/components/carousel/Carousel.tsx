@@ -23,10 +23,11 @@ const OVERFLOW_PADDING = 1.5;
 const CONTROL_TRANSITION = { duration: 0.15 };
 const CONTROL_FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
-const controlWrapperStyle = (side: 'left' | 'right'): React.CSSProperties => ({
+const controlWrapperSx = (side: 'left' | 'right', height?: number): SxProps<Theme> => ({
   position: 'absolute',
-  top: 0,
-  bottom: 0,
+  top: (theme) => theme.spacing(OVERFLOW_PADDING),
+  bottom: (theme) => theme.spacing(OVERFLOW_PADDING),
+  height,
   [side]: 0,
   display: 'flex',
   alignItems: 'center',
@@ -85,6 +86,11 @@ export interface CarouselProps {
    * first and last item still line up with the surrounding content column.
    */
   bleed?: Spacing;
+  /**
+   * Height in pixels, from the top of the items, that the paging buttons are
+   * centered on. Without it they are centered on the whole item.
+   */
+  controlsHeight?: number;
   sx?: SxProps<Theme>;
 }
 
@@ -92,15 +98,16 @@ export interface CarouselProps {
  * Horizontally scrollable strip of `CarouselItem`s.
  *
  * Scrolling is native, so touch drag, momentum and focus-into-view all behave
- * the way the platform intends. Paging buttons appear only when the content
- * actually overflows, and both paging and the post-drag settle animate onto an
- * item boundary.
+ * the way the platform intends. Paging buttons appear only when the items
+ * cannot all be in view, and both paging and the post-drag settle animate onto
+ * an item boundary.
  */
 export const Carousel = ({
   children,
   'aria-label': ariaLabel,
   gap = 2,
   bleed = 0,
+  controlsHeight,
   sx,
 }: CarouselProps) => {
   const { t } = useTranslation();
@@ -147,11 +154,12 @@ export const Carousel = ({
       <AnimatePresence>
         {CONTROLS.filter((control) => canScroll[control.key]).map(
           ({ key, side, labelKey, direction, Icon }) => (
-            <motion.div
+            <Box
+              component={motion.div}
               key={key}
               {...CONTROL_FADE}
               transition={CONTROL_TRANSITION}
-              style={controlWrapperStyle(side)}
+              sx={controlWrapperSx(side, controlsHeight)}
             >
               <IconButton
                 aria-label={t(labelKey)}
@@ -160,7 +168,7 @@ export const Carousel = ({
               >
                 <Icon />
               </IconButton>
-            </motion.div>
+            </Box>
           )
         )}
       </AnimatePresence>

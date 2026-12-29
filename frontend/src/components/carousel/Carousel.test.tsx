@@ -1,5 +1,6 @@
 import { Carousel } from '@/components/carousel/Carousel';
 import { CarouselItem } from '@/components/carousel/CarouselItem';
+import { afterFrames } from '@tests/harness/settle';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
@@ -16,10 +17,18 @@ const HOST_PADDING = 24;
  * Fixed-width host, so overflow is decided by the test rather than the window.
  * Passing `bleed` also pads the host, mirroring the gutter a real page has.
  */
-const Strip = ({ count, bleed }: { count: number; bleed?: number }) => (
+const Strip = ({
+  count,
+  bleed,
+  width = VIEWPORT_WIDTH,
+}: {
+  count: number;
+  bleed?: number;
+  width?: number;
+}) => (
   <div
     style={{
-      width: VIEWPORT_WIDTH,
+      width,
       ...(bleed === undefined ? {} : { paddingLeft: HOST_PADDING, paddingRight: HOST_PADDING }),
     }}
   >
@@ -51,6 +60,21 @@ test('shows no controls while the content fits', async () => {
     .element(screen.getByRole('button', { name: 'Scroll forward' }))
     .not.toBeInTheDocument();
   await expect.element(screen.getByRole('button', { name: 'Scroll back' })).not.toBeInTheDocument();
+});
+
+test('shows no controls while the overflow only reaches into the bleed', async () => {
+  // Three items span 482px: wider than the 450px host, within its 498px with the bleed.
+  const screen = await render(<Strip count={3} bleed={3} width={450} />);
+  const buttons = screen.getByRole('button');
+
+  await afterFrames(3);
+  expect(viewport().scrollWidth).toBeGreaterThan(viewport().clientWidth);
+  expect(buttons.elements()).toHaveLength(0);
+
+  viewport().scrollLeft = viewport().scrollWidth;
+  await afterFrames(3);
+  expect(viewport().scrollLeft).toBeGreaterThan(0);
+  expect(buttons.elements()).toHaveLength(0);
 });
 
 test('offers only forward paging once the content overflows', async () => {

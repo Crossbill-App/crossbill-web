@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
  *  need the same number to size their columns. */
 export const BOOK_CARD_WIDTH = 150;
 
+export const BOOK_COVER_HEIGHT = 220;
+
 /** Inset of the markers that sit on top of the cover, on every edge. */
 const COVER_INSET = 8;
 
@@ -110,7 +112,7 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               title={book.title}
               blurhash={book.cover_blurhash}
               width={BOOK_CARD_WIDTH}
-              height={220}
+              height={BOOK_COVER_HEIGHT}
               sx={{
                 boxShadow: 3,
                 borderRadius: 1,

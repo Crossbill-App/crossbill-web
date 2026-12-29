@@ -21,6 +21,7 @@ const SCROLL_IDLE_MS = 120;
 
 export interface CarouselScroll {
   viewportRef: RefObject<HTMLDivElement | null>;
+  /** Whether the items are too wide to all be in view at once. */
   isOverflowing: boolean;
   canScrollBack: boolean;
   canScrollForward: boolean;
@@ -45,9 +46,9 @@ const itemStarts = (viewport: HTMLElement): number[] => {
 };
 
 /**
- * Drives a native horizontal scroller: reports whether it overflows and in
- * which directions it can move, animates paging, and settles onto an item
- * boundary once a drag has come to rest.
+ * Drives a native horizontal scroller: reports whether its items overflow it
+ * and on which sides some are out of view, animates paging, and settles onto an
+ * item boundary once a drag has come to rest.
  */
 export const useCarouselScroll = (): CarouselScroll => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -61,10 +62,18 @@ export const useCarouselScroll = (): CarouselScroll => {
     const el = viewportRef.current;
     if (!el) return;
 
-    const max = el.scrollWidth - el.clientWidth;
-    setIsOverflowing(max > 1);
-    setCanScrollBack(el.scrollLeft > 1);
-    setCanScrollForward(el.scrollLeft < max - 1);
+    // Measured on the items: the track's padding scrolls too, but hides nothing.
+    const items = Array.from(el.querySelectorAll(CAROUSEL_ITEM_SELECTOR), (item) =>
+      item.getBoundingClientRect()
+    );
+    const start = Math.min(...items.map((item) => item.left));
+    const end = Math.max(...items.map((item) => item.right));
+    const view = el.getBoundingClientRect();
+
+    const overflows = end - start > view.width + 1;
+    setIsOverflowing(overflows);
+    setCanScrollBack(overflows && start < view.left - 1);
+    setCanScrollForward(overflows && end > view.right + 1);
   }, []);
 
   const stopAnimation = useCallback(() => {
