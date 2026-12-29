@@ -1,4 +1,11 @@
-import { aBookDetails, aChapter, aFlashcard, aHighlight } from '@tests/fixtures/book';
+import { DEFAULT_COLOR_CODE } from '@/utils/colorUtils.ts';
+import {
+  aBookDetails,
+  aChapter,
+  aFlashcard,
+  aHighlight,
+  KOREADER_COLOR_CODE,
+} from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import { clearFiltersFromEmptyState } from '@tests/harness/filters';
 import {
@@ -405,6 +412,46 @@ test('the labels section appears with a single label', async () => {
   // a loose "Labels" too.
   await expect.element(screen.getByText('Labels', { exact: true })).toBeVisible();
   await expect.element(screen.getByText('Important (3)')).toBeVisible();
+});
+
+test('a highlight without a label names its color on its card', async () => {
+  const { handlers } = bookApi({
+    book: aBookDetails({
+      chapters: [
+        aChapter({
+          highlights: [
+            aHighlight({
+              id: 301,
+              text: A_HIGHLIGHT,
+              label: { color: 'yellow', color_code: KOREADER_COLOR_CODE.yellow },
+            }),
+            aHighlight({
+              id: 302,
+              text: ANOTHER_HIGHLIGHT,
+              label: { color: 'magenta', color_code: DEFAULT_COLOR_CODE },
+            }),
+          ],
+        }),
+      ],
+    }),
+  });
+  worker.use(...handlers);
+
+  const screen = await renderApp({ path: '/book/1/highlights' });
+
+  const yellowDot = screen
+    .getByRole('button', { name: A_HIGHLIGHT })
+    .getByRole('img', { name: 'Yellow' });
+  await expect.element(yellowDot).toBeVisible();
+  await expect
+    .element(
+      screen.getByRole('button', { name: ANOTHER_HIGHLIGHT }).getByRole('img', { name: 'magenta' })
+    )
+    .toBeVisible();
+
+  await userEvent.hover(yellowDot);
+
+  await expect.element(screen.getByRole('tooltip', { name: 'Yellow' })).toBeVisible();
 });
 
 test('a highlight card counts the notes linked to it', async () => {
