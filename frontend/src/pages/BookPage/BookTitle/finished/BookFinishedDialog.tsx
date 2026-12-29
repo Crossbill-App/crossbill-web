@@ -3,6 +3,7 @@ import { PopIn } from '@/components/animations/PopIn.tsx';
 import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 import { OptionalContent } from '@/components/dialogs/OptionalContent.tsx';
+import { EmptyStateText } from '@/components/EmptyStateText.tsx';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
 import { MotionConfig, useReducedMotion } from 'motion/react';
@@ -48,11 +49,16 @@ export const BookFinishedDialog = ({ book, onClose }: BookFinishedDialogProps) =
             </OptionalContent>
           </Box>
 
-          <PopIn delay={thump}>
-            <Typography variant="pageTitle">{t('book.finished.title')}</Typography>
-          </PopIn>
+          <Box>
+            <PopIn delay={thump}>
+              <Typography variant="pageTitle">{t('book.finished.title')}</Typography>
+            </PopIn>
+            <PopIn delay={thump + 0.1}>
+              <EmptyStateText>{t('book.finished.message')}</EmptyStateText>
+            </PopIn>
+          </Box>
 
-          <PopIn delay={thump + 0.1}>
+          <PopIn delay={thump + 0.2}>
             {/* The stars carry the same name, so the text is not read out twice. */}
             <Typography variant="body2" aria-hidden sx={{ color: 'text.secondary' }}>
               {t('book.rating.label')}
@@ -61,7 +67,7 @@ export const BookFinishedDialog = ({ book, onClose }: BookFinishedDialogProps) =
           </PopIn>
 
           <Box sx={{ width: '100%' }}>
-            <PopIn delay={thump + 0.2}>
+            <PopIn delay={thump + 0.3}>
               <Stack
                 direction={{ xs: 'column', sm: 'row-reverse' }}
                 sx={{ gap: 1.5, justifyContent: 'center' }}
