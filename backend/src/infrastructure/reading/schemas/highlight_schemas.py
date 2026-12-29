@@ -279,6 +279,9 @@ class BookDetails(BaseModel):
     reading_stage: ReadingStageLiteral | None = Field(
         None, description="Manual reading stage set by the user"
     )
+    rating: float | None = Field(
+        None, description="The user's Book Rating in stars, 0.5 to 5, or null if not rated"
+    )
     review_at_session_start: bool = Field(
         ..., description="Whether due flashcards are reviewed when a reading session starts"
     )

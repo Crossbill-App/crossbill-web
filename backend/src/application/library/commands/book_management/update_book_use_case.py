@@ -34,3 +34,10 @@ class UpdateBookUseCase:
         book = await self.book_repository.save(book)
         logger.info("set_review_at_session_start", book_id=book_id, enabled=enabled)
         return book
+
+    async def set_rating(self, book_id: int, user_id: int, rating: float | None) -> Book:
+        book = await require_book(self.book_repository, BookId(book_id), UserId(user_id))
+        book.set_rating(rating)
+        book = await self.book_repository.save(book)
+        logger.info("set_book_rating", book_id=book_id, rating=rating)
+        return book

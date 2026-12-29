@@ -55,6 +55,7 @@ class BookDetailsView:
     language: str | None
     page_count: int | None
     reading_stage: ReadingStage | None
+    rating: float | None
     review_at_session_start: bool
     tags: tuple[TagRef, ...]
     tag_groups: tuple[TagGroupRef, ...]

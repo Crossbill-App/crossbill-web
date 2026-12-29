@@ -29,6 +29,13 @@ _reading_, _finished_, _reflected_, plus _did not finish_ for a book put down
 rather than completed. It is declared, never inferred from activity.
 _Avoid_: status, state, progress
 
+**Book Rating**:
+What the user thinks of a Book, in stars: a half to five, in half steps. A book
+has at most one, at any Reading Stage, and is _not rated_ until the user gives
+it one: there is no zero. Contrast Star, a mark on a Highlight or a Chapter that
+has no levels, and Flashcard Review, one rating of a flashcard.
+_Avoid_: star rating, star review, review, score, grade
+
 ### Highlights
 
 **Highlight**:

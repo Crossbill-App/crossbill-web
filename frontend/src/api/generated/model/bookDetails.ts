@@ -28,6 +28,8 @@ export interface BookDetails {
   page_count?: number | null;
   /** Manual reading stage set by the user */
   reading_stage?: BookDetailsReadingStage;
+  /** The user's Book Rating in stars, 0.5 to 5, or null if not rated */
+  rating?: number | null;
   /** Whether due flashcards are reviewed when a reading session starts */
   review_at_session_start: boolean;
   /** List of tags for this book */

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 from src.domain.common.entity import Entity
-from src.domain.common.exceptions import DomainError
+from src.domain.common.exceptions import DomainError, ValidationError
 from src.domain.common.value_objects.character_offset import CharacterOffset
 from src.domain.common.value_objects.ids import BookId, UserId
 
@@ -16,6 +16,9 @@ MAX_DESCRIPTION_LENGTH = 5000
 # The widths of the title and authors columns; metadata read from the EPUB is truncated to fit.
 MAX_TITLE_LENGTH = 500
 MAX_AUTHORS_LENGTH = 500
+MIN_RATING = 0.5
+MAX_RATING = 5.0
+RATING_STEP = 0.5
 
 
 class ReadingStage(StrEnum):
@@ -68,6 +71,7 @@ class Book(Entity[BookId]):
     offsets_version: int | None = None
     reading_stage: ReadingStage | None = None
     review_at_session_start: bool = False
+    rating: float | None = None
 
     def __post_init__(self) -> None:
         """Validate invariants."""
@@ -110,6 +114,14 @@ class Book(Entity[BookId]):
     def set_review_at_session_start(self, enabled: bool) -> None:
         """Switch the review of due flashcards when a reading session starts on or off."""
         self.review_at_session_start = enabled
+
+    def set_rating(self, rating: float | None) -> None:
+        """Set the user's rating of the book, or clear it when given None."""
+        if rating is not None and not (
+            MIN_RATING <= rating <= MAX_RATING and rating % RATING_STEP == 0
+        ):
+            raise ValidationError("Book rating must be 0.5 to 5 in half steps", "rating", rating)
+        self.rating = rating
 
     # Factory methods
     @classmethod
@@ -179,6 +191,7 @@ class Book(Entity[BookId]):
         offsets_version: int | None = None,
         reading_stage: ReadingStage | None = None,
         review_at_session_start: bool = False,
+        rating: float | None = None,
     ) -> "Book":
         """Factory for reconstituting book from persistence."""
         return cls(
@@ -203,4 +216,5 @@ class Book(Entity[BookId]):
             offsets_version=offsets_version,
             reading_stage=reading_stage,
             review_at_session_start=review_at_session_start,
+            rating=rating,
         )

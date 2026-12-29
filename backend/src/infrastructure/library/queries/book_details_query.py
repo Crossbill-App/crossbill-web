@@ -79,6 +79,7 @@ class BookDetailsQuery:
             language=book.language,
             page_count=book.page_count,
             reading_stage=ReadingStage(book.reading_stage) if book.reading_stage else None,
+            rating=book.rating,
             review_at_session_start=book.review_at_session_start,
             tags=await self._fetch_tags(book_id, user_id),
             tag_groups=await self._fetch_tag_groups(book_id),
