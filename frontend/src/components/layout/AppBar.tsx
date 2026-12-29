@@ -82,6 +82,7 @@ export function AppBar() {
               gap: 2,
               textDecoration: 'none',
               color: 'inherit',
+              borderRadius: 1,
               '&:hover': {
                 opacity: 0.9,
               },

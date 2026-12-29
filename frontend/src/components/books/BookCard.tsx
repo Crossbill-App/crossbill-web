@@ -5,7 +5,7 @@ import { BookRating } from '@/components/bookRating/BookRating.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { ReadingStageIcon } from '@/components/readingStage/ReadingStageIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -75,6 +75,7 @@ const truncateText = (text: string, maxLength: number) => {
 
 export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
   const { t } = useTranslation();
+  const theme = useTheme();
   const authors = book.authors || t('common.fallbacks.unknownAuthor');
 
   return (
@@ -82,7 +83,12 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
       <Link
         to="/book/$bookId"
         params={{ bookId: String(book.id) }}
-        style={{ textDecoration: 'none', color: 'inherit', display: 'inline-block' }}
+        style={{
+          textDecoration: 'none',
+          color: 'inherit',
+          display: 'inline-block',
+          borderRadius: theme.shape.borderRadius,
+        }}
       >
         <Box
           sx={{

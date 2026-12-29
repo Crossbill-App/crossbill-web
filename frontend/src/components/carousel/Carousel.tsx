@@ -57,6 +57,7 @@ const viewportSx: SxProps<Theme> = {
   // Keeps a horizontal drag from triggering the browser's back gesture.
   overscrollBehaviorX: 'contain',
   py: OVERFLOW_PADDING,
+  borderRadius: 1,
   scrollbarWidth: 'none',
   '&::-webkit-scrollbar': { display: 'none' },
 };

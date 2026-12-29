@@ -103,6 +103,7 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
             mb: 1,
             color: 'text.secondary',
             fontSize: '0.8rem',
+            borderRadius: 0.5,
             textDecoration: 'none',
             '&:hover': { textDecoration: 'underline' },
           }}
