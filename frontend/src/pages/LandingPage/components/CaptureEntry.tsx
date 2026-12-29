@@ -34,6 +34,8 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isHighlight = capture.kind === 'highlight';
+  // Long names drop below a chip, which would squeeze them, but wrap beside a Color's dot.
+  const hasChip = Boolean(capture.label?.text || capture.note_kind);
 
   return (
     <Box>
@@ -79,10 +81,26 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
               </Box>
             ))}
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
-            <LabelIndicator label={capture.label} />
-            <NoteKindChip kind={capture.note_kind} />
-            <MetadataRow variant="caption" items={[capture.book_title, capture.chapter_name]} />
+          <Box sx={{ display: 'flex', gap: 1, mt: 0.5, flexWrap: hasChip ? 'wrap' : 'nowrap' }}>
+            {/* One caption line high, so the dot or chip centers on the first line of the names. */}
+            <Box
+              sx={{
+                typography: 'caption',
+                height: '1lh',
+                maxWidth: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                '&:empty': { display: 'none' },
+              }}
+            >
+              <LabelIndicator label={capture.label} />
+              <NoteKindChip kind={capture.note_kind} />
+            </Box>
+            <MetadataRow
+              variant="caption"
+              items={[capture.book_title, capture.chapter_name]}
+              sx={{ overflowWrap: 'anywhere' }}
+            />
           </Box>
         </Box>
 
