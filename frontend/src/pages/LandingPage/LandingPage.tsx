@@ -1,4 +1,4 @@
-import type { PaginatedResponseDueFlashcard } from '@/api/generated/model';
+import type { BooksWithDueFlashcards } from '@/api/generated/model';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { leavingProps } from '@/components/animations/leavingProps.ts';
 import { Spinner } from '@/components/animations/Spinner.tsx';
@@ -8,8 +8,9 @@ import { motion, MotionConfig } from 'motion/react';
 import { useState } from 'react';
 import { DashboardRow } from './components/DashboardRow.tsx';
 import { DueForReview } from './components/DueForReview.tsx';
+import { DueForReviewError } from './components/DueForReviewError.tsx';
 import {
-  useDueFlashcards,
+  useBooksWithDueFlashcards,
   useReadingActivity,
   useRecentBooks,
   useRecentCaptures,
@@ -45,17 +46,19 @@ const CLEAR_OF_APP_BAR = {
  * The spinner waits out a fast load, so it only shows when the wait is felt.
  */
 export const LandingPage = () => {
-  const due = useDueFlashcards();
+  const due = useBooksWithDueFlashcards();
+  // Not `isLoading`, which a failed query turns true again on every retry.
   const loading = [useRecentBooks(), useReadingActivity(), useRecentCaptures(), due].some(
-    (query) => query.isLoading
+    (query) => !query.isFetched
   );
   const [entered, setEntered] = useState(false);
   const [reviewing, setReviewing] = useState(false);
-  const anyDue = due.data !== undefined && due.data.items.length > 0;
+  const anyDue = due.data !== undefined && due.data.total > 0;
   // Keeps the last due flashcards on the page until their section has faded out.
-  const [shownDue, setShownDue] = useState<PaginatedResponseDueFlashcard | null>(null);
+  const [shownDue, setShownDue] = useState<BooksWithDueFlashcards | null>(null);
   if (!loading && anyDue && due.data !== shownDue) setShownDue(due.data);
-  const roomForDue = shownDue !== null;
+  const dueFailed = !loading && due.data === undefined;
+  const roomForDue = shownDue !== null || dueFailed;
 
   return (
     <PageContainer maxWidth="xl" sx={CLEAR_OF_APP_BAR}>
@@ -79,7 +82,7 @@ export const LandingPage = () => {
                 </motion.div>
               }
               aside={
-                shownDue && (
+                shownDue ? (
                   <motion.div
                     {...leavingProps(!anyDue)}
                     initial={false}
@@ -91,6 +94,13 @@ export const LandingPage = () => {
                   >
                     <DueForReview due={shownDue} onStart={() => setReviewing(true)} />
                   </motion.div>
+                ) : (
+                  dueFailed && (
+                    <DueForReviewError
+                      onRetry={() => void due.refetch()}
+                      retrying={due.isFetching}
+                    />
+                  )
                 )
               }
             />

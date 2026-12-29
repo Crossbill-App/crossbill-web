@@ -28,6 +28,7 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  BooksWithDueFlashcards,
   ChapterFlashcardSuggestions,
   CollectionResponseFlashcardSuggestionItem,
   CollectionResponseFlashcardWithHighlight,
@@ -725,6 +726,284 @@ export function useGetDueFlashcardsSuspense<
     TData,
     TError
   > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDueFlashcards>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export const getBooksWithDueFlashcards = (signal?: AbortSignal) => {
+  return axiosInstance<BooksWithDueFlashcards>({
+    url: `/api/v1/flashcards/due/books`,
+    method: 'GET',
+    signal,
+  });
+};
+
+export const getGetBooksWithDueFlashcardsQueryKey = () => {
+  const queryKey = [`/api/v1/flashcards/due/books`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+    unknown
+  >;
+};
+
+export const getGetBooksWithDueFlashcardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBooksWithDueFlashcardsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>> = ({
+    signal,
+  }) => getBooksWithDueFlashcards(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+  };
+};
+
+export type GetBooksWithDueFlashcardsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBooksWithDueFlashcards>>
+>;
+export type GetBooksWithDueFlashcardsQueryError = unknown;
+
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcards<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+          TError,
+          Awaited<ReturnType<typeof getBooksWithDueFlashcards>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcards<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+          TError,
+          Awaited<ReturnType<typeof getBooksWithDueFlashcards>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcards<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcards<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+} {
+  const queryOptions = getGetBooksWithDueFlashcardsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetBooksWithDueFlashcardsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBooksWithDueFlashcardsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>> = ({
+    signal,
+  }) => getBooksWithDueFlashcards(signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetBooksWithDueFlashcardsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBooksWithDueFlashcards>>
+>;
+export type GetBooksWithDueFlashcardsSuspenseQueryError = unknown;
+
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+};
+/**
+ * List the books with flashcards to review now, the one with most first.
+ *
+ * `total` counts those flashcards across all the books.
+ * @summary Get Books With Due Flashcards
+ */
+export function useGetBooksWithDueFlashcardsSuspense<
+  TData = Awaited<ReturnType<typeof getBooksWithDueFlashcards>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+} {
+  const queryOptions = getGetBooksWithDueFlashcardsSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBooksWithDueFlashcards>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -13,6 +13,8 @@ from sqlalchemy import ColumnElement, Row, Select, and_, case, func, literal, or
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.learning.queries.due_flashcards import (
+    BooksWithDueFlashcards,
+    BookWithDueFlashcardsView,
     FlashcardInContextView,
     PaginatedFlashcardsInContext,
 )
@@ -51,6 +53,27 @@ class DueFlashcardQuery:
         total = await self.db.scalar(select(func.count(FlashcardORM.id)).where(*filters))
         return PaginatedFlashcardsInContext(
             flashcards=tuple(_flashcard_in_context_view(row) for row in rows), total=total or 0
+        )
+
+    async def list_books_with_due(self, user_id: UserId, now: datetime) -> BooksWithDueFlashcards:
+        """Return the books with a flashcard due at ``now``, the one with most first."""
+        due_count = func.count(FlashcardORM.id)
+        query = (
+            select(BookORM.id, BookORM.title, BookORM.cover_file, BookORM.cover_blurhash, due_count)
+            .join(FlashcardORM, FlashcardORM.book_id == BookORM.id)
+            .where(FlashcardORM.user_id == user_id.value, *_is_due(now))
+            .group_by(BookORM.id)
+            .order_by(due_count.desc(), BookORM.title, BookORM.id)
+        )
+        rows = (await self.db.execute(query)).tuples().all()
+        return BooksWithDueFlashcards(
+            books=tuple(
+                BookWithDueFlashcardsView(
+                    id=book_id, title=title, cover_file=cover_file, cover_blurhash=cover_blurhash
+                )
+                for book_id, title, cover_file, cover_blurhash, _ in rows
+            ),
+            total=sum(count for *_, count in rows),
         )
 
     async def list_active_in_book(

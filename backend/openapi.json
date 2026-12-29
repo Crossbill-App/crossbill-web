@@ -2978,6 +2978,33 @@
         }
       }
     },
+    "/api/v1/flashcards/due/books": {
+      "get": {
+        "tags": [
+          "flashcards"
+        ],
+        "summary": "Get Books With Due Flashcards",
+        "description": "List the books with flashcards to review now, the one with most first.\n\n`total` counts those flashcards across all the books.",
+        "operationId": "get_books_with_due_flashcards",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BooksWithDueFlashcards"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/flashcards/{flashcard_id}": {
       "put": {
         "tags": [
@@ -6666,6 +6693,51 @@
         "title": "BookUpdateRequest",
         "description": "Partial update of a book's own fields.\n\nAn omitted field is left untouched: the router reads `model_fields_set`,\nso never give a field a non-None default."
       },
+      "BookWithDueFlashcards": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cover_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover File",
+            "description": "Cover image filename (UUID.jpg) or null"
+          },
+          "cover_blurhash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Blurhash",
+            "description": "Blurhash of the cover, or null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "cover_file",
+          "cover_blurhash"
+        ],
+        "title": "BookWithDueFlashcards",
+        "description": "A book that has Due Flashcards."
+      },
       "BookWithHighlightCount": {
         "properties": {
           "id": {
@@ -6866,6 +6938,29 @@
         ],
         "title": "BookWithHighlightCount",
         "description": "Schema for Book with highlight, flashcard and note counts."
+      },
+      "BooksWithDueFlashcards": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Due Flashcards across all the books"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookWithDueFlashcards"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "books"
+        ],
+        "title": "BooksWithDueFlashcards",
+        "description": "Every book that has Due Flashcards, and how many are due in total."
       },
       "ChapterContentResponse": {
         "properties": {

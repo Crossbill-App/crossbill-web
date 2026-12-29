@@ -62,6 +62,26 @@ class DueFlashcard(Flashcard):
     previews: RatingPreviews
 
 
+class BookWithDueFlashcards(BaseModel):
+    """A book that has Due Flashcards."""
+
+    id: int
+    title: str
+    cover_file: str | None = Field(..., description="Cover image filename (UUID.jpg) or null")
+    cover_blurhash: str | None = Field(..., description="Blurhash of the cover, or null")
+
+    model_config = {"from_attributes": True}
+
+
+class BooksWithDueFlashcards(BaseModel):
+    """Every book that has Due Flashcards, and how many are due in total."""
+
+    total: int = Field(..., description="Due Flashcards across all the books")
+    books: list[BookWithDueFlashcards]
+
+    model_config = {"from_attributes": True}
+
+
 class FlashcardCreateRequest(BaseModel):
     """Schema for creating a new flashcard."""
 

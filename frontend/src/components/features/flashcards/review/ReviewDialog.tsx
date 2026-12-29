@@ -10,13 +10,14 @@ import { CommonDialog } from '@/components/dialogs/CommonDialog.tsx';
 import { CommonDialogTitle } from '@/components/dialogs/CommonDialogTitle.tsx';
 import { ProgressBar } from '@/components/dialogs/ProgressBar.tsx';
 import { EmptyStateText } from '@/components/EmptyStateText.tsx';
+import { RetryAlert } from '@/components/RetryAlert.tsx';
 import { useSnackbar } from '@/context/SnackbarContext.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
 import { useRecordAnalyticsEventOnShow } from '@/lib/analytics.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { FlashcardDialog } from '@/pages/BookPage/Flashcards/FlashcardDialog.tsx';
 import { tabularNums } from '@/theme/theme.ts';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useIsMutating } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useState } from 'react';
@@ -153,18 +154,7 @@ export const ReviewDialog = ({ openedFrom, onClose }: ReviewDialogProps) => {
 
   const body = () => {
     if (queue.isLoadError) {
-      return (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={queue.retry}>
-              {t('common.actions.tryAgain')}
-            </Button>
-          }
-        >
-          {t('review.dialog.loadError')}
-        </Alert>
-      );
+      return <RetryAlert onRetry={queue.retry}>{t('review.dialog.loadError')}</RetryAlert>;
     }
     if (queue.isDone) {
       return (

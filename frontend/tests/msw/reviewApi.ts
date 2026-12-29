@@ -1,4 +1,5 @@
 import type {
+  BooksWithDueFlashcards,
   DueFlashcard,
   Flashcard,
   FlashcardReviewRequest,
@@ -8,8 +9,9 @@ import type {
   FlashcardUpdateResponse,
   PaginatedResponseDueFlashcard,
 } from '@/api/generated/model';
-import { omit } from 'lodash';
+import { countBy, omit, orderBy, uniqBy } from 'lodash';
 import { http, HttpResponse } from 'msw';
+import { coversApi } from './covers';
 
 interface RecordedReview {
   flashcardId: number;
@@ -21,14 +23,35 @@ interface DueListRequest {
   limit: number;
 }
 
-export const nothingDue = http.get('/api/v1/flashcards/due', () =>
-  HttpResponse.json({
-    items: [],
-    total: 0,
-    offset: 0,
-    limit: 50,
-  } satisfies PaginatedResponseDueFlashcard)
-);
+export const nothingDue = [
+  http.get('/api/v1/flashcards/due', () =>
+    HttpResponse.json({
+      items: [],
+      total: 0,
+      offset: 0,
+      limit: 50,
+    } satisfies PaginatedResponseDueFlashcard)
+  ),
+  http.get('/api/v1/flashcards/due/books', () =>
+    HttpResponse.json({ total: 0, books: [] } satisfies BooksWithDueFlashcards)
+  ),
+];
+
+/** The books `due` come from, the one with most first. */
+const booksOf = (due: DueFlashcard[]): BooksWithDueFlashcards => {
+  const counts = countBy(due, 'book_id');
+  return {
+    total: due.length,
+    books: orderBy(uniqBy(due, 'book_id'), ({ book_id }) => counts[book_id], 'desc').map(
+      ({ book_id, book_title }) => ({
+        id: book_id,
+        title: book_title,
+        cover_file: `${book_id}.jpg`,
+        cover_blurhash: null,
+      })
+    ),
+  };
+};
 
 const asFlashcard = (flashcard: DueFlashcard): Flashcard =>
   omit(flashcard, ['book_title', 'chapter_name', 'highlight_text', 'note_title', 'previews']);
@@ -58,6 +81,7 @@ export const reviewApi = ({ flashcards }: { flashcards: DueFlashcard[] }) => {
   };
 
   const handlers = [
+    ...coversApi(),
     http.get('/api/v1/flashcards/due', ({ request }) => {
       const params = new URL(request.url).searchParams;
       const bookId = params.has('book_id') ? Number(params.get('book_id')) : null;
@@ -75,6 +99,10 @@ export const reviewApi = ({ flashcards }: { flashcards: DueFlashcard[] }) => {
         limit,
       } satisfies PaginatedResponseDueFlashcard);
     }),
+
+    http.get('/api/v1/flashcards/due/books', () =>
+      HttpResponse.json(booksOf(state.flashcards.filter(isDue)))
+    ),
 
     http.post('/api/v1/flashcards/:flashcardId/reviews', async ({ params, request }) => {
       const flashcard = findFlashcard(params.flashcardId);

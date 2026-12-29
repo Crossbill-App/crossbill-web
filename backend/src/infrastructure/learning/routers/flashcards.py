@@ -17,6 +17,9 @@ from src.application.learning.commands.flashcards.set_flashcard_status_use_case 
 from src.application.learning.commands.flashcards.update_flashcard_use_case import (
     UpdateFlashcardUseCase,
 )
+from src.application.learning.queries.get_books_with_due_flashcards_use_case import (
+    GetBooksWithDueFlashcardsUseCase,
+)
 from src.application.learning.queries.get_due_flashcards_use_case import (
     GetDueFlashcardsUseCase,
 )
@@ -27,6 +30,7 @@ from src.infrastructure.common.di import inject_use_case
 from src.infrastructure.common.schemas import PaginatedResponse, SuccessResponse
 from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas import (
+    BooksWithDueFlashcards,
     DueFlashcard,
     Flashcard,
     FlashcardReviewRequest,
@@ -75,6 +79,26 @@ async def get_due_flashcards(
         offset=offset,
         limit=limit,
     )
+
+
+@router.get(
+    "/due/books",
+    response_model=BooksWithDueFlashcards,
+    status_code=status.HTTP_200_OK,
+)
+async def get_books_with_due_flashcards(
+    current_user: Annotated[User, Depends(get_current_user)],
+    now: Annotated[datetime, Depends(reader_now)],
+    use_case: GetBooksWithDueFlashcardsUseCase = Depends(
+        inject_use_case(lambda c: c.learning.get_books_with_due_flashcards_use_case)
+    ),
+) -> BooksWithDueFlashcards:
+    """List the books with flashcards to review now, the one with most first.
+
+    `total` counts those flashcards across all the books.
+    """
+    view = await use_case.get_books(user_id=current_user.id.value, now=now)
+    return BooksWithDueFlashcards.model_validate(view)
 
 
 @router.put(

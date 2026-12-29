@@ -30,11 +30,11 @@ const byDay = (captures: RecentCapture[]): [string, RecentCapture[]][] => {
  */
 export const RecentCaptures = () => {
   const { t } = useTranslation();
-  const { data, isError } = useRecentCaptures();
+  const { data, isError, isSuccess } = useRecentCaptures();
   const captures = data?.items;
   const days = useMemo(() => byDay(captures ?? []), [captures]);
 
-  const empty = !isError && days.length === 0;
+  const empty = isSuccess && days.length === 0;
 
   return (
     <DashboardSection title={t('landing.recentCaptures.title')}>

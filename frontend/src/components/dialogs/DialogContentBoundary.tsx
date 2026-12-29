@@ -1,5 +1,5 @@
 import { Spinner } from '@/components/animations/Spinner.tsx';
-import { Alert, Button } from '@mui/material';
+import { RetryAlert } from '@/components/RetryAlert.tsx';
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { Suspense, useState, type Key, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -31,17 +31,9 @@ export const DialogContentBoundary = ({
       onReset={reset}
       resetKeys={[contentKey]}
       fallbackRender={({ resetErrorBoundary }) => (
-        <Alert
-          severity="error"
-          sx={{ my: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={resetErrorBoundary}>
-              {t('common.actions.tryAgain')}
-            </Button>
-          }
-        >
+        <RetryAlert onRetry={resetErrorBoundary} sx={{ my: 2 }}>
           {errorMessage ?? t('components.commonDialog.loadError')}
-        </Alert>
+        </RetryAlert>
       )}
     >
       <Suspense fallback={<Spinner />}>{children}</Suspense>

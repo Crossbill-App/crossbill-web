@@ -66,6 +66,24 @@ class PaginatedDueFlashcards:
     total: int
 
 
+@dataclass(frozen=True)
+class BookWithDueFlashcardsView:
+    """A book that has Due Flashcards, as its cover shows it."""
+
+    id: int
+    title: str
+    cover_file: str | None
+    cover_blurhash: str | None
+
+
+@dataclass(frozen=True)
+class BooksWithDueFlashcards:
+    """The books that have Due Flashcards, and how many are due in all of them together."""
+
+    books: tuple[BookWithDueFlashcardsView, ...]
+    total: int
+
+
 class DueFlashcardQueryProtocol(Protocol):
     """Port for reading the user's Due Flashcards."""
 
@@ -77,6 +95,13 @@ class DueFlashcardQueryProtocol(Protocol):
         Flashcards whose review time has passed come first, lowest retrievability
         first; then new flashcards one book at a time, in book order with chapterless
         ones last.
+        """
+        ...
+
+    async def list_books_with_due(self, user_id: UserId, now: datetime) -> BooksWithDueFlashcards:
+        """Return every book with a flashcard due by ``now`` or never reviewed.
+
+        The book with most of them comes first; equal ones go by title.
         """
         ...
 
