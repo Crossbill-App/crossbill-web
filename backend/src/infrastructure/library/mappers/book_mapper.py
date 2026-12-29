@@ -33,6 +33,7 @@ class BookMapper:
             if orm_model.reading_stage
             else None,
             review_at_session_start=orm_model.review_at_session_start,
+            rating=orm_model.rating,
         )
 
     def to_orm(self, domain_entity: Book, orm_model: BookORM | None = None) -> BookORM:
@@ -62,4 +63,5 @@ class BookMapper:
             domain_entity.reading_stage.value if domain_entity.reading_stage else None
         )
         orm_model.review_at_session_start = domain_entity.review_at_session_start
+        orm_model.rating = domain_entity.rating
         return orm_model

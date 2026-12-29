@@ -16,4 +16,6 @@ export interface BookUpdateRequest {
   description?: string | null;
   /** Review due flashcards when a reading session starts */
   review_at_session_start?: boolean;
+  /** Book Rating in stars, in half steps, or null to clear it */
+  rating?: number | null;
 }

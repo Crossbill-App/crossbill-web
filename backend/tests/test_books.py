@@ -1150,6 +1150,73 @@ class TestSessionStartReviewSwitch:
             assert [item["id"] for item in response.json()["items"]] == [test_flashcard.id]
 
 
+class TestBookRating:
+    """Test suite for setting a Book Rating through PATCH /books/{book_id}."""
+
+    async def _rating(self, client: AsyncClient, book_id: int) -> float | None:
+        return (await client.get(f"/api/v1/books/{book_id}")).json()["rating"]
+
+    @pytest.mark.parametrize("rating", [0.5, 3.5, 5])
+    async def test_set_rating_shows_in_the_book_and_both_lists(
+        self, client: AsyncClient, test_book: models.Book, rating: float
+    ) -> None:
+        assert await self._rating(client, test_book.id) is None
+
+        response = await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": rating})
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert await self._rating(client, test_book.id) == rating
+        await client.post(f"/api/v1/books/{test_book.id}/viewed")
+        for path in ("/api/v1/books/", "/api/v1/books/recent"):
+            items = (await client.get(path)).json()["items"]
+            assert [item["rating"] for item in items] == [rating]
+
+    async def test_null_clears_the_rating_and_an_omitted_one_keeps_it(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": 4.5})
+
+        await client.patch(f"/api/v1/books/{test_book.id}", json={"description": "Changed"})
+        assert await self._rating(client, test_book.id) == 4.5
+
+        response = await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": None})
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert await self._rating(client, test_book.id) is None
+
+    async def test_changing_the_reading_stage_keeps_the_rating(
+        self, client: AsyncClient, test_book: models.Book
+    ) -> None:
+        await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": 2})
+
+        await client.put(
+            f"/api/v1/books/{test_book.id}/reading-stage", json={"reading_stage": "did_not_finish"}
+        )
+
+        assert await self._rating(client, test_book.id) == 2
+
+    @pytest.mark.parametrize("rating", [0, -1, 5.5, 3.2])
+    async def test_rating_off_the_scale_rejected(
+        self, client: AsyncClient, test_book: models.Book, rating: float
+    ) -> None:
+        await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": 3})
+
+        response = await client.patch(f"/api/v1/books/{test_book.id}", json={"rating": rating})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert await self._rating(client, test_book.id) == 3
+
+    async def test_cannot_rate_another_users_book(
+        self, client: AsyncClient, db_session: AsyncSession, other_user: models.User
+    ) -> None:
+        theirs = await create_test_book(db_session, user_id=other_user.id, title="Theirs")
+
+        response = await client.patch(f"/api/v1/books/{theirs.id}", json={"rating": 1})
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        await db_session.refresh(theirs)
+        assert theirs.rating is None
+
+
 def parse_stamp(value: object) -> datetime:
     """Read a timestamp off a response, as UTC.
 

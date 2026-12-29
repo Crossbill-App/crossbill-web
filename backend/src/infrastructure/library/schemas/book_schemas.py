@@ -9,7 +9,10 @@ from pydantic.json_schema import SkipJsonSchema
 from src.domain.library.entities.book import (
     MAX_AUTHORS_LENGTH,
     MAX_DESCRIPTION_LENGTH,
+    MAX_RATING,
     MAX_TITLE_LENGTH,
+    MIN_RATING,
+    RATING_STEP,
 )
 from src.infrastructure.reading.schemas.highlight_schemas import ReadingStageLiteral
 
@@ -45,6 +48,13 @@ class BookUpdateRequest(BaseModel):
     )
     review_at_session_start: bool | SkipJsonSchema[None] = Field(
         None, description="Review due flashcards when a reading session starts"
+    )
+    rating: float | None = Field(
+        None,
+        ge=MIN_RATING,
+        le=MAX_RATING,
+        multiple_of=RATING_STEP,
+        description="Book Rating in stars, in half steps, or null to clear it",
     )
 
     @field_validator("review_at_session_start")
@@ -102,6 +112,9 @@ class BookWithHighlightCount(BaseModel):
     note_count: int = Field(0, ge=0, description="Number of notes for this book, gists aside")
     reading_stage: ReadingStageLiteral | None = Field(
         None, description="The Reading Stage the user set for this book, or null if unset"
+    )
+    rating: float | None = Field(
+        None, description="The user's Book Rating in stars, 0.5 to 5, or null if not rated"
     )
     created_at: datetime
     updated_at: datetime

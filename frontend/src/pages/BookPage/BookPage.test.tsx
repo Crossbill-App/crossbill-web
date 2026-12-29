@@ -11,6 +11,7 @@ import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { expect, test, vi } from 'vitest';
+import { userEvent, type Locator } from 'vitest/browser';
 
 const SHORT_DESCRIPTION = 'Short and complete.';
 const SAFE_DESCRIPTION = 'Safe description.';
@@ -125,21 +126,96 @@ test('a book that could not be set to finished is not celebrated', async () => {
   expect(screen.getByRole('dialog').elements()).toHaveLength(0);
 });
 
-test('a reading stage that landed is marked saved', async () => {
-  const { screen } = await changeStage(READING, 'Did not finish');
+const ratingOf = (scope: Pick<Locator, 'getByRole'>) =>
+  scope.getByRole('radiogroup', { name: 'Rating' });
 
-  await expect.element(screen.getByText('Saved', { exact: true })).toBeVisible();
+/** Clicks the half of a star that stands for `stars`. */
+const clickStars = async (group: Locator, stars: number) => {
+  await expect.element(group).toBeVisible();
+  const { width, height } = group.element().getBoundingClientRect();
+  await group.click({ position: { x: (width * (stars - 0.25)) / 5, y: height / 2 } });
+};
+
+/** Puts the keyboard focus on the current rating, and hands the stars back. */
+const focusStars = async (scope: Pick<Locator, 'getByRole'>, current: string) => {
+  const rating = ratingOf(scope);
+  await expect.element(rating).toBeVisible();
+  (rating.getByRole('radio', { name: current }).element() as HTMLElement).focus();
+  return rating;
+};
+
+const openRatedBook = async (rating: number | null, ...overrides: HttpHandler[]) => {
+  const { handlers, state } = bookApi({ book: aBookDetails({ rating }) });
+  worker.use(...overrides, ...handlers);
+  const screen = await renderApp({ path: '/book/1' });
+  return { screen, state };
+};
+
+test('a book is rated in half stars, and clicking its rating again clears it', async () => {
+  const { screen, state } = await openRatedBook(null);
+  const rating = ratingOf(screen);
+  await expect.element(rating.getByRole('radio', { name: 'Not rated' })).toBeChecked();
+
+  await clickStars(rating, 3.5);
+
+  await expect.poll(() => state.book.rating).toBe(3.5);
+  await expect.element(rating.getByRole('radio', { name: '3.5 stars' })).toBeChecked();
+
+  await clickStars(rating, 3.5);
+
+  await expect.poll(() => state.book.rating).toBeNull();
+  await expect.element(rating.getByRole('radio', { name: 'Not rated' })).toBeChecked();
 });
 
-test('a reading stage that failed to save is not marked saved', async () => {
-  const { screen } = await changeStage(
-    READING,
-    'Did not finish',
-    http.put('/api/v1/books/:bookId/reading-stage', () => new HttpResponse(null, { status: 500 }))
+test('a book is rated and cleared from the keyboard', async () => {
+  const { screen, state } = await openRatedBook(2);
+  const rating = await focusStars(screen, '2 stars');
+
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+
+  await expect.poll(() => state.book.rating).toBe(3.5);
+  await expect.element(rating.getByRole('radio', { name: '3.5 stars' })).toBeChecked();
+
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+
+  await expect.poll(() => state.book.rating).toBeNull();
+  await expect.element(rating.getByRole('radio', { name: 'Not rated' })).toBeChecked();
+});
+
+test('a rating that failed to save is reported and goes back to the old one', async () => {
+  const { screen } = await openRatedBook(
+    2,
+    http.patch('/api/v1/books/:bookId', () => new HttpResponse(null, { status: 500 }))
   );
 
+  await clickStars(ratingOf(screen), 5);
+
   await expect.element(screen.getByRole('alert')).toBeVisible();
-  expect(screen.getByText('Saved', { exact: true }).elements()).toHaveLength(0);
+  await expect.element(ratingOf(screen).getByRole('radio', { name: '2 stars' })).toBeChecked();
+});
+
+test('a rating from the keyboard that failed to save takes its stars back', async () => {
+  const { screen } = await openRatedBook(
+    2,
+    http.patch('/api/v1/books/:bookId', () => new HttpResponse(null, { status: 500 }))
+  );
+  const rating = await focusStars(screen, '2 stars');
+
+  await userEvent.keyboard('{ArrowRight}');
+
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await expect.element(rating.getByRole('radio', { name: '2 stars' })).toHaveFocus();
+});
+
+test('a finished book can be rated before going on to reflect on it', async () => {
+  const { screen, state } = await changeStage(READING, 'Finished');
+  const dialog = screen.getByRole('dialog');
+
+  await clickStars(ratingOf(dialog), 4.5);
+
+  await expect.poll(() => state.book.rating).toBe(4.5);
+  await expect.element(ratingOf(dialog).getByRole('radio', { name: '4.5 stars' })).toBeChecked();
+  await expect.element(dialog.getByRole('button', { name: 'Reflect on the book' })).toBeVisible();
 });
 
 test('the statistics strip counts highlights, notes, flashcards and sessions', async () => {
@@ -216,11 +292,11 @@ test('a long description fills the room beside the cover without pushing the pag
   await expect.element(showMore).toBeVisible();
 
   const statistics = screen.getByRole('separator').first().element().getBoundingClientRect();
-  const stage = screen.getByRole('progressbar').element().getBoundingClientRect();
+  const stage = screen.getByRole('button', { name: 'Set stage' }).element().getBoundingClientRect();
   const room = statistics.top - showMore.element().getBoundingClientRect().bottom;
 
   expect(room).toBeLessThan(60);
-  expect(statistics.top).toBeLessThan(stage.bottom + 20);
+  expect(statistics.top).toBeLessThan(stage.top);
 });
 
 test('a description that already fits shows no expand toggle', async () => {

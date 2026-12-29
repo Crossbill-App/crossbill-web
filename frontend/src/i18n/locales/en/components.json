@@ -5,6 +5,10 @@
   "bookCover": {
     "alt": "{{title}} cover"
   },
+  "bookRating": {
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars"
+  },
   "openInReaderButton": {
     "book": "Open in reader",
     "chapter": "Open chapter in reader"

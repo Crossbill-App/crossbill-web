@@ -1,6 +1,7 @@
 import type { BookWithHighlightCount } from '@/api/generated/model';
 import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { BookCover } from '@/components/BookCover';
+import { BookRating } from '@/components/bookRating/BookRating.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { ReadingStageIcon } from '@/components/readingStage/ReadingStageIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
@@ -146,6 +147,12 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
           >
             {truncateText(authors, 30)}
           </Typography>
+
+          {book.rating != null && (
+            <Box sx={{ display: 'flex', mt: 0.5 }}>
+              <BookRating rating={book.rating} />
+            </Box>
+          )}
         </Box>
       </Link>
     </FadeInOut>

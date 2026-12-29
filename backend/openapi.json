@@ -6161,6 +6161,18 @@
             "title": "Reading Stage",
             "description": "Manual reading stage set by the user"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "The user's Book Rating in stars, 0.5 to 5, or null if not rated"
+          },
           "review_at_session_start": {
             "type": "boolean",
             "title": "Review At Session Start",
@@ -6632,6 +6644,21 @@
             "type": "boolean",
             "title": "Review At Session Start",
             "description": "Review due flashcards when a reading session starts"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 5.0,
+                "minimum": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "Book Rating in stars, in half steps, or null to clear it"
           }
         },
         "additionalProperties": false,
@@ -6778,6 +6805,18 @@
             ],
             "title": "Reading Stage",
             "description": "The Reading Stage the user set for this book, or null if unset"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "The user's Book Rating in stars, 0.5 to 5, or null if not rated"
           },
           "created_at": {
             "type": "string",

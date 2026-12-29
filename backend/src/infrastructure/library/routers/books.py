@@ -91,6 +91,7 @@ def _build_book_with_counts_schema(view: BookWithCountsView) -> BookWithHighligh
         flashcard_count=view.flashcard_count,
         note_count=view.note_count,
         reading_stage=view.reading_stage.value if view.reading_stage else None,
+        rating=view.rating,
         created_at=view.created_at,
         updated_at=view.updated_at,
         last_viewed=view.last_viewed,
@@ -120,6 +121,7 @@ def _build_book_details_schema(view: BookDetailsView) -> BookDetails:
         language=view.language,
         page_count=view.page_count,
         reading_stage=view.reading_stage.value if view.reading_stage else None,
+        rating=view.rating,
         review_at_session_start=view.review_at_session_start,
         tags=[
             TagInBook(
@@ -350,6 +352,12 @@ async def update_book(
             book_id=book_id,
             user_id=current_user.id.value,
             enabled=bool(request.review_at_session_start),
+        )
+    if "rating" in request.model_fields_set:
+        await use_case.set_rating(
+            book_id=book_id,
+            user_id=current_user.id.value,
+            rating=request.rating,
         )
 
 

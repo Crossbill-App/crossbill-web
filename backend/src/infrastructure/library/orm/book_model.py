@@ -3,7 +3,17 @@
 from datetime import datetime as dt
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, false, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    false,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -34,6 +44,9 @@ class Book(Base):
             sqlite_where=text("ereader_book_id IS NOT NULL"),
         ),
         Index("ix_books_user_id_last_active", "user_id", "last_active"),
+        CheckConstraint(
+            "rating IN (0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5)", name="ck_books_rating_half_steps"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -70,6 +83,7 @@ class Book(Base):
     offsets_version: Mapped[int | None] = mapped_column(nullable=True)
     reading_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
     review_at_session_start: Mapped[bool] = mapped_column(server_default=false())
+    rating: Mapped[float | None] = mapped_column(nullable=True)
 
     # Relationships
     user: Mapped["User"] = relationship(back_populates="books")

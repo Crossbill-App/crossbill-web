@@ -67,6 +67,7 @@ class BookWithCountsView:
     flashcard_count: int
     note_count: int
     reading_stage: ReadingStage | None
+    rating: float | None
     created_at: datetime
     updated_at: datetime
     last_viewed: datetime | None

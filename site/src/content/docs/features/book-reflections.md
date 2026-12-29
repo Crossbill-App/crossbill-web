@@ -1,6 +1,6 @@
 ---
 title: Book reflections
-description: Adler's four analytical-reading questions, reflection notes, and the reading stage on each book.
+description: Adler's four analytical-reading questions, reflection notes, and the reading stage and rating of each book.
 ---
 
 A **book reflection** holds your answers to Mortimer J. Adler's four
@@ -53,3 +53,9 @@ The Reflection tab suggests a next step based on the stage:
 - **Reflected**: revisit your answers when the book comes up again.
 
 You can clear the stage at any time.
+
+## Rating a book
+
+Rate a book from half a star to five stars in its header, at any reading stage.
+Click the current rating again to clear it.
+Rated books show their stars in the library.

@@ -155,13 +155,13 @@ turning either on.
 
 ## Tool reference
 
-The server registers 50 tools. Full descriptions and arguments are in
+The server registers 51 tools. Full descriptions and arguments are in
 [`mcp-server/README.md`](https://github.com/Crossbill-App/crossbill-web/blob/main/mcp-server/README.md).
 
 ### Books
 
 `list_books`, `get_book`, `get_recent_books`, `set_reading_stage`,
-`star_chapter`, `unstar_chapter`, `delete_book`
+`set_book_rating`, `star_chapter`, `unstar_chapter`, `delete_book`
 
 ### Highlights
 

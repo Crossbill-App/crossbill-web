@@ -413,6 +413,17 @@ export const theme = createTheme({
         }),
       },
     },
+    MuiRating: {
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          '&.MuiRating-focusVisible .MuiRating-iconActive, & .MuiRating-labelEmptyValueActive': {
+            outline: `2px solid ${t.palette.primary.main}`,
+          },
+        }),
+        iconFilled: ({ theme: t }) => ({ color: t.palette.primary.main }),
+        iconEmpty: ({ theme: t }) => ({ color: t.palette.text.secondary }),
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: {

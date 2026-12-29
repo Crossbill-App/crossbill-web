@@ -196,6 +196,7 @@ def _book_view(
         flashcard_count=flashcard_count,
         note_count=note_count,
         reading_stage=ReadingStage(row.reading_stage) if row.reading_stage else None,
+        rating=row.rating,
         created_at=row.created_at,
         updated_at=row.updated_at,
         last_viewed=row.last_viewed,

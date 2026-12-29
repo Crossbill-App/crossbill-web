@@ -136,6 +136,11 @@
       "readingTime": "Reading time {{readingTime}}"
     }
   },
+  "rating": {
+    "label": "Rating",
+    "notRated": "Not rated",
+    "saveError": "Failed to save rating. Please try again."
+  },
   "finished": {
     "title": "You finished it!",
     "message": "Reflect on it while it is still fresh in your mind.",

@@ -4,9 +4,7 @@ import {
   READING_STAGE_PROGRESSION,
   type ReadingStageValue,
 } from '@/components/readingStage/readingStages.ts';
-import { SavedIndicator } from '@/components/SavedIndicator.tsx';
 import { useMutationErrorHandler } from '@/hooks/useMutationErrorHandler.ts';
-import { useSaveStatus } from '@/hooks/useSaveStatus.ts';
 import { useCacheEvents } from '@/lib/cacheEvents.ts';
 import { Box, Chip, Divider, Menu, MenuItem } from '@mui/material';
 import { useState } from 'react';
@@ -31,30 +29,27 @@ export const ReadingStageChip = ({
   const mutationErrorHandler = useMutationErrorHandler();
   const cache = useCacheEvents();
 
-  const saveStatus = useSaveStatus();
-
-  const { mutateAsync: updateStage, isPending } = useUpdateReadingStage({
+  const { mutate: updateStage, isPending } = useUpdateReadingStage({
     mutation: {
       onSuccess: (_, { data }) => {
         cache.bookChanged(bookId);
         if (data.reading_stage === 'finished' && readingStage !== 'reflected') onFinished();
       },
+      onError: mutationErrorHandler(t('reflection.errors.updateReadingStage')),
     },
   });
 
   const handleSelect = (stage: ReadingStageValue | null) => {
     setAnchorEl(null);
     if (stage === readingStage) return;
-    void saveStatus
-      .track(updateStage({ bookId, data: { reading_stage: stage } }))
-      .catch(mutationErrorHandler(t('reflection.errors.updateReadingStage')));
+    updateStage({ bookId, data: { reading_stage: stage } });
   };
 
   const abandoned = readingStage === 'did_not_finish';
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}>
+      <Box sx={{ display: 'flex', mt: 1.5 }}>
         <Chip
           label={
             readingStage
@@ -69,7 +64,6 @@ export const ReadingStageChip = ({
           }}
           disabled={isPending}
         />
-        <SavedIndicator status={saveStatus.status} sx={{ minHeight: 0 }} />
       </Box>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
         {READING_STAGE_PROGRESSION.map((stage) => (

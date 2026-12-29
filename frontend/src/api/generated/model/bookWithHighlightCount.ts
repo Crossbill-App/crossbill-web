@@ -39,6 +39,8 @@ export interface BookWithHighlightCount {
   note_count?: number;
   /** The Reading Stage the user set for this book, or null if unset */
   reading_stage?: BookWithHighlightCountReadingStage;
+  /** The user's Book Rating in stars, 0.5 to 5, or null if not rated */
+  rating?: number | null;
   created_at: string;
   updated_at: string;
   last_viewed?: string | null;

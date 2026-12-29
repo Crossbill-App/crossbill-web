@@ -1,16 +1,18 @@
 import type { DueFlashcard, LibraryStatistics, RecentCapture } from '@/api/generated/model';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
-import { aBookCard } from '@tests/fixtures/book';
+import { aBookCard, aBookDetails } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { renderApp } from '@tests/harness/renderApp';
 import { doneButton, dueSection, rateGood, reviewDialog } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
 import { atCompactViewport } from '@tests/harness/viewport';
+import { bookApi } from '@tests/msw/bookApi';
 import { libraryApi } from '@tests/msw/libraryApi';
 import { reviewApi } from '@tests/msw/reviewApi';
 import { worker } from '@tests/msw/worker';
 import { DateTime } from 'luxon';
+import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -349,4 +351,28 @@ test('on a phone the due section fits the page', async () => {
     const { scrollWidth, clientWidth } = document.documentElement;
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
+});
+
+test('a new rating shows on the recent books when the user comes back to them', async () => {
+  const { handlers, state } = bookApi({ book: aBookDetails({ title: 'Emma', rating: 2 }) });
+  worker.use(
+    http.get('/api/v1/books/recent', () =>
+      HttpResponse.json({ items: [aBookCard({ title: 'Emma', rating: state.book.rating })] })
+    ),
+    ...libraryApi([]),
+    ...handlers
+  );
+  const screen = await renderApp({ path: '/' });
+  await expect.element(screen.getByRole('img', { name: '2 stars' })).toBeVisible();
+  await screen.getByRole('heading', { name: 'Emma' }).click();
+
+  const stars = screen.getByRole('radiogroup', { name: 'Rating' });
+  await expect.element(stars).toBeVisible();
+  (stars.getByRole('radio', { name: '2 stars' }).element() as HTMLElement).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.poll(() => state.book.rating).toBe(2.5);
+
+  window.history.back();
+  await expect.element(screen.getByRole('heading', { name: 'Emma', level: 3 })).toBeVisible();
+  await expect.element(screen.getByRole('img', { name: '2.5 stars' })).toBeVisible();
 });
