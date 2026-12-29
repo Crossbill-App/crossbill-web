@@ -68,6 +68,24 @@ test('a book nobody has marked up carries no strip', async () => {
   expect(screen.getByTestId('book-counts').query()).toBeNull();
 });
 
+test('a card shows the rating of a rated book only', async () => {
+  worker.use(
+    ...libraryApi([
+      aBookCard({ id: 1, title: 'Rated', rating: 3.5 }),
+      aBookCard({ id: 2, title: 'Unrated', rating: null }),
+    ])
+  );
+
+  const screen = await renderApp({ path: '/library' });
+
+  await expect
+    .element(
+      screen.getByRole('link', { name: /Rated/ }).first().getByRole('img', { name: '3.5 stars' })
+    )
+    .toBeVisible();
+  expect(screen.getByRole('img', { name: /stars?$/ }).elements()).toHaveLength(1);
+});
+
 test('a link to the old all-books page still finds the books it searched for', async () => {
   worker.use(...libraryApi([aBookCard({ title: 'The Pragmatic Reader' })]));
 

@@ -136,9 +136,13 @@
       "readingTime": "閱讀時間 {{readingTime}}"
     }
   },
+  "rating": {
+    "label": "評分",
+    "notRated": "未評分",
+    "saveError": "無法儲存評分，請再試一次。"
+  },
   "finished": {
     "title": "你讀完了！",
-    "message": "趁記憶猶新，來反思這本書吧。",
     "reflect": "反思這本書",
     "later": "稍後再說"
   }

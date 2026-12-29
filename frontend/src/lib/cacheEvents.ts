@@ -50,9 +50,13 @@ export const useCacheEvents = () => {
     };
 
     return {
-      /** A book's own record changed — title, reading stage, cover, highlights. */
+      /** A book's own record changed — title, reading stage, rating, cover, highlights. */
       bookChanged: (bookId: number) =>
-        invalidate(getGetBookDetailsQueryKey(bookId), getGetBooksQueryKey()),
+        invalidate(
+          getGetBookDetailsQueryKey(bookId),
+          getGetBooksQueryKey(),
+          getGetRecentBooksQueryKey()
+        ),
 
       /** A book was opened, which reorders the recent-books list and a library sorted by activity. */
       bookViewed: () => invalidate(getGetBooksQueryKey(), getGetRecentBooksQueryKey()),

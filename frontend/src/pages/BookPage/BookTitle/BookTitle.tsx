@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookDescription } from './BookDescription.tsx';
 import { BookEditDialog } from './BookEditDialog.tsx';
+import { BookRatingInput } from './BookRatingInput.tsx';
 import { BookStatisticsStrip } from './BookStatisticsStrip.tsx';
 import { BookFinishedDialog } from './finished/BookFinishedDialog.tsx';
 import { loadCrossbillFinishedBook } from './finished/loadCrossbillFinishedBook.ts';
@@ -36,13 +37,7 @@ export const BookTitle = ({ book }: BookTitleProps) => {
 
   return (
     <>
-      {celebrating && (
-        <BookFinishedDialog
-          bookId={book.id}
-          bookTitle={book.title}
-          onClose={() => setCelebrating(false)}
-        />
-      )}
+      {celebrating && <BookFinishedDialog book={book} onClose={() => setCelebrating(false)} />}
       <Box
         sx={{
           display: 'grid',
@@ -88,6 +83,9 @@ export const BookTitle = ({ book }: BookTitleProps) => {
               sx={{ width: { xs: 160, md: 200 }, mt: 2, borderRadius: 1, height: 6 }}
             />
           </Tooltip>
+          <Box sx={{ display: 'flex', mt: 1.5 }}>
+            <BookRatingInput book={book} />
+          </Box>
           <ReadingStageChip
             bookId={book.id}
             readingStage={book.reading_stage ?? null}
