@@ -20,6 +20,9 @@ import { captureLinkProps, moreInBookLinkProps } from './captureLinks.ts';
 const LinkCardActionArea = createLink(HoverableCardActionArea);
 const RouterLink = createLink(Link);
 
+const ENTRY_PADDING = 1.5;
+const ENTRY_GAP = 1.5;
+
 interface CaptureEntryProps {
   capture: RecentCapture;
 }
@@ -44,10 +47,9 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
         sx={{
           display: 'flex',
           alignItems: 'flex-start',
-          gap: 1.5,
+          gap: ENTRY_GAP,
           textAlign: 'left',
-          py: 1.5,
-          px: 1.5,
+          p: ENTRY_PADDING,
         }}
       >
         {isHighlight && (
@@ -117,7 +119,9 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
           {...moreInBookLinkProps(capture)}
           sx={{
             display: 'inline-block',
-            ml: isHighlight ? 5.5 : 2,
+            ml: isHighlight
+              ? `calc(${theme.spacing(ENTRY_PADDING + ENTRY_GAP)} + ${ICON_SIZE.prominent}px)`
+              : ENTRY_PADDING,
             mb: 1,
             color: 'text.secondary',
             fontSize: '0.8rem',
