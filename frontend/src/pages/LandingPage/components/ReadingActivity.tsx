@@ -125,7 +125,7 @@ interface ReadingActivityProps {
  */
 export const ReadingActivity = ({ compact = false, entered }: ReadingActivityProps) => {
   const { t } = useTranslation();
-  const { data, isError } = useReadingActivity();
+  const { data, isError, isSuccess } = useReadingActivity();
   const activity = data?.activity;
   const statistics = data?.statistics;
   const read = useMemo(() => booksByDay(t, activity), [t, activity]);
@@ -137,7 +137,7 @@ export const ReadingActivity = ({ compact = false, entered }: ReadingActivityPro
   const beside = useMediaQuery((theme) => theme.breakpoints.up('lg')) && !compact;
   const wide = compact ? WIDE_LAYOUT.compact : WIDE_LAYOUT.full;
 
-  const empty = !isError && !activity;
+  const empty = isSuccess && !activity;
 
   return (
     <DashboardSection title={t('landing.readingActivity.title')}>

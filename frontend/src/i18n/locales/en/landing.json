@@ -18,8 +18,14 @@
       "totalTimeRead": "Total time read"
     }
   },
+  "waitingForYou": {
+    "title": "Waiting for you"
+  },
   "dueForReview": {
-    "title": "Due for review"
+    "count_one": "{{count}} flashcard due",
+    "count_other": "{{count}} flashcards due",
+    "start": "Start review",
+    "loadError": "Failed to load due flashcards."
   },
   "recentCaptures": {
     "title": "Recent highlights and notes",

@@ -29,6 +29,6 @@ export function libraryApi(
       HttpResponse.json({ activity, statistics })
     ),
     http.get('/api/v1/captures/recent', () => HttpResponse.json({ items: captures })),
-    nothingDue,
+    ...nothingDue,
   ];
 }

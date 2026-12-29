@@ -274,23 +274,77 @@ const gridBox = (screen: Screen) => gridDrawing(screen)?.getBoundingClientRect()
 
 const statBox = (screen: Screen) => screen.getByText('Days read').element().getBoundingClientRect();
 
-test('the due section counts the due flashcards and shows the next one', async () => {
-  const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
+const dueCount = (screen: Screen, count: number) =>
+  dueSection(screen).getByText(new RegExp(`^${count} flashcards? due`));
 
-  await expect.element(dueSection(screen).getByText('2', { exact: true })).toBeVisible();
-  await expect.element(dueSection(screen).getByText(EMMA_FLASHCARD.question)).toBeVisible();
-  await expect.element(dueSection(screen).getByText('Emma', { exact: true })).toBeVisible();
-  await expect.element(dueSection(screen).getByText('Volume I')).toBeVisible();
+const dueCover = (screen: Screen, title: string) =>
+  dueSection(screen).getByRole('img', { name: `${title} cover` });
+
+const dueFlashcardsOf = (books: { id: number; title: string }[]) =>
+  books.map((book) =>
+    aDueFlashcard({ id: 900 + book.id, book_id: book.id, book_title: book.title })
+  );
+
+test('the due section counts the due flashcards and shows the covers of their books', async () => {
+  const { screen } = await aDashboardDue([
+    EMMA_FLASHCARD,
+    DUNE_FLASHCARD,
+    aDueFlashcard({ ...DUNE_FLASHCARD, id: 903 }),
+  ]);
+
+  await expect.element(dueCount(screen, 3)).toBeVisible();
+  await expect.element(dueCover(screen, 'Emma')).toBeVisible();
+  await expect.element(dueCover(screen, 'Dune')).toBeVisible();
+});
+
+test('the due section shows three covers and counts the flashcards of every book', async () => {
+  const { screen } = await aDashboardDue(dueFlashcardsOf([EMMA, DUNE, ULYSSES, HAMLET]));
+
+  await expect.element(dueCount(screen, 4)).toBeVisible();
+  expect(dueSection(screen).getByRole('img').elements()).toHaveLength(3);
+});
+
+test('due flashcards that fail to load can be asked for again', async () => {
+  const review = reviewApi({ flashcards: [EMMA_FLASHCARD] });
+  worker.use(...aDayOfReading([EMMA.id], [EMMA]));
+  worker.use(
+    http.get('/api/v1/flashcards/due/books', () => HttpResponse.json(null, { status: 500 }))
+  );
+  const screen = await renderApp({ path: '/' });
+  const failure = dueSection(screen).getByRole('alert');
+  await expect.element(failure).toBeVisible();
+
+  worker.use(...review.handlers);
+  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Try again' }));
+
+  await expect.element(dueCount(screen, 1)).toBeVisible();
+  await expect.element(failure).not.toBeInTheDocument();
+});
+
+test.each([
+  ['Recent books', '/api/v1/books/recent'],
+  ['Reading activity', '/api/v1/statistics/reading-activity'],
+  ['Recent highlights and notes', '/api/v1/captures/recent'],
+])('%s that fail to load say so and leave the rest of the page', async (section, endpoint) => {
+  worker.use(...aDayOfReading([EMMA.id], [EMMA]));
+  worker.use(http.get(endpoint, () => HttpResponse.json(null, { status: 500 })));
+
+  const screen = await renderApp({ path: '/' });
+
+  await expect
+    .element(screen.getByRole('region', { name: section }).getByRole('alert'))
+    .toBeVisible();
+  expect(screen.getByRole('alert').elements()).toHaveLength(1);
 });
 
 test('the due section is left out when nothing is due', async () => {
   const { screen } = await aDashboardDue([]);
   await afterTheAnswersRender(screen.queryClient);
 
-  expect(screen.getByRole('heading', { name: 'Due for review' }).elements()).toHaveLength(0);
+  expect(dueSection(screen).elements()).toHaveLength(0);
 });
 
-test('the next flashcard starts a review of the due flashcards of every book', async () => {
+test('the due section starts a review of the due flashcards of every book', async () => {
   const { screen, state } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
 
   await startDueReview(screen);
@@ -309,8 +363,9 @@ test('closing the review updates the due count', async () => {
 
   await userEvent.click(reviewDialog(screen).getByRole('button', { name: 'Close dialog' }));
 
-  await expect.element(dueSection(screen).getByText('1', { exact: true })).toBeVisible();
-  await expect.element(dueSection(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
+  await expect.element(dueCount(screen, 1)).toBeVisible();
+  await expect.element(dueCover(screen, 'Dune')).toBeVisible();
+  await expect.element(dueCover(screen, 'Emma')).not.toBeInTheDocument();
 });
 
 test('reviewing every due flashcard takes the section away', async () => {
@@ -318,9 +373,7 @@ test('reviewing every due flashcard takes the section away', async () => {
 
   await reviewTheOnlyOne(screen);
 
-  await expect
-    .element(screen.getByRole('heading', { name: 'Due for review' }))
-    .not.toBeInTheDocument();
+  await expect.element(dueSection(screen)).not.toBeInTheDocument();
 });
 
 test('once the due section has gone, the same grid takes the room it leaves', async () => {
@@ -353,9 +406,7 @@ test('with nothing due the grid keeps its larger squares and its numbers beside 
 
 test('on a phone the due section fits the page', async () => {
   await atCompactViewport(async () => {
-    const { screen } = await aDashboardDue([
-      aDueFlashcard({ ...EMMA_FLASHCARD, question: 'A question long enough to wrap '.repeat(4) }),
-    ]);
+    const { screen } = await aDashboardDue(dueFlashcardsOf([EMMA, DUNE, ULYSSES]));
     await expect.element(dueSection(screen)).toBeVisible();
 
     const { scrollWidth, clientWidth } = document.documentElement;

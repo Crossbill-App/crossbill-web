@@ -16,9 +16,9 @@ export const reviewDialog = (screen: Screen) => screen.getByRole('dialog', { nam
 export const doneButton = (screen: Screen) =>
   reviewDialog(screen).getByRole('button', { name: 'Done' });
 
-/** The landing page's section of Due Flashcards. */
+/** The landing page's section of things to do, which holds the Due Flashcards. */
 export const dueSection = (screen: Screen) =>
-  screen.getByRole('region', { name: 'Due for review' });
+  screen.getByRole('region', { name: 'Waiting for you' });
 
 export const showAnswer = async (screen: Screen) => {
   await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));

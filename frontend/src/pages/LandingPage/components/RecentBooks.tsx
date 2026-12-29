@@ -37,9 +37,9 @@ export const RECENT_ROW_WIDTH =
  */
 export const RecentBooks = () => {
   const { t } = useTranslation();
-  const { data, isError } = useRecentBooks();
+  const { data, isError, isSuccess } = useRecentBooks();
   const books = data?.items;
-  const empty = !isError && !books?.length;
+  const empty = isSuccess && !books?.length;
 
   return (
     <DashboardSection title={t('landing.recentBooks.title')}>

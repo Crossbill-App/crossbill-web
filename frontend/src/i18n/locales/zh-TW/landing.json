@@ -18,8 +18,14 @@
       "totalTimeRead": "總閱讀時間"
     }
   },
+  "waitingForYou": {
+    "title": "等你處理"
+  },
   "dueForReview": {
-    "title": "待複習"
+    "count_one": "{{count}} 張字卡到期",
+    "count_other": "{{count}} 張字卡到期",
+    "start": "開始複習",
+    "loadError": "無法載入待複習的字卡。"
   },
   "recentCaptures": {
     "title": "最近的標示與筆記",

@@ -4,7 +4,10 @@ import {
   getGetRecentBooksQueryKey,
 } from '@/api/generated/books/books.ts';
 import { getGetBookDigestsQueryKey } from '@/api/generated/digest/digest.ts';
-import { getGetDueFlashcardsQueryKey } from '@/api/generated/flashcards/flashcards.ts';
+import {
+  getGetBooksWithDueFlashcardsQueryKey,
+  getGetDueFlashcardsQueryKey,
+} from '@/api/generated/flashcards/flashcards.ts';
 import { getGetBookHighlightLabelsQueryKey } from '@/api/generated/highlight-labels/highlight-labels.ts';
 import { getSearchBookHighlightsQueryKey } from '@/api/generated/highlights/highlights.ts';
 import { getGetActiveBookDigestBatchQueryKey } from '@/api/generated/jobs/jobs.ts';
@@ -16,6 +19,11 @@ import {
 import { getGetTagsQueryKey } from '@/api/generated/tags/tags.ts';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useMemo } from 'react';
+
+const dueFlashcardsKeys = (): QueryKey[] => [
+  getGetDueFlashcardsQueryKey(),
+  getGetBooksWithDueFlashcardsQueryKey(),
+];
 
 /**
  * Cache invalidation expressed as domain events rather than query keys.
@@ -55,14 +63,16 @@ export const useCacheEvents = () => {
         invalidate(
           getGetBookDetailsQueryKey(bookId),
           getGetBooksQueryKey(),
-          getGetRecentBooksQueryKey()
+          getGetRecentBooksQueryKey(),
+          getGetBooksWithDueFlashcardsQueryKey()
         ),
 
       /** A book was opened, which reorders the recent-books list and a library sorted by activity. */
       bookViewed: () => invalidate(getGetBooksQueryKey(), getGetRecentBooksQueryKey()),
 
       /** A book was added or removed, so every listing of books is affected. */
-      booksListChanged: () => invalidate(getGetBooksQueryKey(), getGetRecentBooksQueryKey()),
+      booksListChanged: () =>
+        invalidate(getGetBooksQueryKey(), getGetRecentBooksQueryKey(), ...dueFlashcardsKeys()),
 
       /** A tag or tag group changed. Book details carries the book's tag list too. */
       tagsChanged: (bookId: number) =>
@@ -107,12 +117,12 @@ export const useCacheEvents = () => {
         invalidate(
           getGetBookDetailsQueryKey(bookId),
           getGetNotesForBookQueryKey(bookId),
-          getGetDueFlashcardsQueryKey(),
+          ...dueFlashcardsKeys(),
           ...(noteId === undefined ? [] : [getGetNoteQueryKey(noteId)])
         ),
 
       /** Due flashcards were rated, which changes every due count. */
-      dueFlashcardsReviewed: () => invalidate(getGetDueFlashcardsQueryKey()),
+      dueFlashcardsReviewed: () => invalidate(...dueFlashcardsKeys()),
 
       /** A digest was generated or answered for a chapter. */
       digestChanged: (bookId: number) =>
