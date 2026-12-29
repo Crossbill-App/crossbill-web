@@ -1,6 +1,7 @@
 """Tests for Flashcard Reviews, suspending flashcards, and the queue of Due Flashcards."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -343,6 +344,64 @@ class TestDueFlashcards:
         assert await due_ids(client) == [mine.id]
         response = await get_due(client, book_id=other_users_flashcard.book_id)
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+async def due_books(client: AsyncClient) -> dict[str, Any]:
+    with readers_now(T):
+        response = await client.get("/api/v1/flashcards/due/books")
+    assert response.status_code == status.HTTP_200_OK, response.text
+    return response.json()
+
+
+class TestBooksWithDueFlashcards:
+    async def test_the_book_with_most_due_flashcards_comes_first(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        fuller = await create_test_book(db_session, test_book.user_id, "Fuller Book")
+        fuller.cover_file = "fuller.jpg"
+        fuller.cover_blurhash = "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
+        await create_test_flashcard(db_session, test_book)
+        for _ in range(2):
+            await create_test_flashcard(db_session, fuller)
+
+        due = await due_books(client)
+
+        assert due == {
+            "total": 3,
+            "books": [
+                {
+                    "id": fuller.id,
+                    "title": "Fuller Book",
+                    "cover_file": "fuller.jpg",
+                    "cover_blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4",
+                },
+                {
+                    "id": test_book.id,
+                    "title": "Test Book",
+                    "cover_file": None,
+                    "cover_blurhash": None,
+                },
+            ],
+        }
+
+    async def test_flashcards_not_yet_due_and_suspended_ones_do_not_count(
+        self, client: AsyncClient, db_session: AsyncSession, test_book: models.Book
+    ) -> None:
+        resting = await create_test_book(db_session, test_book.user_id, "Resting Book")
+        await create_test_flashcard(db_session, resting, status="suspended")
+        await create_test_flashcard(db_session, resting, due=T + timedelta(days=1))
+        await create_test_flashcard(db_session, test_book, status="suspended")
+        await create_test_flashcard(db_session, test_book, due=T - timedelta(days=1))
+
+        due = await due_books(client)
+
+        assert due["total"] == 1
+        assert [book["id"] for book in due["books"]] == [test_book.id]
+
+    async def test_another_users_books_never_appear(
+        self, client: AsyncClient, other_users_flashcard: models.Flashcard
+    ) -> None:
+        assert await due_books(client) == {"total": 0, "books": []}
 
 
 def context(item: dict[str, object]) -> tuple[object, ...]:

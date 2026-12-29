@@ -36,6 +36,9 @@ from src.application.learning.commands.quiz.start_quiz_session_use_case import (
 from src.application.learning.commands.send_ai_chat_session_message_use_case import (
     SendAIChatSessionMessageUseCase,
 )
+from src.application.learning.queries.get_books_with_due_flashcards_use_case import (
+    GetBooksWithDueFlashcardsUseCase,
+)
 from src.application.learning.queries.get_chapter_flashcard_suggestions_use_case import (
     GetChapterFlashcardSuggestionsUseCase,
 )
@@ -101,6 +104,10 @@ class LearningContainer(containers.DeclarativeContainer):
         GetFlashcardsByBookUseCase,
         book_flashcard_query=book_flashcard_query,
         book_repository=book_repository,
+    )
+    get_books_with_due_flashcards_use_case = providers.Factory(
+        GetBooksWithDueFlashcardsUseCase,
+        due_flashcard_query=due_flashcard_query,
     )
     get_due_flashcards_use_case = providers.Factory(
         GetDueFlashcardsUseCase,
