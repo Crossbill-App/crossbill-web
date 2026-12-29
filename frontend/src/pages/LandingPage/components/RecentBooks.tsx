@@ -1,12 +1,15 @@
-import { BOOK_CARD_WIDTH, BookCard } from '@/components/books/BookCard.tsx';
+import { BOOK_CARD_WIDTH, BOOK_COVER_HEIGHT, BookCard } from '@/components/books/BookCard.tsx';
 import { Carousel } from '@/components/carousel/Carousel.tsx';
 import { CarouselItem } from '@/components/carousel/CarouselItem.tsx';
 import { EmptyPage } from '@/components/emptyPage/EmptyPage.tsx';
 import { PAGE_GUTTER } from '@/components/layout/Layouts.tsx';
-import { Alert, Box } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import { Alert, Box, Link } from '@mui/material';
+import { createLink } from '@tanstack/react-router';
+import { Trans, useTranslation } from 'react-i18next';
 import { DashboardSection } from './DashboardSection.tsx';
 import { RECENT_BOOKS_LIMIT, useRecentBooks } from './landingQueries.ts';
+
+const RouterLink = createLink(Link);
 
 /**
  * Matches the all-books grid from sm up; tighter on phones, where a 32px gap
@@ -46,13 +49,21 @@ export const RecentBooks = () => {
         </Box>
       )}
 
-      {empty && <EmptyPage>{t('common.emptyStates.noBooks')}</EmptyPage>}
+      {empty && (
+        <EmptyPage>
+          <Trans
+            i18nKey="landing.recentBooks.empty"
+            components={{ libraryLink: <RouterLink to="/library" /> }}
+          />
+        </EmptyPage>
+      )}
 
       {books && books.length > 0 && (
         <Carousel
           aria-label={t('landing.recentBooks.title')}
           gap={CAROUSEL_GAP}
           bleed={PAGE_GUTTER}
+          controlsHeight={BOOK_COVER_HEIGHT}
         >
           {books.map((book) => (
             <CarouselItem key={book.id}>

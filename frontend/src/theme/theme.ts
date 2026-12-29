@@ -78,12 +78,11 @@ const customColors = {
     subtle: 'rgba(0, 0, 0, 0.05)', // Very subtle background (dialog ProgressBar track, markdown code blocks, AI Chat Session message bubbles)
   },
 
-  // The reading-activity grid's two ends. Every shade between them is
-  // interpolated, so a day the book was not opened and the reader's best day
-  // are the only two colours stated here.
+  // The reading-activity grid's scale. The lightest reading day stands out from
+  // the page at 3:1, and each level from the next by an even step in lightness.
   activityGrid: {
     empty: colors.stone[100], // A day with no reading
-    full: colors.amber[700], // The book's heaviest reading days, as primary.main
+    levels: ['#ab835a', '#8a653e', '#674a2b', colors.amber[700]], // Lightest to heaviest reading
   },
 
   // The only colours in the app that leave it: the reader hands them to the
@@ -104,6 +103,12 @@ export const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 export const COARSE_POINTER_QUERY = '@media (pointer: coarse)';
 
 export const TOUCH_TARGET_MIN = 48;
+
+const FOCUS_OUTLINE_COLOR = '--focus-outline-color';
+
+/** The keyboard focus outline. A dark surface sets the variable for everything inside it. */
+const focusOutline = (theme: Theme) =>
+  `2px solid var(${FOCUS_OUTLINE_COLOR}, ${theme.palette.primary.main})`;
 
 /**
  * Shared markdown styles for consistent rendering across the application.
@@ -323,7 +328,7 @@ export const theme = createTheme({
   ],
   components: {
     MuiCssBaseline: {
-      styleOverrides: {
+      styleOverrides: (t) => ({
         // Kills the iOS rubber-band bounce, so a downward drag at the top of
         // the page belongs to the pull-to-refresh gesture alone.
         'html, body': {
@@ -336,26 +341,33 @@ export const theme = createTheme({
             transitionDelay: '0s !important',
           },
         },
-      },
+        'a:focus-visible': {
+          outline: focusOutline(t),
+          outlineOffset: 2,
+        },
+        // A labelled scroll area. Drawn inside its edge, which can be the viewport's.
+        '[role="group"][tabindex="0"]:focus-visible': {
+          outline: focusOutline(t),
+          outlineOffset: -2,
+        },
+      }),
     },
     MuiButtonBase: {
       styleOverrides: {
         root: ({ theme: t }) => ({
           '&:focus-visible': {
-            outline: `2px solid ${t.palette.primary.main}`,
+            outline: focusOutline(t),
             outlineOffset: -2,
           },
         }),
       },
     },
-    // A descendant rule, so menus and drawers the bar opens keep the dark
-    // outline: they are portaled out of it, onto light surfaces.
+    // Menus and drawers the bar opens keep the dark outline: they are portaled
+    // out of it, onto light surfaces, and do not inherit the variable.
     MuiAppBar: {
       styleOverrides: {
         root: ({ theme: t }) => ({
-          '& .MuiButtonBase-root:focus-visible': {
-            outlineColor: t.palette.primary.contrastText,
-          },
+          [FOCUS_OUTLINE_COLOR]: t.palette.primary.contrastText,
         }),
       },
     },
@@ -438,7 +450,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme: t }) => ({
           '&.MuiRating-focusVisible .MuiRating-iconActive, & .MuiRating-labelEmptyValueActive': {
-            outline: `2px solid ${t.palette.primary.main}`,
+            outline: focusOutline(t),
           },
         }),
         iconFilled: ({ theme: t }) => ({ color: t.palette.primary.main }),

@@ -1,6 +1,7 @@
 import type { HighlightLabel } from '@/api/generated/model';
+import { colorDotSx } from '@/components/highlights/colorDotSx.ts';
 import { colorName, getContrastColor } from '@/utils/colorUtils.ts';
-import { Box, Chip, darken, Tooltip } from '@mui/material';
+import { Box, Chip, Tooltip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 interface LabelIndicatorProps {
@@ -37,22 +38,15 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
     );
   }
 
-  const dotSx = {
-    width: dotSize,
-    height: dotSize,
-    borderRadius: '50%',
-    backgroundColor: label.color_code,
-    // Dark enough for 3:1 against the page, also inside a translucent parent.
-    border: `1px solid ${darken(label.color_code, 0.4)}`,
-    flexShrink: 0,
-  };
+  const dotSx = colorDotSx(label.color_code, dotSize);
+  const name = colorName(label.color);
 
   if (isClickable) {
     return (
       <Box
         component="button"
         onClick={onClick}
-        aria-label={t('book.common.labelIndicator.changeColour')}
+        aria-label={t('book.common.labelIndicator.changeColour', { color: name })}
         tabIndex={0}
         sx={{
           ...dotSx,
@@ -64,8 +58,6 @@ export const LabelIndicator = ({ label, onClick, size = 'small' }: LabelIndicato
       />
     );
   }
-
-  const name = colorName(label.color);
 
   return (
     <Tooltip title={name}>

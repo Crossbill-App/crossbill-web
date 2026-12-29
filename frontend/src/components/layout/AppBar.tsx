@@ -2,6 +2,7 @@ import { AppBarDrawer } from '@/components/layout/AppBarDrawer.tsx';
 import { AppBarNavLinks } from '@/components/layout/AppBarNavLinks.tsx';
 import { GlobalSearch } from '@/components/search/GlobalSearch.tsx';
 import { AccountIcon, LogoutIcon, MenuIcon, SettingsIcon } from '@/theme/Icons.tsx';
+import { COARSE_POINTER_QUERY, TOUCH_TARGET_MIN } from '@/theme/theme.ts';
 import {
   Box,
   Container,
@@ -82,6 +83,8 @@ export function AppBar() {
               gap: 2,
               textDecoration: 'none',
               color: 'inherit',
+              borderRadius: 1,
+              [COARSE_POINTER_QUERY]: { minHeight: TOUCH_TARGET_MIN },
               '&:hover': {
                 opacity: 0.9,
               },

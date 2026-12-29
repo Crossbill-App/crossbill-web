@@ -53,7 +53,7 @@ export const RegistrationPage = () => {
           <Trans
             i18nKey="auth.registration.haveAccount"
             components={{
-              link: <Link component={RouterLink} to="/login" underline="hover" />,
+              authLink: <Link component={RouterLink} to="/login" underline="hover" />,
             }}
           />
         </AuthFormFooter>

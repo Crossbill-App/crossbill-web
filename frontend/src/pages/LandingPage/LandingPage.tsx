@@ -3,7 +3,7 @@ import { FadeInOut } from '@/components/animations/FadeInOut.tsx';
 import { leavingProps } from '@/components/animations/leavingProps.ts';
 import { Spinner } from '@/components/animations/Spinner.tsx';
 import { ReviewDialog } from '@/components/features/flashcards/review/ReviewDialog.tsx';
-import { PageContainer } from '@/components/layout/Layouts.tsx';
+import { APP_BAR_HEIGHT, PageContainer } from '@/components/layout/Layouts.tsx';
 import { motion, MotionConfig } from 'motion/react';
 import { useState } from 'react';
 import { DashboardRow } from './components/DashboardRow.tsx';
@@ -17,6 +17,22 @@ import {
 import { ReadingActivity } from './components/ReadingActivity';
 import { RecentBooks } from './components/RecentBooks';
 import { RecentCaptures } from './components/RecentCaptures';
+
+/** Room under the app bar for a focused control's outline. */
+const FOCUS_AIR = '8px';
+
+/**
+ * On every element, as the activity grid scrolls to days that never take the focus.
+ * Scroll padding on the root would also scroll the page for controls in the bar.
+ */
+const CLEAR_OF_APP_BAR = {
+  '& *': {
+    scrollMarginTop: {
+      xs: `calc(${APP_BAR_HEIGHT.xs} + ${FOCUS_AIR})`,
+      sm: `calc(${APP_BAR_HEIGHT.sm} + ${FOCUS_AIR})`,
+    },
+  },
+};
 
 /**
  * The reader's dashboard: what they were last reading, how the year has gone,
@@ -42,7 +58,7 @@ export const LandingPage = () => {
   const roomForDue = shownDue !== null;
 
   return (
-    <PageContainer maxWidth="xl">
+    <PageContainer maxWidth="xl" sx={CLEAR_OF_APP_BAR}>
       {loading ? (
         <motion.div
           initial={{ opacity: 0 }}

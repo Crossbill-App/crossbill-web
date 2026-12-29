@@ -29,6 +29,9 @@
   },
   "readingActivityGrid": {
     "window": "{{start}} – {{end}}",
+    "summary_zero": "閱讀活動，{{window}}：尚未閱讀",
+    "summary_one": "閱讀活動，{{window}}：有 {{count}} 天閱讀",
+    "summary_other": "閱讀活動，{{window}}：有 {{count}} 天閱讀",
     "legend": {
       "less": "較少",
       "more": "較多"

@@ -6,7 +6,6 @@ import { RelatedContentCard } from '@/components/search/RelatedContentCard.tsx';
 import { useRelatedContent } from '@/components/search/useRelatedContent.ts';
 import { SectionTitle } from '@/components/typography/SectionTitle.tsx';
 import { useSettings } from '@/context/SettingsContext.tsx';
-import { Box } from '@mui/material';
 
 interface RelatedContentStripProps {
   title: string;
@@ -30,16 +29,13 @@ const RelatedContent = ({
   if (rows.length === 0) return null;
 
   return (
-    <Box sx={{ gap: 1, display: 'flex', flexDirection: 'column' }}>
-      <SectionTitle component="h3">{title}</SectionTitle>
-      <Carousel aria-label={title}>
-        {rows.map((row) => (
-          <CarouselItem key={row.key}>
-            <RelatedContentCard row={row} />
-          </CarouselItem>
-        ))}
-      </Carousel>
-    </Box>
+    <Carousel aria-label={title} heading={<SectionTitle component="h3">{title}</SectionTitle>}>
+      {rows.map((row) => (
+        <CarouselItem key={row.key}>
+          <RelatedContentCard row={row} />
+        </CarouselItem>
+      ))}
+    </Carousel>
   );
 };
 

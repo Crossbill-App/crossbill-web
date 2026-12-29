@@ -5,6 +5,7 @@ import { bookApi } from '@tests/msw/bookApi';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 /**
  * The statistics tab, over an API serving `state`.
@@ -134,11 +135,11 @@ test('a failed statistics summary reports itself and leaves the sessions listed'
 test('the activity grid draws the whole window, not only the days that were read', async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
-  await expect.element(screen.getByRole('img', { name: / on / }).first()).toBeVisible();
+  await expect.element(screen.getByRole('option', { name: / on / }).first()).toBeVisible();
 
   // The API sends three days and the window's two ends; every day between them
   // is the client's to fill, so a 365-day window must draw 365 squares.
-  expect(screen.getByRole('img', { name: / on / }).elements()).toHaveLength(365);
+  expect(screen.getByRole('option', { name: / on / }).elements()).toHaveLength(365);
 });
 
 test('every square says what its day came to, tooltip or not', async () => {
@@ -147,16 +148,101 @@ test('every square says what its day came to, tooltip or not', async () => {
   // The dates are rendered in the browser's own locale, so each label is
   // matched by the count that opens it. A phone cannot hover a tooltip, so
   // this label is the only way to the number there.
-  await expect.element(screen.getByRole('img', { name: /^60 pages on / })).toBeVisible();
-  await expect.element(screen.getByRole('img', { name: /^10 pages on / })).toBeVisible();
+  await expect.element(screen.getByRole('option', { name: /^60 pages on / })).toBeVisible();
+  await expect.element(screen.getByRole('option', { name: /^10 pages on / })).toBeVisible();
   // A day nobody read is a square all the same, and says so.
-  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(362);
+  expect(screen.getByRole('option', { name: /^Nothing read on / }).elements()).toHaveLength(362);
+});
+
+/** The grid's last days, each told apart by its page count. */
+const LAST_DAY = { date: '2026-10-12', pages: 60, level: 4 };
+const DAY_BEFORE = { date: '2026-10-11', pages: 50, level: 3 };
+const WEEK_BEFORE = { date: '2026-10-05', pages: 40, level: 2 };
+const FIRST_DAY = { date: '2025-10-13', pages: 20, level: 1 };
+
+const renderGridOfFourDays = async () => {
+  const days = [FIRST_DAY, WEEK_BEFORE, DAY_BEFORE, LAST_DAY];
+  const statistics = aBookStatistics({ activity: aBookActivity({ days }) });
+  const screen = await renderStatisticsTab({ ...oneSession, statistics });
+  const grid = screen.getByRole('listbox', { name: /^Reading activity/ });
+  await expect.element(grid).toBeVisible();
+  return { screen, grid };
+};
+
+const tooltipOf = (screen: Awaited<ReturnType<typeof renderApp>>, { pages }: { pages: number }) =>
+  screen.getByRole('tooltip').filter({ hasText: new RegExp(`^${pages} pages on `) });
+
+const MOST_TAB_STOPS = 40;
+
+const tabInto = async (element: Element) => {
+  for (let stops = 0; stops < MOST_TAB_STOPS && document.activeElement !== element; stops++) {
+    await userEvent.tab();
+  }
+  expect(document.activeElement).toBe(element);
+};
+
+test('the grid is announced as one summary of the window', async () => {
+  const { grid } = await renderGridOfFourDays();
+
+  await expect.element(grid).toHaveAccessibleName(/read on 4 days$/);
+});
+
+test('a grid with nothing read is summed up as such', async () => {
+  const screen = await renderStatisticsTab({ sessions: [] });
+
+  await expect.element(screen.getByRole('listbox', { name: /nothing read yet$/ })).toBeVisible();
+});
+
+test('the keyboard enters the grid on its last day and leaves it with one more tab', async () => {
+  const { screen, grid } = await renderGridOfFourDays();
+  await expect.element(screen.getByRole('tooltip')).not.toBeInTheDocument();
+
+  await tabInto(grid.element());
+  await expect.element(tooltipOf(screen, LAST_DAY)).toBeVisible();
+
+  await userEvent.tab();
+  expect(document.activeElement?.closest('[role="listbox"]')).toBeNull();
+  await expect.element(screen.getByRole('tooltip')).not.toBeInTheDocument();
+});
+
+test('the arrow keys move between days and weeks, showing what each day came to', async () => {
+  const { screen, grid } = await renderGridOfFourDays();
+  await tabInto(grid.element());
+
+  const moves = [
+    ['{ArrowUp}', DAY_BEFORE],
+    ['{ArrowDown}', LAST_DAY],
+    ['{ArrowLeft}', WEEK_BEFORE],
+    ['{ArrowRight}', LAST_DAY],
+    ['{ArrowRight}', LAST_DAY],
+    ['{Home}', FIRST_DAY],
+    ['{ArrowUp}', FIRST_DAY],
+    ['{End}', LAST_DAY],
+  ] as const;
+  for (const [key, day] of moves) {
+    await userEvent.keyboard(key);
+    await expect.element(tooltipOf(screen, day)).toBeVisible();
+    const active = document.getElementById(grid.element().getAttribute('aria-activedescendant')!);
+    await expect.element(active).toHaveAccessibleName(new RegExp(`^${day.pages} pages on `));
+  }
+});
+
+test('escape puts the tooltip away until the next move', async () => {
+  const { screen, grid } = await renderGridOfFourDays();
+  await tabInto(grid.element());
+  await expect.element(screen.getByRole('tooltip')).toBeVisible();
+
+  await userEvent.keyboard('{Escape}');
+  await expect.element(screen.getByRole('tooltip')).not.toBeInTheDocument();
+
+  await userEvent.keyboard('{ArrowUp}');
+  await expect.element(tooltipOf(screen, DAY_BEFORE)).toBeVisible();
 });
 
 test("a book's grid shows its days without blooming them in", async () => {
   const screen = await renderStatisticsTab({ ...oneSession, statistics: aBookStatistics() });
 
-  const read = screen.getByRole('img', { name: /^60 pages on / });
+  const read = screen.getByRole('option', { name: /^60 pages on / });
   await expect.element(read).toBeVisible();
   expect(read.element().getAnimations()).toHaveLength(0);
 });
@@ -173,8 +259,10 @@ test('a day read under half a page says so rather than nothing read', async () =
     statistics: aBookStatistics({ activity }),
   });
 
-  await expect.element(screen.getByRole('img', { name: /^Under half a page on / })).toBeVisible();
-  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(363);
+  await expect
+    .element(screen.getByRole('option', { name: /^Under half a page on / }))
+    .toBeVisible();
+  expect(screen.getByRole('option', { name: /^Nothing read on / }).elements()).toHaveLength(363);
 });
 
 test('the grid says what its squares count and what darker means', async () => {
@@ -191,9 +279,9 @@ test('a book with nothing to plot draws the year empty', async () => {
   const screen = await renderStatisticsTab({ sessions: [] });
 
   await expect
-    .element(screen.getByRole('img', { name: /^Nothing read on / }).first())
+    .element(screen.getByRole('option', { name: /^Nothing read on / }).first())
     .toBeVisible();
-  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(365);
+  expect(screen.getByRole('option', { name: /^Nothing read on / }).elements()).toHaveLength(365);
   // Nothing was read, so there is no scale from less to more to explain.
   await expect.element(screen.getByText(/· nothing read yet$/)).toBeVisible();
   expect(screen.getByText('Less').elements()).toHaveLength(0);
@@ -207,6 +295,6 @@ test('a failed statistics request leaves the grid off the page entirely', async 
   await expect
     .element(screen.getByRole('alert').filter({ hasText: 'Failed to load reading statistics.' }))
     .toBeVisible();
-  expect(screen.getByRole('img', { name: / on / }).elements()).toHaveLength(0);
-  expect(screen.getByRole('img', { name: /^Nothing read on / }).elements()).toHaveLength(0);
+  expect(screen.getByRole('option', { name: / on / }).elements()).toHaveLength(0);
+  expect(screen.getByRole('option', { name: /^Nothing read on / }).elements()).toHaveLength(0);
 });

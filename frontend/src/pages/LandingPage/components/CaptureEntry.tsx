@@ -20,6 +20,9 @@ import { captureLinkProps, moreInBookLinkProps } from './captureLinks.ts';
 const LinkCardActionArea = createLink(HoverableCardActionArea);
 const RouterLink = createLink(Link);
 
+const ENTRY_PADDING = 1.5;
+const ENTRY_GAP = 1.5;
+
 interface CaptureEntryProps {
   capture: RecentCapture;
 }
@@ -34,6 +37,8 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isHighlight = capture.kind === 'highlight';
+  // Long names drop below a chip, which would squeeze them, but wrap beside a Color's dot.
+  const hasChip = Boolean(capture.label?.text || capture.note_kind);
 
   return (
     <Box>
@@ -42,10 +47,9 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
         sx={{
           display: 'flex',
           alignItems: 'flex-start',
-          gap: 1.5,
+          gap: ENTRY_GAP,
           textAlign: 'left',
-          py: 1.5,
-          px: 1.5,
+          p: ENTRY_PADDING,
         }}
       >
         {isHighlight && (
@@ -79,10 +83,26 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
               </Box>
             ))}
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
-            <LabelIndicator label={capture.label} />
-            <NoteKindChip kind={capture.note_kind} />
-            <MetadataRow variant="caption" items={[capture.book_title, capture.chapter_name]} />
+          <Box sx={{ display: 'flex', gap: 1, mt: 0.5, flexWrap: hasChip ? 'wrap' : 'nowrap' }}>
+            {/* One caption line high, so the dot or chip centers on the first line of the names. */}
+            <Box
+              sx={{
+                typography: 'caption',
+                height: '1lh',
+                maxWidth: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                '&:empty': { display: 'none' },
+              }}
+            >
+              <LabelIndicator label={capture.label} />
+              <NoteKindChip kind={capture.note_kind} />
+            </Box>
+            <MetadataRow
+              variant="caption"
+              items={[capture.book_title, capture.chapter_name]}
+              sx={{ overflowWrap: 'anywhere' }}
+            />
           </Box>
         </Box>
 
@@ -99,10 +119,13 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
           {...moreInBookLinkProps(capture)}
           sx={{
             display: 'inline-block',
-            ml: isHighlight ? 5.5 : 2,
+            ml: isHighlight
+              ? `calc(${theme.spacing(ENTRY_PADDING + ENTRY_GAP)} + ${ICON_SIZE.prominent}px)`
+              : ENTRY_PADDING,
             mb: 1,
             color: 'text.secondary',
             fontSize: '0.8rem',
+            borderRadius: 0.5,
             textDecoration: 'none',
             '&:hover': { textDecoration: 'underline' },
           }}

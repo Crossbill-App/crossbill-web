@@ -5,13 +5,16 @@ import { BookRating } from '@/components/bookRating/BookRating.tsx';
 import { CountWithIcon } from '@/components/CountWithIcon.tsx';
 import { ReadingStageIcon } from '@/components/readingStage/ReadingStageIcon.tsx';
 import { FlashcardsIcon, HighlightsIcon, NotesIcon } from '@/theme/Icons.tsx';
-import { Box, Typography } from '@mui/material';
+import { clampToLines } from '@/utils/clampToLines.ts';
+import { Box, Typography, useTheme } from '@mui/material';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 /** Cover width, and therefore the card's width. Grids that lay these out
  *  need the same number to size their columns. */
 export const BOOK_CARD_WIDTH = 150;
+
+export const BOOK_COVER_HEIGHT = 220;
 
 /** Inset of the markers that sit on top of the cover, on every edge. */
 const COVER_INSET = 8;
@@ -68,13 +71,9 @@ const BookCounts = ({ book }: BookCardProps) => {
   );
 };
 
-const truncateText = (text: string, maxLength: number) => {
-  if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + '...';
-};
-
 export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
   const { t } = useTranslation();
+  const theme = useTheme();
   const authors = book.authors || t('common.fallbacks.unknownAuthor');
 
   return (
@@ -82,7 +81,12 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
       <Link
         to="/book/$bookId"
         params={{ bookId: String(book.id) }}
-        style={{ textDecoration: 'none', color: 'inherit', display: 'inline-block' }}
+        style={{
+          textDecoration: 'none',
+          color: 'inherit',
+          display: 'inline-block',
+          borderRadius: theme.shape.borderRadius,
+        }}
       >
         <Box
           sx={{
@@ -104,7 +108,7 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               title={book.title}
               blurhash={book.cover_blurhash}
               width={BOOK_CARD_WIDTH}
-              height={220}
+              height={BOOK_COVER_HEIGHT}
               sx={{
                 boxShadow: 3,
                 borderRadius: 1,
@@ -129,10 +133,12 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               color: 'text.primary',
               mt: 1.5,
               maxWidth: BOOK_CARD_WIDTH,
+              overflowWrap: 'anywhere',
+              ...clampToLines(2),
             }}
             title={book.title}
           >
-            {truncateText(book.title, 50)}
+            {book.title}
           </Typography>
 
           {/* Book authors */}
@@ -143,9 +149,11 @@ export const BookCard = ({ book, animateOnMount }: BookCardProps) => {
               color: 'text.secondary',
               maxWidth: BOOK_CARD_WIDTH,
               mt: 0.5,
+              overflowWrap: 'anywhere',
+              ...clampToLines(2),
             }}
           >
-            {truncateText(authors, 30)}
+            {authors}
           </Typography>
 
           {book.rating != null && (
