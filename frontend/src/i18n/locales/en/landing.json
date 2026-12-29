@@ -18,11 +18,7 @@
     }
   },
   "dueForReview": {
-    "title": "Due for review",
-    "count_one": "flashcard due",
-    "count_other": "flashcards due",
-    "nextUp": "Next up",
-    "start": "Start review"
+    "title": "Due for review"
   },
   "recentCaptures": {
     "title": "Recent highlights and notes",

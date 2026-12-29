@@ -65,7 +65,7 @@ A new card is due right away.
 ### Starting a review
 
 - **Landing page**: when cards are due, the **Due for review** section shows
-  how many and the next question. Click **Start review** to review the due
+  how many and the next question. Click the question to review the due
   cards of all your books.
 - **Book's Flashcards tab**: the **Review** button shows how many of the book's
   cards are due. It reviews that book only.
