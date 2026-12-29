@@ -10,7 +10,10 @@ interface DashboardRowProps {
   aside: ReactNode;
 }
 
-/** Two sections side by side from `lg` up; on narrower screens the aside comes first. */
+/**
+ * Two sections side by side from `lg` up; on narrower screens the aside is on
+ * top. The keyboard reaches the aside first at every width.
+ */
 export const DashboardRow = ({ main, aside }: DashboardRowProps) => (
   <Box
     sx={
@@ -30,7 +33,7 @@ export const DashboardRow = ({ main, aside }: DashboardRowProps) => (
           { display: 'flow-root' }
     }
   >
-    <Box sx={{ gridArea: 'main' }}>{main}</Box>
     {aside && <Box sx={{ gridArea: 'aside' }}>{aside}</Box>}
+    <Box sx={{ gridArea: 'main' }}>{main}</Box>
   </Box>
 );

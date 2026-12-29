@@ -354,6 +354,19 @@ test('on a phone the due section fits the page', async () => {
   });
 });
 
+test('on a phone the keyboard reaches the due section before the grid under it', async () => {
+  await atCompactViewport(async () => {
+    const { screen } = await aDashboardDue([EMMA_FLASHCARD]);
+    const startReview = dueSection(screen).getByRole('button');
+    await expect.element(startReview).toBeVisible();
+    (startReview.element() as HTMLElement).focus();
+
+    await userEvent.tab();
+
+    await expect.element(screen.getByRole('listbox')).toHaveFocus();
+  });
+});
+
 test('a new rating shows on the recent books when the user comes back to them', async () => {
   const { handlers, state } = bookApi({ book: aBookDetails({ title: 'Emma', rating: 2 }) });
   worker.use(
