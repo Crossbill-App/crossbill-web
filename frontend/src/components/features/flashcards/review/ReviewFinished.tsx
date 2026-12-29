@@ -39,7 +39,7 @@ export const ReviewFinished = ({ ratings, onDone }: ReviewFinishedProps) => {
           textAlign: 'center',
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 320, aspectRatio: '1200 / 960' }}>
+        <Box sx={{ width: '80%', maxWidth: 256, aspectRatio: '1200 / 960' }}>
           <OptionalContent>
             <Suspense fallback={null}>
               <CrossbillPinecone />

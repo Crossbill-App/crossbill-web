@@ -41,7 +41,7 @@ export const BookFinishedDialog = ({ book, onClose }: BookFinishedDialogProps) =
     >
       <MotionConfig reducedMotion="user">
         <Stack sx={{ alignItems: 'center', gap: 3, py: 3, textAlign: 'center' }}>
-          <Box sx={{ width: '100%', maxWidth: 360, aspectRatio: '1200 / 960' }}>
+          <Box sx={{ width: '80%', maxWidth: 288, aspectRatio: '1200 / 960' }}>
             <OptionalContent>
               <Suspense fallback={null}>
                 <CrossbillFinishedBook />
