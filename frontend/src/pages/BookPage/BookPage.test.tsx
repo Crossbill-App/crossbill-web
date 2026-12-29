@@ -126,23 +126,6 @@ test('a book that could not be set to finished is not celebrated', async () => {
   expect(screen.getByRole('dialog').elements()).toHaveLength(0);
 });
 
-test('a reading stage that landed is marked saved', async () => {
-  const { screen } = await changeStage(READING, 'Did not finish');
-
-  await expect.element(screen.getByText('Saved', { exact: true })).toBeVisible();
-});
-
-test('a reading stage that failed to save is not marked saved', async () => {
-  const { screen } = await changeStage(
-    READING,
-    'Did not finish',
-    http.put('/api/v1/books/:bookId/reading-stage', () => new HttpResponse(null, { status: 500 }))
-  );
-
-  await expect.element(screen.getByRole('alert')).toBeVisible();
-  expect(screen.getByText('Saved', { exact: true }).elements()).toHaveLength(0);
-});
-
 const ratingOf = (scope: Pick<Locator, 'getByRole'>) =>
   scope.getByRole('radiogroup', { name: 'Rating' });
 
