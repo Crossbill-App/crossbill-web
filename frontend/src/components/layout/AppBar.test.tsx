@@ -1,3 +1,4 @@
+import { getContrastRatio } from '@mui/material/styles';
 import { aBookCard, aBookDetails } from '@tests/fixtures/book';
 import { renderApp } from '@tests/harness/renderApp';
 import { atCompactViewport } from '@tests/harness/viewport';
@@ -5,7 +6,7 @@ import { bookApi } from '@tests/msw/bookApi';
 import { libraryApi } from '@tests/msw/libraryApi';
 import { worker } from '@tests/msw/worker';
 import { expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { type Locator, page, userEvent } from 'vitest/browser';
 
 const BOOK_TITLE = 'The Pragmatic Reader';
 
@@ -36,6 +37,22 @@ const aDashboard = async () => {
   await expect.element(screen.getByRole('heading', { name: 'Recent books' })).toBeVisible();
 
   return screen;
+};
+
+/** Focuses `control` and asserts its outline has WCAG's 3:1 against the bar, menu or drawer behind it. */
+const expectVisibleFocusOutline = async (control: Locator) => {
+  const element = control.element() as HTMLElement;
+  const surface = element.closest('.MuiPaper-root');
+  if (!surface) throw new Error('The control is on no Paper surface');
+
+  // A script's focus shows an outline only while the latest input was a key press.
+  await userEvent.keyboard('{Shift}');
+  element.focus();
+  const { outlineStyle, outlineColor } = getComputedStyle(element);
+  expect(outlineStyle).not.toBe('none');
+  expect(
+    getContrastRatio(outlineColor, getComputedStyle(surface).backgroundColor)
+  ).toBeGreaterThanOrEqual(3);
 };
 
 test('the library is one click away from a book', async () => {
@@ -128,5 +145,32 @@ test('a phone leaves a book without opening the drawer', async () => {
       .element(screen.getByRole('heading', { name: 'Library', exact: true }))
       .toBeVisible();
     expect(window.location.pathname).toBe('/library');
+  });
+});
+
+test('keyboard focus is visible on the bar and in its account menu', async () => {
+  const screen = await aDashboard();
+
+  await expectVisibleFocusOutline(screen.getByRole('link', { name: 'Home', exact: true }));
+  await expectVisibleFocusOutline(screen.getByRole('link', { name: 'Library', exact: true }));
+  await expectVisibleFocusOutline(screen.getByRole('button', { name: 'Account' }));
+
+  await userEvent.keyboard('{Enter}');
+  const settings = screen.getByRole('menuitem', { name: 'Settings' });
+  await expect.element(settings).toBeVisible();
+  await expectVisibleFocusOutline(settings);
+});
+
+test('keyboard focus is visible on the phone bar and in its drawer', async () => {
+  await atCompactViewport(async () => {
+    const screen = await aDashboard();
+
+    await expectVisibleFocusOutline(screen.getByRole('button', { name: 'Search' }));
+    await expectVisibleFocusOutline(screen.getByRole('button', { name: 'Open navigation' }));
+
+    await userEvent.keyboard('{Enter}');
+    const home = screen.getByRole('link', { name: 'Home', exact: true });
+    await expect.element(home).toBeVisible();
+    await expectVisibleFocusOutline(home);
   });
 });
