@@ -18,11 +18,7 @@
     }
   },
   "dueForReview": {
-    "title": "待複習",
-    "count_one": "張字卡待複習",
-    "count_other": "張字卡待複習",
-    "nextUp": "下一張",
-    "start": "開始複習"
+    "title": "待複習"
   },
   "recentCaptures": {
     "title": "最近的標示與筆記",

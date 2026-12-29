@@ -244,8 +244,10 @@ const aDashboardDue = async (flashcards: DueFlashcard[]) => {
   return { screen, state: review.state };
 };
 
+const startDueReview = (screen: Screen) => userEvent.click(dueSection(screen).getByRole('button'));
+
 const reviewTheOnlyOne = async (screen: Screen) => {
-  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await startDueReview(screen);
   await rateGood(screen);
   await userEvent.click(doneButton(screen));
 };
@@ -276,10 +278,10 @@ test('the due section is left out when nothing is due', async () => {
   expect(screen.getByRole('heading', { name: 'Due for review' }).elements()).toHaveLength(0);
 });
 
-test('Start review reviews the due flashcards of every book', async () => {
+test('the next flashcard starts a review of the due flashcards of every book', async () => {
   const { screen, state } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
 
-  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await startDueReview(screen);
 
   await expect.element(reviewDialog(screen).getByText(EMMA_FLASHCARD.question)).toBeVisible();
   await rateGood(screen);
@@ -287,17 +289,9 @@ test('Start review reviews the due flashcards of every book', async () => {
   expect(state.dueListRequests.every((request) => request.bookId === null)).toBe(true);
 });
 
-test('the next flashcard starts the review too', async () => {
-  const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
-
-  await userEvent.click(dueSection(screen).getByRole('button', { name: /Who does Emma try/ }));
-
-  await expect.element(reviewDialog(screen).getByText('1 of 2')).toBeVisible();
-});
-
 test('closing the review updates the due count', async () => {
   const { screen } = await aDashboardDue([EMMA_FLASHCARD, DUNE_FLASHCARD]);
-  await userEvent.click(dueSection(screen).getByRole('button', { name: 'Start review' }));
+  await startDueReview(screen);
   await rateGood(screen);
   await expect.element(reviewDialog(screen).getByText(DUNE_FLASHCARD.question)).toBeVisible();
 
