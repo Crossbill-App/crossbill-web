@@ -12,6 +12,10 @@
     "showAnswer": "Show answer",
     "suspend": "Suspend"
   },
+  "keyboardShortcuts": {
+    "label": "Keyboard shortcuts",
+    "keys": "Space or Enter: show answer\n1–4: {{first}} to {{last}}"
+  },
   "ratings": {
     "again": "Again",
     "hard": "Hard",
