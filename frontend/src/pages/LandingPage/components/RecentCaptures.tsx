@@ -10,6 +10,9 @@ import { CaptureEntry } from './CaptureEntry.tsx';
 import { DashboardSection } from './DashboardSection.tsx';
 import { useRecentCaptures } from './landingQueries.ts';
 
+/** Leaves about 70 characters of body text per line. */
+const FEED_MAX_WIDTH = '42rem';
+
 /** The feed's captures under the day each belongs to, newest day first. */
 const byDay = (captures: RecentCapture[]): [string, RecentCapture[]][] => {
   const days = new Map<string, RecentCapture[]>();
@@ -37,26 +40,28 @@ export const RecentCaptures = () => {
   const empty = isSuccess && days.length === 0;
 
   return (
-    <DashboardSection title={t('landing.recentCaptures.title')}>
-      {isError && (
-        <Box sx={{ py: 3 }}>
-          <Alert severity="error">{t('landing.recentCaptures.loadError')}</Alert>
-        </Box>
-      )}
+    <Box sx={{ maxWidth: { lg: FEED_MAX_WIDTH } }}>
+      <DashboardSection title={t('landing.recentCaptures.title')}>
+        {isError && (
+          <Box sx={{ py: 3 }}>
+            <Alert severity="error">{t('landing.recentCaptures.loadError')}</Alert>
+          </Box>
+        )}
 
-      {empty && <EmptyStateText>{t('landing.recentCaptures.empty')}</EmptyStateText>}
+        {empty && <EmptyStateText>{t('landing.recentCaptures.empty')}</EmptyStateText>}
 
-      {days.map(([day, dayCaptures]) => (
-        <Box key={day} sx={{ mb: 1 }}>
-          <Eyebrow component="h3" sx={{ px: 1.5, mt: 2, mb: 0.5 }}>
-            {formatDay(day)}
-          </Eyebrow>
+        {days.map(([day, dayCaptures]) => (
+          <Box key={day} sx={{ mb: 1 }}>
+            <Eyebrow component="h3" sx={{ px: 1.5, mt: 2, mb: 0.5 }}>
+              {formatDay(day)}
+            </Eyebrow>
 
-          {dayCaptures.map((capture) => (
-            <CaptureEntry key={`${capture.kind}-${capture.id}`} capture={capture} />
-          ))}
-        </Box>
-      ))}
-    </DashboardSection>
+            {dayCaptures.map((capture) => (
+              <CaptureEntry key={`${capture.kind}-${capture.id}`} capture={capture} />
+            ))}
+          </Box>
+        ))}
+      </DashboardSection>
+    </Box>
   );
 };

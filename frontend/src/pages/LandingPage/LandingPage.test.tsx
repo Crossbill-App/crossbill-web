@@ -216,23 +216,25 @@ const captureBoxes = async (capture: RecentCapture) => {
 };
 
 test.each(LONG_CAPTURES)(
-  "on a wide screen a $kind's text keeps to a readable width with its time beside it",
+  "on a wide screen a $kind's text keeps to a readable width, and the section is no wider than its entry",
   async (capture) => {
-    const { text, time } = await captureBoxes(capture);
+    const { text, time, feed } = await captureBoxes(capture);
 
     expect(text.width).toBeGreaterThan(500);
     expect(text.width).toBeLessThan(640);
     expect(time.left - text.right).toBeLessThan(24);
+    expect(feed.right - time.right).toBeLessThan(24);
   }
 );
 
 test.each(LONG_CAPTURES)(
-  "on a tablet a $kind's text has the width of the feed",
+  "on a tablet a $kind's text has the width of the page",
   async (capture) => {
     await page.viewport(1024, 768);
     try {
       const { text, time, feed } = await captureBoxes(capture);
 
+      expect(text.width).toBeGreaterThan(800);
       expect(time.left - text.right).toBeLessThan(24);
       expect(feed.right - time.right).toBeLessThan(24);
     } finally {
