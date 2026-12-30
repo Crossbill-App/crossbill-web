@@ -22,6 +22,8 @@ const RouterLink = createLink(Link);
 
 const ENTRY_PADDING = 1.5;
 const ENTRY_GAP = 1.5;
+/** Leaves about 70 characters of body text per line. */
+const ENTRY_MAX_WIDTH = '42rem';
 
 interface CaptureEntryProps {
   capture: RecentCapture;
@@ -41,7 +43,7 @@ export const CaptureEntry = ({ capture }: CaptureEntryProps) => {
   const hasChip = Boolean(capture.label?.text || capture.note_kind);
 
   return (
-    <Box>
+    <Box sx={{ maxWidth: { lg: ENTRY_MAX_WIDTH } }}>
       <LinkCardActionArea
         {...captureLinkProps(capture)}
         sx={{
