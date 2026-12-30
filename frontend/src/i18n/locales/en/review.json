@@ -12,6 +12,10 @@
     "showAnswer": "Show answer",
     "suspend": "Suspend"
   },
+  "keyHints": {
+    "showAnswer": "Space or Enter: show answer",
+    "rate": "1–4: {{first}} to {{last}}"
+  },
   "ratings": {
     "again": "Again",
     "hard": "Hard",

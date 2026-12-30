@@ -3,6 +3,7 @@ import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { HighlightQuote } from '@/pages/BookPage/common/HighlightContent.tsx';
 import { EditIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
+import { COARSE_POINTER_QUERY } from '@/theme/theme.ts';
 import { Box, Button, Divider, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -68,6 +69,30 @@ const RatingButtons = ({
   );
 };
 
+/** Hidden from screen readers, which read the same keys from each button's `aria-keyshortcuts`. */
+const KeyHint = ({ revealed }: Pick<FlashcardUnderReviewProps, 'revealed'>) => {
+  const { t } = useTranslation();
+
+  return (
+    <Typography
+      variant="body2"
+      aria-hidden
+      sx={{
+        color: 'text.secondary',
+        flex: { xs: '1 1 100%', sm: 1 },
+        [COARSE_POINTER_QUERY]: { display: 'none' },
+      }}
+    >
+      {revealed
+        ? t('review.keyHints.rate', {
+            first: t('review.ratings.again'),
+            last: t('review.ratings.easy'),
+          })
+        : t('review.keyHints.showAnswer')}
+    </Typography>
+  );
+};
+
 export const FlashcardUnderReview = ({
   flashcard,
   revealed,
@@ -121,13 +146,27 @@ export const FlashcardUnderReview = ({
             <RatingButtons flashcard={flashcard} onRate={onRate} />
           </motion.div>
         ) : (
-          <Button variant="contained" size="large" onClick={onReveal}>
+          <Button
+            variant="contained"
+            size="large"
+            aria-keyshortcuts="Space Enter"
+            onClick={onReveal}
+          >
             {t('review.flashcard.showAnswer')}
           </Button>
         )}
       </Box>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 1,
+        }}
+      >
+        <KeyHint revealed={revealed} />
         <Button startIcon={<EditIcon />} onClick={onEdit}>
           {t('common.actions.edit')}
         </Button>
