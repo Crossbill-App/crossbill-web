@@ -12,6 +12,10 @@
     "showAnswer": "顯示答案",
     "suspend": "暫停"
   },
+  "keyboardShortcuts": {
+    "label": "鍵盤快速鍵",
+    "keys": "空白鍵或 Enter 鍵：顯示答案\n1–4 鍵：「{{first}}」到「{{last}}」"
+  },
   "ratings": {
     "again": "重來",
     "hard": "困難",

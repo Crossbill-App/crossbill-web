@@ -1,3 +1,4 @@
+/// <reference types="@vitest/browser-playwright" />
 import type { DueFlashcard, FlashcardReviewRequestRating } from '@/api/generated/model';
 import { aDueFlashcard } from '@tests/fixtures/review';
 import { deleteFromFlashcardDialog, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
@@ -17,7 +18,7 @@ import { worker } from '@tests/msw/worker';
 import { range } from 'lodash';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 type Screen = Awaited<ReturnType<typeof renderApp>>;
 
@@ -116,6 +117,59 @@ test('keys 1 to 4 rate a shown answer as again, hard, good and easy', async () =
   await expect
     .poll(() => state.reviews.map((review) => review.rating))
     .toEqual(['again', 'hard', 'good', 'easy']);
+});
+
+const keyboardIcon = (screen: Screen) => reviewDialog(screen).getByLabelText('Keyboard shortcuts');
+
+const KEYS = 'Space or Enter: show answer 1–4: Again to Easy';
+
+const expectTheKeysInTheTooltip = (screen: Screen) =>
+  expect.element(screen.getByRole('tooltip')).toHaveTextContent(KEYS);
+
+test('the keyboard icon is described by the keys before its tooltip opens', async () => {
+  const { screen } = await startReview([FIRST]);
+
+  await expect.element(keyboardIcon(screen)).toHaveAccessibleDescription(KEYS);
+});
+
+test('hovering the keyboard icon shows the keys of a Review', async () => {
+  const { screen } = await startReview([FIRST]);
+
+  await userEvent.hover(keyboardIcon(screen));
+
+  await expectTheKeysInTheTooltip(screen);
+});
+
+test('a focused keyboard icon shows the keys and leaves Space to the Review', async () => {
+  const { screen } = await startReview([FIRST]);
+  await expectFlashcardShown(screen, FIRST);
+  screen.getByRole('button', { name: 'Show answer' }).element().focus();
+  await userEvent.tab();
+  await expect.element(keyboardIcon(screen)).toHaveFocus();
+
+  await expectTheKeysInTheTooltip(screen);
+  await userEvent.keyboard(' ');
+
+  await expect.element(screen.getByText(FIRST.answer)).toBeVisible();
+});
+
+const withACoarsePointer = async (fn: () => Promise<void>) => {
+  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  try {
+    await fn();
+  } finally {
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  }
+};
+
+test('a touch device shows no keyboard icon', async () => {
+  await withACoarsePointer(async () => {
+    await expect.poll(() => window.matchMedia('(pointer: coarse)').matches).toBe(true);
+    const { screen } = await startReview([FIRST]);
+    await expectFlashcardShown(screen, FIRST);
+
+    await expect.element(keyboardIcon(screen)).not.toBeVisible();
+  });
 });
 
 test('the buttons stay where they are when a shorter flashcard follows', async () => {
