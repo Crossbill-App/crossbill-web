@@ -1,9 +1,10 @@
 import type { FlashcardReviewRequestRating } from '@/api/generated/model';
 import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { HighlightQuote } from '@/pages/BookPage/common/HighlightContent.tsx';
-import { EditIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
+import { EditIcon, KeyboardIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
-import { Box, Button, Divider, Typography } from '@mui/material';
+import { COARSE_POINTER_QUERY } from '@/theme/theme.ts';
+import { Box, Button, Divider, Tooltip, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { reviewInterval } from './reviewInterval.ts';
@@ -68,6 +69,36 @@ const RatingButtons = ({
   );
 };
 
+/** Not a button: a focused button would keep Space and Enter from the Review. */
+const KeyboardShortcuts = () => {
+  const { t } = useTranslation();
+
+  return (
+    <Tooltip
+      describeChild
+      title={t('review.keyboardShortcuts.keys', {
+        first: t('review.ratings.again'),
+        last: t('review.ratings.easy'),
+      })}
+      slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}
+    >
+      <Box
+        role="img"
+        aria-label={t('review.keyboardShortcuts.label')}
+        tabIndex={0}
+        sx={{
+          display: 'flex',
+          mr: 'auto',
+          color: 'text.secondary',
+          [COARSE_POINTER_QUERY]: { display: 'none' },
+        }}
+      >
+        <KeyboardIcon sx={{ fontSize: ICON_SIZE.ui }} />
+      </Box>
+    </Tooltip>
+  );
+};
+
 export const FlashcardUnderReview = ({
   flashcard,
   revealed,
@@ -121,13 +152,26 @@ export const FlashcardUnderReview = ({
             <RatingButtons flashcard={flashcard} onRate={onRate} />
           </motion.div>
         ) : (
-          <Button variant="contained" size="large" onClick={onReveal}>
+          <Button
+            variant="contained"
+            size="large"
+            aria-keyshortcuts="Space Enter"
+            onClick={onReveal}
+          >
             {t('review.flashcard.showAnswer')}
           </Button>
         )}
       </Box>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 1,
+        }}
+      >
+        <KeyboardShortcuts />
         <Button startIcon={<EditIcon />} onClick={onEdit}>
           {t('common.actions.edit')}
         </Button>
