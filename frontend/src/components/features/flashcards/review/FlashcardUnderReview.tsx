@@ -1,10 +1,10 @@
 import type { FlashcardReviewRequestRating } from '@/api/generated/model';
 import { Eyebrow } from '@/components/typography/Eyebrow.tsx';
 import { HighlightQuote } from '@/pages/BookPage/common/HighlightContent.tsx';
-import { EditIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
+import { EditIcon, KeyboardIcon, NotesIcon, SuspendIcon } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { COARSE_POINTER_QUERY } from '@/theme/theme.ts';
-import { Box, Button, Divider, Typography } from '@mui/material';
+import { Box, Button, Divider, Tooltip, Typography } from '@mui/material';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { reviewInterval } from './reviewInterval.ts';
@@ -69,27 +69,33 @@ const RatingButtons = ({
   );
 };
 
-/** Hidden from screen readers, which read the same keys from each button's `aria-keyshortcuts`. */
-const KeyHint = ({ revealed }: Pick<FlashcardUnderReviewProps, 'revealed'>) => {
+/** Not a button: a focused button would keep Space and Enter from the Review. */
+const KeyboardShortcuts = () => {
   const { t } = useTranslation();
 
   return (
-    <Typography
-      variant="body2"
-      aria-hidden
-      sx={{
-        color: 'text.secondary',
-        flex: { xs: '1 1 100%', sm: 1 },
-        [COARSE_POINTER_QUERY]: { display: 'none' },
-      }}
+    <Tooltip
+      describeChild
+      title={t('review.keyboardShortcuts.keys', {
+        first: t('review.ratings.again'),
+        last: t('review.ratings.easy'),
+      })}
+      slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}
     >
-      {revealed
-        ? t('review.keyHints.rate', {
-            first: t('review.ratings.again'),
-            last: t('review.ratings.easy'),
-          })
-        : t('review.keyHints.showAnswer')}
-    </Typography>
+      <Box
+        role="img"
+        aria-label={t('review.keyboardShortcuts.label')}
+        tabIndex={0}
+        sx={{
+          display: 'flex',
+          mr: 'auto',
+          color: 'text.secondary',
+          [COARSE_POINTER_QUERY]: { display: 'none' },
+        }}
+      >
+        <KeyboardIcon sx={{ fontSize: ICON_SIZE.ui }} />
+      </Box>
+    </Tooltip>
   );
 };
 
@@ -160,13 +166,12 @@ export const FlashcardUnderReview = ({
       <Box
         sx={{
           display: 'flex',
-          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'flex-end',
           gap: 1,
         }}
       >
-        <KeyHint revealed={revealed} />
+        <KeyboardShortcuts />
         <Button startIcon={<EditIcon />} onClick={onEdit}>
           {t('common.actions.edit')}
         </Button>

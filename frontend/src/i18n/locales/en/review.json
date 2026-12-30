@@ -12,9 +12,9 @@
     "showAnswer": "Show answer",
     "suspend": "Suspend"
   },
-  "keyHints": {
-    "showAnswer": "Space or Enter: show answer",
-    "rate": "1–4: {{first}} to {{last}}"
+  "keyboardShortcuts": {
+    "label": "Keyboard shortcuts",
+    "keys": "Space or Enter: show answer\n1–4: {{first}} to {{last}}"
   },
   "ratings": {
     "again": "Again",

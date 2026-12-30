@@ -34,6 +34,7 @@ export {
   // One glyph, one name: the quote mark on a card and the Highlights nav item
   // are the same idea, and `MenuBook` now means only "a book".
   FormatQuote as HighlightsIcon,
+  KeyboardOutlined as KeyboardIcon,
   Notes as NotesIcon,
   // Page turns left before the chapter ends, in the reader's footer.
   Redo as PagesLeftIcon,

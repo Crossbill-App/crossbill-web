@@ -13,7 +13,6 @@ import {
   startReview,
 } from '@tests/harness/reviewDialog';
 import { afterTheAnswersRender } from '@tests/harness/settle';
-import { atCompactViewport } from '@tests/harness/viewport';
 import { failingFlashcardReviews } from '@tests/msw/reviewApi';
 import { worker } from '@tests/msw/worker';
 import { range } from 'lodash';
@@ -120,34 +119,38 @@ test('keys 1 to 4 rate a shown answer as again, hard, good and easy', async () =
     .toEqual(['again', 'hard', 'good', 'easy']);
 });
 
-const revealKeyHint = (screen: Screen) => reviewDialog(screen).getByText(/Space or Enter/);
-const ratingKeyHint = (screen: Screen) => reviewDialog(screen).getByText('1–4: Again to Easy');
+const keyboardIcon = (screen: Screen) => reviewDialog(screen).getByLabelText('Keyboard shortcuts');
 
-const expectTheKeyHintToFollowTheAnswer = async () => {
+const KEYS = 'Space or Enter: show answer 1–4: Again to Easy';
+
+const expectTheKeysInTheTooltip = (screen: Screen) =>
+  expect.element(screen.getByRole('tooltip')).toHaveTextContent(KEYS);
+
+test('the keyboard icon is described by the keys before its tooltip opens', async () => {
   const { screen } = await startReview([FIRST]);
-  const suspend = screen.getByRole('button', { name: 'Suspend' });
-  const edit = screen.getByRole('button', { name: 'Edit', exact: true });
-  const actionsRow = () => ({
-    editLeft: Math.round(edit.element().getBoundingClientRect().left),
-    suspendLeft: Math.round(suspend.element().getBoundingClientRect().left),
-    height: suspend.element().parentElement?.offsetHeight,
-  });
-  await expect.element(revealKeyHint(screen)).toBeVisible();
-  const beforeTheAnswer = actionsRow();
 
-  await showAnswer(screen);
-
-  await expect.element(ratingKeyHint(screen)).toBeVisible();
-  await expect.element(revealKeyHint(screen)).not.toBeInTheDocument();
-  expect(actionsRow()).toEqual(beforeTheAnswer);
-};
-
-test('the key hint changes with the answer and leaves Edit and Suspend in place', async () => {
-  await expectTheKeyHintToFollowTheAnswer();
+  await expect.element(keyboardIcon(screen)).toHaveAccessibleDescription(KEYS);
 });
 
-test('the key hint changes with the answer and leaves Edit and Suspend in place in a narrow window', async () => {
-  await atCompactViewport(() => expectTheKeyHintToFollowTheAnswer());
+test('hovering the keyboard icon shows the keys of a Review', async () => {
+  const { screen } = await startReview([FIRST]);
+
+  await userEvent.hover(keyboardIcon(screen));
+
+  await expectTheKeysInTheTooltip(screen);
+});
+
+test('a focused keyboard icon shows the keys and leaves Space to the Review', async () => {
+  const { screen } = await startReview([FIRST]);
+  await expectFlashcardShown(screen, FIRST);
+  screen.getByRole('button', { name: 'Show answer' }).element().focus();
+  await userEvent.tab();
+  await expect.element(keyboardIcon(screen)).toHaveFocus();
+
+  await expectTheKeysInTheTooltip(screen);
+  await userEvent.keyboard(' ');
+
+  await expect.element(screen.getByText(FIRST.answer)).toBeVisible();
 });
 
 const withACoarsePointer = async (fn: () => Promise<void>) => {
@@ -159,16 +162,13 @@ const withACoarsePointer = async (fn: () => Promise<void>) => {
   }
 };
 
-test('a touch device shows no key hint', async () => {
+test('a touch device shows no keyboard icon', async () => {
   await withACoarsePointer(async () => {
     await expect.poll(() => window.matchMedia('(pointer: coarse)').matches).toBe(true);
     const { screen } = await startReview([FIRST]);
     await expectFlashcardShown(screen, FIRST);
-    await expect.element(revealKeyHint(screen)).not.toBeVisible();
 
-    await showAnswer(screen);
-
-    await expect.element(ratingKeyHint(screen)).not.toBeVisible();
+    await expect.element(keyboardIcon(screen)).not.toBeVisible();
   });
 });
 
