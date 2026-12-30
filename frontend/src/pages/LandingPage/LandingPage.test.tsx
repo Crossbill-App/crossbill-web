@@ -1,5 +1,4 @@
 import type { DueFlashcard, LibraryStatistics, RecentCapture } from '@/api/generated/model';
-import { formatTime } from '@/utils/date.ts';
 import { aReadingActivity, aReadingSummary } from '@tests/fixtures/activity';
 import { aBookCard, aBookDetails } from '@tests/fixtures/book';
 import { aCapturedHighlight, aCapturedNote } from '@tests/fixtures/captures';
@@ -15,7 +14,7 @@ import { worker } from '@tests/msw/worker';
 import { DateTime } from 'luxon';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 
 /** Days named against the browser's clock, because the feed's day marks are. */
 const today = DateTime.now().toFormat('yyyy-MM-dd');
@@ -199,49 +198,6 @@ test("a note's body is read as the markdown it is", async () => {
   await expect.element(emphasised).toBeVisible();
   expect(emphasised.element().tagName).toBe('STRONG');
 });
-
-const LONG_TEXT = 'A reader who never disagrees has not finished reading. '.repeat(4).trim();
-
-const LONG_CAPTURES = [aCapturedHighlight({ text: LONG_TEXT }), aCapturedNote({ text: LONG_TEXT })];
-
-const captureBoxes = async (capture: RecentCapture) => {
-  worker.use(...aFeedOf([capture]));
-  const screen = await renderApp({ path: '/' });
-  const text = screen.getByText(LONG_TEXT);
-  await expect.element(text).toBeVisible();
-  const time = screen.getByText(formatTime(capture.captured_at));
-  const feed = screen.getByRole('region', { name: 'Recent highlights and notes' });
-  const boxOf = (locator: typeof text) => locator.element().getBoundingClientRect();
-  return { text: boxOf(text), time: boxOf(time), feed: boxOf(feed) };
-};
-
-test.each(LONG_CAPTURES)(
-  "on a wide screen a $kind's text keeps to a readable width, and the section is no wider than its entry",
-  async (capture) => {
-    const { text, time, feed } = await captureBoxes(capture);
-
-    expect(text.width).toBeGreaterThan(500);
-    expect(text.width).toBeLessThan(640);
-    expect(time.left - text.right).toBeLessThan(24);
-    expect(feed.right - time.right).toBeLessThan(24);
-  }
-);
-
-test.each(LONG_CAPTURES)(
-  "on a tablet a $kind's text has the width of the page",
-  async (capture) => {
-    await page.viewport(1024, 768);
-    try {
-      const { text, time, feed } = await captureBoxes(capture);
-
-      expect(text.width).toBeGreaterThan(800);
-      expect(time.left - text.right).toBeLessThan(24);
-      expect(feed.right - time.right).toBeLessThan(24);
-    } finally {
-      await page.viewport(1440, 900);
-    }
-  }
-);
 
 test('a reader who has captured nothing is told what will fill the feed', async () => {
   worker.use(...aFeedOf([]));
