@@ -1,3 +1,4 @@
+import { theme } from '@/theme/theme.ts';
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
 import { aNote } from '@tests/fixtures/notes';
 import { aBookMatch, aDigestMatch, aHighlightMatch, aNoteMatch } from '@tests/fixtures/search';
@@ -366,6 +367,21 @@ test('tabbing away closes the dropdown instead of reopening it', async () => {
   await userEvent.tab();
 
   await expect.element(screen.getByRole('listbox')).not.toBeInTheDocument();
+});
+
+test('the clear button is drawn in the app bar contrast color, at rest and on hover', async () => {
+  const screen = await renderWithResults({});
+  const onTheAppBar = { color: theme.palette.primary.contrastText };
+
+  await userEvent.fill(screen.getByPlaceholder(PLACEHOLDER), 'attention');
+  const clearButton = screen.getByRole('button', { name: 'Clear search' });
+
+  await expect.element(clearButton).toHaveStyle(onTheAppBar);
+
+  await userEvent.hover(clearButton);
+
+  expect(clearButton.element().matches(':hover')).toBe(true);
+  await expect.element(clearButton).toHaveStyle(onTheAppBar);
 });
 
 test('arrowing down points aria-activedescendant at the first row', async () => {

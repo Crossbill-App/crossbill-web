@@ -35,6 +35,7 @@ const appBarFieldSx: SxProps<Theme> = (theme) => ({
       borderColor: theme.palette.primary.contrastText,
       borderWidth: 1,
     },
+    '& .MuiIconButton-root': { color: theme.palette.primary.contrastText },
   },
   '& .MuiInputBase-input': { py: 1 },
   '& .MuiInputBase-input::placeholder': {
