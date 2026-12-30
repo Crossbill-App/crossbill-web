@@ -161,6 +161,8 @@ const WEEK_BEFORE = { date: '2026-10-05', pages: 40, level: 2 };
 const FIRST_DAY = { date: '2025-10-13', pages: 20, level: 1 };
 
 const renderGridOfFourDays = async () => {
+  // The pointer stays where an earlier test left it, which can be on something with a tooltip.
+  await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
   const days = [FIRST_DAY, WEEK_BEFORE, DAY_BEFORE, LAST_DAY];
   const statistics = aBookStatistics({ activity: aBookActivity({ days }) });
   const screen = await renderStatisticsTab({ ...oneSession, statistics });
