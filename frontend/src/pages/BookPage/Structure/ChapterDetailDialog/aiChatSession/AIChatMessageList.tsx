@@ -3,13 +3,14 @@ import type {
   AIChatSessionNoteSuggestionItem,
   ChapterWithHighlights,
 } from '@/api/generated/model';
-import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip.tsx';
 import { NoteAddIcon } from '@/theme/Icons.tsx';
 
+import { AwaitingReply } from './AwaitingReply.tsx';
 import { type CitedSource, withoutCitations } from './citations.ts';
 import { CitedReply } from './CitedReply.tsx';
 import { ReplyFlashcardSuggestions } from './ReplyFlashcardSuggestions.tsx';
@@ -132,11 +133,11 @@ export const AIChatMessageList = ({
         )
       )}
 
-      {isAwaitingReply && (
-        <Box sx={{ alignSelf: 'flex-start' }}>
-          <CircularProgress size={24} />
-        </Box>
-      )}
+      {/* Always mounted, because a live region that appears together with its text announces
+          nothing. Empty, it takes back the gap above it. */}
+      <Box role="status" sx={{ alignSelf: 'flex-start', '&:empty': { mt: -2 } }}>
+        {isAwaitingReply && <AwaitingReply />}
+      </Box>
     </Box>
   );
 };

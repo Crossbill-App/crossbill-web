@@ -8,6 +8,7 @@ import type {
   SendChatMessageResponse,
 } from '@/api/generated/model';
 import { aBookDetails, aChapter, aHighlight } from '@tests/fixtures/book';
+import { fakeTheClock } from '@tests/harness/fakeClock';
 import { openFlashcardsTab, saveFlashcardDialog } from '@tests/harness/flashcardDialog';
 import { renderApp } from '@tests/harness/renderApp';
 import { afterFrames, afterTheAnswersRender, framesUntilStill } from '@tests/harness/settle';
@@ -18,7 +19,7 @@ import { bookApi } from '@tests/msw/bookApi';
 import { aHold } from '@tests/msw/hold';
 import { worker } from '@tests/msw/worker';
 import { http, HttpResponse } from 'msw';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { userEvent, type Locator } from 'vitest/browser';
 
 const HIGHLIGHT = aHighlight({ id: 300, text: 'Gates keep the sheep in.' });
@@ -142,6 +143,18 @@ const flashcardSaves = (
     })
   );
   return attempted;
+};
+
+/** Holds the next messages' answers: `answer`'s, or the next of the chat's replies without one. */
+const holdTheAnswer = (answer: () => Response | undefined = () => undefined) => {
+  const hold = aHold();
+  worker.use(
+    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async () => {
+      await hold.released;
+      return answer();
+    })
+  );
+  return hold;
 };
 
 const ACCEPT = { name: 'Accept suggestion' };
@@ -522,12 +535,7 @@ test('a sent message and the wait for its answer are shown, then a tall answer f
     message: LONG_MESSAGE.replace(/Line/g, 'Verse'),
     flashcard_suggestions: [GATE],
   });
-  const hold = aHold();
-  worker.use(
-    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', () =>
-      hold.released.then(() => undefined)
-    )
-  );
+  const hold = holdTheAnswer();
 
   const frames = framesUntilStill(() => viewOf(discussion).scrollTop);
   await userEvent.fill(discussion.getByRole('textbox'), 'And more');
@@ -580,13 +588,7 @@ const expectFailureInViewUntilSentAgain = async () => {
     await expect.element(alert).toBeInViewport({ ratio: 1 });
   }
 
-  const hold = aHold();
-  worker.use(
-    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async () => {
-      await hold.released;
-      return HttpResponse.json(aReply({ message: 'Gladly' }));
-    })
-  );
+  const hold = holdTheAnswer(() => HttpResponse.json(aReply({ message: 'Gladly' })));
   await userEvent.click(input);
   await userEvent.keyboard('{Enter}');
 
@@ -612,13 +614,9 @@ const discussWithMessageOnItsWay = async (sendWith: 'Enter' | 'the send button')
   );
   const { discussion } = chat;
   const input = discussion.getByRole('textbox');
-  const hold = aHold();
   let succeeds = true;
-  worker.use(
-    http.post('/api/v1/ai-chat-sessions/:aiChatSessionId/messages', async () => {
-      await hold.released;
-      return succeeds ? undefined : new HttpResponse(null, { status: 500 });
-    })
+  const hold = holdTheAnswer(() =>
+    succeeds ? undefined : new HttpResponse(null, { status: 500 })
   );
 
   await userEvent.fill(input, 'And more');
@@ -693,6 +691,37 @@ test.each(['reply', 'failure'] as const)(
     await answer(outcome);
 
     await expect.element(question).toHaveFocus();
+  }
+);
+
+const WAITING = {
+  atFirst: 'Thinking...',
+  afterAWhile: 'Still working. This can take a while if I search your books...',
+};
+
+test.each(['reply', 'failure'] as const)(
+  'a long wait is announced as still going on, until a %s ends it and the next one starts over',
+  async (outcome) => {
+    fakeTheClock();
+    const { discussion, input, answer } = await discussWithMessageOnItsWay('Enter');
+    const status = discussion.getByRole('status');
+    const announcer = status.element();
+    await expect.element(status).toHaveTextContent(WAITING.atFirst);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.element(status).toHaveTextContent(WAITING.afterAWhile);
+
+    await answer(outcome);
+    await expect.element(status).toBeEmptyDOMElement();
+
+    const next = holdTheAnswer(() => HttpResponse.json(aReply({ message: 'At last' })));
+    await userEvent.fill(input, 'One more thing');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(status).toHaveTextContent(WAITING.atFirst);
+    expect(status.element()).toBe(announcer);
+
+    next.release();
+    await expect.element(discussion.getByText('At last')).toBeVisible();
   }
 );
 
