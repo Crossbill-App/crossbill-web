@@ -198,6 +198,7 @@ source_modules = [
     "src.infrastructure.ai.ai_model",
     "src.infrastructure.ai.ai_service",
     "src.infrastructure.ai.chapter_material_text",
+    "src.infrastructure.ai.citations",
     "src.infrastructure.ai.entry_text",
     "src.infrastructure.ai.own_content_text",
     "src.infrastructure.*.routers",

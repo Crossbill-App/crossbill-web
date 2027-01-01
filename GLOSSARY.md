@@ -436,6 +436,22 @@ is a _quiz_, an open _discussion_, or a _question discussion_ about one Chapter
 Digest question the user has answered.
 _Avoid_: session (bare — see Reading Session), chat, thread
 
+**Source**:
+A Highlight, a Note or a Chapter Digest that a search found in an AI Chat
+Session, and that the assistant's replies can cite. Its _source id_, such as
+`s3`, names it within that AI Chat Session only and is never given to another
+Source. It holds the text as the search found it.
+_Avoid_: reference, search result (once it is cited), footnote
+
+**Citation**:
+A reply's pointer to the Source a claim comes from. The assistant writes it as a
+_marker_, the source id in square brackets, and the user sees a small number
+that opens the Source. The numbers start from 1 in every reply. A marker that
+names no Source is removed. A citation proves that the Source exists, not that it
+supports the claim. Flashcard Suggestions, Note Suggestions and replies saved as
+Notes hold none.
+_Avoid_: reference, footnote, source link
+
 ### Background work
 
 **Job Batch**:

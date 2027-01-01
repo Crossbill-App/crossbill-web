@@ -53,6 +53,7 @@ from src.infrastructure.ai.ai_agents import (
     get_quiz_continuation_agent,
     get_quiz_start_agent,
 )
+from src.infrastructure.ai.citations import AIChatSessionSources, with_markers_defused
 
 logger = structlog.get_logger(__name__)
 
@@ -252,6 +253,7 @@ class AIService:
             chapters=self.chapter_repository,
             books=self.book_list_query,
             own_content=self.own_content_search_use_case,
+            sources=AIChatSessionSources.from_history(message_history or ()),
         )
         result = await self._run(
             agent.run(
@@ -262,8 +264,10 @@ class AIService:
             ),
             usage_context,
         )
+        text = result.output or ""
         return AIChatSessionReply(
-            text=result.output or "",
+            text=text,
+            sources=deps.sources.cited_in(text),
             flashcard_suggestions=[
                 _ai_chat_session_suggestion(f) for f in deps.flashcard_suggestions
             ],
@@ -313,10 +317,10 @@ class AIService:
                 "The reader wants to discuss their answer to a comprehension question about"
                 " this chapter.",
                 _chapter_section(chapter_content, chapter_id=chapter_id),
-                f"--- QUESTION ---\n{question.question}",
-                f"--- THE READER'S ANSWER ---\n{question.user_answer}",
+                f"--- QUESTION ---\n{with_markers_defused(question.question)}",
+                f"--- THE READER'S ANSWER ---\n{with_markers_defused(question.user_answer)}",
                 "--- REFERENCE ANSWER, GENERATED TOGETHER WITH THE QUESTION ---\n"
-                f"{question.answer}",
+                f"{with_markers_defused(question.answer)}",
             ]
         )
         return _seeded_history(prompt, assistant_opener)
@@ -354,7 +358,7 @@ def _ai_chat_session_agent(kind: AIChatSessionKind) -> ChatAgent:
 
 def _chapter_section(chapter_content: str, *, chapter_id: int) -> str:
     truncated = truncate_chapter_content(chapter_content, chapter_id=chapter_id)
-    return f"--- CHAPTER CONTENT ---\n{truncated}"
+    return f"--- CHAPTER CONTENT ---\n{with_markers_defused(truncated)}"
 
 
 def _seeded_history(prompt: str, assistant_opener: str) -> SerializedMessageHistory:

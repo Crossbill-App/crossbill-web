@@ -4,7 +4,7 @@ from typing import Annotated, Literal, TypeVar
 
 import structlog
 from pydantic import BaseModel, Field, StringConstraints
-from pydantic_ai import Agent, ModelRetry, RunContext, Tool
+from pydantic_ai import Agent, ModelRetry, RunContext, Tool, ToolReturn
 from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import CacheSetting, ModelSettings
 
@@ -31,7 +31,12 @@ from src.domain.reading.exceptions import ChapterNotFoundError
 from src.feature_flags import is_embeddings_enabled
 from src.infrastructure.ai.ai_model import get_ai_model
 from src.infrastructure.ai.chapter_material_text import chapter_material_text
-from src.infrastructure.ai.own_content_text import book_list_text, own_content_text
+from src.infrastructure.ai.citations import AIChatSessionSources, WithoutMarkers
+from src.infrastructure.ai.own_content_text import (
+    book_list_text,
+    own_content_sources,
+    own_content_text,
+)
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
 from src.infrastructure.notes.schemas.note_schemas import NoteTitle
 
@@ -337,6 +342,15 @@ SEARCHING THE READER'S OWN CONTENT:
   the reader.
 - If a search finds nothing or fails, say so and answer from what you have.
 - Say when an answer does not come from the reader's books or from what they wrote.
+
+CITING WHAT YOU FOUND:
+- Every result of a search starts with its id in square brackets, such as [s3]. After each
+  claim you take from a result, write its id in the same form. Write [s3][s4] for two results.
+- Use only ids that a search in this conversation gave you. Nothing else has one: cite neither
+  this chapter nor what read_chapter_material gives you.
+- The reader sees a number in place of the id, which opens the result. Do not mention ids in
+  any other way.
+- Write no ids in flashcards or notes.
 """
 
 
@@ -424,8 +438,8 @@ FLASHCARDS AND NOTES DURING THE QUIZ:
 
 
 class SavableFlashcardSuggestion(BaseModel):
-    question: FlashcardText
-    answer: FlashcardText
+    question: Annotated[FlashcardText, WithoutMarkers]
+    answer: Annotated[FlashcardText, WithoutMarkers]
     highlight_id: Annotated[
         int | None, Field(description="The highlight in the chapter the flashcard is made from")
     ] = None
@@ -444,9 +458,12 @@ class ChatRunDeps:
     chapters: ChapterRepositoryProtocol
     books: BookListQueryProtocol
     own_content: OwnContentSearchUseCase
+    sources: AIChatSessionSources
     own_content_searches: int = 0
     flashcard_suggestions: list[SavableFlashcardSuggestion] = field(default_factory=list)
     note_suggestions: list[AIChatSessionNoteSuggestion] = field(default_factory=list)
+    #: The reply the model was asked to correct, without the ids that name no source.
+    reply_being_corrected: str | None = None
 
 
 async def read_chapter_material(ctx: RunContext[ChatRunDeps]) -> str:
@@ -477,14 +494,17 @@ async def search_own_content(
         Literal["current_book", "library"] | Annotated[list[int], Field(min_length=1)],
         Field(description="Where to search: a list holds book ids from list_books"),
     ] = "current_book",
-) -> str:
+) -> str | ToolReturn:
     """Search the reader's highlights, notes and chapter digests by meaning."""
     deps = ctx.deps
     if deps.own_content_searches >= MAX_SEARCHES_PER_CHAT_MESSAGE:
         return "No searches left for this message. Answer from what you have."
+    current_book_id = await _current_book_id(deps)
     try:
         results = await deps.own_content.execute(
-            query_text=query, user_id=deps.user_id, book_ids=await _book_ids_in(scope, deps)
+            query_text=query,
+            user_id=deps.user_id,
+            book_ids=_book_ids_in(scope, current_book_id=current_book_id),
         )
     except UnknownBooksError as error:
         raise ModelRetry(
@@ -493,21 +513,24 @@ async def search_own_content(
         ) from error
     except EmbeddingClientError as error:
         logger.warning("own_content_search_failed", error=str(error))
-        answer = "The search failed. Tell the reader, and answer from what you have."
-    else:
-        answer = own_content_text(results)
+        deps.own_content_searches += 1
+        return "The search failed. Tell the reader, and answer from what you have."
     deps.own_content_searches += 1
-    return answer
+    sources = own_content_sources(results, current_book_id=current_book_id)
+    source_ids = deps.sources.add(sources)
+    return ToolReturn(
+        own_content_text(results, source_ids), metadata=deps.sources.stored(source_ids.values())
+    )
 
 
-async def _book_ids_in(
-    scope: Literal["current_book", "library"] | list[int], deps: ChatRunDeps
+def _book_ids_in(
+    scope: Literal["current_book", "library"] | list[int], *, current_book_id: int
 ) -> frozenset[int] | None:
     match scope:
         case "library":
             return None
         case "current_book":
-            return frozenset([await _current_book_id(deps)])
+            return frozenset([current_book_id])
         case book_ids:
             return frozenset(book_ids)
 
@@ -537,10 +560,11 @@ async def draft_flashcards(
 
 async def draft_note(
     ctx: RunContext[ChatRunDeps],
-    title: NoteTitle,
+    title: Annotated[NoteTitle, WithoutMarkers],
     body: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=1),
+        WithoutMarkers,
         Field(description="Markdown, without the title"),
     ],
     kind: NoteSuggestionKind,
@@ -624,20 +648,62 @@ def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None)
     return text
 
 
+#: For a reply that held nothing but markers of unknown sources.
+NOTHING_LEFT_OF_REPLY = "I could not find a source for an answer to that."
+
+
+def _check_markers(ctx: RunContext[ChatRunDeps], text: str | None) -> str | None:
+    """Have the model correct a reply that cites unknown sources once, if it can answer again."""
+    deps = ctx.deps
+    checked = deps.sources.check(text or "")
+    if checked.unknown_ids:
+        can_answer_again = (
+            not ctx.last_attempt and ctx.usage.requests < MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE
+        )
+        logger.warning(
+            "unknown_source_ids_cited",
+            source_ids=checked.unknown_ids,
+            correction_requested=can_answer_again,
+        )
+        deps.reply_being_corrected = (
+            checked.text or deps.reply_being_corrected or NOTHING_LEFT_OF_REPLY
+        )
+        if can_answer_again:
+            raise ModelRetry(
+                f"No search result has the id {', '.join(checked.unknown_ids)}. Write the whole"
+                " reply again, with only the ids that the searches gave you, or with none."
+            )
+    return checked.text or deps.reply_being_corrected
+
+
 def _build_chat_agent(
-    instructions: str, chat_tools: Sequence[ChatTools] = (), *, cache: CacheSetting = "5m"
+    instructions: str,
+    chat_tools: Sequence[ChatTools] = (),
+    *,
+    cache: CacheSetting = "5m",
+    cites_sources: bool = False,
 ) -> ChatAgent:
     """An agent that may leave its reply empty once it has made suggestions."""
+
+    def model_settings(ctx: RunContext[ChatRunDeps]) -> ModelSettings:
+        settings = ModelSettings(cache=cache)
+        if ctx.deps.reply_being_corrected is not None:
+            # A tool call could use up the requests, and a wrong marker must not fail the message.
+            settings["tool_choice"] = "none"
+        return settings
+
     agent: ChatAgent = Agent(
         get_ai_model(),
         deps_type=ChatRunDeps,
         output_type=str | None,
         instructions="".join([instructions, *(group.instructions for group in chat_tools)]),
         tools=[tool for group in chat_tools for tool in group.tools],
-        model_settings=ModelSettings(cache=cache),
+        model_settings=model_settings,
         # Leaves the request cap as the only limit on correcting a refused tool call.
         retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
     )
+    if cites_sources:
+        agent.output_validator(_check_markers)
     agent.output_validator(_require_text_or_suggestions)
     return agent
 
@@ -664,8 +730,10 @@ def get_quiz_continuation_agent() -> ChatAgent:
 
 
 def get_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, _discussion_tools())
+    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, _discussion_tools(), cites_sources=True)
 
 
 def get_question_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, _discussion_tools())
+    return _build_chat_agent(
+        QUESTION_DISCUSSION_INSTRUCTIONS, _discussion_tools(), cites_sources=True
+    )

@@ -6,12 +6,12 @@ import type {
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
 
 import { IconButtonWithTooltip } from '@/components/buttons/IconButtonWithTooltip.tsx';
 import { NoteAddIcon } from '@/theme/Icons.tsx';
-import { markdownStyles } from '@/theme/theme';
 
+import { type CitedSource, withoutCitations } from './citations.ts';
+import { CitedReply } from './CitedReply.tsx';
 import { ReplyFlashcardSuggestions } from './ReplyFlashcardSuggestions.tsx';
 import { ReplyNoteSuggestions } from './ReplyNoteSuggestions.tsx';
 import { useRevealNewest } from './useRevealNewest.ts';
@@ -24,6 +24,7 @@ interface UserMessage {
 interface AssistantMessage {
   role: 'assistant';
   content: string;
+  sources: CitedSource[];
   flashcardSuggestions: AIChatSessionFlashcardSuggestionItem[];
   noteSuggestions: AIChatSessionNoteSuggestionItem[];
 }
@@ -100,14 +101,12 @@ export const AIChatMessageList = ({
                   bgcolor: theme.customColors.backgrounds.subtle,
                 }}
               >
-                <Box sx={markdownStyles(theme)}>
-                  <ReactMarkdown>{msg.content}</ReactMarkdown>
-                </Box>
+                <CitedReply text={msg.content} sources={msg.sources} bookId={bookId} />
                 {onSaveNote && (
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
                     <IconButtonWithTooltip
                       label={t('structure.chapterDetail.aiChatSession.saveAsNote')}
-                      onClick={() => onSaveNote(msg.content)}
+                      onClick={() => onSaveNote(withoutCitations(msg.content, msg.sources))}
                       icon={<NoteAddIcon fontSize="small" />}
                     />
                   </Box>

@@ -1,9 +1,11 @@
 """AI Chat Session endpoints: chapter quizzes, open discussions and question discussions."""
 
+from dataclasses import asdict
 from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Depends, status
+from pydantic import TypeAdapter
 
 from src.application.learning.commands.discussion.start_discussion_session_use_case import (
     StartDiscussionSessionUseCase,
@@ -17,6 +19,7 @@ from src.application.learning.commands.quiz.start_quiz_session_use_case import (
 from src.application.learning.commands.send_ai_chat_session_message_use_case import (
     SendAIChatSessionMessageUseCase,
 )
+from src.application.learning.protocols.ai_chat_session_sources import CitedSource
 from src.domain.common.value_objects.ids import DigestQuestionId
 from src.domain.identity.entities.user import User
 from src.infrastructure.common.dependencies import require_ai_enabled
@@ -26,6 +29,7 @@ from src.infrastructure.identity.dependencies import get_current_user
 from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
     AIChatSessionFlashcardSuggestionItem,
     AIChatSessionNoteSuggestionItem,
+    CitedSourceItem,
     CreateAIChatSessionResponse,
     CreateQuestionDiscussionResponse,
     SendChatMessageRequest,
@@ -35,6 +39,8 @@ from src.infrastructure.learning.schemas.ai_chat_session_schemas import (
 logger = structlog.get_logger(__name__)
 
 router = APIRouter(tags=["ai-chat-sessions"])
+
+_cited_source_items: TypeAdapter[CitedSourceItem] = TypeAdapter(CitedSourceItem)
 
 
 @router.post(
@@ -146,6 +152,9 @@ async def send_ai_chat_session_message(
     highlight. A message that asks for notes gets Note Suggestions in the same
     way, each naming the highlights in the chapter it builds on.
 
+    When the assistant searched the user's content, the reply marks what it
+    took from a source with the source's id, and lists the sources it cites.
+
     \f
     Raises:
         AIChatSessionNotFoundError: If the user has no such AI Chat Session (answers 404)
@@ -153,6 +162,7 @@ async def send_ai_chat_session_message(
     reply = await use_case.send(ai_chat_session_id, body.message, current_user.id.value)
     return SendChatMessageResponse(
         message=reply.text,
+        sources=[_cited_source_item(cited) for cited in reply.sources],
         flashcard_suggestions=[
             AIChatSessionFlashcardSuggestionItem(
                 question=s.question,
@@ -171,3 +181,7 @@ async def send_ai_chat_session_message(
             for s in reply.note_suggestions
         ],
     )
+
+
+def _cited_source_item(cited: CitedSource) -> CitedSourceItem:
+    return _cited_source_items.validate_python({"id": cited.id, **asdict(cited.source)})

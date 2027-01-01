@@ -6,12 +6,18 @@
  */
 import type { AIChatSessionFlashcardSuggestionItem } from './aIChatSessionFlashcardSuggestionItem.ts';
 import type { AIChatSessionNoteSuggestionItem } from './aIChatSessionNoteSuggestionItem.ts';
+import type { CitedDigest } from './citedDigest.ts';
+import type { CitedHighlight } from './citedHighlight.ts';
+import type { CitedNote } from './citedNote.ts';
 
 /**
  * The assistant's reply, with the flashcards and notes it suggested when the user asked.
  */
 export interface SendChatMessageResponse {
+  /** Markdown, with a marker such as [s3] after what a source supports */
   message: string;
+  /** The sources the message cites, each once, in the order of first use */
+  sources: (CitedHighlight | CitedNote | CitedDigest)[];
   /** Not stored; empty unless the message asked for flashcards */
   flashcard_suggestions: AIChatSessionFlashcardSuggestionItem[];
   /** Not stored; empty unless the message asked for a note */

@@ -107,7 +107,19 @@
       },
       "error": "發生錯誤，AI 服務可能暫時無法使用。",
       "saveAsNote": "儲存為筆記",
-      "sendMessage": "傳送訊息"
+      "sendMessage": "傳送訊息",
+      "sources": {
+        "source": "來源 {{number}}",
+        "count_one": "{{count}} 個來源",
+        "count_other": "{{count}} 個來源",
+        "otherBook": "其他書籍：{{title}}",
+        "digest": "摘要",
+        "open": {
+          "highlight": "開啟標示",
+          "note": "開啟筆記",
+          "digest": "開啟章節"
+        }
+      }
     }
   }
 }

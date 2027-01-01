@@ -3650,7 +3650,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nA message that asks for flashcards also gets Flashcard Suggestions. They\nare not stored. One made from a highlight in the chapter names that\nhighlight. A message that asks for notes gets Note Suggestions in the same\nway, each naming the highlights in the chapter it builds on.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nA message that asks for flashcards also gets Flashcard Suggestions. They\nare not stored. One made from a highlight in the chapter names that\nhighlight. A message that asks for notes gets Note Suggestions in the same\nway, each naming the highlights in the chapter it builds on.\n\nWhen the assistant searched the user's content, the reply marks what it\ntook from a source with the source's id, and lists the sources it cites.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {
@@ -7264,6 +7264,144 @@
         ],
         "title": "ChapterWithHighlights",
         "description": "Schema for Chapter with its highlights."
+      },
+      "CitedDigest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "What a marker in the message names the source by, as in [s3]"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The start of the text when it is long"
+          },
+          "kind": {
+            "type": "string",
+            "const": "digest",
+            "title": "Kind"
+          },
+          "chapter_id": {
+            "type": "integer",
+            "title": "Chapter Id"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SourceBookRef"
+          },
+          "chapter_name": {
+            "type": "string",
+            "title": "Chapter Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "chapter_id",
+          "book",
+          "chapter_name"
+        ],
+        "title": "CitedDigest",
+        "description": "A chapter digest the message cites. It opens in the view of its chapter."
+      },
+      "CitedHighlight": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "What a marker in the message names the source by, as in [s3]"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The start of the text when it is long"
+          },
+          "kind": {
+            "type": "string",
+            "const": "highlight",
+            "title": "Kind"
+          },
+          "highlight_id": {
+            "type": "integer",
+            "title": "Highlight Id"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SourceBookRef"
+          },
+          "chapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "highlight_id",
+          "book",
+          "chapter_name"
+        ],
+        "title": "CitedHighlight",
+        "description": "A highlight the message cites."
+      },
+      "CitedNote": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "What a marker in the message names the source by, as in [s3]"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The start of the text when it is long"
+          },
+          "kind": {
+            "type": "string",
+            "const": "note",
+            "title": "Kind"
+          },
+          "note_id": {
+            "type": "integer",
+            "title": "Note Id"
+          },
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceBookRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI Chat Session's book if the note is linked to it; null without any book"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "note_id",
+          "book",
+          "title"
+        ],
+        "title": "CitedNote",
+        "description": "A note the message cites."
       },
       "CollectionResponse_BookWithHighlightCount_": {
         "properties": {
@@ -11604,7 +11742,34 @@
         "properties": {
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "Markdown, with a marker such as [s3] after what a source supports"
+          },
+          "sources": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CitedHighlight"
+                },
+                {
+                  "$ref": "#/components/schemas/CitedNote"
+                },
+                {
+                  "$ref": "#/components/schemas/CitedDigest"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "digest": "#/components/schemas/CitedDigest",
+                  "highlight": "#/components/schemas/CitedHighlight",
+                  "note": "#/components/schemas/CitedNote"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The sources the message cites, each once, in the order of first use"
           },
           "flashcard_suggestions": {
             "items": {
@@ -11626,6 +11791,7 @@
         "type": "object",
         "required": [
           "message",
+          "sources",
           "flashcard_suggestions",
           "note_suggestions"
         ],
@@ -11640,6 +11806,25 @@
         ],
         "title": "SortOrder",
         "description": "Which end of a sort comes first."
+      },
+      "SourceBookRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "SourceBookRef",
+        "description": "The book a source is opened in."
       },
       "StandardPageRange": {
         "properties": {

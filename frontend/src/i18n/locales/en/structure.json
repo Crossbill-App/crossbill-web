@@ -107,7 +107,19 @@
       },
       "error": "Something went wrong. The AI service may be temporarily unavailable.",
       "saveAsNote": "Save as note",
-      "sendMessage": "Send message"
+      "sendMessage": "Send message",
+      "sources": {
+        "source": "Source {{number}}",
+        "count_one": "{{count}} source",
+        "count_other": "{{count}} sources",
+        "otherBook": "Other book: {{title}}",
+        "digest": "Digest",
+        "open": {
+          "highlight": "Open highlight",
+          "note": "Open note",
+          "digest": "Open chapter"
+        }
+      }
     }
   }
 }

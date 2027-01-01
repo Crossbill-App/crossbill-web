@@ -198,3 +198,22 @@ async def send(client: AsyncClient, ai_chat_session_id: int, message: str) -> Re
     return await client.post(
         f"/api/v1/ai-chat-sessions/{ai_chat_session_id}/messages", json={"message": message}
     )
+
+
+def search(**arguments: object) -> ModelResponse:
+    return tool_call_response("search_own_content", **{"query": "gates", **arguments})
+
+
+async def reply_to(
+    client: AsyncClient,
+    ai_chat_session_id: int,
+    scripted_model: ScriptedModel,
+    *responses: ModelResponse,
+) -> dict[str, Any]:
+    """What the endpoint answers when one message gets these responses from the model."""
+    scripted_model.received_conversations.clear()
+    scripted_model.received_agent_infos.clear()
+    scripted_model.responses = list(responses)
+    response = await send(client, ai_chat_session_id, "What did I write about gates?")
+    assert response.status_code == 200, response.text
+    return response.json()

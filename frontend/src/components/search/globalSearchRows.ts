@@ -154,7 +154,7 @@ export const globalSearchRowDomId = (row: GlobalSearchRow) => `global-search-${r
  * either duplicating it or exporting it from a component file — the latter
  * trips `react-refresh/only-export-components`.
  */
-export const rowLinkProps = (row: GlobalSearchRow) => {
+export const rowLinkProps = (row: Pick<GlobalSearchRow, 'type' | 'bookId' | 'id'>) => {
   const params = { bookId: String(row.bookId) };
   switch (row.type) {
     case 'highlight':
