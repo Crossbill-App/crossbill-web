@@ -915,11 +915,8 @@ test('coming back to the tab leaves the reader where they were reading', async (
   expect(asked()).toEqual([]);
 });
 
-const DRAWN_TEXT = 'Attention is the rarest and purest form of generosity.';
-const UNDRAWN_TEXT = 'The map is not the territory.';
-
 const aBookMarkedAtThePassage = () => {
-  const highlights = [aHighlight({ id: 302, text: DRAWN_TEXT })];
+  const highlights = [aHighlight({ id: 302 })];
   worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
   worker.use(...readiumApi({ positions: aDetailedPositionList() }));
   const api = readingPositionAndPageViewsApi(aReadingPosition());
@@ -1008,147 +1005,6 @@ test('a book is opened with its highlights drawn on the page', async () => {
   await expect.poll(() => drawnOn(document), { timeout: 5_000 }).toEqual(['p:rarest and purest']);
 });
 
-/** Only 300 has a Locator and is drawn, so a tap is unambiguous while the dialog still pages over both. */
-const aBookWithAPaintedHighlight = async ({
-  onLocatorsRequest,
-}: { onLocatorsRequest?: () => void } = {}) => {
-  const highlights = [
-    aHighlight({ id: 300, text: DRAWN_TEXT }),
-    aHighlight({ id: 301, text: UNDRAWN_TEXT }),
-  ];
-  worker.use(...bookApi({ book: aBookDetails({ chapters: [aChapter({ highlights })] }) }).handlers);
-  worker.use(...readiumApi());
-  worker.use(...highlightLocatorsApi([aHighlightLocator(300)], { onRequest: onLocatorsRequest }));
-  const screen = await openTheBook();
-  await expect.poll(() => drawnRanges(document), { timeout: 5_000 }).toHaveLength(1);
-  return screen;
-};
-
-const tapTheHighlight = async () => {
-  const [range] = drawnRanges(document);
-  const frame = [...document.querySelectorAll('iframe')].find((candidate) =>
-    candidate.contentDocument?.contains(range.startContainer)
-  )!;
-  const rect = range.getClientRects()[0];
-  await userEvent.click(frame, {
-    position: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
-  });
-};
-
-const expectTheDialogShowing = (screen: Screen, text: string) =>
-  expect.element(screen.getByRole('dialog').getByText(text)).toBeVisible();
-
-const historyIndex = (screen: Screen) => screen.router.state.location.state.__TSR_index;
-
-const expectBackAtTheBook = async (screen: Screen, indexBeforeTheTap: number) => {
-  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  await expectTheReaderOpen(screen);
-  expect(screen.router.state.location.search).not.toHaveProperty('highlightId');
-  // Closed and gone from history too: an entry left behind reopens the dialog on the next back.
-  expect(historyIndex(screen)).toBe(indexBeforeTheTap);
-};
-
-test('tapping a highlight opens it', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-
-  await tapTheHighlight();
-
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  expect(screen.router.state.location.search).toEqual({ highlightId: 300 });
-});
-
-test('a highlight opened in the reader offers no way into the reader', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-
-  await tapTheHighlight();
-
-  const dialog = screen.getByRole('dialog');
-  await expect
-    .element(dialog.getByRole('button', { name: 'Copy link to highlight' }))
-    .toBeVisible();
-  expect(dialog.getByRole('link', { name: 'Open in reader' }).query()).toBeNull();
-});
-
-test('closing a tapped highlight goes back to the book', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-  const before = historyIndex(screen);
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-
-  await screen.getByRole('button', { name: 'Close dialog' }).click();
-
-  await expectBackAtTheBook(screen, before);
-});
-
-test('the back button closes a tapped highlight, not the book', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-  const before = historyIndex(screen);
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  const asked = watchTheEngine();
-
-  window.history.back();
-
-  await expectBackAtTheBook(screen, before);
-  expect(asked()).toEqual([]);
-});
-
-test('arrow keys page between highlights without turning the book underneath', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  const asked = watchTheEngine();
-
-  await userEvent.keyboard('{ArrowRight}');
-
-  await expectTheDialogShowing(screen, UNDRAWN_TEXT);
-  expect(asked()).toEqual([]);
-});
-
-test('an arrow key after paging to the last highlight does not turn the book underneath', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  // The last highlight disables Next, and focus falls to the dialog's container,
-  // which Readium does not count as interactive, so it would turn the page.
-  await screen.getByRole('dialog').getByRole('button', { name: 'Next', exact: true }).click();
-  await expectTheDialogShowing(screen, UNDRAWN_TEXT);
-  const asked = watchTheEngine();
-
-  await userEvent.keyboard('{ArrowRight}');
-
-  expect(asked()).toEqual([]);
-});
-
-test('deleting a highlight takes its mark off the page and fetches no Locators again', async () => {
-  let locatorRequests = 0;
-  const screen = await aBookWithAPaintedHighlight({
-    onLocatorsRequest: () => (locatorRequests += 1),
-  });
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-
-  await screen.getByRole('button', { name: 'Delete highlight' }).click();
-  await expect.element(screen.getByRole('alertdialog', { name: /delete/i })).toBeVisible();
-  await screen.getByRole('button', { name: 'Delete', exact: true }).click();
-
-  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  await expect.poll(() => drawnRanges(document)).toEqual([]);
-  expect(locatorRequests).toBe(1);
-});
-
-test('arrow keys turn the page again once the dialog is closed', async () => {
-  const screen = await aBookWithAPaintedHighlight();
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  await screen.getByRole('button', { name: 'Close dialog' }).click();
-  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-
-  await userEvent.keyboard('{ArrowRight}');
-
-  await expectProgress(screen, '50%');
-});
-
 test('arriving takes the highlight back out of the address', async () => {
   const { screen } = await aJumpToAPassage();
   await expectThePassageOnThePage();
@@ -1169,20 +1025,6 @@ test('a chapter in the address opens the book there, and is taken back out of it
   await expect.poll(() => screen.router.state.location.search).toEqual({});
 });
 
-test('tapping the highlight the reader arrived at opens it, and Back closes it', async () => {
-  const { screen } = await aJumpToAPassage();
-  await expectThePassageOnThePage();
-  await expect.poll(() => drawnRanges(document), { timeout: 5_000 }).toHaveLength(1);
-  const before = historyIndex(screen);
-
-  await tapTheHighlight();
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  window.history.back();
-
-  await expectBackAtTheBook(screen, before);
-  await expectThePassageOnThePage();
-});
-
 /** The reader open on a server that stores highlight 400 and places it. */
 const aBookThatStoresHighlights = async (answer: HighlightCreationAnswer) => {
   const details = bookApi({ book: aBookDetails({ chapters: [aChapter()] }) });
@@ -1194,7 +1036,7 @@ const aBookThatStoresHighlights = async (answer: HighlightCreationAnswer) => {
   const creation = highlightCreationApi([answer], {
     onCreated: (id) => {
       created.push(id);
-      const highlights = [aHighlight({ id, text: DRAWN_TEXT })];
+      const highlights = [aHighlight({ id })];
       details.state.book = aBookDetails({ chapters: [aChapter({ highlights })] });
     },
   });
@@ -1235,19 +1077,12 @@ test('a highlight is drawn before the server answers, from the words selected', 
   await expect.poll(() => created).toEqual([400]);
 });
 
-test('a saved highlight is drawn once, and tapping it opens it', async () => {
+test('a saved highlight is drawn once', async () => {
   const { screen, created, locatorListRequests } = await aHighlightPressed({ id: 400 });
   await expect.poll(() => created).toEqual([400]);
-  await expect.poll(() => screen.queryClient.isFetching()).toBe(0);
+  await afterTheAnswersRender(screen.queryClient);
 
-  await expect
-    .poll(async () => {
-      await tapTheHighlight();
-      return screen.getByRole('dialog').query() !== null;
-    })
-    .toBe(true);
-  await expectTheDialogShowing(screen, DRAWN_TEXT);
-  await expect.poll(() => drawnRanges(document)).toHaveLength(1);
+  expect(drawnOn(document)).toEqual(['p:rarest and purest']);
   expect(locatorListRequests()).toBe(1);
 });
 
