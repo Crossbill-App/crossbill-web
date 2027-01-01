@@ -440,7 +440,8 @@ _Avoid_: session (bare — see Reading Session), chat, thread
 A Highlight, a Note or a Chapter Digest that a search found in an AI Chat
 Session, and that the assistant's replies can cite. Its _source id_, such as
 `s3`, names it within that AI Chat Session only and is never given to another
-Source. It holds the text as the search found it.
+Source. It holds the text as the search found it. A Source that no reply cites
+is removed after the reply, and gets a new source id if a search finds it again.
 _Avoid_: reference, search result (once it is cited), footnote
 
 **Citation**:
