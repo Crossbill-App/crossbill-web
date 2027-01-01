@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from src.application.ai.ai_usage_context import AIUsageContext
+from src.application.learning.protocols.ai_chat_session_sources import CitedSource
 from src.application.learning.protocols.ai_flashcard_service import AIFlashcardSuggestion
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
@@ -34,6 +35,8 @@ class AIChatSessionReply:
     """The assistant's answer to one message, and the message history that now ends in it."""
 
     text: str
+    #: In the order the text first cites them.
+    sources: list[CitedSource]
     flashcard_suggestions: list[AIChatSessionFlashcardSuggestion]
     note_suggestions: list[AIChatSessionNoteSuggestion]
     message_history: SerializedMessageHistory

@@ -1,6 +1,9 @@
 import type {
   AIChatSessionFlashcardSuggestionItem,
   AIChatSessionNoteSuggestionItem,
+  CitedDigest,
+  CitedHighlight,
+  CitedNote,
   FlashcardCreateRequest,
   SendChatMessageResponse,
 } from '@/api/generated/model';
@@ -50,6 +53,7 @@ const text = ({ question, answer }: AIChatSessionFlashcardSuggestionItem) => ({ 
 
 const aReply = (overrides: Partial<SendChatMessageResponse> = {}): SendChatMessageResponse => ({
   message: 'Here you go',
+  sources: [],
   flashcard_suggestions: [],
   note_suggestions: [],
   ...overrides,
@@ -715,4 +719,131 @@ test('a discussion that fails to start offers to try again', async () => {
 
   await expect.element(discussion.getByRole('textbox')).toBeEnabled();
   await expect.element(discussion.getByRole('alert')).not.toBeInTheDocument();
+});
+
+const BOOK = { id: 1, title: 'The open field' };
+const HIGHLIGHT_SOURCE = {
+  id: 's7',
+  kind: 'highlight',
+  highlight_id: HIGHLIGHT.id,
+  book: BOOK,
+  chapter_name: 'On gates',
+  text: HIGHLIGHT.text,
+} satisfies CitedHighlight;
+const NOTE_SOURCE = {
+  id: 's2',
+  kind: 'note',
+  note_id: 40,
+  book: { id: 2, title: 'Salt and timber' },
+  title: 'Fences',
+  text: `A fence **keeps out**.\n\n${'Long. '.repeat(300)}`,
+} satisfies CitedNote;
+const DIGEST_SOURCE = {
+  id: 's3',
+  kind: 'digest',
+  chapter_id: 11,
+  book: BOOK,
+  chapter_name: 'On walls',
+  text: 'Walls stay shut.',
+} satisfies CitedDigest;
+const CITED = aReply({
+  message: 'Gates open [s7]. Fences do not [s2][s3], unlike gates [s7] here',
+  sources: [HIGHLIGHT_SOURCE, NOTE_SOURCE, DIGEST_SOURCE],
+});
+
+test('citations are numbered from 1 in every reply, in the order of first use', async () => {
+  const { discussion, send } = await discuss(
+    CITED,
+    aReply({ message: 'Walls![s3] again', sources: [DIGEST_SOURCE] })
+  );
+
+  await expect
+    .element(discussion.getByText('Gates open 1. Fences do not 23, unlike gates 1 here'))
+    .toBeVisible();
+
+  await send('Tell me more');
+
+  await expect.element(discussion.getByText('Walls!1 again')).toBeVisible();
+});
+
+test('a citation opens its source, which opens in a new tab', async () => {
+  const { screen, discussion } = await discuss(CITED);
+  const citation = discussion.getByRole('button', { name: 'Source 1' }).first();
+
+  await userEvent.click(citation);
+
+  const source = screen.getByRole('dialog', { name: 'Source 1' });
+  await expect.element(source.getByText('Your highlight')).toBeVisible();
+  await expect.element(source.getByText('On gates')).toBeVisible();
+  await expect.element(source.getByText(HIGHLIGHT.text)).toBeVisible();
+  expect(source.getByText(/^Other book/).elements()).toEqual([]);
+  const link = source.getByRole('link', { name: 'Open highlight' });
+  await expect.element(link).toHaveAttribute('href', '/book/1/highlights?highlightId=300');
+  await expect.element(link).toHaveAttribute('target', '_blank');
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(source).not.toBeInTheDocument();
+  await expect.element(discussion).toBeVisible();
+  await expect.element(citation).toHaveFocus();
+});
+
+test('the folded list of sources opens the same sources', async () => {
+  const { screen, discussion } = await discuss(CITED);
+  const toggle = discussion.getByRole('button', { name: '3 sources' });
+  await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(discussion.getByRole('button', { name: /Fences/ }).elements()).toEqual([]);
+
+  await userEvent.click(toggle);
+  await userEvent.click(discussion.getByRole('button', { name: /Your note Fences/ }));
+
+  const note = screen.getByRole('dialog', { name: 'Source 2' });
+  await expect.element(note.getByText('Other book: Salt and timber')).toBeVisible();
+  await expect.element(note.getByText('keeps out', { exact: true })).toBeVisible();
+  await expect
+    .element(note.getByRole('link', { name: 'Open note' }))
+    .toHaveAttribute('href', '/book/2/notes?noteId=40');
+  expect(note.element().getBoundingClientRect().height).toBeLessThan(400);
+
+  await userEvent.keyboard('{Escape}');
+  await userEvent.click(discussion.getByRole('button', { name: /AI summary On walls/ }));
+
+  await expect
+    .element(
+      screen.getByRole('dialog', { name: 'Source 3' }).getByRole('link', { name: 'Open chapter' })
+    )
+    .toHaveAttribute('href', '/book/1/structure?chapterId=11');
+});
+
+test('a phone shows a source in a sheet over the chat', async () => {
+  await atCompactViewport(async () => {
+    const { screen, discussion } = await discuss(CITED);
+
+    await userEvent.click(discussion.getByRole('button', { name: 'Source 1' }).first());
+
+    const sheet = screen.getByRole('dialog', { name: 'Source 1' });
+    await expect.element(sheet.getByRole('link', { name: 'Open highlight' })).toBeVisible();
+    await userEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    await expect.element(sheet).not.toBeInTheDocument();
+    await expect.element(discussion).toBeVisible();
+  });
+});
+
+test('a reply saved as a note has no citations', async () => {
+  const { screen, discussion } = await discuss(CITED);
+
+  await userEvent.click(discussion.getByRole('button', { name: 'Save as note' }).last());
+
+  await expect
+    .element(
+      screen.getByRole('dialog', { name: 'New note' }).getByRole('textbox', { name: /^Note/ })
+    )
+    .toHaveValue('Gates open. Fences do not, unlike gates here');
+});
+
+test('text that only looks like a marker stays as it is', async () => {
+  const { discussion } = await discuss(aReply({ message: 'Read rows[s1] first' }));
+
+  await expect.element(discussion.getByText('Read rows[s1] first')).toBeVisible();
+  expect(discussion.getByRole('button', { name: /source/i }).elements()).toEqual([]);
 });

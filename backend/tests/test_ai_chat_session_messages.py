@@ -221,6 +221,7 @@ async def test_flashcards_asked_for_come_with_the_reply_and_are_stored_only_when
     assert response.status_code == 200, response.text
     assert response.json() == {
         "message": "Here are two flashcards.",
+        "sources": [],
         "flashcard_suggestions": [
             {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None},
             {"question": "Why close it?", "answer": "To keep sheep.", "highlight_id": None},
@@ -282,6 +283,7 @@ async def test_flashcards_suggested_without_a_reply_text_are_kept(
 
     assert response.json() == {
         "message": "",
+        "sources": [],
         "flashcard_suggestions": [
             {"question": "What is a gate?", "answer": "A way in.", "highlight_id": None}
         ],
@@ -299,6 +301,7 @@ async def test_an_empty_reply_without_suggestions_is_asked_for_again(
 
     assert response.json() == {
         "message": "Gladly.",
+        "sources": [],
         "flashcard_suggestions": [],
         "note_suggestions": [],
     }
@@ -322,6 +325,7 @@ async def test_the_conversation_continues_after_flashcards_were_suggested(
 
     assert response.json() == {
         "message": "Gladly.",
+        "sources": [],
         "flashcard_suggestions": [],
         "note_suggestions": [],
     }
@@ -675,6 +679,7 @@ async def test_a_note_asked_for_comes_with_the_reply_and_is_stored_only_when_sav
     }
     assert response.json() == {
         "message": "Here is a note.",
+        "sources": [],
         "flashcard_suggestions": [],
         "note_suggestions": [suggestion],
     }

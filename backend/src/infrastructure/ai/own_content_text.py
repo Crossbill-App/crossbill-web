@@ -1,7 +1,15 @@
 """Writes out the user's Own Content and the list of their Books for the model."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
+from src.application.learning.protocols.ai_chat_session_sources import (
+    DigestSource,
+    HighlightSource,
+    NoteSource,
+    Source,
+    SourceBook,
+    SourceId,
+)
 from src.application.library.queries.book_list import BookWithCountsView, PaginatedBookList
 from src.application.semantic.content_type import ContentType
 from src.application.semantic.queries.own_content_search_use_case import OWN_CONTENT_LIMITS
@@ -11,7 +19,14 @@ from src.application.semantic.queries.ranked_content import (
     NoteSearchView,
     RankedContentGroupsView,
 )
-from src.infrastructure.ai.entry_text import highlight_entry, inline, nested, note_entry
+from src.infrastructure.ai.citations import SourceKey
+from src.infrastructure.ai.entry_text import (
+    cut,
+    highlight_entry,
+    inline,
+    nested,
+    note_entry,
+)
 
 _RESULTS_PREAMBLE = (
     "This is the reader's own content closest in meaning to the query, the closest first in"
@@ -26,7 +41,46 @@ NOTHING_FOUND = (
 )
 
 
-def own_content_text(results: RankedContentGroupsView) -> str:
+def own_content_sources(results: RankedContentGroupsView, *, current_book_id: int) -> list[Source]:
+    return [
+        *map(_highlight_source, results.highlights),
+        *(_note_source(note, current_book_id=current_book_id) for note in results.notes),
+        *map(_digest_source, results.digests),
+    ]
+
+
+def _highlight_source(highlight: HighlightSearchView) -> HighlightSource:
+    return HighlightSource(
+        highlight_id=highlight.id,
+        book=SourceBook(highlight.book_id, highlight.book_title),
+        chapter_name=highlight.chapter_name,
+        text=cut(highlight.text, mark="..."),
+    )
+
+
+def _note_source(note: NoteSearchView, *, current_book_id: int) -> NoteSource:
+    """The note, in the current Book if it is linked to it."""
+    books = sorted(note.books, key=lambda book: book.id != current_book_id)
+    return NoteSource(
+        note_id=note.id,
+        book=SourceBook(books[0].id, books[0].title) if books else None,
+        title=note.title,
+        text=cut(note.body, mark="..."),
+    )
+
+
+def _digest_source(digest: DigestSearchView) -> DigestSource:
+    return DigestSource(
+        chapter_id=digest.chapter_id,
+        book=SourceBook(digest.book_id, digest.book_title),
+        chapter_name=digest.chapter_name,
+        text=cut(_digest_text(digest), mark="..."),
+    )
+
+
+def own_content_text(
+    results: RankedContentGroupsView, source_ids: Mapping[SourceKey, SourceId]
+) -> str:
     if not (results.highlights or results.notes or results.digests):
         return NOTHING_FOUND
     return "\n\n".join(
@@ -34,17 +88,23 @@ def own_content_text(results: RankedContentGroupsView) -> str:
             _RESULTS_PREAMBLE,
             _group(
                 "THE READER'S HIGHLIGHTS",
-                [_highlight_entry(highlight) for highlight in results.highlights],
+                [
+                    _highlight_entry(source_ids["highlight", highlight.id], highlight)
+                    for highlight in results.highlights
+                ],
                 limit=OWN_CONTENT_LIMITS[ContentType.HIGHLIGHT],
             ),
             _group(
                 "THE READER'S NOTES",
-                [_note_entry(note) for note in results.notes],
+                [_note_entry(source_ids["note", note.id], note) for note in results.notes],
                 limit=OWN_CONTENT_LIMITS[ContentType.NOTE],
             ),
             _group(
                 "CHAPTER DIGESTS: AI SUMMARIES, NOT THE WORDS OF THE BOOK OR THE READER",
-                [_digest_entry(digest) for digest in results.digests],
+                [
+                    _digest_entry(source_ids["digest", digest.chapter_id], digest)
+                    for digest in results.digests
+                ],
                 limit=OWN_CONTENT_LIMITS[ContentType.DIGEST],
             ),
         ]
@@ -72,26 +132,34 @@ def _group(heading: str, entries: Sequence[str], *, limit: int) -> str:
     return "\n".join(lines)
 
 
-def _highlight_entry(highlight: HighlightSearchView) -> str:
+def _highlight_entry(source_id: SourceId, highlight: HighlightSearchView) -> str:
     chapters = [highlight.chapter_name] if highlight.chapter_name is not None else []
     place = _place(highlight.book_id, highlight.book_title, chapters)
-    return highlight_entry(f"Highlight in {place}", highlight.text, highlight.highlight_note)
+    return highlight_entry(
+        f"[{source_id}] Highlight in {place}", highlight.text, highlight.highlight_note
+    )
 
 
-def _note_entry(note: NoteSearchView) -> str:
+def _note_entry(source_id: SourceId, note: NoteSearchView) -> str:
     places = "; ".join(
         _place(book.id, book.title, [c.name for c in note.chapters if c.book_id == book.id])
         for book in note.books
     )
     return note_entry(
-        inline(note.title), note.kind, note.body, place=f" in {places}" if places else ""
+        f"[{source_id}] {inline(note.title)}",
+        note.kind,
+        note.body,
+        place=f" in {places}" if places else "",
     )
 
 
-def _digest_entry(digest: DigestSearchView) -> str:
+def _digest_entry(source_id: SourceId, digest: DigestSearchView) -> str:
     place = _place(digest.book_id, digest.book_title, [digest.chapter_name])
-    text = "\n".join([digest.summary, *(f"- {keypoint}" for keypoint in digest.keypoints)])
-    return f"- AI summary of {place}:\n{nested(text)}"
+    return f"- [{source_id}] AI summary of {place}:\n{nested(_digest_text(digest))}"
+
+
+def _digest_text(digest: DigestSearchView) -> str:
+    return "\n".join([digest.summary, *(f"- {keypoint}" for keypoint in digest.keypoints)])
 
 
 def _place(book_id: int, book_title: str, chapter_names: Collection[str]) -> str:

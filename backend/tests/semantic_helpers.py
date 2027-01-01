@@ -34,6 +34,10 @@ ENABLED_TARGETS = (
     "src.infrastructure.ai.ai_agents.is_embeddings_enabled",
 )
 
+#: Where FakeEmbeddingClient puts every query, and a place a little further away.
+CLOSE = [1.0, 0.0]
+LESS_CLOSE = [0.8, 0.6]
+
 EMBEDDING_JOB_FUNCTION = "generate_content_embeddings"
 
 #: The model an "embedded" fixture is embedded under, and the one the gate below

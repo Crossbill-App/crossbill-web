@@ -3,6 +3,7 @@
 from textwrap import indent
 
 from src.domain.notes.entities.note import NoteKind
+from src.infrastructure.ai.citations import with_markers_defused
 
 #: Of one passage, Highlight Note, note body, digest or question, so that none can fill a tool's answer.
 MAX_ENTRY_TEXT_CHARS = 1_000
@@ -22,11 +23,13 @@ def note_entry(title: str, kind: str | None, body: str, *, place: str = "") -> s
 
 def nested(text: str, *, depth: int = 1) -> str:
     """The text cut to size and indented, so that no line of it reads as a heading."""
+    return indent(with_markers_defused(cut(text, mark=" [cut]")), "  " * depth)
+
+
+def cut(text: str, *, mark: str) -> str:
     text = text.strip()
-    if len(text) > MAX_ENTRY_TEXT_CHARS:
-        text = f"{text[:MAX_ENTRY_TEXT_CHARS]} [cut]"
-    return indent(text, "  " * depth)
+    return text if len(text) <= MAX_ENTRY_TEXT_CHARS else f"{text[:MAX_ENTRY_TEXT_CHARS]}{mark}"
 
 
 def inline(text: str) -> str:
-    return " ".join(text.split())
+    return with_markers_defused(" ".join(text.split()))
