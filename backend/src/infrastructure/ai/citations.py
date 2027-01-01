@@ -2,12 +2,12 @@
 
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, Any, Literal
 
 from pydantic import BeforeValidator, Discriminator, TypeAdapter
 from pydantic_ai import ModelMessage
-from pydantic_ai.messages import TextPart, ToolReturnPart
+from pydantic_ai.messages import ModelRequest, TextPart, ToolReturnPart
 
 from src.application.learning.protocols.ai_chat_session_sources import (
     CitedSource,
@@ -21,9 +21,12 @@ from src.application.learning.protocols.ai_chat_session_sources import (
 _IDS = r"\s*s\d{1,9}(?:[,;\s]+s\d{1,9})*\s*"
 _MARKER = re.compile(rf"(?P<space>[ \t]*)\[(?P<ids>{_IDS})\]")
 _ID = re.compile(r"s\d+")
+#: One result: the line that starts with its id, and the indented or blank lines under it.
+_RESULT = re.compile(r"^- \[(?P<id>s\d+)\].*(?:\n+[^\S\n].*)*\n?", re.MULTILINE)
 
-_STORED_SOURCES: TypeAdapter[dict[SourceId, Source]] = TypeAdapter(
-    dict[SourceId, Annotated[Source, Discriminator("kind")]]
+#: A search result removed from the history leaves its id without a source, so that no other gets it.
+_STORED_SOURCES: TypeAdapter[dict[SourceId, Source | None]] = TypeAdapter(
+    dict[SourceId, Annotated[Source, Discriminator("kind")] | None]
 )
 
 SourceKey = tuple[Literal["highlight", "note", "digest"], int]
@@ -49,18 +52,17 @@ class AIChatSessionSources:
         self._highest_used = highest_used
 
     @classmethod
-    def from_history(cls, messages: Iterable[ModelMessage]) -> "AIChatSessionSources":
+    def from_history(cls, messages: Sequence[ModelMessage]) -> "AIChatSessionSources":
         found: dict[SourceId, Source] = {}
         # An id the model made up stays in its old replies, where a new Source must not match it.
-        made_up_or_cited: list[SourceId] = []
+        used = _cited_ids(messages)
         for message in messages:
             for part in message.parts:
                 if isinstance(part, ToolReturnPart) and part.metadata is not None:
-                    found |= _STORED_SOURCES.validate_python(part.metadata)
-                elif isinstance(part, TextPart):
-                    made_up_or_cited += _ids_in(part.content)
-        used = (int(id_[1:]) for id_ in (*found, *made_up_or_cited))
-        return cls(found, highest_used=max(used, default=0))
+                    stored = _STORED_SOURCES.validate_python(part.metadata)
+                    used |= stored.keys()
+                    found |= {id_: source for id_, source in stored.items() if source is not None}
+        return cls(found, highest_used=max((int(id_[1:]) for id_ in used), default=0))
 
     def add(self, sources: Iterable[Source]) -> dict[SourceKey, SourceId]:
         """The id of each source: the one it already has, or the next that was never used."""
@@ -101,6 +103,42 @@ class CheckedText:
 
     text: str
     unknown_ids: Sequence[SourceId]
+
+
+def without_uncited_results(messages: Sequence[ModelMessage]) -> list[ModelMessage]:
+    """The history with only the Sources that the model's own text cites."""
+    cited = _cited_ids(messages)
+    return [
+        replace(message, parts=[_with_only_cited(part, cited) for part in message.parts])
+        if isinstance(message, ModelRequest)
+        else message
+        for message in messages
+    ]
+
+
+def _with_only_cited[Part](part: Part, cited: set[SourceId]) -> Part | ToolReturnPart:
+    if not isinstance(part, ToolReturnPart) or part.metadata is None:
+        return part
+    stored = {id_: source if id_ in cited else None for id_, source in part.metadata.items()}
+    if stored == part.metadata:
+        return part
+    line = f"(Results removed because no reply cited them: {len(stored.keys() - cited)})"
+    if stored.keys().isdisjoint(cited):
+        return replace(part, content=line, metadata=stored)
+    kept = _RESULT.sub(
+        lambda result: result.group() if result["id"] in cited else "", str(part.content)
+    )
+    return replace(part, content=f"{kept.rstrip()}\n\n{line}", metadata=stored)
+
+
+def _cited_ids(messages: Iterable[ModelMessage]) -> set[SourceId]:
+    return {
+        id_
+        for message in messages
+        for part in message.parts
+        if isinstance(part, TextPart)
+        for id_ in _ids_in(part.content)
+    }
 
 
 def without_markers(text: str) -> str:

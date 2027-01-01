@@ -53,7 +53,11 @@ from src.infrastructure.ai.ai_agents import (
     get_quiz_continuation_agent,
     get_quiz_start_agent,
 )
-from src.infrastructure.ai.citations import AIChatSessionSources, with_markers_defused
+from src.infrastructure.ai.citations import (
+    AIChatSessionSources,
+    with_markers_defused,
+    without_uncited_results,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -272,7 +276,7 @@ class AIService:
                 _ai_chat_session_suggestion(f) for f in deps.flashcard_suggestions
             ],
             note_suggestions=deps.note_suggestions,
-            message_history=to_jsonable_python(result.all_messages()),
+            message_history=to_jsonable_python(without_uncited_results(result.all_messages())),
         )
 
     async def start_quiz(

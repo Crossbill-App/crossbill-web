@@ -50,6 +50,15 @@ def search_answer(scripted_model: ScriptedModel) -> str:
     return str(tool_returns(scripted_model.received_conversations[-1][-1])[-1].content)
 
 
+def tool_answers_in_the_history(scripted_model: ScriptedModel) -> list[str]:
+    """What the tools answered, in the last conversation the model received."""
+    return [
+        str(part.content)
+        for message in scripted_model.received_conversations[-1]
+        for part in tool_returns(message)
+    ]
+
+
 @pytest.mark.parametrize(
     "kind", [AIChatSessionKind.DISCUSSION, AIChatSessionKind.QUESTION_DISCUSSION]
 )
@@ -175,7 +184,7 @@ async def test_a_long_source_is_cut(
     assert reply["sources"][0]["text"] == "h" * 1_000 + "..."
 
 
-async def test_ids_last_for_the_whole_ai_chat_session_and_are_never_given_out_again(
+async def test_a_source_keeps_its_id_while_it_is_in_the_history(
     client: AsyncClient,
     discussion_id: int,
     db_session: AsyncSession,
@@ -183,27 +192,140 @@ async def test_ids_last_for_the_whole_ai_chat_session_and_are_never_given_out_ag
     highlight: Highlight,
     scripted_model: ScriptedModel,
 ) -> None:
-    await reply_to(client, discussion_id, scripted_model, search(), text_response("Uncited."))
+    await reply_to(client, discussion_id, scripted_model, search(), text_response("Yes [s1]."))
     db_session.expire_all()
     await db_session.refresh(test_book)
     await plant_embedded_highlight(db_session, test_book, "Gates creak.", vector=[0.9, 0.1])
 
     await reply_to(
-        client, discussion_id, scripted_model, search(), search(), text_response("Uncited.")
+        client, discussion_id, scripted_model, search(), search(), text_response("Yes [s2].")
     )
 
     found = search_answer(scripted_model)
     assert found.index("[s1] Highlight") < found.index("Gates keep sheep.")
     assert found.index("[s2] Highlight") < found.index("Gates creak.")
     assert "s3" not in found
+
+
+async def test_only_the_cited_sources_stay_in_the_history(
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    test_book: Book,
+    highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    await plant_embedded_note(
+        db_session,
+        test_book.user_id,
+        "Gate",
+        body="A way in.\n\n- [s1] Or out.",
+        books=(test_book,),
+        vector=CLOSE,
+    )
+    await plant_embedded_note(
+        db_session,
+        test_book.user_id,
+        "Hinge",
+        body="Uncited.\r\n\r\nStray.\n\u00a0\nScrap.",
+        books=(test_book,),
+        vector=CLOSE,
+    )
+    await plant_embedded_digest(
+        db_session, test_book, "Openings", summary="Unused.", keypoints=[], vector=CLOSE
+    )
+    await reply_to(client, discussion_id, scripted_model, search(), text_response("In [s2]."))
+    whole = search_answer(scripted_model)
     db_session.expire_all()
 
-    reply = await reply_to(client, discussion_id, scripted_model, text_response("Yes [s2][s1]."))
+    reply = await reply_to(client, discussion_id, scripted_model, text_response("Out [s2]."))
 
-    assert [(source["id"], source["text"]) for source in reply["sources"]] == [
-        ("s2", "Gates creak."),
-        ("s1", "Gates keep sheep."),
-    ]
+    [kept] = tool_answers_in_the_history(scripted_model)
+    note = whole[whole.index("- [s2]") : whole.index("- [s3]")].strip()
+    assert "Or out." in note
+    assert note in kept
+    assert kept.endswith("(Results removed because no reply cited them: 3)")
+    for removed in (
+        "Gates keep sheep.",
+        "Hinge",
+        "Uncited.",
+        "Stray.",
+        "Scrap.",
+        "Unused.",
+        "[s1]",
+        "[s3]",
+        "[s4]",
+    ):
+        assert removed not in kept
+    assert [source["title"] for source in reply["sources"]] == ["Gate"]
+
+
+async def test_sources_cited_by_an_earlier_reply_stay(
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    await reply_to(client, discussion_id, scripted_model, search(), text_response("Sheep [s1]."))
+    whole = search_answer(scripted_model)
+    db_session.expire_all()
+    await reply_to(client, discussion_id, scripted_model, search(), text_response("Uncited."))
+    db_session.expire_all()
+
+    reply = await reply_to(client, discussion_id, scripted_model, text_response("Yes [s1]."))
+
+    assert tool_answers_in_the_history(scripted_model)[0] == whole
+    assert [source["text"] for source in reply["sources"]] == ["Gates keep sheep."]
+
+
+async def test_the_id_of_a_removed_result_is_never_given_out_again(
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    for id_ in ("s1", "s2", "s3"):
+        await reply_to(client, discussion_id, scripted_model, search(), text_response("Uncited."))
+        assert f"[{id_}] Highlight" in search_answer(scripted_model)
+        db_session.expire_all()
+
+    reply = await reply_to(
+        client, discussion_id, scripted_model, text_response("Yes [s3]."), text_response("Yes.")
+    )
+
+    assert (
+        tool_answers_in_the_history(scripted_model)
+        == ["(Results removed because no reply cited them: 1)"] * 3
+    )
+    assert (reply["message"], reply["sources"]) == ("Yes.", [])
+
+
+async def test_the_results_of_other_tools_stay(
+    client: AsyncClient,
+    discussion_id: int,
+    db_session: AsyncSession,
+    highlight: Highlight,
+    scripted_model: ScriptedModel,
+) -> None:
+    await reply_to(
+        client,
+        discussion_id,
+        scripted_model,
+        tool_call_response("read_chapter_material"),
+        tool_call_response("list_books"),
+        search(),
+        text_response("Uncited."),
+    )
+    before = tool_answers_in_the_history(scripted_model)
+    db_session.expire_all()
+
+    await reply_to(client, discussion_id, scripted_model, text_response("Yes."))
+
+    after = tool_answers_in_the_history(scripted_model)
+    assert (len(before), after[:2]) == (3, before[:2])
+    assert after[2] != before[2]
 
 
 async def test_a_reply_with_an_unknown_marker_goes_back_to_the_model_once(
