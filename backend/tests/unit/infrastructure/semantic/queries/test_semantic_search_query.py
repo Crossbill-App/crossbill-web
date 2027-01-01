@@ -92,7 +92,9 @@ class TestNearest:
     ) -> None:
         await _seed_notes(db_session, {1: [1.0, 0.0], 2: [0.7, 0.7], 3: [0.0, 1.0]})
 
-        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
+        matches = await query.nearest(
+            embedding=[1.0, 0.0], user_id=USER_ID, book_ids=None, limit=10
+        )
 
         assert [match.content_id for match in matches] == [1, 2, 3]
         assert matches[0].score == pytest.approx(1.0)
@@ -103,7 +105,7 @@ class TestNearest:
     ) -> None:
         await _seed_notes(db_session, {1: [1.0, 0.0], 2: [0.9, 0.1], 3: [0.0, 1.0]})
 
-        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=2)
+        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_ids=None, limit=2)
 
         assert [match.content_id for match in matches] == [1, 2]
 
@@ -123,7 +125,9 @@ class TestNearest:
             user_id=OTHER_USER_ID,
         )
 
-        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=None, limit=10)
+        matches = await query.nearest(
+            embedding=[1.0, 0.0], user_id=USER_ID, book_ids=None, limit=10
+        )
 
         assert [match.content_id for match in matches] == [1]
 
@@ -145,7 +149,9 @@ class TestNearest:
             db_session, content_type=ContentType.NOTE, content_id=2, vector=[1.0, 0.0], book_id=20
         )
 
-        matches = await query.nearest(embedding=[1.0, 0.0], user_id=USER_ID, book_id=10, limit=10)
+        matches = await query.nearest(
+            embedding=[1.0, 0.0], user_id=USER_ID, book_ids=[10], limit=10
+        )
 
         assert [match.content_id for match in matches] == [1]
 
@@ -162,7 +168,7 @@ class TestNearest:
         matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
-            book_id=None,
+            book_ids=None,
             limit=10,
             exclude=(ContentType.HIGHLIGHT, 1),
         )
@@ -184,7 +190,7 @@ class TestNearest:
         matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
-            book_id=None,
+            book_ids=None,
             limit=10,
             content_type=ContentType.NOTE,
         )
@@ -229,7 +235,7 @@ class TestNearest:
         matches = await query.nearest(
             embedding=[1.0, 0.0],
             user_id=USER_ID,
-            book_id=wanted.id,
+            book_ids=[wanted.id],
             limit=10,
             content_type=ContentType.NOTE,
         )

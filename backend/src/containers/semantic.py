@@ -13,7 +13,7 @@ class SemanticContainer(containers.DeclarativeContainer):
     """Container for semantic-search use cases."""
 
     content_source = providers.Dependency()
-    embedding_client = providers.Dependency()
+    ranked_search = providers.Dependency()
     job_batch_repository = providers.Dependency()
     job_queue_service = providers.Dependency()
     book_repository = providers.Dependency()
@@ -31,9 +31,7 @@ class SemanticContainer(containers.DeclarativeContainer):
 
     global_search_use_case = providers.Factory(
         GlobalSearchUseCase,
-        query=semantic_search_query,
-        client=embedding_client,
-        hydration=search_hydration_query,
+        ranked_search=ranked_search,
         books=book_list_query,
     )
 

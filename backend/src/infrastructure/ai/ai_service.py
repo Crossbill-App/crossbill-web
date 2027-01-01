@@ -24,10 +24,13 @@ from src.application.learning.protocols.ai_flashcard_service import (
 )
 from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
 from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
+from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
+from src.application.library.queries.book_list import BookListQueryProtocol
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
     DigestResult,
 )
+from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
@@ -124,9 +127,15 @@ class AIService:
         self,
         usage_repository: AIUsageRepositoryProtocol,
         chapter_material: ChapterMaterialProtocol,
+        chapter_repository: ChapterRepositoryProtocol,
+        book_list_query: BookListQueryProtocol,
+        own_content_search_use_case: OwnContentSearchUseCase,
     ) -> None:
         self.usage_repository = usage_repository
         self.chapter_material = chapter_material
+        self.chapter_repository = chapter_repository
+        self.book_list_query = book_list_query
+        self.own_content_search_use_case = own_content_search_use_case
 
     async def _save_usage(
         self,
@@ -240,6 +249,9 @@ class AIService:
             chapter_id=chapter_id,
             user_id=user_id,
             chapter_material=self.chapter_material,
+            chapters=self.chapter_repository,
+            books=self.book_list_query,
+            own_content=self.own_content_search_use_case,
         )
         result = await self._run(
             agent.run(

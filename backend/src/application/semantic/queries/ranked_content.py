@@ -1,7 +1,7 @@
-"""Read model for the grouped response both ranked reads share.
+"""Read model for the grouped response every ranked read shares.
 
-Both reads that rank the index -- global search and /semantic/related -- hydrate
-through here.
+Every read that ranks the index -- global search, the assistant's search of Own
+Content and /semantic/related -- hydrates through here.
 These views read each source module's own display columns rather than the
 *embedding input*, which is text truncated at ``MAX_EMBEDDABLE_CHARS`` and
 lossily concatenated, and so cannot render a note's title as a title.
@@ -18,7 +18,7 @@ These are view DTOs, not domain entities: they exist to be rendered and must
 never be fed back into a command. See ``docs/adr/0001-read-models-and-query-services.md``.
 """
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime as dt
 from typing import Protocol
@@ -60,9 +60,18 @@ class HighlightSearchView:
     chapter_name: str | None
     chapter_number: int | None
     text: str
+    highlight_note: str | None
     datetime: dt
     cover_file: str | None
     cover_blurhash: str | None
+
+
+@dataclass(frozen=True)
+class ChapterRef:
+    """A chapter a note is linked to, as a search result names it."""
+
+    book_id: int
+    name: str
 
 
 @dataclass(frozen=True)
@@ -72,6 +81,7 @@ class NoteSearchView:
     score: float
     id: int
     books: tuple[BookRef, ...]
+    chapters: tuple[ChapterRef, ...]
     title: str
     body: str
     kind: str | None
@@ -138,7 +148,7 @@ class SearchHydrationQueryProtocol(Protocol):
     async def notes(
         self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Hydrate note matches together with the books each links to."""
+        """Hydrate note matches together with the books and chapters each links to."""
         ...
 
     async def digests(
@@ -155,7 +165,7 @@ async def hydrate_by_content_type(
 ) -> RankedContentGroupsView:
     """Hydrate an already-chosen page, one hydration query per content type.
 
-    Both ranked reads end here. ``/related`` calls it directly because it cannot
+    Every ranked read ends here. ``/related`` calls it directly because it cannot
     hydrate a type until every type has been ranked -- its per-book cap is gated
     on the whole neighbourhood, not on one group at a time.
     """
@@ -163,26 +173,4 @@ async def hydrate_by_content_type(
         highlights=await hydration.highlights(page[ContentType.HIGHLIGHT], user_id),
         notes=await hydration.notes(page[ContentType.NOTE], user_id),
         digests=await hydration.digests(page[ContentType.DIGEST], user_id),
-    )
-
-
-async def group_by_content_type(
-    scan: Callable[[ContentType], Awaitable[Sequence[SemanticSearchMatch]]],
-    hydration: SearchHydrationQueryProtocol,
-    user_id: int,
-) -> RankedContentGroupsView:
-    """Scan the index once per content type and hydrate each group on its own.
-
-    One scan per type rather than one combined scan: a book with thousands of
-    highlights would otherwise fill a single ranked page and the digests would
-    never appear.
-    """
-    return await hydrate_by_content_type(
-        {
-            ContentType.HIGHLIGHT: await scan(ContentType.HIGHLIGHT),
-            ContentType.NOTE: await scan(ContentType.NOTE),
-            ContentType.DIGEST: await scan(ContentType.DIGEST),
-        },
-        hydration,
-        user_id,
     )

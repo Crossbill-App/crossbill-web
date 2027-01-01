@@ -8,6 +8,7 @@ adapter reports ``1 - distance``. In practice text embeddings cluster well above
 zero, but nothing clamps the value, so do not treat it as a ``[0, 1]`` fraction.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -47,12 +48,15 @@ class SemanticSearchQueryProtocol(Protocol):
         *,
         embedding: list[float],
         user_id: int,
-        book_id: int | None,
+        book_ids: Collection[int] | None,
         limit: int,
         content_type: ContentType | None = None,
         exclude: tuple[ContentType, int] | None = None,
     ) -> list[SemanticSearchMatch]:
         """Rank the user's embeddings by similarity to ``embedding``, most similar first.
+
+        ``book_ids`` narrows the scan to content of any of those books; ``None``
+        scans the whole library.
 
         ``content_type`` narrows the scan to one type of content unit; ``None`` scans
         every type. The grouped search runs one scan per type so no type can

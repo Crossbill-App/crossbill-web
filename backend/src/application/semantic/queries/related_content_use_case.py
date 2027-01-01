@@ -49,7 +49,7 @@ class RelatedContentUseCase:
             return await self.query.nearest(
                 embedding=subject.vector,
                 user_id=user_id,
-                book_id=None,
+                book_ids=None,
                 limit=limit * CANDIDATE_FACTOR,
                 content_type=scanned_type,
                 exclude=exclude,

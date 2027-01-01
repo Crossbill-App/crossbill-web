@@ -176,7 +176,7 @@ class RootContainer(containers.DeclarativeContainer):
     semantic = providers.Container(
         SemanticContainer,
         content_source=shared.content_source,
-        embedding_client=shared.embedding_client,
+        ranked_search=shared.ranked_search,
         job_batch_repository=shared.job_batch_repository,
         job_queue_service=job_queue_service,
         book_repository=shared.book_repository,

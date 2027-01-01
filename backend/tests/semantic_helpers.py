@@ -20,17 +20,18 @@ from starlette import status
 
 from src.config import get_settings
 from src.containers import container
-from src.infrastructure.notes.orm.associations import note_books
+from src.infrastructure.notes.orm.associations import note_books, note_chapters
 from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
 from tests.conftest import create_test_chapter, create_test_highlight
 from tests.fakes import EnqueuedJob, FakeJobQueue
 
 #: Patch targets for the feature flag, one per module that imported the name:
-#: the semantic routers' gate decorator, and the search use case that skips its
-#: ranked half without a provider.
+#: the semantic routers' gate decorator, the search use case that skips its
+#: ranked half without a provider, and the agents that get no search tools.
 ENABLED_TARGETS = (
     "src.infrastructure.common.dependencies.is_embeddings_enabled",
     "src.application.semantic.queries.global_search_use_case.is_embeddings_enabled",
+    "src.infrastructure.ai.ai_agents.is_embeddings_enabled",
 )
 
 EMBEDDING_JOB_FUNCTION = "generate_content_embeddings"
@@ -137,6 +138,8 @@ async def plant_embedded_highlight(
     vector: list[float] | None = None,
     hashed_text: str | None = None,
     deleted: bool = False,
+    chapter: Chapter | None = None,
+    highlight_note: str | None = None,
 ) -> Highlight:
     """Create a highlight and its embedding — the shape most of these tests need."""
     highlight = await create_test_highlight(
@@ -146,7 +149,9 @@ async def plant_embedded_highlight(
         text=text,
         datetime_str=_HIGHLIGHT_DATETIME,
         deleted_at=datetime.now(UTC) if deleted else None,
+        chapter_id=chapter.id if chapter else None,
     )
+    highlight.highlight_note = highlight_note
     await embed_highlight(db, book, highlight, vector=vector, hashed_text=hashed_text)
     return highlight
 
@@ -159,9 +164,10 @@ async def plant_embedded_note(
     body: str = "",
     kind: str | None = None,
     books: tuple[Book, ...] = (),
+    chapters: tuple[Chapter, ...] = (),
     vector: list[float] | None = None,
 ) -> Note:
-    """Create a note, link it to books, and index it.
+    """Create a note, link it to books and chapters, and index it.
 
     ``book_id`` on the embedding follows the production rule: set only when the
     note links to exactly one book, because no single value is correct otherwise.
@@ -173,6 +179,8 @@ async def plant_embedded_note(
     await db.refresh(note)
     for linked in books:
         await db.execute(note_books.insert().values(note_id=note.id, book_id=linked.id))
+    for chapter in chapters:
+        await db.execute(note_chapters.insert().values(note_id=note.id, chapter_id=chapter.id))
     await db.commit()
 
     db.add(

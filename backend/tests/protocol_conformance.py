@@ -68,6 +68,8 @@ from src.application.reflection.protocols.book_reflection_repository import (
     BookReflectionRepositoryProtocol,
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
+from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
+from src.application.semantic.queries.ranked_search import RankedSearch
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
 from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
@@ -127,6 +129,8 @@ from src.infrastructure.reading.repositories.reading_session_store import Readin
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
+from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
+from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.infrastructure.tagging.repositories import TagStore
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_opener import (
     CrossbillLocationReadiumBookOpener,
@@ -201,7 +205,18 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
     """``AIService`` implements six protocols and is wired through none of them."""
     _usage: AIUsageRepositoryProtocol = AIUsageRepository(db=db)
     service = AIService(
-        usage_repository=AIUsageRepository(db=db), chapter_material=SqlChapterMaterial(db=db)
+        usage_repository=AIUsageRepository(db=db),
+        chapter_material=SqlChapterMaterial(db=db),
+        chapter_repository=ChapterRepository(db=db),
+        book_list_query=BookListQuery(db=db),
+        own_content_search_use_case=OwnContentSearchUseCase(
+            ranked_search=RankedSearch(
+                query=SemanticSearchQuery(db=db),
+                client=FakeEmbeddingClient(),
+                hydration=SearchHydrationQuery(db=db),
+            ),
+            books=BookListQuery(db=db),
+        ),
     )
     _digest: AIDigestServiceProtocol = service
     _quiz: AIQuizServiceProtocol = service

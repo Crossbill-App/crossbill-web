@@ -115,6 +115,11 @@ class BookListQuery:
         )
         return PaginatedBookList(books=await self._fetch(stmt), total=total)
 
+    async def list_ids(self, user_id: UserId) -> frozenset[int]:
+        """Return the ids of all the user's books."""
+        ids = await self.db.scalars(select(BookORM.id).where(BookORM.user_id == user_id.value))
+        return frozenset(ids)
+
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:
         """Return the books last viewed or synced, most recent first."""
         stmt = (

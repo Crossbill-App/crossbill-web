@@ -2,18 +2,11 @@
 
 from src.application.library.queries.book_list import BookListCriteria, BookListQueryProtocol
 from src.application.semantic.content_type import ContentType
-from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.semantic.queries.ranked_content import (
     BookSearchView,
     GlobalSearchResultsView,
-    SearchHydrationQueryProtocol,
-    group_by_content_type,
 )
-from src.application.semantic.queries.ranking import SEARCH_SCORE_FLOOR, above_floor
-from src.application.semantic.queries.semantic_search import (
-    SemanticSearchMatch,
-    SemanticSearchQueryProtocol,
-)
+from src.application.semantic.queries.ranked_search import RankedSearch
 from src.domain.common.value_objects.ids import UserId
 from src.feature_flags import is_embeddings_enabled
 
@@ -26,14 +19,10 @@ class GlobalSearchUseCase:
 
     def __init__(
         self,
-        query: SemanticSearchQueryProtocol,
-        client: EmbeddingClientProtocol,
-        hydration: SearchHydrationQueryProtocol,
+        ranked_search: RankedSearch,
         books: BookListQueryProtocol,
     ) -> None:
-        self.query = query
-        self.client = client
-        self.hydration = hydration
+        self.ranked_search = ranked_search
         self.books = books
 
     async def execute(
@@ -52,20 +41,12 @@ class GlobalSearchUseCase:
         if not is_embeddings_enabled():
             return GlobalSearchResultsView(highlights=(), notes=(), digests=(), books=books)
 
-        vectors = await self.client.embed([query_text])
-        embedding = vectors[0]
-
-        async def scan(content_type: ContentType) -> list[SemanticSearchMatch]:
-            matches = await self.query.nearest(
-                embedding=embedding,
-                user_id=user_id,
-                book_id=book_id,
-                limit=limit,
-                content_type=content_type,
-            )
-            return above_floor(matches, SEARCH_SCORE_FLOOR)
-
-        ranked = await group_by_content_type(scan, self.hydration, user_id)
+        ranked = await self.ranked_search.search(
+            query_text=query_text,
+            user_id=user_id,
+            book_ids=None if book_id is None else [book_id],
+            limits=dict.fromkeys(ContentType, limit),
+        )
         return GlobalSearchResultsView(
             highlights=ranked.highlights,
             notes=ranked.notes,

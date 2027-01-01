@@ -2,7 +2,10 @@
 
 import httpx
 
-from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
+from src.application.semantic.protocols.embedding_client import (
+    EmbeddingClientError,
+    EmbeddingClientProtocol,
+)
 from src.config import Settings
 from src.infrastructure.semantic.dimensions import EMBEDDING_DIMENSIONS
 
@@ -18,10 +21,6 @@ from src.infrastructure.semantic.dimensions import EMBEDDING_DIMENSIONS
 _MAX_INPUTS_PER_REQUEST = 96
 _DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 _REQUEST_TIMEOUT_SECONDS = 60.0
-
-
-class EmbeddingClientError(RuntimeError):
-    """Raised when the embeddings endpoint returns an unusable response."""
 
 
 class OpenAIEmbeddingClient(EmbeddingClientProtocol):
@@ -61,14 +60,28 @@ class OpenAIEmbeddingClient(EmbeddingClientProtocol):
         ) as client:
             for start in range(0, len(texts), _MAX_INPUTS_PER_REQUEST):
                 chunk = texts[start : start + _MAX_INPUTS_PER_REQUEST]
-                response = await client.post(
-                    f"{self._base_url}/embeddings",
-                    headers=headers,
-                    json={"model": self._model_name, "input": chunk},
-                )
-                response.raise_for_status()
-                vectors.extend(self._parse(response.json(), expected=len(chunk)))
+                payload = await self._request(client, headers, chunk)
+                vectors.extend(self._parse(payload, expected=len(chunk)))
         return vectors
+
+    async def _request(
+        self, client: httpx.AsyncClient, headers: dict[str, str], texts: list[str]
+    ) -> object:
+        try:
+            response = await client.post(
+                f"{self._base_url}/embeddings",
+                headers=headers,
+                json={"model": self._model_name, "input": texts},
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            msg = f"embeddings request failed: {error!r}"
+            raise EmbeddingClientError(msg) from error
+        try:
+            return response.json()
+        except ValueError as error:
+            msg = "embeddings response was not JSON"
+            raise EmbeddingClientError(msg) from error
 
     def _parse(self, payload: object, *, expected: int) -> list[list[float]]:
         if not isinstance(payload, dict):
@@ -88,7 +101,11 @@ class OpenAIEmbeddingClient(EmbeddingClientProtocol):
             if len(embedding) != self._dimensions:
                 msg = f"embedding had {len(embedding)} dimensions, expected {self._dimensions}"
                 raise EmbeddingClientError(msg)
-            vectors.append([float(value) for value in embedding])
+            try:
+                vectors.append([float(value) for value in embedding])
+            except (TypeError, ValueError) as error:
+                msg = "embedding held a value that is not a number"
+                raise EmbeddingClientError(msg) from error
         return vectors
 
 

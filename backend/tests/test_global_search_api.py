@@ -1,17 +1,14 @@
 """Tests for the GET /search and GET /semantic/related read endpoints."""
 
-from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from src.application.semantic.content_type import ContentType
-from src.containers import container
+from src.application.semantic.queries.ranked_search import MAX_QUERY_LENGTH
 from src.infrastructure.semantic.routers.limits import MAX_SEARCH_ITEMS_PER_TYPE
-from src.infrastructure.semantic.routers.search import MAX_QUERY_LENGTH
 from src.models import Book, Chapter, Highlight, User
 from tests.conftest import book_row, chapter_row, create_test_book, create_test_highlight
 from tests.fakes import FakeEmbeddingClient
@@ -30,27 +27,14 @@ from tests.semantic_helpers import (
 )
 
 
-@pytest.fixture
-async def override_embedding_client() -> AsyncGenerator[FakeEmbeddingClient, None]:
-    """Stub the embedding client so search embeds the query without a network call."""
-    fake = FakeEmbeddingClient()
-    container.shared.embedding_client.override(fake)
-    yield fake
-    container.shared.embedding_client.reset_override()
-
-
 class TestContentTypeCoverage:
-    def test_every_content_type_has_a_scan_and_a_response_group(self) -> None:
-        """Guards the link between ``ContentType`` and ``GlobalSearchUseCase``.
+    def test_every_content_type_has_a_response_group(self) -> None:
+        """Guards the link between ``ContentType`` and the grouped response.
 
-        ``GlobalSearchUseCase.execute`` hardcodes ``HIGHLIGHT``/``NOTE``/
-        ``DIGEST`` rather than iterating ``ContentType`` -- the right call, since
-        the response has three named fields -- but that decouples the enum from
-        the scan. ``ContentSource`` *does* iterate ``ContentType`` for the
-        backfill, so a fourth member would get embedded while ``/search`` quietly
-        never scanned it. This test is what would fail to say so; adding a
-        member means adding both a scan and a field to
-        ``GlobalSearchUseCase.execute`` and ``RankedContentGroupsView``.
+        ``RankedContentGroupsView`` names its three groups, while ``ContentSource``
+        iterates ``ContentType`` for the backfill: a fourth member would get
+        embedded and never be answered. Adding a member means adding a field to
+        the view and its hydration in ``hydrate_by_content_type``.
         """
         assert set(ContentType) == {ContentType.HIGHLIGHT, ContentType.NOTE, ContentType.DIGEST}
 

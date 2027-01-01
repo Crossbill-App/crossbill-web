@@ -95,6 +95,10 @@ class BookListQueryProtocol(Protocol):
         """Return a page of the user's books that meet the criteria, plus the total."""
         ...
 
+    async def list_ids(self, user_id: UserId) -> frozenset[int]:
+        """Return the ids of all the user's books."""
+        ...
+
     async def list_recent(self, user_id: UserId, limit: int) -> tuple[BookWithCountsView, ...]:
         """Return the books last opened or synced, most recent of the two first."""
         ...

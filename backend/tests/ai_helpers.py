@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
+from httpx import AsyncClient, Response
 from pydantic_ai import ModelMessage, RequestUsage, UsageLimits
 from pydantic_ai.messages import (
     ModelRequest,
@@ -19,7 +20,9 @@ from pydantic_ai.profiles import ModelProfile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.models import AIChatSession as AIChatSessionModel
+from src.models import Chapter
 
 FAKE_MODEL_NAME = "fake-model"
 SCRIPTED_INPUT_TOKENS = 10
@@ -177,3 +180,21 @@ async def seeded_history(db_session: AsyncSession, ai_chat_session_id: int) -> s
 async def stored_kind(db_session: AsyncSession, ai_chat_session_id: int) -> str:
     """The kind the endpoint stored, as the database holds it."""
     return (await _stored(db_session, ai_chat_session_id)).session_type
+
+
+async def stored_ai_chat_session(
+    db_session: AsyncSession, chapter: Chapter, kind: AIChatSessionKind, user_id: int
+) -> AIChatSessionModel:
+    ai_chat_session = AIChatSessionModel(
+        user_id=user_id, chapter_id=chapter.id, session_type=kind.value, message_history=[]
+    )
+    db_session.add(ai_chat_session)
+    await db_session.commit()
+    await db_session.refresh(ai_chat_session)
+    return ai_chat_session
+
+
+async def send(client: AsyncClient, ai_chat_session_id: int, message: str) -> Response:
+    return await client.post(
+        f"/api/v1/ai-chat-sessions/{ai_chat_session_id}/messages", json={"message": message}
+    )

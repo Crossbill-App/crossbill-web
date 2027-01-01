@@ -1,7 +1,8 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Annotated, TypeVar
+from typing import Annotated, Literal, TypeVar
 
+import structlog
 from pydantic import BaseModel, Field, StringConstraints
 from pydantic_ai import Agent, ModelRetry, RunContext, Tool
 from pydantic_ai.output import OutputSpec
@@ -12,16 +13,37 @@ from src.application.learning.protocols.ai_chat_session_service import (
     NoteSuggestionKind,
 )
 from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
+from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
+from src.application.library.queries.book_list import (
+    BookListCriteria,
+    BookListQueryProtocol,
+    BookSort,
+    SortOrder,
+)
+from src.application.semantic.protocols.embedding_client import EmbeddingClientError
+from src.application.semantic.queries.own_content_search_use_case import (
+    OwnContentSearchUseCase,
+    UnknownBooksError,
+)
+from src.application.semantic.queries.ranked_search import MAX_QUERY_LENGTH
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
+from src.domain.reading.exceptions import ChapterNotFoundError
+from src.feature_flags import is_embeddings_enabled
 from src.infrastructure.ai.ai_model import get_ai_model
 from src.infrastructure.ai.chapter_material_text import chapter_material_text
+from src.infrastructure.ai.own_content_text import book_list_text, own_content_text
 from src.infrastructure.learning.schemas.flashcard_schemas import FlashcardText
 from src.infrastructure.notes.schemas.note_schemas import NoteTitle
+
+logger = structlog.get_logger(__name__)
 
 OutputT = TypeVar("OutputT")
 
 #: Each round of tool calls costs one request, and so does the reply after the last round.
-MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 6
+MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE = 8
+#: Of each search tool.
+MAX_SEARCHES_PER_CHAT_MESSAGE = 3
+MAX_LISTED_BOOKS = 500
 
 
 def _build_agent(
@@ -298,6 +320,26 @@ THE READER'S OWN MATERIAL:
 """
 
 
+OWN_CONTENT_INSTRUCTIONS = f"""
+SEARCHING THE READER'S OWN CONTENT:
+- search_own_content finds the reader's highlights, notes and chapter digests by meaning. Call
+  it when the reader asks about something they marked or wrote outside this chapter, or when
+  the answer may lie in another chapter. For their material in this chapter, call
+  read_chapter_material instead.
+- Search the current book unless the reader asks about another book, several books or their
+  whole library.
+- To search another book, call list_books and take its id from there. If one book clearly
+  matches what the reader said, search it and name it in your reply. If several could match,
+  ask which one they mean. If none does, say so. If the list was cut, say that the book may be
+  among those left out.
+- You have {MAX_SEARCHES_PER_CHAT_MESSAGE} searches for each message of the reader.
+- A chapter digest is a summary an AI wrote. Do not present it as the words of the book or of
+  the reader.
+- If a search finds nothing or fails, say so and answer from what you have.
+- Say when an answer does not come from the reader's books or from what they wrote.
+"""
+
+
 FLASHCARD_TOOL_INSTRUCTIONS = f"""
 FLASHCARDS:
 - Call draft_flashcards only when the reader asks for flashcards.
@@ -399,6 +441,10 @@ class ChatRunDeps:
     chapter_id: ChapterId
     user_id: UserId
     chapter_material: ChapterMaterialProtocol
+    chapters: ChapterRepositoryProtocol
+    books: BookListQueryProtocol
+    own_content: OwnContentSearchUseCase
+    own_content_searches: int = 0
     flashcard_suggestions: list[SavableFlashcardSuggestion] = field(default_factory=list)
     note_suggestions: list[AIChatSessionNoteSuggestion] = field(default_factory=list)
 
@@ -407,6 +453,74 @@ async def read_chapter_material(ctx: RunContext[ChatRunDeps]) -> str:
     """Read the reader's highlights, notes and flashcard questions in this chapter as of now."""
     material = await ctx.deps.chapter_material.find(ctx.deps.chapter_id, ctx.deps.user_id)
     return chapter_material_text(material)
+
+
+async def list_books(ctx: RunContext[ChatRunDeps]) -> str:
+    """List the reader's books with the ids that search_own_content takes."""
+    page = await ctx.deps.books.list_books(
+        ctx.deps.user_id,
+        offset=0,
+        limit=MAX_LISTED_BOOKS,
+        criteria=BookListCriteria(sort=BookSort.RECENT_ACTIVITY, order=SortOrder.DESC),
+    )
+    return book_list_text(page, current_book_id=await _current_book_id(ctx.deps))
+
+
+async def search_own_content(
+    ctx: RunContext[ChatRunDeps],
+    query: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_LENGTH),
+        Field(description="What to look for, in a few words or a sentence"),
+    ],
+    scope: Annotated[
+        Literal["current_book", "library"] | Annotated[list[int], Field(min_length=1)],
+        Field(description="Where to search: a list holds book ids from list_books"),
+    ] = "current_book",
+) -> str:
+    """Search the reader's highlights, notes and chapter digests by meaning."""
+    deps = ctx.deps
+    if deps.own_content_searches >= MAX_SEARCHES_PER_CHAT_MESSAGE:
+        return "No searches left for this message. Answer from what you have."
+    try:
+        results = await deps.own_content.execute(
+            query_text=query, user_id=deps.user_id, book_ids=await _book_ids_in(scope, deps)
+        )
+    except UnknownBooksError as error:
+        raise ModelRetry(
+            f"Not the id of one of the reader's books: {_joined(error.book_ids)}."
+            " Take ids from list_books."
+        ) from error
+    except EmbeddingClientError as error:
+        logger.warning("own_content_search_failed", error=str(error))
+        answer = "The search failed. Tell the reader, and answer from what you have."
+    else:
+        answer = own_content_text(results)
+    deps.own_content_searches += 1
+    return answer
+
+
+async def _book_ids_in(
+    scope: Literal["current_book", "library"] | list[int], deps: ChatRunDeps
+) -> frozenset[int] | None:
+    match scope:
+        case "library":
+            return None
+        case "current_book":
+            return frozenset([await _current_book_id(deps)])
+        case book_ids:
+            return frozenset(book_ids)
+
+
+async def _current_book_id(deps: ChatRunDeps) -> int:
+    chapter = await deps.chapters.find_by_id(deps.chapter_id, deps.user_id)
+    if chapter is None:
+        raise ChapterNotFoundError(deps.chapter_id.value)
+    return chapter.book_id.value
+
+
+def _joined(ids: Iterable[int]) -> str:
+    return ", ".join(map(str, sorted(ids)))
 
 
 async def draft_flashcards(
@@ -454,13 +568,13 @@ async def _require_highlights_in_chapter(deps: ChatRunDeps, highlight_ids: Seque
     unknown = set(highlight_ids) - {highlight_id.value for highlight_id in in_chapter}
     if unknown:
         raise ModelRetry(
-            f"Not the id of a highlight in this chapter: {', '.join(map(str, sorted(unknown)))}."
+            f"Not the id of a highlight in this chapter: {_joined(unknown)}."
             " Take ids from read_chapter_material, or leave them out."
         )
 
 
 @dataclass(frozen=True)
-class ChapterTools:
+class ChatTools:
     """Tools and the instructions on using them, which an agent gets together or not at all.
 
     Not a ``FunctionToolset``: the providers get its instructions apart from the agent's, for
@@ -471,11 +585,8 @@ class ChapterTools:
     tools: Sequence[Tool[ChatRunDeps]]
 
 
-NO_TOOLS = ChapterTools(instructions="", tools=())
-
-
-def _chapter_tools(drafting_instructions: str) -> ChapterTools:
-    return ChapterTools(
+def _chapter_tools(drafting_instructions: str) -> ChatTools:
+    return ChatTools(
         instructions=(
             f"{CHAPTER_MATERIAL_INSTRUCTIONS}{NOTE_TOOL_INSTRUCTIONS}"
             f"{FLASHCARD_TOOL_INSTRUCTIONS}{drafting_instructions}"
@@ -489,6 +600,21 @@ def _chapter_tools(drafting_instructions: str) -> ChapterTools:
     )
 
 
+def _discussion_tools() -> list[ChatTools]:
+    tools = [_chapter_tools(DISCUSSION_DRAFTING_INSTRUCTIONS)]
+    if is_embeddings_enabled():
+        tools.append(
+            ChatTools(
+                instructions=OWN_CONTENT_INSTRUCTIONS,
+                tools=[
+                    Tool(list_books, sequential=True),
+                    Tool(search_own_content, sequential=True),
+                ],
+            )
+        )
+    return tools
+
+
 ChatAgent = Agent[ChatRunDeps, str | None]
 
 
@@ -499,15 +625,15 @@ def _require_text_or_suggestions(ctx: RunContext[ChatRunDeps], text: str | None)
 
 
 def _build_chat_agent(
-    instructions: str, chapter_tools: ChapterTools = NO_TOOLS, *, cache: CacheSetting = "5m"
+    instructions: str, chat_tools: Sequence[ChatTools] = (), *, cache: CacheSetting = "5m"
 ) -> ChatAgent:
     """An agent that may leave its reply empty once it has made suggestions."""
     agent: ChatAgent = Agent(
         get_ai_model(),
         deps_type=ChatRunDeps,
         output_type=str | None,
-        instructions=f"{instructions}{chapter_tools.instructions}",
-        tools=chapter_tools.tools,
+        instructions="".join([instructions, *(group.instructions for group in chat_tools)]),
+        tools=[tool for group in chat_tools for tool in group.tools],
         model_settings=ModelSettings(cache=cache),
         # Leaves the request cap as the only limit on correcting a refused tool call.
         retries={"tools": MAX_MODEL_REQUESTS_PER_CHAT_MESSAGE},
@@ -534,16 +660,12 @@ def get_quiz_start_agent() -> ChatAgent:
 
 
 def get_quiz_continuation_agent() -> ChatAgent:
-    return _build_chat_agent(QUIZ_INSTRUCTIONS, _chapter_tools(QUIZ_DRAFTING_INSTRUCTIONS))
+    return _build_chat_agent(QUIZ_INSTRUCTIONS, [_chapter_tools(QUIZ_DRAFTING_INSTRUCTIONS)])
 
 
 def get_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(
-        DISCUSSION_INSTRUCTIONS, _chapter_tools(DISCUSSION_DRAFTING_INSTRUCTIONS)
-    )
+    return _build_chat_agent(DISCUSSION_INSTRUCTIONS, _discussion_tools())
 
 
 def get_question_discussion_agent() -> ChatAgent:
-    return _build_chat_agent(
-        QUESTION_DISCUSSION_INSTRUCTIONS, _chapter_tools(DISCUSSION_DRAFTING_INSTRUCTIONS)
-    )
+    return _build_chat_agent(QUESTION_DISCUSSION_INSTRUCTIONS, _discussion_tools())
