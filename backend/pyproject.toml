@@ -329,4 +329,4 @@ timeout_multiplier = 3.0
 # one bumps offsets_version in CrossbillLocationBookOpener, which
 # recomputes every book's offsets.
 [tool.uv.sources]
-crossbill-location = { git = "https://github.com/Crossbill-App/crossbill-location.git", tag = "v1.4.0" }
+crossbill-location = { git = "https://github.com/Crossbill-App/crossbill-location.git", tag = "v1.5.0" }

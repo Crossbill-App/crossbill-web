@@ -526,7 +526,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.17.1,<2.0.0" },
     { name = "blurhash-python", specifier = ">=1.2.2" },
     { name = "boto3", specifier = ">=1.38.0,<2.0.0" },
-    { name = "crossbill-location", git = "https://github.com/Crossbill-App/crossbill-location.git?tag=v1.4.0" },
+    { name = "crossbill-location", git = "https://github.com/Crossbill-App/crossbill-location.git?tag=v1.5.0" },
     { name = "dependency-injector", specifier = ">=4.49.0,<5.0.0" },
     { name = "fastapi", specifier = ">=0.139.0,<0.169.0" },
     { name = "fsrs", specifier = ">=6.3,<7" },
@@ -566,8 +566,8 @@ dev = [
 
 [[package]]
 name = "crossbill-location"
-version = "1.4.0"
-source = { git = "https://github.com/Crossbill-App/crossbill-location.git?tag=v1.4.0#f39630e7d4ed518333a8bb7f8753b9320e5fb05d" }
+version = "1.5.0"
+source = { git = "https://github.com/Crossbill-App/crossbill-location.git?tag=v1.5.0#4230ff878c69248f58ad4aa28f703164d028f239" }
 dependencies = [
     { name = "lxml" },
 ]
