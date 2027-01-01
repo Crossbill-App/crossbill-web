@@ -773,7 +773,7 @@ test('a citation opens its source, which opens in a new tab', async () => {
   await userEvent.click(citation);
 
   const source = screen.getByRole('dialog', { name: 'Source 1' });
-  await expect.element(source.getByText('Your highlight')).toBeVisible();
+  await expect.element(source.getByText('Highlight', { exact: true })).toBeVisible();
   await expect.element(source.getByText('On gates')).toBeVisible();
   await expect.element(source.getByText(HIGHLIGHT.text)).toBeVisible();
   expect(source.getByText(/^Other book/).elements()).toEqual([]);
@@ -795,7 +795,7 @@ test('the folded list of sources opens the same sources', async () => {
   expect(discussion.getByRole('button', { name: /Fences/ }).elements()).toEqual([]);
 
   await userEvent.click(toggle);
-  await userEvent.click(discussion.getByRole('button', { name: /Your note Fences/ }));
+  await userEvent.click(discussion.getByRole('button', { name: /Note Fences/ }));
 
   const note = screen.getByRole('dialog', { name: 'Source 2' });
   await expect.element(note.getByText('Other book: Salt and timber')).toBeVisible();
@@ -806,7 +806,7 @@ test('the folded list of sources opens the same sources', async () => {
   expect(note.element().getBoundingClientRect().height).toBeLessThan(400);
 
   await userEvent.keyboard('{Escape}');
-  await userEvent.click(discussion.getByRole('button', { name: /AI summary On walls/ }));
+  await userEvent.click(discussion.getByRole('button', { name: /Digest On walls/ }));
 
   await expect
     .element(

@@ -113,11 +113,7 @@
         "count_one": "{{count}} 個來源",
         "count_other": "{{count}} 個來源",
         "otherBook": "其他書籍：{{title}}",
-        "kinds": {
-          "highlight": "你的標示",
-          "note": "你的筆記",
-          "digest": "AI 摘要"
-        },
+        "digest": "摘要",
         "open": {
           "highlight": "開啟標示",
           "note": "開啟筆記",

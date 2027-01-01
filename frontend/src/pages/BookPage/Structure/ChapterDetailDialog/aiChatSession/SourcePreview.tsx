@@ -18,15 +18,15 @@ import { type CitedSource, sourceLinkProps, sourceTitle } from './citations.ts';
 
 const LinkButton = createLink(Button);
 
-const KIND_ICONS = {
-  highlight: HighlightsIcon,
-  note: NotesIcon,
-  digest: AIIcon,
+const KINDS = {
+  highlight: { Icon: HighlightsIcon, label: 'common.entities.highlight' },
+  note: { Icon: NotesIcon, label: 'common.entities.note' },
+  digest: { Icon: AIIcon, label: 'structure.chapterDetail.aiChatSession.sources.digest' },
 } as const satisfies Record<CitedSource['kind'], unknown>;
 
 export const SourceKindLabel = ({ kind }: { kind: CitedSource['kind'] }) => {
   const { t } = useTranslation();
-  const Icon = KIND_ICONS[kind];
+  const { Icon, label } = KINDS[kind];
   return (
     <Stack
       direction="row"
@@ -34,9 +34,7 @@ export const SourceKindLabel = ({ kind }: { kind: CitedSource['kind'] }) => {
       sx={{ alignItems: 'center', gap: 0.75, flexShrink: 0, color: 'text.secondary' }}
     >
       <Icon sx={{ fontSize: ICON_SIZE.inline }} />
-      <Eyebrow component="span">
-        {t(`structure.chapterDetail.aiChatSession.sources.kinds.${kind}`)}
-      </Eyebrow>
+      <Eyebrow component="span">{t(label)}</Eyebrow>
     </Stack>
   );
 };

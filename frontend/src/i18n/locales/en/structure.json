@@ -113,11 +113,7 @@
         "count_one": "{{count}} source",
         "count_other": "{{count}} sources",
         "otherBook": "Other book: {{title}}",
-        "kinds": {
-          "highlight": "Your highlight",
-          "note": "Your note",
-          "digest": "AI summary"
-        },
+        "digest": "Digest",
         "open": {
           "highlight": "Open highlight",
           "note": "Open note",
