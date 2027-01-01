@@ -173,7 +173,7 @@ makes `alembic revision --autogenerate` report a diff forever and gives
 | `application/semantic/idempotency.py` | The staleness rule, defined once |
 | `application/semantic/protocols/` | Ports: embedding client, embedding repository, content source |
 | `application/semantic/commands/` | `GenerateContentEmbeddingUseCase` (task core), `EnqueueContentEmbeddingsUseCase` (backfill) |
-| `application/semantic/queries/` | `SemanticSearchHit` + query port, grouped result views + hydration port; `GlobalSearchUseCase`, `RelatedContentUseCase` |
+| `application/semantic/queries/` | `SemanticSearchHit` + query port, grouped result views + hydration port; `GlobalSearchUseCase`, `OwnContentSearchUseCase`, `RelatedContentUseCase` |
 | `infrastructure/semantic/orm/` | `embeddings` table ORM |
 | `infrastructure/semantic/repositories/` | Embedding repository (upsert / get_state / delete_for) |
 | `infrastructure/semantic/clients/` | OpenAI-compatible embedding client (Ollama / OpenRouter by base-URL) |
@@ -324,6 +324,12 @@ included).
   query, then `semantic_search_query.nearest(vector, user_id, filters, k)`.
 - **`RelatedContentUseCase(content_type, content_id)`** — reads the already
   indexed vector for that unit (no embedding call), NN search excluding self.
+
+- **`OwnContentSearchUseCase(query_text, user_id, book_ids)`** — the assistant's
+  search in an AI Chat Session. Same ranking and score floor as global search,
+  scoped to one book, several or the whole library. Here a failed embedding call
+  must not fail the message, so the client reports every provider failure as
+  `EmbeddingClientError`, which the assistant's tool turns into an answer.
 
 The NN adapter is user-scoped (`WHERE user_id = :u`). It does **not** join the
 source tables to filter deleted content: the index stores no source state, and

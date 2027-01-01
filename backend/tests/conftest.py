@@ -1,5 +1,6 @@
 """Pytest configuration and fixtures."""
 
+import asyncio
 import logging
 import os
 import uuid
@@ -46,6 +47,7 @@ from src.domain.common.value_objects import (
 )
 from src.domain.common.value_objects.ids import UserId
 from src.domain.identity.entities.user import User as DomainUser
+from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.domain.reading.entities.highlight import Highlight as DomainHighlight
 from src.domain.reading.services.read_text import (
     READING_SPEED_CHARACTERS_PER_SECOND,
@@ -91,10 +93,17 @@ from src.models import (
 from src.models import (
     HighlightLabel as HighlightLabelModel,
 )
-from tests.ai_helpers import FakeAgent, ScriptedModel, digest_output, flashcard_output
+from tests.ai_helpers import (
+    FakeAgent,
+    ScriptedModel,
+    digest_output,
+    flashcard_output,
+    stored_ai_chat_session,
+)
 from tests.fakes import (
     Breaks,
     FakeChapterContent,
+    FakeEmbeddingClient,
     FakeJobQueue,
     ObservedReadiumBookOpener,
     StubFileRepository,
@@ -884,6 +893,42 @@ def scripted_model(monkeypatch: pytest.MonkeyPatch) -> ScriptedModel:
     scripted = ScriptedModel()
     monkeypatch.setattr("src.infrastructure.ai.ai_agents.get_ai_model", lambda: scripted.model)
     return scripted
+
+
+@pytest.fixture
+async def discussion_id(
+    ai_enabled: None, db_session: AsyncSession, test_user: User, test_chapter: Chapter
+) -> int:
+    discussion = await stored_ai_chat_session(
+        db_session, test_chapter, AIChatSessionKind.DISCUSSION, test_user.id
+    )
+    return discussion.id
+
+
+@pytest.fixture
+def one_query_at_a_time(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails a query that starts before the last one ended, which SQLite alone would let pass."""
+    in_use = asyncio.Lock()
+
+    def guarded[**P, T](query: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
+        async def run(*args: P.args, **kwargs: P.kwargs) -> T:
+            assert not in_use.locked(), "two queries at once on one database session"
+            async with in_use:
+                await asyncio.sleep(0)
+                return await query(*args, **kwargs)
+
+        return run
+
+    monkeypatch.setattr(db_session, "execute", guarded(db_session.execute))
+
+
+@pytest.fixture
+async def override_embedding_client() -> AsyncGenerator[FakeEmbeddingClient, None]:
+    """Stub the embedding client so search embeds the query without a network call."""
+    fake = FakeEmbeddingClient()
+    container.shared.embedding_client.override(fake)
+    yield fake
+    container.shared.embedding_client.reset_override()
 
 
 @pytest.fixture

@@ -1,11 +1,9 @@
 """Tests for sending a message to an AI Chat Session of any kind."""
 
-import asyncio
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 import pytest
-from httpx import AsyncClient, Response
+from httpx import AsyncClient
 from pydantic_ai import ModelHTTPError
 from pydantic_ai.messages import ModelResponse
 from sqlalchemy import select
@@ -14,7 +12,6 @@ from structlog.testing import capture_logs
 
 from src.domain.common.value_objects import CharacterOffset, CharacterRange
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
-from src.models import AIChatSession as AIChatSessionModel
 from src.models import AIUsageRecord, Book, Chapter, Flashcard, Highlight, Note, User
 from tests.ai_helpers import (
     FAKE_MODEL_NAME,
@@ -24,6 +21,8 @@ from tests.ai_helpers import (
     ScriptedModel,
     in_one_response,
     seeded_history,
+    send,
+    stored_ai_chat_session,
     text_response,
     tool_call_response,
     tool_returns,
@@ -68,28 +67,6 @@ def read_chapter_material() -> ModelResponse:
     return tool_call_response("read_chapter_material")
 
 
-async def stored_ai_chat_session(
-    db_session: AsyncSession, chapter: Chapter, kind: AIChatSessionKind, user_id: int
-) -> AIChatSessionModel:
-    ai_chat_session = AIChatSessionModel(
-        user_id=user_id, chapter_id=chapter.id, session_type=kind.value, message_history=[]
-    )
-    db_session.add(ai_chat_session)
-    await db_session.commit()
-    await db_session.refresh(ai_chat_session)
-    return ai_chat_session
-
-
-@pytest.fixture
-async def discussion_id(
-    ai_enabled: None, db_session: AsyncSession, test_user: User, test_chapter: Chapter
-) -> int:
-    discussion = await stored_ai_chat_session(
-        db_session, test_chapter, AIChatSessionKind.DISCUSSION, test_user.id
-    )
-    return discussion.id
-
-
 @pytest.fixture(params=list(AIChatSessionKind))
 async def ai_chat_session_of_each_kind_id(
     request: pytest.FixtureRequest,
@@ -110,12 +87,6 @@ async def chapter_highlight(
 ) -> Highlight:
     return await plant_highlight(
         db_session, test_book, "Gates keep sheep.", chapter_id=test_chapter.id
-    )
-
-
-async def send(client: AsyncClient, ai_chat_session_id: int, message: str) -> Response:
-    return await client.post(
-        f"/api/v1/ai-chat-sessions/{ai_chat_session_id}/messages", json={"message": message}
     )
 
 
@@ -369,7 +340,7 @@ async def test_the_conversation_continues_after_flashcards_were_suggested(
     ("last_response", "model_requests", "answered_requests", "cause"),
     [
         pytest.param(
-            draft_flashcards(("Again?", "Again.")), 6, 6, "request_limit of 6", id="request cap"
+            draft_flashcards(("Again?", "Again.")), 8, 8, "request_limit of 8", id="request cap"
         ),
         pytest.param(
             ModelHTTPError(400, FAKE_MODEL_NAME, {"error": "tools are not supported"}),
@@ -810,23 +781,6 @@ async def test_a_note_suggested_without_a_reply_text_is_kept(
 
     assert response.json()["message"] == ""
     assert [s["title"] for s in response.json()["note_suggestions"]] == ["Gate"]
-
-
-@pytest.fixture
-def one_query_at_a_time(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fails a query that starts before the last one ended, which SQLite alone would let pass."""
-    in_use = asyncio.Lock()
-
-    def guarded[**P, T](query: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
-        async def run(*args: P.args, **kwargs: P.kwargs) -> T:
-            assert not in_use.locked(), "two queries at once on one database session"
-            async with in_use:
-                await asyncio.sleep(0)
-                return await query(*args, **kwargs)
-
-        return run
-
-    monkeypatch.setattr(db_session, "execute", guarded(db_session.execute))
 
 
 async def test_tools_called_at_once_each_get_their_answer(

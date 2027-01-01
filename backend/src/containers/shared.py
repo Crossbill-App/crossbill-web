@@ -7,6 +7,8 @@ from src.application.reading.services.chapter_content_reader import ChapterConte
 from src.application.reading.services.highlight_recorder import HighlightRecorder
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
+from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
+from src.application.semantic.queries.ranked_search import RankedSearch
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -142,9 +144,6 @@ class SharedContainer(containers.DeclarativeContainer):
     # AI
     ai_usage_repository = providers.Factory(AIUsageRepository, db=db)
     chapter_material = providers.Factory(SqlChapterMaterial, db=db)
-    ai_service = providers.Factory(
-        AIService, usage_repository=ai_usage_repository, chapter_material=chapter_material
-    )
 
     # Infrastructure services (no db dependency)
     epub_parser = providers.Object(library_epub_parser)
@@ -272,3 +271,24 @@ class SharedContainer(containers.DeclarativeContainer):
     content_source = providers.Factory(ContentSource, db=db, settings=settings)
     semantic_search_query = providers.Factory(SemanticSearchQuery, db=db)
     search_hydration_query = providers.Factory(SearchHydrationQuery, db=db)
+    ranked_search = providers.Factory(
+        RankedSearch,
+        query=semantic_search_query,
+        client=embedding_client,
+        hydration=search_hydration_query,
+    )
+    own_content_search_use_case = providers.Factory(
+        OwnContentSearchUseCase,
+        ranked_search=ranked_search,
+        books=book_list_query,
+    )
+
+    # After the reads its tools use
+    ai_service = providers.Factory(
+        AIService,
+        usage_repository=ai_usage_repository,
+        chapter_material=chapter_material,
+        chapter_repository=chapter_repository,
+        book_list_query=book_list_query,
+        own_content_search_use_case=own_content_search_use_case,
+    )

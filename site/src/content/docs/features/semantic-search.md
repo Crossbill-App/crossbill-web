@@ -40,6 +40,23 @@ Two tabs on a book page have their own search field:
 - **Structure**: shows the chapters whose digest matches. Chapters without a
   digest do not show up.
 
+## Asking the assistant
+
+When you discuss a chapter or a comprehension question with the assistant, it
+can search your highlights, notes and chapter digests by meaning. Ask, for
+example, "What have I written about attention?".
+
+The assistant searches the book you are discussing. To search further, ask it
+to look in another book, in several books or in your whole library. It finds a
+book by the title or author you mention, and asks you when several could match.
+
+It can make three searches for each message you send. It does not search during
+a quiz.
+
+What the assistant finds is sent to your AI provider, like the rest of the
+discussion. When it looks for a book, it also gets the titles and authors of up
+to 500 of your books. Each search query is sent to your embedding provider.
+
 ## Embedding your library
 
 Crossbill embeds new content in the background. Highlights arriving from your

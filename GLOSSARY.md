@@ -352,6 +352,14 @@ query is embedded and each kind of content is ranked by how close its
 Embeddings lie to it. The search page shows books matched by name above them.
 _Avoid_: vector search, AI search, fuzzy search
 
+**Own Content**:
+The Highlights, Notes and Chapter Digests in a user's library, when the
+assistant searches them in an AI Chat Session by their Embeddings. A Chapter
+Digest is the user's own only in that it lies in their library: the assistant is
+told that an AI wrote it. Each search has a _scope_: the Book the AI Chat
+Session is about, a list of the user's Books, or the whole library.
+_Avoid_: personal content, user data, library content, knowledge base
+
 **Related Content**:
 The notes, highlights and chapter digests closest in meaning to a given one,
 which is itself left out. Shown as "Related".

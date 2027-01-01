@@ -97,14 +97,20 @@ def _check_job_signature(function_name: str, kwargs: dict[str, object]) -> None:
 
 @dataclass
 class FakeEmbeddingClient:
-    """Answers a text from ``vectors``, else with ``vector``; records each batch it embedded."""
+    """Answers a text from ``vectors``, else with ``vector``; records each batch it embedded.
+
+    Raises ``error`` instead when it is set.
+    """
 
     vector: list[float] = field(default_factory=lambda: [1.0, 0.0])
     vectors: dict[str, list[float]] = field(default_factory=dict)
     calls: list[list[str]] = field(default_factory=list)
+    error: Exception | None = None
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         self.calls.append(list(texts))
+        if self.error is not None:
+            raise self.error
         return [list(self.vectors.get(text, self.vector)) for text in texts]
 
 

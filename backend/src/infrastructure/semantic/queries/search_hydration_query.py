@@ -2,8 +2,9 @@
 
 This is the read-side twin of ``ContentSource``: the same sanctioned reach
 across module boundaries (ADR-0002), but for display fields rather than for the
-text to embed. One select per content type, plus one for the note-to-book links,
-so a page costs a fixed number of statements regardless of the limit.
+text to embed. One select per content type, plus one each for the books and the
+chapters notes link to, so a page costs a fixed number of statements regardless of
+the limit.
 
 Each method drops matches whose source row is gone or marked deleted. That is not a
 safety net over the cascading content keys -- it is what makes "deleted content
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.semantic.queries.ranked_content import (
     BookRef,
+    ChapterRef,
     DigestSearchView,
     HighlightSearchView,
     NoteSearchView,
@@ -27,7 +29,7 @@ from src.application.semantic.queries.ranked_content import (
 from src.application.semantic.queries.semantic_search import SemanticSearchMatch
 from src.infrastructure.library.orm.book_model import Book as BookORM
 from src.infrastructure.library.orm.chapter_model import Chapter as ChapterORM
-from src.infrastructure.notes.orm.associations import note_books
+from src.infrastructure.notes.orm.associations import note_books, note_chapters
 from src.infrastructure.notes.orm.note_model import Note as NoteORM
 from src.infrastructure.reading.orm.chapter_digest_model import ChapterDigest as ChapterDigestORM
 from src.infrastructure.reading.orm.highlight_model import Highlight as HighlightORM
@@ -75,6 +77,7 @@ class SearchHydrationQuery:
                     ChapterORM.name.label("chapter_name"),
                     ChapterORM.chapter_number,
                     HighlightORM.text,
+                    HighlightORM.highlight_note,
                     HighlightORM.datetime,
                     BookORM.cover_file,
                     BookORM.cover_blurhash,
@@ -98,6 +101,7 @@ class SearchHydrationQuery:
                 chapter_name=row.chapter_name,
                 chapter_number=row.chapter_number,
                 text=row.text,
+                highlight_note=row.highlight_note,
                 datetime=row.datetime,
                 cover_file=row.cover_file,
                 cover_blurhash=row.cover_blurhash,
@@ -108,19 +112,22 @@ class SearchHydrationQuery:
     async def notes(
         self, matches: Sequence[SemanticSearchMatch], user_id: int
     ) -> tuple[NoteSearchView, ...]:
-        """Hydrate note matches together with the books each links to."""
+        """Hydrate note matches together with the books and chapters each links to."""
         matched = await self._matched(
             matches,
             lambda ids: select(NoteORM.id, NoteORM.title, NoteORM.body, NoteORM.kind).where(
                 NoteORM.id.in_(ids), NoteORM.user_id == user_id
             ),
         )
-        links = await self._note_books([row.id for _, row in matched], user_id)
+        note_ids = [row.id for _, row in matched]
+        books = await self._note_books(note_ids, user_id)
+        chapters = await self._note_chapters(note_ids, user_id)
         return tuple(
             NoteSearchView(
                 score=score,
                 id=row.id,
-                books=links.get(row.id, ()),
+                books=books.get(row.id, ()),
+                chapters=chapters.get(row.id, ()),
                 title=row.title,
                 body=row.body,
                 kind=row.kind,
@@ -208,4 +215,22 @@ class SearchHydrationQuery:
                     cover_blurhash=cover_blurhash,
                 )
             )
+        return {note_id: tuple(refs) for note_id, refs in grouped.items()}
+
+    async def _note_chapters(
+        self, note_ids: list[int], user_id: int
+    ) -> dict[int, tuple[ChapterRef, ...]]:
+        """Group every note's linked chapters in one pass, in the order of their book."""
+        if not note_ids:
+            return {}
+        stmt = (
+            select(note_chapters.c.note_id, ChapterORM.book_id, ChapterORM.name)
+            .join(ChapterORM, note_chapters.c.chapter_id == ChapterORM.id)
+            .join(BookORM, ChapterORM.book_id == BookORM.id)
+            .where(note_chapters.c.note_id.in_(note_ids), BookORM.user_id == user_id)
+            .order_by(ChapterORM.book_id, ChapterORM.chapter_number, ChapterORM.id)
+        )
+        grouped: dict[int, list[ChapterRef]] = {}
+        for note_id, book_id, name in (await self.db.execute(stmt)).all():
+            grouped.setdefault(note_id, []).append(ChapterRef(book_id=book_id, name=name))
         return {note_id: tuple(refs) for note_id, refs in grouped.items()}

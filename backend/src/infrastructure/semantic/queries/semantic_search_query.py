@@ -7,6 +7,7 @@ keeping the read path unit-testable off Postgres. Either way the adapter only
 selects, filters and orders; no business rule lives here (ADR-0001 Rule 1).
 """
 
+from collections.abc import Collection
 from math import sqrt
 
 from sqlalchemy import Float, case, func, select
@@ -75,12 +76,12 @@ class SemanticSearchQuery:
         *,
         embedding: list[float],
         user_id: int,
-        book_id: int | None,
+        book_ids: Collection[int] | None,
         limit: int,
         content_type: ContentType | None = None,
         exclude: tuple[ContentType, int] | None = None,
     ) -> list[SemanticSearchMatch]:
-        filters = self._filters(user_id, book_id, content_type, exclude)
+        filters = self._filters(user_id, book_ids, content_type, exclude)
         if is_postgres(self.db):
             return await self._nearest_postgres(embedding, filters, limit)
         return await self._nearest_python(embedding, filters, limit)
@@ -102,23 +103,25 @@ class SemanticSearchQuery:
     def _filters(
         self,
         user_id: int,
-        book_id: int | None,
+        book_ids: Collection[int] | None,
         content_type: ContentType | None,
         exclude: tuple[ContentType, int] | None,
     ) -> list[ColumnElement[bool]]:
         filters: list[ColumnElement[bool]] = [EmbeddingORM.user_id == user_id]
         if content_type is not None:
             filters.append(CONTENT_KEYS[content_type].is_not(None))
-        if book_id is not None:
-            filters.append(self._book_filter(book_id, content_type))
+        if book_ids is not None:
+            filters.append(self._book_filter(book_ids, content_type))
         if exclude is not None:
             exclude_type, exclude_id = exclude
             # Rows of every other type hold NULL here, which != would drop.
             filters.append(CONTENT_KEYS[exclude_type].is_distinct_from(exclude_id))
         return filters
 
-    def _book_filter(self, book_id: int, content_type: ContentType | None) -> ColumnElement[bool]:
-        """Scope to a book -- through ``note_books`` when the scan is notes only.
+    def _book_filter(
+        self, book_ids: Collection[int], content_type: ContentType | None
+    ) -> ColumnElement[bool]:
+        """Scope to some books -- through ``note_books`` when the scan is notes only.
 
         ``embeddings.book_id`` is NULL for a note linked to zero or several
         books, because no single value is correct and picking one would make
@@ -128,9 +131,9 @@ class SemanticSearchQuery:
         cost is bounded now the note scan is its own statement.
         """
         if content_type is not ContentType.NOTE:
-            return EmbeddingORM.book_id == book_id
+            return EmbeddingORM.book_id.in_(book_ids)
         return EmbeddingORM.note_id.in_(
-            select(note_books.c.note_id).where(note_books.c.book_id == book_id)
+            select(note_books.c.note_id).where(note_books.c.book_id.in_(book_ids))
         )
 
     async def _nearest_postgres(
