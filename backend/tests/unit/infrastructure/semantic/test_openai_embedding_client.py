@@ -1,14 +1,13 @@
 """Unit tests for the OpenAI-compatible embedding client."""
 
 import json
+from collections.abc import Callable
 
 import httpx
 import pytest
 
-from src.infrastructure.semantic.clients.openai_embedding_client import (
-    EmbeddingClientError,
-    OpenAIEmbeddingClient,
-)
+from src.application.semantic.protocols.embedding_client import EmbeddingClientError
+from src.infrastructure.semantic.clients.openai_embedding_client import OpenAIEmbeddingClient
 
 DIMENSIONS = 4
 
@@ -32,20 +31,22 @@ class _Recorder:
         return httpx.Response(200, json={"data": list(reversed(data))})
 
 
-def _client(recorder: _Recorder, *, api_key: str | None = None) -> OpenAIEmbeddingClient:
+def _client(
+    handler: Callable[[httpx.Request], httpx.Response], *, api_key: str | None = None
+) -> OpenAIEmbeddingClient:
     return OpenAIEmbeddingClient(
         base_url="http://embeddings.test/v1",
         model_name="bge-m3",
         dimensions=DIMENSIONS,
         api_key=api_key,
-        transport=httpx.MockTransport(recorder.handler),
+        transport=httpx.MockTransport(handler),
     )
 
 
 class TestEmbedRequestShape:
     async def test_posts_model_and_input_to_embeddings_path(self) -> None:
         recorder = _Recorder()
-        await _client(recorder).embed(["hello", "world"])
+        await _client(recorder.handler).embed(["hello", "world"])
 
         request = recorder.requests[0]
         assert request.url.path == "/v1/embeddings"
@@ -56,11 +57,11 @@ class TestEmbedRequestShape:
 
     async def test_sends_bearer_header_only_when_key_is_set(self) -> None:
         with_key = _Recorder()
-        await _client(with_key, api_key="secret").embed(["x"])
+        await _client(with_key.handler, api_key="secret").embed(["x"])
         assert with_key.requests[0].headers["Authorization"] == "Bearer secret"
 
         without_key = _Recorder()
-        await _client(without_key).embed(["x"])
+        await _client(without_key.handler).embed(["x"])
         assert "Authorization" not in without_key.requests[0].headers
 
 
@@ -72,7 +73,7 @@ class TestEmbedChunking:
         in place -- and the only warning if a caller ever starts passing more.
         """
         recorder = _Recorder()
-        vectors = await _client(recorder).embed([f"t{i}" for i in range(200)])
+        vectors = await _client(recorder.handler).embed([f"t{i}" for i in range(200)])
 
         assert len(recorder.requests) == 3
 
@@ -84,7 +85,7 @@ class TestEmbedChunking:
 class TestEmbedOrdering:
     async def test_preserves_input_order_despite_shuffled_response(self) -> None:
         recorder = _Recorder()
-        vectors = await _client(recorder).embed(["a", "b", "c"])
+        vectors = await _client(recorder.handler).embed(["a", "b", "c"])
 
         assert vectors == [_vector(0), _vector(1), _vector(2)]
 
@@ -94,30 +95,46 @@ class TestEmbedValidation:
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 2.0]}]})
 
-        client = OpenAIEmbeddingClient(
-            base_url="http://embeddings.test/v1",
-            model_name="bge-m3",
-            dimensions=DIMENSIONS,
-            transport=httpx.MockTransport(handler),
-        )
         with pytest.raises(EmbeddingClientError, match="dimensions"):
-            await client.embed(["oops"])
+            await _client(handler).embed(["oops"])
 
     async def test_rejects_response_with_missing_vectors(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"data": []})
 
-        client = OpenAIEmbeddingClient(
-            base_url="http://embeddings.test/v1",
-            model_name="bge-m3",
-            dimensions=DIMENSIONS,
-            transport=httpx.MockTransport(handler),
-        )
         with pytest.raises(EmbeddingClientError, match="expected"):
-            await client.embed(["a", "b"])
+            await _client(handler).embed(["a", "b"])
 
     async def test_empty_input_makes_no_request(self) -> None:
         recorder = _Recorder()
-        vectors = await _client(recorder).embed([])
+        vectors = await _client(recorder.handler).embed([])
         assert vectors == []
         assert recorder.requests == []
+
+
+class TestProviderFailure:
+    @pytest.mark.parametrize(
+        ("failure", "message"),
+        [
+            pytest.param(httpx.ConnectError("refused"), "request failed", id="unreachable"),
+            pytest.param(httpx.Response(503), "request failed", id="error status"),
+            pytest.param(httpx.Response(200, text="<html>"), "not JSON", id="no JSON"),
+            pytest.param(
+                httpx.Response(
+                    200, json={"data": [{"index": 0, "embedding": [None] * DIMENSIONS}]}
+                ),
+                "not a number",
+                id="no numbers",
+            ),
+        ],
+    )
+    async def test_every_provider_failure_is_an_embedding_client_error(
+        self, failure: httpx.Response | httpx.HTTPError, message: str
+    ) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if isinstance(failure, httpx.HTTPError):
+                raise failure
+            return failure
+
+        with pytest.raises(EmbeddingClientError, match=message):
+            await _client(handler).embed(["a"])
