@@ -101,6 +101,10 @@
       "answeredQuestion": {
         "question": "問題"
       },
+      "awaitingReply": {
+        "thinking": "思考中...",
+        "longWait": "仍在處理中。如果要搜尋你的書籍，可能需要較長的時間..."
+      },
       "assessAnswer": {
         "label": "評估我的答案",
         "message": "根據這一章評估我的答案。"

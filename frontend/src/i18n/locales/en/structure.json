@@ -101,6 +101,10 @@
       "answeredQuestion": {
         "question": "Question"
       },
+      "awaitingReply": {
+        "thinking": "Thinking...",
+        "longWait": "Still working. This can take a while if I search your books..."
+      },
       "assessAnswer": {
         "label": "Assess my answer",
         "message": "Assess my answer against the chapter."
