@@ -10,6 +10,7 @@ from pydantic_ai import ModelMessage
 from pydantic_ai.messages import ModelRequest, TextPart, ToolReturnPart
 
 from src.application.learning.protocols.ai_chat_session_sources import (
+    BookTextSource,
     CitedSource,
     DigestSource,
     HighlightSource,
@@ -23,13 +24,17 @@ _MARKER = re.compile(rf"(?P<space>[ \t]*)\[(?P<ids>{_IDS})\]")
 _ID = re.compile(r"s\d+")
 #: One result: the line that starts with its id, and the indented or blank lines under it.
 _RESULT = re.compile(r"^- \[(?P<id>s\d+)\].*(?:\n+[^\S\n].*)*\n?", re.MULTILINE)
+#: The heading of a group whose results were all removed.
+_EMPTY_GROUP = re.compile(r"^--- .* ---\n(?:\n+|\Z)", re.MULTILINE)
 
 #: A search result removed from the history leaves its id without a source, so that no other gets it.
 _STORED_SOURCES: TypeAdapter[dict[SourceId, Source | None]] = TypeAdapter(
     dict[SourceId, Annotated[Source, Discriminator("kind")] | None]
 )
 
-SourceKey = tuple[Literal["highlight", "note", "digest"], int]
+SourceKey = (
+    tuple[Literal["highlight", "note", "digest"], int] | tuple[Literal["book_text"], int, str, str]
+)
 
 
 def source_key(source: Source) -> SourceKey:
@@ -41,6 +46,8 @@ def source_key(source: Source) -> SourceKey:
             return source.kind, source.note_id
         case DigestSource():
             return source.kind, source.chapter_id
+        case BookTextSource():
+            return source.kind, source.book.id, source.start_xpoint, source.end_xpoint
 
 
 class AIChatSessionSources:
@@ -128,6 +135,7 @@ def _with_only_cited[Part](part: Part, cited: set[SourceId]) -> Part | ToolRetur
     kept = _RESULT.sub(
         lambda result: result.group() if result["id"] in cited else "", str(part.content)
     )
+    kept = _EMPTY_GROUP.sub("", kept)
     return replace(part, content=f"{kept.rstrip()}\n\n{line}", metadata=stored)
 
 

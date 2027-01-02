@@ -204,6 +204,10 @@ def search(**arguments: object) -> ModelResponse:
     return tool_call_response("search_own_content", **{"query": "gates", **arguments})
 
 
+def search_book_text(**arguments: object) -> ModelResponse:
+    return tool_call_response("search_book_text", **{"query": "gates", **arguments})
+
+
 async def reply_to(
     client: AsyncClient,
     ai_chat_session_id: int,
@@ -217,3 +221,16 @@ async def reply_to(
     response = await send(client, ai_chat_session_id, "What did I write about gates?")
     assert response.status_code == 200, response.text
     return response.json()
+
+
+async def answers(
+    client: AsyncClient,
+    discussion_id: int,
+    scripted_model: ScriptedModel,
+    *calls: ModelResponse,
+) -> list[ToolReturnPart]:
+    """What the tools answer when one message makes the model do these calls in turn."""
+    reply = await reply_to(client, discussion_id, scripted_model, *calls, text_response("Done."))
+    assert reply["message"] == "Done."
+    requests = scripted_model.received_conversations[-1][-2 * len(calls) :]
+    return [answer for message in requests for answer in tool_returns(message)]

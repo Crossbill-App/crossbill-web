@@ -386,6 +386,12 @@ told that an AI wrote it. Each search has a _scope_: the Book the AI Chat
 Session is about, a list of the user's Books, or the whole library.
 _Avoid_: personal content, user data, library content, knowledge base
 
+**Book Text Search**:
+The assistant's search of the text of Books in an AI Chat Session: the Chunks
+whose Embeddings lie closest to the query, however far that is. It has the same
+_scope_ as a search of Own Content, and reaches only Books that are _indexed_.
+_Avoid_: full-text search (that is by words), passage search, retrieval, RAG
+
 **Related Content**:
 The notes, highlights and chapter digests closest in meaning to a given one,
 which is itself left out. Shown as "Related".
@@ -463,8 +469,10 @@ Digest question the user has answered.
 _Avoid_: session (bare — see Reading Session), chat, thread
 
 **Source**:
-A Highlight, a Note or a Chapter Digest that a search found in an AI Chat
-Session, and that the assistant's replies can cite. Its _source id_, such as
+A Highlight, a Note, a Chapter Digest or a Chunk that a search found in an AI
+Chat Session, and that the assistant's replies can cite. A Chunk is named by its
+xpoints and shown as _book text_, so that it still opens once the Book is indexed
+again. Its _source id_, such as
 `s3`, names it within that AI Chat Session only and is never given to another
 Source. It holds the text as the search found it. A Source that no reply cites
 is removed after the reply, and gets a new source id if a search finds it again.

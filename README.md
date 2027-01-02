@@ -147,8 +147,8 @@ deleted. You can follow its progress in the job-batch views.
 #### Book text index
 
 `BOOK_TEXT_INDEX_ENABLED=true` also indexes the text of every book in the
-background. It is off by default and needs an embedding provider. Nothing searches
-this index yet.
+background, so that the assistant can search it and cite it in a discussion. It is
+off by default and needs an embedding provider.
 
 **The whole text of every book of every user is sent to the embedding provider.** A
 hosted provider may charge for it. Use Ollama to keep the text on your own machine.

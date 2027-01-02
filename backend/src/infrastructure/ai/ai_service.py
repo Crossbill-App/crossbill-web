@@ -24,13 +24,14 @@ from src.application.learning.protocols.ai_flashcard_service import (
 )
 from src.application.learning.protocols.chapter_generation_context import ChapterGenerationInput
 from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.queries.book_list import BookListQueryProtocol
 from src.application.reading.protocols.ai_digest_service import (
     DigestQuestion,
     DigestResult,
 )
+from src.application.semantic.queries.book_text_search_use_case import BookTextSearchUseCase
 from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
+from src.application.semantic.queries.search_scope import SearchScopeResolver
 from src.domain.ai.entities.ai_usage_record import AIUsageRecord
 from src.domain.common.types import SerializedMessageHistory
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
@@ -130,17 +131,20 @@ def _bulleted(heading: str, items: Sequence[str]) -> str:
 class AIService:
     def __init__(
         self,
+        *,
         usage_repository: AIUsageRepositoryProtocol,
         chapter_material: ChapterMaterialProtocol,
-        chapter_repository: ChapterRepositoryProtocol,
         book_list_query: BookListQueryProtocol,
+        search_scope_resolver: SearchScopeResolver,
         own_content_search_use_case: OwnContentSearchUseCase,
+        book_text_search_use_case: BookTextSearchUseCase,
     ) -> None:
         self.usage_repository = usage_repository
         self.chapter_material = chapter_material
-        self.chapter_repository = chapter_repository
         self.book_list_query = book_list_query
+        self.search_scope_resolver = search_scope_resolver
         self.own_content_search_use_case = own_content_search_use_case
+        self.book_text_search_use_case = book_text_search_use_case
 
     async def _save_usage(
         self,
@@ -254,9 +258,10 @@ class AIService:
             chapter_id=chapter_id,
             user_id=user_id,
             chapter_material=self.chapter_material,
-            chapters=self.chapter_repository,
             books=self.book_list_query,
+            search_scopes=self.search_scope_resolver,
             own_content=self.own_content_search_use_case,
+            book_text=self.book_text_search_use_case,
             sources=AIChatSessionSources.from_history(message_history or ()),
         )
         result = await self._run(

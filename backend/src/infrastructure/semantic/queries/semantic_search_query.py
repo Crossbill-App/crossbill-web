@@ -8,7 +8,6 @@ selects, filters and orders; no business rule lives here (ADR-0001 Rule 1).
 """
 
 from collections.abc import Collection
-from math import sqrt
 
 from sqlalchemy import Float, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +19,7 @@ from src.infrastructure.common.sql import is_postgres
 from src.infrastructure.notes.orm.associations import note_books
 from src.infrastructure.semantic.orm.embedding_model import CONTENT_KEYS
 from src.infrastructure.semantic.orm.embedding_model import Embedding as EmbeddingORM
+from src.infrastructure.semantic.queries.cosine_similarity import cosine_similarity
 
 #: Resume the HNSW scan when the ``user_id`` filter rejects its candidates.
 #:
@@ -57,12 +57,6 @@ _CONTENT_TYPE = case(
     *((key.is_not(None), content_type.value) for content_type, key in CONTENT_KEYS.items())
 ).label("content_type")
 _CONTENT_ID = func.coalesce(*CONTENT_KEYS.values()).label("content_id")
-
-
-def _cosine_similarity(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b, strict=False))
-    norm = sqrt(sum(x * x for x in a)) * sqrt(sum(y * y for y in b))
-    return dot / norm if norm else 0.0
 
 
 class SemanticSearchQuery:
@@ -179,7 +173,7 @@ class SemanticSearchQuery:
             EmbeddingORM.embedding,
         ).where(*filters)
         rows = (await self.db.execute(stmt)).all()
-        scored = [(row, _cosine_similarity(embedding, list(row.embedding))) for row in rows]
+        scored = [(row, cosine_similarity(embedding, list(row.embedding))) for row in rows]
         scored.sort(key=lambda pair: (-pair[1], pair[0].id))
         return [
             _to_match(row.content_type, row.content_id, row.book_id, score)

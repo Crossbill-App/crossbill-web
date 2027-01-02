@@ -20,23 +20,16 @@ from starlette import status
 
 from src.config import get_settings
 from src.containers import container
+from src.domain.common.value_objects import CharacterOffset
 from src.infrastructure.notes.orm.associations import note_books, note_chapters
-from src.models import Book, Chapter, ChapterDigest, Embedding, Highlight, Note
+from src.models import Book, Chapter, ChapterDigest, Chunk, Embedding, Highlight, Note, TextIndex
 from tests.conftest import create_test_chapter, create_test_highlight
 from tests.fakes import EnqueuedJob, FakeJobQueue
 
-#: Patch targets for the feature flag, one per module that imported the name:
-#: the semantic routers' gate decorator, the search use case that skips its
-#: ranked half without a provider, and the agents that get no search tools.
-ENABLED_TARGETS = (
-    "src.infrastructure.common.dependencies.is_embeddings_enabled",
-    "src.application.semantic.queries.global_search_use_case.is_embeddings_enabled",
-    "src.infrastructure.ai.ai_agents.is_embeddings_enabled",
-)
-
-#: Where FakeEmbeddingClient puts every query, and a place a little further away.
+#: Where FakeEmbeddingClient puts every query, a place a little further away, and one far off.
 CLOSE = [1.0, 0.0]
 LESS_CLOSE = [0.8, 0.6]
+UNRELATED = [0.0, 1.0]
 
 EMBEDDING_JOB_FUNCTION = "generate_content_embeddings"
 
@@ -49,13 +42,12 @@ TEST_MODEL_NAME = "test-embedding-model"
 
 @contextmanager
 def _embedding_provider(provider: str | None, *, book_text_index: bool = False) -> Generator[None]:
-    """Force the embedding feature gate on or off for the duration of the block.
+    """Switch embeddings, and the index of book text, on or off for the duration of the block.
 
-    Production reads the flag through two doors, and this closes both. The
-    routers gate on ``is_embeddings_enabled()``, which walks the lru-cached
-    module-level settings; ``EmbeddingEnqueuer`` gates on the ``Settings``
-    object the DI container snapshotted at import. Moving only one leaves a test
-    asserting an enqueue that never happens -- or, worse, passing while
+    Production reads these settings through two doors, and this closes both: the
+    feature flags read the lru-cached module-level settings, while the DI container
+    holds the ``Settings`` object it snapshotted at import. Moving only one leaves a
+    test asserting an enqueue that never happens -- or, worse, passing while
     asserting one does not.
 
     Both directions are forced explicitly because the ambient value is not the
@@ -66,21 +58,19 @@ def _embedding_provider(provider: str | None, *, book_text_index: bool = False) 
     The embedding client is a Singleton, so a cached instance built from the
     real settings would survive the override and defeat the point.
     """
-    container.settings.override(
-        get_settings().model_copy(
-            update={
-                "EMBEDDING_PROVIDER": provider,
-                "EMBEDDING_MODEL_NAME": TEST_MODEL_NAME,
-                "EMBEDDING_BASE_URL": "http://localhost:11434",
-                "BOOK_TEXT_INDEX_ENABLED": book_text_index,
-            }
-        )
+    settings = get_settings().model_copy(
+        update={
+            "EMBEDDING_PROVIDER": provider,
+            "EMBEDDING_MODEL_NAME": TEST_MODEL_NAME,
+            "EMBEDDING_BASE_URL": "http://localhost:11434",
+            "BOOK_TEXT_INDEX_ENABLED": book_text_index,
+        }
     )
+    container.settings.override(settings)
     container.shared.reset_singletons()
     try:
         with pytest.MonkeyPatch.context() as flags:
-            for target in ENABLED_TARGETS:
-                flags.setattr(target, lambda: provider is not None)
+            flags.setattr("src.feature_flags.get_settings", lambda: settings)
             yield
     finally:
         container.settings.reset_last_overriding()
@@ -244,6 +234,52 @@ async def plant_embedded_digest(
     )
     await db.commit()
     return chapter, digest
+
+
+async def plant_text_index(
+    db: AsyncSession,
+    book: Book,
+    *,
+    model_name: str = TEST_MODEL_NAME,
+    model_version: str | None = None,
+) -> None:
+    """Index a Book, under the configured model unless another is named. It has no Chunks yet."""
+    db.add(
+        TextIndex(
+            book_id=book.id,
+            chunking_version=1,
+            offsets_version=1,
+            model_name=model_name,
+            model_version=model_version or get_settings().EMBEDDING_MODEL_VERSION,
+        )
+    )
+    await db.commit()
+
+
+async def plant_chunk(
+    db: AsyncSession,
+    book: Book,
+    text: str,
+    *,
+    start: int = 0,
+    chapter: Chapter | None = None,
+    vector: list[float] = CLOSE,
+) -> Chunk:
+    """Add a Chunk of 100 characters to an indexed Book, whatever the length of its text."""
+    chunk = Chunk(
+        book_id=book.id,
+        user_id=book.user_id,
+        chapter_id=chapter.id if chapter else None,
+        start_xpoint=f"/body/DocFragment[1]/body/p[{start + 1}]/text().0",
+        end_xpoint=f"/body/DocFragment[1]/body/p[{start + 1}]/text().100",
+        start_offset=CharacterOffset(start),
+        end_offset=CharacterOffset(start + 100),
+        text=text,
+        embedding=vector,
+    )
+    db.add(chunk)
+    await db.commit()
+    return chunk
 
 
 async def plant_one_of_each_type(

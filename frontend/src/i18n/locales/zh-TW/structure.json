@@ -118,10 +118,13 @@
         "count_other": "{{count}} 個來源",
         "otherBook": "其他書籍：{{title}}",
         "digest": "摘要",
+        "bookText": "書籍內文",
+        "overlapsHighlight": "你在此處有標示",
         "open": {
           "highlight": "開啟標示",
           "note": "開啟筆記",
-          "digest": "開啟章節"
+          "digest": "開啟章節",
+          "book_text": "在閱讀器中開啟"
         }
       }
     }

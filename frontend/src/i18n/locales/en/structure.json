@@ -118,10 +118,13 @@
         "count_other": "{{count}} sources",
         "otherBook": "Other book: {{title}}",
         "digest": "Digest",
+        "bookText": "Book text",
+        "overlapsHighlight": "You highlighted something here",
         "open": {
           "highlight": "Open highlight",
           "note": "Open note",
-          "digest": "Open chapter"
+          "digest": "Open chapter",
+          "book_text": "Open in reader"
         }
       }
     }

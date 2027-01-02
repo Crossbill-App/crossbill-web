@@ -50,8 +50,15 @@ The assistant searches the book you are discussing. To search further, ask it
 to look in another book, in several books or in your whole library. It finds a
 book by the title or author you mention, and asks you when several could match.
 
-It can make three searches for each message you send. It does not search during
-a quiz.
+If your server [indexes the text of your books](#indexing-the-text-of-your-books),
+the assistant can also search the books themselves. Ask, for example, "Where does
+the author explain this?". A citation of book text opens the book in the web reader
+at that place. If a book is not indexed, the assistant tells you that it cannot
+search its text. The search covers the whole book, also the parts you have not read,
+so an answer can spoil the plot of a novel.
+
+For each message you send, it can search your own content three times and the text of
+books three times. It does not search during a quiz.
 
 What the assistant finds is sent to your AI provider, like the rest of the
 discussion. When it looks for a book, it also gets the titles and authors of up
@@ -105,8 +112,9 @@ library.
 
 ## Indexing the text of your books
 
-Crossbill can also index the full text of every book. Nothing searches this index
-yet. It is off by default. To turn it on, set an embedding provider and:
+Crossbill can also index the full text of every book, so that the
+[assistant](#asking-the-assistant) can search it. This is off by default. To turn it
+on, set an embedding provider and:
 
 ```
 BOOK_TEXT_INDEX_ENABLED=true

@@ -1,6 +1,7 @@
 import type {
   AIChatSessionFlashcardSuggestionItem,
   AIChatSessionNoteSuggestionItem,
+  CitedBookText,
   CitedDigest,
   CitedHighlight,
   CitedNote,
@@ -842,6 +843,56 @@ test('the folded list of sources opens the same sources', async () => {
       screen.getByRole('dialog', { name: 'Source 3' }).getByRole('link', { name: 'Open chapter' })
     )
     .toHaveAttribute('href', '/book/1/structure?chapterId=11');
+});
+
+const TEXT_LIKE_MARKDOWN = 'It does not *tire*.';
+const BOOK_TEXT_SOURCE = {
+  id: 's4',
+  kind: 'book_text',
+  book: BOOK,
+  chapter_name: 'On hinges',
+  start_xpoint: '/body/DocFragment[3]/body/p[2]/text().0',
+  end_xpoint: '/body/DocFragment[3]/body/p[4]/text().80',
+  text: TEXT_LIKE_MARKDOWN,
+  overlaps_highlight: true,
+} satisfies CitedBookText;
+const HIGHLIGHTED_HERE = 'You highlighted something here';
+
+test('cited book text opens in the reader at its place', async () => {
+  const { screen, discussion } = await discuss(
+    aReply({ message: 'They turn [s4].', sources: [BOOK_TEXT_SOURCE] })
+  );
+
+  await userEvent.click(discussion.getByRole('button', { name: 'Source 1' }));
+
+  const source = screen.getByRole('dialog', { name: 'Source 1' });
+  await expect.element(source.getByText('Book text', { exact: true })).toBeVisible();
+  await expect.element(source.getByText('On hinges')).toBeVisible();
+  await expect.element(source.getByText(TEXT_LIKE_MARKDOWN)).toBeVisible();
+  await expect.element(source.getByText(HIGHLIGHTED_HERE)).toBeVisible();
+  const link = source.getByRole('link', { name: 'Open in reader' });
+  await expect.element(link).toHaveAttribute('target', '_blank');
+  const address = new URL((link.element() as HTMLAnchorElement).href);
+  expect(address.pathname).toBe('/book/1/read');
+  expect(Object.fromEntries(address.searchParams)).toEqual({
+    startXpoint: BOOK_TEXT_SOURCE.start_xpoint,
+    endXpoint: BOOK_TEXT_SOURCE.end_xpoint,
+  });
+});
+
+test('cited book text without a highlight does not mention one', async () => {
+  const { screen, discussion } = await discuss(
+    aReply({
+      message: 'They turn [s4].',
+      sources: [{ ...BOOK_TEXT_SOURCE, overlaps_highlight: false }],
+    })
+  );
+
+  await userEvent.click(discussion.getByRole('button', { name: 'Source 1' }));
+
+  const source = screen.getByRole('dialog', { name: 'Source 1' });
+  await expect.element(source.getByRole('link', { name: 'Open in reader' })).toBeVisible();
+  expect(source.getByText(HIGHLIGHTED_HERE).elements()).toEqual([]);
 });
 
 test('a phone shows a source in a sheet over the chat', async () => {

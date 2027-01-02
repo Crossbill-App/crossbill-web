@@ -71,15 +71,29 @@ Books until none is left.
   heartbeat has been missing for five minutes. It is then run again, up to 100 times,
   because the queue counts every restart of the app during the job as an attempt.
 
+### How the assistant searches
+
+- **Only Text Indexes of the current embedding model are searched.** A Book named in
+  the scope without one is reported as not searchable, which is not the same as
+  finding nothing. A search of the whole library says how many Books were left out.
+- **The closest Chunks are returned up to about 8,000 tokens**, with no score cutoff.
+  The assistant is told that they may not answer the question.
+- **Chunks of one Chapter come together, in reading order**, and the Chapter with the
+  closest Chunk comes first.
+- **A citation holds xpoints, never the id of a Chunk**, because indexing a Book again
+  replaces its Chunks. The xpoints open the Web Reader at the cited place.
+- **The search of Own Content and this one resolve their scope in one place**, which
+  refuses ids that are not the user's Books.
+
 ### The operator opts in
 
 `BOOK_TEXT_INDEX_ENABLED` is off by default. The index sends the whole text of every
 Book to the embedding provider, which can cost money and is more than semantic search
 sends. The app refuses to start with the flag on and no `EMBEDDING_PROVIDER`.
 
-Logs hold ids and counts, never titles or text. For the same reason the database
-engine leaves the parameters of a failed statement out of its error, and Sentry gets
-no local variables.
+Logs hold ids, counts and times, never titles, text or search queries. For the same
+reason the database engine leaves the parameters of a failed statement out of its
+error, and Sentry gets no local variables.
 
 ## Rejected
 
