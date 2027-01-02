@@ -15,7 +15,7 @@ the feature gate can stay a decorator like ``require_ai_enabled`` rather than
 becoming a second pattern.
 """
 
-from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
+from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol, Embeddings
 from src.config import Settings
 from src.infrastructure.semantic.clients.openai_embedding_client import build_embedding_client
 
@@ -27,7 +27,7 @@ class LazyEmbeddingClient(EmbeddingClientProtocol):
         self._settings = settings
         self._client: EmbeddingClientProtocol | None = None
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str]) -> Embeddings:
         if self._client is None:
             self._client = build_embedding_client(self._settings)
         return await self._client.embed(texts)

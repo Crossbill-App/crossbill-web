@@ -144,6 +144,20 @@ Background jobs write the embeddings. To embed existing content, call
 `POST /api/v1/semantic/backfill`. It also removes entries whose source was
 deleted. You can follow its progress in the job-batch views.
 
+#### Book text index
+
+`BOOK_TEXT_INDEX_ENABLED=true` also indexes the text of every book in the
+background. It is off by default and needs an embedding provider. Nothing searches
+this index yet.
+
+**The whole text of every book of every user is sent to the embedding provider.** A
+hosted provider may charge for it. Use Ollama to keep the text on your own machine.
+
+Crossbill indexes books one at a time, when it starts and when a book is added. It
+indexes them all again after you change the embedding model or
+`EMBEDDING_MODEL_VERSION`. A large library can take hours on a slow machine. If you
+restart Crossbill, it continues with the books that are left.
+
 ### S3-Compatible Storage (Optional)
 
 By default, Crossbill stores ebook files and covers on the local filesystem. To keep them in object storage instead, for example on a host without a persistent disk, use S3-compatible storage.

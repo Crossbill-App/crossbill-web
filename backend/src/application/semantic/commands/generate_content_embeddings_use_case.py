@@ -71,7 +71,7 @@ class GenerateContentEmbeddingsUseCase:
         # change. Sequencing matters if this is picked up -- #536 wants a failure
         # marker on the row, and without this fallback a failure is attributed to
         # the slice, so it would quarantine 32 content units because one is bad.
-        vectors = await self._client.embed([content.text for content in pending])
+        embeddings = await self._client.embed([content.text for content in pending])
         await self._repo.upsert_many(
             [
                 EmbeddingWrite(
@@ -87,6 +87,6 @@ class GenerateContentEmbeddingsUseCase:
                 # strict: the client already validates that it got one vector per
                 # input, so a mismatch here would mean it lied rather than that a
                 # tail should be dropped.
-                for content, vector in zip(pending, vectors, strict=True)
+                for content, vector in zip(pending, embeddings.vectors, strict=True)
             ]
         )

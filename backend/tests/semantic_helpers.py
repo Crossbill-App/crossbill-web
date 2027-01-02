@@ -48,7 +48,7 @@ TEST_MODEL_NAME = "test-embedding-model"
 
 
 @contextmanager
-def _embedding_provider(provider: str | None) -> Generator[None]:
+def _embedding_provider(provider: str | None, *, book_text_index: bool = False) -> Generator[None]:
     """Force the embedding feature gate on or off for the duration of the block.
 
     Production reads the flag through two doors, and this closes both. The
@@ -72,6 +72,7 @@ def _embedding_provider(provider: str | None) -> Generator[None]:
                 "EMBEDDING_PROVIDER": provider,
                 "EMBEDDING_MODEL_NAME": TEST_MODEL_NAME,
                 "EMBEDDING_BASE_URL": "http://localhost:11434",
+                "BOOK_TEXT_INDEX_ENABLED": book_text_index,
             }
         )
     )
@@ -86,9 +87,9 @@ def _embedding_provider(provider: str | None) -> Generator[None]:
         container.shared.reset_singletons()
 
 
-def embeddings_enabled() -> AbstractContextManager[None]:
+def embeddings_enabled(*, book_text_index: bool = False) -> AbstractContextManager[None]:
     """Embeddings are configured inside this block: routers answer, writes enqueue."""
-    return _embedding_provider("ollama")
+    return _embedding_provider("ollama", book_text_index=book_text_index)
 
 
 def embeddings_disabled() -> AbstractContextManager[None]:

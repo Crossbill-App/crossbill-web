@@ -42,7 +42,7 @@ class RankedSearch:
         highlights would otherwise fill a single ranked page and the digests would
         never appear.
         """
-        [embedding] = await self.client.embed([query_text])
+        [embedding] = (await self.client.embed([query_text])).vectors
         page = {
             content_type: above_floor(
                 await self.query.nearest(

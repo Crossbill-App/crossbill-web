@@ -102,3 +102,22 @@ Crossbill stores vectors with 1024 dimensions, which is what `bge-m3` produces.
 Switching to a model with a different size requires a database migration and
 embedding the whole library again. Choose the model before you embed your
 library.
+
+## Indexing the text of your books
+
+Crossbill can also index the full text of every book. Nothing searches this index
+yet. It is off by default. To turn it on, set an embedding provider and:
+
+```
+BOOK_TEXT_INDEX_ENABLED=true
+```
+
+:::caution
+The whole text of every book of every user is then sent to your embedding provider. A
+hosted provider may charge for it. With Ollama, the text stays on your own machine.
+:::
+
+The index is built in the background, one book at a time, when Crossbill starts and
+when a book is added. This can take hours for a large library on a slow machine. If you
+restart Crossbill, it continues with the books that are left. If you change the
+embedding model, Crossbill indexes every book again.

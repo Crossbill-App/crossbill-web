@@ -11,6 +11,7 @@ from typing import Literal
 import pytest
 
 from src.application.library.protocols.book_opener import OpenedBook
+from src.application.semantic.protocols.embedding_client import Embeddings
 from src.application.web_reader.locators import Locator, LocatorPlacement
 from src.application.web_reader.protocols.readium_book_opener import ReadiumOpenedBook
 from src.domain.common.value_objects import (
@@ -72,9 +73,14 @@ class FakeJobQueue:
         self, function_name: str, key: str, timeout_seconds: int = 300
     ) -> None:
         _check_job_signature(function_name, {})
+        if self.fail_after is not None and len(self.enqueued) >= self.fail_after:
+            raise RuntimeError("queue is down")
         if key not in self.unique_keys:
             self.unique_keys.add(key)
             self.enqueued.append(EnqueuedJob(function_name, 1, timeout_seconds, {}))
+
+    async def enqueue_long_running(self, function_name: str, key: str) -> None:
+        await self.enqueue_unique(function_name, key, timeout_seconds=0)
 
     async def abort(self, job_key: str) -> None:
         self.aborted.append(job_key)
@@ -107,12 +113,16 @@ class FakeEmbeddingClient:
     vectors: dict[str, list[float]] = field(default_factory=dict)
     calls: list[list[str]] = field(default_factory=list)
     error: Exception | None = None
+    tokens_per_text: int | None = None
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str]) -> Embeddings:
         self.calls.append(list(texts))
         if self.error is not None:
             raise self.error
-        return [list(self.vectors.get(text, self.vector)) for text in texts]
+        return Embeddings(
+            vectors=[list(self.vectors.get(text, self.vector)) for text in texts],
+            tokens=self.tokens_per_text and self.tokens_per_text * len(texts),
+        )
 
 
 @dataclass(frozen=True)

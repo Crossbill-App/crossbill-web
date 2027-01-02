@@ -29,9 +29,9 @@ def _slices(pending: list[PendingContentUnit]) -> list[tuple[ContentType, list[i
     for content_unit in pending:
         by_type.setdefault(content_unit.content_type, []).append(content_unit.content_id)
     return [
-        (content_type, chunk)
+        (content_type, id_slice)
         for content_type, content_ids in by_type.items()
-        for chunk in slice_ids(content_ids)
+        for id_slice in slice_ids(content_ids)
     ]
 
 

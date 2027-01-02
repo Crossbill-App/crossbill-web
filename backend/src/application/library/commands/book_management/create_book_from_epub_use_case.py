@@ -16,6 +16,7 @@ from src.application.library.protocols.cover_image_service import CoverImageServ
 from src.application.library.protocols.epub_parser import EpubParserProtocol
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
 from src.application.library.toc_chapters import chapters_from_toc
+from src.application.semantic.protocols.text_index_enqueuer import TextIndexEnqueuerProtocol
 from src.domain.common.value_objects.ids import UserId
 from src.domain.library.entities.book import Book
 from src.domain.library.entities.chapter import TocChapter
@@ -57,6 +58,7 @@ class CreateBookFromEpubUseCase:
         file_repository: FileRepositoryProtocol,
         cover_image_service: CoverImageServiceProtocol,
         book_opener: VersionedBookOpener,
+        text_index_enqueuer: TextIndexEnqueuerProtocol,
     ) -> None:
         self.book_repository = book_repository
         self.chapter_repository = chapter_repository
@@ -64,6 +66,7 @@ class CreateBookFromEpubUseCase:
         self.file_repository = file_repository
         self.cover_image_service = cover_image_service
         self.book_opener = book_opener
+        self.text_index_enqueuer = text_index_enqueuer
 
     async def create_book_from_epub(
         self,
@@ -118,6 +121,7 @@ class CreateBookFromEpubUseCase:
             await self.book_repository.delete(book)
             await self._delete_files(book)
             raise
+        await self.text_index_enqueuer.enqueue()
         return book
 
     def _derive(self, content: bytes, parsed: ParsedEpub) -> _DerivedEpub:

@@ -173,6 +173,21 @@ class TestEmptyEnvironmentVariables:
         assert settings.ADMIN_USERNAME == "admin"
 
 
+class TestBookTextIndex:
+    def test_needs_an_embedding_provider(self) -> None:
+        with pytest.raises(ValueError, match="EMBEDDING_PROVIDER is required"):
+            _build_settings(BOOK_TEXT_INDEX_ENABLED=True, EMBEDDING_PROVIDER=None)
+
+    def test_is_off_unless_switched_on(self) -> None:
+        settings = _build_settings(
+            EMBEDDING_PROVIDER="ollama",
+            EMBEDDING_MODEL_NAME="bge-m3",
+            EMBEDDING_BASE_URL="http://localhost:11434/v1",
+        )
+
+        assert settings.BOOK_TEXT_INDEX_ENABLED is False
+
+
 class TestMinimumReadingTime:
     def test_retired_name_refuses_to_start_and_names_its_replacement(self) -> None:
         with pytest.raises(ValueError, match="MINIMUM_READING_TIME_SECONDS"):

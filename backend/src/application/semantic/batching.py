@@ -19,9 +19,7 @@ from src.domain.jobs.entities.job_batch import JobBatch, JobBatchType
 logger = structlog.get_logger(__name__)
 
 #: How many content units one embedding job handles. A slice amortises both the
-#: queue and the provider round trip. Kept well below the client's own 96-unit
-#: cap, which it chunks at independently: a slice of long notes is a large
-#: payload for a local Ollama GPU, and 32 already removes 31 of every 32 calls.
+#: queue and the provider round trip: 32 already removes 31 of every 32 calls.
 EMBEDDING_SLICE_SIZE = 32
 
 _JOB_FUNCTION = "generate_content_embeddings"
@@ -31,7 +29,7 @@ _TIMEOUT_SECONDS = 300
 
 def slice_ids(content_ids: list[int]) -> list[list[int]]:
     """Cut one content type's ids into job-sized slices."""
-    return [list(chunk) for chunk in batched(content_ids, EMBEDDING_SLICE_SIZE)]
+    return [list(id_slice) for id_slice in batched(content_ids, EMBEDDING_SLICE_SIZE)]
 
 
 async def enqueue_embedding_batch(

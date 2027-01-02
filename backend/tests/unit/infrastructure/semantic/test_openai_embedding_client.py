@@ -19,8 +19,9 @@ def _vector(seed: int) -> list[float]:
 class _Recorder:
     """Captures requests and replies with dimension-correct embeddings."""
 
-    def __init__(self) -> None:
+    def __init__(self, usages: list[dict[str, int] | None] | None = None) -> None:
         self.requests: list[httpx.Request] = []
+        self._usages = iter(usages or [])
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -28,7 +29,9 @@ class _Recorder:
         inputs = json.loads(request.content)["input"]
         # Return items out of order to prove the client re-sorts by index.
         data = [{"index": i, "embedding": _vector(i)} for i in range(len(inputs))]
-        return httpx.Response(200, json={"data": list(reversed(data))})
+        return httpx.Response(
+            200, json={"data": list(reversed(data)), "usage": next(self._usages, None)}
+        )
 
 
 def _client(
@@ -65,27 +68,22 @@ class TestEmbedRequestShape:
         assert "Authorization" not in without_key.requests[0].headers
 
 
-class TestEmbedChunking:
-    async def test_chunks_inputs_at_96_per_request(self) -> None:
-        """Pins the provider-cap guarantee, which no caller currently reaches.
-
-        Callers batch well under 96, so this is the only thing holding the split
-        in place -- and the only warning if a caller ever starts passing more.
-        """
+class TestEmbedSplitting:
+    async def test_splits_inputs_at_32_per_request(self) -> None:
         recorder = _Recorder()
-        vectors = await _client(recorder.handler).embed([f"t{i}" for i in range(200)])
+        vectors = (await _client(recorder.handler).embed([f"t{i}" for i in range(70)])).vectors
 
         assert len(recorder.requests) == 3
 
         sizes = [len(json.loads(r.content)["input"]) for r in recorder.requests]
-        assert sizes == [96, 96, 8]
-        assert len(vectors) == 200
+        assert sizes == [32, 32, 6]
+        assert len(vectors) == 70
 
 
 class TestEmbedOrdering:
     async def test_preserves_input_order_despite_shuffled_response(self) -> None:
         recorder = _Recorder()
-        vectors = await _client(recorder.handler).embed(["a", "b", "c"])
+        vectors = (await _client(recorder.handler).embed(["a", "b", "c"])).vectors
 
         assert vectors == [_vector(0), _vector(1), _vector(2)]
 
@@ -107,9 +105,21 @@ class TestEmbedValidation:
 
     async def test_empty_input_makes_no_request(self) -> None:
         recorder = _Recorder()
-        vectors = await _client(recorder.handler).embed([])
-        assert vectors == []
+        embeddings = await _client(recorder.handler).embed([])
+        assert embeddings.vectors == []
         assert recorder.requests == []
+
+
+class TestTokens:
+    async def test_adds_up_the_tokens_of_every_request(self) -> None:
+        recorder = _Recorder([{"total_tokens": 400}, {"total_tokens": 9}])
+
+        assert (await _client(recorder.handler).embed(["x"] * 40)).tokens == 409
+
+    async def test_gives_no_count_when_one_request_reported_none(self) -> None:
+        recorder = _Recorder([{"total_tokens": 400}, None])
+
+        assert (await _client(recorder.handler).embed(["x"] * 40)).tokens is None
 
 
 class TestProviderFailure:

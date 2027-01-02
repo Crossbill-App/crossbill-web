@@ -1,6 +1,7 @@
 """A book's stored EPUB, fetched and opened."""
 
 import asyncio
+from dataclasses import dataclass
 from typing import Protocol
 
 from src.application.library.protocols.book_opener import (
@@ -8,11 +9,19 @@ from src.application.library.protocols.book_opener import (
     OpenedBook,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
+from src.domain.common.value_objects import BookId, UserId
 
 
 class BookWithEpubFile(Protocol):
     @property
     def epub_file(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class BookFile:
+    id: BookId
+    user_id: UserId
+    epub_file: str
 
 
 async def read_stored_epub[B: OpenedBook](

@@ -229,6 +229,9 @@ class Settings(BaseSettings):
     # ollama: required, e.g. http://localhost:11434/v1
     # openrouter: optional, defaults to https://openrouter.ai/api/v1
     EMBEDDING_BASE_URL: str | None = None
+    # Sends the whole text of every Book to the embedding provider, which the
+    # operator may pay for.
+    BOOK_TEXT_INDEX_ENABLED: bool = False
 
     # Worker
     WORKER_CONCURRENCY: int = 2
@@ -409,6 +412,9 @@ class Settings(BaseSettings):
     def validate_embedding_provider_config(self) -> "Settings":
         """Validate embedding provider configuration."""
         if self.EMBEDDING_PROVIDER is None:
+            if self.BOOK_TEXT_INDEX_ENABLED:
+                msg = "EMBEDDING_PROVIDER is required when BOOK_TEXT_INDEX_ENABLED is true"
+                raise ValueError(msg)
             return self
         if self.EMBEDDING_MODEL_NAME is None:
             msg = "EMBEDDING_MODEL_NAME is required when EMBEDDING_PROVIDER is set"
@@ -484,10 +490,11 @@ def configure_sentry(settings: Settings) -> None:
         environment=settings.ENVIRONMENT,
         release=settings.VERSION,
         # Sentry collects both of these in full by default. SQL parameters hold the
-        # user's own notes and highlights, and local variables hold passwords.
+        # user's own notes and highlights, and local variables hold passwords and
+        # the text of books.
         data_collection={
             "database_query_data": False,
-            "stack_frame_variables": {"mode": "denylist"},
+            "stack_frame_variables": False,
         },
         traces_sample_rate=1.0,  # or lower in production
         integrations=[
