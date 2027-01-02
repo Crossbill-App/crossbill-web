@@ -9,6 +9,8 @@ keeping the position list's contract exact.
 
 from pydantic import BaseModel, Field
 
+from src.application.web_reader.queries.get_range_locator_use_case import LocatorExtent
+
 
 class LocatorTextSchema(BaseModel):
     """A Locator's ``text``: the quoted text and what surrounds it."""
@@ -45,4 +47,18 @@ class HighlightLocatorResponse(BaseModel):
             "manifest publishes. Absent when the highlight's range has no single "
             "locator: its ends lie in two documents of the book."
         ),
+    )
+
+
+class RangeLocatorResponse(BaseModel):
+    """Where a range of a book's text is in its EPUB."""
+
+    locator: LocatorSchema = Field(
+        description="The Readium locator, with hrefs in the same coordinates the manifest publishes"
+    )
+    extent: LocatorExtent = Field(
+        description=(
+            "'range' when the locator quotes the whole range. 'start' when the range has "
+            "no single locator, and the locator names the place where it starts."
+        )
     )

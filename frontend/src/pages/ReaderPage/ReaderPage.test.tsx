@@ -33,6 +33,7 @@ import {
   highlightLocatorApi,
   highlightLocatorsApi,
   LINK_INTO_THE_BOOK,
+  rangeLocatorApi,
   readingPositionAndPageViewsApi,
   readiumApi,
 } from '@tests/msw/readiumApi';
@@ -1023,6 +1024,25 @@ test('a chapter in the address opens the book there, and is taken back out of it
 
   await expectChapterTwo(screen);
   await expect.poll(() => screen.router.state.location.search).toEqual({});
+});
+
+test('a Cited Range in the address is asked for by its xpoints, and stays in the address', async () => {
+  const pushes = aBookMarkedAtThePassage();
+  const range = rangeLocatorApi({ locator: aPassage(302).locator!, extent: 'range' });
+  worker.use(...range.handlers);
+  const [startXpoint, endXpoint] = [
+    '/body/DocFragment[2]/body/p[200]/text().17',
+    '/body/DocFragment[2]/body/p[200]/text().35',
+  ];
+
+  const query = new URLSearchParams({ startXpoint, endXpoint });
+  const screen = await renderApp({ path: `/book/1/read?${query}` });
+
+  await expectThePassageOnThePage();
+  expect(range.asked).toEqual([{ start_xpoint: startXpoint, end_xpoint: endXpoint }]);
+  expect(screen.router.state.location.search).toEqual({ startXpoint, endXpoint });
+  await unmountAndAwaitItsPushes();
+  expect(pushes).toEqual([]);
 });
 
 /** The reader open on a server that stores highlight 400 and places it. */

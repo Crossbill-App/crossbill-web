@@ -24,6 +24,9 @@ from src.application.web_reader.queries.get_publication_resource_use_case import
     GetPublicationResourceUseCase,
 )
 from src.application.web_reader.queries.get_publication_use_case import GetPublicationUseCase
+from src.application.web_reader.queries.get_range_locator_use_case import (
+    GetRangeLocatorUseCase,
+)
 from src.application.web_reader.queries.get_reading_position_use_case import (
     GetReadingPositionUseCase,
 )
@@ -116,6 +119,12 @@ class WebReaderContainer(containers.DeclarativeContainer):
     get_reading_position_use_case = providers.Factory(
         GetReadingPositionUseCase,
         reading_position_query=reading_position_query,
+        file_repository=file_repository,
+        book_opener=book_opener,
+    )
+    get_range_locator_use_case = providers.Factory(
+        GetRangeLocatorUseCase,
+        book_repository=book_repository,
         file_repository=file_repository,
         book_opener=book_opener,
     )

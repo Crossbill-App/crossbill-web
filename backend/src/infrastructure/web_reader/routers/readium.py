@@ -29,6 +29,9 @@ from src.application.web_reader.queries.get_publication_resource_use_case import
     GetPublicationResourceUseCase,
 )
 from src.application.web_reader.queries.get_publication_use_case import GetPublicationUseCase
+from src.application.web_reader.queries.get_range_locator_use_case import (
+    GetRangeLocatorUseCase,
+)
 from src.application.web_reader.queries.get_reading_position_use_case import (
     GetReadingPositionUseCase,
 )
@@ -36,6 +39,7 @@ from src.application.web_reader.queries.publication_positions import Publication
 from src.application.web_reader.queries.reading_position import ReadingPosition
 from src.config import get_settings
 from src.domain.common.exceptions import AuthenticationError
+from src.domain.common.value_objects import XPointRange
 from src.domain.common.value_objects.ids import BookId
 from src.domain.identity import User
 from src.infrastructure.common.di import inject_use_case
@@ -47,7 +51,12 @@ from src.infrastructure.identity.dependencies import (
 )
 from src.infrastructure.reading.routers.reader_clock import reader_now
 from src.infrastructure.web_reader.dependencies import PublicationReader
-from src.infrastructure.web_reader.schemas.locator_builders import container_locator, served_href
+from src.infrastructure.web_reader.schemas.locator_builders import (
+    container_locator,
+    served_href,
+    served_locator_schema,
+)
+from src.infrastructure.web_reader.schemas.locator_schemas import RangeLocatorResponse
 from src.infrastructure.web_reader.schemas.reading_position_schemas import (
     PageViewPush,
     ReadingPositionResponse,
@@ -299,6 +308,46 @@ def _reading_position_response(reading_position: ReadingPosition | None) -> Read
         ),
         source=reading_position.source,
         recorded_at=reading_position.recorded_at,
+    )
+
+
+@router.get(
+    "/books/{book_id}/range-locator",
+    response_model=RangeLocatorResponse,
+    response_model_exclude_none=True,
+    status_code=status.HTTP_200_OK,
+    responses=EPUB_UNAVAILABLE_RESPONSES,
+)
+async def get_range_locator(
+    book_id: int,
+    start_xpoint: str,
+    end_xpoint: str,
+    current_user: Annotated[User, Depends(get_current_user)],
+    use_case: GetRangeLocatorUseCase = Depends(
+        inject_use_case(lambda c: c.web_reader.get_range_locator_use_case)
+    ),
+) -> RangeLocatorResponse:
+    """Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+
+    The range is given by the xpoints it starts and ends at. Nothing is stored.
+
+    Xpoints that name no place in the book answer 404, as does a book that does not
+    exist or belongs to another user.
+
+    \f
+    Args:
+        use_case: GetRangeLocatorUseCase.
+
+    Raises:
+        BookNotFoundError: If the user has no such book (answers 404)
+        RangeNotInBookError: If the range's start names no place in the book (answers 404)
+        EpubUnavailableError: If the book's stored EPUB is missing or cannot be read (answers 503)
+    """
+    range_locator = await use_case.get_range_locator(
+        BookId(book_id), current_user.id, XPointRange.parse(start_xpoint, end_xpoint)
+    )
+    return RangeLocatorResponse(
+        locator=served_locator_schema(range_locator.locator), extent=range_locator.extent
     )
 
 

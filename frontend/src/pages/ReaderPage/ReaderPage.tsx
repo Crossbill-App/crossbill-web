@@ -1,6 +1,6 @@
 import { useGetBookDetails } from '@/api/generated/books/books.ts';
 import { useGetTags } from '@/api/generated/tags/tags.ts';
-import { targetOf } from '@/components/reader/opening/useReaderLanding.ts';
+import { targetOf, type CitedRangeTarget } from '@/components/reader/opening/useReaderLanding.ts';
 import { ReaderShell } from '@/components/reader/ReaderShell.tsx';
 import { useResetOnChange } from '@/hooks/useResetOnChange.ts';
 import { BookPageProvider } from '@/pages/BookPage/BookPageContext.tsx';
@@ -13,8 +13,17 @@ import { useEffect, useMemo, useState } from 'react';
 export const ReaderPage = () => {
   const { bookId } = useParams({ strict: false });
   const navigate = useNavigate();
-  const { highlightId, chapterId } = useSearch({ from: '/book_/$bookId/read' });
-  const arrival = useArrivalAtAPlace(highlightId, chapterId);
+  const { highlightId, chapterId, startXpoint, endXpoint } = useSearch({
+    from: '/book_/$bookId/read',
+  });
+  // Stays in the address, so that a reload marks it again. A highlight beside it is
+  // the one whose dialog is open over the book.
+  const citedRange: CitedRangeTarget | null =
+    startXpoint && endXpoint ? { kind: 'citedRange', startXpoint, endXpoint } : null;
+  const arrival = useArrivalAtAPlace(
+    citedRange ? undefined : highlightId,
+    citedRange ? undefined : chapterId
+  );
   const { data: book } = useGetBookDetails(Number(bookId));
   const { data: tagsResponse } = useGetTags(Number(bookId));
   const highlights = useMemo(() => book?.chapters.flatMap((chapter) => chapter.highlights), [book]);
@@ -29,7 +38,7 @@ export const ReaderPage = () => {
         key={bookId}
         bookId={Number(bookId)}
         onOpenHighlight={highlightDialog.open}
-        target={arrival}
+        target={citedRange ?? arrival}
         onClose={() => void navigate({ to: '/book/$bookId', params: { bookId: String(bookId) } })}
       />
       {/* The dialog's notes read the book from the book page's context. The reader

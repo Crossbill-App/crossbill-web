@@ -7,6 +7,14 @@ import { DEFAULT_COLOR_CODE } from '@/utils/colorUtils.ts';
 // over a paragraph it is a wall rather than a highlight.
 const HIGHLIGHT_OPACITY = 0.35;
 
+const wash = (id: string, locator: EbookLocator, colorCode: string): EbookDecoration => ({
+  id,
+  locator,
+  colorCode,
+  opacity: HIGHLIGHT_OPACITY,
+  style: 'wash',
+});
+
 const decorationId = (highlightId: number) => `highlight-${highlightId}`;
 
 const HIGHLIGHT_DECORATION_ID = /^highlight-(\d+)$/;
@@ -22,19 +30,22 @@ export const standInDecoration = (
   sequence: number,
   locator: EbookLocator,
   colorCode: string
-): EbookDecoration => ({
-  id: `selection-${sequence}`,
-  locator,
-  colorCode,
-  opacity: HIGHLIGHT_OPACITY,
-});
+): EbookDecoration => wash(`selection-${sequence}`, locator, colorCode);
 
 /** A passage the engine holds on to, drawn because the browser has stopped showing it selected. */
-export const heldPassageDecoration = (locator: EbookLocator): EbookDecoration => ({
-  id: 'held-passage',
+export const heldPassageDecoration = (locator: EbookLocator): EbookDecoration =>
+  wash('held-passage', locator, DEFAULT_COLOR_CODE);
+
+/** The Cited Range the book was opened at: a line, so that it does not pass for a highlight. */
+export const citedRangeDecoration = (
+  locator: EbookLocator,
+  colorCode: string
+): EbookDecoration => ({
+  id: 'cited-range',
   locator,
-  colorCode: DEFAULT_COLOR_CODE,
-  opacity: HIGHLIGHT_OPACITY,
+  colorCode,
+  opacity: 1,
+  style: 'underline',
 });
 
 const colorCodeFor = (highlight: Highlight): string =>
@@ -51,13 +62,6 @@ export const highlightDecorations = (
     // No Locator: its range has no single one, and a guess would mark the wrong words.
     // No highlight: deleted after the locators were fetched, which are never fetched again.
     if (!locator || !highlight) return [];
-    return [
-      {
-        id: decorationId(highlight_id),
-        locator: fromLocatorSchema(locator),
-        colorCode: colorCodeFor(highlight),
-        opacity: HIGHLIGHT_OPACITY,
-      },
-    ];
+    return [wash(decorationId(highlight_id), fromLocatorSchema(locator), colorCodeFor(highlight))];
   });
 };

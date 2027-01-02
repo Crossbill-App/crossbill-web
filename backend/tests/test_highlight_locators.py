@@ -27,7 +27,11 @@ from tests.minimal_epub import (
     PLACEABLE_START,
     PLACEABLE_TEXT,
 )
-from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
+from tests.readium_helpers import (
+    assert_another_users_book_is_not_found,
+    assert_not_found,
+    assert_the_publication_cookie_is_refused,
+)
 
 SECOND_QUOTE = "Morning arrived without ceremony"
 
@@ -197,19 +201,11 @@ async def test_another_users_book_is_not_found(
 
 
 async def test_the_publication_cookie_is_not_a_key_to_this_route(
-    browser_client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    test_book: models.Book,
+    browser_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
 ) -> None:
-    # The cookie is planted under the whole API and under the host httpx's jar
-    # actually stores, so what is under test is the refusal rather than the
-    # browser never offering it.
-    await hold_publication_cookie(browser_client, db_session, test_user.id, test_book)
-
-    response = await browser_client.get(url(test_book.id))
-
-    assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
+    await assert_the_publication_cookie_is_refused(
+        browser_client, db_session, test_book, url(test_book.id)
+    )
 
 
 async def test_one_highlights_locator_is_derived_in_the_coordinates_the_manifest_publishes(
@@ -241,8 +237,7 @@ async def test_a_deleted_highlight_is_not_found(
 
     response = await client.get(highlight_url(highlight.id))
 
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert response.json()["error"] == "not_found"
+    assert_not_found(response)
 
 
 async def test_another_users_highlight_on_this_book_is_not_found(
@@ -258,19 +253,14 @@ async def test_another_users_highlight_on_this_book_is_not_found(
 
     response = await client.get(highlight_url(theirs.id))
 
-    assert response.status_code == status.HTTP_404_NOT_FOUND, response.text
-    assert response.json()["error"] == "not_found"
+    assert_not_found(response)
 
 
 async def test_the_publication_cookie_is_not_a_key_to_one_highlights_locator(
-    browser_client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    test_book: models.Book,
+    browser_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
 ) -> None:
-    await hold_publication_cookie(browser_client, db_session, test_user.id, test_book)
-    highlight = await add_highlight(db_session, test_book, test_user.id)
+    highlight = await add_highlight(db_session, test_book, test_book.user_id)
 
-    response = await browser_client.get(highlight_url(highlight.id))
-
-    assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
+    await assert_the_publication_cookie_is_refused(
+        browser_client, db_session, test_book, highlight_url(highlight.id)
+    )

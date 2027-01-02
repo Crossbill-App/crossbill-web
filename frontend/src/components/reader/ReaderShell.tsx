@@ -12,6 +12,7 @@ import { SelectionPopover } from '@/components/reader/chrome/SelectionPopover.ts
 import { TocDrawer } from '@/components/reader/chrome/TocDrawer.tsx';
 import type { EbookTocEntry } from '@/components/reader/engine/EbookReader.ts';
 import {
+  citedRangeDecoration,
   heldPassageDecoration,
   highlightIdFrom,
 } from '@/components/reader/highlights/decorations.ts';
@@ -93,10 +94,14 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
       }),
     [theme, pageColor, fontSize, typeface, spacing, alignment, hyphenation, columns]
   );
-  const { opened, pageViewShown } = usePageViewPusher(bookId);
   const linkHistory = useLinkHistory(bookId);
   // Latched, so that nothing done to the address after the book opens can move it.
   const [jump] = useState(target ?? null);
+  // Looking a citation up is not reading the book; turning a page from it is.
+  const { opened, pageViewShown } = usePageViewPusher(
+    bookId,
+    jump?.kind === 'citedRange' ? 'firstPageTurn' : 'opening'
+  );
   const landing = useReaderLanding(bookId, jump, details?.chapters);
   const drawnHighlights = useHighlightDecorations(bookId, highlights);
   const creation = useHighlightCreation(bookId);
@@ -136,13 +141,15 @@ export const ReaderShell = ({ bookId, onClose, onOpenHighlight, target }: Reader
   });
 
   const workflow = useSelectionWorkflow(book, creation);
+  const citedRange = landing?.citedRange ?? null;
   const decorations = useMemo(
     () => [
+      ...(citedRange ? [citedRangeDecoration(citedRange, pageColors.text)] : []),
       ...drawnHighlights,
       ...creation.standIns,
       ...(workflow.heldPassage ? [heldPassageDecoration(workflow.heldPassage)] : []),
     ],
-    [drawnHighlights, creation.standIns, workflow.heldPassage]
+    [citedRange, pageColors.text, drawnHighlights, creation.standIns, workflow.heldPassage]
   );
   // Pushed to whichever reader is on screen, the one it opened with or a retry's.
   const applyDecorations = book.applyDecorations;

@@ -5,6 +5,7 @@ import type {
   HighlightLabelInBook,
   HighlightLocatorResponse,
   PageViewPush,
+  RangeLocatorResponse,
 } from '@/api/generated/model';
 import type {
   EbookDecoration,
@@ -12,6 +13,7 @@ import type {
   EbookTocEntry,
   OpenedEbook,
 } from '@/components/reader/engine/EbookReader.ts';
+import type { ReaderTarget } from '@/components/reader/opening/useReaderLanding.ts';
 import { READER_PREFERENCES_KEY } from '@/components/reader/preferences/readerPreferenceStorage.ts';
 import { ReaderShell, type ReaderShellProps } from '@/components/reader/ReaderShell.tsx';
 import { SnackbarProvider } from '@/context/SnackbarContext.tsx';
@@ -51,6 +53,7 @@ import {
   highlightCreationApi,
   highlightLocatorApi,
   highlightLocatorsApi,
+  rangeLocatorApi,
   readingPositionAndPageViewsApi,
   readiumApi,
 } from '@tests/msw/readiumApi';
@@ -900,6 +903,82 @@ test('a page brought back from the back-forward cache records its Page View agai
   expect(closing.page_views[0].duration_ms).toBeGreaterThanOrEqual(60_000);
 });
 
+const A_CITED_RANGE: ReaderTarget = {
+  kind: 'citedRange',
+  startXpoint: '/body/DocFragment[2]/body/p[200]/text().0',
+  endXpoint: '/body/DocFragment[2]/body/p[200]/text().18',
+};
+
+/** The shell on its way to a Cited Range, with its first page already measured. */
+const aShellOpeningACitedRange = async (answer: RangeLocatorResponse | null) => {
+  worker.use(...readiumApi());
+  const api = readingPositionAndPageViewsApi();
+  worker.use(...api.handlers, ...rangeLocatorApi(answer).handlers);
+  const screen = await renderShell({ target: A_CITED_RANGE });
+  await expect.poll(() => readers.length).toBe(1);
+  readers[0].showPageView(aFakePageView(1));
+  return { screen, pushes: api.pushes };
+};
+
+const aBookOpenAtACitedRange = async () => {
+  const { screen, pushes } = await aShellOpeningACitedRange({
+    extent: 'range',
+    locator: aPassage(1).locator!,
+  });
+  readers[0].resolveOpen({ landedAt: 'requested' });
+  await expectTheBookOpen(screen);
+  return { screen, pushes };
+};
+
+test('a Cited Range looked at and closed again records no Page View', async () => {
+  const { screen, pushes } = await aBookOpenAtACitedRange();
+
+  // A relayout, which can put other words on the page.
+  readers[0].showPageView(aFakePageView(2), { isPageTurn: false });
+  await unmountAndAwaitItsPushes(() => screen.unmount());
+
+  expect(pushes).toEqual([]);
+});
+
+test('reading on from a Cited Range records the Page Views after the first page turn', async () => {
+  const { screen, pushes } = await aBookOpenAtACitedRange();
+
+  readers[0].showPageView(aFakePageView(2));
+  readers[0].showPageView(aFakePageView(3));
+
+  expect(startsOf(await theClosingPush(screen, pushes))).toEqual(['Page 2 opens', 'Page 3 opens']);
+});
+
+test('a Cited Range with no single Locator opens at the words its start is followed by', async () => {
+  const { screen } = await aShellOpeningACitedRange({
+    extent: 'start',
+    locator: {
+      ...aPassage(1).locator!,
+      text: { before: 'Attention is the ', highlight: '', after: 'rarest and purest\nAttention' },
+    },
+  });
+  readers[0].resolveOpen({ landedAt: 'requested' });
+  await expectTheBookOpen(screen);
+
+  expect(readers[0].goToCalls).toEqual([
+    expect.objectContaining({
+      href: 'resources/OEBPS/chapter2.xhtml',
+      text: { before: 'Attention is the ', highlight: 'rarest and purest' },
+    }),
+  ]);
+  await expectNoApology(screen);
+});
+
+test('a Cited Range that is nowhere in the book opens it at the start, and says so', async () => {
+  const { screen } = await aShellOpeningACitedRange(null);
+  readers[0].resolveOpen({ landedAt: 'start' });
+
+  await expectTheBookOpen(screen);
+
+  expect(readers[0].openedWith[0].initialLocator).toBeUndefined();
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+});
+
 test('time the tab spends hidden is not counted as time on the page', async () => {
   fakeTheClock();
   const { screen, pushes } = await aBookShowing(aFakePageView(1));
@@ -1519,6 +1598,7 @@ test("a highlight is drawn at its place, in its label's colour", async () => {
       },
       colorCode: '#F59E0B',
       opacity: 0.35,
+      style: 'wash',
     },
   ]);
 });
@@ -1703,6 +1783,7 @@ test('pressing Highlight lets go of the selection and draws it at once', async (
       locator: A_SELECTION.locator,
       colorCode: '#F59E0B',
       opacity: 0.35,
+      style: 'wash',
     },
   ]);
   await expect.poll(() => bodies.length).toBe(1);

@@ -110,6 +110,7 @@ const A_HIGHLIGHT: EbookDecoration = {
   },
   colorCode: '#f59e0b',
   opacity: 0.35,
+  style: 'wash',
 };
 
 const frame = () => host.querySelector('iframe');
@@ -1193,7 +1194,7 @@ const wordsOnScreen = (): string[] => {
 
 const recordPageViews = () => {
   const pageViews: (EbookPageText | null)[] = [];
-  reader.onPageViewShown((pageView) => pageViews.push(pageView));
+  reader.onPageViewShown(({ pageView }) => pageViews.push(pageView));
   return pageViews;
 };
 
@@ -1273,6 +1274,34 @@ test('the Page View after a new font size ends where the larger text does', asyn
   await expect.poll(() => pageViews.length).toBe(2);
   expect(lastWordOf(pageViews[1]?.end)).toBe(last(wordsOnScreen()));
   expect(lastWordOf(pageViews[1]?.end)).not.toBe(lastWordOf(pageViews[0]?.end));
+});
+
+test('a turned page is reported as one, and a new font size is not', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
+  const turnedTo: unknown[] = [];
+  reader.onPageViewShown(({ pageView, isPageTurn }) => isPageTurn && turnedTo.push(pageView));
+
+  await reader.setAppearance({ ...AN_APPEARANCE, fontSize: 1.25 });
+  await expect.poll(() => pageViews.length).toBe(2);
+  await afterFrames(4);
+  expect(turnedTo).toEqual([]);
+
+  await reader.next();
+  await expect.poll(() => pageViews.length).toBe(3);
+
+  expect(turnedTo).toEqual([pageViews[2]]);
+});
+
+test('finishing the landing on another page is no page turn', async () => {
+  const pageViews = await thePageViewsOfAnOpenBook();
+  const turnedTo: unknown[] = [];
+  reader.onPageViewShown(({ pageView, isPageTurn }) => isPageTurn && turnedTo.push(pageView));
+
+  await reader.finishLanding({ ...aPositionList().positions[0], locations: { progression: 1 } });
+  await expect.poll(() => pageViews.length).toBe(2);
+  await afterFrames(4);
+
+  expect(turnedTo).toEqual([]);
 });
 
 test('two columns side by side are one Page View, from the left one to the right one', async () => {

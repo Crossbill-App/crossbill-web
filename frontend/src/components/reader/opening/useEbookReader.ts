@@ -3,11 +3,11 @@ import {
   type EbookAppearance,
   type EbookDecoration,
   type EbookLocator,
-  type EbookPageText,
   type EbookReader,
   type EbookSelection,
   type EbookTocEntry,
   type OpenedEbook,
+  type ShownPageView,
 } from '@/components/reader/engine/EbookReader.ts';
 import { ReadiumReader } from '@/components/reader/engine/readium/ReadiumReader.ts';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
@@ -30,8 +30,8 @@ interface EbookReaderListeners {
   locatorReported?: (locator: EbookLocator) => void;
   /** The book is on screen, at the last place it arrived at. */
   opened?: () => void;
-  /** Every Page View, while the book comes up as well as after; `null` for a page with no text. */
-  pageViewShown?: (pageView: EbookPageText | null) => void;
+  /** Every Page View, while the book comes up as well as after. */
+  pageViewShown?: (shown: ShownPageView) => void;
   /** The id of a decoration the reader tapped. */
   decorationActivated?: (id: string) => void;
   /** A link inside the book was followed; the move it causes is reported after it. */
@@ -130,9 +130,7 @@ export const useEbookReader = ({
   const mayTurnPage = useEffectEvent(() => canTurnPage());
   const reportLocator = useEffectEvent((locator: EbookLocator) => on?.locatorReported?.(locator));
   const reportOpened = useEffectEvent(() => on?.opened?.());
-  const reportPageView = useEffectEvent((pageView: EbookPageText | null) =>
-    on?.pageViewShown?.(pageView)
-  );
+  const reportPageView = useEffectEvent((shown: ShownPageView) => on?.pageViewShown?.(shown));
   const activateDecoration = useEffectEvent((id: string) => on?.decorationActivated?.(id));
   const followLink = useEffectEvent(() => on?.linkFollowed?.());
   const refuseExtension = useEffectEvent(() => on?.selectionExtensionRefused?.());
@@ -168,7 +166,7 @@ export const useEbookReader = ({
         // Any report, a reflow included, leaves the selection's rectangle behind.
         reader.clearSelection();
       }),
-      reader.onPageViewShown((pageView) => reportPageView(pageView)),
+      reader.onPageViewShown((shown) => reportPageView(shown)),
       reader.onSelectionChanged(setSelection),
       reader.onTocEntryChanged(setCurrentTocHref),
       reader.onPagesLeftInChapterChanged(setPagesLeftInChapter),
@@ -197,7 +195,7 @@ export const useEbookReader = ({
         // A move that never finishes still owes the reader the book, where it opened.
         let timeout: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
-          reader.goTo(destination).catch(() => {}),
+          reader.finishLanding(destination).catch(() => {}),
           new Promise((resolve) => {
             timeout = setTimeout(resolve, FINISH_LANDING_TIMEOUT_MS);
           }),

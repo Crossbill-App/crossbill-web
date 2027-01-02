@@ -1,7 +1,7 @@
-/** How one book's highlight locators are fetched, by whoever needs them. */
+/** How a locator derived from xpoints is fetched, by whoever needs one. */
 export const LOCATORS_QUERY = {
-  // A highlight's locator follows from its xpoints and never moves, so a focus
-  // refetch would derive the whole book again for nothing; and a failure leaves the book unmarked, which is still the book.
+  // Such a locator never moves, so a focus refetch would read the whole book again for
+  // nothing; and a failure leaves the book unmarked, which is still the book.
   retry: false,
   refetchOnWindowFocus: false,
   staleTime: Infinity,

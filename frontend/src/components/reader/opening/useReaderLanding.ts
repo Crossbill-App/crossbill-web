@@ -10,11 +10,17 @@ import { useGetHighlightLocator } from '@/api/generated/highlights/highlights.ts
 import type {
   ChapterWithHighlights,
   HighlightLocatorResponse,
+  RangeLocatorResponse,
   ReadingPositionResponse,
 } from '@/api/generated/model';
-import { useGetReadingPosition } from '@/api/generated/readium/readium.ts';
-import { fromLocatorSchema, fromWebReaderLocator } from '@/components/reader/api/apiLocators.ts';
+import { useGetRangeLocator, useGetReadingPosition } from '@/api/generated/readium/readium.ts';
+import {
+  fromCaretLocatorSchema,
+  fromLocatorSchema,
+  fromWebReaderLocator,
+} from '@/components/reader/api/apiLocators.ts';
 import type { EbookLocator } from '@/components/reader/engine/EbookReader.ts';
+import { LOCATORS_QUERY } from '@/components/reader/highlights/highlightLocatorsQuery.ts';
 import {
   chapterHintForChapter,
   chapterHintForHighlight,
@@ -23,7 +29,15 @@ import {
 import { useState } from 'react';
 
 /** What an open of a book is a jump to, where the address names a place at all. */
-export type ReaderTarget = { kind: 'highlight'; id: number } | { kind: 'chapter'; id: number };
+export type ReaderTarget =
+  { kind: 'highlight'; id: number } | { kind: 'chapter'; id: number } | CitedRangeTarget;
+
+/** A Cited Range, by the xpoints it starts and ends at. */
+export interface CitedRangeTarget {
+  kind: 'citedRange';
+  startXpoint: string;
+  endXpoint: string;
+}
 
 /** The place the address names, a highlight taking precedence where it somehow names both. */
 export const targetOf = (highlightId?: number, chapterId?: number): ReaderTarget | null => {
@@ -52,25 +66,39 @@ export interface ReaderLanding {
   locator: EbookLocator | null;
   /** For a jump, the chapter to fall back to where the passage cannot be reached. */
   chapter: ChapterHint | null;
+  /** The Cited Range to mark; null for any other landing, and for a range with no single Locator. */
+  citedRange: EbookLocator | null;
 }
+
+const AT_THE_START: ReaderLanding = { locator: null, chapter: null, citedRange: null };
 
 // No locator is an ordinary book nobody has read, which is not worth a word. A
 // query that errored arrives here too.
 const landingFrom = (readingPosition: ReadingPositionResponse | undefined): ReaderLanding => ({
+  ...AT_THE_START,
   locator: readingPosition?.locator ? fromWebReaderLocator(readingPosition.locator) : null,
-  chapter: null,
 });
+
+const citedRangeLanding = (answer: RangeLocatorResponse | undefined): ReaderLanding => {
+  if (!answer) return AT_THE_START;
+  if (answer.extent === 'start') {
+    return { ...AT_THE_START, locator: fromCaretLocatorSchema(answer.locator) };
+  }
+  const locator = fromLocatorSchema(answer.locator);
+  return { ...AT_THE_START, locator, citedRange: locator };
+};
 
 // A chapter has nothing to ask the server for: the book boots at the beginning
 // and the walk to the chapter's own place in the contents finishes the landing.
 const jumpFrom = (
-  target: ReaderTarget,
+  target: Exclude<ReaderTarget, CitedRangeTarget>,
   chapters: ChapterWithHighlights[],
   highlightLocator: HighlightLocatorResponse | undefined
 ): ReaderLanding =>
   target.kind === 'chapter'
-    ? { locator: null, chapter: chapterHintForChapter(chapters, target.id) }
+    ? { ...AT_THE_START, chapter: chapterHintForChapter(chapters, target.id) }
     : {
+        ...AT_THE_START,
         locator: highlightLocator?.locator ? fromLocatorSchema(highlightLocator.locator) : null,
         chapter: chapterHintForHighlight(chapters, target.id),
       };
@@ -91,16 +119,25 @@ export const useReaderLanding = (
   const jump = useGetHighlightLocator(target?.kind === 'highlight' ? target.id : 0, {
     query: { ...LANDING_QUERY, enabled: target?.kind === 'highlight' },
   });
-  const answer =
-    target === null
-      ? readingPosition.isPending
-        ? undefined
-        : landingFrom(readingPosition.data)
-      : // Either kind of jump wants the book's chapters: they are what it falls
-        // back to, and for a chapter they are the jump itself.
-        chapters === undefined || (target.kind === 'highlight' && jump.isPending)
-        ? undefined
-        : jumpFrom(target, chapters, jump.data);
+  const citedRange = target?.kind === 'citedRange' ? target : null;
+  const rangeLocator = useGetRangeLocator(
+    bookId,
+    { start_xpoint: citedRange?.startXpoint ?? '', end_xpoint: citedRange?.endXpoint ?? '' },
+    { query: { ...LOCATORS_QUERY, enabled: citedRange !== null } }
+  );
+  const landingNow = (): ReaderLanding | undefined => {
+    if (target === null) {
+      return readingPosition.isPending ? undefined : landingFrom(readingPosition.data);
+    }
+    if (target.kind === 'citedRange') {
+      return rangeLocator.isPending ? undefined : citedRangeLanding(rangeLocator.data);
+    }
+    // A highlight and a chapter both want the book's chapters: they are what the
+    // jump falls back to, and for a chapter they are the jump itself.
+    if (chapters === undefined || (target.kind === 'highlight' && jump.isPending)) return undefined;
+    return jumpFrom(target, chapters, jump.data);
+  };
+  const answer = landingNow();
 
   // Latched during render rather than in an effect, which would let the
   // un-latched answer reach the boot first. The query behind it is live, and a

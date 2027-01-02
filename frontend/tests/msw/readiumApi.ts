@@ -3,6 +3,7 @@ import type {
   HighlightLocatorResponse,
   PageViewPush,
   PositionList,
+  RangeLocatorResponse,
   ReadingPositionResponse,
   SelectionHighlightCreate,
   WebPublicationManifest,
@@ -21,6 +22,7 @@ const POSITIONS_PATH = '/api/v1/readium/books/:bookId/positions.json';
 const READIUM_SESSION_PATH = '/api/v1/readium/books/:bookId/session';
 const RESOURCE_PATH = '/api/v1/readium/books/:bookId/resources/*';
 const POSITION_PATH = '/api/v1/readium/books/:bookId/reading-position';
+const RANGE_LOCATOR_PATH = '/api/v1/readium/books/:bookId/range-locator';
 const PAGE_VIEWS_PATH = '/api/v1/readium/books/:bookId/page-views';
 const HIGHLIGHT_LOCATORS_PATH = '/api/v1/books/:bookId/highlight-locators';
 const HIGHLIGHT_LOCATOR_PATH = '/api/v1/highlights/:highlightId/locator';
@@ -205,6 +207,21 @@ export const highlightLocatorApi = (
     return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   }),
 ];
+
+/**
+ * Where a range given as two xpoints is; `null` 404s, as xpoints that name no place in the
+ * book do. Register these after `readiumApi()`, which MSW resolves newest first.
+ */
+export const rangeLocatorApi = (answer: RangeLocatorResponse | null) => {
+  const asked: Record<string, string>[] = [];
+  const handlers = [
+    http.get(RANGE_LOCATOR_PATH, ({ request }) => {
+      asked.push(Object.fromEntries(new URL(request.url).searchParams));
+      return answer ? HttpResponse.json(answer) : new HttpResponse(null, { status: 404 });
+    }),
+  ];
+  return { handlers, asked };
+};
 
 export interface HighlightCreationAnswer {
   status?: number;

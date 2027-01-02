@@ -10,6 +10,7 @@ import {
   type OpenEbookOptions,
   type OpenedEbook,
   type PageTurnDirection,
+  type ShownPageView,
 } from '@/components/reader/engine/EbookReader.ts';
 import { listenerSet } from '@/components/reader/engine/listeners.ts';
 import { bundledFontInjectables } from '@/components/reader/engine/readium/bundledFonts.ts';
@@ -35,6 +36,7 @@ import { type EbookResource } from '@/components/reader/engine/readium/selection
 import { SelectionTracker } from '@/components/reader/engine/readium/SelectionTracker.ts';
 import { EpubNavigator, type EpubNavigatorListeners } from '@readium/navigator';
 import { Layout, Manifest, Publication, type Locator, type TimelineItem } from '@readium/shared';
+import { isEqual, partition } from 'lodash';
 
 const DESTROY_TIMEOUT_MS = 2000;
 
@@ -54,6 +56,15 @@ const CONTAINER_MARKER = 'data-ebook-reader';
 // Readium keys decorations by group, replacing a whole group at a time and
 // telling an observer only about its own, so the highlights own one name.
 const DECORATION_GROUP = 'crossbill-highlights';
+
+// No observer registers for this group, so Readium never hit-tests it and a tap
+// reaches the highlight underneath.
+const UNTAPPABLE_DECORATION_GROUP = 'crossbill-underlines';
+
+// What moves the page inside the frame without a call to this reader: a swipe, and in a
+// book that scrolls the wheel and the keys as well.
+const PAGED_GESTURES = ['touchmove'] as const;
+const SCROLLED_GESTURES = [...PAGED_GESTURES, 'wheel', 'keydown'] as const;
 
 // Readium appends its frames with no dimensions at all, so every one of them
 // would render at the browser's default 300x150 box. Only the reflowable pool
@@ -107,14 +118,32 @@ const followsALinkInTheBook = (target: EventTarget | null): boolean => {
   return href != null && !LINKS_OUT_OF_THE_BOOK.some((prefix) => href.startsWith(prefix));
 };
 
-/** What a relayout changes: the frame's size, or a setting Readium writes on its root other than a colour. */
+/**
+ * What a relayout changes: the frame's size, or a setting Readium writes on its root other than a
+ * colour. A swipe past a chapter's edge writes a `transform` there, which lays nothing out.
+ */
 const layoutOf = (frame: Window): string => {
   const style = frame.document.documentElement.style;
   const settings = [...style]
-    .filter((name) => !/color/i.test(name))
+    .filter((name) => !/color|^transform$/i.test(name))
     .map((name) => `${name}:${style.getPropertyValue(name)}`);
   return [frame.innerWidth, frame.innerHeight, ...settings].join(' ');
 };
+
+interface MeasuredPageView {
+  pageView: EbookPageText;
+  layout: string;
+}
+
+/** Whether the same chapter was laid out again between two Page Views. */
+const isRelayout = (
+  before: MeasuredPageView | null | undefined,
+  after: MeasuredPageView | null
+): boolean =>
+  !!before &&
+  !!after &&
+  before.pageView.start.href === after.pageView.start.href &&
+  before.layout !== after.layout;
 
 /** The reader engine on `@readium/navigator`'s `EpubNavigator`. Single-use. */
 export class ReadiumReader implements EbookReader {
@@ -124,7 +153,7 @@ export class ReadiumReader implements EbookReader {
   private readonly pagesLeftInChapterListeners = listenerSet<number | null>();
   private readonly decorationListeners = listenerSet<string>();
   private readonly linkListeners = listenerSet<void>();
-  private readonly pageViewListeners = listenerSet<EbookPageText | null>();
+  private readonly pageViewListeners = listenerSet<ShownPageView>();
   private readonly destruction = new AbortController();
   /** Tells a tap on the page from the swipe that turns it, for whoever acts on one. */
   private readonly gestures = new GestureWatch();
@@ -139,7 +168,9 @@ export class ReadiumReader implements EbookReader {
   private readonly frames = new Map<string, Window>();
   private pagesLeftInChapter: number | null = null;
   /** The Page View last reported, with the layout it was measured in. */
-  private shownPageViewKey: string | undefined;
+  private shownPageView: MeasuredPageView | null | undefined;
+  /** Whether the reader has done something that can move the page since the last Page View. */
+  private isMoveAsked = false;
   private relayoutTimer: ReturnType<typeof setTimeout> | undefined;
   private navigator: EpubNavigator | undefined;
   private wrapper: HTMLDivElement | undefined;
@@ -240,14 +271,18 @@ export class ReadiumReader implements EbookReader {
   async next(): Promise<void> {
     // At the last page Readium reports the same `false` it reports for a
     // locator it cannot find, and running out of book is not a failure.
-    await this.move((navigator, done) => navigator.goForward(true, done));
+    await this.turn(() => this.move((navigator, done) => navigator.goForward(true, done)));
   }
 
   async previous(): Promise<void> {
-    await this.move((navigator, done) => navigator.goBackward(true, done));
+    await this.turn(() => this.move((navigator, done) => navigator.goBackward(true, done)));
   }
 
   async goTo(target: EbookLocator): Promise<void> {
+    await this.turn(() => this.finishLanding(target));
+  }
+
+  async finishLanding(target: EbookLocator): Promise<void> {
     const locator = fromEbookLocator(target);
     const href = locator.href.split('#')[0];
     if (this.navigator && !this.navigator.publication.readingOrder.findWithHref(href)) {
@@ -277,7 +312,9 @@ export class ReadiumReader implements EbookReader {
 
   applyDecorations(decorations: EbookDecoration[]): void {
     this.decorations = decorations;
-    this.navigator?.applyDecorations(decorations.map(toDecoration), DECORATION_GROUP);
+    const [washes, underlines] = partition(decorations, ({ style }) => style === 'wash');
+    this.navigator?.applyDecorations(washes.map(toDecoration), DECORATION_GROUP);
+    this.navigator?.applyDecorations(underlines.map(toDecoration), UNTAPPABLE_DECORATION_GROUP);
   }
 
   onDecorationActivated(listener: (id: string) => void): () => void {
@@ -324,7 +361,7 @@ export class ReadiumReader implements EbookReader {
     return this.pagesLeftInChapterListeners.add(listener);
   }
 
-  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void {
+  onPageViewShown(listener: (shown: ShownPageView) => void): () => void {
     return this.pageViewListeners.add(listener);
   }
 
@@ -437,13 +474,23 @@ export class ReadiumReader implements EbookReader {
         // Before the tracker, which asks it about the tap it is being handed.
         this.gestures.watch(frame);
         this.selection.watch(frame);
+        const isScrolled = this.navigator?.layout === Layout.scrolled;
+        for (const type of isScrolled ? SCROLLED_GESTURES : PAGED_GESTURES) {
+          frame.addEventListener(type, () => (this.isMoveAsked = true), {
+            capture: true,
+            passive: true,
+            signal: this.destruction.signal,
+          });
+        }
         // Readium follows the link itself and says nothing of it, so the click is only watched.
         frame.addEventListener(
           'click',
           (event) => {
             // Readium answers a click over a selection as the end of the selection, not a link.
             if (!frame.getSelection()?.isCollapsed) return;
-            if (followsALinkInTheBook(event.target)) this.linkListeners.notify();
+            if (!followsALinkInTheBook(event.target)) return;
+            this.isMoveAsked = true;
+            this.linkListeners.notify();
           },
           { capture: true, signal: this.destruction.signal }
         );
@@ -498,6 +545,8 @@ export class ReadiumReader implements EbookReader {
    */
   private watchLayout(frame: Window, href: string): void {
     const remeasure = () => {
+      // Mid-swipe the page is dragged aside; letting go restyles the root again.
+      if (frame.document.documentElement.style.transform) return;
       if (this.navigator?.currentLocator.href === href) this.reportPageViewOnceSettled();
       frame.requestAnimationFrame(() => {
         const locator = this.navigator?.currentLocator;
@@ -531,14 +580,15 @@ export class ReadiumReader implements EbookReader {
   /** Readium reports one page several times: a Page View is new only if its text or layout is. */
   private reportPageView(locator: Locator): void {
     const shown = this.pageViewAt(locator);
-    const key = JSON.stringify(shown);
-    if (key === this.shownPageViewKey) return;
-    this.shownPageViewKey = key;
-    this.pageViewListeners.notify(shown?.pageView ?? null);
+    if (isEqual(shown, this.shownPageView)) return;
+    const isPageTurn = this.isMoveAsked && !isRelayout(this.shownPageView, shown);
+    this.isMoveAsked = false;
+    this.shownPageView = shown;
+    this.pageViewListeners.notify({ pageView: shown?.pageView ?? null, isPageTurn });
   }
 
   // Fixed layout scales a frame per page and is not measured: it reports nothing on screen.
-  private pageViewAt(locator: Locator): { pageView: EbookPageText; layout: string } | null {
+  private pageViewAt(locator: Locator): MeasuredPageView | null {
     if (this.navigator?.layout === Layout.fixed) return null;
     const frame = this.frames.get(locator.href);
     const resource = frame && this.resources.get(frame.document.baseURI);
@@ -553,6 +603,18 @@ export class ReadiumReader implements EbookReader {
     if (!frame) return null;
     const layout = resourceLayoutIn(frame, tocEntryIdsIn(this.toc, locator.href));
     return pagesLeftInChapterAt(locator, layout, this.chapterStarts, this.positions);
+  }
+
+  /** A move the reader asked for, which counts as a page turn if it shows another page. */
+  private async turn(move: () => Promise<unknown>): Promise<void> {
+    this.isMoveAsked = true;
+    await move();
+    // Readium reports a page in the same chapter before the move is over, so a move
+    // still unreported there showed nothing new, and a later reflow is not its turn.
+    const isSettled = this.relayoutTimer === undefined;
+    const isInShownChapter =
+      this.navigator?.currentLocator.href === this.shownPageView?.pageView.start.href;
+    if (isSettled && isInShownChapter) this.isMoveAsked = false;
   }
 
   private move(

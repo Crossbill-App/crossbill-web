@@ -19,7 +19,7 @@ export const fromWebReaderLocator = (stored: WebReaderLocatorSchema): EbookLocat
   },
 });
 
-/** A highlight's locator in the engine's terms. */
+/** A locator the server derived from xpoints, in the engine's terms. */
 export const fromLocatorSchema = (locator: LocatorSchema): EbookLocator => ({
   href: locator.href,
   type: locator.type,
@@ -31,5 +31,17 @@ export const fromLocatorSchema = (locator: LocatorSchema): EbookLocator => ({
     before: locator.text.before ?? undefined,
     highlight: locator.text.highlight ?? undefined,
     after: locator.text.after ?? undefined,
+  },
+});
+
+/**
+ * A Caret's locator, quoting the words after it. It quotes nothing itself, and by its selector
+ * alone the engine goes to the start of the element, which can be a page before the Caret.
+ */
+export const fromCaretLocatorSchema = (caret: LocatorSchema): EbookLocator => ({
+  ...fromLocatorSchema(caret),
+  text: {
+    before: caret.text.before ?? undefined,
+    highlight: caret.text.after?.split('\n')[0] || undefined,
   },
 });

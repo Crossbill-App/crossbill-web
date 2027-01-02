@@ -92,7 +92,8 @@
     "missedJump": {
       "highlightChapter": "找不到這個標示的確切位置，因此從其章節開頭開啟這本書。",
       "highlightStart": "找不到這個標示的位置，因此從開頭開啟這本書。",
-      "chapterStart": "在書中找不到這個章節，因此從開頭開啟。"
+      "chapterStart": "在書中找不到這個章節，因此從開頭開啟。",
+      "citedRangeStart": "在書中找不到這個位置，因此從開頭開啟。"
     }
   }
 }

@@ -92,7 +92,8 @@
     "missedJump": {
       "highlightChapter": "Couldn't find this highlight's exact place, so the book opened at the start of its chapter.",
       "highlightStart": "Couldn't find this highlight's place, so the book opened at the start.",
-      "chapterStart": "Couldn't find this chapter in the book, so it opened at the start."
+      "chapterStart": "Couldn't find this chapter in the book, so it opened at the start.",
+      "citedRangeStart": "Couldn't find this place in the book, so it opened at the start."
     }
   }
 }

@@ -22,7 +22,7 @@ from pathlib import Path
 
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.status import HTTP_404_NOT_FOUND
+from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_404_NOT_FOUND
 
 from src import models
 from src.application.web_reader.publications import ParsedPublication
@@ -124,6 +124,11 @@ async def another_users_indexed_book(db_session: AsyncSession) -> models.Book:
     return theirs
 
 
+def assert_not_found(response: Response) -> None:
+    assert response.status_code == HTTP_404_NOT_FOUND, response.text
+    assert response.json()["error"] == "not_found"
+
+
 async def assert_another_users_book_is_not_found(
     client: AsyncClient, db_session: AsyncSession, url_of: Callable[[int], str]
 ) -> None:
@@ -132,8 +137,7 @@ async def assert_another_users_book_is_not_found(
 
     response = await client.get(url_of(theirs.id))
 
-    assert response.status_code == HTTP_404_NOT_FOUND, response.text
-    assert response.json()["error"] == "not_found"
+    assert_not_found(response)
 
 
 async def start_readium_session(
@@ -163,3 +167,14 @@ async def hold_publication_cookie(
     await store_fixture(db_session, book, "minimal")
     minted = await start_readium_session(browser_client, user_id, book.id)
     present(browser_client, minted.cookies[PUBLICATION_COOKIE_NAME])
+
+
+async def assert_the_publication_cookie_is_refused(
+    browser_client: AsyncClient, db_session: AsyncSession, book: models.Book, url: str
+) -> None:
+    """A GET of ``url`` with the book's publication cookie alone answers 401."""
+    await hold_publication_cookie(browser_client, db_session, book.user_id, book)
+
+    response = await browser_client.get(url)
+
+    assert response.status_code == HTTP_401_UNAUTHORIZED, response.text
