@@ -122,9 +122,9 @@ Locator.
 _Avoid_: anchor, CFI, position (bare)
 
 **Placement**:
-Where in a Book something a reader sent lies, as xpoints and Character
-Offsets: a Highlight's Passage, a Page View's text. A Locator from the Web
-Reader places with a confidence: exact by its quote, ambiguous when the quote
+Where in a Book a stretch of its text lies, as xpoints and Character Offsets: a
+Highlight's Passage, a Page View's text, a Chunk. A Locator from the Web Reader
+places with a confidence: exact by its quote, ambiguous when the quote
 occurs several times and its context does not settle which, or approximate when
 it carries no text. Only an exact placement is accepted. What cannot be placed
 is not stored.
@@ -345,6 +345,14 @@ their meanings can be compared. It is derived: Crossbill makes it again when
 the text or the embedding model changes. The _backfill_ a user starts in the
 settings embeds everything that has none yet.
 _Avoid_: vector (bare), index entry
+
+**Chunk**:
+A stretch of a Book's text that Crossbill cut so that it can be found by
+meaning: whole paragraphs of one Chapter and one file of the EPUB, merged to
+about 200 tokens. It is derived from the EPUB and nobody chose it, unlike a
+Passage, which the user marked or selected. It has a start and an end as xpoints
+and Character Offsets, and its own Embedding.
+_Avoid_: passage, excerpt, snippet, segment, section
 
 **Semantic Search**:
 Search by meaning over the user's notes, highlights and chapter digests: the

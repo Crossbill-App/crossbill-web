@@ -5,6 +5,8 @@ The library's types stop here: the application layer sees only the port's
 other adapters that read the same parsed ``Book``.
 """
 
+from collections.abc import Sequence
+
 from crossbill_location import (
     Book,
     EpubError,
@@ -20,6 +22,7 @@ from crossbill_location.xpoint import (
     XPointer,
     XPointerRange,
     format_element,
+    format_range,
     resolve,
     resolve_range,
 )
@@ -28,10 +31,11 @@ from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
     CharacterRange,
+    Placement,
     XPoint,
     XPointRange,
 )
-from src.domain.library.exceptions import UnreadableEpubError
+from src.domain.library.exceptions import UnplaceableTextError, UnreadableEpubError
 from src.infrastructure.common.memory import trims_memory
 
 
@@ -90,6 +94,14 @@ class CrossbillLocationOpenedBook:
     def total_characters(self) -> CharacterOffset:
         return CharacterOffset(self._book.length)
 
+    @property
+    def block_edges(self) -> Sequence[CharacterOffset]:
+        return [CharacterOffset(edge) for edge in self._book.block_edges]
+
+    @property
+    def document_edges(self) -> Sequence[CharacterOffset]:
+        return [CharacterOffset(edge) for edge in self._book.document_edges]
+
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         point = point_of(self._book, xpoint)
         return None if point is None else CharacterOffset(point.offset)
@@ -105,6 +117,18 @@ class CrossbillLocationOpenedBook:
         start = self._book.point_at(Offset(characters.start.value))
         end = self._book.point_at(Offset(characters.end.value))
         return Span(start, end).text()
+
+    def placement_of(self, characters: CharacterRange) -> Placement:
+        start, end = characters.start.value, characters.end.value
+        try:
+            written = format_range(self._book.span_at(Offset(start), Offset(end)))
+        except UnformattableError as exc:
+            raise UnplaceableTextError(start, end, str(exc)) from exc
+        xpoints = XPointRange.parse(str(written.start), str(written.end))
+        placed = characters_of(span_of(self._book, xpoints))
+        if self.text_of(placed).strip() != self.text_of(characters).strip():
+            raise UnplaceableTextError(start, end, "no xpoint names the text at one end")
+        return Placement(xpoints, placed)
 
     def target_of(self, href: str) -> Caret | None:
         # The element a fragment names, or else the start of its document when an

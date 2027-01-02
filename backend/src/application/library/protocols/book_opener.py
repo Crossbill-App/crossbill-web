@@ -1,11 +1,13 @@
 """Port for opening a book's EPUB and asking it about places: xpoints and Character Offsets."""
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
     CharacterRange,
+    Placement,
     XPoint,
     XPointRange,
 )
@@ -16,6 +18,17 @@ class OpenedBook(Protocol):
 
     @property
     def total_characters(self) -> CharacterOffset: ...
+
+    @property
+    def block_edges(self) -> Sequence[CharacterOffset]:
+        """Where one block of text, such as a paragraph, meets the next, in order. The
+        edges between spine documents are among them, the book's start and end are not."""
+        ...
+
+    @property
+    def document_edges(self) -> Sequence[CharacterOffset]:
+        """Where the text of one spine document meets that of the next, in order."""
+        ...
 
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         """The offset the xpoint names, or ``None`` when it names no place in this book."""
@@ -29,6 +42,15 @@ class OpenedBook(Protocol):
     def text_of(self, characters: CharacterRange) -> str:
         """The rendered text of the characters, which lie in this book: one newline
         between blocks."""
+        ...
+
+    def placement_of(self, characters: CharacterRange) -> Placement:
+        """Where the characters lie, leaving out blank text at either end that no xpoint
+        names.
+
+        Raises:
+            UnplaceableTextError: If no xpoint can name their start or their end.
+        """
         ...
 
     def target_of(self, href: str) -> Caret | None:

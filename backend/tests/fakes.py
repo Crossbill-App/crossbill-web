@@ -2,7 +2,7 @@
 
 import inspect
 import itertools
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from types import SimpleNamespace
@@ -17,10 +17,11 @@ from src.domain.common.value_objects import (
     Caret,
     CharacterOffset,
     CharacterRange,
+    Placement,
     XPoint,
     XPointRange,
 )
-from src.domain.library.exceptions import StoredEpubMissingError
+from src.domain.library.exceptions import StoredEpubMissingError, UnplaceableTextError
 from src.infrastructure.library.services.crossbill_location_book_opener import (
     CrossbillLocationBookOpener,
 )
@@ -125,6 +126,14 @@ class TextOnlyBook:
     def total_characters(self) -> CharacterOffset:
         return CharacterOffset(len(self.text))
 
+    @property
+    def block_edges(self) -> Sequence[CharacterOffset]:
+        return []
+
+    @property
+    def document_edges(self) -> Sequence[CharacterOffset]:
+        return []
+
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         return None
 
@@ -133,6 +142,11 @@ class TextOnlyBook:
 
     def text_of(self, characters: CharacterRange) -> str:
         return self.text
+
+    def placement_of(self, characters: CharacterRange) -> Placement:
+        raise UnplaceableTextError(
+            characters.start.value, characters.end.value, "the book holds no place"
+        )
 
     def target_of(self, href: str) -> Caret | None:
         return None
@@ -201,6 +215,14 @@ class ObservedBook[B: OpenedBook]:
     def total_characters(self) -> CharacterOffset:
         return self._book.total_characters
 
+    @property
+    def block_edges(self) -> Sequence[CharacterOffset]:
+        return self._book.block_edges
+
+    @property
+    def document_edges(self) -> Sequence[CharacterOffset]:
+        return self._book.document_edges
+
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         return self._answer(Breaks.OFFSETS, lambda: self._book.offset_of(xpoint))
 
@@ -209,6 +231,9 @@ class ObservedBook[B: OpenedBook]:
 
     def text_of(self, characters: CharacterRange) -> str:
         return self._book.text_of(characters)
+
+    def placement_of(self, characters: CharacterRange) -> Placement:
+        return self._book.placement_of(characters)
 
     def target_of(self, href: str) -> Caret | None:
         return self._book.target_of(href)

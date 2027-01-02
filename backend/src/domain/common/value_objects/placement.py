@@ -1,4 +1,4 @@
-"""Placement: where in a book something a reader sent lies."""
+"""Placement: where in a book a stretch of its text lies."""
 
 from dataclasses import dataclass
 

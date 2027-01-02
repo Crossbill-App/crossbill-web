@@ -101,6 +101,21 @@ def build_epub(
     return out.getvalue()
 
 
+def epub_of_bodies(*bodies: str) -> bytes:
+    """An EPUB with one spine document for each body, in order."""
+    names = [f"doc{number}" for number in range(1, len(bodies) + 1)]
+    return build_epub(
+        "".join(
+            f'<item id="{name}" href="{name}.xhtml" media-type="application/xhtml+xml"/>'
+            for name in names
+        ),
+        "".join(f'<itemref idref="{name}"/>' for name in names),
+        documents={
+            f"{name}.xhtml": xhtml_document(body) for name, body in zip(names, bodies, strict=True)
+        },
+    )
+
+
 def epub_with_nav(nav: str) -> bytes:
     """A one-chapter EPUB whose navigation document is ``nav``."""
     return build_epub(
