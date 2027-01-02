@@ -4,6 +4,8 @@ The library's ``Locator`` and ``Confidence`` stop here: the application layer se
 only ``src.application.web_reader.locators``.
 """
 
+from collections.abc import Sequence
+
 import structlog
 from crossbill_location import (
     Book,
@@ -96,6 +98,14 @@ class CrossbillLocationReadiumOpenedBook:
     def total_characters(self) -> CharacterOffset:
         return self._offsets.total_characters
 
+    @property
+    def block_edges(self) -> Sequence[CharacterOffset]:
+        return self._offsets.block_edges
+
+    @property
+    def document_edges(self) -> Sequence[CharacterOffset]:
+        return self._offsets.document_edges
+
     def offset_of(self, xpoint: XPoint) -> CharacterOffset | None:
         return self._offsets.offset_of(xpoint)
 
@@ -104,6 +114,9 @@ class CrossbillLocationReadiumOpenedBook:
 
     def text_of(self, characters: CharacterRange) -> str:
         return self._offsets.text_of(characters)
+
+    def placement_of(self, characters: CharacterRange) -> Placement:
+        return self._offsets.placement_of(characters)
 
     def target_of(self, href: str) -> Caret | None:
         return self._offsets.target_of(href)

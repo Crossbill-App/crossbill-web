@@ -62,6 +62,7 @@ adapters and only the external client faked — see `test_content_embedding_gene
 What remains in `tests/unit/application/`, and why:
 
 - `semantic/queries/test_ranking.py`: pure ranking rules with threshold edge cases.
+- `semantic/test_chunking.py`: pure rules for where a Book's text is cut, every edge enumerable.
 - `web_reader/test_publication_positions.py`: pure position-list arithmetic.
 - `web_reader/test_reading_session_assignment.py`: which Reading Session each Page View joins,
   by its time against the idle gap — pure, with every gap edge enumerable.

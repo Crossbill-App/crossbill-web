@@ -42,6 +42,13 @@ class UnreadableEpubError(EpubUnavailableError):
         self.reason = reason
 
 
+class UnplaceableTextError(DomainError):
+    """A stretch of a book's text whose start or end no xpoint can name."""
+
+    def __init__(self, start: int, end: int, reason: str) -> None:
+        super().__init__(f"Cannot place the characters {start} to {end}: {reason}")
+
+
 class StoredEpubMissingError(EpubUnavailableError):
     """Storage does not hold the EPUB a book names: storage has lost data."""
 
