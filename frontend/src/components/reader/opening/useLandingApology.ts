@@ -24,6 +24,7 @@ const MISSED_JUMP_APOLOGIES: Record<
   },
   // A chapter jump that landed on the chapter arrived; only the start is a miss.
   chapter: { start: 'reader.opening.missedJump.chapterStart' },
+  citedRange: { start: 'reader.opening.missedJump.citedRangeStart' },
 };
 
 export const useLandingApology = (

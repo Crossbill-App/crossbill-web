@@ -1,9 +1,9 @@
 /**
  * Sends the Page Views of one book while the reader is open.
  *
- * Hand `opened` once the book is on screen and `pageViewShown` every Page View,
- * and it decides when to send. A failed Push is swallowed: the reader is
- * reading, and the Page Views it carried go with the next Push.
+ * Hand it every event of the open book, and it decides what to record and when
+ * to send. A failed Push is swallowed: the reader is reading, and the Page Views
+ * it carried go with the next Push.
  *
  * Nothing here resets when `bookId` changes: the shell is keyed by book, so a
  * different book is a different component with its own state.
@@ -12,7 +12,7 @@ import type { PageViewPush } from '@/api/generated/model';
 import { pushPageViews } from '@/api/generated/readium/readium.ts';
 import { getAccessToken } from '@/api/token-manager.ts';
 import { pageViewsUrl } from '@/components/reader/api/readiumUrls.ts';
-import type { EbookPageText } from '@/components/reader/engine/EbookReader.ts';
+import type { ShownPageView } from '@/components/reader/engine/EbookReader.ts';
 import { pageViewLog, pageViewUpdates } from '@/components/reader/position/pageViews.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -20,11 +20,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // chapter would otherwise send a Push per page.
 const PUSH_DEBOUNCE_MS = 5_000;
 
+/** The first Page View of an opened book that is recorded: the one it opens at, or the first one turned to. */
+type RecordsFrom = 'opening' | 'firstPageTurn';
+
+/** Only a book being read has Page Views to record, and so a last Push to send. */
+type Phase = 'notOpen' | 'awaitingTurn' | 'reading' | 'closed';
+
 /** The Page Views of one book, sent as the reader goes. */
-export const usePageViewPusher = (bookId: number) => {
-  // Whether the book is open and being read, so that a book that never came
-  // up, or one already closed, is not closed again.
-  const readingRef = useRef(false);
+export const usePageViewPusher = (bookId: number, recordsFrom: RecordsFrom) => {
+  const phaseRef = useRef<Phase>('notOpen');
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [pageViews] = useState(pageViewLog);
 
@@ -61,17 +65,26 @@ export const usePageViewPusher = (bookId: number) => {
   );
 
   const close = useCallback(() => {
-    if (!readingRef.current) return;
-    readingRef.current = false;
+    if (phaseRef.current !== 'reading') return;
+    phaseRef.current = 'closed';
     pageViews.endCurrent();
     send(true);
   }, [send, pageViews]);
 
-  /** The book is on screen: the Page Views it shows from here are recorded. */
-  const opened = useCallback(() => {
+  const startReading = useCallback(() => {
+    phaseRef.current = 'reading';
     pageViews.startRecording();
-    readingRef.current = true;
   }, [pageViews]);
+
+  /** The book is on screen, for the first time or back from the back-forward cache. */
+  const opened = useCallback(() => {
+    if (phaseRef.current === 'awaitingTurn') return;
+    if (phaseRef.current === 'notOpen' && recordsFrom === 'firstPageTurn') {
+      phaseRef.current = 'awaitingTurn';
+      return;
+    }
+    startReading();
+  }, [recordsFrom, startReading]);
 
   useEffect(() => {
     // Hiding the tab sends the ended Page Views; the one on screen only pauses.
@@ -101,13 +114,14 @@ export const usePageViewPusher = (bookId: number) => {
 
   /** A Page View on screen, which ends the one before it: sent once the turning stops. */
   const pageViewShown = useCallback(
-    (pageView: EbookPageText | null) => {
+    ({ pageView, isPageTurn }: ShownPageView) => {
       pageViews.pageViewShown(pageView);
-      if (!readingRef.current) return;
+      if (phaseRef.current === 'awaitingTurn' && isPageTurn) startReading();
+      if (phaseRef.current !== 'reading') return;
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => send(false), PUSH_DEBOUNCE_MS);
     },
-    [pageViews, send]
+    [pageViews, send, startReading]
   );
 
   return { opened, pageViewShown };

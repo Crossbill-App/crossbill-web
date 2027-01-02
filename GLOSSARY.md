@@ -130,6 +130,14 @@ it carries no text. Only an exact placement is accepted. What cannot be placed
 is not stored.
 _Avoid_: resolution, anchoring, anchor, location, position (bare)
 
+**Cited Range**:
+A range of a Book's text that the Web Reader is opened at, so that the user can
+look up what a Citation points to. The xpoints it starts and ends at give it.
+The Web Reader marks it with a line under the text, which is no Highlight, and
+records no Page View until the user turns a page. Nothing of it is stored.
+_Avoid_: passage (the user marked or selected that), cited passage, excerpt,
+quote
+
 **Caret**:
 A place in a Book with no extent: the point between two characters, where a
 range of text would start or end. A Reading Session stops at a Caret, and a

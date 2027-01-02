@@ -1,6 +1,7 @@
 import type {
   EbookAppearance,
   EbookDecoration,
+  EbookDecorationStyle,
   EbookLocator,
   EbookTocEntry,
   EbookTypeface,
@@ -9,6 +10,7 @@ import {
   DecorationStyleType,
   EpubPreferences,
   TextAlignment,
+  type BuiltinDecorationStyle,
   type Decoration,
   type IKeyboardPeripheralsConfig,
 } from '@readium/navigator';
@@ -104,11 +106,17 @@ export const toRgba = (colorCode: string, opacity: number): string => {
   return `rgba(${channels.join(', ')}, ${opacity})`;
 };
 
+const DECORATION_STYLES: Record<EbookDecorationStyle, BuiltinDecorationStyle> = {
+  wash: { type: DecorationStyleType.Highlight },
+  // Thicker than a link's own underline, which the words may also carry.
+  underline: { type: DecorationStyleType.Underline, thickness: 3 },
+};
+
 export const toDecoration = (decoration: EbookDecoration): Decoration => ({
   id: decoration.id,
   locator: fromEbookLocator(decoration.locator),
   style: {
-    type: DecorationStyleType.Highlight,
+    ...DECORATION_STYLES[decoration.style],
     tint: toRgba(decoration.colorCode, decoration.opacity),
     // Readium's contrast pass darkens a tint to 3:1 against the page, which for
     // a wash the text sits on drives it towards 1:1 against the words instead.

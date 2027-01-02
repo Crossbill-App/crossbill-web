@@ -57,7 +57,8 @@ No table stores a Locator derived from an xpoint. The highlight Locator reads
 (`GET /books/{book_id}/highlight-locators` and
 `GET /highlights/{highlight_id}/locator`) open the book's EPUB once and derive
 each highlight's Locator from its xpoints. Resume derives the Caret Locator of the
-latest Stop (§15). A Web Reader highlight's Locator is
+latest Stop (§15). A Cited Range's Locator is derived from the xpoints in the
+request (§16). A Web Reader highlight's Locator is
 derived like any other: the one the Web Reader sent places the selection and is
 then discarded.
 
@@ -320,7 +321,8 @@ cannot be placed inside a Reading Session's span.
 ## §14 The Web Reader stores no position, and a Book lock serializes its Pushes
 
 The Web Reader keeps no place of its own. Every screen it shows reaches a
-Reading Session as a Page View, and a Reading Session's Stop is the start of the
+Reading Session as a Page View, except those before the first page turn from a
+Cited Range (§16), and a Reading Session's Stop is the start of the
 Page View shown last, so the latest Reading Session already says where the reader
 left off (§15). Progress is answered from the same Stop (§2).
 
@@ -372,3 +374,34 @@ empty object; a book that is not the reader's answers 404.
   `resume_stop_not_placed` and answers the empty object. It does not fall back to
   an older Reading Session: a book's EPUB is never replaced, so an unplaceable
   Stop is a defect to see, not a case to work around.
+
+## §16 A Cited Range opens by its xpoints and is not recorded until a page turn
+
+The Web Reader opens at a Highlight, at a Chapter, at the Reading Position (§15),
+or at a Cited Range: `/book/{bookId}/read?startXpoint=…&endXpoint=…`.
+
+`GET /api/v1/readium/books/{book_id}/range-locator` derives the range's Locator
+from the two xpoints. It is Bearer-only (§8), and stores nothing. `extent` says
+what the Locator covers:
+
+- **`range`**: the Locator quotes the whole range. The Web Reader opens there and
+  marks the text.
+- **`start`**: the range has no single Locator (§3), and this is the Caret Locator
+  of its start. The Web Reader opens there, without a mark.
+
+A start that names no place in the book answers 404. The book then opens at its
+beginning, and the Web Reader says that it could not find the place.
+
+- **The mark is a line under the text, in a decoration group of its own** that no
+  observer listens to. It does not look like a Highlight, and a tap on it reaches
+  the Highlight underneath, if there is one.
+- **The range stays in the address**, unlike a Highlight or a Chapter, so a reload
+  marks it again. The mark is there until the tab is closed.
+- **No Page View is recorded before the first page turn.** Looking up a citation
+  is not reading, and a Page View of it would move the Reading Position away from
+  where the user left off. From the page turned to on, recording works as it does
+  after any other opening. A Highlight made before it is linked to no Reading
+  Session (§13), because the page it was made on has no Page View.
+- **A relayout is not a page turn.** A new font size or a resized window also
+  begins a Page View. The engine reports a turn only when the user did something
+  that can move the page, and the chapter was not laid out again.

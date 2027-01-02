@@ -8,6 +8,7 @@ import type {
   OpenEbookOptions,
   OpenedEbook,
   PageTurnDirection,
+  ShownPageView,
 } from '@/components/reader/engine/EbookReader.ts';
 
 /** A place in the two-chapter book the other fixtures describe: 0% into it on page 1, 50% on page 2. */
@@ -56,7 +57,7 @@ export class FakeEbookReader implements EbookReader {
   private readonly decorationListeners = new Set<(id: string) => void>();
   private readonly linkListeners = new Set<() => void>();
   private readonly selectionListeners = new Set<(selection: EbookSelection | null) => void>();
-  private readonly pageViewListeners = new Set<(pageView: EbookPageText | null) => void>();
+  private readonly pageViewListeners = new Set<(shown: ShownPageView) => void>();
   private settle: ((opened: OpenedEbook) => void) | undefined;
   private refuse: ((reason: Error) => void) | undefined;
   private isOpened = false;
@@ -120,8 +121,8 @@ export class FakeEbookReader implements EbookReader {
     this.reportLocator(destination);
   }
 
-  showPageView(pageView: EbookPageText | null): void {
-    for (const listener of [...this.pageViewListeners]) listener(pageView);
+  showPageView(pageView: EbookPageText | null, { isPageTurn = true } = {}): void {
+    for (const listener of [...this.pageViewListeners]) listener({ pageView, isPageTurn });
   }
 
   activateDecoration(id: string): void {
@@ -150,6 +151,10 @@ export class FakeEbookReader implements EbookReader {
   goTo(locator: EbookLocator): Promise<void> {
     this.goToCalls.push(locator);
     return this.goToOutcome;
+  }
+
+  finishLanding(locator: EbookLocator): Promise<void> {
+    return this.goTo(locator);
   }
 
   applyDecorations(decorations: EbookDecoration[]): void {
@@ -216,7 +221,7 @@ export class FakeEbookReader implements EbookReader {
     return () => this.pagesLeftInChapterListeners.delete(listener);
   }
 
-  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void {
+  onPageViewShown(listener: (shown: ShownPageView) => void): () => void {
     this.pageViewListeners.add(listener);
     return () => this.pageViewListeners.delete(listener);
   }

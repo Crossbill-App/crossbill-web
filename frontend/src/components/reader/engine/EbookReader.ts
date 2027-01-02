@@ -38,6 +38,16 @@ export interface EbookPageText {
   end: EbookLocator;
 }
 
+/** A Page View as the engine reports it, `pageView` being `null` for a page with no text to measure. */
+export interface ShownPageView {
+  pageView: EbookPageText | null;
+  /** Whether the reader moved to another page; false for a relayout and for where the book opens. */
+  isPageTurn: boolean;
+}
+
+/** A wash over the words, which can be tapped, or a line under them, which cannot. */
+export type EbookDecorationStyle = 'wash' | 'underline';
+
 /** A range of the book drawn in a colour of its own. */
 export interface EbookDecoration {
   id: string;
@@ -45,6 +55,7 @@ export interface EbookDecoration {
   /** Six-digit hex, with the hash. */
   colorCode: string;
   opacity: number;
+  style: EbookDecorationStyle;
 }
 
 /** Where something is on the reader's screen, in the coordinates of the page the reader is on. */
@@ -161,9 +172,11 @@ export interface EbookReader {
   next(): Promise<void>;
   previous(): Promise<void>;
   goTo(locator: EbookLocator): Promise<void>;
+  /** `goTo` as the last step of opening the book, which is no page turn. */
+  finishLanding(locator: EbookLocator): Promise<void>;
   /** Replaces every decoration this reader draws. Safe before the book is on screen. */
   applyDecorations(decorations: EbookDecoration[]): void;
-  /** A reader tapped one of the decorations, by its id. */
+  /** A reader tapped one of the washes, by its id. */
   onDecorationActivated(listener: (id: string) => void): () => void;
   /** What the reader has selected in the book, and `null` once they let it go. */
   onSelectionChanged(listener: (selection: EbookSelection | null) => void): () => void;
@@ -183,7 +196,7 @@ export interface EbookReader {
   onTocEntryChanged(listener: (href: string | null) => void): () => void;
   /** A page turn or a reflow moved the reader; `OpenedEbook.pagesLeftInChapter` is the first. */
   onPagesLeftInChapterChanged(listener: (pages: number | null) => void): () => void;
-  /** Once per Page View, a relayout included; `null` for a page with no text to measure. */
-  onPageViewShown(listener: (pageView: EbookPageText | null) => void): () => void;
+  /** Once per Page View, a relayout included. */
+  onPageViewShown(listener: (shown: ShownPageView) => void): () => void;
   destroy(): Promise<void>;
 }
