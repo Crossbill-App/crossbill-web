@@ -4819,6 +4819,75 @@
         }
       }
     },
+    "/api/v1/readium/books/{book_id}/range-locator": {
+      "get": {
+        "tags": [
+          "readium"
+        ],
+        "summary": "Get Range Locator",
+        "description": "Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.\n\nThe range is given by the xpoints it starts and ends at. Nothing is stored.\n\nXpoints that name no place in the book answer 404, as does a book that does not\nexist or belongs to another user.",
+        "operationId": "get_range_locator",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "start_xpoint",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start Xpoint"
+            }
+          },
+          {
+            "name": "end_xpoint",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "End Xpoint"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RangeLocatorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The book's stored EPUB is missing or cannot be read."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/readium/books/{book_id}/page-views": {
       "post": {
         "tags": [
@@ -10004,6 +10073,15 @@
         "title": "LibraryStatistics",
         "description": "The year on the grid, said in numbers rather than squares.\n\nCounted over the same window as ``LibraryActivity``, and over the same days."
       },
+      "LocatorExtent": {
+        "type": "string",
+        "enum": [
+          "range",
+          "start"
+        ],
+        "title": "LocatorExtent",
+        "description": "How much of the range asked for a Locator covers."
+      },
       "LocatorLocationsSchema": {
         "properties": {
           "progression": {
@@ -10902,6 +10980,25 @@
         ],
         "title": "PositionList",
         "description": "The document a publication's ``position-list`` link resolves to.\n\n``total`` is redundant with the length of ``positions`` and is what the\nformat states anyway: a reader showing \"page 7 of 240\" needs the count, and\nreading it off the array only works for a reader that fetched the whole\narray."
+      },
+      "RangeLocatorResponse": {
+        "properties": {
+          "locator": {
+            "$ref": "#/components/schemas/LocatorSchema",
+            "description": "The Readium locator, with hrefs in the same coordinates the manifest publishes"
+          },
+          "extent": {
+            "$ref": "#/components/schemas/LocatorExtent",
+            "description": "'range' when the locator quotes the whole range. 'start' when the range has no single locator, and the locator names the place where it starts."
+          }
+        },
+        "type": "object",
+        "required": [
+          "locator",
+          "extent"
+        ],
+        "title": "RangeLocatorResponse",
+        "description": "Where a range of a book's text is in its EPUB."
       },
       "RankedContentGroups": {
         "properties": {

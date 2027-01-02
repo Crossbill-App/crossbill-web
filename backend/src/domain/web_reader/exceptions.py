@@ -1,6 +1,7 @@
 """Web reader domain exceptions."""
 
 from src.domain.common.exceptions import DomainError, EntityNotFoundError
+from src.domain.common.value_objects import XPointRange
 
 
 class PublicationResourceNotFoundError(EntityNotFoundError):
@@ -8,6 +9,13 @@ class PublicationResourceNotFoundError(EntityNotFoundError):
 
     def __init__(self, path: str) -> None:
         super().__init__("Publication resource", path)
+
+
+class RangeNotInBookError(EntityNotFoundError):
+    """Raised when a range's start names no place in the book's EPUB."""
+
+    def __init__(self, xpoints: XPointRange) -> None:
+        super().__init__("Range", f"{xpoints.start.to_string()} - {xpoints.end.to_string()}")
 
 
 class UnplaceableLocatorError(DomainError):

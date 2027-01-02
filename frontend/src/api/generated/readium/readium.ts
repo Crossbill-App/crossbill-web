@@ -28,9 +28,11 @@ import {
 } from '@tanstack/react-query';
 
 import type {
+  GetRangeLocatorParams,
   HTTPValidationError,
   PageViewPush,
   PositionList,
+  RangeLocatorResponse,
   ReadingPositionResponse,
   ReadiumSession,
   WebPublicationManifest,
@@ -1035,6 +1037,324 @@ export function useGetReadingPositionSuspense<
     TData,
     TError
   > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReadingPosition>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export const getRangeLocator = (
+  bookId: number,
+  params: GetRangeLocatorParams,
+  signal?: AbortSignal
+) => {
+  return axiosInstance<RangeLocatorResponse>({
+    url: `/api/v1/readium/books/${bookId}/range-locator`,
+    method: 'GET',
+    params,
+    signal,
+  });
+};
+
+export const getGetRangeLocatorQueryKey = (bookId: number, params?: GetRangeLocatorParams) => {
+  const queryKey = [
+    `/api/v1/readium/books/${bookId}/range-locator`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getRangeLocator>>,
+    HTTPValidationError | void
+  >;
+};
+
+export const getGetRangeLocatorQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>>;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRangeLocatorQueryKey(bookId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRangeLocator>>> = ({ signal }) =>
+    getRangeLocator(bookId, params, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: bookId !== null && bookId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+  };
+};
+
+export type GetRangeLocatorQueryResult = NonNullable<Awaited<ReturnType<typeof getRangeLocator>>>;
+export type GetRangeLocatorQueryError = HTTPValidationError | void;
+
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocator<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRangeLocator>>,
+          TError,
+          Awaited<ReturnType<typeof getRangeLocator>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocator<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRangeLocator>>,
+          TError,
+          Awaited<ReturnType<typeof getRangeLocator>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocator<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocator<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+} {
+  const queryOptions = getGetRangeLocatorQueryOptions(bookId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetRangeLocatorSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRangeLocatorQueryKey(bookId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRangeLocator>>> = ({ signal }) =>
+    getRangeLocator(bookId, params, signal);
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetRangeLocatorSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRangeLocator>>
+>;
+export type GetRangeLocatorSuspenseQueryError = HTTPValidationError | void;
+
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+};
+/**
+ * Get where a range of a book's text is in its EPUB, for opening the Web Reader at it.
+ *
+ * The range is given by the xpoints it starts and ends at. Nothing is stored.
+ *
+ * Xpoints that name no place in the book answer 404, as does a book that does not
+ * exist or belongs to another user.
+ * @summary Get Range Locator
+ */
+export function useGetRangeLocatorSuspense<
+  TData = Awaited<ReturnType<typeof getRangeLocator>>,
+  TError = HTTPValidationError | void,
+>(
+  bookId: number,
+  params: GetRangeLocatorParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRangeLocator>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError>;
+} {
+  const queryOptions = getGetRangeLocatorSuspenseQueryOptions(bookId, params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRangeLocator>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

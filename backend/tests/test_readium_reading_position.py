@@ -19,7 +19,10 @@ from src.domain.common.devices import WEB_READER_DEVICE_ID
 from tests.conftest import create_test_reading_session
 from tests.fakes import ObservedReadiumBookOpener
 from tests.minimal_epub import CH1_P4, CH1_P4_SELECTOR, CH2_P1, CH2_P1_SELECTOR, UNPLACEABLE_START
-from tests.readium_helpers import assert_another_users_book_is_not_found, hold_publication_cookie
+from tests.readium_helpers import (
+    assert_another_users_book_is_not_found,
+    assert_the_publication_cookie_is_refused,
+)
 
 MEDIA_TYPE = "application/xhtml+xml"
 CH1_HREF = "resources/OEBPS/chapter1.xhtml"
@@ -241,13 +244,8 @@ async def test_another_users_book_is_not_found(
 
 
 async def test_the_publication_cookie_alone_is_refused(
-    browser_client: AsyncClient,
-    db_session: AsyncSession,
-    test_user: models.User,
-    test_book: models.Book,
+    browser_client: AsyncClient, db_session: AsyncSession, test_book: models.Book
 ) -> None:
-    await hold_publication_cookie(browser_client, db_session, test_user.id, test_book)
-
-    response = await browser_client.get(url(test_book.id))
-
-    assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
+    await assert_the_publication_cookie_is_refused(
+        browser_client, db_session, test_book, url(test_book.id)
+    )
