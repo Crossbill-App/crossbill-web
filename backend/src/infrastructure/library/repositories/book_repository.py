@@ -80,7 +80,9 @@ class BookRepository:
         Cascading deletes are handled by database-level ON DELETE CASCADE
         constraints on foreign keys.
         """
-        stmt = select(BookORM).where(BookORM.id == book.id.value)
+        # Locked first: the delete reaches the book's row after its chapters, and a writer
+        # that holds the book and then needs a chapter would deadlock with it.
+        stmt = select(BookORM).where(BookORM.id == book.id.value).with_for_update()
         result = await self.db.execute(stmt)
         book_orm = result.scalar_one()
         await self.db.delete(book_orm)
