@@ -69,12 +69,15 @@ from src.application.reflection.protocols.book_reflection_repository import (
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
 from src.application.semantic.protocols.text_index_store import TextIndexStoreProtocol
+from src.application.semantic.queries.book_text_search_use_case import BookTextSearchUseCase
 from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
 from src.application.semantic.queries.ranked_search import RankedSearch
+from src.application.semantic.queries.search_scope import SearchScopeResolver
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
 from src.application.web_reader.protocols.readium_book_opener import (
     ReadiumBookOpener,
 )
+from src.config import get_settings
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -130,6 +133,7 @@ from src.infrastructure.reading.repositories.reading_session_store import Readin
 from src.infrastructure.reflection.repositories.book_reflection_repository import (
     BookReflectionRepository,
 )
+from src.infrastructure.semantic.queries.book_text_search_query import BookTextSearchQuery
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.infrastructure.semantic.repositories.text_index_store import TextIndexStore
@@ -210,14 +214,20 @@ def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:
     service = AIService(
         usage_repository=AIUsageRepository(db=db),
         chapter_material=SqlChapterMaterial(db=db),
-        chapter_repository=ChapterRepository(db=db),
         book_list_query=BookListQuery(db=db),
+        search_scope_resolver=SearchScopeResolver(
+            chapters=ChapterRepository(db=db), books=BookListQuery(db=db)
+        ),
         own_content_search_use_case=OwnContentSearchUseCase(
             ranked_search=RankedSearch(
                 query=SemanticSearchQuery(db=db),
                 client=FakeEmbeddingClient(),
                 hydration=SearchHydrationQuery(db=db),
             ),
+        ),
+        book_text_search_use_case=BookTextSearchUseCase(
+            query=BookTextSearchQuery(db=db, settings=get_settings()),
+            client=FakeEmbeddingClient(),
             books=BookListQuery(db=db),
         ),
     )

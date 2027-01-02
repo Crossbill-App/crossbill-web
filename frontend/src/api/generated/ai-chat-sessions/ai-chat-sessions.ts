@@ -273,7 +273,7 @@ export const useCreateQuestionDiscussion = <
  * highlight. A message that asks for notes gets Note Suggestions in the same
  * way, each naming the highlights in the chapter it builds on.
  *
- * When the assistant searched the user's content, the reply marks what it
+ * When the assistant searched the user's content or books, the reply marks what it
  * took from a source with the source's id, and lists the sources it cites.
  * @summary Send Ai Chat Session Message
  */
@@ -346,7 +346,7 @@ export type SendAiChatSessionMessageMutationVariables = {
  * highlight. A message that asks for notes gets Note Suggestions in the same
  * way, each naming the highlights in the chapter it builds on.
  *
- * When the assistant searched the user's content, the reply marks what it
+ * When the assistant searched the user's content or books, the reply marks what it
  * took from a source with the source's id, and lists the sources it cites.
  * @summary Send Ai Chat Session Message
  */

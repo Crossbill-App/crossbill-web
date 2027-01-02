@@ -47,6 +47,7 @@ export * from './chapterFlashcardSuggestions.ts';
 export * from './chapterInBook.ts';
 export * from './chapterInBookReadState.ts';
 export * from './chapterWithHighlights.ts';
+export * from './citedBookText.ts';
 export * from './citedDigest.ts';
 export * from './citedHighlight.ts';
 export * from './citedNote.ts';

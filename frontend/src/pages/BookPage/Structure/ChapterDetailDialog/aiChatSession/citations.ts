@@ -1,5 +1,6 @@
 import type { SendChatMessageResponse } from '@/api/generated/model';
 import { rowLinkProps } from '@/components/search/globalSearchRows.ts';
+import { linkOptions } from '@tanstack/react-router';
 
 export type CitedSource = SendChatMessageResponse['sources'][number];
 
@@ -41,6 +42,12 @@ export const sourceLinkProps = (source: CitedSource) => {
       return rowLinkProps({ type: 'note', bookId, id: source.note_id });
     case 'digest':
       return rowLinkProps({ type: 'chapterDigest', bookId, id: source.chapter_id });
+    case 'book_text':
+      return linkOptions({
+        to: '/book/$bookId/read',
+        params: { bookId: String(bookId) },
+        search: { startXpoint: source.start_xpoint, endXpoint: source.end_xpoint },
+      });
   }
 };
 

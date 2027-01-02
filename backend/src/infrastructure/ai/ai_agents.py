@@ -1,4 +1,5 @@
-from collections.abc import Iterable, Sequence
+from collections import Counter
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, Literal, TypeVar
 
@@ -13,7 +14,6 @@ from src.application.learning.protocols.ai_chat_session_service import (
     NoteSuggestionKind,
 )
 from src.application.learning.protocols.chapter_material import ChapterMaterialProtocol
-from src.application.library.protocols.chapter_repository import ChapterRepositoryProtocol
 from src.application.library.queries.book_list import (
     BookListCriteria,
     BookListQueryProtocol,
@@ -21,15 +21,19 @@ from src.application.library.queries.book_list import (
     SortOrder,
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientError
-from src.application.semantic.queries.own_content_search_use_case import (
-    OwnContentSearchUseCase,
+from src.application.semantic.queries.book_text_search_use_case import BookTextSearchUseCase
+from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
+from src.application.semantic.queries.ranked_search import MAX_QUERY_LENGTH
+from src.application.semantic.queries.search_scope import (
+    NamedScope,
+    SearchScope,
+    SearchScopeResolver,
     UnknownBooksError,
 )
-from src.application.semantic.queries.ranked_search import MAX_QUERY_LENGTH
 from src.domain.common.value_objects.ids import ChapterId, HighlightId, UserId
-from src.domain.reading.exceptions import ChapterNotFoundError
-from src.feature_flags import is_embeddings_enabled
+from src.feature_flags import is_book_text_index_enabled, is_embeddings_enabled
 from src.infrastructure.ai.ai_model import get_ai_model
+from src.infrastructure.ai.book_text import book_text, book_text_sources
 from src.infrastructure.ai.chapter_material_text import chapter_material_text
 from src.infrastructure.ai.citations import AIChatSessionSources, WithoutMarkers
 from src.infrastructure.ai.own_content_text import (
@@ -337,7 +341,7 @@ SEARCHING THE READER'S OWN CONTENT:
   matches what the reader said, search it and name it in your reply. If several could match,
   ask which one they mean. If none does, say so. If the list was cut, say that the book may be
   among those left out.
-- You have {MAX_SEARCHES_PER_CHAT_MESSAGE} searches for each message of the reader.
+- You can search their own content {MAX_SEARCHES_PER_CHAT_MESSAGE} times for each message of the reader.
 - A chapter digest is a summary an AI wrote. Do not present it as the words of the book or of
   the reader.
 - If a search finds nothing or fails, say so and answer from what you have.
@@ -347,10 +351,26 @@ CITING WHAT YOU FOUND:
 - Every result of a search starts with its id in square brackets, such as [s3]. After each
   claim you take from a result, write its id in the same form. Write [s3][s4] for two results.
 - Use only ids that a search in this conversation gave you. Nothing else has one: cite neither
-  this chapter nor what read_chapter_material gives you.
+  the chapter in your first message nor what read_chapter_material gives you.
 - The reader sees a number in place of the id, which opens the result. Do not mention ids in
   any other way.
 - Write no ids in flashcards or notes.
+"""
+
+
+BOOK_TEXT_INSTRUCTIONS = f"""
+SEARCHING THE TEXT OF THE READER'S BOOKS:
+- search_book_text finds places in the text of the books themselves by meaning. Call it when the
+  answer may lie in another chapter or another book. Choose the books as for search_own_content.
+- You can search book text {MAX_SEARCHES_PER_CHAT_MESSAGE} times for each message of the reader.
+- For what a book says, rely on its text and not on a chapter digest. Use search_own_content for
+  what the reader marked or wrote. Use both when the question is about both.
+- A search always finds the closest places, even when none of them answers the question. Use only
+  those that do, and say so when none does.
+- The results are not in the order of the book. Draw no conclusion from their order about what
+  comes first in it.
+- When the text of a book cannot be searched, tell the reader so. It does not mean that the book
+  says nothing about the matter.
 """
 
 
@@ -445,6 +465,9 @@ class SavableFlashcardSuggestion(BaseModel):
     ] = None
 
 
+SearchedContent = Literal["own_content", "book_text"]
+
+
 @dataclass
 class ChatRunDeps:
     """What the tools of one run read and collect; every run gets its own.
@@ -455,11 +478,12 @@ class ChatRunDeps:
     chapter_id: ChapterId
     user_id: UserId
     chapter_material: ChapterMaterialProtocol
-    chapters: ChapterRepositoryProtocol
     books: BookListQueryProtocol
+    search_scopes: SearchScopeResolver
     own_content: OwnContentSearchUseCase
+    book_text: BookTextSearchUseCase
     sources: AIChatSessionSources
-    own_content_searches: int = 0
+    searches: Counter[SearchedContent] = field(default_factory=Counter)
     flashcard_suggestions: list[SavableFlashcardSuggestion] = field(default_factory=list)
     note_suggestions: list[AIChatSessionNoteSuggestion] = field(default_factory=list)
     #: The reply the model was asked to correct, without the ids that name no source.
@@ -473,73 +497,90 @@ async def read_chapter_material(ctx: RunContext[ChatRunDeps]) -> str:
 
 
 async def list_books(ctx: RunContext[ChatRunDeps]) -> str:
-    """List the reader's books with the ids that search_own_content takes."""
+    """List the reader's books with the ids that a search takes."""
     page = await ctx.deps.books.list_books(
         ctx.deps.user_id,
         offset=0,
         limit=MAX_LISTED_BOOKS,
         criteria=BookListCriteria(sort=BookSort.RECENT_ACTIVITY, order=SortOrder.DESC),
     )
-    return book_list_text(page, current_book_id=await _current_book_id(ctx.deps))
+    current_book_id = await ctx.deps.search_scopes.current_book_id(
+        ctx.deps.chapter_id, ctx.deps.user_id
+    )
+    return book_list_text(page, current_book_id=current_book_id)
+
+
+SearchQuery = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_LENGTH),
+    Field(description="What to look for, in a few words or a sentence"),
+]
+ScopeArgument = Annotated[
+    Literal["current_book", "library"] | Annotated[list[int], Field(min_length=1)],
+    Field(description="Where to search: a list holds book ids from list_books"),
+]
 
 
 async def search_own_content(
-    ctx: RunContext[ChatRunDeps],
-    query: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_LENGTH),
-        Field(description="What to look for, in a few words or a sentence"),
-    ],
-    scope: Annotated[
-        Literal["current_book", "library"] | Annotated[list[int], Field(min_length=1)],
-        Field(description="Where to search: a list holds book ids from list_books"),
-    ] = "current_book",
+    ctx: RunContext[ChatRunDeps], query: SearchQuery, scope: ScopeArgument = "current_book"
 ) -> str | ToolReturn:
     """Search the reader's highlights, notes and chapter digests by meaning."""
     deps = ctx.deps
-    if deps.own_content_searches >= MAX_SEARCHES_PER_CHAT_MESSAGE:
+
+    async def search(scope: SearchScope) -> ToolReturn:
+        results = await deps.own_content.execute(query_text=query, scope=scope)
+        source_ids = deps.sources.add(
+            own_content_sources(results, current_book_id=scope.current_book_id)
+        )
+        return ToolReturn(
+            own_content_text(results, source_ids),
+            metadata=deps.sources.stored(source_ids.values()),
+        )
+
+    return await _search(deps, "own_content", scope, search)
+
+
+async def search_book_text(
+    ctx: RunContext[ChatRunDeps], query: SearchQuery, scope: ScopeArgument = "current_book"
+) -> str | ToolReturn:
+    """Search the text of the reader's books by meaning."""
+    deps = ctx.deps
+
+    async def search(scope: SearchScope) -> ToolReturn:
+        results = await deps.book_text.execute(query_text=query, scope=scope)
+        source_ids = deps.sources.add(book_text_sources(results))
+        return ToolReturn(
+            book_text(results, source_ids, scope),
+            metadata=deps.sources.stored(source_ids.values()),
+        )
+
+    return await _search(deps, "book_text", scope, search)
+
+
+async def _search(
+    deps: ChatRunDeps,
+    content: SearchedContent,
+    named_scope: NamedScope,
+    search: Callable[[SearchScope], Awaitable[ToolReturn]],
+) -> str | ToolReturn:
+    """Run one of the message's searches of this content, unless its scope is refused."""
+    if deps.searches[content] >= MAX_SEARCHES_PER_CHAT_MESSAGE:
         return "No searches left for this message. Answer from what you have."
-    current_book_id = await _current_book_id(deps)
     try:
-        results = await deps.own_content.execute(
-            query_text=query,
-            user_id=deps.user_id,
-            book_ids=_book_ids_in(scope, current_book_id=current_book_id),
+        scope = await deps.search_scopes.resolve(
+            named_scope, chapter_id=deps.chapter_id, user_id=deps.user_id
         )
     except UnknownBooksError as error:
         raise ModelRetry(
             f"Not the id of one of the reader's books: {_joined(error.book_ids)}."
             " Take ids from list_books."
         ) from error
+    deps.searches[content] += 1
+    try:
+        return await search(scope)
     except EmbeddingClientError as error:
-        logger.warning("own_content_search_failed", error=str(error))
-        deps.own_content_searches += 1
+        logger.warning(f"{content}_search_failed", error=str(error))
         return "The search failed. Tell the reader, and answer from what you have."
-    deps.own_content_searches += 1
-    sources = own_content_sources(results, current_book_id=current_book_id)
-    source_ids = deps.sources.add(sources)
-    return ToolReturn(
-        own_content_text(results, source_ids), metadata=deps.sources.stored(source_ids.values())
-    )
-
-
-def _book_ids_in(
-    scope: Literal["current_book", "library"] | list[int], *, current_book_id: int
-) -> frozenset[int] | None:
-    match scope:
-        case "library":
-            return None
-        case "current_book":
-            return frozenset([current_book_id])
-        case book_ids:
-            return frozenset(book_ids)
-
-
-async def _current_book_id(deps: ChatRunDeps) -> int:
-    chapter = await deps.chapters.find_by_id(deps.chapter_id, deps.user_id)
-    if chapter is None:
-        raise ChapterNotFoundError(deps.chapter_id.value)
-    return chapter.book_id.value
 
 
 def _joined(ids: Iterable[int]) -> str:
@@ -634,6 +675,13 @@ def _discussion_tools() -> list[ChatTools]:
                     Tool(list_books, sequential=True),
                     Tool(search_own_content, sequential=True),
                 ],
+            )
+        )
+    if is_book_text_index_enabled():
+        tools.append(
+            ChatTools(
+                instructions=BOOK_TEXT_INSTRUCTIONS,
+                tools=[Tool(search_book_text, sequential=True)],
             )
         )
     return tools

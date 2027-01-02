@@ -46,7 +46,20 @@ class DigestSource:
     kind: Literal["digest"] = "digest"
 
 
-Source = HighlightSource | NoteSource | DigestSource
+@dataclass(frozen=True)
+class BookTextSource:
+    """A Chunk, named by its xpoints, so that it still opens once the Book is indexed again."""
+
+    book: SourceBook
+    chapter_name: str | None
+    start_xpoint: str
+    end_xpoint: str
+    text: str
+    overlaps_highlight: bool
+    kind: Literal["book_text"] = "book_text"
+
+
+Source = HighlightSource | NoteSource | DigestSource | BookTextSource
 
 
 @dataclass(frozen=True)

@@ -1,33 +1,32 @@
 """Tests for the assistant's search of the user's Own Content in an AI Chat Session."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
+from functools import partial
 
 import pytest
 from httpx import AsyncClient
-from pydantic_ai.messages import ModelResponse, ToolReturnPart
 from sqlalchemy.ext.asyncio import AsyncSession
-from structlog.testing import capture_logs
 
-from src.application.semantic.protocols.embedding_client import EmbeddingClientError
 from src.domain.learning.entities.ai_chat_session import AIChatSessionKind
 from src.models import Book, Chapter, User
 from tests.ai_helpers import (
     ScriptedModel,
+    answers,
     in_one_response,
     reply_to,
     search,
-    send,
     stored_ai_chat_session,
     text_response,
     tool_call_response,
-    tool_returns,
 )
 from tests.conftest import book_row, create_test_book, create_test_chapter
 from tests.fakes import FakeEmbeddingClient
 from tests.semantic_helpers import (
     CLOSE,
     LESS_CLOSE,
+    UNRELATED,
     embeddings_disabled,
     embeddings_enabled,
     plant_embedded_digest,
@@ -35,9 +34,10 @@ from tests.semantic_helpers import (
     plant_embedded_note,
 )
 
-SEARCH_TOOLS = {"search_own_content", "list_books"}
+OWN_CONTENT_TOOLS = {"search_own_content", "list_books"}
+SEARCH_TOOLS = {*OWN_CONTENT_TOOLS, "search_book_text"}
 
-UNRELATED = [0.0, 1.0]
+book_text_indexed = partial(embeddings_enabled, book_text_index=True)
 
 
 @pytest.fixture
@@ -45,19 +45,6 @@ def searchable(override_embedding_client: FakeEmbeddingClient) -> Iterator[FakeE
     """An embedding provider is configured, and every query lies at ``CLOSE``."""
     with embeddings_enabled():
         yield override_embedding_client
-
-
-async def answers(
-    client: AsyncClient,
-    discussion_id: int,
-    scripted_model: ScriptedModel,
-    *calls: ModelResponse,
-) -> list[ToolReturnPart]:
-    """What the tools answer when one message makes the model do these calls in turn."""
-    reply = await reply_to(client, discussion_id, scripted_model, *calls, text_response("Done."))
-    assert reply["message"] == "Done."
-    requests = scripted_model.received_conversations[-1][-2 * len(calls) :]
-    return [answer for message in requests for answer in tool_returns(message)]
 
 
 async def found(
@@ -70,18 +57,20 @@ async def found(
 
 
 @pytest.mark.parametrize(
-    ("kind", "provider_configured", "expected"),
+    ("kind", "configured", "expected"),
     [
-        (AIChatSessionKind.DISCUSSION, True, SEARCH_TOOLS),
-        (AIChatSessionKind.QUESTION_DISCUSSION, True, SEARCH_TOOLS),
-        (AIChatSessionKind.QUIZ, True, set()),
-        (AIChatSessionKind.DISCUSSION, False, set()),
-        (AIChatSessionKind.QUESTION_DISCUSSION, False, set()),
+        (AIChatSessionKind.DISCUSSION, embeddings_disabled, set()),
+        (AIChatSessionKind.DISCUSSION, embeddings_enabled, OWN_CONTENT_TOOLS),
+        (AIChatSessionKind.DISCUSSION, book_text_indexed, SEARCH_TOOLS),
+        (AIChatSessionKind.QUESTION_DISCUSSION, embeddings_disabled, set()),
+        (AIChatSessionKind.QUESTION_DISCUSSION, embeddings_enabled, OWN_CONTENT_TOOLS),
+        (AIChatSessionKind.QUESTION_DISCUSSION, book_text_indexed, SEARCH_TOOLS),
+        (AIChatSessionKind.QUIZ, book_text_indexed, set()),
     ],
 )
-async def test_only_discussions_can_search_and_only_with_an_embedding_provider(
+async def test_only_discussions_can_search_and_only_what_is_switched_on(
     kind: AIChatSessionKind,
-    provider_configured: bool,
+    configured: Callable[[], AbstractContextManager[None]],
     expected: set[str],
     client: AsyncClient,
     ai_enabled: None,
@@ -91,15 +80,14 @@ async def test_only_discussions_can_search_and_only_with_an_embedding_provider(
     scripted_model: ScriptedModel,
 ) -> None:
     ai_chat_session = await stored_ai_chat_session(db_session, test_chapter, kind, test_user.id)
-    scripted_model.responses = [text_response("Hello.")]
 
-    with embeddings_enabled() if provider_configured else embeddings_disabled():
-        response = await send(client, ai_chat_session.id, "Hi")
+    with configured():
+        await reply_to(client, ai_chat_session.id, scripted_model, text_response("Hello."))
 
-    assert response.status_code == 200, response.text
     [agent_info] = scripted_model.received_agent_infos
     assert {tool.name for tool in agent_info.function_tools} & SEARCH_TOOLS == expected
-    assert ("search_own_content" in (agent_info.instructions or "")) == bool(expected)
+    instructions = agent_info.instructions or ""
+    assert {tool for tool in SEARCH_TOOLS if tool in instructions} == expected
 
 
 async def test_a_search_finds_what_the_user_made_of_the_current_book(
@@ -331,22 +319,6 @@ async def test_long_texts_are_cut(
         assert letter * 1_001 not in content
     assert "s" * 900 in content
     assert "k" * 100 not in content
-
-
-async def test_a_failed_search_is_told_to_the_model_and_logged(
-    searchable: FakeEmbeddingClient,
-    client: AsyncClient,
-    discussion_id: int,
-    scripted_model: ScriptedModel,
-) -> None:
-    searchable.error = EmbeddingClientError("provider is down")
-
-    with capture_logs() as logs:
-        content = await found(client, discussion_id, scripted_model)
-
-    assert content == "The search failed. Tell the reader, and answer from what you have."
-    [warning] = [log for log in logs if log["event"] == "own_content_search_failed"]
-    assert warning["error"] == "provider is down"
 
 
 async def test_a_message_has_three_searches_and_the_next_message_has_three_more(

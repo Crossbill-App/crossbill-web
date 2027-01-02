@@ -3650,7 +3650,7 @@
           "ai-chat-sessions"
         ],
         "summary": "Send Ai Chat Session Message",
-        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nA message that asks for flashcards also gets Flashcard Suggestions. They\nare not stored. One made from a highlight in the chapter names that\nhighlight. A message that asks for notes gets Note Suggestions in the same\nway, each naming the highlights in the chapter it builds on.\n\nWhen the assistant searched the user's content, the reply marks what it\ntook from a source with the source's id, and lists the sources it cites.",
+        "description": "Send a message to an AI Chat Session of any kind and return the assistant's reply.\n\nA message that asks for flashcards also gets Flashcard Suggestions. They\nare not stored. One made from a highlight in the chapter names that\nhighlight. A message that asks for notes gets Note Suggestions in the same\nway, each naming the highlights in the chapter it builds on.\n\nWhen the assistant searched the user's content or books, the reply marks what it\ntook from a source with the source's id, and lists the sources it cites.",
         "operationId": "send_ai_chat_session_message",
         "security": [
           {
@@ -7333,6 +7333,65 @@
         ],
         "title": "ChapterWithHighlights",
         "description": "Schema for Chapter with its highlights."
+      },
+      "CitedBookText": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "What a marker in the message names the source by, as in [s3]"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The start of the text when it is long"
+          },
+          "kind": {
+            "type": "string",
+            "const": "book_text",
+            "title": "Kind"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SourceBookRef"
+          },
+          "chapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Name"
+          },
+          "start_xpoint": {
+            "type": "string",
+            "title": "Start Xpoint"
+          },
+          "end_xpoint": {
+            "type": "string",
+            "title": "End Xpoint"
+          },
+          "overlaps_highlight": {
+            "type": "boolean",
+            "title": "Overlaps Highlight",
+            "description": "Whether the user had a highlight there when the assistant searched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "book",
+          "chapter_name",
+          "start_xpoint",
+          "end_xpoint",
+          "overlaps_highlight"
+        ],
+        "title": "CitedBookText",
+        "description": "A place in the text of a book that the message cites."
       },
       "CitedDigest": {
         "properties": {
@@ -11853,11 +11912,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/CitedDigest"
+                },
+                {
+                  "$ref": "#/components/schemas/CitedBookText"
                 }
               ],
               "discriminator": {
                 "propertyName": "kind",
                 "mapping": {
+                  "book_text": "#/components/schemas/CitedBookText",
                   "digest": "#/components/schemas/CitedDigest",
                   "highlight": "#/components/schemas/CitedHighlight",
                   "note": "#/components/schemas/CitedNote"

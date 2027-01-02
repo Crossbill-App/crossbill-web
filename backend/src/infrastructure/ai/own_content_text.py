@@ -1,6 +1,6 @@
 """Writes out the user's Own Content and the list of their Books for the model."""
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from src.application.learning.protocols.ai_chat_session_sources import (
     DigestSource,
@@ -26,6 +26,7 @@ from src.infrastructure.ai.entry_text import (
     inline,
     nested,
     note_entry,
+    place_in_book,
 )
 
 _RESULTS_PREAMBLE = (
@@ -134,7 +135,7 @@ def _group(heading: str, entries: Sequence[str], *, limit: int) -> str:
 
 def _highlight_entry(source_id: SourceId, highlight: HighlightSearchView) -> str:
     chapters = [highlight.chapter_name] if highlight.chapter_name is not None else []
-    place = _place(highlight.book_id, highlight.book_title, chapters)
+    place = place_in_book(highlight.book_id, highlight.book_title, chapters)
     return highlight_entry(
         f"[{source_id}] Highlight in {place}", highlight.text, highlight.highlight_note
     )
@@ -142,7 +143,7 @@ def _highlight_entry(source_id: SourceId, highlight: HighlightSearchView) -> str
 
 def _note_entry(source_id: SourceId, note: NoteSearchView) -> str:
     places = "; ".join(
-        _place(book.id, book.title, [c.name for c in note.chapters if c.book_id == book.id])
+        place_in_book(book.id, book.title, [c.name for c in note.chapters if c.book_id == book.id])
         for book in note.books
     )
     return note_entry(
@@ -154,14 +155,9 @@ def _note_entry(source_id: SourceId, note: NoteSearchView) -> str:
 
 
 def _digest_entry(source_id: SourceId, digest: DigestSearchView) -> str:
-    place = _place(digest.book_id, digest.book_title, [digest.chapter_name])
+    place = place_in_book(digest.book_id, digest.book_title, [digest.chapter_name])
     return f"- [{source_id}] AI summary of {place}:\n{nested(_digest_text(digest))}"
 
 
 def _digest_text(digest: DigestSearchView) -> str:
     return "\n".join([digest.summary, *(f"- {keypoint}" for keypoint in digest.keypoints)])
-
-
-def _place(book_id: int, book_title: str, chapter_names: Collection[str]) -> str:
-    chapters = "".join(f', chapter "{inline(name)}"' for name in chapter_names)
-    return f'"{inline(book_title)}" (book {book_id}){chapters}'

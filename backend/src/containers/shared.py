@@ -7,8 +7,10 @@ from src.application.reading.services.chapter_content_reader import ChapterConte
 from src.application.reading.services.highlight_recorder import HighlightRecorder
 from src.application.reading.services.label_resolution_service import LabelResolutionService
 from src.application.reading.services.reading_session_recorder import ReadingSessionRecorder
+from src.application.semantic.queries.book_text_search_use_case import BookTextSearchUseCase
 from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
 from src.application.semantic.queries.ranked_search import RankedSearch
+from src.application.semantic.queries.search_scope import SearchScopeResolver
 from src.domain.reading.services.library_reading_activity_calculator import (
     LibraryReadingActivityCalculator,
 )
@@ -85,6 +87,7 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
 )
 from src.infrastructure.semantic.clients.lazy_embedding_client import LazyEmbeddingClient
 from src.infrastructure.semantic.content.content_source import ContentSource
+from src.infrastructure.semantic.queries.book_text_search_query import BookTextSearchQuery
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
@@ -280,9 +283,17 @@ class SharedContainer(containers.DeclarativeContainer):
         hydration=search_hydration_query,
     )
     own_content_search_use_case = providers.Factory(
-        OwnContentSearchUseCase,
-        ranked_search=ranked_search,
+        OwnContentSearchUseCase, ranked_search=ranked_search
+    )
+    book_text_search_query = providers.Factory(BookTextSearchQuery, db=db, settings=settings)
+    book_text_search_use_case = providers.Factory(
+        BookTextSearchUseCase,
+        query=book_text_search_query,
+        client=embedding_client,
         books=book_list_query,
+    )
+    search_scope_resolver = providers.Factory(
+        SearchScopeResolver, chapters=chapter_repository, books=book_list_query
     )
 
     # After the reads its tools use
@@ -290,7 +301,8 @@ class SharedContainer(containers.DeclarativeContainer):
         AIService,
         usage_repository=ai_usage_repository,
         chapter_material=chapter_material,
-        chapter_repository=chapter_repository,
         book_list_query=book_list_query,
+        search_scope_resolver=search_scope_resolver,
         own_content_search_use_case=own_content_search_use_case,
+        book_text_search_use_case=book_text_search_use_case,
     )

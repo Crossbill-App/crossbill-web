@@ -61,6 +61,11 @@ def is_embeddings_enabled() -> bool:
     return get_feature_flag("embeddings")
 
 
+def is_book_text_index_enabled() -> bool:
+    """Check if the text of Books is indexed, and so can be searched."""
+    return get_settings().BOOK_TEXT_INDEX_ENABLED
+
+
 def is_user_registrations_enabled() -> bool:
     """Check if user registrations are enabled."""
     return get_feature_flag("user_registrations")

@@ -1,5 +1,6 @@
 """Writes out single pieces of the user's content for the model, each cut to size."""
 
+from collections.abc import Collection
 from textwrap import indent
 
 from src.domain.notes.entities.note import NoteKind
@@ -22,13 +23,23 @@ def note_entry(title: str, kind: str | None, body: str, *, place: str = "") -> s
 
 
 def nested(text: str, *, depth: int = 1) -> str:
-    """The text cut to size and indented, so that no line of it reads as a heading."""
-    return indent(with_markers_defused(cut(text, mark=" [cut]")), "  " * depth)
+    """The text cut to size and indented."""
+    return indented(cut(text, mark=" [cut]"), depth=depth)
+
+
+def indented(text: str, *, depth: int = 1) -> str:
+    """The text with no line that reads as a heading, and no marker."""
+    return indent(with_markers_defused(text), "  " * depth)
 
 
 def cut(text: str, *, mark: str) -> str:
     text = text.strip()
     return text if len(text) <= MAX_ENTRY_TEXT_CHARS else f"{text[:MAX_ENTRY_TEXT_CHARS]}{mark}"
+
+
+def place_in_book(book_id: int, book_title: str, chapter_names: Collection[str]) -> str:
+    chapters = "".join(f', chapter "{inline(name)}"' for name in chapter_names)
+    return f'"{inline(book_title)}" (book {book_id}){chapters}'
 
 
 def inline(text: str) -> str:

@@ -5,6 +5,7 @@ import {
   ExternalLinkIcon,
   HighlightsIcon,
   NotesIcon,
+  ReaderIcon,
 } from '@/theme/Icons.tsx';
 import { ICON_SIZE } from '@/theme/iconSizes.ts';
 import { markdownStyles } from '@/theme/theme';
@@ -19,10 +20,22 @@ import { type CitedSource, sourceLinkProps, sourceTitle } from './citations.ts';
 const LinkButton = createLink(Button);
 
 const KINDS = {
-  highlight: { Icon: HighlightsIcon, label: 'common.entities.highlight' },
-  note: { Icon: NotesIcon, label: 'common.entities.note' },
-  digest: { Icon: AIIcon, label: 'structure.chapterDetail.aiChatSession.sources.digest' },
-} as const satisfies Record<CitedSource['kind'], unknown>;
+  highlight: { Icon: HighlightsIcon, label: 'common.entities.highlight', isMarkdown: false },
+  note: { Icon: NotesIcon, label: 'common.entities.note', isMarkdown: true },
+  digest: {
+    Icon: AIIcon,
+    label: 'structure.chapterDetail.aiChatSession.sources.digest',
+    isMarkdown: true,
+  },
+  book_text: {
+    Icon: ReaderIcon,
+    label: 'structure.chapterDetail.aiChatSession.sources.bookText',
+    isMarkdown: false,
+  },
+} as const satisfies Record<
+  CitedSource['kind'],
+  { Icon: unknown; label: string; isMarkdown: boolean }
+>;
 
 export const SourceKindLabel = ({ kind }: { kind: CitedSource['kind'] }) => {
   const { t } = useTranslation();
@@ -72,14 +85,19 @@ export const SourcePreview = ({ source, bookId, lines }: SourcePreviewProps) => 
         </Typography>
       )}
       <Box sx={{ width: '100%', overflowWrap: 'anywhere', ...(lines && clampToLines(lines)) }}>
-        {source.kind === 'highlight' ? (
-          <Typography sx={{ whiteSpace: 'pre-line' }}>{source.text}</Typography>
-        ) : (
+        {KINDS[source.kind].isMarkdown ? (
           <Box sx={markdownStyles(theme)}>
             <ReactMarkdown>{source.text}</ReactMarkdown>
           </Box>
+        ) : (
+          <Typography sx={{ whiteSpace: 'pre-line' }}>{source.text}</Typography>
         )}
       </Box>
+      {source.kind === 'book_text' && source.overlaps_highlight && (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {t('structure.chapterDetail.aiChatSession.sources.overlapsHighlight')}
+        </Typography>
+      )}
       {linkProps && (
         <LinkButton {...linkProps} target="_blank" size="small" endIcon={<ExternalLinkIcon />}>
           {t(`structure.chapterDetail.aiChatSession.sources.open.${source.kind}`)}

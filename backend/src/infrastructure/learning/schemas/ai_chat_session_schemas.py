@@ -86,7 +86,22 @@ class CitedDigest(_CitedSourceItem):
     chapter_name: str
 
 
-CitedSourceItem = Annotated[CitedHighlight | CitedNote | CitedDigest, Field(discriminator="kind")]
+class CitedBookText(_CitedSourceItem):
+    """A place in the text of a book that the message cites."""
+
+    kind: Literal["book_text"]
+    book: SourceBookRef
+    chapter_name: str | None
+    start_xpoint: str
+    end_xpoint: str
+    overlaps_highlight: bool = Field(
+        ..., description="Whether the user had a highlight there when the assistant searched"
+    )
+
+
+CitedSourceItem = Annotated[
+    CitedHighlight | CitedNote | CitedDigest | CitedBookText, Field(discriminator="kind")
+]
 
 
 class SendChatMessageResponse(BaseModel):
