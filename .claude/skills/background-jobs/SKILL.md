@@ -18,6 +18,7 @@ process: the app lifespan in `src/main.py` connects the queue, starts the worker
 - **Job Handlers**: Job logic lives in `src/infrastructure/jobs/handlers/`. Each handler class receives dependencies via constructor injection.
 - **Batch Progress**: Uses atomic SQL increments (not read-modify-write) to safely update batch progress from concurrent jobs.
 - **Concurrency**: Controlled via `WORKER_CONCURRENCY` env var (default: 2).
+- **Long jobs**: a job that can outlast a time limit is enqueued with `enqueue_long_running` and does its work inside `beating(job)`, as `index_book_text` does.
 - **Health**: `/health` answers 503 once the worker task has exited.
 
 ## Adding New Job Types

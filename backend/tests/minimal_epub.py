@@ -22,6 +22,10 @@ UNPLACEABLE_TEXT = "A passage of a chapter this book does not have"
 UNPLACEABLE_START = "/body/DocFragment[9]/body/div/p[1]/text().0"
 UNPLACEABLE_END = "/body/DocFragment[9]/body/div/p[1]/text().5"
 
+# The starts of the two chapters' headings.
+CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
+CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
+
 # The start of chapter two's first paragraph, at offset 193.
 CH2_P1 = "/body/DocFragment[2]/body/div/p[1]/text().0"
 CH2_P1_SELECTOR = "#second > p:nth-child(2)"

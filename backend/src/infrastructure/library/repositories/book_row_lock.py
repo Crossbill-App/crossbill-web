@@ -14,9 +14,10 @@ class BookRowLock:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def lock(self, book_id: BookId, user_id: UserId) -> None:
-        await self.db.execute(
+    async def lock(self, book_id: BookId, user_id: UserId) -> bool:
+        held = await self.db.scalar(
             select(BookORM.id)
             .where(BookORM.id == book_id.value, BookORM.user_id == user_id.value)
             .with_for_update(key_share=True)
         )
+        return held is not None

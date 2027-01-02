@@ -68,6 +68,7 @@ from src.application.reflection.protocols.book_reflection_repository import (
     BookReflectionRepositoryProtocol,
 )
 from src.application.semantic.protocols.embedding_client import EmbeddingClientProtocol
+from src.application.semantic.protocols.text_index_store import TextIndexStoreProtocol
 from src.application.semantic.queries.own_content_search_use_case import OwnContentSearchUseCase
 from src.application.semantic.queries.ranked_search import RankedSearch
 from src.application.tagging.protocols.tag_store import TagStoreProtocol
@@ -131,6 +132,7 @@ from src.infrastructure.reflection.repositories.book_reflection_repository impor
 )
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
+from src.infrastructure.semantic.repositories.text_index_store import TextIndexStore
 from src.infrastructure.tagging.repositories import TagStore
 from src.infrastructure.web_reader.services.crossbill_location_readium_book_opener import (
     CrossbillLocationReadiumBookOpener,
@@ -199,6 +201,7 @@ def repositories_satisfy_their_protocols(
         LibraryReadingStatisticsCalculator(),
     )
     _book_lock: BookLockProtocol = BookRowLock(db)
+    _text_index_store: TextIndexStoreProtocol = TextIndexStore(db)
 
 
 def ai_service_satisfies_its_protocols(db: AsyncSession) -> None:

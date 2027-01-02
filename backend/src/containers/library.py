@@ -47,6 +47,7 @@ class LibraryContainer(containers.DeclarativeContainer):
     book_offsets_store = providers.Dependency()
     book_lock = providers.Dependency()
     transaction = providers.Dependency()
+    text_index_enqueuer = providers.Dependency()
 
     # Read models: the query adapters (port implementations) plus the read use
     # cases that routers call, mirroring how commands are exposed.
@@ -76,6 +77,7 @@ class LibraryContainer(containers.DeclarativeContainer):
         file_repository=file_repository,
         cover_image_service=cover_image_service,
         book_opener=book_opener,
+        text_index_enqueuer=text_index_enqueuer,
     )
     mark_book_viewed_use_case = providers.Factory(
         MarkBookViewedUseCase,

@@ -88,6 +88,7 @@ from src.infrastructure.semantic.content.content_source import ContentSource
 from src.infrastructure.semantic.queries.search_hydration_query import SearchHydrationQuery
 from src.infrastructure.semantic.queries.semantic_search_query import SemanticSearchQuery
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
+from src.infrastructure.semantic.repositories.text_index_store import TextIndexStore
 from src.infrastructure.tagging.repositories import TagStore
 from src.infrastructure.web_reader.queries.highlight_locator_query import HighlightLocatorQuery
 from src.infrastructure.web_reader.queries.publication_resource_query import (
@@ -268,6 +269,7 @@ class SharedContainer(containers.DeclarativeContainer):
     # cannot fail before the feature gate answers.
     embedding_client = providers.Singleton(LazyEmbeddingClient, settings=settings)
     embedding_repository = providers.Factory(EmbeddingRepository, db=db)
+    text_index_store = providers.Factory(TextIndexStore, db=db)
     content_source = providers.Factory(ContentSource, db=db, settings=settings)
     semantic_search_query = providers.Factory(SemanticSearchQuery, db=db)
     search_hydration_query = providers.Factory(SearchHydrationQuery, db=db)

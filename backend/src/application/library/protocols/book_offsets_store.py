@@ -7,6 +7,7 @@ Page View always have their xpoints.
 from dataclasses import dataclass
 from typing import Protocol
 
+from src.application.library.stored_epub import BookFile
 from src.domain.common.entity import EntityId
 from src.domain.common.value_objects import (
     BookId,
@@ -15,7 +16,6 @@ from src.domain.common.value_objects import (
     CharacterRange,
     HighlightId,
     ReadingSessionId,
-    UserId,
     XPoint,
     XPointRange,
 )
@@ -26,13 +26,6 @@ class PageViewId(EntityId):
     """The row id of a stored Page View, which the domain holds only as a value."""
 
     value: int
-
-
-@dataclass(frozen=True)
-class BookFile:
-    id: BookId
-    user_id: UserId
-    epub_file: str
 
 
 @dataclass(frozen=True)

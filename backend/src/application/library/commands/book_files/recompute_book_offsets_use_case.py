@@ -1,14 +1,14 @@
 """Recompute every stored Character Offset of a book from its EPUB."""
 
 import asyncio
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 import structlog
 
 from src.application.common.transaction import Transaction
+from src.application.library.chapter_ranges import chapter_ranges
 from src.application.library.protocols.book_lock import BookLockProtocol
 from src.application.library.protocols.book_offsets_store import (
-    BookFile,
     BookOffsetsStoreProtocol,
     BookOffsetsUpdate,
     BookXPoints,
@@ -19,16 +19,15 @@ from src.application.library.protocols.book_opener import (
     VersionedBookOpener,
 )
 from src.application.library.protocols.file_repository import FileRepositoryProtocol
-from src.application.library.stored_epub import read_stored_epub
+from src.application.library.stored_epub import BookFile, read_stored_epub
 from src.domain.common.value_objects import (
-    ChapterId,
     CharacterOffset,
     CharacterRange,
     XPoint,
     XPointRange,
 )
 from src.domain.library.exceptions import EpubUnavailableError
-from src.domain.library.services.chapter_offsets import chapter_at, chapter_offsets
+from src.domain.library.services.chapter_offsets import chapter_at
 
 logger = structlog.get_logger(__name__)
 
@@ -48,10 +47,6 @@ def _ranges[K](
     return placed, unplaced
 
 
-def _offset(opened_book: OpenedBook, xpoint: XPoint | None) -> CharacterOffset | None:
-    return opened_book.offset_of(xpoint) if xpoint is not None else None
-
-
 def _carets[K](opened_book: OpenedBook, rows: Mapping[K, XPoint]) -> dict[K, CharacterOffset]:
     """The offset of each row's xpoint; a row the book cannot place is left out."""
     return {
@@ -61,25 +56,10 @@ def _carets[K](opened_book: OpenedBook, rows: Mapping[K, XPoint]) -> dict[K, Cha
     }
 
 
-def _chapter_ranges(
-    opened_book: OpenedBook, chapters_in_toc_order: Sequence[tuple[ChapterId, XPoint | None]]
-) -> dict[ChapterId, CharacterRange]:
-    """The text of each chapter the book can place; one it cannot place is left out."""
-    ranges = chapter_offsets(
-        [_offset(opened_book, xpoint) for _, xpoint in chapters_in_toc_order],
-        opened_book.total_characters,
-    )
-    return {
-        chapter_id: chapter_range
-        for (chapter_id, _), chapter_range in zip(chapters_in_toc_order, ranges, strict=True)
-        if chapter_range is not None
-    }
-
-
 def _recomputed(opened_book: OpenedBook, rows: BookXPoints) -> BookOffsetsUpdate:
     """The offsets the book's EPUB gives each row, the chapter those give each
     highlight, and the rows it cannot place."""
-    chapters = _chapter_ranges(opened_book, rows.chapters_in_toc_order)
+    chapters = chapter_ranges(opened_book, rows.chapters_in_toc_order)
     highlights, unplaced_highlights = _ranges(opened_book, rows.highlights)
     page_views, unplaced_page_views = _ranges(opened_book, rows.page_views)
     return BookOffsetsUpdate(

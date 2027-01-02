@@ -1,9 +1,22 @@
 """SAQ-backed implementation of JobQueueServiceProtocol."""
 
 import structlog
-from saq import Queue
+from saq import Job, Queue
 
 logger = structlog.get_logger(__name__)
+
+_HEARTBEAT_SECONDS = 300
+# SAQ counts every restart of the app during the job as an attempt.
+_LONG_RUNNING_RETRIES = 100
+_RETRY_DELAY_SECONDS = 60
+
+
+def _log_unique(job: Job | None, function_name: str, key: str) -> None:
+    logger.info(
+        "job_enqueued" if job is not None else "job_already_enqueued",
+        function=function_name,
+        job_key=key,
+    )
 
 
 class SaqJobQueueService:
@@ -32,11 +45,18 @@ class SaqJobQueueService:
         self, function_name: str, key: str, timeout_seconds: int = 300
     ) -> None:
         job = await self._queue.enqueue(function_name, key=key, timeout=timeout_seconds)
-        logger.info(
-            "job_enqueued" if job is not None else "job_already_enqueued",
-            function=function_name,
-            job_key=key,
+        _log_unique(job, function_name, key)
+
+    async def enqueue_long_running(self, function_name: str, key: str) -> None:
+        job = await self._queue.enqueue(
+            function_name,
+            key=key,
+            timeout=0,  # SAQ reads 0 as no limit.
+            heartbeat=_HEARTBEAT_SECONDS,
+            retries=_LONG_RUNNING_RETRIES,
+            retry_delay=_RETRY_DELAY_SECONDS,
         )
+        _log_unique(job, function_name, key)
 
     async def abort(self, job_key: str) -> None:
         job = await self._queue.job(job_key)

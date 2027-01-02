@@ -1,6 +1,7 @@
 from dependency_injector import containers, providers
 
 from src.application.semantic.services.embedding_enqueuer import EmbeddingEnqueuer
+from src.application.semantic.services.text_index_enqueuer import TextIndexEnqueuer
 from src.config import get_settings
 from src.containers.analytics import AnalyticsContainer
 from src.containers.identity import IdentityContainer
@@ -39,6 +40,10 @@ class RootContainer(containers.DeclarativeContainer):
         queue_service=job_queue_service,
         batch_repo=shared.job_batch_repository,
         settings=settings,
+    )
+
+    text_index_enqueuer = providers.Factory(
+        TextIndexEnqueuer, queue_service=job_queue_service, settings=settings
     )
 
     identity = providers.Container(
@@ -118,6 +123,7 @@ class RootContainer(containers.DeclarativeContainer):
         transaction=shared.transaction,
         book_details_query=shared.book_details_query,
         book_list_query=shared.book_list_query,
+        text_index_enqueuer=text_index_enqueuer,
     )
 
     learning = providers.Container(
@@ -183,4 +189,12 @@ class RootContainer(containers.DeclarativeContainer):
         semantic_search_query=shared.semantic_search_query,
         search_hydration_query=shared.search_hydration_query,
         book_list_query=shared.book_list_query,
+        text_index_store=shared.text_index_store,
+        chapter_repository=shared.chapter_repository,
+        book_lock=shared.book_lock,
+        transaction=shared.transaction,
+        file_repository=shared.file_repository,
+        book_opener=shared.book_opener,
+        embedding_client=shared.embedding_client,
+        settings=settings,
     )

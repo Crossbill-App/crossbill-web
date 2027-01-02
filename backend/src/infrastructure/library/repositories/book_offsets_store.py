@@ -23,11 +23,11 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.library.protocols.book_offsets_store import (
-    BookFile,
     BookOffsetsUpdate,
     BookXPoints,
     PageViewId,
 )
+from src.application.library.stored_epub import BookFile
 from src.domain.common.entity import EntityId
 from src.domain.common.value_objects import (
     BookId,

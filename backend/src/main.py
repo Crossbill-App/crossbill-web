@@ -167,6 +167,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await queue_service.enqueue_unique(
         "recompute_book_offsets", key="recompute_book_offsets", timeout_seconds=3600
     )
+    await container.text_index_enqueuer().enqueue()
 
     worker = create_embedded_worker(saq_queue, concurrency=settings.WORKER_CONCURRENCY)
     worker_task = asyncio.create_task(worker.start())

@@ -49,6 +49,7 @@ def initialize_database(settings: Settings) -> None:
         _engine = create_async_engine(
             async_url,
             connect_args={"check_same_thread": False},
+            hide_parameters=True,
             poolclass=StaticPool,
         )
     else:
@@ -58,6 +59,8 @@ def initialize_database(settings: Settings) -> None:
             max_overflow=30,  # Allow 10 extra connections under load
             pool_pre_ping=True,  # Verify connections before use
             pool_recycle=3600,  # Recycle connections after 1 hour
+            # A failed statement's error is logged, and its parameters hold users' text.
+            hide_parameters=True,
         )
 
     _session_factory = async_sessionmaker(

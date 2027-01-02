@@ -5,20 +5,15 @@ import httpx
 from src.application.semantic.protocols.embedding_client import (
     EmbeddingClientError,
     EmbeddingClientProtocol,
+    Embeddings,
 )
 from src.config import Settings
 from src.infrastructure.semantic.dimensions import EMBEDDING_DIMENSIONS
 
-# OpenRouter caps a single /embeddings request at 96 inputs, so `embed` splits
-# anything longer across requests.
-#
-# This is the client's guarantee, not a contract with its callers: they pass
-# whatever a unit of work happens to contain and are entitled not to know the
-# provider's limit, which is a fact about OpenRouter rather than about
-# embedding. Callers that stay under it on their own do not make the split
-# dead -- they make it unexercised, which is a different thing, and the one
-# that stops being true the moment a caller batches more aggressively.
-_MAX_INPUTS_PER_REQUEST = 96
+# `embed` splits anything longer across requests, so callers need not know the limit.
+# OpenRouter caps a request at 96 inputs; a slow local model needs fewer to answer
+# within the timeout.
+_MAX_INPUTS_PER_REQUEST = 32
 _DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 _REQUEST_TIMEOUT_SECONDS = 60.0
 
@@ -45,24 +40,26 @@ class OpenAIEmbeddingClient(EmbeddingClientProtocol):
         self._api_key = api_key
         self._transport = transport
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str]) -> Embeddings:
         """Embed each text, preserving input order and validating dimensions."""
         if not texts:
-            return []
+            return Embeddings(vectors=[], tokens=0)
 
         headers = {"Content-Type": "application/json"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
         vectors: list[list[float]] = []
+        tokens: list[int | None] = []
         async with httpx.AsyncClient(
             timeout=_REQUEST_TIMEOUT_SECONDS, transport=self._transport
         ) as client:
             for start in range(0, len(texts), _MAX_INPUTS_PER_REQUEST):
-                chunk = texts[start : start + _MAX_INPUTS_PER_REQUEST]
-                payload = await self._request(client, headers, chunk)
-                vectors.extend(self._parse(payload, expected=len(chunk)))
-        return vectors
+                request_texts = texts[start : start + _MAX_INPUTS_PER_REQUEST]
+                payload = await self._request(client, headers, request_texts)
+                vectors.extend(self._parse(payload, expected=len(request_texts)))
+                tokens.append(_tokens_of(payload))
+        return Embeddings(vectors, _total(tokens))
 
     async def _request(
         self, client: httpx.AsyncClient, headers: dict[str, str], texts: list[str]
@@ -107,6 +104,18 @@ class OpenAIEmbeddingClient(EmbeddingClientProtocol):
                 msg = "embedding held a value that is not a number"
                 raise EmbeddingClientError(msg) from error
         return vectors
+
+
+def _tokens_of(payload: object) -> int | None:
+    usage = payload.get("usage") if isinstance(payload, dict) else None
+    tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
+    return tokens if isinstance(tokens, int) else None
+
+
+def _total(tokens: list[int | None]) -> int | None:
+    """The sum, or ``None`` if any request did not report its tokens."""
+    reported = [count for count in tokens if count is not None]
+    return sum(reported) if len(reported) == len(tokens) else None
 
 
 def _index_of(item: object) -> int:

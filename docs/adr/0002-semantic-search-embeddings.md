@@ -452,8 +452,9 @@ remains:
 
 ## Explicitly NOT adopted
 
-- **Chunking / document-splitting.** Units are short in practice (notes,
-  highlights, digest summaries) — one vector per unit. "In practice" is not a
+- **Chunking / document-splitting of notes, highlights and digests.** Units are
+  short in practice (notes, highlights, digest summaries) — one vector per unit.
+  The text of Books is cut into Chunks, in tables of its own (ADR-0006). "In practice" is not a
   guarantee, though: `notes.body` is an unbounded `Text` column with no length
   validation on the way in, so `ContentSource` truncates at a character budget
   (`MAX_EMBEDDABLE_CHARS`) rather than trusting the assumption. Both the

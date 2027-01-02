@@ -4,6 +4,8 @@ No endpoint reaches this use case -- the worker builds it by hand -- so it is
 driven directly, with only the embedding model faked.
 """
 
+from dataclasses import replace
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,7 @@ from src.application.semantic.commands.generate_content_embeddings_use_case impo
     GenerateContentEmbeddingsUseCase,
 )
 from src.application.semantic.content_type import ContentType
+from src.application.semantic.protocols.embedding_client import Embeddings
 from src.config import get_settings
 from src.infrastructure.semantic.content.content_source import ContentSource
 from src.infrastructure.semantic.repositories.embedding_repository import EmbeddingRepository
@@ -27,8 +30,9 @@ FRESH_VECTOR = [0.3, 0.4]
 class ShortEmbeddingClient(FakeEmbeddingClient):
     """Returns one vector fewer than it was asked for."""
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
-        return (await super().embed(texts))[:-1]
+    async def embed(self, texts: list[str]) -> Embeddings:
+        embeddings = await super().embed(texts)
+        return replace(embeddings, vectors=embeddings.vectors[:-1])
 
 
 def build_use_case(

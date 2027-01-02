@@ -10,6 +10,9 @@ from src.application.library.protocols.book_opener import OpenedBook
 from src.domain.common.value_objects import ChapterId, CharacterOffset, CharacterRange, Placement
 from src.domain.library.services.chapter_offsets import chapter_at
 
+#: Raise it with every change that cuts a Book differently, so that Books are indexed again.
+CHUNKING_VERSION = 1
+
 # 200 tokens of 4.1 characters, as bge-m3 counts them in English and Finnish text.
 _TARGET_LENGTH = 820
 

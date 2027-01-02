@@ -17,6 +17,7 @@ from src.database import bind_db_session, get_session_factory
 from src.infrastructure.jobs.handlers.digest_job_handler import DigestJobHandler
 from src.infrastructure.jobs.handlers.embedding_job_handler import EmbeddingJobHandler
 from src.infrastructure.jobs.handlers.job_lifecycle_handler import JobLifecycleHandler
+from src.infrastructure.jobs.job_heartbeat import beating
 from src.infrastructure.jobs.repositories.job_batch_repository import JobBatchRepository
 from src.infrastructure.semantic.clients.openai_embedding_client import build_embedding_client
 from src.infrastructure.semantic.content.content_source import ContentSource
@@ -86,6 +87,15 @@ async def recompute_book_offsets(ctx: Context) -> None:
         await use_case.recompute_outdated()
 
 
+async def index_book_text(ctx: Context) -> None:
+    """SAQ job: index the text of every Book that needs it."""
+    job = ctx["job"]  # pyright: ignore[reportTypedDictNotRequiredAccess]
+    async with _new_session() as db, beating(job):
+        with bind_db_session(db):
+            use_case = container.semantic.index_book_text_use_case()
+        await use_case.index_books_needing_it()
+
+
 async def after_process(ctx: Context) -> None:
     """SAQ after_process hook: update batch progress."""
     async with _new_session() as db:
@@ -103,7 +113,12 @@ def create_embedded_worker(queue: Queue, concurrency: int) -> EmbeddedWorker:
     """Create the worker that runs the background jobs on the app's connected queue."""
     return EmbeddedWorker(
         queue=queue,
-        functions=[generate_chapter_digest, generate_content_embeddings, recompute_book_offsets],
+        functions=[
+            generate_chapter_digest,
+            generate_content_embeddings,
+            recompute_book_offsets,
+            index_book_text,
+        ],
         concurrency=concurrency,
         after_process=after_process,
     )

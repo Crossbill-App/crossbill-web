@@ -47,7 +47,9 @@ from tests.conftest import (
 from tests.fakes import Breaks, EpubsByName, ObservedBookOpener
 from tests.minimal_epub import (
     CH1_P1,
+    CH1_START,
     CH2_P1,
+    CH2_START,
     NOT_WELL_FORMED_EPUB,
     PLACEABLE_END,
     PLACEABLE_START,
@@ -63,8 +65,6 @@ BROKEN_FILE = "broken.epub"
 LOST_FILE = "lost.epub"
 EPUBS = EpubsByName({EPUB_FILE: MINIMAL_EPUB, BROKEN_FILE: NOT_WELL_FORMED_EPUB})
 
-CH1_START = "/body/DocFragment[1]/body/div/h1/text().0"
-CH2_START = "/body/DocFragment[2]/body/div/h1/text().0"
 NOT_AN_XPOINT = "chapter two, somewhere"
 SHOWN_AT = datetime(2024, 1, 15, 10, 5, tzinfo=UTC)
 

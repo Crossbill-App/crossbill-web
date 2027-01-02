@@ -340,10 +340,11 @@ _Avoid_: entry, item, clipping
 ### Search
 
 **Embedding**:
-The vector Crossbill stores for one Note, Highlight or Chapter Digest so that
-their meanings can be compared. It is derived: Crossbill makes it again when
+The vector Crossbill stores for one Note, Highlight, Chapter Digest or Chunk so
+that their meanings can be compared. It is derived: Crossbill makes it again when
 the text or the embedding model changes. The _backfill_ a user starts in the
-settings embeds everything that has none yet.
+settings embeds every Note, Highlight and Chapter Digest that has none yet. Chunks
+are embedded when their Book is indexed.
 _Avoid_: vector (bare), index entry
 
 **Chunk**:
@@ -353,6 +354,15 @@ about 200 tokens. It is derived from the EPUB and nobody chose it, unlike a
 Passage, which the user marked or selected. It has a start and an end as xpoints
 and Character Offsets, and its own Embedding.
 _Avoid_: passage, excerpt, snippet, segment, section
+
+**Text Index**:
+All Chunks of one Book, made together with one way of cutting and one embedding
+model. A Book has at most one, and is _indexed_ once it has one for the current
+model. It _needs indexing_ when it has none, or when the one it has was made with
+another way of cutting, rule for counting Character Offsets, or model. A Book with no
+text has a Text Index with no Chunks.
+_Avoid_: book index (that is a part of a printed book), search index, embeddings
+(bare)
 
 **Semantic Search**:
 Search by meaning over the user's notes, highlights and chapter digests: the
